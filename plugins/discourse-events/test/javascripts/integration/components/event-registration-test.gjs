@@ -5,15 +5,36 @@ import sinon from "sinon";
 import FormDefinitionEditor from "discourse/components/form-definition-editor";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import Status from "discourse/plugins/discourse-events/discourse/components/discourse-post-event/status";
 import EventRegistration from "discourse/plugins/discourse-events/discourse/components/modal/event-registration";
 
 module("Integration | Component | Event registration", function (hooks) {
   setupRenderingTest(hooks);
 
+  test("registration for a later occurrence requires choosing the recurring RSVP", async function (assert) {
+    const event = {
+      recurrence: "every_week",
+      isFutureOccurrence: true,
+      registrationForm: { builtin: "account", fields: [] },
+    };
+
+    await render(<template><Status @event={{event}} /></template>);
+    await click(".going-button");
+
+    assert.dom(".going-all").exists("the recurring option is available");
+    assert
+      .dom(".going-once")
+      .doesNotExist("a single future RSVP is unavailable");
+  });
+
   test.each(
     "automatically registers account details for the selected occurrence and RSVP scope",
-    [false, true],
-    async function (assert, recurring) {
+    [
+      { isFutureOccurrence: false, recurring: false },
+      { isFutureOccurrence: false, recurring: true },
+      { isFutureOccurrence: true, recurring: true },
+    ],
+    async function (assert, { isFutureOccurrence, recurring }) {
       const api = getOwner(this).lookup("service:discourse-post-event-api");
       const modal = sinon.stub(api.modal, "show");
       const join = sinon.stub(api, "joinEvent").resolves();
@@ -21,7 +42,7 @@ module("Integration | Component | Event registration", function (hooks) {
         id: 42,
         registrationForm: { builtin: "account", fields: [] },
         registrationRevision: "revision",
-        isFutureOccurrence: true,
+        isFutureOccurrence,
         startsAt: "2030-06-01T10:00:00Z",
       };
       assert.true(await api.rsvp(event, { status: "going", recurring }));
@@ -31,7 +52,11 @@ module("Integration | Component | Event registration", function (hooks) {
       const submission = JSON.parse(data.registration);
       assert.deepEqual(submission.answers, {});
       assert.strictEqual(submission.revision, event.registrationRevision);
-      assert.strictEqual(submission.occurrence, "2030-06-01T10:00:00.000Z");
+      assert.strictEqual(
+        submission.occurrence,
+        isFutureOccurrence ? "2030-06-01T10:00:00.000Z" : null,
+        "only the later occurrence needs an explicit date"
+      );
       assert.ok(submission.key);
     }
   );

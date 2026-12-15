@@ -178,6 +178,28 @@ RSpec.describe Jobs::ReportEventRegistrations do
       expect(first_post.reload.raw).to eq(original)
     end
 
+    it "keeps the all-day calendar date west of UTC with and without local dates" do
+      event.update!(
+        all_day: true,
+        timezone: "America/Los_Angeles",
+        original_starts_at: Time.utc(2030, 7, 15),
+      )
+
+      SiteSetting.discourse_local_dates_enabled = true
+      registration = Fabricate(:event_registration, event: event.reload)
+      report!
+      expect(Post.find(registration.reload.report_post_id).raw).to include(
+        "**Event date:** [date=2030-07-15]",
+      )
+
+      SiteSetting.discourse_local_dates_enabled = false
+      second = Fabricate(:event_registration, event:)
+      report!
+      expect(Post.find(second.reload.report_post_id).raw).to include(
+        "**Event date:** July 15, 2030",
+      )
+    end
+
     it "names the timezone of each time when local dates are disabled" do
       SiteSetting.discourse_local_dates_enabled = false
       event.update!(timezone: "America/New_York")

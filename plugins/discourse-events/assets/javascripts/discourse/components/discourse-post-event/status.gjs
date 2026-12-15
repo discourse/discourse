@@ -27,19 +27,21 @@ const goingButtonClass = (selected) =>
 
 const GoingDropdown = <template>
   <DDropdownMenu as |dropdown|>
-    <dropdown.item
-      class={{dConcatClass
-        "going-once"
-        (if @status.isGoingThisEvent "--selected")
-      }}
-    >
-      <DButton
-        class="btn-transparent"
-        @action={{@status.goingThisEvent}}
-        @icon="check"
-        @label="discourse_post_event.models.invitee.this_event"
-      />
-    </dropdown.item>
+    {{#unless @status.requiresRecurringRegistration}}
+      <dropdown.item
+        class={{dConcatClass
+          "going-once"
+          (if @status.isGoingThisEvent "--selected")
+        }}
+      >
+        <DButton
+          class="btn-transparent"
+          @action={{@status.goingThisEvent}}
+          @icon="check"
+          @label="discourse_post_event.models.invitee.this_event"
+        />
+      </dropdown.item>
+    {{/unless}}
     <dropdown.item
       class={{dConcatClass
         "going-all"
@@ -129,6 +131,11 @@ export default class DiscoursePostEventStatus extends Component {
   get needsRegistration() {
     const form = this.args.event.registrationForm;
     return !!form && form.builtin !== ACCOUNT_ONLY && !this.isGoing;
+  }
+
+  get requiresRecurringRegistration() {
+    const { isFutureOccurrence, registrationForm } = this.args.event;
+    return isFutureOccurrence && !!registrationForm;
   }
 
   get goingTriggerIcon() {
@@ -302,7 +309,9 @@ export default class DiscoursePostEventStatus extends Component {
               }}
             >
               {{#if @event.recurrence}}
-                {{#if this.site.mobileView}}
+                {{#if
+                  (or this.site.mobileView this.requiresRecurringRegistration)
+                }}
                   <DMenu
                     class={{dConcatClass
                       "going-button"

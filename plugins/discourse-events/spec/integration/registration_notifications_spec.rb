@@ -13,6 +13,22 @@ RSpec.describe "Event registration report notifications" do
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
   end
 
+  it "notifies a newly added host about the next registration and respects existing mutes" do
+    new_host = Fabricate(:user)
+    topic = Topic.find(event.reload.registration_topic_id)
+    topic.notifier.mute!(cohost.id)
+    event.update!(host_user_ids: [])
+    event.update!(host_user_ids: [cohost.id, new_host.id])
+
+    submission = Fabricate(:event_registration, event:)
+    Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+    Jobs::PostAlert.new.execute(post_id: submission.reload.report_post_id, new_record: true)
+
+    alerts = Notification.where(topic:, notification_type: Notification.types[:private_message])
+    expect(alerts.pluck(:user_id)).to contain_exactly(host.id, new_host.id)
+    expect(topic.notifier.muted?(cohost.id)).to be(true)
+  end
+
   it "emails only a generic subject and report link for the summary, submission and replies" do
     report = Post.find(registration.reload.report_post_id)
     topic = report.topic

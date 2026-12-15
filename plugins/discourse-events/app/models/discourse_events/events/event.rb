@@ -148,8 +148,23 @@ module DiscourseEvents
         TopicAllowedGroup.where(topic_id: topic_ids).delete_all
         TopicAllowedUser.where(topic_id: topic_ids).where.not(user_id: ids).delete_all
         # Only host synchronization writes memberships for these PMs.
-        TopicAllowedUser.insert_all(
-          topic_ids.product(ids).map { |topic_id, user_id| { topic_id:, user_id: } },
+        added =
+          TopicAllowedUser.insert_all(
+            topic_ids.product(ids).map { |topic_id, user_id| { topic_id:, user_id: } },
+            unique_by: %i[topic_id user_id],
+            returning: %w[topic_id user_id],
+          )
+        # Leave existing notification preferences intact when a host rejoins.
+        TopicUser.insert_all(
+          added.rows.map do |topic_id, user_id|
+            {
+              topic_id:,
+              user_id:,
+              notification_level: TopicUser.notification_levels[:watching],
+              notifications_reason_id: TopicUser.notification_reasons[:plugin_changed],
+              notifications_changed_at: Time.current,
+            }
+          end,
           unique_by: %i[topic_id user_id],
         )
         Topic.private_messages.find_by(id: registration_topic_id)

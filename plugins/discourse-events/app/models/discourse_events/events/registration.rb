@@ -63,7 +63,7 @@ module DiscourseEvents
             submission_key: data["key"],
             username: user.username,
             email: user.email,
-            occurrence_starts_at: occurrence(event, data),
+            occurrence_starts_at: occurrence(event, data, recurring: params.recurring),
             recurring: params.recurring,
             report_skipped: !event.registration_notify,
             definition: event.registration_form,
@@ -140,13 +140,17 @@ module DiscourseEvents
           end
       end
 
-      def self.occurrence(event, data)
+      def self.occurrence(event, data, recurring:)
         return event.starts_at if data["occurrence"].blank?
         requested = Time.iso8601(data["occurrence"])
         return event.starts_at if requested.to_i == event.starts_at.to_i
         if requested > event.starts_at && event.recurrence.present?
           next_date = event.calculate_next_occurrence_from(requested)&.fetch(:starts_at)
-          return next_date if next_date && next_date.to_i == requested.to_i
+          if next_date && next_date.to_i == requested.to_i
+            # A non-recurring invitee only attends the current occurrence.
+            raise InvalidSubmission, I18n.t("event_registration.future_single") unless recurring
+            return next_date
+          end
         end
         raise InvalidSubmission, I18n.t("event_registration.changed")
       rescue ArgumentError, TypeError
@@ -225,13 +229,17 @@ module DiscourseEvents
       end
 
       def report_time(time, timezone, date_only: false)
+        if date_only
+          date = time.utc.to_date
+          return "[date=#{date.iso8601}]" if SiteSetting.discourse_local_dates_enabled
+          return I18n.l(date, format: :date_only)
+        end
+
         local = time.in_time_zone(ActiveSupport::TimeZone[timezone.presence || "UTC"] || "UTC")
         unless SiteSetting.discourse_local_dates_enabled
-          return I18n.l(local, format: :date_only) if date_only
           return "#{I18n.l(local, format: :long).squish} #{local.strftime("%Z")}"
         end
-        clock = date_only ? "" : " time=#{local.strftime("%H:%M:%S")}"
-        "[date=#{local.strftime("%Y-%m-%d")}#{clock} timezone=\"#{local.time_zone.tzinfo.name}\"]"
+        "[date=#{local.strftime("%Y-%m-%d")} time=#{local.strftime("%H:%M:%S")} timezone=\"#{local.time_zone.tzinfo.name}\"]"
       end
 
       def escape_markdown(text)

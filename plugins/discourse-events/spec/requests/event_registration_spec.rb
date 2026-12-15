@@ -375,6 +375,27 @@ RSpec.describe "Event registration" do
     expect(event.registrations).to be_empty
   end
 
+  it "rejects a single RSVP for a later occurrence without recording a registration" do
+    event.update!(recurrence: "every_week")
+    occurrence = event.calculate_next_occurrence_from(event.starts_at + 1.day).fetch(:starts_at)
+
+    post url,
+         params: {
+           invitee: {
+             status: "going",
+             recurring: false,
+             registration: payload.merge(occurrence: occurrence.iso8601).to_json,
+           },
+         }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body.fetch("errors")).to include(
+      I18n.t("event_registration.future_single"),
+    )
+    expect(event.registrations).to be_empty
+    expect(event.invitees).to be_empty
+  end
+
   it "keeps the chosen occurrence and scope when an existing invitee registers" do
     event.update!(recurrence: "every_week")
     post url, params: { invitee: { status: "interested" } }

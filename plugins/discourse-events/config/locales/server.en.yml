@@ -4,6 +4,7 @@ en:
     form_in_use: "This form can be deleted after the last event using it ends."
     required: "Complete the registration form to RSVP as Going."
     changed: "The registration form or event date has changed. Reopen the event to register."
+    future_single: "To register for this date, choose “This event and all following events”."
     invalid: "Check your answer to %{label}."
     export_title: "Event registrations"
     notification_title: "New event registration"
