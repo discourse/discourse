@@ -404,7 +404,7 @@ async function fetchFullTextResults(
   const { sessionCache, site, siteSettings } = context || {};
   if (
     site?.can_search === false ||
-    term.length < 2 ||
+    !siteSettings ||
     !isValidSearchTerm(term, siteSettings)
   ) {
     return [];
@@ -487,7 +487,7 @@ async function fetchFullTextResults(
       items.push({
         id: `topic:${topic.id}`,
         label: topic.title || topic.fancyTitle,
-        icon: "comments",
+        icon: "layer-group",
         url: topic.url || getURL(`/t/${topic.slug}/${topic.id}`),
         group: "topics",
         modes: ["default"],
@@ -602,7 +602,7 @@ export const fullTextSearchProvider = {
   slow: true,
 
   async getItems(query, context, signal) {
-    const { currentUser, scope, site } = context || {};
+    const { currentUser, scope, site, siteSettings } = context || {};
     const { isTagPrefix, isUserPrefix, isCommandPrefix, cleanTerm } =
       parseSearchQuery(query);
 
@@ -610,7 +610,9 @@ export const fullTextSearchProvider = {
       !cleanTerm ||
       isCommandPrefix ||
       scope === "commands" ||
-      site?.can_search === false
+      site?.can_search === false ||
+      !siteSettings ||
+      !isValidSearchTerm(cleanTerm, siteSettings)
     ) {
       return [];
     }
@@ -633,10 +635,6 @@ export const fullTextSearchProvider = {
           keywords: [cleanTerm],
         }
       : null;
-
-    if (cleanTerm.length < 2) {
-      return fallbackItem ? [fallbackItem] : [];
-    }
 
     const searchItems = await fetchFullTextResults(cleanTerm, context, signal, {
       excludeTopics: !currentUser,

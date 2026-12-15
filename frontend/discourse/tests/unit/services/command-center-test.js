@@ -1470,6 +1470,11 @@ module("Unit | Service | command-center", function (hooks) {
     );
     const topicItem = asyncResults.find((item) => item.id === "topic:901");
     assert.strictEqual(
+      topicItem.icon,
+      "layer-group",
+      "uses the layer-group sidebar topic icon for topic search results"
+    );
+    assert.strictEqual(
       topicItem.matchTier,
       MATCH_TIER.WORD,
       "caps topic prefix matches at WORD matchTier"
@@ -2927,6 +2932,115 @@ module("Unit | Service | command-center", function (hooks) {
     assert.false(
       noSearchSync.some((item) => item.id === "topic:search-in-topic"),
       "hides search-this-topic action when site.can_search is false"
+    );
+  });
+
+  test("gates search requests and full-page fallback on siteSettings.min_search_term_length", async function (assert) {
+    resetUserSearchCache();
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+
+    const searchQueryRequests = [];
+
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+    pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
+    pretender.get("/search/query", (request) => {
+      searchQueryRequests.push(request.queryParams);
+      return response({
+        posts: [],
+        topics: [{ id: 501, title: "猫 discussion", slug: "cat-discussion" }],
+        tags: [{ id: 8, name: "猫", slug: "cat" }],
+        users: [],
+        groups: [],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+
+    const baseContext = buildContext(this.owner);
+    const anonContext = {
+      ...baseContext,
+      currentUser: null,
+      site: { ...baseContext.site, can_search: true },
+      sessionCache: new Map(),
+    };
+
+    siteSettings.min_search_term_length = 3;
+
+    const shortLoggedInItems = await getAsyncItems({
+      query: "go",
+      context: buildContext(this.owner),
+    });
+    assert.false(
+      shortLoggedInItems.some((item) => item.id === "search:all:go"),
+      "omits search:all fallback when query is shorter than min_search_term_length for logged-in users"
+    );
+
+    const shortAnonItems = await getAsyncItems({
+      query: "go",
+      context: anonContext,
+    });
+    assert.deepEqual(
+      shortAnonItems,
+      [],
+      "returns no async items when query is shorter than min_search_term_length for anonymous visitors"
+    );
+    assert.strictEqual(
+      searchQueryRequests.length,
+      0,
+      "does not request /search/query below min_search_term_length"
+    );
+
+    siteSettings.min_search_term_length = 1;
+
+    const singleCharAnonItems = await getAsyncItems({
+      query: "猫",
+      context: { ...anonContext, sessionCache: new Map() },
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      1,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (anonymous)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[0].type_filter,
+      "exclude_topics",
+      "keeps type_filter=exclude_topics for 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "tag:猫"),
+      "returns tag result from 1-char anonymous search"
+    );
+    assert.true(
+      singleCharAnonItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char anonymous search when min_search_term_length is 1"
+    );
+
+    const singleCharLoggedInItems = await getAsyncItems({
+      query: "猫",
+      context: buildContext(this.owner),
+    });
+    assert.strictEqual(
+      searchQueryRequests.length,
+      2,
+      "issues /search/query for 1-char query when min_search_term_length is 1 (logged-in)"
+    );
+    assert.strictEqual(
+      searchQueryRequests[1].type_filter,
+      undefined,
+      "does not set type_filter for logged-in search"
+    );
+    const singleCharTopic = singleCharLoggedInItems.find(
+      (item) => item.id === "topic:501"
+    );
+    assert.strictEqual(
+      singleCharTopic?.icon,
+      "layer-group",
+      "returns topic result with layer-group icon for 1-char logged-in search"
+    );
+    assert.true(
+      singleCharLoggedInItems.some((item) => item.id === "search:all:猫"),
+      "returns search:all fallback for 1-char logged-in search when min_search_term_length is 1"
     );
   });
 });
