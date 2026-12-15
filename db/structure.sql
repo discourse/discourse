@@ -3241,7 +3241,7 @@ CREATE TABLE public.category_localizations (
     category_id bigint NOT NULL,
     locale character varying(20) NOT NULL,
     name character varying(50) NOT NULL,
-    description character varying(1000),
+    description character varying(4000),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -27323,6 +27323,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215055845'),
 ('20261215012353'),
 ('20261214073423'),
 ('20261210175707'),

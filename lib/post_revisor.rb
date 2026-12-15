@@ -980,7 +980,10 @@ class PostRevisor
   def update_category_description
     return unless (category = Category.find_by(topic_id: @topic.id))
 
-    if @post.sync_category_description(category)
+    if @post.sync_category_description(
+         category,
+         notify_category_change: !@opts[:skip_category_description_event],
+       )
       @category_changed = category
     else
       @post.errors.add(:base, I18n.t("category.errors.description_incomplete"))

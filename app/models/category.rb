@@ -623,8 +623,12 @@ class Category < ActiveRecord::Base
   end
 
   # Internal: Generate the text of post prompting to enter category description.
-  def self.post_template
-    I18n.t("category.post_template", replace_paragraph: I18n.t("category.replace_paragraph"))
+  def self.post_template(locale: I18n.locale)
+    I18n.t(
+      "category.post_template",
+      locale:,
+      replace_paragraph: I18n.t("category.replace_paragraph", locale:),
+    )
   end
 
   def create_category_definition
@@ -689,7 +693,12 @@ class Category < ActiveRecord::Base
 
     # NOTE: Revising the first post will also update the category description,
     # see PostRevisor#update_category_description
-    topic.first_post.revise(user, { raw: description }, skip_validations: true)
+    topic.first_post.revise(
+      user,
+      { raw: description },
+      skip_validations: true,
+      skip_category_description_event: true,
+    )
   end
 
   def trash_category_definition
@@ -1560,7 +1569,11 @@ class Category < ActiveRecord::Base
   end
 
   def clear_site_cache
-    Site.clear_cache
+    if saved_change_to_description? || saved_change_to_description_mode? || saved_change_to_locale?
+      Site.clear_category_localization_cache
+    else
+      Site.clear_cache
+    end
   end
 
   def on_custom_fields_change

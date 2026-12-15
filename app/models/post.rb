@@ -675,7 +675,7 @@ class Post < ActiveRecord::Base
     sync_category_description
   end
 
-  def sync_category_description(category = nil)
+  def sync_category_description(category = nil, notify_category_change: true)
     category ||= Category.find_by(topic_id:)
     return unless category
     return category if category.description_mode_simple?
@@ -693,13 +693,35 @@ class Post < ActiveRecord::Base
     if updated > 0
       category.description = new_description
       category.publish_category
-      Site.clear_cache
+      if notify_category_change
+        DB.after_commit do
+          Site.clear_category_localization_cache
+          DiscourseEvent.trigger(:category_description_changed, category)
+        end
+      end
     end
     category
   end
 
   def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
-    html unless html&.starts_with?(Category.post_template[..50])
+    return unless html
+
+    source = raw.lstrip
+    # Bundled placeholders start with a parenthesis. Avoid loading every locale
+    # on ordinary About edits, while still checking customized templates.
+    other_locales =
+      if source.start_with?("(", "（")
+        I18n.available_locales
+      else
+        overrides =
+          TranslationOverride
+            .where(translation_key: %w[category.post_template category.replace_paragraph])
+            .distinct
+            .pluck(:locale)
+        I18n.available_locales & overrides.map(&:to_sym)
+      end
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym] | other_locales
+    html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 
   def is_reply_by_email?
