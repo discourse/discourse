@@ -39,10 +39,16 @@ module Email
 
       return if @template_args[:url].blank?
 
-      @template_args[:header_instructions] ||= I18n.t(
-        "user_notifications.header_instructions",
-        markdown_args,
-      )
+      header_instructions_key =
+        case @opts[:topic_reply_restriction]
+        when :read_only
+          "user_notifications.header_instructions_read_only"
+        when :web_only
+          "user_notifications.header_instructions_closed"
+        else
+          "user_notifications.header_instructions"
+        end
+      @template_args[:header_instructions] ||= I18n.t(header_instructions_key, markdown_args)
       @visit_link_to_respond_key =
         DiscoursePluginRegistry.apply_modifier(
           :message_builder_visit_link_to_respond,
@@ -68,7 +74,11 @@ module Email
           @template_args[:respond_instructions] = ""
         end
       else
-        if @opts[:only_reply_by_email]
+        if @opts[:topic_reply_restriction] == :read_only
+          respond_instructions_key = "user_notifications.respond_instructions_read_only"
+        elsif @opts[:topic_reply_restriction] == :web_only
+          respond_instructions_key = "user_notifications.visit_link_to_respond_button_only"
+        elsif @opts[:only_reply_by_email]
           respond_instructions_key = +"user_notifications.only_reply_by_email"
           if @opts[:private_reply]
             if @opts[:username] == Discourse.system_user.username
