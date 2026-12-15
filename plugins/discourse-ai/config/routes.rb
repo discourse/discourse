@@ -295,6 +295,7 @@ Discourse::Application.routes.draw do
       end
       collection do
         get :tree
+        get :activity
         post :curate
         post :seed
       end
