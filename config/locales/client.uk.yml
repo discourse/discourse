@@ -7107,6 +7107,8 @@ uk:
       scopes:
         admin: "Адміністратор"
       actions:
+        insert_link: "Вставити посилання"
+        upload_file: "Завантажити файл"
         create_topic: "Нова тема"
         edit_category: "Редагувати категорію"
         new_message: "Нове особисте повідомлення"
@@ -7123,12 +7125,10 @@ uk:
         tracking_muted: "Приглушені"
         close_topic: "Закрити тему"
       subtitles:
-        discovery: "Відкриття"
         category: "Категорія"
         tag: "Теґ"
         user: "Користувач"
         group: "Група"
-        topic: "Тема"
         command: "Команда"
         admin_page: "Адміністратор"
         admin_theme: "Кольорова схема"

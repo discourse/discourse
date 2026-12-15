@@ -9,7 +9,7 @@ pl_PL:
     ideas:
       name: "Pomysły"
       title: "pomysły"
-      description: "Miejsce, w którym członkowie mogą zgłaszać pomysły i głosować na te, które najbardziej im odpowiadają."
+      description: "Zbieraj pomysły i pozwól członkom głosować na swoje ulubione."
   site_settings:
     enable_ideas_category_type_setup: "Włącz opcję typu kategorii Pomysły podczas konfiguracji tworzenia kategorii."
     topic_voting_enabled: 'Pozwolić użytkownikom głosować na tematy?'

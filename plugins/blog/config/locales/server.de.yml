@@ -59,11 +59,12 @@ de:
     footer: Geschrieben in Discourse. Offen für Unterhaltung.
     from_the_blog: Notizen aus der Community
     tagged: Abgelegt unter %{tag}
+    tags: Schlagwörter
     author: Autor
     author_separator: ", "
     last_author_separator: " und "
     search: Suche
-    search_placeholder: Artikeltitel und Auszüge durchsuchen
+    search_placeholder: "Suchen …"
     featured: Hervorgehoben
     reading_time:
       one: "%{count} Min. Lesezeit"
@@ -77,9 +78,9 @@ de:
     newer: Neuere Artikel
     older: Ältere Artikel
     all_articles: Alle Artikel
+    blog: Blog
     updated: Aktualisiert am %{date}
     view_topic: In der Community ansehen
-    discussion: Die Unterhaltung
     open_discussion: In der Community öffnen
     discussion_closed: Diese Unterhaltung ist für neue Antworten geschlossen. Du kannst die Diskussion unten weiterhin lesen.
     discussion_description: Du hast einen Gedanken oder eine Frage? Nimm unten mit deinem Community-Konto an der Diskussion teil.
@@ -120,6 +121,7 @@ de:
       published_page: Hebe die Veröffentlichung dieses Themas als Seite auf, bevor du es im Blog veröffentlichst.
       path_taken: ist reserviert oder gehört bereits zu einem anderen Artikel
       co_authors_invalid: "muss aus bis zu %{count} verschiedenen aktiven Benutzern bestehen, den Verfasser des Artikels nicht mitgezählt"
+      author_invalid: Der Verfasser muss ein Benutzer oder eine auf dieser Website erstellte Gruppe sein, die du sehen kannst.
       canonical_url_invalid: muss eine vollständige http- oder https-Adresse sein
       path_format: "Beginne das Format mit / und füge {slug} oder {id} ein. Es können nur {year}, {month}, {day}, {slug} und {id} verwendet werden, und das erste Segment darf keine reservierte Blog-Adresse wie /tag sein."
       future_date: darf nicht in der Zukunft liegen. Nutze die Zeitplan-Steuerung, um einen Artikel zu einem späteren Zeitpunkt zu veröffentlichen.

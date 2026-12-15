@@ -158,7 +158,6 @@ el:
       notification_title_direct_message: "μήνυμα με %{channel_name}"
     personal_chat: "προσωπική συνομιλία"
     onebox:
-      inline_to_message: "Μήνυμα #%{message_id} από %{username} – #%{chat_channel}"
       inline_to_channel: "Συνομιλία #%{chat_channel}"
       inline_to_topic_channel: "Συνομιλία για το θέμα %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

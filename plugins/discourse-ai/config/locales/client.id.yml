@@ -279,6 +279,7 @@ id:
         name: "Nama"
         description: "Deskripsi"
         summary: "Ringkasan"
+        select_credential: "Pilih"
         save: "Simpan"
         remove_parameter: "Hapus"
         edit: "Ubah"

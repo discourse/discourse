@@ -3705,7 +3705,6 @@ bg:
         category: "Категория"
         user: "Потребител"
         group: "Група"
-        topic: "Тема"
         admin_page: "Администратор"
         admin_theme: "Тема"
         admin_upcoming_change: "Предстояща промяна"

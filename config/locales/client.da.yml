@@ -4370,6 +4370,8 @@ da:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Indsæt link"
+        upload_file: "Overfør en fil"
         create_topic: "Nyt emne"
         log_out: "Log ud"
         reply_to_topic: "Besvar emne"
@@ -4382,7 +4384,6 @@ da:
         tag: "Mærke"
         user: "Bruger"
         group: "Gruppe"
-        topic: "Emne"
         admin_page: "Admin"
         admin_theme: "Tema"
         admin_report: "Rapport"

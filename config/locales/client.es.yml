@@ -5651,6 +5651,8 @@ es:
       scopes:
         admin: "Administrador"
       actions:
+        insert_link: "Insertar enlace"
+        upload_file: "Subir archivo"
         create_topic: "Nuevo tema"
         edit_category: "Editar categoría"
         color_mode: "Modo colorido"
@@ -5664,12 +5666,10 @@ es:
         tracking_muted: "Silenciados"
         close_topic: "Cerrar tema"
       subtitles:
-        discovery: "Descubrimiento"
         category: "Categoría"
         tag: "Etiquetar"
         user: "Usuario"
         group: "Grupo"
-        topic: "Tema"
         admin_page: "Administrador"
         admin_theme: "Tema"
         admin_report: "Informe"

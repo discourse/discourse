@@ -48,6 +48,7 @@ nl:
         change:
           title: titel
           body: inhoud
+          author: auteur
           tags: tags
         settings_button: Instellingen
       review:
@@ -74,5 +75,6 @@ nl:
       preview: Voorbeeld
       article_settings:
         kind_page: Pagina
+      author: Auteur
       unpublish: Depubliceren
       appearance_link: Vormgeving

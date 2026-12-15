@@ -241,6 +241,8 @@ te:
         name: "పేరు"
         description: "వివరణ"
         summary: "సారాంశం"
+        select_credential: "ఎంచుకోండి"
+        done: "పూర్తయింది"
         save: "సేవ్ చేయండి"
         remove_parameter: "తీసివేయండి"
         parameter_required: "అవసరం"

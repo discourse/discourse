@@ -3921,6 +3921,7 @@ ro:
       scopes:
         admin: "Administrator"
       actions:
+        insert_link: "Inserează legătură"
         create_topic: "Discuție nouă"
         log_out: "Ieșire"
         reply_to_topic: "Răspunde la subiect"
@@ -3929,12 +3930,10 @@ ro:
         tracking_regular: "Utilizator frecvent"
         tracking_muted: "Silențios"
       subtitles:
-        discovery: "Descoperă"
         category: "Categorie"
         tag: "Etichetă"
         user: "Utilizator"
         group: "Grup"
-        topic: "Subiect"
         admin_page: "Administrator"
         admin_theme: "Temă"
         admin_report: "Raport"

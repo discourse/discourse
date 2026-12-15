@@ -266,6 +266,8 @@ hr:
         name: "Ime"
         description: "Opis"
         summary: "Sažetak"
+        select_credential: "odaberi"
+        done: "Gotovo"
         save: "Spremi"
         remove_parameter: "Ukloni"
         parameter_required: "Potrebno"

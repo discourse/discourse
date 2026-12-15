@@ -6516,6 +6516,8 @@ sv:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Infoga länk"
+        upload_file: "Ladda upp fil"
         create_topic: "Nytt ämne"
         edit_category: "Redigera kategori"
         new_message: "Nytt privat meddelande"
@@ -6532,12 +6534,10 @@ sv:
         tracking_muted: "Tystat"
         close_topic: "Stäng ämne"
       subtitles:
-        discovery: "Upptäck"
         category: "Kategori"
         tag: "Tagg"
         user: "Användare"
         group: "Grupp"
-        topic: "Ämne"
         command: "Kommando"
         admin_page: "Admin"
         admin_theme: "Tema"

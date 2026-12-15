@@ -39,6 +39,7 @@ ro:
         change:
           title: titlu
           body: corp
+          author: autor
           tags: etichete
         settings_button: Setări
       review:
@@ -64,4 +65,5 @@ ro:
       preview: Previzualizează
       article_settings:
         kind_page: Pagină
+      author: Autor
       appearance_link: Aspect

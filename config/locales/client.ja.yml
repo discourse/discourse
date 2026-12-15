@@ -5160,6 +5160,8 @@ ja:
       scopes:
         admin: "管理"
       actions:
+        insert_link: "リンクの挿入"
+        upload_file: "ファイルのアップロード"
         create_topic: "新規トピック"
         color_mode: "カラーモード"
         log_out: "ログアウト"
@@ -5169,12 +5171,10 @@ ja:
         tracking_regular: "レギュラー"
         tracking_muted: "ミュート"
       subtitles:
-        discovery: "発見"
         category: "カテゴリ"
         tag: "タグ"
         user: "ユーザー"
         group: "グループ"
-        topic: "トピック"
         admin_page: "管理"
         admin_theme: "テーマ"
         admin_report: "レポート"

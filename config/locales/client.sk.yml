@@ -5570,6 +5570,8 @@ sk:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Vložiť odkaz"
+        upload_file: "Nahrať súbor"
         create_topic: "Nová téma"
         log_out: "Odhlásiť sa"
         reply_to_topic: "Odpovedať na tému"
@@ -5582,7 +5584,6 @@ sk:
         tag: "Značka"
         user: "Používateľ"
         group: "Skupina"
-        topic: "Téma"
         admin_page: "Admin"
         admin_theme: "Téma"
         admin_report: "Hlásenie"

@@ -4834,6 +4834,7 @@ fa_IR:
       scopes:
         admin: "مدیر کل"
       actions:
+        upload_file: "بارگذاری پرونده"
         create_topic: "موضوع جدید"
         log_out: "خروج"
         reply_to_topic: "پاسخ به مبحث"
@@ -4846,7 +4847,6 @@ fa_IR:
         tag: "برچسب"
         user: "کاربر"
         group: "گروه"
-        topic: "موضوع"
         admin_page: "مدیر کل"
         admin_theme: "قالب"
         admin_report: "گزارش"

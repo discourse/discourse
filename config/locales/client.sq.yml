@@ -4029,7 +4029,6 @@ sq:
         category: "Kategori"
         user: "User"
         group: "Grupi"
-        topic: "Topic"
         admin_page: "Admin"
         admin_theme: "Tema"
         active: "Aktiv"

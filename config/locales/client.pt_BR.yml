@@ -5621,6 +5621,8 @@ pt_BR:
       scopes:
         admin: "Administração"
       actions:
+        insert_link: "Inserir link"
+        upload_file: "Carregar arquivo"
         create_topic: "Novo tópico"
         edit_category: "Editar categoria"
         color_mode: "Modo de cor"
@@ -5631,12 +5633,10 @@ pt_BR:
         tracking_regular: "Regular"
         tracking_muted: "Silenciado"
       subtitles:
-        discovery: "Discovery"
         category: "Categoria"
         tag: "Etiqueta"
         user: "Usuário(a)"
         group: "Grupo"
-        topic: "Tópico"
         admin_page: "Administração"
         admin_theme: "Tema"
         admin_report: "Relatório"

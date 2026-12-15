@@ -247,6 +247,8 @@ gl:
         name: "Nome"
         description: "Descrición"
         summary: "Resumo"
+        select_credential: "seleccionar"
+        done: "Feito"
         save: "Gardar"
         remove_parameter: "Retirar"
         parameter_required: "Obrigatorio"

@@ -10,7 +10,6 @@ ru:
     support:
       name: "Поддержать"
       title: "поддержать"
-      description: "Здесь участники могут задавать вопросы и отмечать ответы как решения."
   discourse_solved:
     category_type:
       allow_accepted_answers:

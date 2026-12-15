@@ -235,6 +235,8 @@ et:
         name: "Nimi"
         description: "Kirjeldus"
         summary: "Kokkuvõte"
+        select_credential: "vali"
+        done: "Tehtud"
         save: "Salvesta"
         remove_parameter: "Eemalda"
         parameter_required: "Nõutud"

@@ -5733,6 +5733,7 @@ el:
       scopes:
         admin: "Διαχειριστής"
       actions:
+        insert_link: "Εισαγωγή συνδέσμου"
         create_topic: "Νέο Θέμα"
         edit_category: "Επεξεργασία κατηγορίας"
         toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
@@ -5747,12 +5748,10 @@ el:
         tracking_regular: "Τακτικός"
         tracking_muted: "Σε σίγαση"
       subtitles:
-        discovery: "Ανακάλυψη"
         category: "Κατηγορία"
         tag: "Ετικέτα"
         user: "Χρήστης"
         group: "Ομάδα"
-        topic: "Νήμα"
         admin_page: "Διαχειριστής"
         admin_theme: "Θέμα"
         admin_report: "Αναφορά"

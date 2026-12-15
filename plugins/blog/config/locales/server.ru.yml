@@ -14,8 +14,10 @@ ru:
     about: Информация
     community: Сообщество
     preview: Предпросмотр
+    tags: теги
     author: Автор
     search: Искать
+    search_placeholder: "Поиск…"
     replies:
       one: "%{count} ответ"
       few: "%{count} ответа"

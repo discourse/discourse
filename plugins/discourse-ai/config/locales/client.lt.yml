@@ -491,6 +491,8 @@ lt:
         name: "Vardas"
         description: "Aprašymas"
         summary: "Santrauka"
+        select_credential: "pasirinkti"
+        done: "Baigta"
         save: "Saugoti"
         remove_parameter: "Pašalinti"
         parameter_required: "Privalomi"

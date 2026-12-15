@@ -3150,7 +3150,6 @@ ca:
         category: "Categoria"
         user: "Usuari"
         group: "Grup"
-        topic: "Tema"
         admin_page: "Administració"
         admin_theme: "Aparença"
         admin_report: "Report"

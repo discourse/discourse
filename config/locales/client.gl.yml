@@ -3464,7 +3464,6 @@ gl:
         tag: "Etiqueta"
         user: "Usuario"
         group: "Grupo"
-        topic: "Tema"
         admin_page: "Administrador"
         admin_theme: "Tema"
         active: "Activo"

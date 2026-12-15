@@ -9,7 +9,6 @@ zh_CN:
     events:
       name: "活动"
       title: "活动"
-      description: "成员可以在共享日历上查找和讨论即将举行的活动。"
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "阅读日历事件 feed"

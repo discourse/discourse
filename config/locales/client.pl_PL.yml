@@ -7197,6 +7197,7 @@ pl_PL:
       search_all: "Wyszukaj we wszystkich frazach „%{query}”"
       copied_link: "Link do tematu skopiowany do schowka"
       groups:
+        composer: "Kompozytor"
         recent: "Ostatnie"
         contextual: "Bieżąca strona"
         actions: "Polecenia"
@@ -7214,6 +7215,10 @@ pl_PL:
       scopes:
         admin: "Administratorzy"
       actions:
+        insert_link: "Wstaw link"
+        toggle_preview: "Przełącz podgląd"
+        toggle_fullscreen: "Przełącz pełny ekran"
+        upload_file: "Prześlij plik"
         create_topic: "Nowy temat"
         new_topic_in_category: "Nowy temat w %{category}"
         edit_category: "Edytuj kategorię"
@@ -7256,12 +7261,10 @@ pl_PL:
         make_unlisted: "Usuń temat z listy"
         make_listed: "Dodaj temat do listy"
       subtitles:
-        discovery: "Odkrycie"
         category: "Kategoria"
         tag: "Tag"
         user: "Użytkownik"
         group: "Grupa"
-        topic: "Temat"
         command: "Command"
         admin_page: "Administratorzy"
         admin_setting: "Ustawienia witryny"
@@ -8889,7 +8892,7 @@ pl_PL:
         never_expires: Nigdy
         expiry:
           title: Wygasa
-          one_month: Za 1 miesiąc
+          one_month: Za miesiąc
           three_months: Za 3 miesiące
           six_months: Za 6 miesięcy
           one_year: Za rok
@@ -10441,7 +10444,28 @@ pl_PL:
         copy_key_warning: "Najpierw skopiuj klucz API z tej strony. Potwierdzenie za pomocą uwierzytelniania dwuskładnikowego spowoduje opuszczenie tej strony, a klucza nie będzie można ponownie wyświetlić."
         key_saved: "Zapisałem klucz API"
         save_key_first: "Potwierdź zapisanie klucza przed kontynuowaniem."
+        email_sent: "Wysłaliśmy Ci wiadomość e-mail z prośbą o potwierdzenie dostępu administratora dla konta @%{username}. Otwórz ją i kliknij link w ciągu 3 godzin lub przed wybraną godziną zakończenia, w zależności od tego, co nastąpi wcześniej. Nic się nie zmieni, dopóki nie potwierdzisz."
+        pending: "Czekam na potwierdzenie e-mailem"
+        pending_detail: "@%{username} poprosił o administratora dla %{timeframe}. Link potwierdzający wygasa o %{date}. Złożenie nowego wniosku spowoduje zastąpienie tego."
         until: "Do %{date}"
+        expired: "Wygasło %{date}, oczekiwanie na usunięcie"
+        no_expiry: "Brak terminu wygaśnięcia"
+        custom_timeframe: "niestandardowy przedział czasowy kończący się %{date}"
+        granted_by: "Przyznano przez @%{username} dnia %{date}."
+        granted_on: "Przyznano dnia %{date}."
+        created_keys:
+          one: "%{count} klucz API utworzony podczas pracy jako administrator"
+          few: "%{count} klucze API utworzone podczas pracy jako administrator"
+          many: "%{count} kluczy API utworzonych podczas pracy jako administrator"
+          other: "%{count} kluczy API utworzonych podczas pracy jako administrator"
+        view_audited_keys: "Zobacz te klucze"
+        key_filter: "Klucze API utworzone przez bota podczas przyznawania uprawnień administratora"
+        no_created_keys: "Podczas tego przyznania nie utworzono żadnych kluczy API"
+        unmanaged: "Ustawione poza tą stroną (zasiane lub przez wtyczkę). Nie zarządzane tutaj."
+        unmanaged_blocked: "Role czasowe nie są dostępne dla botów z niezarządzanymi rolami."
+        revoke_before_delete: "Przed usunięciem tego bota należy cofnąć dostęp administratora."
+        new_bot_hint: "@%{username} nie ma roli administratora ani moderatora. Możesz nadać mu rolę na stronie administratora bota."
+        manage_after_key: "Zapisałem klucz, zarządzaj rolami"
       users:
         title: "Użytkownicy"
         description: "Przeglądaj i zarządzaj użytkownikami."

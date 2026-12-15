@@ -913,21 +913,24 @@ zh_CN:
           base_query:
             name: "基本搜索查询"
             description: "搜索时使用的基本查询。示例：'site:example.com' 将仅包括 example.com 中的结果，before:2022-01-01 将仅包括 2021 年及之前的结果。此文本会附加到搜索查询的前面。"
+        categories:
+          read_private:
+            name: "阅读私信"
+        tags:
+          read_private:
+            name: "阅读私信"
         read:
           read_private:
             name: "阅读不公开话题"
-            description: "允许访问用户可以访问的所有话题（默认情况下仅包含公开话题）"
         read_post:
           read_private:
             name: "阅读私信"
-            description: "允许访问请求用户可见的帖子（默认情况下仅包含公开帖子）"
           max_invocations:
             name: "最大调用次数"
             description: "此工具在一次代理回合中可运行的最大次数；留空则无限制。"
         search:
           search_private:
             name: "搜索不公开话题"
-            description: "在搜索结果中包含用户可以访问的所有话题（默认情况下仅包含公开话题）"
           max_results:
             name: "最大结果数"
             description: "要包含在搜索中的最大结果数 – 如果留空，将使用默认规则，并且计数将根据使用的模型进行调整。最大值为 100。"

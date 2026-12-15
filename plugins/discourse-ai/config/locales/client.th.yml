@@ -212,6 +212,8 @@ th:
         name: "ชื่อ"
         description: "รายละเอียด"
         summary: "สรุป"
+        select_credential: "เลือก"
+        done: "เสร็จ"
         save: "บันทึก"
         remove_parameter: "ลบ"
         parameter_required: "ต้องการ"

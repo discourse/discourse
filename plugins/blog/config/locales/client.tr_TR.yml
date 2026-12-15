@@ -48,6 +48,7 @@ tr_TR:
         change:
           title: başlık
           body: gövde
+          author: yazar
           tags: etiketler
         settings_button: Ayarlar
       review:
@@ -74,5 +75,6 @@ tr_TR:
       preview: Ön izle
       article_settings:
         kind_page: Sayfa
+      author: Yazar
       unpublish: Yayından kaldır
       appearance_link: Görünüm

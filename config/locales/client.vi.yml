@@ -5200,6 +5200,8 @@ vi:
       scopes:
         admin: "Quản trị viên"
       actions:
+        insert_link: "Chèn link"
+        upload_file: "Tải lên tệp"
         create_topic: "Chủ đề Mới"
         color_mode: "Đổi chế độ"
         log_out: "Đăng Xuất"
@@ -5209,12 +5211,10 @@ vi:
         tracking_regular: "Tích Cực"
         tracking_muted: "Đã phớt lờ"
       subtitles:
-        discovery: "Khám phá"
         category: "Danh mục"
         tag: "Thẻ"
         user: "Người dùng"
         group: "Nhóm"
-        topic: "Chủ đề"
         admin_page: "Quản trị viên"
         admin_theme: "Giao diện"
         admin_upcoming_change: "Thay đổi sắp tới"

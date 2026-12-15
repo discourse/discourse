@@ -49,6 +49,7 @@ ar:
         change:
           title: العنوان
           body: النص الأساسي
+          author: المؤلف
           tags: الوسوم
         settings_button: الإعدادان
       review:
@@ -75,5 +76,6 @@ ar:
       preview: معاينة
       article_settings:
         kind_page: صفحة
+      author: المؤلف
       unpublish: إلغاء النشر
       appearance_link: المظهر

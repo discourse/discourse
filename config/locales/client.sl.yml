@@ -3795,7 +3795,6 @@ sl:
         category: "Kategorija"
         user: "Uporabnik"
         group: "Skupina"
-        topic: "Tema"
         admin_page: "Admin"
         admin_theme: "Videz"
         admin_report: "Poročilo"

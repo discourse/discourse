@@ -9,7 +9,7 @@ pl_PL:
     events:
       name: "Wydarzenia"
       title: "wydarzenia"
-      description: "Miejsce, w którym członkowie mogą wyszukiwać i omawiać nadchodzące wydarzenia we wspólnym kalendarzu."
+      description: "Planuj i organizuj wydarzenia za pomocą współdzielonego kalendarza."
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "Przeczytaj wydarzenia w kalendarzu"
