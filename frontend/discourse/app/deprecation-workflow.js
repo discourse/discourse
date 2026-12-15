@@ -364,7 +364,6 @@ const workflows = [
     "discourse.post-stream.first-post-id",
     "discourse.resolver-resolutions",
     "discourse.static-viewport-initialization",
-    "discourse.template-action", // removed in Ember 6.0, but we have a polyfill
   ].map((matchId) => ({ handler: "notify-admin", matchId })),
 
   // used in system specs
