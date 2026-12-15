@@ -33,7 +33,8 @@ module Boards
       current_tag_ids = topic.tag_ids
       requested_tag_ids = current_tag_ids | selected_tag_ids
       tag_ids = resolve_tag_ids(current_tag_ids: requested_tag_ids, column:)
-      return tag_ids if column.tag_id.blank? || (requested_tag_ids - tag_ids).empty?
+      return tag_ids if column.tag_id.blank? && column.board.has_constraints? && topic.visible?
+      return tag_ids if (requested_tag_ids - tag_ids).empty?
 
       parent_tag_ids =
         DiscourseTagging

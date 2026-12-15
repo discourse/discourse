@@ -1372,6 +1372,84 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when an untagged column's topic needs a sibling column's parent tag" do
+      fab!(:acting_user, :moderator)
+      fab!(:parent_tag, :tag)
+      fab!(:child_tag, :tag)
+      fab!(:parent_column) { Fabricate(:boards_column, board:, tag: parent_tag) }
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        Fabricate(:tag_group, parent_tag_id: parent_tag.id, tags: [child_tag])
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+        topic.update!(visible: false, tags: [child_tag, parent_tag])
+        board.update!(category_ids: [topic.category_id])
+      end
+
+      it "preserves the unlisted topic's required tags and moved card through sync and backfill" do
+        expect(result).to run_successfully
+        expect(card.reload.column).to eq(destination)
+        expect(topic.reload).not_to be_visible
+        expect(topic.tags).to contain_exactly(child_tag, parent_tag)
+
+        Boards::TopicSync.sync_topic(topic)
+        Boards::TopicSync.backfill_board(board)
+
+        expect(board.cards.where(topic:)).to contain_exactly(
+          have_attributes(id: card.id, column: destination),
+        )
+      end
+
+      context "with constraint repair enabled on a board filtered by the parent tag" do
+        fab!(:target_category, :category)
+
+        let(:params) { super().merge(constraint_fix: true) }
+
+        before { board.update!(category_ids: [target_category.id], tag_ids: [parent_tag.id]) }
+
+        it "repairs the category and keeps the parent tag while moving the original card" do
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.category).to eq(target_category)
+          expect(topic.tags).to contain_exactly(child_tag, parent_tag)
+        end
+      end
+
+      context "when a listed topic falls outside the tagged sibling's cap on an unconstrained board" do
+        fab!(:newer_topic) { Fabricate(:topic, tags: [parent_tag], bumped_at: 1.day.ago) }
+        fab!(:newer_card) do
+          Fabricate(:boards_topic_card, board:, column: parent_column, topic: newer_topic)
+        end
+
+        before do
+          board.update!(category_ids: [])
+          topic.update!(visible: true, bumped_at: 2.days.ago)
+        end
+
+        it "keeps the moved card in the untagged column and preserves the required tags" do
+          stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+            expect(result).to run_successfully
+            expect(card.reload.column).to eq(destination)
+            expect(topic.reload.tags).to contain_exactly(child_tag, parent_tag)
+
+            Boards::TopicSync.backfill_board(board)
+
+            expect(destination.cards.sole).to eq(card)
+            expect(parent_column.cards.sole).to eq(newer_card)
+          end
+        end
+      end
+    end
+
     context "when newer matching topics fill the tagged destination's retention limit" do
       fab!(:column_tag, :tag)
       fab!(:first_newer_topic) do

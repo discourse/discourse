@@ -1336,6 +1336,37 @@ RSpec.describe Boards::Api::CardsController do
       end
     end
 
+    it "keeps required parent tags when moving an unlisted topic between untagged columns" do
+      SiteSetting.tagging_enabled = true
+      moderator = Fabricate(:moderator)
+      child_tag = Fabricate(:tag)
+      Fabricate(:tag_group, parent_tag_id: done_tag.id, tags: [child_tag])
+      topic.update!(visible: false, tags: [child_tag, done_tag])
+      card = Fabricate(:boards_topic_card, board:, column: col_todo, topic:)
+      board.update!(category_ids: [category.id])
+      write_group.add(moderator)
+      sign_in(moderator)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              column_id: col_recent.id,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(card.reload.column).to eq(col_recent)
+      expect(topic.reload).not_to be_visible
+      expect(topic.tags).to contain_exactly(child_tag, done_tag)
+
+      Boards::TopicSync.sync_topic(topic)
+      Boards::TopicSync.backfill_board(board)
+
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card.id, column: col_recent),
+      )
+    end
+
     it "refreshes the initiating browser when a move evicts an older card from a full column" do
       SiteSetting.tagging_enabled = true
       SiteSetting.create_topic_allowed_groups = write_group.id

@@ -32,7 +32,8 @@ module Boards
       current_tag_ids = topic.tag_ids.sort
       existing_tag_names = topic.tags.pluck(:name)
       board_tag_ids = column.board.tag_ids
-      sibling_tag_ids = column.tag_id.blank? ? column.board.columns.filter_map(&:tag_id) : []
+      sibling_tag_ids =
+        column.tag_id.blank? && topic.visible? ? column.board.columns.filter_map(&:tag_id) : []
       assignee = column.configured_assignee if categories.size > 1 && defined?(::Assigner)
       fallback_fix = nil
 
@@ -80,8 +81,8 @@ module Boards
             else
               []
             end
-          next if sibling_tag_ids.intersect?(parent_tag_ids)
           projected_tag_ids = final_tag_ids | parent_tag_ids
+          next if sibling_tag_ids.intersect?(projected_tag_ids)
           if board_tag_ids.present? || (candidate.nil? && tags_needed.present?)
             next unless board_tag_ids.intersect?(projected_tag_ids)
           end
