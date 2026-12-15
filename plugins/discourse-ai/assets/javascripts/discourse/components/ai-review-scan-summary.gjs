@@ -49,11 +49,10 @@ export default class AiReviewScanSummary extends Component {
         }
         summary = this.summary;
       }
+      // Items can wait unscanned indefinitely, so only an active backfill justifies polling.
       if (
-        summary &&
-        !summary.paused &&
+        summary?.scanning &&
         !summary.blocker &&
-        summary.scanned < summary.total &&
         (!isTesting() || pollIntervalMs != null)
       ) {
         timer = setTimeout(

@@ -36,6 +36,7 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
           waiting: SUMMARY.counts.waiting - other,
         },
         paused: false,
+        scanning: other < 2,
       });
     });
     this.currentUser.set("admin", true);
