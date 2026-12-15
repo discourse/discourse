@@ -13,6 +13,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { withoutOptionFocusout } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   activeRow,
   chipButtons,
@@ -488,7 +489,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         { hideSelected: true },
       ],
       [
-        "last pick with @hideSelected goes to the search when the parent applies it later",
+        "last pick with @hideSelected goes to the search when the parent applies it later, with no focusout on removal",
         null,
         "",
         others,
@@ -523,8 +524,10 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         );
         await settled();
         if (extra.later) {
+          const restore = withoutOptionFocusout();
           held.value = extra.later.value;
           await settled();
+          restore();
         }
 
         assert.deepEqual(held.value, [...before, 2], "the row is picked");
@@ -538,27 +541,51 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       });
     }
 
-    test("panel field: focus that leaves a row for the page before a parent applies the value later stays there", async function (assert) {
-      sinon.stub(capabilities, "isIOS").value(true);
-      const held = tracked(others);
-      const later = { value: null };
-      await renderHeld(held, { hideSelected: true, later });
-      input().dispatchEvent(
-        new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
-      );
-      await focus(input());
-      const row = rows().find((option) => option.dataset.value === "2");
-      await focus(row);
-      row.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
-      );
-      await settled();
-      await blur(row);
-      held.value = later.value;
-      await settled();
+    for (const [name, sameRender] of [
+      ["for the page before", false],
+      ["for another control as", true],
+    ]) {
+      test(`panel field: focus that leaves a row ${name} a parent applies the value later stays there`, async function (assert) {
+        sinon.stub(capabilities, "isIOS").value(true);
+        const held = tracked(others);
+        const later = { value: null };
+        await renderHeld(held, { hideSelected: true, later });
+        const outside = document.createElement("button");
+        document.querySelector("#ember-testing").append(outside);
+        input().dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 0,
+          })
+        );
+        await focus(input());
+        const row = rows().find((option) => option.dataset.value === "2");
+        await focus(row);
+        row.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 0,
+          })
+        );
+        await settled();
+        if (sameRender) {
+          held.value = later.value;
+          outside.focus();
+        } else {
+          await blur(row);
+          held.value = later.value;
+        }
+        await settled();
 
-      assert.strictEqual(document.activeElement, document.body);
-    });
+        assert.strictEqual(
+          document.activeElement,
+          sameRender ? outside : document.body
+        );
+        outside.remove();
+      });
+    }
 
     test("panel field: touch without a screen reader keeps the active descendant", async function (assert) {
       sinon.stub(capabilities, "isIOS").value(true);

@@ -126,6 +126,49 @@ export default class SelectHost {
   listbox: WindowedListCoordinator;
 
   /**
+   * A change can remove the focused row, as `@hideSelected` and `@minChars` do, at once or when
+   * the parent applies the value later. When no other row took the focus, the page would keep it
+   * and a screen reader would lose its place. Only Chromium fires `focusout` for a removed
+   * element, so the listbox watches its rows instead.
+   */
+  recoverRemovedFocus = modifier((listbox: HTMLElement) => {
+    let focused: Element | null = null;
+    const note = (event: FocusEvent) => (focused = event.target as Element);
+    const forget = (event: FocusEvent) => {
+      const row = event.target as Element;
+      // Chromium fires this while removing the row too; only a row still there was left.
+      schedule(
+        "afterRender",
+        () => row.isConnected && focused === row && (focused = null)
+      );
+    };
+    const recover = () => {
+      if (focused?.isConnected !== false) {
+        return;
+      }
+      focused = null;
+      if (
+        !isDestroying(this) &&
+        this.#init.isLive() &&
+        document.activeElement === document.body
+      ) {
+        this.#init.focusControl();
+      }
+    };
+    const observer = new MutationObserver(recover);
+    listbox.addEventListener("focusin", note);
+    listbox.addEventListener("focusout", forget);
+    observer.observe(listbox, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      listbox.removeEventListener("focusin", note);
+      listbox.removeEventListener("focusout", forget);
+      // The last row can leave with the whole listbox, which the observer doesn't see.
+      schedule("afterRender", recover);
+    };
+  });
+
+  /**
    * Writes `data-value` and `data-name` on the root. It reads names from the cache only, so it
    * never starts a lookup and updates when one lands.
    */
@@ -279,27 +322,6 @@ export default class SelectHost {
     });
     const { reason, config } = change;
     this.#init.args.onChange?.(nextValue, payload, { reason, config });
-  }
-
-  /**
-   * A change can remove the focused row, as `@hideSelected` and `@minChars` do, at once or when
-   * the parent applies the value later. When no other row took the focus, the page would keep it
-   * and a screen reader would lose its place.
-   */
-  @action
-  recoverRemovedFocus(event: FocusEvent): void {
-    const row = event.target as Element;
-    // Removing a focused element fires focusout, so only a row gone after render was removed.
-    schedule("afterRender", () => {
-      if (
-        !row.isConnected &&
-        !isDestroying(this) &&
-        this.#init.isLive() &&
-        document.activeElement === document.body
-      ) {
-        this.#init.focusControl();
-      }
-    });
   }
 
   /** Adds a parsed paste as an update (see `handlePaste`). */

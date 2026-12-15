@@ -21,6 +21,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   ITEMS,
   optionWithText,
+  withoutOptionFocusout,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import {
   allowTransitions,
@@ -526,7 +527,9 @@ module(
         const row = find(`${PANEL} [role='option']`);
         // The reader's own cursor moves real focus to the row.
         row.focus();
+        const restore = withoutOptionFocusout();
         await press(row);
+        restore();
 
         assert.true(held.value.includes(last.id), "the row is picked");
         const holder = find(control);

@@ -525,7 +525,7 @@ export default class SelectPanel<State> extends Component<
                   wrap=@presenter.wrapsNavigation
                   fallbackSkipsMarked=@multiple
                 }}
-                {{on "focusout" @host.recoverRemovedFocus}}
+                {{@host.recoverRemovedFocus}}
                 as |descriptor row|
               >
                 {{#let (modifier row.place row.start row.index) as |place|}}
