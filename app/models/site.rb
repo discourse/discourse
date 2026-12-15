@@ -30,7 +30,7 @@ class Site
   end
 
   def self.categories_callbacks
-    @categories_callbacks ||= []
+    @categories_callbacks ||= Set.new
   end
 
   def initialize(guardian)
