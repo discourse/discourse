@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import {
+  blur,
   click,
   find,
   focus,
@@ -39,7 +40,9 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   module("panel field", function () {
     /** A list holding Apple and Banana, with a button after it to receive focus. */
     async function renderHeld(held, extra = {}) {
-      const setHeld = (next) => (held.value = next);
+      // With `later`, the parent applies the value only when the test says so.
+      const setHeld = (next) =>
+        extra.later ? (extra.later.value = next) : (held.value = next);
       await render(
         <template>
           <div dir={{extra.dir}}>
@@ -484,6 +487,13 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         others,
         { hideSelected: true },
       ],
+      [
+        "last pick with @hideSelected goes to the search when the parent applies it later",
+        null,
+        "",
+        others,
+        { hideSelected: true, later: { value: null } },
+      ],
     ]) {
       test(`panel field: a touch screen reader's ${name}`, async function (assert) {
         sinon.stub(capabilities, "isIOS").value(true);
@@ -512,6 +522,10 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
           })
         );
         await settled();
+        if (extra.later) {
+          held.value = extra.later.value;
+          await settled();
+        }
 
         assert.deepEqual(held.value, [...before, 2], "the row is picked");
         assert.dom(input()).hasValue("", "no search is left");
@@ -523,6 +537,28 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         );
       });
     }
+
+    test("panel field: focus that leaves a row for the page before a parent applies the value later stays there", async function (assert) {
+      sinon.stub(capabilities, "isIOS").value(true);
+      const held = tracked(others);
+      const later = { value: null };
+      await renderHeld(held, { hideSelected: true, later });
+      input().dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
+      );
+      await focus(input());
+      const row = rows().find((option) => option.dataset.value === "2");
+      await focus(row);
+      row.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 })
+      );
+      await settled();
+      await blur(row);
+      held.value = later.value;
+      await settled();
+
+      assert.strictEqual(document.activeElement, document.body);
+    });
 
     test("panel field: touch without a screen reader keeps the active descendant", async function (assert) {
       sinon.stub(capabilities, "isIOS").value(true);

@@ -485,13 +485,18 @@ module(
         .doesNotHaveAria("activedescendant", "the reader walks the results");
     });
 
-    for (const [variant, control] of [
+    for (const [variant, control, mobile] of [
       ["typeahead", `${TRIGGER} .d-select__input`],
       ["button", `${PANEL} .d-select__input`],
       ["static", TRIGGER],
+      // The modal hides the trigger, so focus stays inside the dialog.
+      ["static", ".d-modal", true],
     ]) {
-      test(`a touch screen reader's last pick with @hideSelected moves focus to the ${variant} control`, async function (assert) {
+      test(`a touch screen reader's last pick with @hideSelected moves focus to the ${variant} control${mobile ? " in the mobile modal" : ""}`, async function (assert) {
         sinon.stub(capabilities, "isIOS").value(true);
+        if (mobile) {
+          forceMobile();
+        }
         const last = ITEMS.at(-1);
         const held = tracked(ITEMS.slice(0, -1).map((item) => item.id));
         const onChange = (value) => (held.value = value);
@@ -524,7 +529,12 @@ module(
         await press(row);
 
         assert.true(held.value.includes(last.id), "the row is picked");
-        assert.dom(control).isFocused();
+        const holder = find(control);
+        const active = document.activeElement;
+        assert.true(
+          mobile ? holder.contains(active) : holder === active,
+          `focus is on ${active.className}`
+        );
       });
     }
 

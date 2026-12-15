@@ -278,13 +278,28 @@ export default class SelectHost {
       },
     });
     const { reason, config } = change;
-    const rowHadFocus = document
-      .getElementById(this.#init.getListboxId())
-      ?.contains(document.activeElement);
     this.#init.args.onChange?.(nextValue, payload, { reason, config });
-    if (rowHadFocus) {
-      this.#recoverFocus();
-    }
+  }
+
+  /**
+   * A change can remove the focused row, as `@hideSelected` and `@minChars` do, at once or when
+   * the parent applies the value later. When no other row took the focus, the page would keep it
+   * and a screen reader would lose its place.
+   */
+  @action
+  recoverRemovedFocus(event: FocusEvent): void {
+    const row = event.target as Element;
+    // Removing a focused element fires focusout, so only a row gone after render was removed.
+    schedule("afterRender", () => {
+      if (
+        !row.isConnected &&
+        !isDestroying(this) &&
+        this.#init.isLive() &&
+        document.activeElement === document.body
+      ) {
+        this.#init.focusControl();
+      }
+    });
   }
 
   /** Adds a parsed paste as an update (see `handlePaste`). */
@@ -295,22 +310,6 @@ export default class SelectHost {
       parsePaste: this.#init.args.parsePaste,
       locked: this.#init.getPresenter().isLocked,
       announce: (message) => this.announcer.say(message),
-    });
-  }
-
-  /**
-   * A change can remove the focused row, as `@hideSelected` and `@minChars` do. When no other row
-   * took the focus, the page would keep it and a screen reader would lose its place.
-   */
-  #recoverFocus(): void {
-    schedule("afterRender", () => {
-      if (
-        !isDestroying(this) &&
-        this.#init.isLive() &&
-        document.activeElement === document.body
-      ) {
-        this.#init.focusControl();
-      }
     });
   }
 }
