@@ -266,7 +266,8 @@ class ApiKey < ActiveRecord::Base
   # from any peer. Rack only reads forwarding headers when the peer matches
   # Rack::Request.ip_filter (loopback, RFC 1918, fd00::/8, unix sockets).
   def client_ip(env)
-    IPAddr.new(Rack::Request.new(env).ip.to_s).native
+    request = Rack::Request.new(env)
+    IPAddr.new(request.ip.to_s).native
   rescue IPAddr::Error, ArgumentError
     nil
   end
