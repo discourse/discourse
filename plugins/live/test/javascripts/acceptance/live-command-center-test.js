@@ -545,3 +545,145 @@ acceptance("Live | Command center | Stage room", function (needs) {
       .doesNotExist("hides move to audience action for room creator");
   });
 });
+
+acceptance("Live | Command center | User actions", function (needs) {
+  needs.user({ id: 19, username: "eviltrout", live_can_start_call: true });
+  needs.settings({ live_enabled: true, enable_command_center: true });
+
+  let callPayload = null;
+
+  needs.pretender((server, helper) => {
+    const users = [
+      {
+        id: 42,
+        username: "gabriel",
+        name: "Gabriel",
+        avatar_template: "/letter_avatar_proxy/v4/letter/g/{size}.png",
+      },
+      {
+        id: 19,
+        username: "eviltrout",
+        name: "Evil Trout",
+        avatar_template: "/letter_avatar_proxy/v4/letter/e/{size}.png",
+      },
+      {
+        id: -1,
+        username: "system",
+        name: "system",
+        avatar_template: "/letter_avatar_proxy/v4/letter/s/{size}.png",
+      },
+    ];
+
+    const callRoom = {
+      id: 99,
+      name: "📞 eviltrout + gabriel",
+      slug: "call-gabriel",
+      public: false,
+      ephemeral: true,
+      room_type: "open",
+      active_participants: [],
+    };
+
+    server.get("/u/search/users", (request) => {
+      const term = (request.queryParams.term || "").toLowerCase();
+      return helper.response({
+        users: users.filter((u) => u.username.toLowerCase().includes(term)),
+        groups: [],
+      });
+    });
+
+    server.get("/search/query", () =>
+      helper.response({ posts: [], topics: [], users: [], groups: [] })
+    );
+
+    server.get("/live/rooms.json", () =>
+      helper.response({ rooms: [], can_create_room: false })
+    );
+
+    server.post("/live/calls", (request) => {
+      callPayload = request.requestBody;
+      return helper.response({ room: callRoom });
+    });
+
+    server.get("/live/rooms/call-gabriel.json", () =>
+      helper.response({ room: callRoom })
+    );
+  });
+
+  test("adds Call user action to user submenu and starts a direct call", async function (assert) {
+    callPayload = null;
+    await visit("/latest");
+
+    const owner = getOwner(this);
+    const liveWebrtc = owner.lookup("service:live-webrtc");
+    const joinStub = sinon.stub(liveWebrtc, "join").resolves();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "gabriel");
+    await click('[data-command-id="user:gabriel"]');
+
+    assert
+      .dom('[data-command-id="live:call:user:gabriel"]')
+      .includesText(
+        i18n("live.command_center.call_user", { username: "gabriel" }),
+        "renders Call @gabriel action in user submenu"
+      );
+    assert
+      .dom('[data-command-id="live:call:user:gabriel"] .d-icon-phone')
+      .exists("renders phone icon for Call user action");
+
+    const actionIds = findAll(
+      '[data-group="actions"] .command-center__item'
+    ).map((el) => el.dataset.commandId);
+    assert.true(
+      actionIds.indexOf("live:call:user:gabriel") <
+        actionIds.indexOf("user:admin:gabriel"),
+      "places Call action before admin action"
+    );
+
+    await click('[data-command-id="live:call:user:gabriel"]');
+
+    assert.true(
+      decodeURIComponent(callPayload).includes("username=gabriel"),
+      "requests direct call for the selected user"
+    );
+    assert.true(joinStub.calledOnce, "joins the created call room");
+    assert.strictEqual(
+      joinStub.firstCall.args[0].id,
+      99,
+      "joins the returned call room"
+    );
+    assert.strictEqual(
+      currentURL(),
+      "/live/r/call-gabriel",
+      "transitions to the call room page"
+    );
+  });
+
+  test("omits Call user action for self, bots, and callers without permission", async function (assert) {
+    await visit("/latest");
+    const currentUser = getOwner(this).lookup("service:current-user");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "eviltrout");
+    await click('[data-command-id="user:eviltrout"]');
+    assert
+      .dom('[data-command-id="live:call:user:eviltrout"]')
+      .doesNotExist("does not allow calling self");
+
+    await click(".command-center__scope-back");
+    await fillIn(".command-center__input", "system");
+    await click('[data-command-id="user:system"]');
+    assert
+      .dom('[data-command-id="live:call:user:system"]')
+      .doesNotExist("does not allow calling bot user");
+
+    await click(".command-center__scope-back");
+    currentUser.set("live_can_start_call", false);
+    await fillIn(".command-center__input", "gabriel");
+    await click('[data-command-id="user:gabriel"]');
+    assert
+      .dom('[data-command-id="live:call:user:gabriel"]')
+      .doesNotExist("omits Call action when caller lacks permission");
+  });
+});

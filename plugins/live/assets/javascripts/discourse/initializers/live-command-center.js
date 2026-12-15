@@ -6,9 +6,30 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
 import roomIcon from "../lib/live/room-icon.js";
+import { unlockAudio } from "../lib/live/sound-effects.js";
 import { isStageSpeaker } from "../lib/live/stage-roles.js";
 
 const ROOM_PATH_PREFIX = "/live/r/";
+
+function isCallableTarget(entity, currentUser) {
+  if (!entity?.username) {
+    return false;
+  }
+
+  if (entity.id != null && Number(entity.id) <= 0) {
+    return false;
+  }
+
+  if (
+    entity.id != null &&
+    currentUser?.id != null &&
+    Number(entity.id) === Number(currentUser.id)
+  ) {
+    return false;
+  }
+
+  return entity.username.toLowerCase() !== currentUser?.username?.toLowerCase();
+}
 
 function dockRoom(router, routeHistory, liveWebrtc) {
   liveWebrtc.setCallWidgetHidden(false);
@@ -304,6 +325,7 @@ export default {
       const modal = owner.lookup("service:modal");
 
       if (currentUser) {
+        const liveCalls = owner.lookup("service:live-calls");
         const liveWebrtc = owner.lookup("service:live-webrtc");
         const routeHistory = owner.lookup("service:route-history");
         const router = owner.lookup("service:router");
@@ -322,6 +344,51 @@ export default {
             });
           },
         });
+
+        api.registerValueTransformer(
+          "command-center-entity-actions",
+          ({ value, context: transformerContext }) => {
+            if (!currentUser.live_can_start_call) {
+              return value;
+            }
+
+            const { type, entity } = transformerContext || {};
+            if (type !== "user" || !isCallableTarget(entity, currentUser)) {
+              return value;
+            }
+
+            const actions = [...value];
+            const adminIndex = actions.findIndex((action) =>
+              action.id?.startsWith("user:admin:")
+            );
+            const insertAt = adminIndex === -1 ? actions.length : adminIndex;
+
+            actions.splice(insertAt, 0, {
+              id: `live:call:user:${entity.username}`,
+              label: i18n("live.command_center.call_user", {
+                username: entity.username,
+              }),
+              icon: "phone",
+              keywords: [
+                "live",
+                "call",
+                "voice",
+                entity.username,
+                entity.name,
+              ].filter(Boolean),
+              perform: async () => {
+                unlockAudio();
+                try {
+                  await liveCalls.callUser(entity.username);
+                } catch (error) {
+                  popupAjaxError(error);
+                }
+              },
+            });
+
+            return actions;
+          }
+        );
       }
 
       api.registerCommandCenterProvider({
