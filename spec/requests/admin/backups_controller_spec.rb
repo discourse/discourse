@@ -217,31 +217,7 @@ RSpec.describe Admin::BackupsController do
         expect(response.headers["Content-Disposition"]).to match(/attachment; filename/)
       end
 
-      it "does not allow resuming a local backup download when resume is disabled" do
-        expect(SiteSetting.backup_download_resume_window).to eq(
-          BackupDownloadResumeWindowSiteSetting::DISABLED,
-        )
-
-        token = EmailBackupToken.set(admin.id)
-        create_backup_files(backup_filename)
-
-        get "/admin/backups/#{backup_filename}.json", params: { token: token }
-        expect(response.status).to eq(200)
-
-        get "/admin/backups/#{backup_filename}.json",
-            params: {
-              token: token,
-            },
-            headers: {
-              "Range" => "bytes=5-",
-            }
-
-        expect(response.status).to eq(422)
-      end
-
       it "rejects a malformed Range header when using a resume grant" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename)
 
@@ -260,8 +236,6 @@ RSpec.describe Admin::BackupsController do
       end
 
       it "does not allow reusing a token for another full backup download" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename)
 
@@ -274,8 +248,6 @@ RSpec.describe Admin::BackupsController do
       end
 
       it "does not allow resuming a different backup with the same token" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename, backup_filename2)
 
@@ -294,8 +266,6 @@ RSpec.describe Admin::BackupsController do
       end
 
       it "allows resuming a local backup download with a range request" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename)
 
@@ -315,8 +285,6 @@ RSpec.describe Admin::BackupsController do
       end
 
       it "logs a resumed backup download only once" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         create_backup_files(backup_filename)
 
@@ -339,34 +307,10 @@ RSpec.describe Admin::BackupsController do
         expect(response.status).to eq(200)
       end
 
-      it "stops allowing resume when the setting is disabled" do
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
-        token = EmailBackupToken.set(admin.id)
-        create_backup_files(backup_filename)
-
-        get "/admin/backups/#{backup_filename}.json", params: { token: token }
-        expect(response.status).to eq(200)
-
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::DISABLED
-
-        get "/admin/backups/#{backup_filename}.json",
-            params: {
-              token: token,
-            },
-            headers: {
-              "Range" => "bytes=5-",
-            }
-
-        expect(response.status).to eq(422)
-      end
-
       it "does not create a resume grant for a remote backup" do
         setup_s3
         SiteSetting.s3_backup_bucket = "test-backup-bucket"
         SiteSetting.backup_location = BackupLocationSiteSetting::S3
-        SiteSetting.backup_download_resume_window = BackupDownloadResumeWindowSiteSetting::SIX_HOURS
-
         token = EmailBackupToken.set(admin.id)
         source = "https://example.com/backups/#{backup_filename}?presigned=true"
         backup =

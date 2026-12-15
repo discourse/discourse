@@ -115,9 +115,7 @@ class Admin::BackupsController < Admin::AdminController
 
     email_token_valid = EmailBackupToken.compare(current_user.id, token)
     resume_token_valid =
-      !email_token_valid &&
-        SiteSetting.backup_download_resume_window !=
-          BackupDownloadResumeWindowSiteSetting::DISABLED && valid_backup_resume_range? &&
+      !email_token_valid && valid_backup_resume_range? &&
         BackupDownloadResumeToken.compare(current_user.id, backup_id, token)
 
     if !email_token_valid && !resume_token_valid
@@ -130,13 +128,12 @@ class Admin::BackupsController < Admin::AdminController
     if backup = store.file(backup_id, include_download_source: true)
       if email_token_valid
         if !store.remote?
-          resume_ttl =
-            BackupDownloadResumeWindowSiteSetting.resume_ttl(
-              SiteSetting.backup_download_resume_window,
-              email_token_ttl: EmailBackupToken.ttl(current_user.id),
-            )
-
-          BackupDownloadResumeToken.set(current_user.id, backup_id, token, ttl: resume_ttl)
+          BackupDownloadResumeToken.set(
+            current_user.id,
+            backup_id,
+            token,
+            ttl: EmailBackupToken.ttl(current_user.id),
+          )
         end
 
         EmailBackupToken.del(current_user.id)

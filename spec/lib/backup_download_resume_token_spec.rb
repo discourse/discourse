@@ -31,6 +31,14 @@ RSpec.describe BackupDownloadResumeToken do
       expect(described_class.compare(user_id, backup_filename, token)).to eq(false)
     end
 
+    it "caps the expiry at six hours" do
+      described_class.set(user_id, backup_filename, token, ttl: 1.day)
+
+      ttl = Discourse.redis.ttl(described_class.key(user_id, backup_filename))
+
+      expect(ttl).to be_between(6.hours.to_i - 2, 6.hours.to_i)
+    end
+
     it "sets the requested expiry" do
       described_class.set(user_id, backup_filename, token, ttl: 1.hour)
 
