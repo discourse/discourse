@@ -125,9 +125,14 @@ class SecurityBackports
         .fetch("check_runs")
         .find { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
     @recovery = nil
+    @mismatches = {}
     saved = @check&.dig("output", "text")
     state = JSON.parse(saved) unless saved.to_s.empty?
     if source["merged"]
+      if state.is_a?(Hash) && state["mismatches"]
+        return unless state["recover"]
+        @mismatches = state.fetch("mismatches")
+      end
       if state.is_a?(Hash) && state["recover"]
         @recovery = state.fetch("recover")
       elsif publish && state.is_a?(Hash) && state["rechecking"]
@@ -149,13 +154,13 @@ class SecurityBackports
       return unless eligible?(current) && current.dig("head", "sha") == @sha
       return unless current["state"] == "open"
     end
-    check_backports
+    check_backports(approved: approved)
   rescue ReleaseChanged
     report(title: "Release changed", summary: "Rebuilding backports against the latest releases.")
     check_backports
   end
 
-  def check_backports
+  def check_backports(approved: nil)
     @results = []
     plan =
       versions.filter_map do |version|
@@ -172,13 +177,21 @@ class SecurityBackports
       title: "#{plan.size} of #{versions.size} backports ready",
       summary: @results.join("\n\n"),
       plan: plan,
+      rechecking: approved,
     )
   end
 
   def report(title:, summary:, plan: nil, rechecking: nil)
     ready = plan && plan.size == versions.size
     state = ready ? plan : @recovery && { recover: @recovery }
-    state = { rechecking: rechecking } if rechecking
+    state = { rechecking: rechecking } if rechecking && !ready
+    if @mismatches.any?
+      state = ready ? {} : state
+      state[:mismatches] = @mismatches
+      title = "Published backports need investigation" if ready
+      summary = [*@mismatches.values, summary].join("\n\n")
+      ready = false
+    end
     text = state ? JSON.generate(state) : ""
     result = {
       name: CHECK,
@@ -395,9 +408,14 @@ class SecurityBackports
   end
 
   def verify_tree(entry:, sha:)
-    unless api("git/commits/#{sha}").dig("tree", "sha") == entry.fetch("tree")
-      raise "Unexpected merge tree for ##{entry.fetch("number")}"
-    end
+    tree = api("git/commits/#{sha}").fetch("tree").fetch("sha")
+    version = entry.fetch("version")
+    return if tree == entry.fetch("tree") || @mismatches.key?(version)
+
+    message =
+      "#{version} (##{entry.fetch("number")}) merged as `#{sha}` with different files than CI tested. Inspect the published commit."
+    @mismatches[version] = message
+    @errors << "Source ##{@number}: #{message}"
   end
 end
 
