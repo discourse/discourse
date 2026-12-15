@@ -162,6 +162,7 @@ export default <template>
             @topic={{@controller.model}}
             @topicCategoryChanged={{nested.topicCategoryChanged}}
             @topicTagsChanged={{nested.topicTagsChanged}}
+            @totalRootCount={{nested.totalRootCount}}
             @unhidePost={{nested.unhidePost}}
             @unlockPost={{nested.unlockPost}}
             @viewFullThread={{nested.viewFullThread}}
