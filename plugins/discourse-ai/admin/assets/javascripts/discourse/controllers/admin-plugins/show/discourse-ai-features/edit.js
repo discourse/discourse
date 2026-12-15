@@ -73,7 +73,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
 
   @action
   settingDefinition(setting) {
-    if (this.model.module_name === "review_queue") {
+    if (this.model?.module_name === "review_queue") {
       return {
         ...setting.definition,
         label: i18n(`discourse_ai.features.review_queue.${setting.setting}`),
