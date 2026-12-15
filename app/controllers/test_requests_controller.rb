@@ -4,7 +4,7 @@
 class TestRequestsController < ApplicationController
   if Rails.env.test?
     def test_net_http_timeouts
-      net_http = Net::HTTP.new("example.com")
+      net_http = FinalDestination::HTTP.new("example.com")
 
       render json: {
                open_timeout: net_http.open_timeout,
