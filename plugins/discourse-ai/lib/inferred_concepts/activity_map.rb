@@ -17,11 +17,14 @@ module DiscourseAi
       NEIGHBOR_MIN_SIMILARITY = 0.25
       MAX_NEIGHBORS_PER_CONCEPT = 3
 
-      def initialize(start_date:, end_date:, category_ids: [], group_id: nil)
+      def initialize(start_date:, end_date:, guardian:, category_ids: [], group_id: nil)
         @start_date = start_date
         @end_date = end_date
+        @guardian = guardian
         @category_ids = Array(category_ids).map(&:to_i).reject(&:zero?)
         @group_id = group_id.presence&.to_i
+        # "everyone" has no group_users rows; it means no group filter.
+        @group_id = nil if @group_id == Group::AUTO_GROUPS[:everyone]
       end
 
       def call
@@ -278,6 +281,7 @@ module DiscourseAi
             LEFT JOIN post_stats ps ON ps.topic_id = t.id
             WHERE t.deleted_at IS NULL
               AND t.archetype = :archetype
+              AND t.category_id IN (:visible_category_ids)
               #{category_ids.present? ? "AND t.category_id IN (:category_ids)" : ""}
               AND EXISTS (SELECT 1 FROM inferred_concept_topics ict WHERE ict.topic_id = t.id)
           SQL
@@ -287,6 +291,7 @@ module DiscourseAi
           end_date: @end_date,
           group_id: @group_id,
           category_ids: category_ids,
+          visible_category_ids: Category.secured(@guardian).pluck(:id),
           threshold: DiscourseAi::Sentiment::Constants::SENTIMENT_THRESHOLD,
           model: DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment),
         )

@@ -37,6 +37,7 @@ module DiscourseAi
                 .new(
                   start_date: report.start_date,
                   end_date: report.end_date,
+                  guardian: report.guardian || Guardian.new(report.current_user),
                   category_ids:
                     DiscourseAi::InferredConcepts::ActivityReport.category_ids(
                       category_id,
@@ -47,7 +48,7 @@ module DiscourseAi
                 .call
                 .merge(metric: metric)
             else
-              {}
+              { concepts: [], neighbors: [], group_views: false, metric: metric }
             end
         end
       end
@@ -60,7 +61,7 @@ module DiscourseAi
         return [] if category_id.blank?
         return [category_id] if !include_subcategories
 
-        [category_id] + Category.where(parent_category_id: category_id).pluck(:id)
+        Category.subcategory_ids(category_id)
       end
     end
   end

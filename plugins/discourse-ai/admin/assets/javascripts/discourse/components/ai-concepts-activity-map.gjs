@@ -9,6 +9,7 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { number } from "discourse/lib/formatter";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
@@ -50,6 +51,7 @@ export default class AiConceptsActivityMap extends Component {
   @tracked pan = { x: 0, y: 0 };
 
   dragStart = null;
+  detailsGeneration = 0;
   justPanned = false;
 
   willDestroy() {
@@ -188,12 +190,14 @@ export default class AiConceptsActivityMap extends Component {
         key: s.key,
         style: trustHTML(`width: ${(s.share * 100).toFixed(1)}%`),
       })),
-      filterUrl: `/filter?q=${encodeURIComponent(`concept:${concept.slug || concept.name}`)}`,
+      filterUrl: getURL(
+        `/filter?q=${encodeURIComponent(`concept:${concept.slug || concept.name}`)}`
+      ),
     };
   }
 
   get data() {
-    return this.args.data;
+    return Array.isArray(this.args.data?.concepts) ? this.args.data : null;
   }
 
   get metric() {
@@ -340,7 +344,7 @@ export default class AiConceptsActivityMap extends Component {
       return;
     }
 
-    const id = this.selectedId;
+    const generation = this.detailsGeneration;
     this.loadingParticipants = true;
     try {
       const result = await ajax(
@@ -348,19 +352,21 @@ export default class AiConceptsActivityMap extends Component {
         {
           data: {
             ...this.filterParams,
-            concept_id: id,
+            concept_id: this.selectedId,
             participants_offset: this.participants.length,
             participants_limit: needed - this.participants.length,
           },
         }
       );
-      if (this.selectedId === id) {
+      if (generation === this.detailsGeneration) {
         this.participants = [...this.participants, ...result.participants];
       }
     } catch (e) {
       popupAjaxError(e);
     } finally {
-      this.loadingParticipants = false;
+      if (generation === this.detailsGeneration) {
+        this.loadingParticipants = false;
+      }
     }
   }
 
@@ -372,13 +378,18 @@ export default class AiConceptsActivityMap extends Component {
     }
   }
 
+  // Each selection (or data change) starts a new generation; responses from
+  // an older one are dropped, even when the same concept is selected again.
   async loadTopTopics() {
+    const generation = ++this.detailsGeneration;
+    this.loadingParticipants = false;
     this.details = null;
     this.participants = [];
     this.participantsCount = 0;
     this.participantRows = INITIAL_PARTICIPANT_ROWS;
     const id = this.selectedId;
     if (!id || this.args.compact) {
+      this.loadingTopTopics = false;
       return;
     }
     this.loadingTopTopics = true;
@@ -387,7 +398,7 @@ export default class AiConceptsActivityMap extends Component {
         "/admin/plugins/discourse-ai/ai-concepts/activity.json",
         { data: { ...this.filterParams, concept_id: id } }
       );
-      if (this.selectedId === id) {
+      if (generation === this.detailsGeneration) {
         this.details = result;
         this.participants = result.participants;
         this.participantsCount = result.participants_count;
@@ -395,7 +406,9 @@ export default class AiConceptsActivityMap extends Component {
     } catch (e) {
       popupAjaxError(e);
     } finally {
-      this.loadingTopTopics = false;
+      if (generation === this.detailsGeneration) {
+        this.loadingTopTopics = false;
+      }
     }
   }
 

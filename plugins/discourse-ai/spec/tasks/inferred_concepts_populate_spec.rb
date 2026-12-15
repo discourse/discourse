@@ -54,4 +54,17 @@ RSpec.describe "ai:concepts:populate and ai:concepts:depopulate" do
     expect { invoke("ai:concepts:populate") }.to raise_error(/ALLOW_DEV_POPULATE/)
     expect { invoke("ai:concepts:depopulate") }.to raise_error(/ALLOW_DEV_POPULATE/)
   end
+
+  it "keeps a cleanup record when population fails part way" do
+    User.stubs(:create!).raises(StandardError, "boom")
+
+    expect { invoke("ai:concepts:populate", 4, 30) }.to raise_error("boom")
+    expect(sample_data.populated?).to eq(true)
+    expect(InferredConcept.count).to be > 0
+
+    User.unstub(:create!)
+    capture_stdout { invoke("ai:concepts:depopulate") }
+
+    expect(InferredConcept.count).to eq(0)
+  end
 end

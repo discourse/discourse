@@ -48,8 +48,9 @@ module DiscourseAi
           preset = parse(identifier)
           next if preset.nil?
 
+          # Category visibility can differ between admins, so cache per user.
           cache_key =
-            "ai_concept_activity_card:#{identifier}:#{start_date.to_date}:#{end_date.to_date}"
+            "ai_concept_activity_card:#{guardian.user.id}:#{identifier}:#{start_date.to_date}:#{end_date.to_date}"
           hash[identifier.to_s] = Discourse
             .cache
             .fetch(cache_key, expires_in: CACHE_TTL) do
@@ -57,6 +58,7 @@ module DiscourseAi
                 ActivityMap.new(
                   start_date: start_date,
                   end_date: end_date,
+                  guardian: guardian,
                   category_ids:
                     ActivityReport.category_ids(
                       preset["category"]&.to_i,

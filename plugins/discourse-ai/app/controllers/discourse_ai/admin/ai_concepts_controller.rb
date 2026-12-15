@@ -60,6 +60,7 @@ module DiscourseAi
           DiscourseAi::InferredConcepts::ActivityMap.new(
             start_date: start_date,
             end_date: end_date,
+            guardian: guardian,
             category_ids:
               DiscourseAi::InferredConcepts::ActivityReport.category_ids(
                 params[:category].presence&.to_i,

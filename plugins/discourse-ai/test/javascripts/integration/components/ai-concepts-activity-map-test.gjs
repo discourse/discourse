@@ -1,5 +1,6 @@
 import { click, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { dashboardIdentifier } from "discourse/plugins/discourse-ai/discourse/components/admin-report-concept-activity";
@@ -30,36 +31,44 @@ const people = (offset, limit) =>
 
 module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   setupRenderingTest(hooks);
+  hooks.afterEach(() => setPrefix(""));
 
   test("draws concepts, ranks leaves and shows details for the selected concept", async function (assert) {
     const PARTICIPANTS = 100;
     let pageRequest;
 
+    // The test runs as a subfolder install (setPrefix below), so ajax requests
+    // are prefixed too.
+    const handler = (request) => {
+      const query = request.queryParams;
+      if (query.participants_offset) {
+        pageRequest = query;
+        return response({
+          participants: people(
+            Number(query.participants_offset),
+            Number(query.participants_limit)
+          ),
+          participants_count: PARTICIPANTS,
+        });
+      }
+      if (query.concept_id) {
+        return response({
+          top_topics: {
+            views: [{ id: 9, title: "Hub drops Wi-Fi", url: "/t/hub/9" }],
+            posts: [],
+          },
+          participants: people(0, 60),
+          participants_count: PARTICIPANTS,
+        });
+      }
+    };
     pretender.get(
       "/admin/plugins/discourse-ai/ai-concepts/activity.json",
-      (request) => {
-        const query = request.queryParams;
-        if (query.participants_offset) {
-          pageRequest = query;
-          return response({
-            participants: people(
-              Number(query.participants_offset),
-              Number(query.participants_limit)
-            ),
-            participants_count: PARTICIPANTS,
-          });
-        }
-        if (query.concept_id) {
-          return response({
-            top_topics: {
-              views: [{ id: 9, title: "Hub drops Wi-Fi", url: "/t/hub/9" }],
-              posts: [],
-            },
-            participants: people(0, 60),
-            participants_count: PARTICIPANTS,
-          });
-        }
-      }
+      handler
+    );
+    pretender.get(
+      "/forum/admin/plugins/discourse-ai/ai-concepts/activity.json",
+      handler
     );
 
     const data = {
@@ -73,6 +82,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     };
     const filterParams = { start_date: "2026-11-01", end_date: "2026-12-01" };
 
+    setPrefix("/forum");
     await render(
       <template>
         <AiConceptsActivityMap
@@ -113,6 +123,13 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     await click(".ai-concepts-activity__rank-name");
 
     assert.dom(".ai-concepts-activity__details").includesText("Wifi");
+    assert
+      .dom(".ai-concepts-activity__details a[href*='/filter']")
+      .hasAttribute(
+        "href",
+        "/forum/filter?q=concept%3Awifi",
+        "respects the subfolder"
+      );
 
     const zigbee = ".ai-concepts-activity__node[data-concept-id='3']";
     await triggerEvent(zigbee, "pointerdown", { clientX: 10, clientY: 10 });

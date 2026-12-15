@@ -81,11 +81,14 @@ module DiscourseAi
       build_categories
       @topic_count.times { create_topic }
       write_embeddings
-      PluginStore.set(DiscourseAi::PLUGIN_NAME, STORE_KEY, @record)
       @log.call(
         "Created #{@concepts.size} concepts, #{@topic_count} topics, #{@users.size} users and #{@groups.size} groups.",
       )
     ensure
+      # Saved even when a step fails, so depopulate can remove a partial run.
+      if @record.values.any?(&:present?)
+        PluginStore.set(DiscourseAi::PLUGIN_NAME, STORE_KEY, @record)
+      end
       RateLimiter.enable
     end
 

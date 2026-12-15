@@ -592,6 +592,54 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body.dig("report", "data", "concepts")).to be_empty
     end
 
+    it "returns an empty map when inferred concepts are disabled" do
+      SiteSetting.inferred_concepts_enabled = false
+
+      get "/admin/reports/concept_activity.json"
+
+      expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
+    end
+
+    it "only counts topics in categories the viewer can see" do
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+      sign_in(Fabricate(:moderator))
+      get "/admin/reports/concept_activity.json"
+      expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
+
+      sign_in(admin)
+      get "/admin/reports/concept_activity.json"
+      expect(concept_row(child_concept.id)["views"]).to eq(7)
+    end
+
+    it "treats the everyone group as no group filter" do
+      get "/admin/reports/concept_activity.json",
+          params: {
+            filters: {
+              group: Group::AUTO_GROUPS[:everyone],
+            },
+          }
+
+      expect(concept_row(child_concept.id)["views"]).to eq(7)
+    end
+
+    it "includes all levels of subcategories" do
+      SiteSetting.max_category_nesting = 3
+      parent = Fabricate(:category)
+      child = Fabricate(:category, parent_category: parent)
+      topic.update!(category: Fabricate(:category, parent_category: child))
+
+      get "/admin/reports/concept_activity.json",
+          params: {
+            filters: {
+              category: parent.id,
+              include_subcategories: true,
+            },
+          }
+
+      expect(concept_row(child_concept.id)["views"]).to eq(7)
+    end
+
     it "can be mounted on the admin dashboard with preset filters" do
       provider = DiscourseAi::InferredConcepts::ActivityDashboardProvider
       identifier = provider.identifier_for({ "group" => group.id, "metric" => "posts" })
