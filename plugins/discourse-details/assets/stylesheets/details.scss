@@ -1,15 +1,64 @@
+@mixin details-summary($marker) {
+  &:not(.elided, .ai-details) {
+    --details-indent: 1.25em;
+    padding-inline-start: calc(var(--space-3) + var(--details-indent));
+
+    > summary {
+      position: relative;
+      margin-inline-start: calc(-1 * var(--details-indent));
+      padding-inline-start: var(--details-indent);
+      line-height: var(--cooked-line-height);
+
+      &:focus-visible {
+        outline: 2px solid var(--token-color-border-focused);
+      }
+
+      &::#{$marker} {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        inset-inline-start: 0.0625em;
+        inset-block-start: 0.5lh;
+        translate: 0 -50%;
+        width: 0.6em;
+        aspect-ratio: 1;
+        background: currentcolor;
+        forced-color-adjust: preserve-parent-color;
+        clip-path: polygon(10% 8%, 22% 2%, 96% 44%, 96% 56%, 22% 98%, 10% 92%);
+      }
+
+      &:dir(rtl)::#{$marker} {
+        scale: -1 1;
+      }
+    }
+
+    &:is([open], .open) > summary::#{$marker} {
+      @media (forced-colors: none) {
+        color: var(--token-color-icon-subtle);
+      }
+      rotate: 90deg;
+      scale: none;
+    }
+  }
+}
+
 details {
   position: relative;
 
   .topic-body .cooked &,
-  .d-editor-preview,
+  .d-editor-preview &,
   &.details__boxed,
   .ProseMirror & {
-    background-color: var(--primary-very-low);
-    padding: 0.25rem 0.75rem;
-    margin-bottom: 0.5rem;
+    background-color: color-mix(
+      in srgb,
+      var(--primary-very-low) 50%,
+      transparent
+    );
+    padding: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-2);
+    border-radius: var(--d-border-radius);
 
-    &:not([open]) {
+    &:not([open], :where(.ProseMirror details)) {
       &:hover,
       &:focus,
       &:focus-within {
@@ -22,6 +71,12 @@ details {
     code {
       background-color: rgb(var(--primary-rgb), 0.05);
     }
+  }
+
+  .topic-body .cooked &,
+  .d-editor-preview &,
+  &.details__boxed {
+    @include details-summary(before);
   }
 
   &.ai-quote {
@@ -153,33 +208,26 @@ summary::-webkit-details-marker {
   }
 }
 
-.ProseMirror {
-  // No hover effect when editing - the hover is only on the caret
-  details {
-    &:not([open]) {
-      &:hover,
-      &:focus,
-      &:focus-within {
-        background-color: var(--primary-very-low);
-      }
-    }
-  }
+.ProseMirror details {
+  // The editor resolves clicks on ::before to the start of the summary.
+  @include details-summary(after);
 
-  summary {
-    // Important for Firefox so clicking on summary allows proper caret positioning
+  > summary {
     pointer-events: none;
 
-    &:hover {
-      &::before {
-        background: var(--primary-low);
-      }
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: -0.375em;
+      inset-block-start: 0;
+      width: 1.5em;
+      height: 1lh;
+      pointer-events: auto;
+      border-radius: var(--d-border-radius);
     }
 
-    &::before {
-      pointer-events: auto;
-      padding: var(--space-1) var(--space-2);
-      margin-left: calc(-1 * var(--space-2));
-      border-radius: var(--d-border-radius);
+    &:hover::before {
+      background: var(--primary-low);
     }
   }
 }
