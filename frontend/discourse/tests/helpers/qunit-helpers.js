@@ -38,26 +38,31 @@ import { clearHTMLCache } from "discourse/helpers/custom-html";
 import { resetUsernameDecorators } from "discourse/helpers/decorate-username-selector";
 import { resetBeforeAuthCompleteCallbacks } from "discourse/instance-initializers/auth-complete";
 import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-drop/native-drag-adoption";
+import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";
 import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
 import { clearRegisteredCodeEditorLanguages } from "discourse/lib/code-editor-languages";
+import { resetCommandCenterRegistry } from "discourse/lib/command-center/registry";
 import { _clearRegisteredActions } from "discourse/lib/composer/actions-registry";
 import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
+import { resetComposerPickerTabs } from "discourse/lib/composer-picker";
 import { resetDeferredClassModifications } from "discourse/lib/deferred-class-modifications";
 import { clearBacklog } from "discourse/lib/deprecated";
 import { clearDesktopNotificationHandlers } from "discourse/lib/desktop-notifications";
 import { visible as isVisible } from "discourse/lib/dom-utils";
 import { clearRegisteredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { resetElementClassLeasesForTesting } from "discourse/lib/element-class-lease";
+import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
 import { forceMobile, resetMobile } from "discourse/lib/mobile";
+import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
 import { resetModelTransformers } from "discourse/lib/model-transformers";
 import { resetNotificationTypeRenderers } from "discourse/lib/notification-types-manager";
@@ -65,13 +70,14 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
 import { clearTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
 import { clearTagsHtmlCallbacks } from "discourse/lib/render-tags";
 import { resetLogSearchLinkClickedCallbacks } from "discourse/lib/search";
+import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-retired-families";
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
@@ -99,12 +105,16 @@ import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import { noteKeyboardEvidence } from "discourse/services/capabilities";
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
   PLATFORM_KEY_MODIFIER,
 } from "discourse/services/keyboard-shortcuts";
+import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import { resetEngine as resetProsemirrorEngine } from "discourse/static/prosemirror/lib/markdown-it";
 import sessionFixtures from "discourse/tests/fixtures/session-fixtures";
 import siteFixtures from "discourse/tests/fixtures/site-fixtures";
@@ -128,9 +138,10 @@ import { setupNotificationsTrackingAssertions } from "./notifications-tracking-a
 import { cleanupTemporaryModuleRegistrations } from "./temporary-module-helper.js";
 
 export function currentUser() {
-  return User.create(
-    cloneJSON(sessionFixtures["/session/current.json"].current_user)
-  );
+  return User.create({
+    ...cloneJSON(sessionFixtures["/session/current.json"].current_user),
+    isCurrent: true,
+  });
 }
 
 let _initialized = new Set();
@@ -217,12 +228,14 @@ export function testCleanup(app) {
 
   User.resetCurrent();
   resetMobile();
+  resetEscapeLayersForTesting();
   noteKeyboardEvidence();
+  resetInteractionModality();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();
-  resetExtraClasses();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();
@@ -264,6 +277,7 @@ export function testCleanup(app) {
   clearToolbarCallbacks();
   resetNotificationTypeRenderers();
   resetSidebarPanels();
+  resetMobileFooterTabDeclarations();
   clearExtraGlimmerHeaderIcons();
   clearExtraGlimmerHeaderButtons();
   resetOnKeyUpCallbacks();
@@ -279,11 +293,13 @@ export function testCleanup(app) {
   cleanupCssGeneratorTags();
   resetBeforeAuthCompleteCallbacks();
   clearPopupMenuOptions();
+  resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
   clearAdditionalUserNavSidebarLinks();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
+  resetRetiredSelectKitRenderNotices();
   clearAboutPageActivities();
   clearPluginHeaderActionComponents();
   clearRegisteredTabs();
@@ -305,7 +321,10 @@ export function testCleanup(app) {
   resetDragSourcesForTesting();
   resetPointerDragForTesting();
   resetElementClassLeasesForTesting();
+  resetFilterTypeSuggesters();
   clearBacklog();
+  resetAdminProviderCache();
+  resetCommandCenterRegistry();
 }
 
 function cleanupCssGeneratorTags() {
@@ -590,3 +609,15 @@ export async function simulateKeys(element, keys) {
 }
 
 export const metaModifier = { [`${PLATFORM_KEY_MODIFIER}Key`]: true };
+
+/**
+ * Waits one animation frame, then for everything `settled` tracks.
+ *
+ * `settled` does not await frames, so work a browser schedules for the next frame (a coalesced
+ * pointer move, a ResizeObserver report) has not landed when it returns. Await this between an
+ * action and any assertion about work that arrives on the next frame.
+ */
+export async function settledAfterFrame() {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await settled();
+}

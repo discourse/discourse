@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import AiLlmSelector from "./ai-llm-selector.gjs";
@@ -49,7 +48,7 @@ export default class RagOptionsFk extends Component {
       <@form.Field
         @format="large"
         @name="rag_chunk_overlap_tokens"
-        @title={{i18n "discourse_ai.rag.options.rag_chunk_tokens"}}
+        @title={{i18n "discourse_ai.rag.options.rag_chunk_overlap_tokens"}}
         @tooltip={{i18n
           "discourse_ai.rag.options.rag_chunk_overlap_tokens_help"
         }}

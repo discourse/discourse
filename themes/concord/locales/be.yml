@@ -1,0 +1,30 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+be:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Імя"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Тып"
+  channel_menu:
+    name: "Імя"
+    delete: "Выдаліць"
+    notifications: "Апавяшчэнні"
+    default: "Прадвызначаная"
+    mute: "Адключыць гук"
+    privacy: "Прыватнасць"
+  channel_header:
+    more: "Яшчэ"
+  member_list:
+    title: "Члены"

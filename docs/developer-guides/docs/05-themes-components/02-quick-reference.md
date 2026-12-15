@@ -39,7 +39,7 @@ assets/
 stylesheets/
   (arbitrarily named files, can be imported from each other, and common/desktop/mobile.scss)
 javascripts/
-  (arbitrarily named files. Supports .js, .gjs and .hbs)
+  (arbitrarily named files. Supports .js and .gjs)
 ```
 
 ### about.json <small>[structure info](https://meta.discourse.org/t/structure-of-themes-and-theme-components/60848), [available metadata](https://meta.discourse.org/t/adding-metadata-to-a-theme/119205)</small>
@@ -142,7 +142,7 @@ Access from gjs templates:
 <template>{{this.siteSettings.enable_welcome_banner}}</template>
 ```
 
-### Translations <small>[read more](https://meta.discourse.org/t/adding-localizable-strings-to-themes-and-theme-components/109867)</small>
+### Translations <small>[read more](14-localizable-strings.md)</small>
 
 `locales/en.yml`
 

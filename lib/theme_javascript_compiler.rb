@@ -25,14 +25,6 @@ class ThemeJavascriptCompiler
   def compile!
     if !@compiled
       @compiled = true
-      @input_tree =
-        @input_tree.to_h do |k, v|
-          if k.end_with?(".js.es6")
-            [k.sub(/\.js\.es6$/, ".js"), AssetProcessor.append_es6_deprecation(v, k)]
-          else
-            [k, v]
-          end
-        end
       @input_tree.freeze
 
       output =
@@ -57,6 +49,7 @@ class ThemeJavascriptCompiler
     [@content, @source_map]
   rescue AssetProcessor::TranspileError => e
     message = "[THEME #{@theme_id} '#{@theme_name}'] Compile error: #{e.message}"
+    @error = CompileError.new(message)
     @content = "throw new Error(#{message.to_json});\n"
     @external_plugin_imports = []
     [@content, @source_map]
@@ -65,6 +58,11 @@ class ThemeJavascriptCompiler
   def content
     compile!
     @content
+  end
+
+  def error
+    compile!
+    @error
   end
 
   def source_map

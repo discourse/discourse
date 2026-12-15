@@ -2,6 +2,7 @@
 
 class Blog::Publication::ReturnToDrafts
   include Service::Base
+  include Blog::DraftsCategoryStep
 
   params do
     attribute :topic_id, :integer
@@ -10,6 +11,7 @@ class Blog::Publication::ReturnToDrafts
   end
 
   model :topic
+  step :ensure_drafts_category
 
   transaction do
     model :publication, :lock_publication
@@ -42,6 +44,7 @@ class Blog::Publication::ReturnToDrafts
   def withdraw_article(publication:)
     publication.update!(published: false)
     publication.clear_schedule!
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 
   def log_withdrawal(guardian:, publication:)

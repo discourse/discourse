@@ -13,6 +13,8 @@ class PostSerializer < BasicPostSerializer
     add_excerpt
     notice_created_by_users
     ignored_user_like_counts
+    base_can_act_opts
+    post_ids_replying_to_non_visible_post_types
   ]
 
   INSTANCE_VARS.each { |v| public_send(:attr_accessor, v) }
@@ -347,8 +349,30 @@ class PostSerializer < BasicPostSerializer
     @post_action_type_view =
       @topic_view ? @topic_view.post_action_type_view : PostActionTypeView.new
 
-    public_flag_types = @post_action_type_view.public_types
+    public_flag_type_ids = @post_action_type_view.public_types.values
     ignored_like_count = ignored_like_count_for_viewer
+    post_actions = actions
+    has_actions = post_actions.present?
+    is_staff = scope.is_staff?
+    already_did_flagging =
+      has_actions && post_actions.keys.intersect?(@post_action_type_view.notify_flag_type_ids)
+
+    can_act_opts =
+      if @base_can_act_opts
+        @base_can_act_opts.merge(
+          taken_actions: post_actions,
+          already_did_flagging: already_did_flagging,
+        )
+      else
+        {
+          taken_actions: post_actions,
+          already_did_flagging: already_did_flagging,
+          notify_flag_types: @post_action_type_view.notify_flag_types,
+          additional_message_types: @post_action_type_view.additional_message_types,
+          disabled_flag_types: @post_action_type_view.disabled_flag_types,
+          post_action_type_view: @post_action_type_view,
+        }
+      end
 
     @post_action_type_view.types.each do |sym, id|
       count_col = :"#{sym}_count"
@@ -357,17 +381,8 @@ class PostSerializer < BasicPostSerializer
       count = [count.to_i - ignored_like_count, 0].max if count && sym == :like
       summary = { id: id, count: count }
 
-      if scope.post_can_act?(
-           object,
-           sym,
-           opts: {
-             taken_actions: actions,
-             notify_flag_types: @post_action_type_view.notify_flag_types,
-             additional_message_types: @post_action_type_view.additional_message_types,
-             post_action_type_view: @post_action_type_view,
-           },
-           can_see_post: can_see_post,
-         )
+      can_act_opts[:action_type_id] = id
+      if scope.post_can_act?(object, sym, opts: can_act_opts, can_see_post: can_see_post)
         summary[:can_act] = true
       end
 
@@ -379,21 +394,21 @@ class PostSerializer < BasicPostSerializer
         summary.delete(:can_act)
       end
 
-      if actions.present? && SiteSetting.allow_likes_in_anonymous_mode && sym == :like &&
-           !scope.can_delete_post_action?(actions[id])
+      if sym == :like && has_actions &&
+           can_act_opts.fetch(:allow_likes_in_anonymous_mode) {
+             SiteSetting.allow_likes_in_anonymous_mode
+           } && !scope.can_delete_post_action?(post_actions[id])
         summary.delete(:can_act)
       end
 
-      if actions.present? && actions.has_key?(id)
+      if has_actions && post_actions.has_key?(id)
         summary[:acted] = true
 
-        summary[:can_undo] = true if scope.can_delete?(actions[id])
+        summary[:can_undo] = true if scope.can_delete?(post_actions[id])
       end
 
       # only show public data
-      unless scope.is_staff? || public_flag_types.values.include?(id)
-        summary[:count] = summary[:acted] ? 1 : 0
-      end
+      summary[:count] = summary[:acted] ? 1 : 0 unless is_staff || public_flag_type_ids.include?(id)
 
       summary.delete(:count) if summary[:count].to_i.zero?
 
@@ -445,7 +460,12 @@ class PostSerializer < BasicPostSerializer
   end
 
   def include_reply_to_user?
-    !(SiteSetting.suppress_reply_when_quoting && object.reply_quoted?) && object.reply_to_user
+    !(SiteSetting.suppress_reply_when_quoting && object.reply_quoted?) && object.reply_to_user &&
+      !replying_to_non_visible_post_type?
+  end
+
+  def include_reply_to_post_number?
+    !replying_to_non_visible_post_type?
   end
 
   def bookmarked
@@ -669,7 +689,7 @@ class PostSerializer < BasicPostSerializer
   end
 
   def include_user_locale?
-    SiteSetting.allow_user_locale && scope.is_admin? && user_locale.present?
+    SiteSetting.allowed_user_locales.present? && scope.is_admin? && user_locale.present?
   end
 
   def include_user_status?
@@ -747,6 +767,18 @@ class PostSerializer < BasicPostSerializer
   end
 
   private
+
+  def replying_to_non_visible_post_type?
+    return @replying_to_non_visible_post_type if defined?(@replying_to_non_visible_post_type)
+
+    @replying_to_non_visible_post_type =
+      object.reply_to_post_number.present? &&
+        (
+          @post_ids_replying_to_non_visible_post_types ||
+            @topic_view&.post_ids_replying_to_non_visible_post_types ||
+            scope.post_ids_replying_to_non_visible_post_types([object])
+        ).include?(object.id)
+  end
 
   def can_review_topic?
     return @can_review_topic unless @can_review_topic.nil?

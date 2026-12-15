@@ -28,7 +28,11 @@ class UserActivator
   end
 
   def success_message
-    activator.success_message
+    klass = factory
+    # LoginActivator assumes the user was saved and logged in; when falling back
+    # to a generic message for an unsaved signup, avoid claiming the account is active.
+    klass = EmailActivator if klass == LoginActivator
+    klass.new(user, request, session, cookies).success_message
   end
 
   private

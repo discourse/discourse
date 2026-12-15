@@ -1,0 +1,51 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+  js:
+    documentation:
+      placement:
+        no_section: "Inget avsnitt"
+      move_selection:
+        destination: "Mål"
+        position: "Position"
+      simple_mode:
+        updated: "Uppdaterade"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Stanna"
+          mode_none: "Inaktiverad"
+          mode_direct: "Redigerare"
+          add_menu:
+            label: "Lägg till…"
+            topic: "Ämne"
+            link: "Länk"
+          section_title_placeholder: "Avsnittstitel"
+          edit_link_title: "Redigera %{title}"
+          all_topics_section: "Alla ämnen"
+          save: "Spara"
+          batch_edit: "Välj flera"
+          batch_select_all: "Markera alla"
+          batch_delete: "Ta bort markerade"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Sök"
+            search_placeholder: "Filtrera efter titel"
+            shown: "%{shown} av %{total}"
+            selected:
+              one: "%{count} har valts"
+              other: "%{count} har valts"
+            clear: "Rensa"
+            load_more: "Läs in fler"
+            retry: "Försök igen"
+            dismiss: "Stäng"

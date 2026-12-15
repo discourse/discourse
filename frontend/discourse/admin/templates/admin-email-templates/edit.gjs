@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import AdminInterpolationKeys from "discourse/admin/components/admin-interpolation-keys";
@@ -13,7 +11,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <PluginOutlet @connectorTagName="div" @name="admin-email-templates-edit">
+  <PluginOutlet @name="admin-email-templates-edit">
     <div class="email-template">
       <div class="back-to-email-templates">
         <LinkTo @route="adminEmailTemplates">

@@ -1,6 +1,7 @@
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import SectionLabel from "./section-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 const MoreSectionTrigger = <template>
@@ -11,9 +12,7 @@ const MoreSectionTrigger = <template>
       @prefixValue={{or @prefixValue "ellipsis-vertical"}}
     />
 
-    <span class="sidebar-section-link-content-text">
-      {{or @text (i18n "sidebar.more")}}
-    </span>
+    <SectionLabel>{{or @text (i18n "sidebar.more")}}</SectionLabel>
 
     {{#if @suffixValue}}
       <span

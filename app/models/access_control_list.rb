@@ -4,6 +4,9 @@ class AccessControlList < ActiveRecord::Base
   self.ignored_columns += %i[owner]
   # TODO(04-2027): Remove with the owner column.
 
+  MAX_ENTRIES = 1000
+  MAX_OWNERS = 100
+
   attr_accessor :allowed_groups_preloaded, :allowed_users_preloaded
 
   # NOTE: permission column is freeform, but some common
@@ -305,9 +308,11 @@ class AccessControlList < ActiveRecord::Base
 
         next if target_klass.nil?
 
+        allowed_groups_by_id = access_control_list.allowed_groups_preloaded.index_by(&:id)
+        allowed_users_by_id = access_control_list.allowed_users_preloaded.index_by(&:id)
+
         access_control_list.allowed_group_ids.each do |group_id|
-          allowed_group =
-            access_control_list.allowed_groups_preloaded.find { |ag| ag.id == group_id }
+          allowed_group = allowed_groups_by_id[group_id]
 
           next if allowed_group.nil?
 
@@ -325,7 +330,7 @@ class AccessControlList < ActiveRecord::Base
         end
 
         access_control_list.allowed_user_ids.each do |user_id|
-          allowed_user = access_control_list.allowed_users_preloaded.find { |au| au.id == user_id }
+          allowed_user = allowed_users_by_id[user_id]
 
           next if allowed_user.nil?
 

@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
@@ -86,7 +85,6 @@ export default <template>
 
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="user-preferences-emails-pref-email-settings"
           @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
         />
@@ -162,7 +160,6 @@ export default <template>
 
     <span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="user-preferences-emails"
         @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
       />
@@ -172,7 +169,6 @@ export default <template>
 
     <span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="user-custom-controls"
         @outletArgs={{lazyHash model=@controller.model}}
       />

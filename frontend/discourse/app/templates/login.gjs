@@ -1,4 +1,5 @@
 import CodeLoginForm from "discourse/components/code-login-form";
+import InvitationGate from "discourse/components/invitation-gate";
 import LocalLoginForm from "discourse/components/local-login-form";
 import LoginButtons from "discourse/components/login-buttons";
 import LoginPageCta from "discourse/components/login-page-cta";
@@ -26,7 +27,6 @@ export default <template>
 
     <div class={{dConcatClass "login-body" @controller.bodyClasses}}>
       <PluginOutlet
-        @connectorTagName="div"
         @name="login-before-modal-body"
         @outletArgs={{lazyHash
           flashChanged=this.flashChanged
@@ -34,7 +34,9 @@ export default <template>
         }}
       />
 
-      {{#if @controller.hasNoLoginOptions}}
+      {{#if @controller.login.showInvitationGate}}
+        <InvitationGate @externalLogin={{@controller.externalLogin}} />
+      {{else if @controller.hasNoLoginOptions}}
         <div class={{if @controller.site.desktopView "login-left-side"}}>
           <NoLoginMethods />
         </div>
@@ -122,7 +124,6 @@ export default <template>
                 @loggingIn={{@controller.loggingIn}}
                 @loginButtonLabel={{@controller.loginButtonLabel}}
                 @loginDisabled={{@controller.loginDisabled}}
-                @showSecondFactor={{@controller.showSecondFactor}}
                 @showSecurityKey={{@controller.showSecurityKey}}
                 @showSignupLink={{@controller.showSignupLink}}
               />
@@ -160,7 +161,6 @@ export default <template>
             @loggingIn={{@controller.loggingIn}}
             @loginButtonLabel={{@controller.loginButtonLabel}}
             @loginDisabled={{@controller.loginDisabled}}
-            @showSecondFactor={{@controller.showSecondFactor}}
             @showSecurityKey={{@controller.showSecurityKey}}
             @showSignupLink={{@controller.showSignupLink}}
           />

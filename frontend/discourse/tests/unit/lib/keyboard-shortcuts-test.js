@@ -169,6 +169,49 @@ module("Unit | Utility | keyboard-shortcuts", function (hooks) {
         elB.remove();
       }
     });
+
+    test("passes callback arguments to function context", async function (assert) {
+      const ks = this.owner.lookup("service:keyboard-shortcuts");
+      const receivedArgs = [];
+      let fallbackCalled = false;
+      let contextCalled = false;
+
+      ks.addShortcut("alt+u", () => (fallbackCalled = true), {
+        anonymous: true,
+      });
+      ks.addShortcut("alt+u", () => (contextCalled = true), {
+        anonymous: true,
+        context: (event, combo) => {
+          receivedArgs.push([event?.target, combo]);
+          return event?.target?.classList?.contains("allow-context");
+        },
+      });
+
+      const el = document.createElement("div");
+      document.body.appendChild(el);
+
+      try {
+        await triggerKeyEvent(el, "keydown", "U", { altKey: true });
+        assert.true(
+          fallbackCalled,
+          "delegates to previous handler when context returns false"
+        );
+        assert.false(contextCalled);
+        assert.deepEqual(receivedArgs[0], [el, "alt+u"]);
+
+        fallbackCalled = false;
+        el.classList.add("allow-context");
+        await triggerKeyEvent(el, "keydown", "U", { altKey: true });
+        assert.true(
+          contextCalled,
+          "runs new handler when context returns true"
+        );
+        assert.false(fallbackCalled);
+        assert.deepEqual(receivedArgs[1], [el, "alt+u"]);
+      } finally {
+        el.remove();
+      }
+    });
   });
 
   module("nested view navigation", function (nestedHooks) {

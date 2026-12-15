@@ -3,16 +3,36 @@ import { isPresent } from "@ember/utils";
 export const START_OF_DAY_HOUR = 8;
 export const LATER_TODAY_CUTOFF_HOUR = 17;
 export const LATER_TODAY_MAX_HOUR = 18;
-export const MOMENT_SUNDAY = 0;
-export const MOMENT_MONDAY = 1;
-export const MOMENT_TUESDAY = 2;
-export const MOMENT_WEDNESDAY = 3;
-export const MOMENT_THURSDAY = 4;
-export const MOMENT_FRIDAY = 5;
-export const MOMENT_SATURDAY = 6;
+export const ISO_MONDAY = 1;
+export const ISO_SATURDAY = 6;
+export const ISO_SUNDAY = 7;
+const DEFAULT_WEEKEND = [ISO_SATURDAY, ISO_SUNDAY];
 
 export function now(timezone) {
   return moment.tz(timezone);
+}
+
+function weekend() {
+  try {
+    const locale = new Intl.Locale(navigator.language);
+    const weekInfo = locale.getWeekInfo?.() ?? locale.weekInfo;
+
+    return weekInfo?.weekend?.length ? weekInfo.weekend : DEFAULT_WEEKEND;
+  } catch {
+    return DEFAULT_WEEKEND;
+  }
+}
+
+function isWeekend(date, weekendDays) {
+  return weekendDays.includes(date.isoWeekday());
+}
+
+function nextWeekendDay(date, weekendDays) {
+  while (!isWeekend(date, weekendDays)) {
+    date.add(1, "day");
+  }
+
+  return date;
 }
 
 export function startOfDay(momentDate, startOfDayHour = START_OF_DAY_HOUR) {
@@ -32,7 +52,7 @@ export function tomorrow(timezone) {
 }
 
 export function thisWeekend(timezone) {
-  return startOfDay(now(timezone).day(MOMENT_SATURDAY));
+  return nextWeekendDay(startOfDay(now(timezone)), weekend());
 }
 
 export function laterToday(timezone) {
@@ -62,7 +82,7 @@ export function nextMonth(timezone) {
 }
 
 export function twoWeeks(timezone) {
-  return startOfDay(now(timezone).add(2, "weeks").day(MOMENT_MONDAY));
+  return nextBusinessWeekStart(timezone).add(1, "week");
 }
 
 export function twoMonths(timezone) {
@@ -90,7 +110,14 @@ export function thousandYears(timezone) {
 }
 
 export function nextBusinessWeekStart(timezone) {
-  return startOfDay(now(timezone).add(7, "days")).day(MOMENT_MONDAY);
+  const weekendDays = weekend();
+  const date = nextWeekendDay(tomorrow(timezone), weekendDays);
+
+  while (isWeekend(date, weekendDays)) {
+    date.add(1, "day");
+  }
+
+  return date;
 }
 
 export function adjustedRangeEnd(from, to, { dateOnly = false } = {}) {

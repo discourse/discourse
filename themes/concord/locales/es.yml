@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+es:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nombre"
+            channels:
+              label: "Canales"
+              schema:
+                properties:
+                  type:
+                    label: "Tipo"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Crear canal"
+    title: "Crear canal"
+    types:
+      text:
+        title: "Texto"
+      forum:
+        title: "Foro"
+    name: "Nombre del canal"
+    container_name: "Canales de chat"
+    submit: "Crear canal"
+  channel_menu:
+    name: "Nombre"
+    move_up: "Mover arriba"
+    move_down: "Mover abajo"
+    delete: "Eliminar"
+    notifications: "Notificaciones"
+    default: "Por defecto"
+    mute: "Silenciar"
+    copy_link: "Copiar enlace"
+    link_copied: "Enlace copiado"
+    privacy: "Privacidad"
+  channel_header:
+    back: "Volver a %{name}"
+    more: "Más"
+    threads: "Hilos"
+    pins: "Mensajes anclados"
+    settings: "Ajustes del canal"
+  member_list:
+    title: "Miembros"
+    online: "En línea"
+    offline: "Desconectado"

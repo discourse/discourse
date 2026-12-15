@@ -18,11 +18,12 @@ module ::Blog
       post = source.first_post
       metadata = publication.editorial_metadata
       cover = Upload.find_by(id: metadata["cover_upload_id"]) if metadata["cover_upload_id"]
+      author = User.find_by(id: metadata["author_user_id"]) if metadata["author_user_id"]
       metadata.merge(
         "title" => source.title,
         "raw" => post.raw,
         "cooked" => post.cooked,
-        "author_name" => author_name(source.user),
+        "author_name" => author_name(author || source.user),
         "co_authors" => co_author_credits(metadata["co_author_ids"]),
         # An explicit cover is also the card and social image.
         "image_url" => image_url_for(cover || source.image_upload),
@@ -33,8 +34,9 @@ module ::Blog
       )
     end
 
-    def self.author_name(user)
-      user&.name.presence || user&.username
+    def self.author_name(author)
+      return author.full_name.presence || author.name if author.is_a?(Group)
+      author&.name.presence || author&.username
     end
 
     # Names are kept as they were at publishing, like the main author's.
@@ -46,8 +48,21 @@ module ::Blog
       end
     end
 
-    def self.author_path(user)
-      "/author/#{user.encoded_username(lower: true)}"
+    # A group keeps its name's case: the database decides what matches it.
+    def self.author_path(author)
+      handle = author.is_a?(Group) ? author.name : author.username_lower
+      "/author/#{UrlHelper.encode_component(handle)}"
+    end
+
+    # A group without a flair image gets the avatar a user of that name would.
+    def self.author_avatar_url(author, size:)
+      template =
+        if author.is_a?(Group)
+          author.flair_upload&.url || User.default_template(author.name)
+        else
+          author.avatar_template
+        end
+      UrlHelper.absolute(template.gsub("{size}", size.to_s))
     end
 
     def self.image_url_for(upload)
@@ -70,13 +85,28 @@ module ::Blog
       Array(data["co_authors"]).pluck("user_id")
     end
 
-    # The owner first, then co-authors, as [user, name] pairs. Articles imported without
-    # a known author belong to the system user, which isn't credited.
-    def authors(owner, users: nil)
-      users ||= User.where(id: co_author_ids).index_by(&:id)
+    def author_user_id
+      data["author_user_id"]
+    end
+
+    def author_group_id
+      data["author_group_id"]
+    end
+
+    # Every user a byline looks up: a chosen author and the co-authors.
+    def credited_user_ids
+      [author_user_id, *co_author_ids].compact
+    end
+
+    # The author first, then co-authors, as [author, name] pairs. Articles imported
+    # without a known author belong to the system user, which isn't credited.
+    def authors(owner, users: nil, groups: nil)
+      users ||= User.where(id: credited_user_ids).index_by(&:id)
       co_authors =
         Array(data["co_authors"]).map { |credit| [users[credit["user_id"]], credit["name"]] }
-      [[owner, data["author_name"]], *co_authors].select { |user, _| user&.human? }
+      [author(owner, users, groups), *co_authors].select do |credited, _|
+        credited.is_a?(Group) || credited&.human?
+      end
     end
 
     def cooked
@@ -106,6 +136,22 @@ module ::Blog
     end
 
     private
+
+    # A group stands in for the owner under its current name, so renaming it reaches
+    # every article. A person keeps the name they were published under. A chosen author
+    # who has since been deleted gives way to the owner.
+    def author(owner, users, groups)
+      group = author_group(groups)
+      return group, Revision.author_name(group) if group
+      return owner, data["author_name"] if !author_user_id
+      chosen = users[author_user_id]
+      chosen ? [chosen, data["author_name"]] : [owner, Revision.author_name(owner)]
+    end
+
+    def author_group(groups)
+      return if !author_group_id
+      groups ? groups[author_group_id] : Group.find_by(id: author_group_id)
+    end
 
     def retain_uploads
       UploadReference.ensure_exist!(

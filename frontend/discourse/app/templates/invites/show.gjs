@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import CodeLoginForm from "discourse/components/code-login-form";
 import FullnameInput from "discourse/components/fullname-input";

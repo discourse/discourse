@@ -28,7 +28,7 @@ module PageObjects
       end
 
       def has_form_template?(name)
-        find(".form-templates__table tbody tr td", text: name).present?
+        has_css?(".form-templates__table tbody tr td", text: name)
       end
 
       def has_no_form_template?(name)

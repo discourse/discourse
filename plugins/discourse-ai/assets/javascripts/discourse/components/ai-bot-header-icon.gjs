@@ -6,6 +6,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
+import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-manager.js";
 
 export default class AiBotHeaderIcon extends Component {
@@ -15,24 +16,12 @@ export default class AiBotHeaderIcon extends Component {
   @service siteSettings;
   @service aiConversationsSidebarManager;
 
-  get bots() {
-    if (
-      !this.siteSettings.ai_bot_enabled ||
-      !this.currentUser?.ai_available_llm_models
-    ) {
-      return [];
-    }
-
-    const hasSelectableModel = this.currentUser.ai_available_llm_models?.length;
-    return (this.currentUser.ai_enabled_agents || []).filter(
-      (agent) =>
-        agent.allow_personal_messages &&
-        (agent.has_default_llm || hasSelectableModel)
-    );
-  }
-
   get showHeaderButton() {
-    return this.bots.length > 0 && this.siteSettings.ai_bot_add_to_header;
+    return (
+      this.siteSettings.ai_bot_enabled &&
+      this.siteSettings.ai_bot_add_to_header &&
+      hasAvailableConversationAgent(this.currentUser)
+    );
   }
 
   get title() {

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import categoryVariables from "discourse/helpers/category-variables";
@@ -76,7 +75,6 @@ export default class BreadCrumbs extends Component {
       ...attributes
     >
       <PluginOutlet
-        @connectorTagName="li"
         @deprecatedArgs={{lazyHash
           tagId=(deprecatedOutletArgument
             value=@tag.name
@@ -149,7 +147,6 @@ export default class BreadCrumbs extends Component {
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="li"
         @deprecatedArgs={{lazyHash
           tagId=(deprecatedOutletArgument
             value=@tag.name

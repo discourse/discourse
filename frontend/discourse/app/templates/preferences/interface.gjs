@@ -1,5 +1,3 @@
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -17,7 +15,6 @@ function updateTheme(controller, value) {
 export default <template>
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-interface-top"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -145,14 +142,14 @@ export default <template>
     {{/if}}
   </div>
 
-  {{#if @controller.siteSettings.allow_user_locale}}
+  {{#if @controller.siteSettings.allowed_user_locales}}
     <div class="control-group pref-locale" data-setting-name="user-locale">
       <label class="control-label" for="locale-selector">{{i18n
           "user.locale.title"
         }}</label>
       <div class="controls">
         <ComboBox
-          @content={{@controller.availableLocales}}
+          @content={{@controller.availableInterfaceLocales}}
           @id="locale-selector"
           @langProperty="value"
           @onChange={{@controller.setInterfaceLanguage}}
@@ -350,7 +347,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-interface"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -360,7 +356,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

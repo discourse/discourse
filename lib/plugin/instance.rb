@@ -155,6 +155,16 @@ class Plugin::Instance
       end
   end
 
+  # NOTE (martin): This is only temporary for us to roll out this settings
+  # form one plugin at a time, we can remove it soonish
+  def use_horizontal_settings_form(enabled)
+    @use_horizontal_settings_form = enabled
+  end
+
+  def use_horizontal_settings_form?
+    @use_horizontal_settings_form == true
+  end
+
   def any_settings?
     configurable? && plugin_settings.values.length.positive?
   end
@@ -447,8 +457,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)
@@ -909,16 +919,13 @@ class Plugin::Instance
 
   def register_asset(file, opts = nil)
     raise <<~ERROR if file.end_with?(".hbs", ".handlebars")
-        [#{name}] Handlebars templates can no longer be included via `register_asset`.
-        Any hbs files under `assets/javascripts` will be automatically compiled and included."
+        [#{name}] Handlebars templates are not supported. Use `.gjs` files under `assets/javascripts`.
       ERROR
 
-    if file.start_with?("javascripts/") && file.end_with?(".js", ".js.es6", ".ts", ".gts")
-      raise <<~ERROR
+    raise <<~ERROR if file.start_with?("javascripts/") && file.end_with?(".js", ".ts", ".gts")
         [#{name}] Javascript files under `assets/javascripts` are automatically included in JS bundles.
         Manual register_asset calls should be removed. (attempted to add #{file})
       ERROR
-    end
 
     if opts && opts == :vendored_core_pretty_text
       full_path = DiscoursePluginRegistry.core_asset_for_name(file)
@@ -935,6 +942,15 @@ class Plugin::Instance
 
   def register_seed_data(key, value)
     seed_data[key] = value
+  end
+
+  def register_bot_role_return_destination(name, &resolver)
+    DiscoursePluginRegistry.register_bot_role_return_destination([name.to_s, resolver], self)
+  end
+
+  # The callback receives the first admin after moderation has been granted.
+  def register_first_admin_bootstrap(&block)
+    DiscoursePluginRegistry.register_first_admin_bootstrap(block, self)
   end
 
   def register_seed_path_builder(&block)
@@ -1157,6 +1173,10 @@ class Plugin::Instance
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
   #
+  # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
+  # users must then restrict those parameters, so they cannot reach other users' data by acting as
+  # an admin.
+  #
   # This scope lets you remove members from a group. Additionally, you can specify which group ids
   # are allowed. Registering an existing resource and action replaces conflicting mapping arrays.
   def add_api_key_scope(resource, action)
@@ -1193,7 +1213,8 @@ class Plugin::Instance
   end
 
   # Register a primitive exposed through Discourse's MCP server. Registered
-  # primitives remain disabled until an admin enables them.
+  # primitives remain disabled until an admin enables them, unless they pass
+  # `default_enabled: true`, which enables them on new sites.
   def register_mcp_tool(identifier, **attributes)
     register_mcp_primitive(:tool, identifier, **attributes)
   end
@@ -1633,6 +1654,13 @@ class Plugin::Instance
   def register_bookmarkable(klass)
     return if Bookmark.registered_bookmarkable_from_type(klass.model.name).present?
     DiscoursePluginRegistry.register_bookmarkable(RegisteredBookmarkable.new(klass), self)
+  end
+
+  def register_notification_visibility_rule(types:, &rule)
+    raise ArgumentError, "types cannot be empty" if types.blank?
+
+    Notification.types.fetch_values(*types)
+    DiscoursePluginRegistry.notification_visibility_rules << { plugin: self, types:, rule: }
   end
 
   ##

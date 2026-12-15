@@ -45,11 +45,9 @@ module PageObjects
         end
 
         def click_add_data_table
-          if page.has_css?(".workflows-empty-state", wait: 5)
-            find(".workflows-empty-state .btn-primary").click
-          else
-            find(".workflows-admin-table__toolbar .btn-primary").click
-          end
+          find(
+            ".workflows-empty-state .btn-primary, .workflows-admin-table__toolbar .btn-primary",
+          ).click
           self
         end
 

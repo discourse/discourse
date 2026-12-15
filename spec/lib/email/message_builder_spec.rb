@@ -710,6 +710,99 @@ RSpec.describe Email::MessageBuilder do
       end
     end
 
+    context "when opts[:locale] differs from the ambient locale" do
+      after { I18n.reload! }
+
+      it "applies subject TranslationOverride and subject_re from opts[:locale]" do
+        TranslationOverride.upsert!(
+          "fr",
+          "user_notifications.user_replied.subject_template",
+          "%{optional_re}Sujet personnalisé : %{topic_title}",
+        )
+        TranslationOverride.upsert!("fr", "subject_re", "Rép : ")
+
+        localized_builder =
+          Email::MessageBuilder.new(
+            to_address,
+            template: "user_notifications.user_replied",
+            use_site_subject: true,
+            add_re_to_subject: true,
+            topic_title: "Bonjour",
+            locale: "fr",
+          )
+
+        expect(localized_builder.subject).to eq("Rép : Sujet personnalisé : Bonjour")
+      end
+
+      it "ignores ambient-locale subject overrides when opts[:locale] has none" do
+        SiteSetting.email_subject = "Site subject: %{topic_title}"
+        TranslationOverride.upsert!(
+          :en,
+          "user_notifications.user_replied.subject_template",
+          "English override",
+        )
+
+        localized_builder =
+          Email::MessageBuilder.new(
+            to_address,
+            template: "user_notifications.user_replied",
+            use_site_subject: true,
+            topic_title: "Bonjour",
+            locale: "fr",
+          )
+
+        # the en-only override feeds neither wording nor format for the fr
+        # mail, so the configured site subject must be retained
+        expect(localized_builder.subject).to eq("Site subject: Bonjour")
+      end
+
+      it "uses opts[:locale] for subject_re with use_site_subject and use_topic_title_subject" do
+        SiteSetting.email_subject = "[%{site_name}] %{optional_re}%{topic_title}"
+        TranslationOverride.upsert!("fr", "subject_re", "Rép : ")
+
+        site_subject_builder =
+          Email::MessageBuilder.new(
+            to_address,
+            body: "hello",
+            use_site_subject: true,
+            add_re_to_subject: true,
+            topic_title: "Bonjour",
+            locale: "fr",
+          )
+        topic_title_builder =
+          Email::MessageBuilder.new(
+            to_address,
+            body: "hello",
+            use_topic_title_subject: true,
+            add_re_to_subject: true,
+            topic_title: "Bonjour",
+            locale: "fr",
+          )
+
+        expect(site_subject_builder.subject).to eq("[#{SiteSetting.title}] Rép : Bonjour")
+        expect(topic_title_builder.subject).to eq("Rép : Bonjour")
+      end
+
+      it "checks preview and improved subject existence in opts[:locale]" do
+        SiteSetting.simple_email_subject = true
+        I18n.exists?("custom_email.preview", :fr)
+        I18n.backend.store_translations(
+          :fr,
+          custom_email: {
+            preview: "Aperçu FR",
+            subject_template: "Sujet FR",
+            subject_template_improved: "Sujet amélioré FR",
+          },
+        )
+
+        localized_builder =
+          Email::MessageBuilder.new(to_address, template: "custom_email", locale: "fr")
+
+        expect(localized_builder.header_args["X-Discourse-Email-Preview"]).to eq("Aperçu FR")
+        expect(localized_builder.subject).to eq("Sujet amélioré FR")
+      end
+    end
+
     context "when template arguments include html" do
       it "escapes arguments for html body" do
         bad_title = "<a href=\"https://zelda.com\">a bad link</a>"

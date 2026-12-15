@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -121,9 +119,7 @@ export default class ReferencePropertyPicker extends Component {
       <div class="workflows-reference-picker__header">
         {{#if this.hasProperties}}
           <input
-            aria-label={{i18n
-              "discourse_workflows.reference_pill.filter_placeholder"
-            }}
+            aria-label={{i18n "discourse_workflows.reference_pill.properties"}}
             class="workflows-reference-picker__filter"
             placeholder={{i18n
               "discourse_workflows.reference_pill.filter_placeholder"

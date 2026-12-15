@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import directoryColumnIsAutomatic from "discourse/helpers/directory-column-is-automatic";
 import directoryColumnIsUserField from "discourse/helpers/directory-column-is-user-field";

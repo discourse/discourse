@@ -17,6 +17,13 @@ ru:
         desktop: Настольная
         mobile: Мобильная
         save: Сохранить
+        about_tab: Информация
+        blog_slug: Slug (текстовый идентификатор)
+        settings_tab: Настроек
+        theme_tab: тема
+        column_name: Название
+        column_category: Категория
+        column_status: Статус
         path_formats:
           custom: Другое
         back_to_themes: Назад к темам
@@ -40,7 +47,9 @@ ru:
         change:
           title: название
           body: body
+          author: автор
           tags: теги
+        settings_button: Настроек
       review:
         create: Создать ссылку
         copy: Копировать
@@ -57,7 +66,14 @@ ru:
         edit: Изменить
         status: Статус
         replies: Ответы
+        title: Название
+        page: страница
+      all: Все
       drafts: Черновики
+      pages: страниц
       preview: Предпросмотр
+      article_settings:
+        kind_page: страница
+      author: Автор
       unpublish: Отменить публикацию
       appearance_link: Внешний вид

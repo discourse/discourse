@@ -111,6 +111,24 @@ module("Integration | Component | BoardsBoardViewer", function (hooks) {
     };
   });
 
+  test("renders the cooked board description", async function (assert) {
+    await this.renderBoard([], {
+      description_cooked:
+        '<p>See <a href="https://example.com">the guide</a></p>',
+    });
+
+    assert
+      .dom(".discourse-boards-board-viewer__description a")
+      .hasAttribute("href", "https://example.com")
+      .hasText("the guide");
+  });
+
+  test("omits the description when the board has none", async function (assert) {
+    await this.renderBoard([]);
+
+    assert.dom(".discourse-boards-board-viewer__description").doesNotExist();
+  });
+
   test("does not open board settings without manage permission", async function (assert) {
     const modal = getOwner(this).lookup("service:modal");
     const show = sinon.stub(modal, "show");
@@ -181,11 +199,12 @@ module("Integration | Component | BoardsBoardViewer", function (hooks) {
     });
 
     await this.dragCard(101);
-    // Below the target card's midpoint, so the drop lands after it.
+    // Grabbed at its middle, the dragged card's top edge clears the target
+    // card's midpoint, so the drop lands after it.
     const targetRect = document
       .querySelector(cardSelector(102))
       .getBoundingClientRect();
-    await this.dropOnColumn(20, { clientY: targetRect.bottom - 2 });
+    await this.dropOnColumn(20, { clientY: targetRect.bottom + 4 });
 
     assert.strictEqual(requestData.card.column_id, "20");
     assert.strictEqual(requestData.card.after_card_id, "102");

@@ -1,0 +1,107 @@
+.d-color-input {
+  --color-button-height: var(--space-9);
+  --color-button-width: var(--space-9);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+
+  &__prefix {
+    border: 1px solid var(--primary-low-mid);
+    border-inline-end: 0;
+    padding-inline: var(--space-2);
+    box-sizing: border-box;
+    background: var(--primary-low);
+    display: flex;
+    align-items: center;
+    margin-inline-end: -0.25em;
+    border-radius: 0;
+    border-start-start-radius: var(--d-input-border-radius);
+    border-end-start-radius: var(--d-input-border-radius);
+    align-self: stretch;
+  }
+
+  &__hex {
+    @include default-input;
+    width: 5.5em;
+
+    .d-color-input__prefix + & {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      border-inline-start: none;
+    }
+
+    // Wider without the prefix, which is when color names are accepted
+    &:first-child {
+      width: 8em;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--danger);
+    }
+  }
+
+  &__picker-wrapper {
+    position: relative;
+    display: inline-flex;
+
+    .d-icon {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      font-size: var(--font-down-1);
+    }
+
+    // The icon sits on the picked color, not on the theme, so it contrasts with that color.
+    &.--is-light .d-icon {
+      color: black;
+    }
+
+    &.--is-dark .d-icon {
+      color: white;
+    }
+  }
+
+  &__picker[type="color"] {
+    --color-input-border-width: 1px;
+    width: var(--color-button-width);
+    height: var(--color-button-height);
+    padding: 0;
+    border: var(--color-input-border-width) solid var(--primary-low-mid);
+    border-radius: var(--d-button-border-radius);
+    cursor: pointer;
+
+    &::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+
+    &::-webkit-color-swatch {
+      border: none;
+      border-radius: calc(
+        var(--d-button-border-radius) - var(--color-input-border-width)
+      );
+    }
+
+    &::-moz-color-swatch {
+      border: none;
+      border-radius: calc(
+        var(--d-button-border-radius) - var(--color-input-border-width)
+      );
+    }
+
+    &:focus,
+    &:focus-visible {
+      &:not(:disabled) {
+        border-color: var(--tertiary);
+        outline: 2px solid var(--tertiary);
+        outline-offset: -2px;
+      }
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+}

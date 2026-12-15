@@ -10,9 +10,10 @@ type XssWithHelpers = typeof xss & {
   escapeAttrValue(value: string): string;
 };
 
-// Should match any <iframe> without a src attribute
+// Should match any <iframe> without a src attribute.
+// `\ssrc`, not `\s+src`: a nested quantifier inside `[^>]*` backtracks quadratically.
 const IFRAME_REGEXP =
-  /<iframe(?![^>]*\s+src\s*=)[^>]*>[\s\S]*?(<\/iframe\s*>|$)/gi;
+  /<iframe(?![^>]*\ssrc\s*=)[^>]*>[\s\S]*?(<\/iframe\s*>|$)/gi;
 
 const UNSAFE_IFRAME_SRC_REGEXP = /[\t\n\r]|&(?:#|(?!amp;)\w+;)/;
 
@@ -139,7 +140,7 @@ export function isAllowListedAttr(
   name: string,
   value: string
 ): boolean {
-  const forAttr = forTag[name];
+  const forAttr = Object.hasOwn(forTag, name) ? forTag[name] : undefined;
 
   return !!(
     (forAttr && (forAttr.includes("*") || forAttr.includes(value))) ||

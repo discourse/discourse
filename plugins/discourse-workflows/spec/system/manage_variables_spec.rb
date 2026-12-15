@@ -69,23 +69,21 @@ RSpec.describe "Manage workflow variables" do
       expect(variables_page).to have_variable(variable.reload)
     end
 
-    it "lets an admin delete a variable after confirming" do
+    it "keeps a variable on cancel and deletes it after confirmation" do
       variables_page.visit_manage(workflow.id)
+      variables_page.click_delete(variable)
+      dialog.click_no
+
+      expect(variables_page).to have_variable(variable)
+
       variables_page.click_delete(variable)
       dialog.click_yes
 
       expect(variables_page).to have_no_variable(variable)
 
       page.refresh
+      expect(variables_page).to have_add_variable_empty_state
       expect(variables_page).to have_no_variable(variable)
-    end
-
-    it "keeps the variable when the admin cancels the delete confirmation" do
-      variables_page.visit_manage(workflow.id)
-      variables_page.click_delete(variable)
-      dialog.click_no
-
-      expect(variables_page).to have_variable(variable)
     end
   end
 end

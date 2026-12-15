@@ -99,6 +99,14 @@ class FinalDestination
     new(url, opts).resolve
   end
 
+  def self.with_url_policy(policy)
+    previous_policy = Thread.current[:final_destination_url_policy]
+    Thread.current[:final_destination_url_policy] = policy if policy
+    yield
+  ensure
+    Thread.current[:final_destination_url_policy] = previous_policy
+  end
+
   def http_verb(force_get_hosts, follow_canonical)
     if follow_canonical || force_get_hosts.any? { |host| hostname_matches?(host) }
       :get
@@ -404,6 +412,9 @@ class FinalDestination
   end
 
   def validate_uri
+    policy = Thread.current[:final_destination_url_policy]
+    return false if policy && !policy.call(@uri)
+
     skip_validations? || validate_uri_format
   end
 
@@ -560,6 +571,7 @@ class FinalDestination
       uri.port,
       use_ssl: (uri.scheme == "https"),
       open_timeout: timeout,
+      total_timeout: @opts[:total_timeout],
     ) do |http|
       http.read_timeout = timeout
       yield http

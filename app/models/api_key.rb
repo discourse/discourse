@@ -8,12 +8,15 @@ class ApiKey < ActiveRecord::Base
   belongs_to :user
   belongs_to :created_by, class_name: "User"
 
-  scope :active, -> { where("revoked_at IS NULL") }
+  scope :active,
+        -> { where(revoked_at: nil).where("expires_at IS NULL OR expires_at > ?", Time.current) }
   scope :revoked, -> { where.not(revoked_at: nil) }
   scope :with_key, ->(key) { where(key_hash: ApiKey.hash_key(key)) }
 
   validates :description, length: { maximum: 255 }
   validate :valid_scope_mode_scopes
+  validate :all_users_scopes_restricted, on: :create
+  validate :expires_in_future, on: :create
 
   enum :scope_mode, %i[global read_only granular].freeze
 
@@ -36,6 +39,19 @@ class ApiKey < ActiveRecord::Base
 
   def key_available?
     @key.present?
+  end
+
+  def self.with_authorized_target!(guardian, target_id)
+    actor_id = guardian.user.id
+    transaction do
+      # Restore also follows this order: users by ID, then the API key row.
+      users = User.where(id: [actor_id, target_id].compact).order(:id).lock.index_by(&:id)
+      actor = users[actor_id]
+      target = users[target_id]
+      raise Discourse::NotFound if target_id && !target
+      raise Discourse::InvalidAccess unless actor&.admin?
+      yield target, actor
+    end
   end
 
   def self.last_used_epoch
@@ -108,6 +124,10 @@ class ApiKey < ActiveRecord::Base
     api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
 
+  def expired?
+    expires_at.present? && expires_at <= Time.current
+  end
+
   def update_last_used!(now = Time.zone.now)
     return if last_used_at && (last_used_at > 1.minute.ago)
 
@@ -128,6 +148,33 @@ class ApiKey < ActiveRecord::Base
     end
   end
 
+  def expires_in_future
+    return if !expired?
+
+    errors.add(
+      :expires_at,
+      I18n.t("activerecord.errors.models.api_key.attributes.expires_at.in_the_past"),
+    )
+  end
+
+  def all_users_scopes_restricted
+    return if user.present?
+
+    api_key_scopes.each do |scope|
+      missing = scope.missing_required_params_for_all_users
+      next if missing.empty?
+
+      errors.add(
+        :base,
+        I18n.t(
+          "activerecord.errors.models.api_key.base.all_users_scope_requires_parameters",
+          scope_name: "#{scope.resource}:#{scope.action}",
+          parameters: missing.join(", "),
+        ),
+      )
+    end
+  end
+
   def valid_read_only_scope?
     api_key_scopes.size == 1 && api_key_scopes.first.resource == "global" &&
       api_key_scopes.first.action == "read"
@@ -141,6 +188,7 @@ end
 #  id            :integer          not null, primary key
 #  allowed_ips   :inet             is an Array
 #  description   :text
+#  expires_at    :datetime
 #  hidden        :boolean          default(FALSE), not null
 #  key_hash      :string           not null
 #  last_used_at  :datetime

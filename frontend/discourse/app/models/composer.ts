@@ -3,7 +3,7 @@ import EmberObject, { computed, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { next, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
-import { isHTMLSafe } from "@ember/template";
+import { isTrustedHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import { on } from "@ember-decorators/object";
 import { Promise } from "rsvp";
@@ -96,6 +96,8 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
+  /** JSON of the form template id and answers, sent when creating the post. */
+  formTemplateData?: string | null;
   composerHeight?: string | number;
   _hasTopicTemplates?: boolean;
 }
@@ -176,6 +178,7 @@ const CLOSED = "closed",
   // When creating, these fields are moved into the post model from the composer model
   _create_serializer: Record<string, string> = {
     raw: "reply",
+    form_template_data: "formTemplateData",
     title: "title",
     unlist_topic: "unlistTopic",
     category: "categoryId",
@@ -885,16 +888,23 @@ export default class Composer extends RestModel {
   }
 
   /** TODO(typescript-pending): numeric settings casts can go when SiteSettingsService types its factory result. */
-  @computed("privateMessage")
+  @computed("privateMessage", "categoryId")
   get minimumTitleLength() {
-    if (this.privateMessage) {
-      return this.siteSettings.min_personal_message_title_length as number;
-    } else {
-      return this.siteSettings.min_topic_title_length as number;
-    }
+    const length = this.privateMessage
+      ? (this.siteSettings.min_personal_message_title_length as number)
+      : (this.siteSettings.min_topic_title_length as number);
+
+    return applyValueTransformer("composer-minimum-title-length", length, {
+      composer: this,
+    });
   }
 
-  @computed("minimumPostLength", "replyLength", "canEditTopicFeaturedLink")
+  @computed(
+    "minimumPostLength",
+    "replyLength",
+    "canEditTopicFeaturedLink",
+    "featuredLink"
+  )
   get missingReplyCharacters() {
     if (
       this.get("post.post_type") === this.site.get("post_types.small_action") ||
@@ -928,7 +938,7 @@ export default class Composer extends RestModel {
   @computed("title")
   get titleLength() {
     const title = this.title || "";
-    if (isHTMLSafe(title)) {
+    if (isTrustedHTML(title)) {
       return title.toString().length;
     }
     return title.replace(/\s+/gim, " ").trim().length;

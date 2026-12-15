@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -124,7 +123,6 @@ export default class AdminPluginsListItem extends Component {
           </div>
 
           <PluginOutlet
-            @connectorTagName="span"
             @name="admin-plugin-list-name-badge-after"
             @outletArgs={{lazyHash plugin=@plugin}}
           />

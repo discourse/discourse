@@ -1,6 +1,6 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { computed, set } from "@ember/object";
 import { compare } from "@ember/utils";
 import { tagName } from "@ember-decorators/component";
@@ -264,7 +264,6 @@ export default class TopicFooterButtons extends Component {
         </div>
 
         <PluginOutlet
-          @connectorTagName="span"
           @name="topic-footer-main-buttons-before-create"
           @outletArgs={{lazyHash topic=this.topic}}
         />
@@ -280,7 +279,6 @@ export default class TopicFooterButtons extends Component {
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="span"
           @name="after-topic-footer-main-buttons"
           @outletArgs={{lazyHash topic=this.topic}}
         />
@@ -315,7 +313,6 @@ export default class TopicFooterButtons extends Component {
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="span"
         @name="after-topic-footer-buttons"
         @outletArgs={{lazyHash topic=this.topic}}
       />

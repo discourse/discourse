@@ -7,14 +7,15 @@ import { decorateUsername } from "discourse/helpers/decorate-username-selector";
 import noop from "discourse/helpers/noop";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import { bind } from "discourse/lib/decorators";
+import EmbedMode from "discourse/lib/embed-mode";
 import { helperContext } from "discourse/lib/helpers";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import ChatHeaderIconUnreadIndicator from "discourse/plugins/chat/discourse/components/chat/header/icon/unread-indicator";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
 import ChatChannelListSidebarMenu from "discourse/plugins/chat/discourse/components/chat-channel-list-sidebar-menu";
 import ChatChannelSidebarContextMenu from "discourse/plugins/chat/discourse/components/chat-channel-sidebar-context-menu";
 import ChatSidebarIndicators from "discourse/plugins/chat/discourse/components/chat-sidebar-indicators";
@@ -26,13 +27,28 @@ import {
 
 const CHAT_STARRED_CHANNELS_SECTION = "chat-starred-channels";
 
+function channelMenuAction(menuService, channel) {
+  return (event, onClose) =>
+    showSidebarLinkMenu(menuService, event, {
+      identifier: channel.isDirectMessageChannel
+        ? "chat-direct-message-channel-menu"
+        : "chat-channel-menu",
+      ariaLabel: i18n("chat.open_channel_menu"),
+      component: ChatChannelSidebarContextMenu,
+      modalForMobile: true,
+      placement: "right",
+      data: { channel },
+      onClose,
+    });
+}
+
 function createChannelLink(BaseCustomSidebarSectionLink, options = {}) {
   const { showSuffix = true } = options;
 
   return class extends BaseCustomSidebarSectionLink {
     route = "chat.channel";
     suffixType = "icon";
-    hoverType = "icon";
+    hoverType = "menu";
 
     constructor({
       channel,
@@ -106,12 +122,10 @@ function createChannelLink(BaseCustomSidebarSectionLink, options = {}) {
         if (this.channel.chatable.group) {
           return this.channel.displayTitle;
         } else {
-          const username = this.channel.escapedTitle.replaceAll("@", "");
-          return trustHTML(
-            `${escapeExpression(username)}${decorateUsername(
-              escapeExpression(username)
-            )}`
+          const username = escapeExpression(
+            (this.channel.title ?? "").replaceAll("@", "")
           );
+          return trustHTML(`${username}${decorateUsername(username)}`);
         }
       } else {
         return trustHTML(emojiUnescape(this.channel.escapedTitle));
@@ -122,17 +136,18 @@ function createChannelLink(BaseCustomSidebarSectionLink, options = {}) {
       if (this.isDM) {
         if (this.channel.chatable.group) {
           return i18n("chat.placeholder_channel", {
-            channelName: this.channel.escapedTitle,
+            channelName: this.channel.title,
           });
         } else {
           return i18n("chat.placeholder_users", {
-            commaSeparatedNames: this.channel.escapedTitle,
+            commaSeparatedNames: this.channel.title,
           });
         }
       } else {
-        return this.channel.escapedDescription
-          ? trustHTML(this.channel.escapedDescription)
-          : `${this.channel.escapedTitle} ${i18n("chat.title")}`;
+        return (
+          this.channel.description?.trim() ||
+          `${this.channel.title} ${i18n("chat.title")}`
+        );
       }
     }
 
@@ -268,9 +283,12 @@ function channelListActions(section, menuService, preferences, links) {
 function channelListOptionsAction(section, menuService) {
   return {
     id: "channelListOptions",
+    type: "menu",
     title: i18n("chat.channel_list.options.title"),
     action: (event) => {
+      event.stopPropagation();
       menuService.show(event.currentTarget, {
+        ariaLabel: i18n("chat.channel_list.options.title"),
         component: ChatChannelListSidebarMenu,
         contentRole: "menu",
         identifier: "chat-channel-list-options-menu",
@@ -295,6 +313,16 @@ export default {
     this.siteSettings = container.lookup("service:site-settings");
     this.currentUser = container.lookup("service:current-user");
 
+    if (this.siteSettings.chat_enabled) {
+      withPluginApi((api) => {
+        api.registerMobileFooterTab({
+          key: CHAT_PANEL,
+          label: "sidebar.panels.chat.label",
+          primary: true,
+        });
+      });
+    }
+
     const canViewPublicChatAnonymously =
       this.chatService.anonymousUserCanViewPublicChat;
 
@@ -305,6 +333,28 @@ export default {
     withPluginApi((api) => {
       const chatService = this.chatService;
       const chatStateManager = container.lookup("service:chat-state-manager");
+
+      if (canViewPublicChatAnonymously && !EmbedMode.enabled) {
+        api.addCommunitySectionLink(
+          (BaseCommunitySectionLink) =>
+            class PublicChatLink extends BaseCommunitySectionLink {
+              @service mobileTabBar;
+
+              name = "public-chat";
+              route = "chat";
+              defaultPrefixValue = "d-chat";
+              text = i18n("sidebar.panels.chat.label");
+              title = this.text;
+
+              get shouldDisplay() {
+                return (
+                  this.mobileTabBar.enabled &&
+                  chatService.anonymousUserCanViewPublicChat
+                );
+              }
+            }
+        );
+      }
 
       api.addSidebarPanel(
         (BaseCustomSidebarPanel) =>
@@ -336,7 +386,10 @@ export default {
                         action: () =>
                           container
                             .lookup("service:modal")
-                            .show(ChatModalNewMessage),
+                            .show(
+                              () =>
+                                import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+                            ),
                       },
                     ]
                   : [],
@@ -348,7 +401,7 @@ export default {
       if (canViewPublicChatAnonymously) {
         api.setCombinedSidebarMode();
         api.showSidebarSwitchPanelButtons();
-        this.chatService.loadChannels();
+        this.chatService.loadChannels({ silent: true }).catch(() => {});
       } else {
         initSidebarState(api, api.getCurrentUser());
       }
@@ -482,20 +535,7 @@ export default {
             }
 
             get hoverAction() {
-              return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
-                this.menuService.show(event.target, {
-                  identifier: this.isDM
-                    ? "chat-direct-message-channel-menu"
-                    : "chat-channel-menu",
-                  component: ChatChannelSidebarContextMenu,
-                  placement: "right",
-                  data: { channel: this.channel },
-                  onClose: onMenuClose,
-                });
-              };
+              return channelMenuAction(this.menuService, this.channel);
             }
           };
 
@@ -593,7 +633,7 @@ export default {
         api.addSidebarSection(
           (BaseCustomSidebarSection, BaseCustomSidebarSectionLink) => {
             const SidebarChatChannelsSectionLink = class extends BaseCustomSidebarSectionLink {
-              hoverType = "icon";
+              hoverType = "menu";
               hoverTitle = i18n("chat.open_channel_menu");
 
               constructor({
@@ -669,9 +709,10 @@ export default {
               }
 
               get title() {
-                return this.channel.escapedDescription
-                  ? trustHTML(this.channel.escapedDescription)
-                  : `${this.channel.escapedTitle} ${i18n("chat.title")}`;
+                return (
+                  this.channel.description?.trim() ||
+                  `${this.channel.title} ${i18n("chat.title")}`
+                );
               }
 
               get prefixBadge() {
@@ -703,18 +744,7 @@ export default {
                   return noop;
                 }
 
-                return (event, onMenuClose) => {
-                  event.stopPropagation();
-                  event.preventDefault();
-
-                  this.menuService.show(event.target, {
-                    identifier: "chat-channel-menu",
-                    component: ChatChannelSidebarContextMenu,
-                    placement: "right",
-                    data: { channel: this.channel },
-                    onClose: onMenuClose,
-                  });
-                };
+                return channelMenuAction(this.menuService, this.channel);
               }
             };
 
@@ -833,7 +863,7 @@ export default {
             const SidebarChatDirectMessagesSectionLink = class extends BaseCustomSidebarSectionLink {
               route = "chat.channel";
               suffixType = "icon";
-              hoverType = "icon";
+              hoverType = "menu";
               hoverTitle = i18n("chat.open_channel_menu");
 
               constructor({
@@ -924,11 +954,11 @@ export default {
               get title() {
                 if (this.channel.chatable.group) {
                   return i18n("chat.placeholder_channel", {
-                    channelName: this.channel.escapedTitle,
+                    channelName: this.channel.title,
                   });
                 } else {
                   return i18n("chat.placeholder_users", {
-                    commaSeparatedNames: this.channel.escapedTitle,
+                    commaSeparatedNames: this.channel.title,
                   });
                 }
               }
@@ -937,15 +967,10 @@ export default {
                 if (this.channel.chatable.group) {
                   return this.channel.displayTitle;
                 } else {
-                  const username = this.channel.escapedTitle.replaceAll(
-                    "@",
-                    ""
+                  const username = escapeExpression(
+                    (this.channel.title ?? "").replaceAll("@", "")
                   );
-                  return trustHTML(
-                    `${escapeExpression(username)}${decorateUsername(
-                      escapeExpression(username)
-                    )}`
-                  );
+                  return trustHTML(`${username}${decorateUsername(username)}`);
                 }
               }
 
@@ -999,18 +1024,7 @@ export default {
               }
 
               get hoverAction() {
-                return (event, onMenuClose) => {
-                  event.stopPropagation();
-                  event.preventDefault();
-
-                  this.menuService.show(event.target, {
-                    identifier: "chat-direct-message-channel-menu",
-                    component: ChatChannelSidebarContextMenu,
-                    placement: "right",
-                    data: { channel: this.channel },
-                    onClose: onMenuClose,
-                  });
-                };
+                return channelMenuAction(this.menuService, this.channel);
               }
             };
 

@@ -25,6 +25,15 @@ require_relative "lib/discourse_assign/guardian_extensions"
 require_relative "lib/validators/assign_statuses_validator"
 
 after_initialize do
+  register_modifier(:mcp_topic_plugin_data) do |data, topics, request_context|
+    DiscourseAssign::McpTopicAssignments
+      .for_topics(topics, guardian: request_context.guardian)
+      .each do |topic_id, assignments|
+        data[topic_id] = data.fetch(topic_id, {}).merge("discourse-assign" => assignments)
+      end
+    data
+  end
+
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
       [
@@ -68,6 +77,9 @@ after_initialize do
   register_user_custom_field_type(frequency_field, :integer, max_length: 10)
   DiscoursePluginRegistry.serialized_current_user_fields << frequency_field
   add_to_serializer(:user, :reminders_frequency) { RemindAssignsFrequencySiteSettings.values }
+  add_to_serializer(:user, :can_assign, include_condition: -> { include_can_edit? && can_edit }) do
+    object.can_assign?
+  end
 
   add_to_serializer(
     :notification,
@@ -140,9 +152,10 @@ after_initialize do
   end
 
   add_model_callback(Group, :before_destroy) do
-    new_setting = SiteSetting.assign_allowed_on_groups.gsub(/#{id}[|]?/, "")
-    new_setting = new_setting.chomp("|") if new_setting.ends_with?("|")
-    SiteSetting.assign_allowed_on_groups = new_setting
+    allowed_group_ids = SiteSetting.assign_allowed_on_groups_map
+    next if allowed_group_ids.exclude?(id)
+
+    SiteSetting.assign_allowed_on_groups = (allowed_group_ids - [id]).join("|")
   end
 
   on(:assign_topic) do |topic, user, assigning_user, force|

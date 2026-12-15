@@ -45,8 +45,10 @@ module Roleable
     return if moderator
     set_permission("moderator", true)
     auto_approve_user
-    enqueue_staff_welcome_message(:moderator)
-    set_default_notification_levels(:moderators)
+    if human?
+      enqueue_staff_welcome_message(:moderator)
+      set_default_notification_levels(:moderators)
+    end
   end
 
   def revoke_moderation!
@@ -57,8 +59,10 @@ module Roleable
     return if admin
     set_permission("admin", true)
     auto_approve_user
-    enqueue_staff_welcome_message(:admin)
-    set_default_notification_levels(:admins)
+    if human?
+      enqueue_staff_welcome_message(:admin)
+      set_default_notification_levels(:admins)
+    end
   end
 
   def revoke_admin!

@@ -43,6 +43,7 @@ fi:
           other: "Isännät"
       manage:
         name: "Nimi"
+        board_description: "Kuvaus"
         slug: "Polkutunnus"
         constraint_categories: "Kategoriat"
         constraint_tags: "Tunnisteet"
@@ -51,6 +52,8 @@ fi:
           column_title: "Otsikko"
           icon: "Kuvake"
           color: "Väri"
+          color_palette: "Väripaletti"
+          icon_search_placeholder: "Hae…"
           default_sort_priority: "Prioriteetti"
           tag: "Tunniste"
           move_to_assigned_unassign: "Peru osoitus"

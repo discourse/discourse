@@ -70,7 +70,8 @@ RSpec.describe WebhooksController do
                "code" => "5.1.1",
                "description" => "",
              },
-           }
+           },
+           as: :json
 
       expect(response.status).to eq(200)
 
@@ -78,6 +79,22 @@ RSpec.describe WebhooksController do
       expect(email_log.bounced).to eq(true)
       expect(email_log.bounce_error_code).to eq("5.1.1")
       expect(email_log.user.user_stat.bounce_score).to eq(SiteSetting.soft_bounce_score)
+    end
+
+    it "records the token only after authenticating the request" do
+      payload = { token:, timestamp:, signature: }
+      redis_key = "mailgun_token_#{token}"
+
+      post "/webhooks/mailgun.json", params: payload.merge(signature: "0" * 64)
+      expect(response.status).to eq(406)
+      expect(Discourse.redis.exists?(redis_key)).to eq(false)
+
+      post "/webhooks/mailgun.json", params: payload
+      expect(response.status).to eq(200)
+      expect(Discourse.redis.ttl(redis_key)).to be_between(1, 10.minutes.to_i)
+
+      post "/webhooks/mailgun.json", params: payload
+      expect(response.status).to eq(406)
     end
 
     context "when readonly mode is enabled" do

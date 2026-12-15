@@ -52,6 +52,37 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
       end
   end
 
+  context "when query creation fails" do
+    subject(:result) { tool.invoke }
+
+    let(:reviewable) { build_reviewable }
+
+    before do
+      context.reviewable_id = reviewable.id
+      allow(DiscourseDataExplorer::CreateQuery).to receive(:call!).and_raise(
+        Service::Base::Failure.new,
+      )
+    end
+
+    after do
+      DiscourseDataExplorer::AdminAssistant::QueryDraft.release(token, reviewable_id: reviewable.id)
+    end
+
+    it "releases the draft for another attempt", :aggregate_failures do
+      expect { result }.not_to change { DiscourseDataExplorer::Query.count }
+      expect(result).to include(
+        status: "error",
+        error: I18n.t("discourse_data_explorer.admin_assistant.creation_failed"),
+      )
+      expect(
+        DiscourseDataExplorer::AdminAssistant::QueryDraft.claim(
+          token,
+          reviewable_id: reviewable.id,
+        ),
+      ).to eq(true)
+    end
+  end
+
   it "requires approval and shows the exact query without its token" do
     expect(described_class.mandatory_approval?).to eq(true)
     expect(tool.details).to include(query[:name], query[:description], query[:sql])
@@ -143,12 +174,69 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
     runtime_context = DiscourseAi::Agents::BotContext.new(user: admin, messages: [])
 
     expect(
-      DiscourseAi::Agents::DiscourseAdminAssistant.new.runtime_tools(context: runtime_context),
+      DiscourseAi::Agents::AdminAssistant.new.runtime_tools(context: runtime_context),
     ).not_to include(described_class)
     expect(DiscourseAi::Agents::Agent.external_tool_by_name("CreateQuery")).to eq(described_class)
     expect(DiscourseAi::Agents::Agent.external_tool_by_name("GenerateQuery")).to eq(
       DiscourseDataExplorer::AdminAssistant::GenerateQuery,
     )
+  end
+
+  describe "explaining unavailable query creation" do
+    def system_prompt
+      DiscourseAi::Agents::AdminAssistant.new.craft_prompt(context).system_message_text
+    end
+
+    before { DiscourseDataExplorer::AdminAssistant::Capability.unstub(:status) }
+
+    it "tells the model when a site policy denies query creation" do
+      DiscourseAi::Agents::AdminAssistantAccess.stubs(:check).returns(
+        DiscourseAi::Agents::AdminAssistantAccess::Result.new(
+          allowed: false,
+          message: "Upgrade to create queries.",
+        ),
+      )
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "Upgrade to create queries.",
+      )
+    end
+
+    it "names the setting when AI query generation is turned off" do
+      SiteSetting.data_explorer_ai_queries_enabled = false
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "data_explorer_ai_queries_enabled",
+      )
+    end
+
+    it "explains when the Data Explorer plugin itself is disabled" do
+      SiteSetting.data_explorer_enabled = false
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "site settings are turned off: `data_explorer_enabled`",
+      )
+    end
+
+    it "names the setting even when the site locale has an older translation" do
+      SiteSetting.data_explorer_ai_queries_enabled = false
+
+      I18n.with_locale(:pl_PL) do
+        expect(system_prompt).to include(
+          I18n.t("discourse_data_explorer.admin_assistant.availability.generation_disabled"),
+          "data_explorer_ai_queries_enabled",
+        )
+      end
+    end
+
+    it "says nothing when query creation is available" do
+      DiscourseDataExplorer::AdminAssistant::Capability.stubs(:public_status).returns(:available)
+
+      expect(system_prompt).not_to include("Data Explorer query creation is not available")
+    end
   end
 end
 

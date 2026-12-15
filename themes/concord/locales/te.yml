@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+te:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "పేరు"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "రకం"
+                  id:
+                    label: "ఐడి"
+  create_channel:
+    types:
+      text:
+        title: "వచనం"
+      forum:
+        title: "ఫోరం"
+  channel_menu:
+    name: "పేరు"
+    delete: "తొలగించు"
+    notifications: "ప్రకటనలు"
+    default: "అప్రమేయ"
+    mute: "నిశ్శబ్దం"
+    privacy: "గోప్యత"
+  channel_header:
+    back: "తిరిగి %{name}కి"
+    more: "ఇంకా"
+  member_list:
+    title: "సభ్యులు"

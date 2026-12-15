@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module UpcomingChanges
+  WHATS_NEW_STATUSES = %i[beta stable permanent].freeze
+
   # Some upcoming changes make no sense to display to admins,
   # for example ones related to Horizon theme makes no sense to
   # display if Horizon is not installed or is disabled, a change
@@ -41,12 +43,6 @@ module UpcomingChanges
 
     def self.should_display_enable_horizon_high_context_topic_cards?
       Themes::Action::HorizonHighContextTopicCardsToggled.should_display_upcoming_change?
-    end
-
-    # Only relevant on sites that currently allow uncategorized topics, and must
-    # stay visible after being enabled (which disables that setting).
-    def self.should_display_remove_and_replace_uncategorized?
-      SiteSetting::Action::RemoveAndReplaceUncategorizedToggled.should_display_upcoming_change?
     end
 
     # Code login is a delivery variant of email login (see
@@ -148,9 +144,12 @@ module UpcomingChanges
     data
   end
 
+  EMPTY_METADATA = {}.freeze
+  private_constant :EMPTY_METADATA
+
   def self.change_metadata(change_setting_name)
     change_setting_name = change_setting_name.to_sym
-    settings_provider.upcoming_change_metadata[change_setting_name] || {}
+    settings_provider.upcoming_change_metadata[change_setting_name] || EMPTY_METADATA
   end
 
   def self.not_yet_stable?(change_setting_name)
@@ -182,7 +181,7 @@ module UpcomingChanges
   end
 
   def self.exists?(change_setting_name)
-    change_metadata(change_setting_name.to_sym).present?
+    !change_metadata(change_setting_name).empty?
   end
 
   # An upcoming change owned by a plugin that is not configurable on this site,
@@ -277,15 +276,22 @@ module UpcomingChanges
     else
       # Otherwise use the default value, which for upcoming changes
       # is false.
-      settings_provider.defaults[change_setting_name]
+      if !settings_provider.current.key?(change_setting_name) && !settings_provider.mutex.owned?
+        settings_provider.refresh!
+      end
+      settings_provider.current[change_setting_name]
     end
   end
 
   # The `allow_enabled_for` metadata for an upcoming change, or nil if unset.
   # When nil, admins can enable for everyone or select groups. Otherwise it
-  # restricts the audience to everyone, staff, specific_groups, or staff plus specific_groups.
+  # restricts the audience to one of the supported scopes.
   def self.allow_enabled_for(change_setting_name)
     change_metadata(change_setting_name)[:allow_enabled_for]
+  end
+
+  def self.logged_in_users_only?(change_setting_name)
+    allow_enabled_for(change_setting_name) == [:logged_in_users]
   end
 
   # Whether a setting's `allow_enabled_for` permits a given audience.
@@ -357,6 +363,8 @@ module UpcomingChanges
   end
 
   def self.group_scope_allowed?(change_setting_name, group_names)
+    return group_names.empty? if logged_in_users_only?(change_setting_name)
+
     allow = allow_enabled_for(change_setting_name)
     staff_name = Group.find(Group::AUTO_GROUPS[:staff]).name
     if allow&.include?(:staff) && allow.include?(:specific_groups) &&
@@ -384,6 +392,8 @@ module UpcomingChanges
     if (group_setting = group_setting_name(change_setting_name))
       return settings_provider.public_send("#{group_setting}_map")
     end
+    return [Group::AUTO_GROUPS[:logged_in_users]] if logged_in_users_only?(change_setting_name)
+
     return [] if change_status(change_setting_name) == :permanent
     settings_provider.site_setting_group_ids[change_setting_name].presence || []
   end
@@ -557,6 +567,7 @@ module UpcomingChanges
   def self.clear_caches!
     Discourse.cache.delete(current_statuses_cache_key)
     Discourse.cache.delete(permanent_upcoming_changes_cache_key)
+    Discourse.cache.delete(whats_new_upcoming_changes_cache_key)
     DiscourseUpdates.clear_latest_new_feature_created_at_cache
   end
 
@@ -574,18 +585,19 @@ module UpcomingChanges
     Discourse
       .cache
       .fetch(current_statuses_cache_key) do
-        results = DB.query(<<-SQL, status_changed: UpcomingChangeEvent.event_types[:status_changed])
-          WITH latest_status_changes AS (
-            SELECT upcoming_change_name, MAX(created_at) as created_at
-            FROM upcoming_change_events
-            WHERE event_type = :status_changed
-            GROUP BY upcoming_change_name
-            ORDER BY MAX(created_at) DESC
-          )
-          SELECT latest_status_changes.upcoming_change_name, latest_status_changes.created_at, upcoming_change_events.event_data->>'new_value' as new_value, (upcoming_change_events.event_data->>'was_conditionally_displayed')::boolean as was_conditionally_displayed
-          FROM latest_status_changes
-          INNER JOIN upcoming_change_events ON upcoming_change_events.upcoming_change_name = latest_status_changes.upcoming_change_name AND upcoming_change_events.created_at = latest_status_changes.created_at
-          ORDER BY latest_status_changes.created_at DESC
+        results = DB.query(<<~SQL, status_changed: UpcomingChangeEvent.event_types[:status_changed])
+          SELECT DISTINCT ON (upcoming_change_name)
+            upcoming_change_name,
+            created_at,
+            event_data->>'new_value' AS new_value,
+            (event_data->>'was_conditionally_displayed')::boolean AS was_conditionally_displayed,
+            -- Permanent events without a whats_new_at key predate What's New listing Beta changes.
+            event_data->>'new_value' = 'permanent' AND
+              event_data->'whats_new_at' IS NULL AS legacy_permanent,
+            (event_data->>'whats_new_at')::timestamp AS whats_new_at
+          FROM upcoming_change_events
+          WHERE event_type = :status_changed
+          ORDER BY upcoming_change_name, created_at DESC, id DESC
         SQL
 
         results.each_with_object({}) do |result, statuses|
@@ -593,6 +605,8 @@ module UpcomingChanges
             status: result.new_value,
             changed_at: result.created_at,
             was_conditionally_displayed: result.was_conditionally_displayed,
+            legacy_permanent: result.legacy_permanent,
+            whats_new_at: result.whats_new_at,
           }
         end
       end
@@ -606,14 +620,26 @@ module UpcomingChanges
   # to save time in other places in the codebase when we have to figure out
   # whether a change is permanent or not.
   def self.permanent_upcoming_changes
+    cached_upcoming_changes(permanent_upcoming_changes_cache_key, [:permanent])
+  end
+
+  def self.whats_new_upcoming_changes_cache_key
+    "upcoming_changes_whats_new::#{Discourse.git_version}"
+  end
+
+  def self.whats_new_upcoming_changes
+    cached_upcoming_changes(whats_new_upcoming_changes_cache_key, WHATS_NEW_STATUSES)
+  end
+
+  private_class_method def self.cached_upcoming_changes(cache_key, filter_statuses)
     Discourse
       .cache
-      .fetch(permanent_upcoming_changes_cache_key) do
+      .fetch(cache_key) do
         result =
           UpcomingChanges::List.call(
             guardian: Discourse.system_user.guardian,
             options: {
-              filter_statuses: [:permanent],
+              filter_statuses:,
             },
           )
 

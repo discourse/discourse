@@ -74,3 +74,7 @@ nl:
           topic_list_between:
             title: "Tussen topics"
             description: "Advertenties die worden weergegeven tussen topics, na elke N topics."
+        dfp_settings:
+          category: "Categorie"
+          not_set: "Niet ingesteld"
+          save: "Opslaan"

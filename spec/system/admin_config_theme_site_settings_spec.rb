@@ -25,14 +25,11 @@ describe "Admin Theme Site Settings" do
 
   before { sign_in(current_user) }
 
-  it "shows the themeable site settings and their name, description, and default value" do
+  it "shows themeable settings with their defaults and links to each theme override" do
     visit "/admin/config/customize/theme-site-settings"
     expect(theme_site_settings_page).to have_setting_with_default("enable_welcome_banner")
     expect(theme_site_settings_page).to have_setting_with_default("search_experience")
-  end
 
-  it "shows links to each theme that overrides the default and overridden values" do
-    visit "/admin/config/customize/theme-site-settings"
     expect(theme_site_settings_page).to have_theme_overriding(
       "enable_welcome_banner",
       theme_1,

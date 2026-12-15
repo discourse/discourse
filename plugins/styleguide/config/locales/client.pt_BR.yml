@@ -50,6 +50,9 @@ pt_BR:
           title: "Sistema da fonte"
         colors:
           title: "Cores"
+        design_variables:
+          type: "Tipo"
+          default: "Padrão"
         dialog:
           title: "Diálogo"
         drag_and_drop:
@@ -144,6 +147,11 @@ pt_BR:
           title: "Controle giratório"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Amanhã"
+          success: "Entregou"
+          locked: "Somente leitura"
+          category_name: "Equipe"
         empty_state:
           title: "Estado vazio"
         tooltips:

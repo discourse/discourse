@@ -17,10 +17,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
   fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#invoke" do
     it "returns one exact post with structured identity and verbatim Markdown" do
@@ -53,6 +50,14 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       post.update_column(:user_id, nil)
 
       expect(build_tool.invoke).to include(status: "ok", post_id: post.id, username: nil)
+    end
+
+    it "keeps direct admin post access when secured categories are suppressed" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+      expect(build_tool(read_private: true, user: Fabricate(:admin)).invoke[:content]).to eq(
+        post.raw,
+      )
     end
 
     it "treats a live reply in a deleted topic as not found for an admin" do

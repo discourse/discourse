@@ -74,10 +74,13 @@ module("Integration | Component | FormKit | Controls | Menu", function (hooks) {
       "opens above the trigger when it cannot fit below"
     );
 
-    const openingBottom = menu.getBoundingClientRect().bottom;
+    const openingTop = menu.offsetTop;
+    const openingBottom = openingTop + menu.offsetHeight;
     find("[data-test-results]").style.height = "20px";
-    await waitUntil(
-      () => Math.abs(menu.getBoundingClientRect().bottom - openingBottom) < 2
+    await waitUntil(() => menu.offsetTop !== openingTop);
+    assert.true(
+      Math.abs(menu.offsetTop + menu.offsetHeight - openingBottom) <= 1,
+      "the menu bottom remains anchored as its height changes"
     );
     assert.strictEqual(
       menu.dataset.placement,

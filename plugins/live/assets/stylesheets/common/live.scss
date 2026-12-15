@@ -73,8 +73,8 @@
     }
   }
 
-  // The hover button already reserves space on the right; without this its
-  // own auto margin would pull the suffix icons away from the right edge.
+  // The suffix icons hold the right edge; without this the hover button's own
+  // auto margin would split the free space with them.
   .sidebar-section-link-hover {
     margin-left: 0;
   }
@@ -136,6 +136,14 @@
     .sidebar-section-link-content-text {
       opacity: 0.6;
       transition: opacity 0.3s ease;
+    }
+  }
+
+  // Lost contact with the server; mesh media may still be flowing to them.
+  &--reconnecting {
+    .sidebar-section-link-prefix img,
+    .sidebar-section-link-content-text {
+      opacity: 0.6;
     }
   }
 
@@ -854,6 +862,13 @@
     margin-bottom: 0;
   }
 
+  &__subtitles-model-select {
+    justify-content: space-between;
+    width: 100%;
+    border: 1px solid var(--input-border-color);
+    background: var(--secondary);
+  }
+
   &__output-row {
     display: flex;
     align-items: center;
@@ -914,6 +929,31 @@
   &__mic-error {
     margin: 0;
     color: var(--danger);
+  }
+}
+
+.live-stt-model-option.btn {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-half);
+  white-space: normal;
+  text-align: start;
+}
+
+.live-stt-model-option {
+  &__name {
+    font-weight: var(--token-font-weight-semibold);
+  }
+
+  &__languages {
+    font-size: var(--font-down-1);
+    font-weight: var(--token-font-weight-regular);
+    color: var(--primary-medium);
+    line-height: var(--line-height-medium);
+  }
+
+  &.--selected {
+    background: var(--token-color-surface-selected);
   }
 }
 

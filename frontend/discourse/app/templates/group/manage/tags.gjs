@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import GroupManageSaveButton from "discourse/components/group-manage-save-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -14,7 +13,6 @@ export default <template>
   <form class="groups-form form-vertical groups-notifications-form">
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="before-manage-group-tags"
       @outletArgs={{lazyHash model=@controller.model}}
     />

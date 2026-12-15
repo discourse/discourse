@@ -1,10 +1,9 @@
 import { later, next } from "@ember/runloop";
-import noop from "discourse/helpers/noop";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { prioritizeNameInUx } from "discourse/lib/settings";
-import virtualElementFromPoint from "discourse/lib/virtual-element-from-point";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { i18n } from "discourse-i18n";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
 import LiveParticipantSidebarSuffix from "discourse/plugins/live/discourse/components/live-participant-sidebar-suffix";
@@ -13,11 +12,11 @@ import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/mod
 import buildAnonRoomsSection from "../lib/live/anon-rooms-section.js";
 import { humanKeyName } from "../lib/live/ptt-utils.js";
 import roomIcon, { roomBadge } from "../lib/live/room-icon.js";
+import { sortStageAudience } from "../lib/live/stage-roles.js";
 
 const LINK_NAME_PREFIX = "live-room-";
 const CHAT_PANEL = "chat";
 let sidebarClickHandler;
-let sidebarContextMenuHandler;
 
 export default {
   name: "live-sidebar",
@@ -80,7 +79,6 @@ export default {
       const routerService = owner.lookup("service:router");
       const menuService = owner.lookup("service:menu");
       const modalService = owner.lookup("service:modal");
-      const capabilities = owner.lookup("service:capabilities");
       const sidebarState = owner.lookup("service:sidebar-state");
 
       const buildRoomsSection =
@@ -96,11 +94,11 @@ export default {
             }
 
             get hoverType() {
-              return "icon";
+              return "menu";
             }
 
             get hoverValue() {
-              if (!this.currentUser || capabilities.isIpadOS) {
+              if (!this.currentUser) {
                 return null;
               }
               return "ellipsis-vertical";
@@ -111,19 +109,15 @@ export default {
             }
 
             get hoverAction() {
-              if (!this.currentUser || capabilities.isIpadOS) {
-                return noop;
+              if (!this.currentUser) {
+                return;
               }
 
               return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
-                const anchor =
-                  event.target.closest(".sidebar-section-link") || event.target;
-
-                this.menuService.show(anchor, {
+                showSidebarLinkMenu(this.menuService, event, {
                   identifier: "live-room-menu",
+                  ariaLabel: this.hoverTitle,
+                  modalForMobile: true,
                   component: LiveRoomSidebarContextMenu,
                   placement: "right",
                   data: { room: this.room },
@@ -279,7 +273,6 @@ export default {
 
             get #showMenu() {
               return (
-                !capabilities.isIpadOS &&
                 !!this.currentUser &&
                 this.liveWebrtc.connectionStateFor(this.room.id) === "connected"
               );
@@ -304,7 +297,7 @@ export default {
             }
 
             get hoverType() {
-              return this.#showMenu ? "icon" : null;
+              return this.#showMenu ? "menu" : null;
             }
 
             get hoverValue() {
@@ -317,18 +310,14 @@ export default {
 
             get hoverAction() {
               if (!this.#showMenu) {
-                return noop;
+                return;
               }
 
               return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
-                const anchor =
-                  event.target.closest(".sidebar-section-link") || event.target;
-
-                this.menuService.show(anchor, {
+                showSidebarLinkMenu(this.menuService, event, {
                   identifier: "live-participant-menu",
+                  ariaLabel: this.hoverTitle,
+                  modalForMobile: true,
                   component: LiveParticipantSidebarContextMenu,
                   placement: "right",
                   data: {
@@ -373,6 +362,10 @@ export default {
                 classes.push("live-sidebar-participant--hand-raised");
               }
 
+              if (this.participant.reconnecting) {
+                classes.push("live-sidebar-participant--reconnecting");
+              }
+
               if (this.participant.idle_state === "idle") {
                 classes.push("live-sidebar-participant--idle");
               } else if (this.participant.idle_state === "afk") {
@@ -402,6 +395,9 @@ export default {
               if (this.#isAudiblySpeaking) {
                 title = `${title} — ${i18n("live.participant.status_speaking")}`;
               }
+              if (this.participant.reconnecting) {
+                title = `${title} — ${i18n("live.participant.status_reconnecting")}`;
+              }
               return title;
             }
 
@@ -419,6 +415,7 @@ export default {
 
             get suffixArgs() {
               return {
+                isReconnecting: !!this.participant.reconnecting,
                 isHandRaised: this.#isHandRaised,
                 isScreenSharing: this.participant.is_screen_sharing,
                 isVideoOn: this.participant.is_video_on,
@@ -530,10 +527,12 @@ export default {
                     const role = p.role;
                     return role === "moderator" || role === "speaker";
                   });
-                  const listeners = participants.filter((p) => {
-                    const role = p.role;
-                    return role !== "moderator" && role !== "speaker";
-                  });
+                  const listeners = sortStageAudience(
+                    participants.filter((p) => {
+                      const role = p.role;
+                      return role !== "moderator" && role !== "speaker";
+                    })
+                  );
 
                   for (const participant of speakers) {
                     result.push(
@@ -723,110 +722,6 @@ export default {
       };
 
       document.addEventListener("click", sidebarClickHandler);
-
-      if (sidebarContextMenuHandler) {
-        document.removeEventListener("contextmenu", sidebarContextMenuHandler);
-      }
-
-      sidebarContextMenuHandler = (event) => {
-        const findAnchor = (selector) =>
-          event
-            .composedPath?.()
-            ?.find?.(
-              (node) => node instanceof HTMLElement && node.matches?.(selector)
-            ) || event.target?.closest?.(selector);
-
-        const participantAnchor = findAnchor(
-          ".sidebar-section-link[data-link-name^='live-participant-']"
-        );
-
-        if (participantAnchor) {
-          event.preventDefault();
-          event.stopPropagation();
-
-          const linkName = participantAnchor.dataset?.linkName;
-          const suffix = linkName?.replace("live-participant-", "");
-          const dashIdx = suffix?.indexOf("-");
-          if (!suffix || dashIdx < 1) {
-            return;
-          }
-
-          const roomId = parseInt(suffix.substring(0, dashIdx), 10);
-          const participantId = parseInt(suffix.substring(dashIdx + 1), 10);
-          const room = roomsService.roomById(roomId);
-          if (!room) {
-            return;
-          }
-
-          const participant = (room.active_participants || []).find(
-            (p) => p.id === participantId
-          );
-          if (!participant) {
-            return;
-          }
-
-          // The menu only offers audio controls for a call the user is in.
-          if (liveWebrtc.connectionStateFor(room.id) !== "connected") {
-            return;
-          }
-
-          menuService.show(
-            virtualElementFromPoint(event.clientX, event.clientY),
-            {
-              identifier: "live-participant-menu",
-              component: LiveParticipantSidebarContextMenu,
-              placement: "bottom-start",
-              data: {
-                room,
-                participant,
-                canManageRoom: room.can_manage,
-                isCurrentUser: participant.id === currentUser?.id,
-              },
-            }
-          );
-          return;
-        }
-
-        const roomAnchor = findAnchor(
-          ".sidebar-section-link[data-link-name^='live-room-']"
-        );
-
-        if (!roomAnchor) {
-          return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const linkName = roomAnchor.dataset?.linkName;
-        if (!linkName?.startsWith(LINK_NAME_PREFIX)) {
-          return;
-        }
-
-        const roomId = parseInt(
-          linkName.substring(LINK_NAME_PREFIX.length),
-          10
-        );
-        const room = Number.isNaN(roomId)
-          ? null
-          : roomsService.roomById(roomId);
-
-        if (!room) {
-          return;
-        }
-
-        menuService.show(
-          virtualElementFromPoint(event.clientX, event.clientY),
-          {
-            identifier: "live-room-menu",
-            component: LiveRoomSidebarContextMenu,
-            placement: "bottom-start",
-            data: { room },
-          }
-        );
-      };
-
-      document.addEventListener("contextmenu", sidebarContextMenuHandler);
     });
   },
 };

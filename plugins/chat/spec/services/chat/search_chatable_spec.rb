@@ -69,24 +69,23 @@ RSpec.describe Chat::SearchChatable do
           expect(result.users).to include(current_user, sam, charlie, alain)
         end
 
-        it "includes listed bots but not unlisted bots" do
-          bot = Fabricate(:bot)
-          unlisted_bot = Fabricate(:bot)
-          Chat::DiscoverableBot.create!(user: bot)
+        it "lists a bot only while it is interactive" do
+          bot = Fabricate(:bot, interactive_bot: true)
           params[:term] = bot.username
+
           expect(result.users).to contain_exactly(bot)
-          params[:term] = unlisted_bot.username
+
+          bot.update!(interactive_bot: false)
           expect(described_class.call(params: params, **dependencies).users).to be_empty
         end
 
-        it "preserves listed bots when a modifier replaces the allowlist" do
-          bot = Fabricate(:bot)
-          Chat::DiscoverableBot.create!(user: bot)
+        it "lets a modifier exclude interactive bots from the allowlist" do
+          bot = Fabricate(:bot, interactive_bot: true)
           params[:term] = bot.username
-          modifier = proc { [] }
+          modifier = proc { |user_ids| user_ids - [bot.id] }
           plugin = Plugin::Instance.new
           plugin.register_modifier(:chat_allowed_bot_user_ids, &modifier)
-          expect(result.users).to contain_exactly(bot)
+          expect(result.users).to be_empty
         ensure
           DiscoursePluginRegistry.unregister_modifier(plugin, :chat_allowed_bot_user_ids, &modifier)
         end
@@ -95,6 +94,38 @@ RSpec.describe Chat::SearchChatable do
           params[:term] = "sam"
 
           expect(result.users).to contain_exactly(sam)
+        end
+
+        it "limits user candidates using the signed-in viewer's profile visibility" do
+          SiteSetting.hide_user_profiles_from_public = true
+          SiteSetting.hide_new_user_profiles = false
+          params[:term] = "recipient"
+          users =
+            11.times.map do |index|
+              Fabricate(:user, username: "recipient#{index}", last_seen_at: 2.days.ago)
+            end
+          users.last.update!(last_seen_at: 1.hour.ago)
+
+          expect(result.users.size).to eq(described_class::SEARCH_RESULT_LIMIT)
+          expect(result.users).to include(users.last)
+        end
+
+        it "keeps suspended users out of staff candidate slots" do
+          current_user.update!(admin: true)
+          params[:term] = "recipient"
+          users =
+            10.times.map do |index|
+              Fabricate(:user, username: "recipient#{index}", last_seen_at: 2.days.ago)
+            end
+          Fabricate(
+            :user,
+            username: "recipientsuspended",
+            last_seen_at: 1.hour.ago,
+            suspended_at: 1.day.ago,
+            suspended_till: 1.year.from_now,
+          )
+
+          expect(result.users).to contain_exactly(*users)
         end
 
         context "with match_quality" do

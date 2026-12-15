@@ -1,28 +1,20 @@
 # frozen_string_literal: true
 
 RSpec.describe "Topic voting" do
-  fab!(:user)
   fab!(:admin) { Fabricate(:admin, trust_level: TrustLevel[4]) }
   fab!(:category1, :category)
   fab!(:category2, :category)
   fab!(:voting_category) { Fabricate(:category, name: "voting category") }
   fab!(:topic1) { Fabricate(:topic, category: category1) }
-  fab!(:topic2) { Fabricate(:topic, category: category1) }
-  fab!(:topic3) { Fabricate(:topic, category: category2) }
   fab!(:voting_topic1) { Fabricate(:topic, category: voting_category) }
   fab!(:voting_topic2) { Fabricate(:topic, category: voting_category) }
   fab!(:voting_topic3) { Fabricate(:topic, category: voting_category) }
-  fab!(:voting_topic4) { Fabricate(:topic, category: voting_category) }
   fab!(:post1) { Fabricate(:post, topic: topic1) }
-  fab!(:post2) { Fabricate(:post, topic: topic2) }
 
   let(:category_page) { PageObjects::Pages::Category.new }
   let(:banner) { PageObjects::Components::DFloatingControlBar.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:user_page) { PageObjects::Pages::User.new }
-  let(:admin_page) { PageObjects::Pages::AdminSiteSettings.new }
-  let(:form) { PageObjects::Components::FormKit.new(".form-kit") }
-  let(:toast) { PageObjects::Components::Toasts.new }
 
   before do
     SiteSetting.topic_voting_enabled = true
@@ -31,15 +23,17 @@ RSpec.describe "Topic voting" do
 
   it "enables voting in category topics and votes" do
     category_page.visit(category1)
+    expect(PageObjects::Components::TopicList.new).to have_topic(topic1)
     expect(category_page).to have_no_css(category_page.votes)
 
-    category_page.visit_general(category1)
+    category_page.click_edit_category
     category_type_selector = PageObjects::Components::DMenu.new(".category-type-selector")
     category_type_selector.expand
     category_type_selector.option(".category-type-selector__result.--category-type-ideas").click
     banner.click_save
 
-    try_until_success { expect(Category.can_vote?(category1.id)).to eq(true) }
+    expect(category_page).to have_setting_tab("ideas")
+    expect(Category.can_vote?(category1.id)).to eq(true)
 
     # make a vote
     category_page.visit(category1)
@@ -69,27 +63,39 @@ RSpec.describe "Topic voting" do
     fab!(:voting_post1) { Fabricate(:post, topic: voting_topic1) }
     fab!(:voting_post2) { Fabricate(:post, topic: voting_topic2) }
     fab!(:voting_post3) { Fabricate(:post, topic: voting_topic3) }
+    fab!(:link_to_open_topic) do
+      Fabricate(
+        :post,
+        topic: voting_topic3,
+        raw: "Check out [this topic](#{voting_topic1.relative_url})",
+      )
+    end
+    fab!(:link_to_next_topic) do
+      Fabricate(
+        :post,
+        topic: voting_topic1,
+        raw: "Check out [this topic](#{voting_topic2.relative_url})",
+      )
+    end
 
     before { DiscourseTopicVoting::CategorySetting.create!(category: voting_category) }
 
     it "resets vote UI state after route transitions" do
       voting_topic3.update!(closed: true)
-      Fabricate(:post, topic: voting_topic3, raw: "Check out #{voting_topic1.url}")
-      Fabricate(:post, topic: voting_topic1, raw: "Check out #{voting_topic2.url}")
 
       visit("/t/#{voting_topic3.slug}/#{voting_topic3.id}")
       expect(page).to have_css("button.voting-wrapper__button[disabled]")
 
-      find("a[href='#{voting_topic1.url}']").click
-      expect(page).to have_no_css("button.voting-wrapper__button[disabled]")
+      topic_page.click_topic_link_in_post(link_to_open_topic, voting_topic1)
+      expect(page).to have_css(".title-voting button.voting-wrapper__button:enabled")
 
       topic_page.vote
       expect(topic_page.vote_popup).to have_text(
         I18n.t("js.topic_voting.see_votes", count: 9, max: 10),
       )
 
-      find("a[href='#{voting_topic2.url}']").click
-      expect(page).to have_no_css("button.voting-wrapper__button[disabled]")
+      topic_page.click_topic_link_in_post(link_to_next_topic, voting_topic2)
+      expect(page).to have_css(".title-voting button.voting-wrapper__button:enabled")
 
       topic_page.vote
       expect(topic_page.vote_popup).to have_text(
@@ -162,12 +168,11 @@ RSpec.describe "Topic voting" do
   end
 
   context "when scrolling down on a voting topic" do
-    fab!(:voting_posts) { Fabricate.times(21, :post, topic: voting_topic1) }
+    fab!(:voting_posts) { Fabricate.times(8, :post, topic: voting_topic1) }
 
     before { DiscourseTopicVoting::CategorySetting.create!(category: voting_category) }
 
     it "shows voting in the docked header" do
-      sign_in(admin)
       visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
 
       expect(page).to have_css(".title-voting")
@@ -190,7 +195,6 @@ RSpec.describe "Topic voting" do
     end
 
     it "shows voter avatars in the popup" do
-      sign_in(admin)
       visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
 
       find(".title-voting .voting-wrapper__count").click
@@ -201,27 +205,28 @@ RSpec.describe "Topic voting" do
     it "shows empty state when no votes" do
       DiscourseTopicVoting::Vote.where(topic: voting_topic1).destroy_all
       voting_topic1.update_vote_count
-
-      sign_in(admin)
       visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
 
       find(".title-voting .voting-wrapper__count").click
       expect(page).to have_css(".voting-voters__empty")
     end
 
-    it "uses the topic vote count for overflow text while only loading preview rows" do
-      stub_const(DiscourseTopicVoting, "VOTER_PREVIEW_LIMIT", 10) do
-        Fabricate
-          .times(11, :user)
-          .each { |user| DiscourseTopicVoting::Vote.create!(user: user, topic: voting_topic1) }
-        voting_topic1.update_vote_count
+    context "with more voters than the preview limit" do
+      fab!(:additional_voters) { Fabricate.times(3, :user) }
 
-        sign_in(admin)
-        visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
+      it "uses the full vote count for overflow text while only loading preview rows" do
+        stub_const(DiscourseTopicVoting, "VOTER_PREVIEW_LIMIT", 2) do
+          additional_voters.each do |user|
+            DiscourseTopicVoting::Vote.create!(user:, topic: voting_topic1)
+          end
+          voting_topic1.update_vote_count
 
-        find(".title-voting .voting-wrapper__count").click
-        expect(page).to have_css(".voting-voters__avatar", count: 10)
-        expect(page).to have_css(".voting-voters__overflow", text: "and 2 more...")
+          visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
+
+          find(".title-voting .voting-wrapper__count").click
+          expect(page).to have_css(".voting-voters__avatar", count: 2)
+          expect(page).to have_css(".voting-voters__overflow", text: "and 2 more...")
+        end
       end
     end
   end
@@ -257,12 +262,20 @@ RSpec.describe "Topic voting" do
       SiteSetting.topic_voting_tl4_vote_limit = 1
     end
 
-    it "allows voting past the TL limit and hides limit UI" do
+    it "offers watching without limit UI and lets the user vote past their TL limit" do
       visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
 
       topic_page.vote
       expect(topic_page.vote_count).to have_text("1")
       expect(topic_page).to have_voted
+      expect(topic_page).to have_watch_toggle_off
+      expect(page).to have_no_css(".see-votes")
+
+      topic_page.click_watch_toggle
+      expect(topic_page).to have_watch_toggle_on
+      expect(TopicUser.find_by(user: admin, topic: voting_topic1).notification_level).to eq(
+        TopicUser.notification_levels[:watching],
+      )
 
       visit("/t/#{voting_topic2.slug}/#{voting_topic2.id}")
 
@@ -279,21 +292,6 @@ RSpec.describe "Topic voting" do
 
       topic_page.remove_vote
       expect(topic_page.vote_count).to have_text("0")
-    end
-
-    it "still offers the watch notification prompt after voting" do
-      visit("/t/#{voting_topic1.slug}/#{voting_topic1.id}")
-
-      topic_page.vote
-      expect(topic_page.vote_count).to have_text("1")
-      expect(topic_page).to have_watch_toggle_off
-      expect(page).to have_no_css(".see-votes")
-
-      topic_page.click_watch_toggle
-      expect(topic_page).to have_watch_toggle_on
-      expect(TopicUser.find_by(user: admin, topic: voting_topic1).notification_level).to eq(
-        TopicUser.notification_levels[:watching],
-      )
     end
   end
 end

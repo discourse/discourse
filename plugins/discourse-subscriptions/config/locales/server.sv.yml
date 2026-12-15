@@ -7,6 +7,7 @@
 sv:
   discourse_subscriptions:
     customer_not_found: Kunden hittades inte
+    subscription_not_found: Prenumerationen hittades inte
     card:
       declined: Kort avvisat
       invalid: Kortet är ogiltigt

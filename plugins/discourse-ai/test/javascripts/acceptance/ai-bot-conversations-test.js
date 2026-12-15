@@ -131,4 +131,15 @@ acceptance("AI Bot - Conversations IME handling", function (needs) {
 
     assert.strictEqual(conversationRequests, 1, "submitted once");
   });
+
+  test("an emptied input leaves an empty message", async function (assert) {
+    await prepareDraft();
+    await fillIn(INPUT, "");
+
+    assert.strictEqual(
+      this.owner.lookup("service:ai-bot-conversations-hidden-submit")
+        .inputValue,
+      ""
+    );
+  });
 });
