@@ -178,10 +178,10 @@ returned yet are looked up in one request when the value changes (`/tags/filter/
 pending or failed lookup never holds up search; a completed one re-keys the held names and
 reloads an open list. Signed out, nothing is looked up.
 
-Pasting two or more names separated by `|` adds them at once. Held tags pass through and are
-announced as already held. The other names are looked up in one request that applies the
-field's rules: a tag the field doesn't allow is skipped, and a name with no tag becomes a new tag
-where creation is allowed. An unmet required tag group doesn't block a paste.
+Pasting two or more names separated by `|` adds them at once, up to the first 100. Held tags
+pass through and are announced as already held. The other names are looked up in one request
+that applies the field's rules: a tag the field doesn't allow is skipped, and a name with no tag
+becomes a new tag where creation is allowed. An unmet required tag group doesn't block a paste.
 
 `@exclude` tags are also sent to the server as selected, so results fill with usable tags and
 one-per-group rules apply. A side effect, unchanged from select-kit: in the bulk "replace tag"
@@ -309,8 +309,8 @@ The people family has two recipes, one per data source:
   - Names match in any case, as the server matches them: a held `sam` marks the `Sam` option
     selected, and picking that option removes it rather than adding a second chip.
   - With `@multiple`, pasting a list that has a comma, a newline or an `@` adds every name in
-    it at once. The list is split on commas and whitespace, and a leading `@` is dropped. A
-    single plain name is typed as usual.
+    it at once, except `@exclude` names. The list is split on commas and whitespace, and a
+    leading `@` is dropped. A single plain name is typed as usual.
   - Options show the avatar, the username (through `formatUsername`) and the name. In a list that
     mixes users with groups or addresses, groups get a group icon and addresses an envelope,
     and chips speak a type word after a group or an address (`groupType`, `emailType`).

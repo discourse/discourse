@@ -36,11 +36,8 @@ export class UpdateRecord {
   /** The write authority handed to the update's work. */
   readonly scope: SelectUpdateScope;
 
-  /** Adds pasted options, so the open list holds its rows back until it ends. */
-  readonly paste: boolean;
-
-  /** The query when the update started. */
-  readonly query: string;
+  /** The engine's count of search edits when the update started. */
+  readonly searchEdits: number;
 
   /** The value keys the update still owns. */
   keys: Set<string>;
@@ -55,19 +52,16 @@ export class UpdateRecord {
 
   /**
    * @param key - The held value's key when the update starts.
-   * @param query - The query when the update starts.
+   * @param searchEdits - The engine's count of search edits when the update starts.
    * @param scope - Builds the update's scope.
-   * @param paste - Whether the update adds pasted options.
    */
   constructor(
     key: string,
-    query: string,
-    scope: (record: UpdateRecord) => SelectUpdateScope,
-    paste = false
+    searchEdits: number,
+    scope: (record: UpdateRecord) => SelectUpdateScope
   ) {
     this.keys = new Set([key]);
-    this.query = query;
-    this.paste = paste;
+    this.searchEdits = searchEdits;
     this.done = new Promise((resolve) => (this.#resolve = resolve));
     this.scope = scope(this);
   }
@@ -118,11 +112,6 @@ export default class SelectionUpdates {
     return !isDestroying(this.#engine) && this.#state.update !== null;
   }
 
-  /** Whether the pending update is a paste. */
-  get pastePending(): boolean {
-    return this.pending && !!this.#state.update?.paste;
-  }
-
   /** Revokes the current update unless the write comes from it. */
   handleIntent(origin?: SelectionOrigin): void {
     if (!origin?.record || origin.record !== this.#current) {
@@ -168,12 +157,10 @@ export default class SelectionUpdates {
    * Runs event-time work with write authority, superseding the current update first.
    *
    * @param work - The work, given its update scope.
-   * @param options - `paste` marks an update that adds pasted options.
    * @returns A promise that settles when the work ends.
    */
   update(
-    work: (scope: SelectUpdateScope) => void | Promise<void>,
-    { paste = false }: { paste?: boolean } = {}
+    work: (scope: SelectUpdateScope) => void | Promise<void>
   ): Promise<void> {
     if (isDestroying(this.#engine)) {
       return Promise.resolve();
@@ -181,9 +168,8 @@ export default class SelectionUpdates {
     this.supersede();
     const record = new UpdateRecord(
       this.#valueKey(this.#engine.value),
-      this.#engine.queryKey,
-      (r) => this.#scope(r),
-      paste
+      this.#engine.searchEdits,
+      (r) => this.#scope(r)
     );
     this.#current = record;
 

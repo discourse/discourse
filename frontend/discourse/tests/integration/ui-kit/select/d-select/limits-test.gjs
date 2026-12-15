@@ -10,6 +10,8 @@ import {
   render,
   settled,
   triggerKeyEvent,
+  waitFor,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -22,7 +24,6 @@ import {
   MultiLimitsHost,
   optionWithText,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
-import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -1346,13 +1347,6 @@ function pasteBulk(text, selector = "input[role='combobox']") {
   return event;
 }
 
-/** Lets each test finish its parser without awaiting settled while it is pending. */
-function pendingParse() {
-  let resolve;
-  const promise = new Promise((done) => (resolve = done));
-  return { promise, resolve };
-}
-
 module(
   "Integration | ui-kit | select | DSelect | bulk add and paste",
   function (hooks) {
@@ -1403,73 +1397,69 @@ module(
         .hasValue("", "the mobile query clears");
     });
 
-    test("async parsing preserves newer typing even when the batch still lands", async function (assert) {
-      const gate = pendingParse();
-      const onChange = sinon.spy();
-      const parsePaste = () => gate.promise;
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @parsePaste={{parsePaste}}
-            @value={{this.emptyValue}}
-          />
-        </template>
-      );
-      await click("input[role='combobox']");
-      await fillIn("input[role='combobox']", "old");
-      try {
-        pasteBulk("one|two");
-        const input = find("input[role='combobox']");
-        input.value = "new";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      } finally {
-        gate.resolve([ITEMS[0], ITEMS[1]]);
-        await settled();
-      }
-      assert.strictEqual(
-        onChange.callCount,
-        1,
-        "typing alone does not revoke selection authority"
-      );
-      assert
-        .dom("input[role='combobox']")
-        .hasValue("new", "the parser leaves newer typing intact");
-    });
+    for (const [name, work] of [
+      ["a batch of held values", (scope) => scope.selectMany([ITEMS[0]])],
+      ["a batch that adds", (scope) => scope.selectMany([ITEMS[1]])],
+      ["a pick", (scope) => scope.select(ITEMS[1])],
+    ]) {
+      test(`query feedback: ${name} landing after the user typed a search lets that search be announced`, async function (assert) {
+        disableClearA11yAnnouncementsInTests();
+        let release;
+        const gate = new Promise((done) => (release = done));
+        const later = selectOption(
+          { id: "later", name: "Later" },
+          {
+            onSelect: (_record, control) =>
+              control.update(async (scope) => {
+                await gate;
+                work(scope);
+              }),
+          }
+        );
+        // Listed only with no search, so the typed one finds nothing.
+        const extraOptions = (snapshot) => (snapshot.filter ? [] : [later]);
+        await render(
+          <template>
+            <A11yLiveRegions />
+            <DSelect
+              @extraOptions={{extraOptions}}
+              @multiple={{true}}
+              @options={{ITEMS}}
+              @value={{array 1}}
+            />
+          </template>
+        );
+        await click("input[role='combobox']");
+        try {
+          optionWithText("Later").click();
+          await waitFor(".d-select__pending-icon", {
+            timeout: 2000,
+            timeoutMessage: "the update never showed as pending",
+          });
+          const input = find("input[role='combobox']");
+          input.value = "zz";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          await waitFor(".d-select__empty", {
+            timeout: 2000,
+            timeoutMessage: "the typed search never showed as empty",
+          });
+        } finally {
+          release();
+          await settled();
+        }
 
-    test("synchronous change middleware can supersede paste cleanup", async function (assert) {
-      extendSelects((selects) =>
-        selects.forAll((spec) =>
-          spec.change((next, context) => {
-            context.control.clear();
-          })
-        )
-      );
-      const onChange = sinon.spy();
-      const parsePaste = () => [ITEMS[0]];
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @parsePaste={{parsePaste}}
-            @value={{this.emptyValue}}
-          />
-        </template>
-      );
-      await click("input[role='combobox']");
-      await fillIn("input[role='combobox']", "keep");
-      const event = pasteBulk("one|two");
-      await settled();
-      assert.true(event.defaultPrevented, "the parser consumed the paste");
-      assert.strictEqual(onChange.callCount, 0, "middleware vetoes the batch");
-      assert
-        .dom("input[role='combobox']")
-        .hasValue("keep", "the revoked paste cannot clear the query");
-    });
+        await waitUntil(
+          () => find("#a11y-announcements-polite").textContent.includes("zz"),
+          {
+            timeout: 2000,
+            timeoutMessage: "the typed search was never announced",
+          }
+        );
+        assert
+          .dom("input[role='combobox']")
+          .hasValue("zz", "the typed search stays");
+      });
+    }
 
     test("bulk feedback combines held and limit reasons and suppresses trailing counts", async function (assert) {
       const a11y = this.owner.lookup("service:a11y");

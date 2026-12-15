@@ -576,6 +576,32 @@ module(
       assert.dom(".d-select__chip img.avatar").exists({ count: 2 });
     });
 
+    test("user paste boundary: a pasted list leaves out excluded users, in any case", async function (assert) {
+      stubUserSearch();
+      const held = tracked([]);
+      const change = (value) => (held.value = value);
+      const exclude = ["BOB"];
+
+      await render(
+        <template>
+          <DSelectUser
+            @exclude={{exclude}}
+            @multiple={{true}}
+            @onChange={{change}}
+            @value={{held.value}}
+          />
+        </template>
+      );
+      await new DSelect().open();
+      await paste("sam, bob");
+
+      assert.deepEqual(held.value, ["sam"], "the excluded user is left out");
+
+      const event = await paste("@bob, @Bob");
+      assert.true(event.defaultPrevented, "a list of excluded users is taken");
+      assert.deepEqual(held.value, ["sam"], "and adds nothing");
+    });
+
     test("a pasted name nobody has is marked as not found", async function (assert) {
       stubUserSearch();
       const held = tracked([]);

@@ -40,7 +40,7 @@ export interface TagSearchResult {
 }
 
 /** The server's limit on names in one lookup. */
-const MAX_LOOKUP_NAMES = 100;
+export const MAX_LOOKUP_NAMES = 100;
 
 /**
  * Ids by lowercased stored name, from every lookup and search this session. Tracked, so a value

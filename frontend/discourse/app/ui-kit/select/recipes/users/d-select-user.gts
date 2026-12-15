@@ -302,28 +302,27 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
   }
 
   /**
-   * Splits a pasted list on commas, spaces and newlines, dropping a leading `@`. A single
-   * name, which has none of these, is typed as usual. The names are looked up together;
-   * one nothing resolves is kept as typed, as select-kit kept every pasted name.
+   * Splits a pasted list on commas, spaces and newlines, dropping a leading `@` and excluded
+   * names. A single name, which has none of these, is typed as usual, and a list of excluded
+   * names adds nothing. The names are looked up together; one nothing resolves is kept as typed,
+   * as select-kit kept every pasted name.
    */
   @action
   parsePaste(text: string) {
     if (!/[,\n@]/.test(text)) {
       return null;
     }
+    const excluded = new Set(this.#exclude.map((name) => name.toLowerCase()));
     const names = [
       ...new Map(
         text
           .split(/[,\s]+/)
           .map((name) => name.replace(/^@+/, "").trim())
-          .filter(Boolean)
+          .filter((name) => name && !excluded.has(name.toLowerCase()))
           .map((name) => [name.toLowerCase(), name])
       ).values(),
     ];
-    if (!names.length) {
-      return null;
-    }
-    return this.#resolve(names);
+    return names.length ? this.#resolve(names) : [];
   }
 
   @action
@@ -499,7 +498,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @openOn={{@openOn}}
-      @parsePaste={{if @multiple this.parsePaste}}
+      @parsePaste={{this.parsePaste}}
       @resolveValues={{this.resolveValues}}
       @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}

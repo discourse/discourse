@@ -481,8 +481,9 @@ Open items need a decision after manual testing; the rest are intended but still
   unassociated. Category pickers with a caption are now named by it, on the trigger, the panel
   and the mobile modal.
 - [ ] **Reopening the chooser cancels a pending pick.** A row that picks asynchronously (a
-  suggestion request, for example) is cancelled when the list reopens, by a later pick, or when
-  the control goes away. The legacy chooser applied the result unless the value had changed.
+  suggestion request, for example) is cancelled when the list reopens by click or arrow key, by
+  a later pick, or when the control goes away. Typing a search doesn't cancel it. The legacy
+  chooser applied the result unless the value had changed.
 - [ ] **Pasting several names works in every multi-select.** As in select-kit, pasting
   `Apple|Cherry` adds the rows the list has loaded with those values or names, and creates the
   rest where creation is allowed. Names now match ignoring case. A call site's `@parsePaste`

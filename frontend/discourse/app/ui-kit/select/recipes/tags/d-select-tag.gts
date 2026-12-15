@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { assert } from "@ember/debug";
+import { isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
@@ -11,6 +12,7 @@ import { cleanTagName } from "discourse/lib/tag-name";
 import {
   findTagsByNames,
   knownTagId,
+  MAX_LOOKUP_NAMES,
   resolveTagNames,
   searchTags,
   storedName,
@@ -363,9 +365,10 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
   }
 
   /**
-   * Splits a pasted list on `|`. Held tags are passed through, so the engine reports them as
-   * already held, and every other name is resolved in one lookup that applies the field's rules.
-   * A name with no tag becomes a new one where creation is allowed.
+   * Splits a pasted list on `|` and keeps its first 100 names, as many as one lookup takes. Held
+   * tags are passed through, so the engine reports them as already held, and every other name is
+   * resolved in one lookup that applies the field's rules. A name with no tag becomes a new one
+   * where creation is allowed.
    */
   @action
   parsePaste(text: string) {
@@ -384,6 +387,9 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
     );
     const pasted = new Map<string, string>();
     for (const name of names) {
+      if (pasted.size === MAX_LOOKUP_NAMES) {
+        break;
+      }
       const cleaned = cleanTagName(name, this.siteSettings);
       const lower = cleaned.toLowerCase();
       if (cleaned && !this.#excludedNames.has(lower) && !pasted.has(lower)) {
@@ -403,7 +409,12 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       const forbidden = new Set(
         forbiddenNames.map((name) => name.toLowerCase())
       );
+      // A name excluded while the lookup ran is left out.
+      const excluded = this.#excludedNames;
       return [...pasted].flatMap(([lower, name]): SelectOptionLike[] => {
+        if (excluded.has(lower)) {
+          return [];
+        }
         const record = held.get(lower);
         if (record) {
           return [record];
@@ -426,7 +437,9 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
     return findTagsByNames(lookup, { context: this.loadContext }).then(
       ({ items, forbiddenNames }) => toOptions(items, forbiddenNames),
       (error: unknown) => {
-        popupAjaxError(error);
+        if (!isDestroying(this)) {
+          popupAjaxError(error);
+        }
         return null;
       }
     );

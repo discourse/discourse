@@ -1840,6 +1840,98 @@ module(
           "the tag is neither added nor created"
         );
       });
+
+      test("tag paste boundary: a pasted list adds its first 100 names, in one lookup", async function (assert) {
+        const names = Array.from({ length: 101 }, (_, i) => `tag${i + 1}`);
+        const requests = stubSearch([]);
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <DSelectTag
+              @allowCreate={{true}}
+              @maximum={{false}}
+              @multiple={{true}}
+              @onChange={{onChange}}
+            />
+          </template>
+        );
+
+        await pasteTags("[role='combobox']", names.join("|"));
+
+        assert.deepEqual(
+          onChange.args.map(([tags]) => tags.map((tag) => tag.name)),
+          [names.slice(0, 100)],
+          "the first 100 names, once"
+        );
+        assert.deepEqual(
+          requests.map((params) => requestedNames({ queryParams: params })),
+          [names.slice(0, 100)],
+          "one lookup asks for them"
+        );
+      });
+
+      test("tag paste boundary: a name excluded while the lookup waits is neither added nor created", async function (assert) {
+        let answer;
+        const answered = new Promise((done) => (answer = done));
+        pretender.get("/tags/filter/search", async () => {
+          await answered;
+          return response({ results: [] });
+        });
+        const exclude = tracked([]);
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <SelectTagHost
+              @allowCreate={{true}}
+              @exclude={{exclude.value}}
+              @multiple={{true}}
+              @onChange={{onChange}}
+            />
+          </template>
+        );
+        const pasted = pasteTags("[role='combobox']", "fresh|other");
+        try {
+          await waitUntil(() => find(".d-select__pending-icon"));
+          exclude.value = ["fresh"];
+        } finally {
+          answer();
+          await pasted;
+        }
+
+        assert.deepEqual(
+          onChange.args.map(([tags]) => tags.map((tag) => tag.name)),
+          [["other"]],
+          "only the name still allowed is created"
+        );
+      });
+
+      test("tag paste boundary: a lookup that fails after the field went away shows no error", async function (assert) {
+        let answer;
+        const answered = new Promise((done) => (answer = done));
+        pretender.get("/tags/filter/search", async () => {
+          await answered;
+          return response(500, {});
+        });
+        const alert = sinon.spy(this.owner.lookup("service:dialog"), "alert");
+        const state = tracked(true);
+        await render(
+          <template>
+            {{#if state.value}}
+              <DSelectTag @multiple={{true}} />
+            {{/if}}
+          </template>
+        );
+        const pasted = pasteTags("[role='combobox']", "ui|perf");
+        try {
+          await waitUntil(() => find(".d-select__pending-icon"));
+          state.value = false;
+        } finally {
+          answer();
+          await pasted;
+        }
+
+        assert.true(alert.notCalled, "no error dialog");
+      });
     });
 
     module("stored names and site caps", function (nestedHooks) {

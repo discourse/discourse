@@ -268,18 +268,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     return this.#presence.withExits(this.visibleChips(chips), chips);
   }
 
-  /**
-   * Whether a placeholder chip follows the held ones while a paste resolves, within the visible
-   * chips.
-   */
-  @action
-  showsPasteChip(chips: readonly unknown[] | undefined): boolean {
-    return (
-      this.args.engine.pastePending &&
-      this.visibleChips([...(chips ?? []), null]).length > (chips?.length ?? 0)
-    );
-  }
-
   /** Converts a held record's id to its chip attribute value. */
   chipValue(chip: SelectHeldRow): string {
     return String(chip.value ?? "");
@@ -553,15 +541,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                 </li>
               {{/let}}
             {{/each}}
-            {{#if (this.showsPasteChip chips)}}
-              <li class="d-select__chip --loading">
-                {{#if @hasSelectionLoadingBlock}}
-                  {{yield to="selectionLoading"}}
-                {{else}}
-                  <DSkeleton @variant="text" />
-                {{/if}}
-              </li>
-            {{/if}}
           </:content>
         </DAsyncContent>
       </ul>
