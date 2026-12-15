@@ -37,15 +37,19 @@ RSpec.describe Admin::EmailController do
     end
 
     it "rejects more than one recipient" do
-      [
-        [admin.email, "outsider@example.com"],
-        "#{admin.email}, outsider@example.com",
-      ].each do |recipient|
-        expect do
-          post email_send_path, params: email_send_params.merge(recipient_parameter => recipient)
-        end.not_to change { ActionMailer::Base.deliveries.size }
+      [false, true].each do |restricted|
+        SiteSetting.restrict_admin_email_test_sends_to_self = restricted
 
-        expect(response.status).to eq(400)
+        [
+          [admin.email, "outsider@example.com"],
+          "#{admin.email}, outsider@example.com",
+        ].each do |recipient|
+          expect do
+            post email_send_path, params: email_send_params.merge(recipient_parameter => recipient)
+          end.not_to change { ActionMailer::Base.deliveries.size }
+
+          expect(response.status).to eq(400)
+        end
       end
     end
 
