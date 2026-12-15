@@ -18,26 +18,28 @@ class BackportBranch
     return if old && current?(old)
 
     base = git("merge-base", main, @source)
-    tree, initial_conflicts = merge(base: base, target: @release, source: @source)
-    tracked = initial_conflicts
+    tree, stages = merge(base: base, target: @release, source: @source)
+    inputs = stages.dup
+    conflicts = stages.keys
     parents = ["-p", head || @release]
     if old
       generated = git("commit-tree", tree, "-p", @release, "-m", "Apply the current source diff")
       parents.push("-p", generated)
       original = old.fetch("initial") ? old.fetch("sha") : "#{old.fetch("sha")}^2"
       tree, collisions = merge(base: original, target: head, source: generated)
-      tracked = initial_conflicts | collisions | old.fetch("inputs").keys | old.fetch("conflicts")
-    end
-
-    inputs = conflict_inputs(paths: tracked, base: base)
-    conflicts = initial_conflicts
-    if old
+      tracked = conflicts | collisions.keys | old.fetch("inputs").keys
+      tracked.each do |path|
+        inputs[path] ||= [
+          file_at(revision: generated, path: path),
+          file_at(revision: @release, path: path),
+        ]
+      end
       pending = unresolved(record: old, head: head)
       conflicts =
         tracked.select do |path|
           next true if collisions.include?(path)
           next pending.include?(path) if inputs[path] == old.fetch("inputs")[path]
-          next true if initial_conflicts.include?(path)
+          next true if stages.key?(path)
           fresh = file_at(revision: generated, path: path)
           fresh != file_at(revision: tree, path: path) ||
             (pending.include?(path) && fresh != file_at(revision: @release, path: path))
@@ -110,17 +112,22 @@ class BackportBranch
         "git",
         "merge-tree",
         "--write-tree",
-        "--name-only",
         "-z",
         "--merge-base=#{base}",
         "refs/backport/target",
         "refs/backport/source",
       )
-    tree, *paths = output.partition("\0\0").first.split("\0")
-    conflicted = status.exitstatus == 1 && paths.any?
+    tree, *entries = output.partition("\0\0").first.split("\0")
+    conflicted = status.exitstatus == 1 && entries.any?
     raise "Could not merge backport: #{error}" unless status.success? || conflicted
     raise "Missing merge tree" unless tree&.match?(/\A[a-f0-9]{40}\z/)
-    [tree, paths]
+    stages = {}
+    entries.each do |entry|
+      stage, _, path = entry.partition("\t")
+      raise "Missing conflict path" if path.empty?
+      (stages[path] ||= []) << stage
+    end
+    [tree, stages]
   end
 
   def record(head)
@@ -146,35 +153,11 @@ class BackportBranch
       raise "Invalid backport revisions"
     end
     fetch(*revisions)
-    tree, paths = merge(base: old["base"], target: old["release"], source: old["source"])
-    unless tree == git("rev-parse", "#{head}^{tree}") && paths == old["conflicts"]
+    tree, stages = merge(base: old["base"], target: old["release"], source: old["source"])
+    unless tree == git("rev-parse", "#{head}^{tree}") && stages.keys == old["conflicts"] &&
+             stages == old["inputs"]
       raise "Unexpected existing tree"
     end
-  end
-
-  def conflict_inputs(paths:, base:)
-    return {} if paths.empty?
-
-    release_names = renames(base: base, revision: @release)
-    source_names = renames(base: base, revision: @source)
-    paths.to_h do |path|
-      original = release_names.key(path) || source_names.key(path) || path
-      files = [
-        file_at(revision: base, path: original),
-        file_at(revision: @release, path: release_names.fetch(original, original)),
-        file_at(revision: @source, path: source_names.fetch(original, original)),
-      ]
-      files << @source if files[0].empty? && files[2].empty?
-      files << @release if files[0].empty? && files[1].empty?
-      [path, files]
-    end
-  end
-
-  def renames(base:, revision:)
-    git("diff", "--name-status", "--find-renames", "--diff-filter=R", "-z", base, revision)
-      .split("\0")
-      .each_slice(3)
-      .to_h { |_, previous, current| [previous, current] }
   end
 
   def file_at(revision:, path:)
