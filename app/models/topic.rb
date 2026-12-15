@@ -222,8 +222,9 @@ class Topic < ActiveRecord::Base
 
   validates :featured_link, allow_nil: true, url: true
   validate if: :featured_link do
+    next if errors[:category_id].present?
     if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
-      errors.add(:featured_link)
+      errors.add(:featured_link, :not_allowed)
     end
   end
   validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
