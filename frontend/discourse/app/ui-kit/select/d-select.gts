@@ -561,7 +561,11 @@ export default class DSelect extends Component<DSelectSignature> {
       !this.isDestroying &&
       this.interaction.isExpanded &&
       !this.interaction.isClosing,
-    focusControl: () => this.interaction.focusControl(),
+    // A modal hides the trigger, so focus stays inside the panel.
+    focusControl: () =>
+      this.presenter.overlayIsModal
+        ? this.focusInPanel()
+        : this.interaction.focusControl(),
     clearQuery: () => {
       this.engine.setFilter("");
       this.interaction.queryActive = false;
@@ -786,18 +790,18 @@ export default class DSelect extends Component<DSelectSignature> {
   }
 
   /**
-   * Returns strip focus to the connected query, or the static modal's options, or, with no
-   * option to take it, the focusable container around the panel.
+   * Returns focus inside the open panel: to the connected query, or the static modal's options,
+   * or, with no option to take it, the focusable container around the panel.
    */
   @action
-  focusAfterStrip(): void {
+  focusInPanel(): void {
     if (this.interaction.filterInput?.isConnected) {
       this.interaction.focusInput();
       return;
     }
-    // On a direct removal the chip still holds focus here. After a deferred removal it is gone,
-    // so there is no panel and only the options can take focus.
-    const panel = document.activeElement?.closest(".d-select__panel");
+    const panel = document.querySelector(
+      `.d-select__panel[data-select-id="${this.listboxId}"]`
+    );
     if (!this.listbox.focusFirstOption()) {
       panel?.parentElement?.closest<HTMLElement>("[tabindex]")?.focus();
     }
@@ -1081,7 +1085,7 @@ export default class DSelect extends Component<DSelectSignature> {
             }}
             @strip={{hash
               show=this.interaction.showSelectionStrip
-              focusFallback=this.focusAfterStrip
+              focusFallback=this.focusInPanel
               focusStrip=this.interaction.focusStrip
               onRegisterRoving=this.interaction.registerStripRoving
               onResize=this.listbox.remeasureListbox
