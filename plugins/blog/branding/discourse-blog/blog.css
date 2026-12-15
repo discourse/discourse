@@ -499,9 +499,30 @@
 }
 
 .discourse-journal .blog-discussion {
-  max-width: 1000px;
-  margin: 0 auto 64px;
-  padding-inline: 24px;
+  width: calc(100% - 48px);
+  max-width: 720px;
+  margin: 6vmin auto 64px;
+  border: 0;
+  border-radius: 16px;
+  padding: 32px;
+  background: var(--blog-canvas);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+}
+
+.discourse-journal .blog-discussion__heading {
+  margin-bottom: 14px;
+}
+
+.discourse-journal .blog-discussion__heading h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+/* The embedded discussion has its own way in; the link stays for when it can't load. */
+.discourse-journal .blog-discussion:not(.is-failed) .blog-discussion__heading a,
+.discourse-journal .blog-discussion__intro {
+  display: none;
 }
 
 .discourse-journal__empty {
@@ -659,6 +680,11 @@
   .discourse-journal__article {
     padding-inline: 20px;
     padding-bottom: 36px;
+  }
+
+  .discourse-journal .blog-discussion {
+    width: calc(100% - 40px);
+    padding: 20px;
   }
 
   .discourse-journal__standfirst {

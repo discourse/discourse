@@ -79,7 +79,6 @@ en:
     blog: Blog
     updated: Updated %{date}
     view_topic: View in the community
-    discussion: The conversation
     open_discussion: Open in the community
     discussion_closed:
       This conversation is closed to new replies. You can still read
