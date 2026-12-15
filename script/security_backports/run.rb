@@ -161,6 +161,7 @@ class SecurityBackports
 
   def check_backports(approved: nil)
     @results = []
+    @source_base = nil
     plan =
       versions.filter_map do |version|
         @recovery ? rebuild(version) : verify(version)
@@ -169,6 +170,7 @@ class SecurityBackports
         @results << "#{version} failed. See the Security Backports job log."
         nil
       end
+    approved.each { |entry| entry["source_base"] = @source_base } if approved && @source_base
     if @recovery && plan.size == versions.size
       return publish_backports(plan, summary: @results.join("\n\n"))
     end
@@ -215,8 +217,9 @@ class SecurityBackports
       pr.dig("base", "ref") == "#{RELEASE}#{version}"
   end
 
-  def synchronize(branch:, pr:, version:, head:, base:, main:)
-    branch.synchronize(main: main, previous: pr&.dig("head", "sha"))
+  def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
+    branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved)
+    @source_base = branch.source_base
     title = "#{@source.fetch("title")} [backport #{version}]"
     body = "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"]}"
     if !pr
@@ -277,12 +280,22 @@ class SecurityBackports
       return entry
     end
     raise "Closed backport" unless pr["state"] == "open"
-    release = tip(pr.dig("base", "ref"))
-    branch = BackportBranch.new(branch: pr.dig("head", "ref"), release: release, source: @sha)
+    base = pr.dig("base", "ref")
+    head = pr.dig("head", "ref")
+    release = tip(base)
+    branch = BackportBranch.new(branch: head, release: release, source: @sha)
     merge = @source.fetch("merge_commit_sha")
-    main = branch.main_before_merge(merge) unless merge == @sha
-    branch.synchronize(previous: pr.dig("head", "sha"), approved: entry.fetch("head"), main: main)
-    pr = api("pulls/#{entry.fetch("number")}")
+    main = branch.main_before_merge(merge, approved_base: entry.fetch("source_base"))
+    pr =
+      synchronize(
+        branch: branch,
+        pr: pr,
+        version: version,
+        head: head,
+        base: base,
+        main: main,
+        approved: entry.fetch("head"),
+      )
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
 

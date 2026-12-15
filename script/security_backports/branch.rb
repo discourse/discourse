@@ -30,13 +30,22 @@ class BackportBranch
       raise "Unexpected source revision" unless checked.fetch("source") == @source
     end
     base = main ? git("merge-base", main, @source) : checked.fetch("base")
+    if !main && old.fetch("source") == @source
+      newer = old.fetch("base")
+      if newer != @source && git("merge-base", base, newer) == base &&
+           git("merge-base", newer, @source) == newer
+        base = newer
+      end
+    end
     raise "Source already merged into main" if base == @source
+    @source_base = base
     return if old && current?(old) && old.fetch("base") == base
 
     tree, stages = merge(base: base, target: @release, source: @source)
     inputs = stages.dup
     conflicts = stages.keys
     confirmations = []
+    deletions = []
     parents = ["-p", head || @release]
     if old
       generated = git("commit-tree", tree, "-p", @release, "-m", "Apply the current source diff")
@@ -64,7 +73,18 @@ class BackportBranch
           fresh != file_at(revision: tree, path: path) ||
             (pending.include?(path) && fresh != file_at(revision: @release, path: path))
         end
-      confirmations &= conflicts | pending | previous_confirmations
+      confirmations.select! do |path|
+        conflicts.include?(path) ||
+          (
+            (pending.include?(path) || previous_confirmations.include?(path)) &&
+              file_at(revision: old.fetch("sha"), path: path) == file_at(revision: tree, path: path)
+          )
+      end
+      deletions =
+        (confirmations - conflicts).select do |path|
+          old.fetch("deletions", []).include?(path) ||
+            old.fetch("inputs").fetch(path, []).map { |stage| stage.split.last } == %w[1 2]
+        end
     end
 
     metadata =
@@ -74,6 +94,7 @@ class BackportBranch
         initial: !old,
         conflicts: conflicts,
         confirmations: confirmations,
+        deletions: deletions,
         inputs: inputs,
       )
     commit = git("commit-tree", tree, *parents, "-m", "Backport source: #{@source}", "-m", metadata)
@@ -214,7 +235,9 @@ class BackportBranch
     confirmations = record.fetch("confirmations", [])
     pending =
       (conflicts | confirmations).select do |path|
-        changed = file_at(revision: sha, path: path) != file_at(revision: head, path: path)
+        file = file_at(revision: head, path: path)
+        next false if !file.empty? && record.fetch("deletions", []).include?(path)
+        changed = file_at(revision: sha, path: path) != file
         changed ? confirmations.include?(path) : conflicts.include?(path)
       end
     [pending, confirmations]
