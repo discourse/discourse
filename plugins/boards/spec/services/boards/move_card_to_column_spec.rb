@@ -985,6 +985,7 @@ RSpec.describe Boards::MoveCardToColumn do
           assigned_to: assignee,
           active: false,
           status: "In Progress",
+          note: "Review the follow-up",
         )
       end
 
@@ -1002,6 +1003,55 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(result).to run_successfully
         expect(destination.cards.sole).to eq(card)
         expect(topic.reload.assignment).to have_attributes(assigned_to: assignee, active: true)
+      end
+
+      context "when the destination reopens the topic and changes its category" do
+        fab!(:target_category, :category)
+
+        before do
+          SiteSetting.reassign_on_open = true
+          topic.update!(closed: true)
+          destination.update!(move_to_status: "open", move_to_category: target_category)
+        end
+
+        it "restores the original assignment with its note and status" do
+          expect(assignment).not_to be_active
+
+          expect(result).to run_successfully
+          expect(destination.cards.sole).to eq(card)
+          expect(topic.reload.category).to eq(target_category)
+          expect(topic).not_to be_closed
+          expect(topic.assignment).to have_attributes(
+            id: assignment.id,
+            assigned_to: assignee,
+            active: true,
+            status: "In Progress",
+            note: "Review the follow-up",
+          )
+        end
+
+        it "rolls back the reopen when the destination category is hidden from the assignee" do
+          original_category = topic.category
+          private_category = Fabricate(:private_category, group: Fabricate(:group))
+          destination.update!(move_to_category: private_category)
+          expect(assignee.guardian.can_see_category?(private_category)).to be(false)
+          expect(assignment).not_to be_active
+
+          expect(result).to fail_to_find_a_model(:card)
+          expect(result["result.model.card"].exception.message).to eq(
+            I18n.t("boards.errors.column_assignment_not_applied"),
+          )
+          expect(card.reload.column).to eq(source)
+          expect(topic.reload.category).to eq(original_category)
+          expect(topic).to be_closed
+          expect(topic.assignment).to have_attributes(
+            id: assignment.id,
+            assigned_to: assignee,
+            active: false,
+            status: "In Progress",
+            note: "Review the follow-up",
+          )
+        end
       end
     end
 

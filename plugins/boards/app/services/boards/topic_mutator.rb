@@ -177,8 +177,8 @@ module Boards
 
       assignment = topic.assignment
       accepted =
-        if assignment&.active? && assignment.assigned_to == assignee
-          assigner.can_assignee_see_target?(assignee) && assigner.can_be_assigned?(assignee)
+        if assignment&.assigned_to == assignee
+          retain_topic_assignment(assignment, assigner, assignee)
         else
           result = assigner.assign(assignee)
           result[:success] || %i[already_assigned group_already_assigned].include?(result[:reason])
@@ -190,6 +190,26 @@ module Boards
               )
       end
     end
+
+    def self.retain_topic_assignment(assignment, assigner, assignee)
+      if assignment.active?
+        return assigner.can_assignee_see_target?(assignee) && assigner.can_be_assigned?(assignee)
+      end
+
+      forbidden_reason =
+        assigner.forbidden_reasons(
+          assign_to: assignee,
+          type: assignment.assigned_to_type,
+          note: nil,
+          status: nil,
+          allow_self_reassign: false,
+        )
+      return false if forbidden_reason
+
+      assignment.reactivate!
+      true
+    end
+    private_class_method :retain_topic_assignment
 
     def self.move_topic_status(topic, column, guardian, user)
       enabled = column.move_to_status == "closed"
