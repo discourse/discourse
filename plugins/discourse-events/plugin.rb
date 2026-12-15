@@ -315,6 +315,7 @@ after_initialize do
   require_relative "jobs/regular/discourse_post_event/warm_livestream_onebox"
   require_relative "jobs/regular/discourse_post_event/warm_recording_onebox"
   require_relative "jobs/regular/discourse_post_event/publish_livestream_chat_transcript"
+  require_relative "jobs/onceoff/backfill_event_oneboxes"
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"

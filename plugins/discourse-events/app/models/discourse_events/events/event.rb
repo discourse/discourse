@@ -135,32 +135,22 @@ module DiscourseEvents
         topic_chat_channel.chat_channel.open!(Discourse.system_user)
       end
 
-      def has_cached_livestream_onebox?
-        livestream? && livestream_url.present? && Oneboxer.cached_onebox(livestream_url).present?
-      end
-
       def livestream_onebox_eligible?
         livestream? && allowed_livestream_url? && !is_zoom_livestream?
       end
 
-      # Prepare the onebox when a livestream is first configured or its URL changes.
       def enqueue_warm_livestream_onebox
         if !saved_change_to_livestream? && !saved_change_to_location? && !saved_change_to_url?
           return
         end
-        refresh_livestream_onebox
+        warm_livestream_onebox
       end
 
-      def refresh_livestream_onebox(event_date_id: nil)
-        return if !livestream_onebox_eligible? || has_cached_livestream_onebox?
+      def warm_livestream_onebox(refresh: false)
+        return if !livestream_onebox_eligible?
 
-        url = livestream_url
-        key = "discourse-events:livestream-onebox:#{id}:#{Digest::SHA256.hexdigest(url)}"
-        # The monitor runs every minute. Back off on failures without blocking a new URL.
-        return if !Discourse.redis.set(key, 1, nx: true, ex: 5.minutes.to_i)
-
-        args = { event_id: id, url: }
-        args[:event_date_id] = event_date_id if event_date_id
+        args = { event_id: id, url: livestream_url }
+        args[:refresh] = true if refresh
         Jobs.enqueue(:warm_livestream_onebox, args)
       end
 
@@ -170,22 +160,13 @@ module DiscourseEvents
         recording_url.match?(%r{\Ahttps?://}i) ? recording_url : "https://#{recording_url}"
       end
 
-      def has_cached_recording_onebox?
-        recording_link.present? && Oneboxer.cached_onebox(recording_link).present?
-      end
-
       def enqueue_warm_recording_onebox
-        return if recording_link.blank? || !saved_change_to_recording_url?
-        return if has_cached_recording_onebox?
-        Jobs.enqueue(:warm_recording_onebox, event_id: id, url: recording_link)
+        warm_recording_onebox if saved_change_to_recording_url?
       end
 
-      # Fetches the onebox and tells clients to re-render the post with it. Only
-      # ever called from a background job, never during a request.
-      def warm_onebox!(url)
-        return if Oneboxer.cached_onebox(url).present?
-        Oneboxer.onebox(url)
-        post&.publish_change_to_clients!(:revised)
+      def warm_recording_onebox
+        return if recording_link.blank?
+        Jobs.enqueue(:warm_recording_onebox, event_id: id, url: recording_link)
       end
 
       def destroy_topic_custom_field
@@ -1043,6 +1024,8 @@ end
 #  deleted_at                 :datetime
 #  description                :string(1000)
 #  livestream                 :boolean          default(FALSE), not null
+#  livestream_onebox          :text
+#  livestream_onebox_url      :text
 #  location                   :string(1000)
 #  max_attendees              :integer
 #  minimal                    :boolean
@@ -1050,6 +1033,8 @@ end
 #  original_ends_at           :datetime
 #  original_starts_at         :datetime         not null
 #  raw_invitees               :string           is an Array
+#  recording_onebox           :text
+#  recording_onebox_url       :text
 #  recording_url              :string(1000)
 #  recurrence                 :string
 #  recurrence_until           :datetime

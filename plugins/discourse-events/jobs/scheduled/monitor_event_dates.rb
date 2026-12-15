@@ -13,10 +13,8 @@ module Jobs
             send_reminder(event_date)
             trigger_events(event_date)
             open_livestream_chat(event_date)
+            refresh_livestream_onebox(event_date)
             finish(event_date)
-            if event_date.open_for_livestream_onebox_refresh?
-              event_date.event.refresh_livestream_onebox(event_date_id: event_date.id)
-            end
           rescue StandardError => e
             Discourse.warn_exception(
               e,
@@ -67,6 +65,23 @@ module Jobs
           { reload_topic: true },
           topic.secure_audience_publish_messages,
         )
+      end
+
+      # A stored player can go stale between the save and the stream, so each
+      # occurrence fetches it again once as it opens.
+      def refresh_livestream_onebox(event_date)
+        return if event_date.opens_at > Time.current || event_date.ended?
+        return if !event_date.event.livestream_onebox_eligible?
+        if !Discourse.redis.set(
+             "livestream_onebox_refreshed:#{event_date.id}",
+             1,
+             nx: true,
+             ex: 2.days,
+           )
+          return
+        end
+
+        event_date.event.warm_livestream_onebox(refresh: true)
       end
 
       def finish(event_date)

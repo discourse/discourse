@@ -5424,7 +5424,11 @@ CREATE TABLE public.discourse_post_event_events (
     image_upload_id bigint,
     livestream boolean DEFAULT false NOT NULL,
     recording_url character varying(1000),
-    allow_anonymous_livestream boolean DEFAULT false NOT NULL
+    allow_anonymous_livestream boolean DEFAULT false NOT NULL,
+    livestream_onebox text,
+    livestream_onebox_url text,
+    recording_onebox text,
+    recording_onebox_url text
 );
 
 
@@ -27388,6 +27392,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261216114454'),
+('20261215163826'),
 ('20261215055845'),
 ('20261215015105'),
 ('20261215012353'),
