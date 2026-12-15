@@ -7,6 +7,8 @@ describe DiscourseEvents::Events::EventSerializer do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  let(:policy) { DiscourseEvents::Events::StoredOneboxPolicy.digest }
+
   fab!(:category)
   fab!(:topic) { Fabricate(:topic, category: category) }
   fab!(:post) { Fabricate(:post, topic: topic) }
@@ -44,16 +46,32 @@ describe DiscourseEvents::Events::EventSerializer do
       event.update_columns(
         recording_onebox: "<aside>recording</aside>",
         recording_onebox_url: "https://youtu.be/abc",
+        recording_onebox_policy: policy,
       )
       json = described_class.new(event, scope: Guardian.new).as_json
 
       expect(json[:event][:recording_onebox]).to eq("<aside>recording</aside>")
     end
 
+    it "omits a stored recording onebox once a setting that shapes oneboxes changes" do
+      event.update_columns(
+        recording_onebox: "<aside>recording</aside>",
+        recording_onebox_url: "https://youtu.be/abc",
+        recording_onebox_policy: policy,
+      )
+      Jobs.run_later!
+      SiteSetting.blocked_onebox_domains = "youtu.be"
+
+      json = described_class.new(event, scope: Guardian.new).as_json
+
+      expect(json[:event][:recording_onebox]).to be_nil
+    end
+
     it "omits a recording onebox stored for another URL" do
       event.update_columns(
         recording_onebox: "<aside>recording</aside>",
         recording_onebox_url: "https://youtu.be/old",
+        recording_onebox_policy: policy,
       )
       json = described_class.new(event, scope: Guardian.new).as_json
 
@@ -219,6 +237,7 @@ describe DiscourseEvents::Events::EventSerializer do
         livestream_event.update_columns(
           livestream_onebox: "<aside>stored</aside>",
           livestream_onebox_url: livestream_url,
+          livestream_onebox_policy: policy,
         )
         Oneboxer.invalidate(livestream_url)
 
@@ -235,8 +254,27 @@ describe DiscourseEvents::Events::EventSerializer do
         livestream_event.update_columns(
           livestream_onebox: "<aside>stored</aside>",
           livestream_onebox_url: livestream_url,
+          livestream_onebox_policy: policy,
           location: "https://www.youtube.com/live/def456",
         )
+
+        json =
+          DiscourseEvents::Events::EventSerializer.new(
+            livestream_event,
+            scope: Guardian.new,
+          ).as_json
+
+        expect(json[:event][:livestream_onebox]).to be_nil
+      end
+
+      it "omits a stored onebox once a setting that shapes oneboxes changes" do
+        livestream_event.update_columns(
+          livestream_onebox: "<aside>stored</aside>",
+          livestream_onebox_url: livestream_url,
+          livestream_onebox_policy: policy,
+        )
+        Jobs.run_later!
+        SiteSetting.allowed_onebox_iframes = "https://player.twitch.tv"
 
         json =
           DiscourseEvents::Events::EventSerializer.new(
@@ -251,6 +289,7 @@ describe DiscourseEvents::Events::EventSerializer do
         livestream_event.update_columns(
           livestream_onebox: "<aside>stored</aside>",
           livestream_onebox_url: livestream_url,
+          livestream_onebox_policy: policy,
         )
         SiteSetting.livestream_allowed_hosts = "twitch.tv"
 
@@ -325,6 +364,7 @@ describe DiscourseEvents::Events::EventSerializer do
         zoom_event.update_columns(
           livestream_onebox: "<aside>stored</aside>",
           livestream_onebox_url: zoom_url,
+          livestream_onebox_policy: policy,
         )
 
         json = DiscourseEvents::Events::EventSerializer.new(zoom_event, scope: Guardian.new).as_json

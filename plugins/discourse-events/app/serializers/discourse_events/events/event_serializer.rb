@@ -73,9 +73,8 @@ module DiscourseEvents
       # here would put a blocking outbound request in the middle of
       # serialization, once per event in a list.
       def livestream_onebox
-        return if object.livestream_onebox_url != object.livestream_url
         return if !object.allowed_livestream_url?
-        object.livestream_onebox.presence
+        object.stored_onebox(:livestream_onebox, object.livestream_url)
       end
 
       def livestream_chat_channel_id
@@ -220,8 +219,7 @@ module DiscourseEvents
 
       # Stored by `warm_recording_onebox`, as with `livestream_onebox`.
       def recording_onebox
-        return if object.recording_onebox_url != object.recording_link
-        object.recording_onebox.presence
+        object.stored_onebox(:recording_onebox, object.recording_link)
       end
 
       def include_description_html?

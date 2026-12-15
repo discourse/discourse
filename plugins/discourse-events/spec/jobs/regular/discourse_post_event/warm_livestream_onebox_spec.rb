@@ -5,6 +5,7 @@ describe Jobs::WarmLivestreamOnebox do
 
   let(:livestream_url) { "https://www.youtube.com/live/abc123" }
   let(:onebox) { "<aside>Livestream player</aside>" }
+  let(:policy) { DiscourseEvents::Events::StoredOneboxPolicy.digest }
   let(:channel) { "/discourse-post-event/#{post.topic_id}" }
 
   fab!(:topic)
@@ -16,7 +17,7 @@ describe Jobs::WarmLivestreamOnebox do
   before { Jobs.run_later! }
 
   describe "#execute" do
-    it "stores the onebox with its URL and tells clients to refresh the event" do
+    it "stores the onebox with its URL and policy and tells clients to refresh the event" do
       Oneboxer.stubs(:onebox).with(livestream_url, anything).returns(onebox)
 
       messages = MessageBus.track_publish { job.execute(event_id: event.id, url: livestream_url) }
@@ -24,6 +25,7 @@ describe Jobs::WarmLivestreamOnebox do
       expect(event.reload).to have_attributes(
         livestream_onebox: onebox,
         livestream_onebox_url: livestream_url,
+        livestream_onebox_policy: policy,
       )
       expect(messages.find { |message| message.channel == channel }.data).to eq({ id: event.id })
       expect(
@@ -35,6 +37,7 @@ describe Jobs::WarmLivestreamOnebox do
       event.update_columns(
         livestream_onebox: "<aside>Old</aside>",
         livestream_onebox_url: livestream_url,
+        livestream_onebox_policy: policy,
       )
       Oneboxer.stubs(:onebox).with(livestream_url, anything).returns(onebox)
 
@@ -56,8 +59,28 @@ describe Jobs::WarmLivestreamOnebox do
       expect(event.reload.livestream_onebox).to eq(onebox)
     end
 
+    it "stores the same onebox again, with the current policy, once a setting has changed" do
+      event.update_columns(
+        livestream_onebox: onebox,
+        livestream_onebox_url: livestream_url,
+        livestream_onebox_policy: policy,
+      )
+      SiteSetting.blocked_onebox_domains = "example.com"
+      Oneboxer.stubs(:onebox).with(livestream_url, anything).returns(onebox)
+
+      job.execute(event_id: event.id, url: livestream_url)
+
+      expect(event.reload.livestream_onebox_policy).to eq(
+        DiscourseEvents::Events::StoredOneboxPolicy.digest,
+      )
+    end
+
     it "does not publish when the stored onebox is unchanged" do
-      event.update_columns(livestream_onebox: onebox, livestream_onebox_url: livestream_url)
+      event.update_columns(
+        livestream_onebox: onebox,
+        livestream_onebox_url: livestream_url,
+        livestream_onebox_policy: policy,
+      )
       Oneboxer.stubs(:onebox).with(livestream_url, anything).returns(onebox)
 
       messages =
@@ -67,7 +90,11 @@ describe Jobs::WarmLivestreamOnebox do
     end
 
     it "keeps the stored onebox and retries later when the fetch comes back blank" do
-      event.update_columns(livestream_onebox: onebox, livestream_onebox_url: livestream_url)
+      event.update_columns(
+        livestream_onebox: onebox,
+        livestream_onebox_url: livestream_url,
+        livestream_onebox_policy: policy,
+      )
       Oneboxer.stubs(:onebox).with(livestream_url, anything).returns("")
       freeze_time
 
@@ -80,7 +107,7 @@ describe Jobs::WarmLivestreamOnebox do
               url: livestream_url,
               attempt: 1,
             },
-            at: described_class::RETRY_DELAY.from_now,
+            at: described_class::RETRY_DELAYS.first.from_now,
           ) { job.execute(event_id: event.id, url: livestream_url) }
         end
 
@@ -95,7 +122,7 @@ describe Jobs::WarmLivestreamOnebox do
         job.execute(
           event_id: event.id,
           url: livestream_url,
-          attempt: described_class::MAX_ATTEMPTS - 1,
+          attempt: described_class::RETRY_DELAYS.size,
         )
       end
     end

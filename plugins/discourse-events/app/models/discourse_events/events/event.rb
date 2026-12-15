@@ -45,6 +45,8 @@ module DiscourseEvents
 
       scope :visible, -> { where(deleted_at: nil) }
       scope :open, -> { where(closed: false) }
+      scope :with_embedded_link,
+            -> { where(livestream: true).or(where.not(recording_url: [nil, ""])) }
 
       before_validation :reset_invalid_livestream
       before_save :chat_channel_sync
@@ -139,6 +141,15 @@ module DiscourseEvents
         livestream? && allowed_livestream_url? && !is_zoom_livestream?
       end
 
+      # A stored onebox is only good for the link and the settings it was
+      # generated under.
+      def stored_onebox(column, link)
+        return if self[:"#{column}_url"] != link
+        return if self[:"#{column}_policy"] != StoredOneboxPolicy.digest
+
+        self[column]
+      end
+
       def enqueue_warm_livestream_onebox
         if !saved_change_to_livestream? && !saved_change_to_location? && !saved_change_to_url?
           return
@@ -164,9 +175,12 @@ module DiscourseEvents
         warm_recording_onebox if saved_change_to_recording_url?
       end
 
-      def warm_recording_onebox
+      def warm_recording_onebox(refresh: false)
         return if recording_link.blank?
-        Jobs.enqueue(:warm_recording_onebox, event_id: id, url: recording_link)
+
+        args = { event_id: id, url: recording_link }
+        args[:refresh] = true if refresh
+        Jobs.enqueue(:warm_recording_onebox, args)
       end
 
       def destroy_topic_custom_field
@@ -1025,6 +1039,7 @@ end
 #  description                :string(1000)
 #  livestream                 :boolean          default(FALSE), not null
 #  livestream_onebox          :text
+#  livestream_onebox_policy   :text
 #  livestream_onebox_url      :text
 #  location                   :string(1000)
 #  max_attendees              :integer
@@ -1034,6 +1049,7 @@ end
 #  original_starts_at         :datetime         not null
 #  raw_invitees               :string           is an Array
 #  recording_onebox           :text
+#  recording_onebox_policy    :text
 #  recording_onebox_url       :text
 #  recording_url              :string(1000)
 #  recurrence                 :string

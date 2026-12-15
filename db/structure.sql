@@ -5427,8 +5427,10 @@ CREATE TABLE public.discourse_post_event_events (
     allow_anonymous_livestream boolean DEFAULT false NOT NULL,
     livestream_onebox text,
     livestream_onebox_url text,
+    livestream_onebox_policy text,
     recording_onebox text,
-    recording_onebox_url text
+    recording_onebox_url text,
+    recording_onebox_policy text
 );
 
 

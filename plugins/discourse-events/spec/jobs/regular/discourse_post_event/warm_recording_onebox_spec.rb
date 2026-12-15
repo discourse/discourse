@@ -4,12 +4,13 @@ describe Jobs::WarmRecordingOnebox do
   subject(:job) { described_class.new }
 
   let(:onebox) { "<aside>Recording</aside>" }
+  let(:policy) { DiscourseEvents::Events::StoredOneboxPolicy.digest }
 
   fab!(:post)
   fab!(:event) { Fabricate(:event, post: post, recording_url: "youtu.be/abc") }
 
   describe "#execute" do
-    it "stores the onebox with its URL and tells clients to refresh the event" do
+    it "stores the onebox with its URL and policy and tells clients to refresh the event" do
       Oneboxer.stubs(:onebox).with("https://youtu.be/abc", anything).returns(onebox)
 
       messages =
@@ -20,6 +21,7 @@ describe Jobs::WarmRecordingOnebox do
       expect(event.reload).to have_attributes(
         recording_onebox: onebox,
         recording_onebox_url: "https://youtu.be/abc",
+        recording_onebox_policy: policy,
       )
       expect(messages.map(&:data)).to contain_exactly({ id: event.id })
     end
