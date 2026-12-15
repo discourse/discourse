@@ -31,7 +31,9 @@ task "javascript:update_constants" => :environment do
   holiday_regions = Holidays.available_regions.map(&:to_s) - unused_regions
 
   time_zone_to_region = {}
-  data = JSON.parse(Faraday.new { |f| f.response :raise_error }.get(timezone_definitions).body)
+  response = Faraday.get(timezone_definitions)
+  raise Faraday::Error, "Unexpected status #{response.status}" if response.status != 200
+  data = JSON.parse(response.body)
   data["zones"].sort.each do |timezone, timezone_data|
     country_code = timezone_data["countries"].first.downcase
 

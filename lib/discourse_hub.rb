@@ -67,7 +67,7 @@ module DiscourseHub
 
   def self.singular_action(action, rel_url, params = {}, raise_on_error: false)
     response =
-      Faraday.public_send(
+      connection.public_send(
         action,
         "#{hub_base_url}#{rel_url}",
         params,
@@ -83,7 +83,7 @@ module DiscourseHub
 
   def self.collection_action(action, rel_url, params = {}, raise_on_error: false)
     response =
-      Faraday.default_connection.run_request(
+      connection.run_request(
         action,
         "#{hub_base_url}#{rel_url}",
         JSON[params],
@@ -118,6 +118,14 @@ module DiscourseHub
 
   def self.response_body_log_message(body)
     "Discourse Hub returned a bad response body: #{body}"
+  end
+
+  def self.connection
+    Faraday.new do |f|
+      f.adapter(Faraday.default_adapter) do |http|
+        http.allow_private_addresses = true if http.respond_to?(:allow_private_addresses=)
+      end
+    end
   end
 
   def self.hub_base_url

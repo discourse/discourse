@@ -188,6 +188,7 @@ class FinalDestination::HTTP < Net::HTTP
       if verify_hostname == false
         raise ArgumentError.new("hostname verification cannot be disabled")
       end
+      raise ArgumentError.new("certificate verification cannot be overridden") if verify_callback
     end
 
     @deadline ||= new_deadline
@@ -263,10 +264,13 @@ class FinalDestination::HTTP < Net::HTTP
 
   def connect_with_timeout(seconds)
     open_timeout_was = @open_timeout
+    deadline_was = @deadline
     @open_timeout = seconds
+    @deadline = [@deadline, Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds].min
     yield
   ensure
     @open_timeout = open_timeout_was
+    @deadline = deadline_was
   end
 
   def capped_addresses(ips)

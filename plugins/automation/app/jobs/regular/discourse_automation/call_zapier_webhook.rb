@@ -7,7 +7,7 @@ module Jobs
         RateLimiter.new(nil, "discourse_automation_call_zapier", 5, 30).performed!
 
         result =
-          Faraday.post(
+          Faraday.new(request: { params_encoder: Faraday::FlatParamsEncoder }).post(
             args["webhook_url"],
             args["context"].to_json,
             { "Content-Type" => "application/json", "Accept" => "application/json" },

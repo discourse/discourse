@@ -31,14 +31,23 @@ RSpec.describe FinalDestination::FaradayAdapter do
   end
 
   it "verifies certificates by default" do
-    expect(configure({}).verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    http = configure({})
+
+    expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    expect(http.allow_unverified_tls).to be_falsey
   end
 
   it "allows a connection to opt out of certificate verification" do
-    expect(configure(verify: false).verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
+    http = configure(verify: false)
+
+    expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
+    expect(http.allow_unverified_tls).to eq(true)
   end
 
   it "allows a connection to opt out of hostname verification" do
-    expect(configure(verify_hostname: false).verify_hostname).to eq(false)
+    http = configure(verify_hostname: false)
+
+    expect(http.verify_hostname).to eq(false)
+    expect(http.allow_unverified_tls).to eq(true)
   end
 end

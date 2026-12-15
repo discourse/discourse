@@ -221,6 +221,23 @@ describe FinalDestination::HTTP do
       expect { TCPSocket.open(token, 443, nil, nil, open_timeout: 7) }.to raise_error(aborted)
       expect(captured).to eq(7)
     end
+
+    it "bounds the TCP connect and the TLS handshake by one open timeout" do
+      server = TCPServer.new("127.0.0.1", 0)
+      socket = TCPSocket.new("127.0.0.1", server.addr[1])
+      Socket.stubs(:tcp).with { sleep 0.4 }.returns(socket)
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.use_ssl = true
+      http.open_timeout = 0.6
+
+      duration = elapsed { expect { http.start {} }.to raise_error(Net::OpenTimeout) }
+
+      expect(duration).to be < 0.9
+    ensure
+      socket&.close
+      server&.close
+    end
   end
 
   describe "the socket patch" do
@@ -800,6 +817,12 @@ describe FinalDestination::HTTP do
       http.verify_hostname = false
 
       expect { http.start {} }.to raise_error(ArgumentError, /hostname verification/)
+    end
+
+    it "refuses to connect with a certificate verification callback" do
+      http.verify_callback = ->(*) { true }
+
+      expect { http.start {} }.to raise_error(ArgumentError, /certificate verification/)
     end
 
     it "accepts verifying modes" do
