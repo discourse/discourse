@@ -213,7 +213,7 @@ class DiscoursePluginRegistry
     Archetype.register(name, options)
   end
 
-  JS_REGEX = /\.js$|\.js\.erb$|\.js\.es6\z/
+  JS_REGEX = /\.js$|\.js\.erb$/
 
   def self.register_asset(asset, opts = nil, plugin_directory_name = nil)
     if asset =~ JS_REGEX

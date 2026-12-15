@@ -104,10 +104,7 @@ import { registerModelTransformer } from "discourse/lib/model-transformers";
 import { registerNotificationTypeRenderer } from "discourse/lib/notification-types-manager";
 import { registerOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import { addGTMPageChangedCallback } from "discourse/lib/page-tracker";
-import {
-  extraConnectorClass,
-  extraConnectorComponent,
-} from "discourse/lib/plugin-connectors";
+import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { registerTopicFooterButton } from "discourse/lib/register-topic-footer-button";
 import { registerTopicFooterDropdown } from "discourse/lib/register-topic-footer-dropdown";
 import { replaceTagRenderer } from "discourse/lib/render-tag";
@@ -1367,29 +1364,6 @@ class _PluginApi {
   }
 
   /**
-   * @deprecated
-   *
-   * Register a Connector class for a particular outlet and connector.
-   *
-   * For example, if the outlet is `user-profile-primary` and your connector
-   * template is called `my-connector.hbs`:
-   *
-   * ```javascript
-   * api.registerConnectorClass('user-profile-primary', 'my-connector', {
-   *   shouldRender(args, component) {
-   *     return component.siteSettings.my_plugin_enabled;
-   *   }
-   * });
-   * ```
-   *
-   * This API is deprecated. See renderInOutlet instead.
-   *
-   **/
-  registerConnectorClass(outletName, connectorName, klass) {
-    extraConnectorClass(`${outletName}/${connectorName}`, klass);
-  }
-
-  /**
    * Register a component to be rendered in a particular outlet.
    *
    * For example, if the outlet is `user-profile-primary`, you could register
@@ -1405,10 +1379,6 @@ class _PluginApi {
    * ```javascript
    * api.renderInOutlet('user-profile-primary', <template>Hello world</template>);
    * ```
-   *
-   * Note that when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1439,9 +1409,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1472,9 +1439,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered

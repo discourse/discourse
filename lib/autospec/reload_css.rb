@@ -9,12 +9,9 @@ class Autospec::ReloadCss
     WATCHERS[pattern] = blk
   end
 
-  # css, scss, sass or handlebars
   watch(/\.css\z/)
   watch(/\.ca?ss\.erb\z/)
   watch(/\.s[ac]ss\z/)
-  watch(/\.hbs\z/)
-  watch(/\.hbr\z/)
 
   def self.message_bus
     MessageBus::Instance.new.tap do |bus|

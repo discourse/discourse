@@ -320,7 +320,6 @@ export default class UserProfileHeader extends Component {
           </div>
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-post-names"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -384,7 +383,6 @@ export default class UserProfileHeader extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-profile-primary"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -410,7 +408,6 @@ export default class UserProfileHeader extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-profile-controls"
             @outletArgs={{lazyHash model=this.user}}
           />
@@ -447,7 +444,6 @@ export default class UserProfileHeader extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-profile-admin-actions"
             @outletArgs={{lazyHash model=this.user}}
           />

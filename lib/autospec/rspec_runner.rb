@@ -26,11 +26,6 @@ module Autospec
 
     watch(%r{\Aspec/fabricators/.+_fabricator\.rb\z}) { "spec" }
 
-    watch(%r{\Afrontend/pretty-text/.*\.js\.es6\z}) { "spec/components/pretty_text_spec.rb" }
-    watch(%r{\Aplugins/.*/discourse-markdown/.*\.js\.es6\z}) do
-      "spec/components/pretty_text_spec.rb"
-    end
-
     watch(%r{\Aplugins/.*/spec/.*\.rb})
     watch(%r{\A(plugins/.*/)plugin\.rb}) { |m| "#{m[1]}spec" }
     watch(%r{\A(plugins/.*)/(lib|app)}) { |m| "#{m[1]}/spec/integration" }

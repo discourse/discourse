@@ -769,7 +769,7 @@ RSpec.describe Theme do
   describe "automatic recompile" do
     it "must recompile after bumping theme_field version" do
       child.set_field(target: :common, name: "header", value: "World")
-      child.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      child.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       child.save!
 
       first_common_value = Theme.lookup_field(child.id, :desktop, "header")
@@ -784,7 +784,7 @@ RSpec.describe Theme do
           new_common_compiler_version =
             ThemeField.find_by(theme_id: child.id, name: "header").compiler_version
           new_extra_js_compiler_version =
-            ThemeField.find_by(theme_id: child.id, name: "test.js.es6").compiler_version
+            ThemeField.find_by(theme_id: child.id, name: "test.js").compiler_version
 
           expect(first_common_value).to eq(second_common_value)
           expect(first_extra_js_value).to eq(second_extra_js_value)
@@ -795,7 +795,7 @@ RSpec.describe Theme do
     end
 
     it "rebuilds the javascript cache when saved with a stale compiler version" do
-      theme.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      theme.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       theme.save!
       theme.reload.javascript_cache.update_columns(content: "stale")
 
@@ -1191,7 +1191,7 @@ RSpec.describe Theme do
     end
 
     it "updates the theme settings after running migration" do
-      theme.set_field(target: :extra_js, name: "test.js.es6", value: "const hello = 'world';")
+      theme.set_field(target: :extra_js, name: "test.js", value: "const hello = 'world';")
       theme.save!
 
       expect(theme.settings[:list_setting].value).to eq("aa,bb")

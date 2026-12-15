@@ -383,7 +383,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="admin-user-details"
       @outletArgs={{lazyHash model=@controller.model}}
     />
@@ -1068,7 +1067,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="after-user-details"
       @outletArgs={{lazyHash model=@controller.model}}
     />

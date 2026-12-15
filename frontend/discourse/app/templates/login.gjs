@@ -27,7 +27,6 @@ export default <template>
 
     <div class={{dConcatClass "login-body" @controller.bodyClasses}}>
       <PluginOutlet
-        @connectorTagName="div"
         @name="login-before-modal-body"
         @outletArgs={{lazyHash
           flashChanged=this.flashChanged
