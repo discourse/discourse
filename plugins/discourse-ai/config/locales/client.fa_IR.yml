@@ -302,6 +302,8 @@ fa_IR:
         name: "نام"
         description: "توضیح"
         summary: "خلاصه"
+        select_credential: "انتخاب"
+        done: "انجام شد"
         save: "ذخیره"
         remove_parameter: "پاک کردن"
         parameter_required: "مورد نیاز"

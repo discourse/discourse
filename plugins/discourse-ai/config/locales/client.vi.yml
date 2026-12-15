@@ -396,6 +396,8 @@ vi:
         name: "Tên"
         description: "Mô tả"
         summary: "Tóm tắt"
+        select_credential: "chọn"
+        done: "Hoàn tất"
         save: "Lưu lại"
         remove_parameter: "Xóa"
         parameter_required: "Bắt buộc"

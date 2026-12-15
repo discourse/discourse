@@ -78,12 +78,10 @@ const Tags = <template>
     </div>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-tags"
       @outletArgs={{lazyHash model=@model save=@save}}
     />
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@model}}
     />

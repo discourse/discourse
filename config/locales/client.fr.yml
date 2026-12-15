@@ -6081,6 +6081,8 @@ fr:
       scopes:
         admin: "Administrateur"
       actions:
+        insert_link: "Insérer un lien"
+        upload_file: "Téléverser un fichier"
         create_topic: "Nouveau sujet"
         edit_category: "Modifier la catégorie"
         message_group: "Message %{group}"
@@ -6097,12 +6099,10 @@ fr:
         tracking_muted: "En sourdine"
         close_topic: "Fermer le sujet"
       subtitles:
-        discovery: "Découverte"
         category: "Catégorie"
         tag: "Étiquette"
         user: "Utilisateur"
         group: "Groupe"
-        topic: "Sujet"
         admin_page: "Administrateur"
         admin_theme: "Thème"
         admin_report: "Rapport"

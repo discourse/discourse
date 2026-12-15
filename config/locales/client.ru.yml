@@ -6115,6 +6115,8 @@ ru:
       scopes:
         admin: "Администрирование"
       actions:
+        insert_link: "Вставить ссылку"
+        upload_file: "Загрузить файл"
         create_topic: "Новая тема"
         edit_category: "Редактировать категорию"
         color_mode: "Цветовой режим"
@@ -6127,12 +6129,10 @@ ru:
         tracking_regular: "Активный пользователь"
         tracking_muted: "Выключенные"
       subtitles:
-        discovery: "Обзорные страницы"
         category: "Категория"
         tag: "Теги"
         user: "Пользователь"
         group: "Группа"
-        topic: "Тема"
         admin_page: "Администрирование"
         admin_theme: "тема"
         admin_report: "отчет"

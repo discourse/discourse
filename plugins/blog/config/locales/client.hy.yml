@@ -41,6 +41,7 @@ hy:
         change:
           title: վերնագիր
           body: բովանդակություն
+          author: հեղինակ
           tags: պիտակներ
         settings_button: Կարգավորումներ
       review:
@@ -62,5 +63,6 @@ hy:
       all: Բոլոր
       drafts: Սևագրեր
       preview: Նախադիտում
+      author: Հեղինակ
       unpublish: Հրապարակումը չեղարկել
       appearance_link: Արտաքին տեսք

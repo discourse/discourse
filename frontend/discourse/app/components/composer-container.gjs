@@ -424,7 +424,6 @@ export default class ComposerContainer extends Component {
           >
             <span class="composer-open-plugin-outlet-container">
               <PluginOutlet
-                @connectorTagName="div"
                 @name="composer-open"
                 @outletArgs={{lazyHash model=this.composer.model}}
               />
@@ -586,7 +585,6 @@ export default class ComposerContainer extends Component {
 
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields"
                       @outletArgs={{lazyHash
                         model=this.composer.model
@@ -625,7 +623,6 @@ export default class ComposerContainer extends Component {
                 <div class="submit-panel">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields-below"
                       @outletArgs={{lazyHash model=this.composer.model}}
                     />
@@ -727,7 +724,6 @@ export default class ComposerContainer extends Component {
               <div class="submit-panel">
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="composer-fields-below"
                     @outletArgs={{lazyHash model=this.composer.model}}
                   />

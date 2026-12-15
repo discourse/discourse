@@ -254,6 +254,8 @@ bg:
         name: "Име"
         description: "Описание"
         summary: "Сумарно"
+        select_credential: "избери"
+        done: "Готово"
         save: "Запази"
         remove_parameter: "Премахване"
         parameter_required: "Задъжителни"

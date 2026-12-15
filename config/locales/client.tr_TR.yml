@@ -5737,6 +5737,8 @@ tr_TR:
       scopes:
         admin: "Yönetici"
       actions:
+        insert_link: "Bağlantı ekle"
+        upload_file: "Dosya yükle"
         create_topic: "Yeni Konu"
         edit_category: "Kategoriyi düzenle"
         color_mode: "Renk modu"
@@ -5750,12 +5752,10 @@ tr_TR:
         tracking_muted: "Sessize alındı"
         close_topic: "Konuyu kapat"
       subtitles:
-        discovery: "Keşif"
         category: "Kategori"
         tag: "Etiket"
         user: "Kullanıcı"
         group: "Grup"
-        topic: "Konu"
         admin_page: "Yönetici"
         admin_theme: "Tema"
         admin_report: "Rapor"

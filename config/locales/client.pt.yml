@@ -4601,6 +4601,7 @@ pt:
       scopes:
         admin: "Administração"
       actions:
+        insert_link: "Inserir hiperligação"
         create_topic: "Novo Tópico"
         log_out: "Sair"
         reply_to_topic: "Responder ao tópico"
@@ -4609,12 +4610,10 @@ pt:
         tracking_regular: "Habitual"
         tracking_muted: "Silenciado"
       subtitles:
-        discovery: "Descobrir"
         category: "Categoria"
         tag: "Etiqueta"
         user: "Utilizador"
         group: "Grupo"
-        topic: "Tópico"
         admin_page: "Administração"
         admin_theme: "Tema"
         active: "Ativo"

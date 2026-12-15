@@ -5537,6 +5537,8 @@ ug:
       scopes:
         admin: "باشقۇرغۇچى"
       actions:
+        insert_link: "ئۇلانما قىستۇر"
+        upload_file: "ھۆججەت يۈكلە"
         create_topic: "يېڭى تېما"
         color_mode: "رەڭ ھالىتى"
         log_out: "تىزىمدىن چىق"
@@ -5546,12 +5548,10 @@ ug:
         tracking_regular: "ئادەتتىكى"
         tracking_muted: "ئۈنسىزلەندى"
       subtitles:
-        discovery: "بايقاش"
         category: "سەھىپە"
         tag: "بەلگە"
         user: "ئىشلەتكۈچى"
         group: "گۇرۇپپا"
-        topic: "تېما"
         admin_page: "باشقۇرغۇچى"
         admin_theme: "ئۆرنەك"
         admin_report: "دوكلات"

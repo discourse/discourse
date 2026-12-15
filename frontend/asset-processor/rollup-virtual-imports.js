@@ -1,11 +1,4 @@
-const SUPPORTED_FILE_EXTENSIONS = [
-  ".js",
-  ".js.es6",
-  ".hbs",
-  ".gjs",
-  ".ts",
-  ".gts",
-];
+const SUPPORTED_FILE_EXTENSIONS = [".js", ".gjs", ".ts", ".gts"];
 
 const IS_CONNECTOR_REGEX = /(^|\/)connectors\//;
 
@@ -36,7 +29,7 @@ function isEagerModule(compatModuleName) {
 }
 
 export function stripExtension(filename) {
-  return filename.replace(/\.[^\.]+(\.es6)?$/, "");
+  return filename.replace(/\.[^.]+$/, "");
 }
 
 function normalizeModules(moduleFilenames, label) {
@@ -58,32 +51,16 @@ function normalizeModules(moduleFilenames, label) {
       continue;
     }
 
-    const filenameWithoutExtension = stripExtension(moduleFilename);
-
-    let compatModuleName = filenameWithoutExtension;
-
-    if (moduleFilename.match(IS_CONNECTOR_REGEX)) {
-      const isTemplate = moduleFilename.endsWith(".hbs");
-      const isInTemplatesDirectory = moduleFilename.match(/(^|\/)templates\//);
-
-      if (isTemplate && !isInTemplatesDirectory) {
-        compatModuleName = compatModuleName.replace(
-          IS_CONNECTOR_REGEX,
-          "$1templates/connectors/"
-        );
-      } else if (!isTemplate && isInTemplatesDirectory) {
-        compatModuleName = compatModuleName.replace(/(^|\/)templates\//, "$1");
-      }
-    }
-
-    const importPath = filenameWithoutExtension.match(IS_CONNECTOR_REGEX)
-      ? moduleFilename
-      : filenameWithoutExtension;
+    const importPath = stripExtension(moduleFilename);
 
     if (seen.has(importPath)) {
       continue;
     }
     seen.add(importPath);
+
+    const compatModuleName = IS_CONNECTOR_REGEX.test(importPath)
+      ? importPath.replace(/(^|\/)templates\//, "$1")
+      : importPath;
 
     records.push({ importPath, compatModuleName });
   }

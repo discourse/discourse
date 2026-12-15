@@ -327,6 +327,8 @@ cs:
         name: "Název"
         description: "Popis"
         summary: "Souhrn"
+        select_credential: "vybrat"
+        done: "Hotovo"
         save: "Uložit"
         remove_parameter: "Smazat"
         parameter_required: "Povinné"

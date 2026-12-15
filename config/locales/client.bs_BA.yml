@@ -3189,7 +3189,6 @@ bs_BA:
         category: "Kategorija"
         user: "User"
         group: "Grupa"
-        topic: "Topic"
         admin_page: "Admin"
         admin_theme: "Izgled"
         active: "Active"

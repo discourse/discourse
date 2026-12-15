@@ -5711,6 +5711,8 @@ nl:
       scopes:
         admin: "Beheerder"
       actions:
+        insert_link: "Link invoegen"
+        upload_file: "Bestand uploaden"
         create_topic: "Nieuw topic"
         edit_category: "Categorie bewerken"
         color_mode: "Kleurmodus"
@@ -5724,12 +5726,10 @@ nl:
         tracking_muted: "Gedempt"
         close_topic: "Topic sluiten"
       subtitles:
-        discovery: "Ontdekking"
         category: "Categorie"
         tag: "Taggen"
         user: "Gebruiker"
         group: "Groep"
-        topic: "Topic"
         admin_page: "Beheerder"
         admin_theme: "Thema"
         admin_report: "Rapport"

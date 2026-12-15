@@ -5979,6 +5979,8 @@ cs:
       scopes:
         admin: "Administrace"
       actions:
+        insert_link: "Vložit odkaz"
+        upload_file: "Nahrát soubor"
         create_topic: "Nové téma"
         color_mode: "Barevný režim"
         log_out: "Odhlásit se"
@@ -5988,12 +5990,10 @@ cs:
         tracking_regular: "Stálý člen"
         tracking_muted: "Ztišení"
       subtitles:
-        discovery: "Objevování"
         category: "Kategorie"
         tag: "Štítek"
         user: "Uživatel"
         group: "Skupina"
-        topic: "Témata"
         admin_page: "Administrace"
         admin_theme: "Téma"
         admin_report: "Sestava"

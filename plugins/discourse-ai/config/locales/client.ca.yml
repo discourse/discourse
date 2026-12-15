@@ -248,6 +248,8 @@ ca:
         name: "Nom"
         description: "Descripció"
         summary: "Resum"
+        select_credential: "selecciona"
+        done: "Fet"
         save: "Desa"
         remove_parameter: "Elimina"
         parameter_required: "Necessari"

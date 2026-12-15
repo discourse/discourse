@@ -190,7 +190,6 @@ ja:
       notification_title_direct_message: "%{channel_name} のメッセージ"
     personal_chat: "パーソナルチャット"
     onebox:
-      inline_to_message: "%{username} によるメッセージ #%{message_id} - #%{chat_channel}"
       inline_to_channel: "チャット #%{chat_channel}"
       inline_to_topic_channel: "トピック %{topic_title} のチャット"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

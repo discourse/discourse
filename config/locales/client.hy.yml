@@ -3865,7 +3865,6 @@ hy:
         category: "Կատեգորիա"
         user: "Օգտատեր"
         group: "Խմբավորել"
-        topic: "Թեմա"
         admin_page: "Ադմին"
         admin_theme: "Թեմա"
         active: "Ակտիվ"

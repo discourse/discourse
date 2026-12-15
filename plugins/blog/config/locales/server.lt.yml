@@ -14,8 +14,10 @@ lt:
     about: Apie
     community: Bendruomenė
     preview: Peržiūrėti
+    tags: žymos
     author: Autorius
     search: Paieška
+    search_placeholder: "Paieška…"
     replies:
       one: "%{count} atsakymas"
       few: "%{count} atsakymai"

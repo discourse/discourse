@@ -341,7 +341,6 @@ export default class GroupsFormMembershipFields extends Component {
 
         <span>
           <PluginOutlet
-            @connectorTagName="div"
             @name="groups-form-membership-below-automatic"
             @outletArgs={{lazyHash model=@model}}
           />

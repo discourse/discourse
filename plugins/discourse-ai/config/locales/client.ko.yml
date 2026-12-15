@@ -276,6 +276,8 @@ ko:
         name: "그룹명"
         description: "내용"
         summary: "요약"
+        select_credential: "선택"
+        done: "완료"
         save: "저장"
         remove_parameter: "제거"
         parameter_required: "필수"

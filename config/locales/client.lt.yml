@@ -7033,6 +7033,7 @@ lt:
       scopes:
         admin: "Administratorius"
       actions:
+        insert_link: "Įterpti nuorodą"
         create_topic: "Nauja tema"
         edit_category: "Redaguoti kategoriją"
         toggle_bulk_select: "Perjungti masinį pasirinkimą"
@@ -7047,12 +7048,10 @@ lt:
         tracking_regular: "Nuolatinės"
         tracking_muted: "Nutyldita"
       subtitles:
-        discovery: "Atradimas"
         category: "Kategorija"
         tag: "Žymėti"
         user: "Narys"
         group: "Grupė"
-        topic: "Tema"
         command: "Komanda"
         admin_page: "Administratorius"
         admin_theme: "Tema"

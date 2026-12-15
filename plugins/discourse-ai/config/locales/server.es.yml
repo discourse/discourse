@@ -516,11 +516,9 @@ es:
         read:
           read_private:
             name: "Leer privado"
-            description: "Permitir el acceso a todos los temas a los que el usuario tiene acceso (por defecto, solo se incluyen los temas públicos)"
         search:
           search_private:
             name: "Buscar privado"
-            description: "Incluir todos los temas a los que el usuario tiene acceso en los resultados de búsqueda (por defecto, solo se incluyen los temas públicos)"
           max_results:
             name: "Número máximo de resultados"
             description: "Número máximo de resultados que se incluirán en la búsqueda; si está vacío, se utilizarán las reglas por defecto y el recuento se escalará en función del modelo utilizado. El valor más alto es 100."

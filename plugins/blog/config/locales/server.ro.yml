@@ -14,8 +14,10 @@ ro:
     about: Despre
     community: Comunitate
     preview: Previzualizează
+    tags: etichete
     author: Autor
     search: Caută
+    search_placeholder: "Caută…"
     replies:
       one: "%{count} răspuns"
       few: "%{count} de răspunsuri"

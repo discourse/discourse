@@ -30,6 +30,7 @@ be:
         change:
           title: загаловак
           body: тэкст
+          author: аўтар
           tags: цэтлікі
         settings_button: Налады
       review:
@@ -45,3 +46,4 @@ be:
       all: Усе
       drafts: Чарнавікі
       preview: Перадпрагляд
+      author: аўтар

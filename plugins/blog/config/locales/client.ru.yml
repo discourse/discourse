@@ -47,6 +47,7 @@ ru:
         change:
           title: название
           body: body
+          author: автор
           tags: теги
         settings_button: Настроек
       review:
@@ -73,5 +74,6 @@ ru:
       preview: Предпросмотр
       article_settings:
         kind_page: страница
+      author: Автор
       unpublish: Отменить публикацию
       appearance_link: Внешний вид

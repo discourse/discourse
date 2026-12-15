@@ -2841,7 +2841,6 @@ sr:
         category: "Kategorija"
         user: "Korisnik"
         group: "Grupa"
-        topic: "Tema"
         admin_page: "Admin"
         active: "Aktivni"
   admin_js:

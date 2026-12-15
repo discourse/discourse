@@ -235,6 +235,8 @@ lv:
         name: "Vārds"
         description: "Apraksts"
         summary: "Kopsavilkums"
+        select_credential: "izvēlēties"
+        done: "Pabeigt"
         save: "Saglabāt"
         remove_parameter: "Atcelt"
         parameter_required: "Nepieciešams"

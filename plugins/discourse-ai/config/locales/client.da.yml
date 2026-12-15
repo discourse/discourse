@@ -279,6 +279,8 @@ da:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Statistik"
+        select_credential: "vælg"
+        done: "Færdig"
         save: "Gem"
         remove_parameter: "Fjern"
         parameter_required: "Obligatoriske"

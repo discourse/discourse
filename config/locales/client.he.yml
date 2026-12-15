@@ -5915,6 +5915,8 @@ he:
       scopes:
         admin: "הנהלה"
       actions:
+        insert_link: "הוספת קישור"
+        upload_file: "העלאת קובץ"
         create_topic: "נושא חדש"
         edit_category: "עריכת קטגוריה"
         color_mode: "מצב צבע"
@@ -5928,12 +5930,10 @@ he:
         tracking_regular: "רגילה"
         tracking_muted: "בהשתקה"
       subtitles:
-        discovery: "חשיפה"
         category: "קטגוריה"
         tag: "תגית"
         user: "משתמש"
         group: "קבוצה"
-        topic: "נושא"
         admin_page: "הנהלה"
         admin_theme: "תמה"
         admin_report: "דוח"

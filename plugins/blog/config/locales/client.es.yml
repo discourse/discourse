@@ -48,6 +48,7 @@ es:
         change:
           title: título
           body: cuerpo
+          author: autor
           tags: etiquetas
         settings_button: Ajustes
       review:
@@ -74,5 +75,6 @@ es:
       preview: Vista previa
       article_settings:
         kind_page: Página
+      author: Autor
       unpublish: Despublicar
       appearance_link: Aspecto
