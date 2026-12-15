@@ -18,25 +18,33 @@ class BackportBranch
     return if old && current?(old)
 
     base = git("merge-base", main, @source)
-    tree, conflicts = merge(base: base, target: @release, source: @source)
-    inputs =
-      conflicts.to_h do |path|
-        [path, [base, @release, @source].map { |revision| file_at(revision: revision, path: path) }]
-      end
+    tree, initial_conflicts = merge(base: base, target: @release, source: @source)
+    tracked = initial_conflicts
     parents = ["-p", head || @release]
     if old
       generated = git("commit-tree", tree, "-p", @release, "-m", "Apply the current source diff")
       parents.push("-p", generated)
       original = old.fetch("initial") ? old.fetch("sha") : "#{old.fetch("sha")}^2"
       tree, collisions = merge(base: original, target: head, source: generated)
-      pending =
-        unresolved(record: old, head: head).select do |path|
+      tracked = initial_conflicts | collisions | old.fetch("inputs").keys | old.fetch("conflicts")
+    end
+
+    inputs =
+      tracked.to_h do |path|
+        [path, [base, @release, @source].map { |revision| file_at(revision: revision, path: path) }]
+      end
+    conflicts = initial_conflicts
+    if old
+      pending = unresolved(record: old, head: head)
+      conflicts =
+        tracked.select do |path|
+          next true if collisions.include?(path)
+          next pending.include?(path) if inputs[path] == old.fetch("inputs")[path]
+          next true if initial_conflicts.include?(path)
           fresh = file_at(revision: generated, path: path)
-          fresh == file_at(revision: original, path: path) ||
-            fresh != file_at(revision: tree, path: path)
+          fresh != file_at(revision: tree, path: path) ||
+            (pending.include?(path) && fresh != file_at(revision: @release, path: path))
         end
-      changed = conflicts.select { |path| inputs[path] != old.fetch("inputs")[path] }
-      conflicts = collisions | pending | changed
     end
 
     metadata =
@@ -60,7 +68,8 @@ class BackportBranch
     end
 
     paths = unresolved(record: latest, head: head)
-    markers = git("diff", "--no-color", "--unified=0", @release, head).match?(/^\+(?:<{7} |>{7} )/)
+    markers =
+      git("diff", "--no-color", "--unified=0", @release, head).b.match?(/^\+(?:<{7} |>{7} )/)
     separators = latest.fetch("inputs").keys | latest.fetch("conflicts")
     if separators.any?
       diff =
@@ -74,7 +83,7 @@ class BackportBranch
           "--",
           *separators,
         )
-      markers ||= diff.match?(/^\+={7}$/)
+      markers ||= diff.b.match?(/^\+={7}\r?$/)
     end
     return "contains conflict markers" if markers
     return if paths.empty?
