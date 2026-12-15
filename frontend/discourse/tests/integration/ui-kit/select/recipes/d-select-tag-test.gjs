@@ -1820,8 +1820,8 @@ module(
         );
       });
 
-      test("tag paste boundary: a pasted list adds its first 100 names, in one lookup", async function (assert) {
-        const names = Array.from({ length: 101 }, (_, i) => `tag${i + 1}`);
+      test("tag paste boundary: a pasted list adds its first 250 names, in one lookup", async function (assert) {
+        const names = Array.from({ length: 251 }, (_, i) => `tag${i + 1}`);
         const requests = stubSearch([]);
         const onChange = sinon.spy();
         await render(
@@ -1839,12 +1839,12 @@ module(
 
         assert.deepEqual(
           onChange.args.map(([tags]) => tags.map((tag) => tag.name)),
-          [names.slice(0, 100)],
-          "the first 100 names, once"
+          [names.slice(0, 250)],
+          "the first 250 names, once"
         );
         assert.deepEqual(
           requests.map((params) => requestedNames({ queryParams: params })),
-          [names.slice(0, 100)],
+          [names.slice(0, 250)],
           "one lookup asks for them"
         );
       });

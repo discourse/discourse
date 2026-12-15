@@ -2505,9 +2505,11 @@ RSpec.describe TagsController do
           expect(response.status).to eq(400)
         end
 
-        it "refuses more than a hundred names" do
-          get "/tags/filter/search.json", params: { names: (1..101).map { |i| "tag#{i}" } }
+        it "takes up to 250 names and refuses more" do
+          get "/tags/filter/search.json", params: { names: (1..250).map { |i| "tag#{i}" } }
+          expect(response.status).to eq(200)
 
+          get "/tags/filter/search.json", params: { names: (1..251).map { |i| "tag#{i}" } }
           expect(response.status).to eq(400)
         end
       end

@@ -365,7 +365,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
   }
 
   /**
-   * Splits a pasted list on `|` and keeps its first 100 names, as many as one lookup takes. Held
+   * Splits a pasted list on `|` and keeps its first 250 names, as many as one lookup takes. Held
    * tags are passed through, so the engine reports them as already held, and every other name is
    * resolved in one lookup that applies the field's rules. A name with no tag becomes a new one
    * where creation is allowed.

@@ -222,7 +222,7 @@ module("Unit | lib | tag-source", function (hooks) {
     assert.strictEqual(requests, 0);
   });
 
-  test("resolveTagNames splits at the endpoint's limit of 100 names", async function (assert) {
+  test("resolveTagNames looks up at most 250 names, in one request", async function (assert) {
     const requests = [];
     pretender.get("/tags/filter/search", (request) => {
       requests.push(
@@ -232,9 +232,9 @@ module("Unit | lib | tag-source", function (hooks) {
       return response({ results: [] });
     });
 
-    await resolveTagNames(Array.from({ length: 130 }, (_, i) => `t${i}`));
+    await resolveTagNames(Array.from({ length: 300 }, (_, i) => `t${i}`));
 
-    assert.deepEqual(requests, [100, 30]);
+    assert.deepEqual(requests, [250]);
   });
 
   test("a search remembers the ids of the tags it returns, by stored name", async function (assert) {

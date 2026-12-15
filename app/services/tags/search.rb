@@ -17,7 +17,7 @@ class Tags::Search
   #   @option params [Array<String>] :names Exact names to look up instead of `q`, with no page limit
   #   @return [Service::Base::Context]
 
-  MAX_NAMES = 100
+  MAX_NAMES = 250
 
   params do
     attribute :q, :string

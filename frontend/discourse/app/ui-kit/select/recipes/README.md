@@ -178,7 +178,7 @@ returned yet are looked up in one request when the value changes (`/tags/filter/
 pending or failed lookup never holds up search; a completed one re-keys the held names and
 reloads an open list. Signed out, nothing is looked up.
 
-Pasting two or more names separated by `|` adds them at once, up to the first 100. Held tags
+Pasting two or more names separated by `|` adds them at once, up to the first 250. Held tags
 pass through and are announced as already held. The other names are looked up in one request
 that applies the field's rules: a tag the field doesn't allow is skipped, and a name with no tag
 becomes a new tag where creation is allowed. An unmet required tag group doesn't block a paste.

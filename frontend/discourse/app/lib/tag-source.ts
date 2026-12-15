@@ -39,8 +39,8 @@ export interface TagSearchResult {
   } | null;
 }
 
-/** The server's limit on names in one lookup. */
-export const MAX_LOOKUP_NAMES = 100;
+/** The server's limit on names in one lookup, and the most a tag field looks up. */
+export const MAX_LOOKUP_NAMES = 250;
 
 /**
  * Ids by lowercased stored name, from every lookup and search this session. Tracked, so a value
@@ -121,7 +121,7 @@ export async function searchTags(
 }
 
 /**
- * Finds the named tags the context allows, in one request for at most the server's 100
+ * Finds the named tags the context allows, in one request for at most {@link MAX_LOOKUP_NAMES}
  * names. `forbiddenNames` lists names that exist but aren't allowed there; any other missing
  * name has no tag.
  */
@@ -177,33 +177,33 @@ export function knownTagId(name: string): number | undefined {
 }
 
 /**
- * Looks up the ids of stored names not yet known, in one request per 100 names. Any visible tag
- * resolves, whatever field asks; read the ids with {@link knownTagId}.
+ * Looks up the ids of stored names not yet known, at most {@link MAX_LOOKUP_NAMES} of them in one
+ * request. Names past that stay unknown. Any visible tag resolves, whatever field asks; read the
+ * ids with {@link knownTagId}.
  */
 export async function resolveTagNames(names: readonly string[]): Promise<void> {
-  const unknown = [...new Set(names.map((name) => name.toLowerCase()))].filter(
-    (name) =>
-      !tagIdsByName.has(name) &&
-      !missingNames.has(name) &&
-      !pendingNames.has(name)
-  );
-  const requests = [];
-  for (let offset = 0; offset < unknown.length; offset += MAX_LOOKUP_NAMES) {
-    const chunk = unknown.slice(offset, offset + MAX_LOOKUP_NAMES);
-    const request = lookUpNames(chunk).finally(() => {
-      for (const name of chunk) {
+  const unknown = [...new Set(names.map((name) => name.toLowerCase()))]
+    .filter(
+      (name) =>
+        !tagIdsByName.has(name) &&
+        !missingNames.has(name) &&
+        !pendingNames.has(name)
+    )
+    .slice(0, MAX_LOOKUP_NAMES);
+  if (unknown.length) {
+    const request = lookUpNames(unknown).finally(() => {
+      for (const name of unknown) {
         if (pendingNames.get(name) === request) {
           pendingNames.delete(name);
         }
       }
     });
-    chunk.forEach((name) => pendingNames.set(name, request));
-    requests.push(request);
+    unknown.forEach((name) => pendingNames.set(name, request));
   }
   const inFlight = names
     .map((name) => pendingNames.get(name.toLowerCase()))
     .filter((request) => request !== undefined);
-  await Promise.all(new Set([...requests, ...inFlight]));
+  await Promise.all(new Set(inFlight));
 }
 
 /** Returns category top tags when available, otherwise the site's top tags. */
@@ -236,7 +236,7 @@ function rememberTagIds(rows: readonly TagRow[]): void {
   }
 }
 
-/** Looks a chunk of names up and records which have a tag. */
+/** Looks names up and records which have a tag. */
 async function lookUpNames(names: string[]): Promise<void> {
   const result: { results: TagRow[] } = await ajax("/tags/filter/search", {
     data: { names },
