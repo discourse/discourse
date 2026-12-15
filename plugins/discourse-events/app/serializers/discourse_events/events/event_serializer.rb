@@ -75,11 +75,11 @@ module DiscourseEvents
       alias include_registration_revision? include_registration_form?
 
       def livestream_enabled
-        object.livestream? && object.livestream_url.present?
+        object.livestream? && object.public_livestream_url.present?
       end
 
       def include_livestream_onebox?
-        livestream_enabled && !is_zoom_livestream
+        livestream_enabled && !is_zoom_livestream && !hide_zoom_url?
       end
 
       def include_livestream_chat_channel_id?
@@ -105,9 +105,8 @@ module DiscourseEvents
       end
 
       def hide_zoom_url?
-        # The event editor needs the original link even before the editor registers.
-        include_zoom_registration_required? && zoom_registration_required &&
-          !can_act_on_discourse_post_event
+        object.requires_registration? && object.livestream? && object.zoom_link? &&
+          (!is_zoom_livestream || zoom_registration_required)
       end
 
       # Only ever reads the cache. Fetching here would put a blocking outbound
@@ -272,7 +271,7 @@ module DiscourseEvents
       end
 
       def include_location?
-        !hide_zoom_url?
+        !hide_zoom_url? || (object.protected_zoom_link? && can_act_on_discourse_post_event)
       end
 
       def include_location_html?

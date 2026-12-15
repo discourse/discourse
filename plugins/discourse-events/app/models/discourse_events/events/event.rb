@@ -240,7 +240,8 @@ module DiscourseEvents
 
       # Happens after the event record is saved to prepare the onebox
       def enqueue_warm_livestream_onebox
-        return if !livestream? || livestream_url.blank?
+        return if !livestream? || protected_zoom_link? || livestream_url.blank?
+        return if requires_registration? && zoom_link?
         if !saved_change_to_livestream? && !saved_change_to_location? && !saved_change_to_url?
           return
         end
@@ -891,14 +892,28 @@ module DiscourseEvents
         timezone || DEFAULT_TIMEZONE
       end
 
-      def livestream_url
+      def public_livestream_url
         location || url
       end
 
+      def protected_zoom_link?
+        source = public_livestream_url
+        source&.end_with?("/zoom") && post &&
+          source == DiscourseEvents::Livestream::ProtectedZoomLink.public_url(post.topic_id)
+      end
+
+      def livestream_url
+        return public_livestream_url unless protected_zoom_link?
+        post.event_zoom_link&.value
+      end
+
+      def zoom_link?
+        protected_zoom_link? ||
+          DiscourseEvents::Livestream::ZoomUrlParser.zoom_url?(public_livestream_url)
+      end
+
       def is_zoom_livestream?
-        return false unless SiteSetting.livestream_zoom_enabled
-        return false unless livestream?
-        DiscourseEvents::Livestream::ZoomUrlParser.zoom_url?(livestream_url)
+        SiteSetting.livestream_zoom_enabled && livestream? && zoom_link?
       end
 
       private

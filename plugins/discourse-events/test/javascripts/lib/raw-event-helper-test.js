@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { getAbsoluteURL } from "discourse/lib/get-url";
 import {
   allDayTransition,
   attendanceTransition,
@@ -18,6 +19,7 @@ import {
   replaceRaw,
   setEventAttribute,
   stateToEventInput,
+  zoomRequiresRegistration,
 } from "discourse/plugins/discourse-events/discourse/lib/raw-event-helper";
 
 const SAME_DAY_CONFIG = {
@@ -857,6 +859,23 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     assert.true(
       isLivestreamUrl("https://zoom.us/j/123456789", siteSettings),
       "accepts Zoom"
+    );
+  });
+
+  test("a protected Zoom link keeps the livestream and registration controls when editing", function (assert) {
+    const siteSettings = getOwner(this).lookup("service:site-settings");
+    siteSettings.livestream_zoom_enabled = true;
+    const location = getAbsoluteURL("/t/-/42/zoom");
+
+    assert.true(isLivestreamUrl(location, siteSettings));
+    assert.true(
+      zoomRequiresRegistration(
+        { location, registrationFormId: 1 },
+        siteSettings
+      )
+    );
+    assert.false(
+      isLivestreamUrl("https://other.example/t/-/42/zoom", siteSettings)
     );
   });
 

@@ -229,6 +229,7 @@ require_relative "lib/discourse_events/livestream/topic_extension"
 require_relative "lib/discourse_events/livestream/chat_channel_extension"
 require_relative "lib/discourse_events/livestream/category_channel_extension"
 require_relative "lib/discourse_events/livestream/zoom_url_parser"
+require_relative "lib/discourse_events/livestream/protected_zoom_link"
 Dir
   .glob(File.expand_path("../lib/discourse_events/configuration/*.rb", __FILE__))
   .each { |f| require(f) }
@@ -310,6 +311,7 @@ after_initialize do
   # DISCOURSE POST EVENT
 
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
+  require_relative "app/jobs/onceoff/protect_event_zoom_links"
   Rails.application.config.filter_parameters += ["invitee.registration"]
   require_relative "jobs/regular/discourse_post_event/bump_topic"
   require_relative "jobs/regular/discourse_post_event/send_reminder"
@@ -493,6 +495,13 @@ after_initialize do
       end
     end
     post.association(:event).reload
+  end
+
+  # A revision can include the previous, public invitation when a host first adds a form.
+  add_model_callback(:post_revision, :before_save) do
+    if modifications["raw"]&.any? { |raw| raw&.match?(/zoom\.us/i) } && post&.event_zoom_link
+      DiscourseEvents::Livestream::ProtectedZoomLink.redact_revision!(self, post)
+    end
   end
 
   on(:post_created) do |post|

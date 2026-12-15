@@ -1,5 +1,14 @@
 # frozen_string_literal: true
 
+Fabricator(:event_registration_form, from: "DiscourseEvents::Events::RegistrationForm") do
+  definition do
+    {
+      title: "Registration",
+      fields: [{ id: "team", type: "text", label: "Team", required: false }],
+    }
+  end
+end
+
 Fabricator(:event_registration, from: "DiscourseEvents::Events::Registration") do
   transient :member
   member { Fabricate(:user) }

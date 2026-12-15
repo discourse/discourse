@@ -1,4 +1,5 @@
 import { camelize } from "@ember/string";
+import { getAbsoluteURL } from "discourse/lib/get-url";
 import { buildBBCodeAttrs, parseBBCodeTag } from "discourse/lib/text";
 import { ACCOUNT_ONLY, accountOnlyForm } from "./registration-forms.js";
 
@@ -44,6 +45,11 @@ function allowedHosts(setting) {
   return lastHosts;
 }
 
+function isZoomTopicUrl(url) {
+  const path = url?.match(/\/t\/-\/\d+\/zoom$/)?.[0];
+  return !!path && url === getAbsoluteURL(path);
+}
+
 // Mirrors DiscourseCalendar::Livestream::AllowedHosts on the server, down to
 // canonicalizing the URL rather than pattern-matching it: a location the editor
 // presents as a livestream must be one the save path still recognizes, or the
@@ -51,6 +57,10 @@ function allowedHosts(setting) {
 // hosts routinely use them (us06web.zoom.us, www.youtube.com); a host that merely
 // ends in an allowed name is not, since the match is anchored to a label boundary.
 export function isLivestreamUrl(url, siteSettings) {
+  if (isZoomTopicUrl(url)) {
+    return true;
+  }
+
   const hosts = allowedHosts(siteSettings?.livestream_allowed_hosts);
   if (!hosts.length) {
     return false;
@@ -88,6 +98,10 @@ export function zoomRequiresRegistration(
   }
 
   const source = livestreamSource(event.location, event.url);
+  if (isZoomTopicUrl(source)) {
+    return true;
+  }
+
   if (!/(^|\.)zoom\.us$/.test(canonicalHost(source))) {
     return false;
   }

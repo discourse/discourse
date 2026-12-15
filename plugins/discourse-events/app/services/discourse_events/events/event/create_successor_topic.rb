@@ -290,13 +290,17 @@ module DiscourseEvents
       )
         return if next_occurrence.nil?
 
-        successor_raw =
-          rewriter.rewrite(
-            "start" => format_date(next_occurrence[:starts_at]),
-            "end" =>
-              formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
-            "hosts" => successor_hostnames.presence&.join(","),
-          )
+        changes = {
+          "start" => format_date(next_occurrence[:starts_at]),
+          "end" => formatted_end(next_occurrence[:ends_at], starts_at: next_occurrence[:starts_at]),
+          "hosts" => successor_hostnames.presence&.join(","),
+        }
+        if event.protected_zoom_link?
+          %w[location url].each do |field|
+            changes[field] = event.livestream_url if event[field] == event.public_livestream_url
+          end
+        end
+        successor_raw = rewriter.rewrite(changes)
 
         # Replace only the previous rollover's generated introduction.
         # Leave any user-authored content untouched.

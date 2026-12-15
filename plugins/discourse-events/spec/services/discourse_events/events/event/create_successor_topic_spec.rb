@@ -10,10 +10,17 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
   end
 
+  describe described_class::Contract, type: :model do
+    it { is_expected.to validate_presence_of(:event_date_id) }
+  end
+
   describe ".call" do
-    subject(:result) { described_class.call(params:) }
+    subject(:result) { described_class.call(params:, **dependencies) }
 
     fab!(:attendee, :user)
+
+    let(:params) { { event_date_id: event.event_dates.pending.sole.id } }
+    let(:dependencies) { {} }
     let(:event) do
       create_post_with_event(
         author,
@@ -21,7 +28,6 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
         1.day.from_now,
       ).event
     end
-    let(:params) { { event_date_id: event.event_dates.pending.sole.id } }
     let(:attributes) do
       { event:, member: attendee, definition: event.registration_form, answers: {} }
     end
@@ -34,6 +40,45 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
         status: DiscourseEvents::Events::Invitee.statuses[:going],
         recurring: true,
       )
+    end
+
+    context "without an occurrence ID" do
+      let(:params) { { event_date_id: nil } }
+
+      it { is_expected.to fail_a_contract }
+    end
+
+    context "when the occurrence does not exist" do
+      let(:params) { { event_date_id: 0 } }
+
+      it { is_expected.to fail_to_find_a_model(:event_date) }
+    end
+
+    context "when a Zoom livestream requires registration" do
+      fab!(:form, :event_registration_form)
+
+      let(:zoom_url) { "https://zoom.us/j/123456789?pwd=private-passcode" }
+      let(:event) do
+        create_post_with_event(
+          author,
+          %(status="public" recurrence="every_week" livestream="true" location="#{zoom_url}" registrationFormId="#{form.id}"),
+          1.day.from_now,
+        ).event
+      end
+
+      it "carries the private link and registration into the successor" do
+        Fabricate(:event_registration, **attributes, recurring: true)
+
+        expect(result).to run_successfully
+        successor = result[:successor_post].reload
+        expect(successor.event.livestream_url).to eq(zoom_url)
+        expect(successor.event.registered_for_current_occurrence?(attendee)).to be(true)
+        [event.post.reload, successor].each do |post|
+          expect(post.raw).to include("/t/-/#{post.topic_id}/zoom")
+          expect(post.raw).not_to include("private-passcode")
+          expect(post.cooked).not_to include("private-passcode")
+        end
+      end
     end
 
     context "when the latest registration was withdrawn but the member is still going" do
@@ -73,12 +118,6 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
         expect(current.reload).to have_attributes(event_id: event.id, withdrawn_at: nil)
       end
     end
-  end
-
-  it "rejects an unknown occurrence via a model failure" do
-    result = described_class.call(params: { event_date_id: 0 })
-
-    expect(result).to fail_to_find_a_model(:event_date)
   end
 
   it "refuses to republish a source with no original author" do
