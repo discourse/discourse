@@ -2242,6 +2242,16 @@ gl:
         one: "%{count} resposta"
         other: "%{count} repostas"
       collapse: "Pregar"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} repostas"
+        likes_count:
+          one: "%{count} gústame"
+          other: "%{count} gústame"
       no_replies: "Aínda sen respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorado]"

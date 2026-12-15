@@ -10,6 +10,7 @@ es:
     support:
       name: "Soporte"
       title: "soporte"
+      description: "Haz preguntas y marca respuestas como soluciones."
   discourse_solved:
     category_type:
       allow_accepted_answers:
@@ -19,11 +20,20 @@ es:
         description: "Cierra automáticamente el tema después de este número de horas una vez marcado como resuelto. Establece en 0 para desactivarlo."
       notify_on_staff_accept_solved:
         label: "Notificar al creador del tema cuando el personal marque una solución"
+      empty_box_on_unsolved:
+        label: "Mostrar el estado de tema sin resolver en la lista de temas para los temas compatibles"
       solved_topics_auto_close_duration:
         label: "Cierre automático de temas resueltos"
         description: "Cierra automáticamente los temas resueltos transcurrido este tiempo desde la última respuesta. Establece en 0 para desactivar."
+      enable_shared_issues:
+        label: "Activar problemas compartidos"
+        description: "Añade un botón a los temas sin resolver de esta categoría que los miembros pueden usar para indicar que tienen el mismo problema y suscribirse a las notificaciones sobre la solución."
+      shared_issue_label:
+        label: "Etiqueta de problema compartido"
+        description: "El texto que se muestra en el botón de problema compartido."
   site_settings:
     solved_enabled: "Activar el complemento de solución, que permite a los usuarios seleccionar soluciones para temas"
+    solved_allow_multiple_solutions: "Permitir que se acepten varias soluciones en cada tema"
     allow_solved_on_all_topics: "Permitir que los usuarios seleccionen soluciones en todos los temas (si no lo marcas, puedes activarlo individualmente por categoría o etiqueta)"
     allow_solved_in_groups: "Permitir marcar soluciones en los mensajes grupales para estos grupos."
     accept_all_solutions_trust_level: "Nivel de confianza mínimo requerido para aceptar soluciones en cualquier tema (incluso cuando no sea el publicador original)"
@@ -38,6 +48,8 @@ es:
     solved_add_schema_markup: "Añade el marcado del esquema de QAPage al HTML."
     enable_solved_tags: "Etiquetas que permitirán a los usuarios seleccionar soluciones."
     prioritize_solved_topics_in_search: "Prioriza los temas resueltos en los resultados de búsqueda."
+    enable_support_category_type_setup: "Activa la opción del tipo de categoría «Soporte» durante la configuración de creación de categorías."
+    enable_solved_shared_issues: "Añade un botón «A mí también» a los temas sin resolver de las categorías de soporte, que permite a los miembros indicar que tienen el mismo problema y suscribirse a las notificaciones sobre la solución del tema."
     show_who_marked_solved: "Mostrar quién ha marcado el tema como resuelto. Esto se indica en la primera publicación del tema y en la publicación de respuesta en una descripción emergente."
     keywords:
       accept_all_solutions_allowed_groups: "accept_all_solutions_trust_level"
@@ -88,3 +100,7 @@ es:
       - La solución no te ha funcionado
 
       Si tienes otro problema, [empieza un nuevo tema](%{base_url}/new-topic) en vez de responder aquí.
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Marcar y desmarcar soluciones"

@@ -3658,6 +3658,20 @@ sk:
         many: "%{count} odpovedí"
         other: "%{count} odpovedí"
       collapse: "Zbaliť"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Pripnutý"
+        replies_count:
+          one: "%{count} odpoveď"
+          few: "%{count} odpovede"
+          many: "%{count} odpovedí"
+          other: "%{count} odpovedí"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajkov"
+          many: "%{count} lajky"
+          other: "%{count} lajky"
       no_replies: "Zatiaľ žiadne odpovede."
       ignored_post_placeholder: "[ignorovať]"
       pinned_reply: "Pripnutý"

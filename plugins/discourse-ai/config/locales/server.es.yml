@@ -10,13 +10,39 @@ es:
       llm_model:
         name: "ID del modelo"
         max_prompt_tokens: "Ventana de contexto"
+    errors:
+      models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "está reservado para una herramienta integrada. Introduce otro nombre de herramienta."
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "incluyen %{tool} más de una vez. Selecciónala solo una vez."
+              conflicting_tool_names: "incluyen %{builtin_tool} y %{custom_tool}. Ambas usan el nombre de herramienta %{tool_name}. Selecciona una."
   dashboard:
     problem:
+      ai_spam_scan_errors: "La detección de spam con IA no ha podido analizar las publicaciones porque su modelo de IA no ha respondido. Comprueba la configuración del modelo, la disponibilidad del proveedor o si hay problemas con los créditos. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Revisa los ajustes de detección de spam</a>."
       ai_llm_status:
         one: "<a href='%{base_path}/admin/plugins/discourse-ai/ai-llms/%{target}/edit'>%{model_name}</a> requiere atención. En la última hora, no respondió %{failed_calls} de %{total_calls} vez."
         other: "<a href='%{base_path}/admin/plugins/discourse-ai/ai-llms/%{target}/edit'>%{model_name}</a> requiere atención. En las últimas %{count} horas, no respondió %{failed_calls} de %{total_calls} veces."
       ai_credit_soft_limit: "A %{model_name} solo le quedan %{percentage_remaining}% créditos. Los créditos se restablecerán el %{reset_date}. <a href='%{url}'>Ver modelos de IA</a>."
       ai_credit_hard_limit: "Te has quedado sin créditos de IA para %{model_name}. Las características de IA no estarán disponibles hasta el %{reset_date}. <a href='%{url}'>Ver modelos de IA</a>."
+      ai_ask_ai_external_source: "Preguntar a la IA omitió su fuente externa <a href='%{base_path}/admin/plugins/discourse-ai/ai-tools/%{target}/edit'>%{tool_name}</a> en %{skipped} de sus últimas %{searches} búsquedas durante las últimas %{hours} horas: %{timed_out} superaron el tiempo de espera de fuentes externas, %{failed} fallaron y %{busy} se omitieron porque había demasiadas búsquedas esperando todavía a fuentes externas."
+      ai_image_caption_agent: "Los subtítulos de imágenes con IA están activados, pero el agente de subtítulos de imágenes seleccionado no está listo: %{reason}. <a href='%{url}'>Revisa el agente de subtítulos de imágenes</a>."
+      ai_image_caption_agent_reasons:
+        agent_missing: "el agente seleccionado no existe"
+        agent_vision_disabled: "el agente no puede incluir imágenes subidas"
+        llm_missing: "no se puede determinar un LLM para el agente"
+        llm_vision_disabled: "el LLM determinado no admite entrada de imágenes"
+      ai_llm_vision_delegation: "%{model_name} no puede usar su modelo de visión configurado: %{reason}. <a href='%{url}'>Revisa el modelo de IA</a>."
+      ai_llm_vision_delegation_reasons:
+        missing: "el modelo de visión ya no existe"
+        native_and_delegated: "la entrada de imágenes nativa y la visión delegada están configuradas a la vez"
+        self_reference: "un modelo no puede usarse a sí mismo para la visión"
+        delegated: "el modelo de visión delega en otro modelo"
+        not_native: "el modelo de visión no admite la entrada de imágenes nativa"
   discourse_automation:
     ai:
       flag_types:
@@ -36,8 +62,18 @@ es:
       llm_triage:
         title: Triaje de publicaciones mediante IA
         description: "Triaje de publicaciones utilizando un gran modelo lingüístico"
+        flagged_post: |
+          %{score_reason}
+          %{response}
+        flagged_post_response: "Respuesta del modelo: %{llm_response}"
+        flagged_post_score_reason: |
+          <b>Activado por la regla <a href="%{base_path}/admin/plugins/automation/automation/%{automation_id}">%{automation_name}</a>.</b>
         notify_author_pm:
           subject: "Tu publicación se ha eliminado temporalmente para revisarse"
+          body: |
+            Hola, @%{username}:
+
+            Tu publicación en «%{topic_title}» se ha eliminado temporalmente y se ha puesto en nuestra cola de revisión para que un moderador la revise. Si se aprueba, se restaurará automáticamente y podrás [ver tu publicación](%{base_url}%{post_url}) de nuevo.
       llm_report:
         title: Informe periódico mediante IA
         description: "Informe periódico basado en un modelo lingüístico de gran tamaño"
@@ -45,8 +81,16 @@ es:
         title: Etiquetar temas usando IA
         description: "Etiquetar temas automáticamente usando IA"
   site_settings:
+    ai_ask_ai_report_weekly_enabled: "Generar automáticamente cada semana un informe de Preguntar a la IA sobre los siete días completos anteriores. Los informes aparecen en el panel de control. Si se seleccionan grupos en {{setting:ai_ask_ai_report_recipient_groups}}, también recibirán un mensaje personal. Requiere que Preguntar a la IA esté activado y que haya un modelo de lenguaje para informes configurado. Los informes manuales siguen estando disponibles."
+    ai_ask_ai_report_agent: "Agente utilizado para agrupar las preguntas de los usuarios en los informes de Preguntar a la IA del panel de control."
+    ai_ask_ai_report_exclude_groups: "Excluir de los nuevos informes de Preguntar a la IA las preguntas hechas por miembros de estos grupos. Deja en blanco para incluir a todos."
+    ai_ask_ai_report_max_asks: "Número máximo de preguntas analizadas por informe. Se usan todas las preguntas del periodo seleccionado o las más recientes hasta este límite, lo que sea menor. Los informes más grandes necesitan más contexto del modelo y pueden costar más."
+    ai_ask_ai_report_recipient_groups: "Grupos que reciben los mensajes personales con los informes semanales automáticos y que se pueden incluir en los mensajes personales de informes manuales. Los informes incluyen preguntas de los usuarios. Deja en blanco para mantener los informes automáticos solo en el panel de control."
     discourse_ai_enabled: "Activar el plugin de IA de Discourse."
+    enable_ai_bot_starred_conversations: "Permitir a los usuarios destacar conversaciones con el bot de IA y mostrarlas en una sección «Destacadas» de la barra lateral."
+    ai_default_llm_model: "El modelo de lenguaje por defecto para las características de IA y los agentes que no especifican uno propio"
     ai_artifact_security: "El sistema de artefactos de IA genera iFrames con código ejecutable. El modo Estricto fuerza un clic adicional para ejecutar el código. El modo Laxo ejecuta el código inmediatamente. El modo híbrido permite al usuario introducir datos de IA data-ai-artifact-autorun para que se muestren inmediatamente. El modo Desactivado desactiva el sistema de artefactos."
+    ai_artifact_authoring_allowed_groups: "Grupos de confianza que pueden crear y revisar artefactos de IA en sus propias publicaciones editables. Si no se selecciona ningún grupo, solo los administradores pueden crearlos directamente. El código de los artefactos puede identificar a los espectadores que han iniciado sesión y usar el almacenamiento de artefactos en su nombre. Esto no concede permisos para compartirlos de forma independiente. Establece {{setting:ai_artifact_security}} en strict para exigir un clic antes de mostrar las vistas previas en las publicaciones."
     ai_toxicity_enabled: "Activar el módulo de toxicidad."
     ai_toxicity_inference_service_api_endpoint: "URL donde se ejecuta la API para el módulo de toxicidad"
     ai_toxicity_inference_service_api_key: "Clave API para la API de toxicidad"
@@ -60,8 +104,20 @@ es:
     ai_toxicity_flag_threshold_threat: "Amenaza"
     ai_toxicity_flag_threshold_sexual_explicit: "Sexual explícito"
     ai_toxicity_groups_bypass: "Los usuarios de esos grupos no verán sus mensajes clasificados por el módulo de toxicidad."
+    ai_sentiment_enabled: "Clasificar las publicaciones como positivas, neutrales o negativas."
+    ai_sentiment_emotion_enabled: "Clasificar las emociones expresadas en las publicaciones."
     ai_sentiment_inference_service_api_endpoint: "URL donde se ejecuta la API para el módulo de sentimientos"
     ai_sentiment_inference_service_api_key: "Clave API para la API de sentimientos"
+    ai_sentiment_model_configs: "Endpoints de modelos de clasificación que se utilizarán para la inferencia. El sentimiento clasifica las publicaciones como positivas, neutrales o negativas. La emoción clasifica las publicaciones según las etiquetas de emoción admitidas."
+    ai_sentiment_models: "Endpoints de modelos de clasificación que se utilizarán para la inferencia. El sentimiento clasifica las publicaciones como positivas, neutrales o negativas. La emoción clasifica las publicaciones según las etiquetas de emoción admitidas."
+    ai_sentiment_sentiment_classification_strategy: "Backend de clasificación de sentimiento."
+    ai_sentiment_sentiment_agent: "Agente para la clasificación de sentimiento."
+    ai_sentiment_sentiment_decision_model: "Modelo de decisión para la clasificación de sentimiento. Cambiarlo no vuelve a clasificar los resultados existentes."
+    ai_sentiment_emotion_decision_model: "Modelo de decisión para la clasificación de emociones. Las puntuaciones se distribuyen entre 28 emociones. Cambiarlo no vuelve a clasificar los resultados existentes."
+    ai_sentiment_emotion_classification_strategy: "Backend de clasificación de emociones."
+    ai_sentiment_emotion_agent: "Agente para la clasificación de emociones."
+    ai_sentiment_backfill_maximum_posts_per_hour: "Límite aproximado de publicaciones por hora para el análisis cada 5 minutos. Cada clasificador activado puede generar una solicitud por publicación. Las negativas pueden reintentarse. Con 0 se detiene el análisis programado, incluidas las publicaciones nuevas; las publicaciones editadas se comprueban por separado."
+    ai_sentiment_backfill_post_max_age_days: "Analizar solo las publicaciones creadas en este número de días. 0 significa hoy, no un historial ilimitado."
     ai_nsfw_detection_enabled: "Activar el módulo NSFW."
     ai_nsfw_inference_service_api_endpoint: "URL donde se ejecuta la API para el módulo NSFW"
     ai_nsfw_inference_service_api_key: "Clave API para la API NSFW"
@@ -81,10 +137,17 @@ es:
     ai_helper_allowed_in_pm: "Activar el asistente de IA del compositor en los MP."
     ai_helper_automatic_chat_thread_title_delay: "Retraso en minutos antes de que el ayudante de la IA establezca automáticamente el título del hilo del chat."
     ai_helper_automatic_chat_thread_title: "Establecer automáticamente los títulos de los hilos del chat en función de su contenido."
+    ai_helper_enabled_features: "Seleccionar las características que se activarán en el asistente de IA. Las sugerencias de títulos en el editor se ofrecen a través del menú del asistente de IA y también requieren la característica context_menu."
+    ai_image_caption_agent: "El agente que se usará para los subtítulos de imágenes con IA. Los agentes personalizados deben tener activada la inclusión de imágenes subidas y usar un LLM con capacidad de visión."
+    ai_post_image_captions_enabled: "Activar los subtítulos con IA para las imágenes de las publicaciones. Para generar los subtítulos que faltan, es necesario configurar {{setting:ai_image_caption_agent}}."
+    ai_post_image_captions_per_post_limit: "Número máximo de imágenes por publicación a las que se añadirá subtítulo."
+    ai_post_image_captions_backfill_hourly_rate: "Número máximo de publicaciones por hora que se procesarán retroactivamente con subtítulos de imágenes generados por IA. Establece 0 para desactivar el procesamiento retroactivo."
+    ai_post_image_captions_backfill_max_age_days: "Antigüedad máxima en días de las publicaciones que se procesarán retroactivamente con subtítulos de imágenes generados por IA."
     post_ai_helper_allowed_groups: "Grupos de usuarios autorizados a acceder a las funciones del ayudante de IA en las publicaciones"
     ai_helper_post_illustrator_agent: "El agente que se utilizará para la característica de ilustrar publicación del ayudante de IA. Nota: También debes crear una herramienta de generación de imágenes (Administración > Plugins > Discourse AI > Herramientas) para que esta característica funcione."
     ai_helper_chat_thread_title_agent: "El agente que se utilizará para generar los títulos de los hilos de chat."
     ai_embeddings_selected_model: "Utiliza el modelo seleccionado para generar incrustaciones."
+    ai_embeddings_generate_for_pms: "Generar embeddings para los mensajes personales. Esto también es necesario para obtener resultados semánticos de mensajes personales en Preguntar a la IA."
     ai_embeddings_semantic_related_topics_enabled: "Utilizar la Búsqueda semántica para temas relacionados."
     ai_embeddings_semantic_related_topics: "Número máximo de temas que se mostrarán en la sección de temas relacionados."
     ai_embeddings_backfill_batch_size: "Número de incrustaciones a rellenar cada 15 minutos."
@@ -95,21 +158,50 @@ es:
     ai_embeddings_semantic_related_age_penalty: "Aplica una penalización exponencial por antigüedad a los temas en los resultados de la búsqueda semántica. 0.0 = sin penalización; 0.3 = sesgo ligero hacia el contenido activo recientemente; +1.0 = fuerte sesgo de recencia."
     ai_embeddings_semantic_related_age_time_scale: "Escala de tiempo en días para el cálculo de la penalización por antigüedad. Los temas inactivos durante esta cantidad de días reciben ~50 % de penalización con penalización=1.0. Utiliza 365 para la escala anual y 90 para la escala trimestral."
     ai_embeddings_per_post_enabled: Generar incrustaciones para cada publicación
+    ai_admin_dashboard_enabled: "Activar las características de IA en el panel de control del administrador."
+    ai_admin_dashboard_highlights_agent: "Agente que explica los cambios destacables de la comunidad en el panel de control del administrador."
+    ai_admin_dashboard_highlights_category_scope: "Elegir qué categorías pueden usar los aspectos destacados de IA. Las opciones de incluir y excluir usan {{setting:ai_admin_dashboard_highlights_categories}}. Los mensajes personales siempre se excluyen."
+    ai_admin_dashboard_highlights_categories: "Categorías que se usan cuando el ámbito de categorías de los aspectos destacados de IA está configurado como <strong>incluir</strong> o <strong>excluir</strong>."
     ai_summarization_enabled: "Activa la función de resumen"
+    ai_summaries_for_crawlers: "Incluir los resúmenes de temas generados por IA en las páginas HTML públicas de los temas que se sirven a los motores de búsqueda y otros rastreadores, así como en la versión Markdown de esas páginas. Requiere {{setting:ai_summarization_enabled}} y que {{setting:ai_summary_backfill_maximum_topics_per_hour}} sea mayor que 0, para que los resúmenes se mantengan actualizados."
+    ai_summarization_agent: "Agente que se utilizará para resumir temas"
+    ai_chat_summarization_agent: "Agente que se usará para resumir canales de chat"
     ai_pm_summarization_allowed_groups: "Grupos autorizados a crear y ver resúmenes en MP."
     ai_summary_gists_enabled: "Genera automáticamente breves resúmenes de las últimas respuestas en los temas"
+    ai_summary_gists_agent: "Agente usado para generar resúmenes breves de temas. La generación de resúmenes breves siempre usa la herramienta integrada de resumen final; se ignoran las demás herramientas y los formatos de respuesta estructurada configurados en el agente."
+    ai_summary_backfill_maximum_topics_per_hour: "Número de resúmenes de temas que se generarán por hora. Cada resumen breve localizado cuenta para este límite. Debe ser mayor que 0 para activar {{setting:ai_summaries_for_crawlers}}."
     ai_bot_enabled: "Activar el módulo Bot de IA."
+    ai_bot_show_model_name: "Mostrar el nombre del modelo en las publicaciones del bot de IA y en las respuestas del chat."
     ai_bot_enabled_llms: "LLM disponibles para seleccionar para conversaciones con bots de IA"
     ai_bot_enable_chat_warning: "Muestra una advertencia cuando se inicia el chat de MP. Se puede anular editando la cadena de traducción: discourse_ai.ai_bot.pm_warning"
+    ai_bot_allowed_groups: "Los miembros de estos grupos pueden iniciar conversaciones desde la página de conversaciones con IA si también pertenecen a uno de los grupos permitidos del agente. Este ajuste no rige las menciones, los mensajes personales ni el chat fuera de esa página. Los usuarios anónimos no pueden usar el bot; si se añaden a este ajuste, solo pueden ver una vista previa de la página de conversaciones con el bot de IA y se les pide que inicien sesión para hacer una pregunta."
     ai_bot_debugging_allowed_groups: "Permitir que estos grupos vean un botón de depuración en las publicaciones que muestre la solicitud y la respuesta sin procesar de la IA."
     ai_bot_public_sharing_allowed_groups: "Permitir que estos grupos compartan mensajes personales de IA con el público a través de un enlace único disponible públicamente. Nota: Si tu sitio requiere inicio de sesión, los mensajes compartidos también requerirán inicio de sesión."
     ai_bot_add_to_header: "Mostrar un botón en el encabezado para iniciar un MP con un bot de IA"
     ai_bot_add_to_community_section: "Muestra un enlace en la sección de la comunidad de la barra lateral para iniciar un MP con un bot de IA."
     ai_bot_github_access_token: "Token de acceso a GitHub para utilizarlo con las herramientas de IA de GitHub (necesario para la compatibilidad con búsquedas)"
+    ai_bot_enable_docked_composer: "Activar el editor fijo de estilo chat para las conversaciones con el bot de IA en lugar del editor flotante estándar."
     ai_discover_enabled: "Activar la función de búsqueda de Discord"
     ai_discover_agent: "Agente que se utilizará para la característica de búsqueda de descubrimiento"
+    ai_ask_ai_enabled: "Activar Preguntar a la IA en la búsqueda"
+    ai_ask_ai_summary_detail: "Elegir cuánto detalle incluir en los resúmenes de Preguntar a la IA."
+    ai_ask_ai_related_count: "Establecer el número máximo de discusiones relacionadas que Preguntar a la IA selecciona y muestra con cada respuesta."
+    enable_ai_combined_search: "Al pulsar intro en la búsqueda del encabezado, se responde con IA y se muestran juntos los resultados por palabras clave en pestañas, abriendo la que probablemente busca la consulta. Las preguntas de seguimiento continúan en una página completa."
+    ai_ask_ai_search_intent_decision_model: "Experimental: modelo de decisión que determina si una búsqueda requiere una respuesta de IA o resultados por palabras clave, para elegir en qué pestaña se abre la búsqueda combinada. Las consultas de búsqueda se envían al proveedor de este modelo. Deja en blanco para decidir en función de cómo está redactada la consulta."
+    ai_ask_ai_agent: "Agente que selecciona las fuentes y escribe las respuestas de Preguntar a la IA."
+    ai_ask_ai_query_rewriter_agent: "Agente utilizado para preparar consultas separadas por palabras clave y semánticas para Preguntar a la IA. Si este agente o su modelo no están disponibles, Preguntar a la IA busca con la consulta original del usuario."
+    ai_ask_ai_follow_up_agent: "Agente utilizado cuando un usuario quiere hacer preguntas de seguimiento sobre un resultado de Preguntar a la IA. El agente seleccionado debe estar activado, permitir mensajes personales y estar disponible para el usuario."
+    ai_ask_ai_keyword_search_enabled: "Buscar en el foro por palabras clave para las respuestas de Ask AI."
+    ai_ask_ai_semantic_search_enabled: "Buscar en el foro de forma semántica para las respuestas de Ask AI. Requiere embeddings."
+    ai_ask_ai_search_categories: "Buscar solo en estas categorías, y en sus subcategorías, para las respuestas de Ask AI. Los mensajes personales se siguen buscando cuando se solicita. Deja en blanco para buscar en todas las categorías."
+    ai_ask_ai_endorsed_reply_groups: "Proporcionar también a Preguntar a la IA una respuesta de cada tema sin respuesta aceptada. Primero van las respuestas que le gustaron al autor del tema, después las respuestas posteriores del propio autor que les gustaron a otros y, por último, las respuestas que les gustaron a miembros de estos grupos. En comunidades donde el personal da «me gusta» con facilidad, puede ser mejor elegir un grupo más restringido. Deja en blanco para desactivarlo."
+    ai_ask_ai_search_max_age_days: "Buscar solo publicaciones creadas en este número de días para las respuestas de Ask AI. Establece 0 para buscar publicaciones de cualquier antigüedad."
+    ai_ask_ai_external_sources: "Herramientas personalizadas en las que Ask AI busca además de en el foro. Cada una se llama con la consulta del usuario y debe devolver una lista de resultados, cada uno con un title, una url http(s) y, opcionalmente, un blurb, content y published_at. Las consultas se envían a los servicios a los que llamen las herramientas."
+    ai_ask_ai_external_sources_timeout: "Segundos que Ask AI espera a sus fuentes externas, en las que busca a la vez, antes de responder sin las que aún se estén ejecutando. Cuenta dentro de los 20 segundos que puede durar una solicitud de Ask AI, por lo que una espera más larga deja menos tiempo para redactar la respuesta."
+    ai_ask_ai_allowed_groups: "Grupos que pueden usar Preguntar a la IA y su traspaso de seguimiento. Se siguen aplicando los permisos del agente de Preguntar a la IA, los permisos del agente de seguimiento y la visibilidad normal de temas, categorías y mensajes personales. La búsqueda semántica de mensajes personales requiere {{setting:ai_embeddings_generate_for_pms}}. El contenido visible para un usuario permitido, incluidos los temas restringidos y los mensajes personales, puede enviarse al proveedor de LLM configurado."
     ai_google_custom_search_api_key: "Clave API para la API de búsqueda personalizada de Google, consulta: https://developers.google.com/custom-search"
     ai_google_custom_search_cx: "CX para la API de búsqueda personalizada de Google"
+    ai_google_custom_search_url: "Endpoint de la API de Google Custom Search. Cámbialo solo para usar un servicio que ofrezca la misma API."
     ai_discord_search_enabled: "Activa la función de búsqueda de Discord"
     ai_discord_app_id: "El ID de la aplicación Discord a la que deseas vincular la búsqueda de Discord"
     ai_discord_app_public_key: "La clave pública de la aplicación Discord a la que deseas vincular la búsqueda de Discord"
@@ -117,17 +209,58 @@ es:
     ai_discord_search_agent: "El agente que se usará para la búsqueda de Discord."
     ai_discord_allowed_guilds: "Gremios (servidores) de Discord en los que el bot puede buscar"
     ai_translation_enabled: "Activar la función de traducción de IA"
+    ai_reviewable_action_suggestions_enabled: "Generar sugerencias de acciones para los elementos pendientes de la cola de revisión."
+    ai_reviewable_action_decision_model: "Enviar los elementos pendientes de revisión, incluido el contenido privado denunciado, a este modelo de decisión para obtener sugerencias de acciones. Deja en blanco para desactivar."
+    ai_reviewable_action_min_confidence: "Confianza mínima necesaria para mostrar una acción de revisión sugerida, de 0 a 1."
+    ai_dsa_classification_decision_model: "Elegir el modelo utilizado para sugerir normas de la comunidad y categorías durante la clasificación de la DSA. Deja en blanco para desactivar las sugerencias."
+    ai_translation_locale_detector_decision_model: "Modelo de decisión que detecta el idioma del contenido antes de traducirlo. El contenido en un idioma que no pueda identificar con seguridad se deja al agente detector de idioma. Deja en blanco para detectar todos los idiomas con el agente."
+    ai_translation_category_scope: "Elegir qué categorías puede usar la traducción con IA. Las opciones de incluir y excluir usan {{setting:ai_translation_categories}}. Los mensajes personales se controlan con {{setting:ai_translation_personal_messages}}."
+    ai_translation_categories: "Categorías utilizadas cuando el ámbito de categorías de la traducción con IA está configurado como <strong>incluir</strong> o <strong>excluir</strong>."
     ai_translation_personal_messages: "Controla qué mensajes personales se traducen. «none» desactiva la traducción de MP. «group» traduce solo los MP de grupo. «all» traduce todos los MP."
     ai_translation_include_bot_content: "Si está activada, el contenido escrito por bots (ID de usuario inferiores a 0) también se enviará para su traducción."
+    ai_translation_backfill_start_date: "La fecha UTC a partir de la cual las publicaciones y temas históricos se enviarán para su traducción retroactiva. Deja en blanco para desactivar la traducción retroactiva. El contenido nuevo se seguirá traduciendo."
     ai_translation_backfill_hourly_rate: "El número de publicaciones y temas para traducir por hora durante las operaciones de relleno. Déjalo en 0 para desactivar el relleno automático de las traducciones para el contenido existente."
     ai_translation_backfill_parallel_jobs: "El número de trabajos paralelos de postlocalización que se deben ejecutar por ciclo de relleno. Los valores más altos aumentan el rendimiento, pero consumen más recursos."
+    inferred_concepts_enabled: "Activar el descubrimiento, la depuración y la asignación automáticos de conceptos inferidos en las discusiones del foro. Requiere {{setting:ai_embeddings_enabled}}. Se excluyen los mensajes personales, los temas ocultos y el contenido eliminado."
+    inferred_concepts_daily_topics_limit: "Número máximo de temas populares que se analizan cada día para descubrir y asignar conceptos. Establece 0 para desactivar el descubrimiento diario de temas."
+    inferred_concepts_min_posts: "Número mínimo de publicaciones que debe tener un tema para optar al descubrimiento diario de conceptos."
+    inferred_concepts_min_likes: "Total mínimo de me gusta que debe tener un tema para optar al descubrimiento diario de conceptos."
+    inferred_concepts_min_views: "Número mínimo de vistas que debe tener un tema para optar al descubrimiento diario de conceptos."
+    inferred_concepts_lookback_days: "Número de días recientes que se tienen en cuenta al seleccionar temas y publicaciones populares para el descubrimiento diario de conceptos."
+    inferred_concepts_daily_posts_limit: "Número máximo de respuestas populares que se analizan cada día para descubrir y asignar conceptos. Establece 0 para desactivar el descubrimiento diario de publicaciones."
+    inferred_concepts_post_min_likes: "Número mínimo de me gusta que debe tener una respuesta para que se tenga en cuenta en el descubrimiento diario de conceptos."
+    inferred_concepts_generate_agent: "Agente que se utiliza durante la siembra inicial y el descubrimiento diario para clasificar el contenido y proponer nuevos conceptos."
+    inferred_concepts_match_agent: "Agente que se utiliza para comparar el contenido con los conceptos existentes cuando {{setting:inferred_concepts_match_decision_model}} está en blanco."
+    inferred_concepts_deduplicate_agent: "Agente que se utiliza durante la revisión semanal y después de la siembra para fusionar conceptos duplicados y mejorar las descripciones."
+    inferred_concepts_match_decision_model: "Modelo de decisión opcional que se utiliza para asociar temas y publicaciones con conceptos existentes durante la asociación y el procesamiento retroactivo de temas antiguos. Es más rápido y económico que un modelo de lenguaje; deja en blanco para utilizar {{setting:inferred_concepts_match_agent}}."
+    inferred_concepts_backfill_maximum_topics_per_hour: "Número máximo de temas sin concepto asignado que se comparan cada hora con los conceptos activos, dando prioridad a los temas más recientes y procesando retroactivamente los más antiguos con la cuota restante. Establece 0 para desactivar la asociación continua y el procesamiento retroactivo. Utiliza {{setting:inferred_concepts_match_decision_model}} cuando está configurado o, si no, {{setting:inferred_concepts_match_agent}}. Requiere que existan incrustaciones de los temas y al menos un concepto activo; se excluyen los mensajes personales, los temas ocultos y el contenido eliminado."
+    inferred_concepts_backfill_max_age_days: "Procesar retroactivamente solo los temas creados en este número de días cuando {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} sea mayor que 0. Establece 0 para incluir temas de cualquier antigüedad."
+    inferred_concepts_backfill_minimum_word_count: "Número mínimo de palabras que debe tener un tema para incluirse en el procesamiento retroactivo de conceptos cuando {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} sea mayor que 0."
+    inferred_concepts_seed_topics_limit: "Número máximo de temas con mayor participación que se muestrean entre las categorías al sembrar los conceptos iniciales desde la página de administración Conceptos."
     ai_usage_rollup_after_days: "Número de días que se conservarán las estadísticas de uso de IA por solicitud antes de incluirlas en los agregados diarios. Deja el valor en 0 para desactivar la agregación."
+    ai_audit_logs_detailed_retention_days: "Conservar los datos sin procesar de las solicitudes y respuestas de IA durante este número de días. Establece 0 para conservarlos hasta que se elimine el registro de resumen. Los datos sin procesar pueden incluir contenido privado o confidencial. La limpieza continúa aunque el plugin de IA esté desactivado."
+    ai_audit_logs_purge_after_days: "Conservar los resúmenes del registro de auditoría de la API de IA durante este número de días antes de eliminar el registro completo. Establece 0 para conservar los resúmenes para siempre. La limpieza continúa aunque el plugin de IA esté desactivado."
     keywords:
       ai_default_llm_model: "modelo lingüístico por defecto"
       ai_discord_search_enabled: "integración de Discord"
+      ai_embeddings_semantic_quick_search_enabled: "resultados de ia en la búsqueda rápida"
+      ai_embeddings_semantic_search_enabled: "resultados de búsqueda con ia"
+      ai_embeddings_semantic_search_use_hyde: "mejores consultas de búsqueda (hyde)"
       ai_helper_automatic_chat_thread_title: "títulos de los hilos de chat"
+      ai_sentiment_backfill_post_max_age_days: "límite de antigüedad de las publicaciones (días)"
+      ai_sentiment_emotion_classification_strategy: "backend"
+      ai_sentiment_sentiment_classification_strategy: "motor"
       ai_summarization_enabled: "resúmenes"
       ai_summary_gists_enabled: "resúmenes breves de la lista de temas"
+      ai_translation_backfill_hourly_rate: "contenido existente por hora"
+      ai_translation_backfill_start_date: "traducir contenido existente desde"
+      ai_translation_categories: "categorías seleccionadas"
+      ai_translation_include_bot_content: "traducir contenido escrito por bots"
+      ai_translation_locale_detector_agent: "agente de detección de idioma"
+      ai_translation_locale_detector_decision_model: "modelo de decisión de detección de idioma"
+      ai_translation_post_raw_translator_agent: "agente de traducción de publicaciones"
+      ai_translation_short_text_translator_agent: "agente de traducción de textos cortos"
+      ai_translation_topic_title_translator_agent: "agente de traducción de títulos de temas"
   reviewables:
     reasons:
       flagged_by_toxicity: El plugin de IA lo denunció tras clasificarlo como tóxico.
@@ -138,66 +271,109 @@ es:
       description: "Este informe proporciona un análisis de sentimiento para las publicaciones, agrupadas por categoría, con puntuaciones positivas, negativas y neutrales para cada publicación y categoría."
     overall_sentiment:
       title: "Sentimiento general"
+      description: "El gráfico muestra el número de publicaciones positivas menos el número de publicaciones negativas de cada día. Las publicaciones cuentan como positivas o negativas cuando su puntuación correspondiente supera el umbral. Se excluyen las publicaciones neutras y los mensajes personales (MP). Las puntuaciones proceden del backend de clasificación de sentimiento seleccionado."
       xaxis: "Positivas(%)"
       yaxis: "Fecha"
     emotion_admiration:
       title: "🤩 Admiración"
+      description: "Publicaciones clasificadas con la emoción admiración mediante el backend de clasificación de emociones seleccionado."
     emotion_amusement:
       title: "😄 Diversión"
+      description: "Publicaciones clasificadas con la emoción diversión mediante el backend de clasificación de emociones seleccionado."
     emotion_anger:
       title: "😠 Enfado"
+      description: "Publicaciones clasificadas con la emoción enfado mediante el backend de clasificación de emociones seleccionado."
     emotion_annoyance:
       title: "😒 Molestia"
+      description: "Publicaciones clasificadas con la emoción molestia mediante el backend de clasificación de emociones seleccionado."
     emotion_approval:
       title: "👍 Aprobación"
+      description: "Publicaciones clasificadas con la emoción aprobación mediante el backend de clasificación de emociones seleccionado."
     emotion_caring:
       title: "🤗 Cariño"
+      description: "Publicaciones clasificadas con la emoción afecto mediante el backend de clasificación de emociones seleccionado."
     emotion_confusion:
       title: "😕 Confusión"
+      description: "Publicaciones clasificadas con la emoción confusión mediante el backend de clasificación de emociones seleccionado."
     emotion_curiosity:
       title: "🤔 Curiosidad"
+      description: "Publicaciones clasificadas con la emoción curiosidad mediante el backend de clasificación de emociones seleccionado."
     emotion_desire:
       title: "😍 Deseo"
+      description: "Publicaciones clasificadas con la emoción deseo mediante el backend de clasificación de emociones seleccionado."
     emotion_disappointment:
       title: "😞 Decepción"
+      description: "Publicaciones clasificadas con la emoción decepción mediante el backend de clasificación de emociones seleccionado."
     emotion_disapproval:
       title: "👎 Desaprobación"
+      description: "Publicaciones clasificadas con la emoción desaprobación mediante el backend de clasificación de emociones seleccionado."
     emotion_disgust:
       title: "🤢 Asco"
+      description: "Publicaciones clasificadas con la emoción asco mediante el backend de clasificación de emociones seleccionado."
     emotion_embarrassment:
       title: "😳 Vergüenza"
+      description: "Publicaciones clasificadas con la emoción vergüenza mediante el backend de clasificación de emociones seleccionado."
     emotion_excitement:
       title: "🤪 Excitación"
+      description: "Publicaciones clasificadas con la emoción entusiasmo mediante el backend de clasificación de emociones seleccionado."
     emotion_fear:
       title: "😨 Miedo"
+      description: "Publicaciones clasificadas con la emoción miedo mediante el backend de clasificación de emociones seleccionado."
     emotion_gratitude:
       title: "🙏 Gratitud"
+      description: "Publicaciones clasificadas con la emoción gratitud mediante el backend de clasificación de emociones seleccionado."
     emotion_grief:
       title: "😢 Duelo"
+      description: "Publicaciones clasificadas con la emoción duelo mediante el backend de clasificación de emociones seleccionado."
     emotion_joy:
       title: "😊 Alegría"
+      description: "Publicaciones clasificadas con la emoción alegría mediante el backend de clasificación de emociones seleccionado."
     emotion_love:
       title: '❤️ Amor'
+      description: "Publicaciones clasificadas con la emoción amor mediante el backend de clasificación de emociones seleccionado."
     emotion_nervousness:
       title: "😰 Nerviosismo"
+      description: "Publicaciones clasificadas con la emoción nerviosismo mediante el backend de clasificación de emociones seleccionado."
     emotion_neutral:
       title: "😐 Neutro"
+      description: "Publicaciones clasificadas con la emoción neutral mediante el backend de clasificación de emociones seleccionado."
     emotion_optimism:
       title: "🌟 Optimismo"
+      description: "Publicaciones clasificadas con la emoción optimismo mediante el backend de clasificación de emociones seleccionado."
     emotion_pride:
       title: "🦁 Orgullo"
+      description: "Publicaciones clasificadas con la emoción orgullo mediante el backend de clasificación de emociones seleccionado."
     emotion_realization:
       title: "💡 Realización"
+      description: "Publicaciones clasificadas con la emoción comprensión mediante el backend de clasificación de emociones seleccionado."
     emotion_relief:
       title: "😌 Alivio"
+      description: "Publicaciones clasificadas con la emoción alivio mediante el backend de clasificación de emociones seleccionado."
     emotion_remorse:
       title: "😔 Remordimiento"
+      description: "Publicaciones clasificadas con la emoción remordimiento mediante el backend de clasificación de emociones seleccionado."
     emotion_sadness:
       title: "😭 Tristeza"
+      description: "Publicaciones clasificadas con la emoción tristeza mediante el backend de clasificación de emociones seleccionado."
     emotion_surprise:
       title: "😲 Sorpresa"
+      description: "Publicaciones clasificadas con la emoción sorpresa mediante el backend de clasificación de emociones seleccionado."
   discourse_ai:
+    ask_ai_reports:
+      no_model: "Configura un modelo de lenguaje de IA por defecto antes de generar informes."
+      no_asks: "No hay preguntas que coincidan con los ajustes del informe en este periodo."
+      title: "Qué preguntan los usuarios: %{start} – %{end}"
+      coverage: "Se han analizado las %{count} preguntas más recientes de un total de %{total} en este periodo. Las preguntas pueden aparecer en varios temas."
+      ungrouped_name: "Preguntas sin agrupar"
+      ungrouped_description: "El informe no ha asignado estas preguntas a ningún tema."
+      no_insights: "Estas preguntas no aportan suficientes indicios para una recomendación de seguimiento concreta."
+      suggested_action: "Seguimiento sugerido: %{action}"
+      view_dashboard: "Explora todos los temas y preguntas en el panel de control"
+      disclaimer: "Las observaciones generadas por IA describen las preguntas formuladas, no la calidad ni la utilidad de sus respuestas. Los seguimientos sugeridos son posibilidades que investigar, no carencias confirmadas. Las preguntas pueden aparecer en varios temas."
     ai_artifact:
+      share_version_conflict: "Este enlace ya publica una versión diferente. Actualiza la página y elige «Actualizar versión anclada» para cambiarla."
+      stale_version: "Este artefacto tiene una versión más reciente. Obtén la última versión e inténtalo de nuevo."
+      uploads_cannot_be_shared: "Este artefacto hace referencia a archivos subidos que pueden ser privados. Elimina las referencias a archivos subidos antes de publicar un enlace independiente."
       errors:
         max_keys_exceeded:
           one: "Solo puedes tener %{count} clave en el artefacto."
@@ -209,14 +385,52 @@ es:
       change_description: "Cambiar descripción"
       copied: "Copiado al portapapeles"
     unknown_model: "Modelo de IA desconocido"
+    multiple_models: "Varios modelos"
+    discourse_workflows:
+      ai_tool:
+        errors:
+          unavailable: "La herramienta de IA seleccionada no está disponible para la ejecución del flujo de trabajo."
+          invalid_arguments: "Los argumentos de la herramienta de IA no son válidos"
+          invalid_schema: "La herramienta ha devuelto un esquema de argumentos que no se puede resolver."
+          llm_not_found: "No se ha encontrado el modelo de lenguaje seleccionado."
+          failed: "Error en la herramienta de IA."
+      ai_agent:
+        errors:
+          invalid_mode: "«%{mode}» no es un modo de ejecución de agente de IA compatible."
+          locked_default_llm_missing: "El agente «%{agent}» está bloqueado en su LLM por defecto, pero no hay ningún LLM por defecto válido configurado"
+          llm_not_found: "No se ha encontrado el modelo LLM con ID %{llm_model_id}"
+          no_llm_configured: "No hay ningún LLM configurado para el agente «%{agent}». Selecciona un modelo LLM o configura un LLM por defecto para el agente o el sitio."
+          uploads_not_sent: "El agente «%{agent}» no ha recibido todos los archivos subidos"
+      classify:
+        errors:
+          decision_model_not_found: "No se ha encontrado el modelo de decisión con ID %{id}"
+          classify_failed: "El modelo de decisión «%{decision_model}» no ha podido responder: %{error}"
+          invalid_question_name: "«%{name}» no se puede usar como nombre de pregunta porque los pasos posteriores lo usan para referirse a la respuesta. Usa solo letras, números y guiones bajos, y empieza por una letra."
+          invalid_question_name_with_suggestion: "«%{name}» no se puede usar como nombre de pregunta porque los pasos posteriores lo usan para referirse a la respuesta. Usa solo letras, números y guiones bajos, por ejemplo, «%{suggestion}»."
+      uploads:
+        not_found: "No se ha encontrado el archivo subido %{upload_id}"
+        not_visible: "%{username} no tiene permiso para ver el archivo subido %{upload_id}"
+        agent_cannot_see_images: "El archivo subido %{upload_id} es una imagen y el agente «%{agent}» tiene la visión desactivada"
+        llm_cannot_see_images: "El archivo subido %{upload_id} es una imagen y el LLM «%{llm}» tiene la visión desactivada"
+        llm_cannot_read_documents: "El archivo subido %{upload_id} es un documento y el LLM «%{llm}» no acepta archivos adjuntos"
+        unsupported_image_format: "El archivo subido %{upload_id} no tiene un formato de imagen compatible (formatos compatibles: %{formats})"
+        skipped: "No se ha enviado el archivo subido %{upload_id} (%{filename}): %{message}"
     tools:
       custom_name: "%{name} (personalizado)"
+      api_run_failed: "La herramienta de IA personalizada no ha podido completarse."
       catalog_names:
+        change_topic_category: "Cambiar la categoría del tema"
+        change_topic_tags: "Cambiar las etiquetas del tema"
         create_category: "Crear categoría"
+        create_tag: "Crear etiqueta"
         delete_category: "Eliminar categoría"
         edit_category: "Actualizar categoría"
+        edit_tag: "Actualizar etiqueta"
+        find_category: "Buscar categorías"
+        get_category: "Obtener ajustes de la categoría"
         list_categories: "Lista de categorías"
         list_tags: "Listar etiquetas"
+        set_category_permissions: "Establecer permisos de la categoría"
       presets:
         browse_web_jina:
           name: "Navegar por la web (jina.ai)"
@@ -228,6 +442,14 @@ es:
           name: "Generación de imagen..."
         image_generation_custom:
           name: "Personalizado"
+        image_generation_openai:
+          name: "GPT Image 2.6 Flare"
+        image_generation_openai_sunburst:
+          name: "GPT Image 2.6 Sunburst"
+        image_generation_gemini:
+          name: "Nano Banana 2.1"
+        image_generation_gemini_pro:
+          name: "Nano Banana Pro"
         image_generation_flux:
           name: "FLUX 1.1 Pro"
         image_generation_flux2:
@@ -262,7 +484,27 @@ es:
         invalid_response: "El servidor MCP devolvió una respuesta no válida."
         request_failed: "La solicitud del servidor MCP ha fallado con el estado %{status}."
         session_expired: "La sesión MCP ha caducado."
+        unsupported_protocol_version: "Versión del protocolo MCP no compatible: %{version}"
+        no_supported_version: "El servidor no ha anunciado ninguna versión compatible del protocolo MCP"
+        modern_request_rejected: "Solicitud MCP moderna rechazada"
+        invalid_discovery_response: "Respuesta de MCP server/discover no válida"
+        missing_protocol_version: "Falta la versión del protocolo MCP en la respuesta de initialize"
+        tool_unavailable: "Definición de herramienta MCP no disponible: %{name}"
+        invalid_tool_schema: "Esquema de entrada de herramienta MCP no válido"
+        invalid_header_annotation: "Anotación x-mcp-header no válida"
+        unsupported_schema_reference: "Referencia de esquema de herramienta MCP no compatible"
+        invalid_header_value: "Valor de encabezado MCP no válido"
+        invalid_annotated_argument: "Argumento anotado de herramienta MCP no válido"
         timeout: "La solicitud del servidor MCP ha caducado."
+        connection_failed: "Error en la conexión con el servidor MCP. Si se trataba de una operación de escritura, comprueba si se completó antes de volver a intentarlo."
+        connection_blocked: "La dirección del servidor MCP se resuelve en una dirección de red privada o no permitida."
+        dns_lookup_failed: "No se ha podido resolver el nombre de host del servidor MCP."
+        reconnect_required: "Un administrador tiene que volver a conectar esta conexión MCP."
+        too_many_tool_pages: "El servidor MCP ha devuelto más de %{max} páginas de herramientas."
+        tool_catalog_too_large: "El catálogo de herramientas del servidor MCP ha superado los %{max} bytes."
+        too_many_tools: "El servidor MCP declaró más de %{max} herramientas."
+        repeated_tool_list_cursor: "El servidor MCP repitió un cursor de paginación de la lista de herramientas."
+        failure_limit: "Los fallos repetidos de MCP han detenido las llamadas adicionales en este turno. Explica el error y el trabajo sin terminar; no afirmes que se ha completado con éxito ni vuelvas a intentarlo."
         oauth_authorization_required: "Se requiere autorización OAuth antes de poder utilizar este servidor MCP. Conéctalo a %{issuer} desde la interfaz de usuario de administración."
         oauth_discovery_failed: "No se han podido descubrir los detalles de autorización de OAuth para este servidor MCP."
         oauth_discovery_failed_with_status: "El descubrimiento de OAuth ha fallado con el estado %{status}."
@@ -293,14 +535,44 @@ es:
         unknown_error: "Se ha producido un error inesperado al generar las miniaturas. Inténtalo de nuevo."
       prompts:
         translate: Traducir a %{language}
+        generate_titles: Sugerir título del tema
         proofread: Corregir el texto
         markdown_table: Generar tabla Markdown
         custom_prompt: "Instrucción personalizada"
         explain: "Explicar"
         illustrate_post: "Ilustrar publicación"
         replace_dates: "Fechas inteligentes"
+      image_caption:
+        aria_description: "%{description} (descripción generada por IA)"
+    image_caption:
+      configuration:
+        agent_missing: "Selecciona un agente existente para las descripciones de imágenes con IA."
+        agent_vision_disabled: "El agente de descripciones de imágenes con IA debe tener activada la opción de incluir imágenes subidas."
+        llm_missing: "El agente de descripciones de imágenes con IA debe usar un LLM."
+        llm_vision_disabled: "El agente de descripciones de imágenes con IA debe usar un LLM compatible con entrada de imágenes."
+    ask_ai:
+      external_sources:
+        invalid_output: "Las fuentes de Ask AI deben devolver una lista de resultados."
+        invalid_result: "El resultado %{position} necesita un «title» y una «url» http(s)."
+      configuration:
+        agent_missing: "Selecciona un agente existente para los seguimientos de Preguntar a la IA."
+        agent_disabled: "El agente de seguimiento de Preguntar a la IA debe estar activado."
+        personal_messages_disabled: "El agente de seguimiento de Preguntar a la IA debe permitir mensajes personales."
+        allowed_groups_missing: "El agente de seguimiento de Preguntar a la IA debe permitir al menos un grupo."
+    discover:
+      configuration:
+        cannot_enable: "Descubrir está obsoleto y no se puede volver a activar una vez desactivado. Activa Preguntar a la IA en su lugar."
+    post_image_captions:
+      errors:
+        description_blank: "La descripción no puede estar en blanco."
+        description_too_long:
+          one: "La descripción debe tener %{count} carácter o menos."
+          other: "La descripción debe tener %{count} caracteres o menos."
     share_ai:
       read_more: "Leer la transcripción completa"
+      conversation: "Conversación de IA"
+      conversation_with_agent: "Conversación de IA con %{agent_name}"
+      conversation_excerpt: "%{conversation}:\n %{excerpt}"
       title: "%{title} - Conversación IA - %{site_name}"
       errors:
         not_allowed: "No tienes permiso para compartir este tema."
@@ -308,6 +580,9 @@ es:
         other_content_in_pm: "Los mensajes personales que contengan mensajes de otras personas no pueden compartirse públicamente"
         failed_to_share: "No se pudo compartir la conversación"
         conversation_deleted: "La conversación compartida se eliminó correctamente"
+    dsa_classification:
+      suggestion_failed: "La IA no ha podido sugerir una clasificación. Elige una tú mismo o inténtalo de nuevo."
+      credit_limit_exceeded: "La IA ha agotado los créditos de hoy para sugerencias de clasificación. Elige una clasificación tú mismo."
     spam_detection:
       flag_reason: "Marcado como spam por <a href='%{url}'>Discourse AI</a>"
       silence_reason: "Usuario silenciado automáticamente por <a href='%{url}'>Discourse AI</a>"
@@ -316,49 +591,190 @@ es:
       bot_user_update_failed: "Error al actualizar el usuario bot de escaneo de spam"
       configuration_missing: "Falta la configuración de detección de spam de IA. Añade la configuración en «Administración > Plugins > Discourse AI > Spam» antes de activarla."
       logging_subject: "Detección de spam"
+      model_missing: "Selecciona un LLM o un modelo de decisión para la detección de spam."
+      decision_reason: "El modelo de decisión ha estimado una probabilidad del %{probability} % de que esta publicación sea spam."
+      decision_refused: "El modelo de decisión no ha respondido, por lo que no se ha denunciado la publicación."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "Estos ajustes del sitio están desactivados: %{settings}."
+        upcoming_changes_off: "Estos cambios próximos están desactivados: %{settings}. Actívalos desde la página «Cambios próximos», no desde los ajustes del sitio."
       sources:
         historical: "Discourse AI"
         spam_detection: "Detección de spam"
+        plugin_disabled: "Plugin de IA desactivado"
+      search_discourse_navigation:
+        not_allowed: "No tienes permiso para buscar destinos de administración."
+        invalid_query: "Introduce una consulta de búsqueda de entre 1 y %{max} caracteres."
       navigation:
         settings:
           title: "Ajustes del sitio"
+          description: "Buscar y cambiar todos los ajustes de configuración del sitio."
         users:
           title: "Usuarios"
+          description: "Buscar y gestionar las cuentas de los miembros y los permisos de los usuarios."
         groups:
           title: "Grupos"
+          description: "Gestionar los grupos y sus miembros."
         review:
           title: "Cola de revisión"
+          description: "Moderar las publicaciones denunciadas y aprobar los usuarios y el contenido pendientes."
+        invites:
+          title: "Crear una invitación"
+          description: "Invitar a otras personas a unirse a esta comunidad."
         categories:
           title: "Categorías"
+          description: "Explorar, crear y gestionar las categorías de discusión."
         tags:
           title: "Etiquetas"
+          description: "Explorar y gestionar las etiquetas de los temas."
         themes:
           title: "Tema"
+          description: "Instalar y personalizar temas para cambiar la apariencia y el diseño del sitio."
         authentication:
           title: "Inicio de sesión y autenticación"
+          description: "Configurar el inicio de sesión, el registro, la autenticación y el inicio de sesión único."
         backups:
           title: "Copias de seguridad"
+          description: "Crear, descargar y restaurar copias de seguridad del sitio."
+      ai_users: "Usuarios de IA"
+      ai_users_bio: "Grupo automático de cuentas de bots de IA"
+      errors:
+        agent_required: "Selecciona un agente de IA antes de enviar tu mensaje"
+        agent_recipient_mismatch: "El agente de IA seleccionado no coincide con el destinatario de la conversación"
+        agent_unavailable: "El agente de IA seleccionado ya no está disponible"
+        ambiguous_agent: "El destinatario de la conversación coincide con más de un agente de IA"
+        ambiguous_model: "Selecciona un modelo para continuar esta conversación"
+        bot_disabled: "Las conversaciones con el bot de IA están desactivadas"
+        bot_not_allowed: "No tienes permiso para usar las conversaciones con el bot de IA"
+        cannot_send_pm_to_agent: "No puedes enviar mensajes personales a este agente de IA"
+        cannot_send_pm_to_model: "Los modelos de lenguaje no pueden ser destinatarios de mensajes personales. Selecciona un agente de IA en su lugar."
+        invalid_agent_id: "El agente de IA especificado no existe o no tienes acceso a él"
+        invalid_agent_modality: "El agente de IA seleccionado no se puede usar en esta conversación"
+        invalid_model_id: "El modelo de IA especificado no es válido"
+        model_conflicts_with_agent: "Este agente de IA está fijado a un modelo diferente"
+        model_not_selectable: "El modelo de IA seleccionado no está disponible"
+        model_recipient_api_retired: "Los modelos ya no tienen nombres de usuario. Selecciona un agente de IA como destinatario de la conversación."
+        model_unavailable: "El modelo de IA seleccionado ya no está disponible"
+        no_model_available: "No hay ningún modelo de lenguaje configurado para este agente de IA"
+        no_user_for_agent: "El agente de IA seleccionado no tiene ningún usuario de conversación"
+        target_unavailable: "Ya no puedes responder en esta conversación"
       reply_error: "Lo sentimos, parece que nuestro sistema ha encontrado un problema inesperado al intentar responder.\n\n[details='Detalles del error']\n%{details}\n[/details]"
+      tool_discovery_failed: "No he podido completar esta respuesta con las herramientas disponibles. Inténtalo de nuevo."
+      context_preparation_error: "No he podido preparar esta conversación de forma segura sin perder el historial (%{reason}). Inténtalo de nuevo. Si el problema persiste, inicia una nueva conversación con el contexto necesario, reduce la última solicitud o la salida de la herramienta, o usa un modelo con una ventana de contexto más grande."
       default_pm_prefix: "[MP de bot de IA sin título]"
       thinking: "Pensando"
+      tool_pending_approval: "Esta acción requiere aprobación:"
+      tool_status: "%{status}…"
+      spawn_agent:
+        description: "Delega una instrucción autónoma en uno de los agentes permitidos y devuelve su respuesta"
+        prompt_description: "La instrucción completa y autónoma que se envía al agente seleccionado y se muestra en el bloque de razonamiento"
+        summary: "Consultando a %{agent}"
+        failed: "No se ha podido completar la tarea delegada."
+        unknown_agent: "un subagente"
       read_post:
         unknown_post: "publicación"
+      tool_errors:
+        invocation_limit_reached: "Esta herramienta ha alcanzado su límite de invocaciones configurado. Utiliza la información ya recopilada."
+        approval_limit_reached:
+          one: "Este cambio no se ha puesto en cola porque solo se puede poner en cola %{count} cambio para su aprobación por solicitud. Indica al administrador qué cambios solicitados quedan pendientes y pídele que los vuelva a solicitar después de revisar los que están en cola."
+          other: "Este cambio no se ha puesto en cola porque solo se pueden poner en cola %{count} cambios para su aprobación por solicitud. Indica al administrador qué cambios solicitados quedan pendientes y pídele que los vuelva a solicitar después de revisar los que están en cola."
+      subagent_errors:
+        invalid_agent: "El subagente solicitado no es válido."
+        invalid_prompt: "Es obligatorio indicar la instrucción delegada."
+        prompt_too_long: "La instrucción delegada es demasiado larga."
+        missing_user: "La delegación requiere un usuario de origen."
+        depth_limit: "Se ha alcanzado la profundidad máxima de delegación."
+        unavailable_parent: "El agente principal ya no está disponible."
+        agent_not_allowed: "El subagente solicitado no está permitido."
+        unavailable_agent: "El subagente solicitado no está disponible o no es accesible."
+        missing_model: "El subagente solicitado no tiene ningún modelo de lenguaje disponible."
+        completion_limit: "Se ha alcanzado el límite de solicitudes de delegación."
+        token_limit: "Se ha alcanzado el margen de trabajo compartido del turno o la asignación de trabajo secundaria."
+        cancelled: "Se ha cancelado la tarea delegada."
+        execution_failed: "Error al ejecutar la tarea delegada."
+        approval_unavailable: "Las herramientas que requieren aprobación no están disponibles en las ejecuciones delegadas."
       chat_tool_approval:
+        enable_mcp_theme_access_title: "Permitir que las aplicaciones de IA creen temas"
+        enable_mcp_theme_access_details: "Las aplicaciones que conectes a %{mcp_url}, como Claude o ChatGPT, podrán crear y editar temas, incluido su JavaScript, con los permisos del administrador que las conecte. Sus cambios se aplican de inmediato y, a diferencia de los cambios del asistente de administración, no pasan por ningún paso de aprobación. Las aplicaciones que ya hayas conectado te pedirán que apruebes el nuevo acceso. Puedes volver a desactivar las herramientas de temas en [Capacidades de MCP](%{settings_url})."
+        enable_mcp_theme_access_question: "¿Quieres permitir que las aplicaciones de IA creen temas?"
+        create_tag_title: "Crear etiqueta: %{name}"
+        create_tag_question: "¿Quieres crear esta etiqueta?"
+        create_category_title: "Crear categoría: %{name}"
+        create_category_question: "¿Quieres crear esta categoría?"
+        save_appearance_title:
+          palettes: "Guardar paletas: %{name}"
+          existing_palettes: "Usar paletas: %{name}"
+          theme: "Guardar tema: %{name}"
+          component: "Guardar estilos: %{name}"
+        save_appearance_details:
+          palettes: "Guarda estos colores sin cambiar el sitio, para que puedas verlos en vista previa primero."
+          existing_palettes: "Guarda la elección de estas paletas, que el sitio ya tiene, sin cambiar el sitio, para que puedas verlas en vista previa primero."
+          theme: "Guarda un nuevo tema basado en Foundation, el diseño por defecto de Discourse, sin convertirlo en el tema por defecto, para que puedas verlo en vista previa primero."
+          component: "Guarda estos estilos como un componente del tema actual, desactivado, para que puedas verlos primero en una vista previa. El sitio mantiene su tema y su diseño."
+        earlier_preview_label: "Vista previa anterior"
+        earlier_preview_removed: "Se eliminará al guardar esto"
+        save_appearance_replaces_draft: "Sustituye a tu vista previa anterior, %{name}, que aún no se ha publicado."
+        save_appearance_question: "¿Quieres guardar esto?"
+        activate_appearance_title: "Publicar: %{name}"
+        activate_appearance_details: "Todos lo verán en cuanto lo apruebes. [Consulta primero la vista previa](%{preview_url}). Podrás volver atrás después."
+        activate_appearance_question: "¿Quieres publicar esto?"
+        activate_component_details: "Activa el componente para todos en cuanto lo apruebes. %{theme} mantiene su diseño. [Consulta primero la vista previa](%{preview_url}). Puedes volver atrás más tarde."
+        revert_appearance_title: "Revertir: %{name}"
+        revert_appearance_details: "Restaura el aspecto que tenía el sitio antes de que se publicara %{name}."
+        revert_appearance_question: "¿Quieres volver atrás?"
+        install_theme_title: "Instalar tema: %{name}"
+        install_theme_details: "%{description} Se instalará desde %{remote_url}, que mantiene Discourse, sin convertirlo en el tema por defecto, para que puedas verlo primero en vista previa. Ejecuta su propio código e incluye su propio diseño y paletas."
+        install_theme_question: "¿Quieres instalar este tema?"
+        use_theme_title: "Usar tema: %{name}"
+        use_theme_details: "%{name} ya está instalado en este sitio. Se guardará como un cambio que puedes ver en vista previa y después convertir en el tema por defecto, sin cambiar el sitio ahora."
+        use_theme_question: "¿Quieres usar este tema?"
+        topic_status_label: "Cambio de estado:"
+        topic_visibility_label: "Cambio de visibilidad:"
+        topic_solution_label: "Cambio de solución:"
         topic_states:
           open: "Abierto"
           closed: "Cerrado"
           active: "Activo"
           deleted: "Eliminado"
+          listed: "Visible"
+          unlisted: "Oculto"
+        no_solution: "Sin solución"
         solution_post: "Publicación n.º %{number}"
+        mark_solution_question: "¿Quieres marcar %{post} como solución?"
+        unmark_solution_question: "¿Quieres desmarcar %{post} como solución?"
+        silence_title: "Silenciar usuario: @%{username}"
+        silence_question: "¿Quieres silenciar a este usuario?"
+        suspend_title: "Suspender usuario: @%{username}"
         duration_label: "Duración:"
         user_duration:
           one: "%{count} día"
           other: "%{count} días"
+        suspend_question: "¿Quieres suspender a este usuario?"
+        user_message: "Mensaje para el usuario"
         post_states:
           locked: "Bloqueado"
+          unlocked: "Desbloqueada"
+        posts_destination_label: "Cambio de destino:"
         posts_label: "Publicaciones"
         category_label: "Categoría"
+        post_title: "Modificando publicación: %{post}"
+        post_reference: "%{topic} · publicación #%{number}"
+        post_content_label: "Cambio de contenido:"
+        post_topic_title_label: "Cambio de título del tema:"
+        topic_title: "Modificando tema: %{topic}"
+        topic_category_label: "Cambio de categoría:"
+        topic_tags_label: "Cambio de etiquetas:"
+        no_tags: "Sin etiquetas"
+        tag_title: "Editando etiqueta: %{tag}"
+        setting_title: "Cambiando ajuste del sitio: %{setting}"
+        setting_change_label: "Cambio de valor:"
+        category_title: "Editando categoría: %{category}"
+        category_change_label:
+          name: "Cambio de nombre:"
+          description: "Cambio de descripción:"
+          color: "Cambio de color:"
+          text_color: "Cambio de color del texto:"
+        category_summary: "Editar %{fields} de la categoría"
         category_fields:
           name: "nombre"
           description: "descripción"
@@ -366,11 +782,49 @@ es:
           text_color: "color del texto"
         approve_label: "Sí"
         reject_label: "No"
+        question: "¿Quieres hacer este cambio?"
+        category_question: "¿Quieres hacer este cambio en %{category}?"
+        category_change: "Cambiando `%{field}` de %{before} → %{after}"
+        category_group_access_label: "%{group}:"
+        category_access_levels:
+          full: "Puede crear temas, responder y ver"
+          create_post: "Puede responder y ver"
+          readonly: "Puede ver"
+          none: "Sin acceso"
+        category_group_access_change: "Cambiando `%{group}` de %{before} → %{after}"
+        category_permissions_question: "¿Quieres cambiar quién puede acceder a esta categoría?"
+        category_make_private_for_groups_question: "Solo %{groups} podrán ver esta categoría. ¿Quieres hacerla privada?"
+        category_administrators: "administradores"
+        category_make_public_question: "Todos podrán ver esta categoría. ¿Quieres hacerla pública?"
+        delete_category_title: "Eliminar categoría: %{category}"
+        delete_category_details: "Se eliminará permanentemente esta categoría vacía. Esta acción no se puede deshacer."
+        delete_category_question: "¿Quieres eliminar esta categoría?"
         empty_value: "Vacío"
+        approved: "Aprobado por @%{username}."
+        rejected: "Rechazado por @%{username}."
+        failed: "No se ha podido completar la acción: %{error}"
         unexpected_error: "se ha producido un error inesperado"
+        details_shortened: "Estos detalles se han acortado para que quepan en el chat."
       agents:
+        forced_default_llm_required: "Selecciona un modelo de lenguaje por defecto antes de exigir que este agente lo use siempre."
+        interactive_bot_required: "Elige un bot interactivo activo sin permisos de personal"
+        connected_bot_required: "La cuenta vinculada debe ser un bot interactivo activo sin roles de personal no gestionados"
+        bot_already_connected: "Este bot ya está conectado a un agente"
+        api_key_description: "Agente de IA externo: %{name}"
+        bot_user_unsupported: "Este agente lo utiliza internamente una característica y no puede tener un usuario bot"
         cannot_delete_system_agent: "Los agentes del sistema no se pueden eliminar, desactívalos en su lugar"
         cannot_edit_system_agent: "Los agentes del sistema solo se pueden renombrar, no puedes editar las herramientas ni el prompt del sistema, en su lugar deshabilita y haz una copia"
+        native_tool_requires_forced_llm: "Las herramientas nativas del proveedor requieren un LLM por defecto con «Forzar LLM por defecto» activado"
+        native_tool_unsupported_by_llm: "El LLM por defecto seleccionado no admite una de las herramientas nativas del proveedor activadas"
+        invalid_subagent_ids: "Los ID de subagentes deben ser una lista de números enteros"
+        too_many_subagents: "Un agente puede tener como máximo %{max} subagentes"
+        too_many_rag_document_sources: "Un agente puede tener como máximo %{max} fuentes de URL"
+        subagent_self: "Un agente no puede seleccionarse a sí mismo como subagente"
+        subagents_not_found: "Los ID de subagentes seleccionados no existen: %{ids}"
+        subagent_tool_collision: "Un agente con subagentes no puede configurar una herramienta llamada spawn_agent"
+        admin_dashboard_highlights:
+          name: "Aspectos destacados del panel de control del administrador"
+          description: "Redacta el breve resumen que se muestra en la parte superior del panel de control del administrador, explicando qué ha cambiado y qué merece atención en este periodo"
         github_helper:
           name: "Asistente de GitHub"
           description: "Bot de IA especializado en ayudar con tareas y preguntas relacionadas con GitHub"
@@ -404,12 +858,18 @@ es:
         discourse_helper:
           name: "Asistente de Discourse"
           description: "Bot de IA especializado en ayudar con tareas relacionadas con Discourse"
+        admin_assistant:
+          name: "Asistente de administración"
+          description: "Bot de IA que responde preguntas sobre Discourse y ayuda a los administradores a gestionar los ajustes del sitio"
         web_artifact_creator:
           name: "Creador de artefactos web"
           description: "Bot de IA especializado en crear artefactos web interactivos"
         summarizer:
           name: "Escritor de resumen"
           description: "Agente por defecto utilizado para impulsar los resúmenes de IA"
+        chat_summarizer:
+          name: "Escritor de resumen de chat"
+          description: "Agente por defecto utilizado para generar resúmenes de IA de canales de chat"
         short_summarizer:
           name: "Editor de resumen (forma abreviada)"
           description: "Agente por defecto utilizado para impulsar resúmenes breves de IA para elementos de listas de temas"
@@ -448,6 +908,7 @@ es:
           description: "Agente por defecto que impulsa la característica de traductor del ayudante"
         image_captioner:
           name: "Pies de foto"
+          description: "Agente por defecto que impulsa la característica de descripciones de imágenes"
         locale_detector:
           name: "Detector de idioma local"
           description: "Impulsa la característica de traducción al detectar el idioma local de un texto determinado (publicaciones, títulos, etc.)"
@@ -472,9 +933,24 @@ es:
         discover:
           name: "Descubrir"
           description: "Agente predeterminado utilizado en la característica de descubrimientos (búsqueda complementaria)"
+        ask_ai_reporter:
+          name: "Generador de informes de Ask AI"
+          description: "Agrupa las preguntas de los usuarios en temáticas para los informes del panel de control de Ask AI."
+        ask_ai_synthesis:
+          name: "Síntesis de Ask AI"
+          description: "Selecciona las fuentes y prepara la respuesta que muestra Ask AI"
+        ask_ai_query_rewriter:
+          name: "Reformulador de consultas de Ask AI"
+          description: "Prepara consultas de búsqueda por palabras clave y de búsqueda semántica para Ask AI"
         chat_thread_titler:
           name: "Titulador de los hilos de chat"
           description: "Agente por defecto que impulsa la generación automática de títulos de hilos de chat"
+        sentiment_classifier:
+          name: "Clasificador de sentimiento"
+          description: "Agente por defecto que realiza la clasificación de sentimiento"
+        emotion_classifier:
+          name: "Clasificador de emociones"
+          description: "Agente por defecto que realiza la clasificación de emociones"
       topic_not_found: "¡Resumen no disponible, tema no encontrado!"
       summarizing: "Resumiendo tema"
       searching: "Buscando: '%{query}'"
@@ -513,25 +989,72 @@ es:
           base_query:
             name: "Consulta de búsqueda básica"
             description: "Consulta básica que se utilizará en la búsqueda. Ejemplos: «site:ejemplo.com» solo incluirá resultados de ejemplo.com, before:2022-01-01 solo incluirá resultados de 2021 y anteriores. Este texto se añade a la consulta de búsqueda."
+        categories:
+          read_private:
+            name: "Leer privado"
+            description: "Incluir las categorías que puede ver el solicitante. El agente puede usar resultados privados en conversaciones compartidas."
+        tags:
+          read_private:
+            name: "Leer privado"
+            description: "Incluir etiquetas y recuentos de temas de las categorías que puede ver el solicitante. El agente puede usar resultados privados en conversaciones compartidas."
         read:
           read_private:
             name: "Leer privado"
+            description: "Incluir los temas que puede ver el solicitante. El agente puede usar resultados privados en conversaciones compartidas."
+        read_post:
+          read_private:
+            name: "Leer publicaciones privadas"
+            description: "Incluir las publicaciones que puede ver el usuario que realiza la solicitud. El agente puede usar resultados privados en conversaciones compartidas."
+          max_invocations:
+            name: "Máximo de invocaciones"
+            description: "Número máximo de veces que esta herramienta se puede ejecutar durante un turno del agente; deja en blanco para no establecer límite"
         search:
           search_private:
             name: "Buscar privado"
+            description: "Buscar temas que puede ver el usuario que realiza la solicitud. El agente puede usar resultados privados en conversaciones compartidas."
           max_results:
             name: "Número máximo de resultados"
             description: "Número máximo de resultados que se incluirán en la búsqueda; si está vacío, se utilizarán las reglas por defecto y el recuento se escalará en función del modelo utilizado. El valor más alto es 100."
           base_query:
             name: "Consulta de búsqueda básica"
             description: "Consulta básica a utilizar en la búsqueda. Ejemplo: «#urgente» antepondrá «#urgente» a la consulta de búsqueda y solo incluirá temas con la categoría o etiqueta urgente."
+          max_invocations:
+            name: "Máximo de invocaciones"
+            description: "Número máximo de veces que esta herramienta se puede ejecutar durante un turno del agente; deja en blanco para no establecer límite"
+          ignore_user_filter:
+            name: "Ignorar filtro de usuario"
+            description: "Ignorar los nombres de usuario proporcionados por el modelo para que las búsquedas puedan encontrar contenido atribuido erróneamente"
+          absolute_urls:
+            name: "URL absolutas"
+            description: "Devolver las URL de origen completas en lugar de rutas relativas al foro"
         flag_post:
           flag_type:
             name: "Tipo de denuncia"
             description: "Controla si la publicación se revisa, se oculta, se elimina o se trata como spam."
+      native_tools:
+        web_search:
+          name: "Búsqueda web (nativa)"
+          help: "Permite al modelo buscar en la web con la búsqueda integrada del proveedor, cuando el agente está forzado a usar un LLM compatible."
+        web_fetch:
+          name: "Obtención web (nativa)"
+          help: "Permite que el modelo abra y lea páginas web usando el acceso web integrado del proveedor, cuando el agente está forzado a usar un LLM compatible."
+        google_maps:
+          name: "Google Maps (nativo)"
+          help: "Permite al modelo usar datos actuales de lugares y ubicaciones de Google Maps cuando el agente está forzado a un LLM de Gemini compatible."
+        code_execution:
+          name: "Ejecución de código (nativo)"
+          help: "Permite al modelo escribir y ejecutar código Python en el entorno aislado del proveedor cuando el agente está forzado a un LLM de Gemini compatible."
       tool_summary:
+        load_admin_tools: "Cargar herramientas de administración"
+        tool_discovery: "Buscar y cargar herramientas"
+        theme_app_handoff: "Comprobando cómo crear temas con una aplicación de IA"
+        connect_ai_app: "Comprobando cómo conectar tu aplicación de IA"
+        install_popular_theme: "Instalar tema"
+        enable_mcp_theme_access: "Permitir que las aplicaciones de IA creen temas"
+        load_discourse_website_page: "Cargar página del sitio web de Discourse"
         read_artifact: "Leer un artefacto web"
         search_uploaded_documents: "Buscar documentos subidos"
+        view_image: "Inspeccionar imagen"
         update_artifact: "Actualizar un artefacto web"
         create_artifact: "Crear artefacto web"
         web_browser: "Navegar por Internet"
@@ -541,6 +1064,9 @@ es:
         github_diff: "Diferencia de GitHub"
         random_picker: "Selector aleatorio"
         categories: "Lista de categorías"
+        find_category: "Buscar categoría"
+        get_category: "Obtener categoría"
+        users: "Listar usuarios"
         flag_post: "Denunciar publicación"
         close_topic: "Cerrar tema"
         suspend_user: "Suspender al usuario"
@@ -549,28 +1075,45 @@ es:
         lock_post: "Bloquear publicación"
         delete_topic: "Eliminar tema"
         edit_post: "Editar publicación"
+        change_topic_tags: "Editar etiquetas del tema"
+        create_tag: "Crear etiqueta"
         edit_tag: "Editar etiqueta"
         create_category: "Crear categoría"
         edit_category: "Editar categoría"
+        set_category_permissions: "Establecer permisos de la categoría"
         delete_category: "Eliminar categoría"
+        change_topic_category: "Cambiar categoría del tema"
         set_topic_timer: "Editar temporizador de tema"
         set_slow_mode: "Establecer modo lento"
         move_posts: "Mover publicaciones"
         grant_badge: "Conceder insignia"
         list_reviewables: "Cola de revisión de la lista"
         perform_reviewable_action: "Revisar la acción de la cola"
+        add_reviewable_note: "Añadir nota en la cola de revisión"
         assign: "Asignar tema"
         mark_as_solved: "Marcar como resuelto"
         search: "Buscar"
         tags: "Listar etiquetas"
         time: "Hora"
         summarize: "Resumir"
+        set_topic_summary: "Establecer resumen del tema"
         image: "Generar imagen"
         google: "Buscar en Google"
         read: "Leer tema"
+        read_post: "Leer publicación"
         setting_context: "Buscar contexto de ajuste del sitio"
         schema: "Buscar esquema de base de datos"
         search_settings: "Buscando los ajustes del sitio"
+        search_discourse_navigation: "Buscando en la navegación del sitio"
+        read_site_setting: "Leer ajuste del sitio"
+        list_upcoming_changes: "Listar próximos cambios"
+        list_mcp_activity: "Listar la actividad de tus agentes de IA"
+        change_site_setting: "Cambiar ajuste del sitio"
+        generate_appearance_change: "Creando paletas"
+        save_appearance_change: "Guardar cambio de apariencia"
+        activate_appearance_change: "Publicar cambio de apariencia"
+        revert_appearance_change: "Deshacer cambio de apariencia"
+        list_appearance_changes: "Listar cambios de apariencia"
         dall_e: "Generar imagen"
         search_meta_discourse: "Buscar en Discourse Meta"
         javascript_evaluator: "Evaluar JavaScript"
@@ -579,8 +1122,16 @@ es:
         researcher: "Investigando"
         researcher_dry_run: "Preparando investigación"
       tool_help:
+        load_admin_tools: "Cargar las herramientas de administración necesarias para una solicitud."
+        tool_discovery: "Buscar y cargar las herramientas seleccionadas para la respuesta actual."
+        theme_app_handoff: "Explicar cómo crear temas con una aplicación de IA a través del servidor MCP"
+        connect_ai_app: "Explicar cómo conectar tu propia aplicación de IA a este sitio a través del servidor MCP"
+        install_popular_theme: "Instalar un tema prediseñado mantenido por Discourse sin publicarlo"
+        enable_mcp_theme_access: "Permitir que las aplicaciones de IA creen temas a través del servidor MCP"
+        load_discourse_website_page: "Cargar una página concreta del sitio web oficial de Discourse"
         read_artifact: "Se ha leído un artefacto web usando el bot de IA"
         search_uploaded_documents: "Buscar documentos subidos a este agente"
+        view_image: "Inspeccionar una imagen disponible durante esta tarea"
         update_artifact: "Actualizar un artefacto web usando el bot de IA"
         create_artifact: "Crear un artefacto web usando el bot de IA"
         web_browser: "Navegar por la página web utilizando el bot de IA"
@@ -590,14 +1141,24 @@ es:
         github_diff: "Recuperar un pull request o commit diff de GitHub"
         random_picker: "Elige un número aleatorio o un elemento aleatorio de una lista"
         categories: "Listar todas las categorías visibles públicamente en el foro"
+        find_category: "Buscar una categoría por nombre, incluidas las categorías privadas, junto con sus permisos"
+        get_category: "Leer los ajustes de una categoría que gestionas a partir de su ID"
+        users: "Listar los usuarios del foro"
         flag_post: "Denunciar la publicación actual para que el personal la revise"
         close_topic: "Cerrar o abrir un tema"
+        suspend_user: "Suspender (vetar) a un usuario, impidiéndole iniciar sesión o publicar"
+        silence_user: "Silenciar a un usuario, impidiéndole publicar aunque pueda seguir leyendo"
         unlist_topic: "Incluir o eliminar un tema de la lista"
         lock_post: "Bloquear o desbloquear una publicación"
         delete_topic: "Eliminar un tema"
         edit_post: "Editar el contenido de una publicación"
         change_topic_tags: "Editar las etiquetas de un tema"
+        create_tag: "Crear una nueva etiqueta"
+        edit_tag: "Cambiar el nombre de una etiqueta o su descripción"
         create_category: "Crear una nueva categoría"
+        edit_category: "Editar el nombre, la descripción o los colores de una categoría existente"
+        set_category_permissions: "Cambiar qué grupos pueden ver una categoría, responder en ella o crear temas en ella"
+        delete_category: "Eliminar una categoría vacía"
         change_topic_category: "Mover un tema a una categoría diferente"
         set_topic_timer: "Establecer un temporizador en un tema para cerrarlo, abrirlo, eliminarlo o reflotarlo"
         set_slow_mode: "Activar o desactivar el modo lento en un tema"
@@ -605,26 +1166,43 @@ es:
         grant_badge: "Asignar insignias a los usuarios"
         list_reviewables: "Listar elementos pendientes de la cola de revisión con filtrado opcional"
         perform_reviewable_action: "Realizar una acción en un elemento de la cola de revisión"
+        add_reviewable_note: "Añadir una nota a un elemento de la cola de revisión"
         assign: "Asignar o anular asignación de un tema a un usuario o grupo"
         mark_as_solved: "Marcar o desmarcar una publicación como solución aceptada"
         search: "Buscar todos los temas públicos en el foro."
         tags: "Listar todas las etiquetas en el foro"
         time: "Encontrar hora en varias zonas horarias"
         summary: "Resumir un tema"
+        set_topic_summary: "Establecer el resumen breve final del tema"
         image: "Generar imagen usando Stable Diffusion"
         create_image: "Generar imagen usando el modelo de imagen GPT de OpenAI"
         edit_image: "Editar imagen usando el modelo de imagen GPT de OpenAI"
         google: "Busca una consulta en Google"
         read: "Leer tema público en el foro."
+        read_post: "Leer una publicación concreta del foro"
         setting_context: "Buscar contexto de ajuste del sitio"
         schema: "Buscar esquema de base de datos"
         search_settings: "Buscar ajustes del sitio"
+        search_discourse_navigation: "Encontrar enlaces verificados a páginas disponibles en este sitio"
+        read_site_setting: "Leer el valor actual de un ajuste del sitio"
+        list_upcoming_changes: "Listar los próximos cambios disponibles y su estado de implantación"
+        list_mcp_activity: "Listar los agentes de IA que has conectado mediante MCP y lo que han hecho recientemente"
+        change_site_setting: "Cambiar el valor de un ajuste del sitio"
+        generate_appearance_change: "Crear paletas legibles y elegir fuentes a partir de los colores de la marca o de un sitio web"
+        save_appearance_change: "Guardar paletas o un tema nuevo sin publicarlos"
+        activate_appearance_change: "Publicar paletas guardadas o un tema guardado"
+        revert_appearance_change: "Deshacer un cambio de apariencia publicado"
+        list_appearance_changes: "Listar los cambios de apariencia guardados en este sitio"
         dall_e: "Generar imagen usando DALL-E 3"
         search_meta_discourse: "Buscar en Discourse Meta"
         javascript_evaluator: "Evaluar JavaScript"
         researcher: "Investigar información del foro usando el bot de IA"
       tool_description:
+        load_admin_tools: "Cargando herramientas de administración"
+        tool_discovery: "Buscando y cargando herramientas para esta respuesta"
+        load_discourse_website_page: "Se ha cargado la página %{page_name} del sitio web oficial de Discourse"
         read_artifact: "Se ha leído un artefacto web usando el bot de IA"
+        view_image: "Se ha inspeccionado una imagen disponible durante esta tarea"
         search_uploaded_documents:
           one: "Se ha encontrado %{count} extracto de documento subido para «%{query}»"
           other: "Se han encontrado %{count} extractos de documentos subidos para «%{query}»"
@@ -638,11 +1216,19 @@ es:
         random_picker: "Escogiendo entre %{options}, escogido: %{result}"
         flag_post: "Denunciando publicación %{post_id} (flag_post: %{flag_post})"
         close_topic: "Cerrando tema %{topic_id} (cerrado: %{closed})"
+        suspend_user: "Suspendiendo a %{username} durante %{duration_days} día(s)"
+        silence_user: "Silenciando a %{username} durante %{duration_days} día(s)"
         unlist_topic: "Quitando tema %{topic_id} de la lista (unlisted: %{unlisted})"
         lock_post: "Bloqueando publicación %{post_id} (bloqueada: %{locked})"
         delete_topic: "Eliminando tema %{topic_id} (eliminado: %{deleted})"
         edit_post: "Editando publicación %{post_id}"
         change_topic_tags: "Editando etiquetas en el tema %{topic_id}: %{tags}"
+        create_tag: "Creando la etiqueta «%{name}»"
+        edit_tag: "Editando la etiqueta «%{name}» (%{fields})"
+        create_category: "Creando la categoría «%{name}»"
+        edit_category: "Editando %{fields} de %{category_name}"
+        set_category_permissions: "Cambiando el acceso a %{category_name}"
+        delete_category: "Eliminando %{category_name}"
         change_topic_category: "Moviendo tema %{topic_id} a la categoría %{category_id}"
         set_topic_timer: "Configurando el temporizador %{timer_type} en el tema %{topic_id} (%{duration_hours} h)"
         set_slow_mode: "Configurando el modo lento en el tema %{topic_id} (%{slow_mode_seconds} s)"
@@ -650,11 +1236,14 @@ es:
         grant_badge: "Otorgando la insignia «%{badge_name}» a %{username}"
         list_reviewables: "Listando elementos de la cola de revisión (tipo: %{type})"
         perform_reviewable_action: "Realizando %{action} en %{reviewable_id} revisable."
+        add_reviewable_note: "Añadiendo nota al elemento revisable %{reviewable_id}"
         assign: "Asignando tema %{topic_id} (asignado: %{assigned})"
         mark_as_solved: "Marcando la publicación %{post_id} como resuelta (resuelta: %{solved})"
         read: "Leyendo: <a href='%{url}'>%{title}</a>"
+        read_post: "Leyendo publicación: <a href='%{url}'>%{title}</a>"
         time: "La hora en %{timezone} es %{time}"
         summarize: "Resumido <a href='%{url}'>%{title}</a>"
+        set_topic_summary: "Establecer el resumen breve final del tema"
         dall_e: "%{prompt}"
         create_image: "%{prompt}"
         edit_image: "%{prompt}"
@@ -662,6 +1251,13 @@ es:
         categories:
           one: "Se ha encontrado %{count} categoría"
           other: "Se han encontrado %{count} categorías"
+        find_category:
+          one: "Se ha encontrado %{count} categoría que coincide con «%{query}»"
+          other: "Se han encontrado %{count} categorías que coinciden con «%{query}»"
+        get_category: "Ajustes de la categoría leídos"
+        users:
+          one: "Se ha encontrado %{count} usuario"
+          other: "Se han encontrado %{count} usuarios"
         tags:
           one: "Se ha encontrado %{count} etiqueta"
           other: "Se han encontrado %{count} etiquetas"
@@ -685,6 +1281,33 @@ es:
         search_settings:
           one: "Se ha encontrado %{count} resultado para '%{query}'"
           other: "Se han encontrado %{count} resultados para '%{query}'"
+        search_discourse_navigation:
+          one: "Se ha encontrado %{count} destino"
+          other: "Se han encontrado %{count} destinos"
+        read_site_setting: "Leyendo el ajuste del sitio «%{setting_name}»"
+        list_upcoming_changes: "Listando los próximos cambios"
+        list_mcp_activity:
+          one: "Listando la actividad de tus agentes de IA del último día"
+          other: "Listando la actividad de tus agentes de IA de los últimos %{count} días"
+        change_site_setting: "Cambiando el ajuste del sitio «%{setting_name}» a «%{value}»"
+        generate_appearance_change: "Paletas creadas"
+        list_appearance_changes: "Cambios de apariencia listados"
+      discoveries:
+        errors:
+          invalid_query: "Introduce una consulta de búsqueda de entre 1 y %{max} caracteres."
+          invalid_request_id: "El ID de la solicitud de descubrimiento no es válido."
+          request_conflict: "Este ID de solicitud de descubrimiento ya se está usando para otra consulta."
+          deferred_answer_unavailable: "La respuesta de esta búsqueda ya se ha solicitado."
+          processing_failed: "Preguntar a la IA no ha podido completar esta búsqueda."
+          temporarily_unavailable: "Preguntar a la IA está ocupado ahora mismo. Inténtalo de nuevo en un rato."
+          credits_unavailable: "Preguntar a la IA no estará disponible hasta que se restablezcan los créditos de IA."
+          follow_up_failed: "No se ha podido crear la conversación de seguimiento."
+          invalid_follow_up: "Introduce una pregunta de seguimiento de %{max} caracteres como máximo."
+          result_expired: "Este descubrimiento ya no está disponible. Vuelve a buscar para hacer una pregunta de seguimiento."
+        continue_conversation:
+          title: "Conversación de Preguntar a la IA: buscar %{query}"
+          sources: "Discusiones seleccionadas:\n%{sources}"
+          source: "- [%{title}](%{url})"
       flag_post:
         errors:
           no_context: "No hay contexto disponible para denunciar la publicación."
@@ -694,6 +1317,7 @@ es:
         already_flagged: "La publicación ya está denunciada para revisión."
         flagged: "Publicación denunciada para revisión."
         reason: "El bot de IA ha denunciado esta publicación.\n\nMotivo: %{reason}"
+        score_reason: "El bot de IA ha denunciado esta publicación."
       close_topic:
         errors:
           not_found: "Tema no encontrado."
@@ -703,9 +1327,19 @@ es:
       suspend_user:
         errors:
           not_found: "Usuario no encontrado."
+          not_allowed: "No tienes permiso para suspender a este usuario."
+          no_reason: "Se requiere un motivo para suspender a un usuario."
+          invalid_duration: "La duración debe ser un número entero positivo de días, hasta %{max}."
+          failed: "Error al suspender al usuario."
+        success: "Se ha suspendido al usuario %{username}."
       silence_user:
         errors:
           not_found: "Usuario no encontrado."
+          not_allowed: "No tienes permiso para silenciar a este usuario."
+          no_reason: "Se requiere un motivo para silenciar a un usuario."
+          invalid_duration: "La duración debe ser un número entero positivo de días, hasta %{max}."
+          failed: "Error al silenciar al usuario."
+        success: "Se ha silenciado al usuario %{username}."
       unlist_topic:
         errors:
           not_found: "Tema no encontrado."
@@ -728,6 +1362,7 @@ es:
         errors:
           not_found: "Publicación no encontrada."
           not_allowed: "No tienes permiso para editar esta publicación."
+          title_not_allowed: "No tienes permiso para cambiar el título de este tema."
           nothing_to_edit: "Debe proporcionarse el texto sin procesar o el título."
           no_reason: "Se requiere un motivo de edición."
           revision_failed: "Error al revisar la publicación."
@@ -742,21 +1377,69 @@ es:
       create_tag:
         errors:
           tagging_disabled: "La opción de añadir etiquetas no está activada en este sitio."
+          no_name: "Se requiere un nombre para crear una etiqueta."
+          already_exists: "Ya existe una etiqueta llamada «%{name}»."
+          not_allowed: "No tienes permiso para crear etiquetas."
+          no_reason: "Se requiere un motivo para crear una etiqueta."
+        success: "Etiqueta «%{name}» creada correctamente."
       edit_tag:
         errors:
           tagging_disabled: "La opción de añadir etiquetas no está activada en este sitio."
+          not_found: "Etiqueta no encontrada."
+          not_allowed: "No tienes permiso para editar esta etiqueta."
+          nothing_to_edit: "Debe proporcionarse new_name o description."
+          invalid_new_name: "«%{name}» no es un nombre de etiqueta válido."
+          no_reason: "Se requiere un motivo para editar una etiqueta."
+        success: "Etiqueta «%{name}» actualizada correctamente."
+      create_category:
+        errors:
+          no_name: "Se requiere un nombre para crear una categoría."
+          not_allowed: "No tienes permiso para crear categorías."
+          parent_not_found: "Categoría principal no encontrada."
+          no_reason: "Se requiere un motivo para crear una categoría."
+        success: "Categoría «%{name}» creada correctamente."
       edit_category:
         errors:
           not_found: "Categoría no encontrada."
+          not_allowed: "No tienes permiso para editar esta categoría."
+          nothing_to_edit: "Se debe proporcionar al menos uno de los siguientes: name, description, color o text_color."
+          no_reason: "Se requiere un motivo para editar una categoría."
+        success: "Categoría «%{name}» actualizada correctamente."
+      find_category:
+        no_results: "Ninguna categoría que puedas gestionar coincide con «%{query}»."
+        errors:
+          no_query: "Se requiere el nombre o el slug de la categoría."
+          not_allowed: "La búsqueda de categorías solo está disponible para los usuarios que gestionan categorías, y solo en conversaciones privadas."
       get_category:
         errors:
+          invalid_id: "Se requiere un ID de categoría positivo."
+          not_allowed: "Los ajustes de categoría solo están disponibles para quienes gestionan categorías, en una conversación privada con el agente de IA."
           not_found: "Categoría no encontrada."
       set_category_permissions:
         errors:
+          unavailable: "No se pueden cambiar los permisos de las categorías en este sitio."
+          private_conversation_required: "Los permisos de las categorías solo se pueden cambiar en una conversación privada con el asistente."
           not_found: "Categoría no encontrada."
+          not_allowed: "No tienes permiso para cambiar los permisos de esta categoría."
+          uncategorized: "Los permisos de la categoría «Sin categoría» no se pueden cambiar."
+          no_reason: "Se requiere un motivo para cambiar los permisos de la categoría."
+          no_groups: "Se debe dar acceso al menos a un grupo. Usa `todos` para que la categoría sea pública."
+          duplicate_groups: "Cada grupo solo puede tener un nivel de permiso, pero estos aparecen más de una vez: %{groups}."
+          unknown_groups: "Estos grupos no existen: %{groups}. Entre los grupos disponibles están: %{available}."
+          unchanged: "La categoría ya tiene estos permisos."
+        success: "Los permisos de «%{name}» se han actualizado correctamente."
       delete_category:
         errors:
           not_found: "Categoría no encontrada."
+          not_allowed: "No tienes permiso para eliminar esta categoría."
+          private_conversation_required: "Las categorías solo se pueden eliminar en una conversación privada con el asistente."
+          no_reason: "Se requiere un motivo para eliminar una categoría."
+          uncategorized: "La categoría «Sin categoría» no se puede eliminar."
+          has_subcategories: "«%{name}» tiene subcategorías, por lo que no se puede eliminar. Elimina o mueve primero sus subcategorías y luego elimínala desde sus ajustes: %{url}"
+          has_topics:
+            one: "«%{name}» todavía contiene %{count} tema, por lo que no se puede eliminar. Mueve o elimina primero el tema y luego elimina la categoría desde sus ajustes: %{url}"
+            other: "«%{name}» todavía contiene %{count} temas, por lo que no se puede eliminar. Mueve o elimina primero los temas y luego elimina la categoría desde sus ajustes: %{url}"
+        success: "Categoría «%{name}» eliminada correctamente."
       change_topic_category:
         errors:
           not_found: "Tema no encontrado."
@@ -833,24 +1516,197 @@ es:
         errors:
           not_allowed: "No tienes permiso para acceder a la cola de revisión"
           not_found: "No se ha encontrado el elemento en la cola de revisión"
+          no_note: "Se requiere una nota para añadir una nota a un elemento de la cola de revisión"
+          failed: "Error al añadir la nota"
+        success: "Se ha añadido correctamente una nota al elemento de la cola de revisión %{reviewable_id}"
+      change_site_setting:
+        errors:
+          no_reason: "Se requiere un motivo para cambiar un ajuste del sitio."
+          not_found: "El ajuste del sitio «%{setting_name}» no existe."
+          not_allowed: "No tienes permiso para cambiar los ajustes del sitio."
+          hidden: "El ajuste del sitio «%{setting_name}» está oculto y no se puede cambiar aquí."
+          secret: "El ajuste del sitio «%{setting_name}» contiene un secreto y no se puede cambiar aquí."
+          themeable: "El ajuste del sitio «%{setting_name}» requiere un tema y no se puede cambiar aquí."
+          deprecated: "El ajuste del sitio «%{setting_name}» está obsoleto; utiliza «%{new_name}» en su lugar."
+          shadowed: "El ajuste del sitio «%{setting_name}» está anulado globalmente y no se puede cambiar."
+          unconfigurable: "El ajuste del sitio «%{setting_name}» pertenece a un plugin que no se puede configurar."
+          unsupported_type: "El bot de IA no puede cambiar los ajustes del sitio de tipo «%{type}»."
+          invalid_value: "Valor no válido: %{error}"
+          failed: "Error al cambiar el ajuste del sitio."
+        success: "Se ha cambiado el ajuste del sitio %{setting_name} a «%{value}»."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Solo los administradores pueden ver la actividad de los agentes de IA."
+      list_upcoming_changes:
+        errors:
+          not_allowed: "Solo los administradores pueden ver los próximos cambios."
+          failed: "No se han podido cargar los próximos cambios."
+      read_site_setting:
+        errors:
+          not_allowed: "No tienes permiso para leer los ajustes del sitio."
+          not_found: "El ajuste del sitio «%{setting_name}» no existe."
+          hidden: "El ajuste del sitio «%{setting_name}» está oculto y no se puede leer aquí."
+          secret: "El ajuste del sitio «%{setting_name}» contiene información secreta y no se puede leer aquí."
+          themeable: "El ajuste del sitio «%{setting_name}» requiere un tema y no se puede leer aquí."
+      load_discourse_website_page:
+        errors:
+          page_not_found: "La página «%{page_name}» del sitio web de Discourse no está disponible."
+          fetch_failed: "No se ha podido cargar la página «%{page_name}» del sitio web oficial de Discourse."
     appearance_authoring:
+      not_allowed: "Solo los administradores pueden cambiar el aspecto del sitio."
+      unavailable: "Aquí no se puede cambiar el aspecto del sitio."
+      themes_unavailable: "No se pueden crear temas nuevos en este sitio. En su lugar, puedo cambiar los colores y las fuentes del tema actual."
+      styles_unavailable: "Los estilos más allá de los colores y las fuentes no están disponibles en este sitio. En su lugar, puedo cambiar los colores y las fuentes del tema actual."
+      styles_failed: "No he podido escribir estilos que superen las comprobaciones de seguridad del tema. Pide al administrador que describa el cambio de otra forma, u ofrécete a crearlo con su propia aplicación de IA."
+      more_styles: "Más cambios de estilo"
+      theme_changed: "Este tema se ha modificado desde que se guardó, así que no puedo activarlo. En su lugar, establécelo como predeterminado en Administración > Apariencia > Temas, o pídeme una nueva versión."
+      component_target: "Estilos añadidos a %{theme} como componente, para que se mantenga su diseño"
+      component_version_target: "Una nueva versión de %{name}, añadida a %{theme} como componente. Se conserva la versión actual para que puedas volver a ella."
+      component_label: "Componente: %{name}"
       component_on: "Activado"
       component_off: "Desactivado"
+      new_version_target: "Una nueva versión de %{name}, guardada como borrador hasta que se active. La versión actual se conserva para que puedas volver a ella."
+      styles_unsupported: "Estos estilos no pueden hacer ese cambio: %{requests}. En su lugar, ofrécete a crearlo con la propia aplicación de IA del administrador."
+      name_required: "Pon un nombre corto a las paletas o al tema."
+      brand_color_required: "Indica un color de marca o el sitio web del que tomar los colores."
+      invalid_color: "Usa colores hexadecimales, como #635bff. Estos no son válidos: %{colors}"
+      unknown_font: "%{font} no está disponible. Fuentes disponibles: %{fonts}"
+      website_unreadable: "No he podido leer %{url}. En su lugar, pide al administrador sus colores de marca."
+      website_rate_limited: "Demasiadas consultas de sitios web. Inténtalo de nuevo más tarde."
+      no_brand_color_found: "%{domain} no usa un color de marca claro. Pregunta al administrador qué color usar."
+      confirm_brand_color: "Estos son los colores de marca más probables de %{domain}. Pregunta al administrador cuál es su color de marca."
+      theme_not_editable: "Los colores del tema actual no se pueden cambiar."
+      palettes_unavailable: "No se pueden crear nuevas paletas de colores en este sitio."
+      palettes_missing: "Las paletas de ese cambio se han eliminado."
+      invalid_draft: "Este borrador de apariencia no es válido o ha caducado. Vuelve a generarlo."
+      draft_used: "Este borrador de apariencia ya se ha guardado."
+      requester_not_admin: "Solo se pueden guardar los borradores solicitados por un administrador."
+      approval_required: "Este cambio necesita la aprobación de un administrador."
+      not_found: "Ese cambio de apariencia no existe."
+      already_live: "Ese cambio de apariencia ya está activo."
+      not_live: "Ese cambio de apariencia no está activo."
+      cannot_restore: "Lo que ese cambio sustituyó ya no existe, así que el sitio no puede volver a ello."
+      failed: "No se ha podido realizar el cambio."
+      installed: "Instalado sin convertirlo en el tema por defecto. Comparte el enlace de vista previa y, después, pregunta si se debe publicar."
+      install_failed: "No se ha podido instalar el tema. Inténtalo de nuevo más tarde o instálalo desde Administración > Apariencia > Temas."
+      not_popular: "Ese no es uno de los temas prediseñados que puedo instalar."
+      theme_not_found: "Este sitio no tiene ese tema."
+      theme_not_selectable: "Aquí no se puede establecer ese tema como tema por defecto del sitio."
+      saved_existing_theme: "Guardado sin cambiar el sitio. Comparte el enlace de vista previa y, después, pregunta si se debe publicar."
+      already_default: "%{name} ya es el tema por defecto."
+      theme_already_default: "Ese tema ya es el tema por defecto."
+      theme_repo_not_allowed: "Este sitio no puede instalar ese tema."
+      not_revisable: "Esa vista previa no se puede ajustar: no es de este administrador, ya está publicada o pendiente de aprobación para publicarse, alguien la modificó a mano, es para un tema que el sitio ya no usa o solo selecciona paletas que el sitio ya tiene. Haz un cambio independiente en su lugar."
+      revision_styles_invalid: "Los estilos de %{name} no superan las comprobaciones con estos colores, así que no se pueden conservar. Describe los estilos de nuevo para mantenerlos."
+      saved: "Guardado sin cambiar el sitio. Comparte el enlace de vista previa y, después, pregunta si se debe publicar. Las fuentes cambiarán cuando se publique."
+      live: "%{name} ya está activo. Dile al administrador que actualice la página para verlo, ya que las páginas que ya están abiertas mantienen el aspecto anterior hasta que se vuelven a cargar."
+      switched_back: "Se ha vuelto atrás desde %{name}. Dile al administrador que actualice la página para ver el cambio, ya que las páginas que ya están abiertas siguen mostrando el aspecto anterior hasta que se vuelven a cargar."
+      palettes_target: "Nuevas paletas para el tema actual, %{theme}"
+      existing_palettes_target: "Las paletas %{palette}, las más parecidas de entre las que puede usar %{theme}"
+      already_closest: "%{theme} ya usa %{palette}, la más parecida de las paletas que puede usar, así que no es necesario cambiar sus colores. Las fuentes se pueden cambiar igualmente mediante los ajustes «base_font» y «heading_font»."
+      new_theme_target: "Un tema nuevo basado en Foundation, el diseño por defecto de Discourse"
+      new_theme_target_with_layout_change: "Un tema nuevo basado en Foundation, el diseño por defecto de Discourse. El sitio usa ahora %{theme}, así que su diseño también cambiará."
       default_theme: "Tema predeterminado"
       colors:
         light:
+          tertiary: "Enlaces y botones"
           header_background: "Encabezado"
+          quaternary: "Color de acento"
+        dark:
+          tertiary: "Enlaces y botones (modo oscuro)"
+          header_background: "Encabezado (modo oscuro)"
       fonts:
         base_font: "Tipo de letra para textos"
         heading_font: "Tipo de letra para encabezados"
     mcp_theme_access:
+      not_allowed: "Solo los administradores pueden permitir que las aplicaciones de IA creen temas."
+      unavailable: "La creación de temas con aplicaciones de IA no está disponible aquí."
+      themes_unavailable: "No se pueden crear temas nuevos en este sitio, así que las aplicaciones de IA tampoco pueden crearlos."
+      server_locked: "Un ajuste global mantiene el servidor MCP desactivado, así que no se puede activar aquí."
+      already_enabled: "Las aplicaciones de IA ya pueden crear temas en este sitio."
+      approval_required: "Este cambio necesita la aprobación de un administrador."
+      failed: "No se ha podido realizar el cambio."
+      enabled: "Las aplicaciones de IA ya pueden crear temas en este sitio. Conecta una aplicación al servidor MCP para empezar."
+      enabled_except_blocked: "El resto está activado, pero las aplicaciones de IA aún no pueden crear temas. Estas herramientas de temas están bloqueadas por emergencia: %{tools}. Un administrador puede desbloquearlas en Capacidades de MCP: %{url}"
       "on": "Activado"
       "off": "Desactivado"
       none: "ninguna"
+      request_placeholder: "(describe lo que quieres)"
+      blocked_tool: "%{tool} está bloqueada por emergencia. Un administrador puede desbloquearla en Capacidades de MCP: %{url}"
       changes:
         server: "Servidor MCP"
+        tools: "Herramientas que pueden usar las aplicaciones"
+        admin_scopes: "Acceso de los administradores"
+      setup:
+        server: "Activar el servidor MCP."
+        tools: "Permitir que las aplicaciones usen estas herramientas de temas: %{tools}."
+        admin_scopes: "Dar a los administradores acceso a los temas."
+      starter_message: |-
+        Soy administrador del sitio de Discourse %{site_url}. Usa su servidor MCP para crear un tema. Su tema por defecto actual es «%{theme}».
+
+        Lo que quiero: %{request}
+
+        Ten en cuenta lo siguiente:
+        - Crea un tema o componente del tema nuevo en lugar de modificar el tema por defecto, y no lo establezcas como tema por defecto.
+        - Usa las CSS custom properties y los colores de la paleta de Discourse, como var(--tertiary), en lugar de colores fijos en el código, para que el modo oscuro siga funcionando.
+        - Dime el ID del tema cuando lo guardes, para que pueda ver la vista previa en %{site_url}/admin/themes/ID/preview antes de publicarlo.
+      built_in:
+        welcome_banner: "Un banner de bienvenida encima de la lista de temas: %{base_url}/admin/config/interface"
+        sidebar_sections: "Secciones y enlaces personalizados en la barra lateral, desde el botón + de la barra lateral"
+        banner_topic: "Un tema banner visible para todos, desde el menú de administrador de un tema, con el icono de llave inglesa"
+        global_notice: "Un aviso en la parte superior de todas las páginas: %{base_url}/admin/site_settings/category/all_results?filter=global_notice"
+        theme_components: "Componentes del tema ya disponibles, como enlaces personalizados en el encabezado: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "ninguna"
+      not_allowed: "Solo los administradores pueden conectar sus propias aplicaciones de IA aquí."
+      unavailable: "Conectar tu propia aplicación de IA no está disponible aquí."
+      private_only: "Esto solo funciona en una conversación privada con el asistente, ya que muestra tus aplicaciones conectadas."
+      server_locked: "Un ajuste global mantiene desactivado el servidor MCP, así que no se puede activar desde aquí."
+      starter_messages:
+        site_setup: "Ayúdame a configurar mi sitio de Discourse en %{site_url}. Llama a discourse_get_setup_guide y luego muéstrame un plan antes de cambiar nada."
+        general: "Soy administrador del sitio de Discourse %{site_url} y estás conectado a él. Pregúntame qué quiero hacer y luego muéstrame un plan antes de cambiar nada."
+      notes:
+        approved_domains: "Las aplicaciones solo pueden iniciar sesión desde dominios aprobados (%{domains}). Si la página de inicio de sesión de una aplicación indica que la página es privada, añade su dominio, por ejemplo claude.ai o chatgpt.com, en los ajustes de MCP: %{settings_url}"
+        pre_registered_only: "Las aplicaciones solo pueden iniciar sesión cuando un administrador las registra, en Clientes de MCP: %{clients_url}"
+      apps:
+        claude:
+          name: "Claude (web o escritorio)"
+          steps: |-
+            1. En Claude, ve a Configuración, luego a Conectores y después a Añadir conector personalizado.
+            2. Ponle el nombre «%{name}» y pega %{url}
+            3. Haz clic en Añadir y luego en Conectar. Se abrirá tu sitio; inicia sesión si te lo pide y haz clic en Aprobar.
+            En los planes Team o Enterprise de Claude, primero un propietario tiene que añadir el conector para tu organización.
+        chatgpt:
+          name: "ChatGPT"
+          steps: |-
+            1. En ChatGPT, ve a Configuración, luego a Seguridad e inicio de sesión, y activa el Modo desarrollador.
+            2. Añade un conector llamado «%{name}» con la URL %{url}
+            3. Conéctalo. Se abrirá tu sitio; inicia sesión si te lo pide y haz clic en Aprobar.
+            Un administrador del espacio de trabajo puede desactivar el modo desarrollador para todos.
+        claude_code:
+          name: "Claude Code"
+          steps: |-
+            1. Ejecuta: claude mcp add --transport http my-community %{url}
+            2. Ejecuta: claude mcp login my-community
+            3. Se abrirá tu sitio; inicia sesión si te lo pide y haz clic en Aprobar.
+        codex:
+          name: "Codex"
+          steps: |-
+            1. Ejecuta: codex mcp add my-community --url %{url} --oauth-client-registration cimd
+            2. Se abrirá tu sitio; inicia sesión si se te pide y haz clic en «Aprobar».
+            Comprueba la conexión con: codex mcp list
+        cursor:
+          name: "Cursor"
+          steps: |-
+            1. Añade esto a ~/.cursor/mcp.json: {"mcpServers": {"my-community": {"url": "%{url}"}}}
+            2. Activa el servidor en los ajustes de MCP de Cursor.
+            3. Se abrirá tu sitio; inicia sesión si se te pide y haz clic en «Aprobar».
+        vscode:
+          name: "Visual Studio Code"
+          steps: |-
+            1. Abre la paleta de comandos y ejecuta «MCP: Añadir servidor».
+            2. Elige HTTP y pega %{url}
+            3. Se abrirá tu sitio; inicia sesión si se te pide y haz clic en «Aprobar».
     reviewables:
       ai_tool_action:
         title: "Acción de herramienta de IA"
@@ -861,14 +1717,20 @@ es:
         target_missing: "El objetivo de la acción de la herramienta ya no existe."
         tool_not_found: "La herramienta «%{tool_name}» ya no está disponible."
         bot_user_missing: "El usuario bot ya no existe."
+        performer_not_human: "Esta acción debe aprobarla o rechazarla una persona real, no un bot."
+        post_mismatch: "Esta tarjeta de aprobación no pertenece a esta publicación."
         execution_error: "Error al ejecutar la herramienta: %{error}"
         execution_error_unknown: "se ha producido un error inesperado"
     summarization:
+      published_summary_heading: "Resumen generado por IA"
+      configuration:
+        backfill_required: "Primero establece «ai summary backfill maximum topics per hour» en un valor superior a 0 para que los resúmenes que se muestran a los rastreadores se mantengan actualizados."
       configuration_hint:
         one: "Configura primero el ajuste «%{setting}»."
         other: "Configura primero estos ajustes: %{settings}"
       chat:
         no_targets: "No hubo mensajes durante el periodo seleccionado."
+        error: "Algo ha ido mal al generar el resumen. Inténtalo de nuevo."
     sentiment:
       reports:
         overall_sentiment: "Sentimiento general (positivo/negativo)"
@@ -884,12 +1746,20 @@ es:
           positive: "Positivo"
           negative: "Negativo"
           neutral: "Neutro"
+    discord:
+      configuration:
+        agent_user_required: "El agente de búsqueda de Discord debe tener un usuario asociado para poder activar el modo agente de Discord."
     llm:
+      user_association_is_legacy_only: "solo se puede conservar o eliminar en un modelo existente"
       configuration:
         create_llm: "Debe configurar un LLM antes de activar esta función"
         disable_modules_first: "Primero debes desactivar estos módulos: %{settings}"
         set_llm_first: "Establecer primero %{setting}"
         model_unreachable: "No hemos podido obtener una respuesta de este modelo. Comprueba primero los ajustes."
+        empty_response: "El modelo devolvió una respuesta vacía."
+        test_timeout:
+          one: "El modelo no ha respondido en %{count} segundo. Es posible que el proveedor esté sobrecargado; inténtalo de nuevo más tarde."
+          other: "El modelo no ha respondido en %{count} segundos. Es posible que el proveedor esté sobrecargado; inténtalo de nuevo más tarde."
         invalid_seeded_model: "No puedes utilizar este modelo con esta característica"
         invalid_agent_response_format: "El agente seleccionado debe tener un formato de respuesta con un nombre de campo booleano «spam»"
         must_select_model: "Primero debes seleccionar un LLM"
@@ -902,6 +1772,11 @@ es:
       delete_failed:
         one: "No hemos podido eliminar este modelo porque %{settings} lo está usando. Actualiza el ajuste e inténtalo de nuevo."
         other: "No hemos podido eliminar este modelo porque %{settings} lo está usando. Actualiza los ajustes e inténtalo de nuevo."
+      delete_site_default: "Este es el modelo por defecto de tu sitio. Confirma que quieres quitarlo como modelo por defecto y eliminarlo."
+      delete_site_default_in_use: "Este es el modelo por defecto de tu sitio y todavía se necesita. Elige otro modelo por defecto antes de eliminarlo."
+      delete_site_default_changed: "El modelo por defecto del sitio ha cambiado. Vuelve a abrir el cuadro de diálogo de eliminación para revisar qué cambiará."
+      delete_agent_update_failed: "No hemos podido cambiar %{agent} al modelo por defecto del sitio. %{errors}"
+      cannot_delete_builtin: "No puedes eliminar un modelo integrado."
       cannot_edit_builtin: "No puedes editar un modelo integrado."
     agents:
       malformed_examples: "Los ejemplos proporcionados tienen un formato incorrecto."
@@ -914,15 +1789,40 @@ es:
       configuration:
         disable_embeddings: "Tienes que desactivar primero «ai embeddings enabled»."
         choose_model: "Establece primero «ai embeddings selected model»."
+        enable_embeddings_first: "Debes activar los embeddings de IA y seleccionar un modelo de embeddings antes de activar esta característica."
         model_test_failed: "No hemos podido generar una prueba de incrustación con este modelo. Comprueba que esté configurada correctamente."
     decision_models:
+      custom_headers:
+        invalid_format: "deben ser una lista de pares de nombre y valor de encabezado"
+        too_many: "no pueden contener más de %{count} entradas"
+        unsupported_provider: "solo son compatibles con los modelos System One y TypeSafe"
+        invalid_name: "deben tener nombres HTTP válidos de %{name_length} caracteres como máximo"
+        invalid_value: "deben tener valores ASCII imprimibles de %{value_length} caracteres como máximo"
+        reserved_name: "no pueden sobrescribir los encabezados reservados de transporte o autenticación"
+        duplicate_name: "deben tener nombres únicos (sin distinguir mayúsculas y minúsculas)"
       secret_not_found: "La credencial seleccionada no existe"
+      invalid_url: "debe ser una URL http:// o https://, o una URL srv:// sin puerto"
+      delete_failed_spam: "Este modelo de decisión se utiliza para la detección de spam. Primero elige otro modelo en los ajustes de spam."
+      test_refused: "El modelo de decisión se ha negado a responder a la pregunta de prueba."
+      test_image_not_read: "El modelo de decisión no ha reconocido la imagen de prueba. Desmarca «Admite entrada de imágenes» si no puede leer imágenes."
+      credit_limit_exceeded: "%{model_name} ha agotado los créditos de IA de hoy. Los créditos se restablecen en %{reset_time}."
+      cannot_modify_seeded: "Los modelos de decisión preconfigurados no se pueden editar ni eliminar."
+    secrets:
+      delete_failed_in_use: "Esta credencial está siendo utilizada actualmente por uno o más LLM, incrustaciones, modelos de decisión o herramientas y no se puede eliminar."
     llm_models:
       missing_provider_param: "%{param} no puede estar en blanco"
+      invalid_provider_param: "El formato de %{param} no es válido"
+      reasoning_mode_requirements: "El modo de razonamiento Pro requiere la Responses API"
       secret_required: "Se debe seleccionar una credencial"
       secret_not_found: "La credencial seleccionada no existe"
       bedrock_invalid_url: "Rellena todos los campos para utilizar este modelo."
       bedrock_missing_auth: "AWS Bedrock requiere que se configure el ID de la clave de acceso o el ARN de rol"
+      native_vision_cannot_delegate: "La entrada de imágenes nativa no puede usar otro modelo de visión"
+      vision_model_required: "Se debe seleccionar un modelo de visión"
+      vision_model_not_found: "El modelo de visión seleccionado no existe"
+      vision_model_cannot_be_self: "Un modelo no puede usarse a sí mismo como modelo de visión"
+      vision_model_must_be_native: "El modelo de visión seleccionado debe admitir entrada de imágenes nativa"
+      vision_model_has_dependents: "Este modelo proporciona visión a: %{models}. Vuelve a configurar primero esos modelos."
     ai_staff_action_logger:
       updated: "actualizado"
       set: "configurado"
@@ -931,15 +1831,37 @@ es:
       errors:
         disabled: "La función de traducción de IA no está totalmente configurada."
         all_posts_translated: "Ya están traducidas todas las publicaciones de este tema."
+    concepts:
+      filter:
+        description: "Filtrar temas por concepto inferido"
+        concepts_any: "Incluir temas que coincidan con cualquiera de estos conceptos"
+        concepts_all: "Incluir temas que coincidan con todos estos conceptos"
+        exclude_concept: "Excluir temas con este concepto"
+      errors:
+        invalid_status: "El estado del concepto debe ser activo, candidato o retirado."
+        invalid_parent: "El concepto principal debe existir y no puede estar retirado."
+        invalid_merge: "Selecciona un concepto de destino válido y no retirado con el que fusionar."
+        invalid_promote_to_tag: "Solo los conceptos no retirados se pueden convertir en etiqueta."
+        tagging_disabled: "Las etiquetas deben estar activadas para poder convertir un concepto en etiqueta."
+        invalid_tag_name: "Introduce un nombre de etiqueta válido."
+        tag_name_too_long: "El nombre de la etiqueta no puede tener más de %{max} caracteres."
+        tag_already_exists: "La etiqueta «%{name}» ya existe."
+        curation_unavailable: "Activa los conceptos inferidos y los embeddings de IA antes de ejecutar la depuración."
+        seed_unavailable: "Activa los conceptos inferidos y las incrustaciones de IA antes de sembrar conceptos."
+        seed_in_progress: "La siembra de conceptos ya está en curso."
     llm_credit_allocation:
       limit_exceeded_user: "Esta comunidad ha alcanzado el límite de créditos de la IA para hoy. Inténtalo de nuevo en %{reset_time} o ponte en contacto con el administrador de tu sitio para obtener más información."
       limit_exceeded_admin: "Has alcanzado tu límite de créditos de IA. Vuelve a intentarlo en %{reset_time}."
     errors:
       quota_exceeded: "Has superado la cuota para este modelo. Inténtalo de nuevo en %{relative_time}."
+      quota_required: "Debes especificar los tokens, usos o coste máximos para este modelo"
       no_query_specified: El parámetro de consulta es obligatorio, especifícalo.
       no_user_for_agent: El agente especificado no tiene ningún usuario asociado.
+      agent_not_found: "El agente especificado no existe. Comprueba los parámetros agent_name o agent_id (anteriormente: persona_name o persona_id)."
       no_user_specified: El nombre de usuario o user_unique_id es obligatorio, por favor, especifícalo.
       user_not_found: El usuario especificado no existe. Comprueba el parámetro username.
+      agent_disabled: "El agente especificado está desactivado. Comprueba los parámetros agent_name o agent_id (anteriormente: persona_name o persona_id)."
+      no_default_llm: No hay ningún modelo de lenguaje por defecto disponible. Configura un modelo para el agente o para el sitio.
       user_not_allowed: El usuario no está autorizado a participar en el tema.
       invalid_stream_resume_token: El resume_token no es válido o ha caducado.
       no_tool_results_specified: El parámetro tool_results es necesario al reanudar una transmisión.
@@ -956,6 +1878,7 @@ es:
       no_pending_tool_calls: No hay llamadas de herramientas pendientes para este token de reanudación.
       missing_tool_results: "Faltan resultados de herramientas para tool_call_id(s): %{ids}"
       unexpected_tool_results: "Resultados de herramienta inesperados para tool_call_id(s): %{ids}"
+      duplicate_tool_results: "Resultados de herramienta duplicados para tool_call_id(s): %{ids}"
       invalid_tool_result_content: "El resultado de la herramienta para %{id} debe incluir contenido"
       tool_result_content_too_large: "Cada carga útil de contenido de resultado de la herramienta debe tener como máximo %{max} bytes."
       stream_reply_max_resume_rounds_reached: Se ha alcanzado el número máximo de rondas de reanudación con herramientas personalizadas (%{max}).
@@ -967,4 +1890,5 @@ es:
         one: "Ya existe una herramienta personalizada con el nombre %{names}."
         other: "Ya existen herramientas personalizadas con los nombres %{names}."
       mcp_server_missing: "Los siguientes servidores MCP no están configurados en este sitio: %{names}."
+      subagents_missing: "Los siguientes subagentes no están configurados en este sitio: %{names}."
       mcp_server_tools_not_found: "No hay herramientas que coincidan en el servidor MCP %{name} disponibles en este sitio."

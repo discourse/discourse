@@ -6,75 +6,389 @@
 
 es:
   admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            blog_submit: Enviar revisión del blog
+            blog_approve: Aprobar revisión del blog
+            blog_schedule: Programar publicación del blog
+            blog_review_create: Crear enlace de revisión del borrador
+            blog_review_revoke: Revocar enlace de revisión del borrador
+            blog_theme_save: Guardar borrador del tema del blog
+            blog_theme_activate: Activar tema del blog
+            blog_theme_delete: Eliminar tema del blog
+      site_settings:
+        categories:
+          blog: Blog
     blog:
       admin:
+        title: Blog
+        go_to_editor: Ir al editor
+        view_blog: Ver blog
+        open_blog: Abrir blog
+        safe_mode: Abrir sin código personalizado
+        blog_title: Nombre del blog
+        tagline: Eslogan
+        accent: Color de acento
+        paper: Color de fondo
+        ink: Color del texto
+        about: Página «Acerca de»
         authoring_design: Diseño
+        authoring_sections: Secciones del editor de temas
+        template_builtin_state: Plantilla integrada. Personalízala para hacer cambios.
+        template_custom_state: Plantilla personalizada. Restablece la predeterminada para descartar tus cambios.
         overridden: Personalizado
+        customize_template: Personalizar esta plantilla
+        restore_default: Restablecer predeterminada
+        restore_confirm: '¿Descartar esta personalización de la plantilla y usar la plantilla predeterminada? Guarda el tema para conservar este cambio.'
+        variable_reference: Variables y ejemplos
+        find_variable: Buscar una variable
+        no_variables: Ninguna variable coincide con esa búsqueda.
         insert: Insertar
+        sample_article: Artículo publicado de muestra
+        no_published_articles: No hay artículos publicados
         array_value: Lista
+        trusted_html: HTML de confianza
+        escaped_text: Valor escapado
+        layout_content: La página renderizada y la discusión. Úsala una sola vez dentro del elemento main de la plantilla de diseño.
+        insert_hint: Los ejemplos solo usan contenido público. «Insertar» añade el fragmento de Liquid al final de esta plantilla. Los valores normales se escapan; los fragmentos de HTML de confianza se renderizan como marcado.
+        retry_reference: Volver a cargar la referencia de creación
+        working_preview_hint: Obtén una vista previa de tus cambios sin guardar sin guardarlos ni activarlos. Al cambiar la página o el artículo de muestra, se actualiza la vista previa.
+        preview_article_unavailable: Las vistas previas de artículos necesitan un artículo publicado.
+        preview_page_unavailable: Las vistas previas de páginas necesitan una página independiente publicada.
+        preview_page: Página de la vista previa
         preview_home: Página de inicio
         preview_archive: Archivo
+        preview_article: Artículo
+        preview_size: Tamaño de la vista previa
         desktop: Escritorio
         mobile: Móvil
+        open_working_preview: Abrir la vista previa en una pestaña nueva
+        template_layout: Diseño del sitio
+        template_index: Inicio y archivo
+        template_article: Artículo
+        template_page: Página independiente
+        template_about: Página «Acerca de»
+        template_not_found: Página de no encontrado
+        code_warning: "Añade solo código de confianza: se ejecuta con los privilegios del origen del blog y se puede descargar públicamente. Nunca se ejecuta en las vistas previas autenticadas de la comunidad."
+        css: CSS personalizado
+        css_description: CSS simple, hasta 65.536 bytes. Se carga después de la hoja de estilos base.
+        js: JavaScript personalizado
+        js_description: 'JavaScript simple, hasta 65.536 bytes. Las etiquetas script no se procesan: para cargar otro script, añade un elemento script (document.createElement("script")).'
         save: Guardar
+        saved: Se han guardado los ajustes del blog. Vuelve a cargar el blog para ver los cambios.
         about_tab: Acerca de
+        about_tab_description: Define el nombre y el eslogan con los que este blog se presenta a sus lectores
+        back_to_blogs: Volver a los blogs
+        blogs_tab: Blogs
+        blogs_tab_description: Edita un blog para cambiar su nombre, su tema y sus ajustes
+        themes_tab_description: Explora y gestiona los temas disponibles para tu blog
+        add_blog: Añadir blog
+        setup_title: "Hola, %{name}, vamos a configurar tu blog"
+        setup_description: Ponle un nombre y un eslogan, elige un tema y escribe tu primer artículo
+        setup_button: Empezar mi blog
+        new_blog: Nuevo blog
+        new_blog_description: El blog empieza sin publicar, para que puedas configurarlo antes de que lo vean los lectores.
+        create_blog: Crear blog
         blog_slug: Slug
+        blog_slug_description: "Se usa en su dirección dentro de la comunidad: /blog/<slug>."
+        blog_slug_locked: Este blog tiene artículos publicados, así que su slug no se puede cambiar para que sus direcciones sigan funcionando.
+        blog_url: Dominio personalizado
+        blog_url_description: Servir el blog desde su propio dominio. El dominio ya debe apuntar a este sitio.
+        blog_category: Categoría de discusión
+        blog_category_description: Cada artículo publicado tiene aquí un tema de discusión.
+        blog_category_locked: Este blog tiene artículos publicados, por lo que su categoría de discusión no se puede cambiar.
+        posts_per_page: Artículos por página
+        show_discussion: Mostrar la discusión en los artículos
+        show_discussion_description: Los lectores pueden leer y responder debajo de cada artículo con su cuenta de la comunidad. Si está desactivado, los artículos no tienen sección de discusión.
+        show_discussion_needs_full_app: Los artículos enlazan a su discusión en lugar de mostrarla, porque el modo de aplicación completa para la inserción está desactivado. Actívalo en los <a href="%{url}">ajustes de inserción</a>. Se aplica a todos los anfitriones de inserción de este sitio.
         settings_tab: Ajustes
+        settings_tab_description: Elige dónde se aloja este blog y qué formato tienen las direcciones de sus artículos
         theme_tab: Tema
+        theme_tab_description: Selecciona un tema adecuado para tu blog
+        add_or_edit_themes: Añadir o editar temas
+        published_status: Publicado
+        unpublished_status: No publicado
+        publish_blog: Publicar blog
+        unpublish_blog: Despublicar blog
+        publish_blog_confirm: '¿Publicar «%{name}»? Sus páginas, su feed y su mapa del sitio pasarán a ser públicos.'
+        unpublish_blog_confirm: '¿Despublicar «%{name}»? Los lectores perderán el acceso a sus páginas, pero se conservarán sus artículos.'
+        delete_blog: Eliminar blog
+        delete_blog_confirm: '¿Eliminar «%{name}»? Su categoría de discusión se conservará.'
+        blog_deleted: Blog eliminado.
         column_name: Nombre
+        column_address: URL
         column_category: Categoría
         column_status: Estado
         needs_attention: Requiere atención
+        select_theme: Seleccionar tema
+        update_to_revision: Actualizar a la revisión %{revision}
+        active_on: Activo en %{blogs}
+        path_format: Formato de URL
+        path_format_description: Se aplica a los artículos nuevos. Los artículos publicados conservan sus direcciones.
+        path_format_sample_slug: mi-articulo
         path_formats:
+          slug: Nombre del artículo
+          year_month_slug: Mes y nombre
+          year_month_day_slug: Fecha y nombre
           custom: Personalizado
+        custom_path_format: Formato personalizado
+        custom_path_format_description: "Usa {year}, {month}, {day}, {slug} e {id}, e incluye {slug} o {id} para que cada URL sea única."
+        custom_path_format_invalid: "Empieza con / e incluye {slug} o {id}. Solo se pueden usar {year}, {month}, {day}, {slug} e {id}."
+        thumbnail:
+          journal: El cuaderno
+          headline: Sigue explorando.
+          excerpt: Notas sobre crear cosas, mantener la curiosidad y encontrar sentido en lo cotidiano.
+          palette: Paleta del tema
         back_to_themes: Volver a los temas
+        editor_description: Edita este tema, guarda un borrador y luego obtén una vista previa o actívalo.
+        preview_short: Vista previa del borrador
         new_theme_short: Nuevo tema
+        git_source: Origen en Git
+        theme_assets: Fuentes e imágenes
+        theme_assets_hint: "Estos archivos venían con el tema. Usa uno en el CSS como %{css} o en una plantilla como %{liquid}, con su ruta a partir de la carpeta assets. Para cambiarlos, vuelve a importar el tema o descarga los cambios desde Git."
         themes: Tema
+        themes_description: Mantén varios diseños e itera sin cambiar el blog publicado. Los lectores ven la última instantánea activada, no las ediciones de tu borrador ni las actualizaciones de Git.
         theme_name: Nombre del tema
         edit: Editar
         activate: Activar
         preview: Vista previa
+        theme_actions: Acciones del tema
+        local_edits_badge: Ediciones locales
+        preset_description: Incluido con el blog
         customize: Personalizar
         customized_theme_name: "%{name} (personalizado)"
+        new_theme_name: Nuevo tema del blog
+        start_from: Partir de
+        start_from_included: Temas incluidos
+        start_from_drafts: Borradores guardados
+        start_from_confirm: "¿Volver a empezar a partir de %{name}? Se perderán los cambios que hayas hecho en esta página."
         import: Importar
+        import_description: "Importa un tema desde un repositorio Git o un archivo ZIP. Las importaciones crean borradores nuevos sin cambiar el tema activo."
+        import_source: Importar desde
+        import_file: Archivo ZIP
+        theme_file: Archivo del tema
+        choose_theme_file: Seleccionar archivo ZIP
+        import_file_description: "Elige un ZIP de un tema de blog exportado (hasta 10 MB). No se admiten las exportaciones de temas del foro de Discourse."
         export: Exportar
+        export_description: "Descarga la última versión guardada como archivo ZIP. Guarda los cambios antes de exportar."
+        import_git: Repositorio Git
+        git_description: "Importa un repositorio HTTPS público que contenga en su raíz blog-theme.json (version, name, accent_color, paper_color, ink_color), blog.css y blog.js opcionales y, para la versión 2, sustituciones opcionales en templates/*.liquid. Las fuentes y las imágenes van en una carpeta assets. Los archivos son simples, sin paso de compilación. Las importaciones solo crean borradores."
+        repository: URL del repositorio Git público
+        branch: Rama (deja en blanco para usar la rama por defecto)
+        active_theme: "Diseño activo: %{name} · revisión %{revision}"
         active: Activo
+        revision: Revisión del borrador
+        save_draft: Guardar borrador
+        draft_saved: Borrador del tema guardado. El blog publicado no ha cambiado.
+        save_before_activate: Guarda los cambios antes de activar este borrador.
+        activate_theme: Activar borrador guardado
+        activate_confirm: "¿Activar %{name}? Esto sustituirá el diseño que ven los lectores. Tus otros temas guardados seguirán disponibles."
+        activated: Tema activado. Los lectores ya ven este diseño.
+        pull_git: Obtener lo último de Git
+        pull_confirm: '¿Obtener el último commit? Esto sustituirá el borrador guardado, incluidas las ediciones locales. El diseño activo no cambiará.'
+        local_edits: Este borrador tiene ediciones locales desde su última importación de Git.
+        delete_theme: Eliminar tema
+        delete_confirm: "¿Eliminar %{name} y su borrador guardado? Esta acción no se puede deshacer."
   js:
     blog:
+      homepage_option: Blog
       panel:
+        aria_label: Publicación en el blog
         badge:
           draft: Borrador
+          live: Publicado
+          changes_pending: Cambios pendientes
+          scheduled: Programado
+          unpublished: Despublicado
+        headline:
+          draft: Aún no está en el blog
+          live: Publicado en el blog
+          changes_pending: El artículo publicado está desactualizado
+          scheduled: "Se publicará el %{date}"
+          unpublished: Eliminado del blog
+        last_updated: "Actualizado por última vez %{age}"
+        published_as: "Publicado el %{date}"
+        view_live: Ver publicado ↗
+        edits_since:
+          one: "%{count} edición desde entonces"
+          other: "%{count} ediciones desde entonces"
+        scheduled_revision: "Aprobado por %{user}"
+        scheduled_notice: Los cambios que hagas ahora no se incluirán a menos que vuelvas a programarla
+        last_published: "Última publicación: %{date}"
+        unpublished_notice: La discusión pública sigue abierta
         preview: Vista previa
+        preview_scheduled: Vista previa de la versión programada
+        share_for_review: Crear enlace de vista previa
+        share_for_review_hint: Recopilar comentarios privados sobre el borrador
+        publish_changes: Publicar cambios
+        publish_now: Publicar ahora
+        more_options: Más opciones de publicación
+        schedule: Programar…
+        schedule_hint: Selecciona una fecha y una hora
+        schedule_title: Programación de la publicación
+        schedule_notice: Programa el artículo tal como está ahora. Los cambios posteriores no se incluirán a menos que vuelvas a programarlo.
+        schedule_time: Fecha de publicación
+        schedule_time_hint: Se usa tu zona horaria local. Elige una hora que sea, como mínimo, dentro de un minuto.
+        schedule_submit: Programar
+        submit: Enviar para aprobación
+        submit_hint: Pedir antes la aprobación de otro editor
+        needs_approval: Necesita aprobación
+        unpublish_hint: Eliminar del blog; la discusión sigue siendo pública
+        cancel_schedule: Cancelar programación
+        published: 'Publicado: el artículo ya está disponible en el blog.'
+        published_closed_links:
+          one: 'Publicado: el artículo ya está disponible en el blog. Se ha cerrado su enlace de vista previa.'
+          other: 'Publicado: el artículo ya está en el blog. Se han cerrado sus %{count} enlaces de vista previa.'
+        publish_confirm: "¿Publicar «%{title}» en el blog ahora? Solo se copia el artículo; este tema y sus respuestas siguen siendo privados."
+        publish_correction_confirm: "¿Reemplazar el artículo publicado por el borrador actual? El artículo conserva su URL y su discusión pública."
+        changes_title: Qué cambia en el blog
+        changed: "Cambios: %{fields}"
         change:
           title: título
           body: cuerpo
+          path: ruta
+          excerpt: extracto
+          meta_description: metadescripción
+          canonical_url: URL canónica
+          cover: imagen de portada
+          co_authors: coautores
           author: autor
+          featured: marca de destacado
+          page: página independiente
           tags: etiquetas
+          published_at: fecha de publicación
+        show_diff: Mostrar diferencias
+        hide_diff: Ocultar diferencias
+        diff_error: El cambio es demasiado grande para mostrar las diferencias. Usa la vista previa.
+        settings: Ajustes del artículo
+        page_settings: Ajustes de la página
         settings_button: Ajustes
+        feedback:
+          none: Aún no hay comentarios privados
+          show: Mostrar comentarios
+          hide: Ocultar comentarios
+          show_older:
+            one: Mostrar %{count} respuesta anterior
+            other: Mostrar %{count} respuestas anteriores
+          hide_older: Ocultar respuestas anteriores
+          no_new: No hay comentarios nuevos desde la última publicación.
+          manage_links: Enlaces de revisión
+        discussion:
+          live: Publicado en el blog
+          not_live: No está en el blog
+          intro: Esta es la discusión pública; las respuestas que publiques aquí aparecerán en el blog.
+          intro_not_live: Este tema no está en el blog.
+          no_working_copy: Usa «Editar en privado» para preparar cambios en una copia de trabajo privada sin modificar este tema.
+          edit_privately: Editar en privado
       review:
+        anonymous: Revisor anónimo
+        page_title: Revisión del borrador
+        expires: "Caduca: %{date}"
+        manage: Compartir para revisión y comentarios
+        intro: Cualquier persona con el enlace puede leer el borrador y dejar comentarios privados.
+        label: Etiqueta
+        label_placeholder: Por ejemplo, revisión editorial
         create: Crear enlace
+        untitled: Enlace de revisión sin título
         copy: Copiar
+        copied: Enlace de revisión copiado
+        copy_failed: "Tu navegador ha bloqueado la copia. Copia este enlace manualmente: %{url}"
         open: Abierto
+        links: Enlaces de revisión
         status:
           active: Activo
           expired: Caducado
           revoked: Revocada
+          published: Cerrado al publicar
           inactive: Inactivo
+        expired_on: "Caducó el %{date}"
+        revoked_on: "Revocado el %{date}"
         closed_on: "Cerrado %{date}"
         revoke: Revocar
+        revoke_confirm: '¿Revocar este enlace de revisión? Dejará de aceptar nuevas visitas y comentarios inmediatamente. Los comentarios existentes seguirán siendo privados y estarán disponibles aquí.'
+        feedback_count: "Leer comentarios (%{count})"
+        no_links: Aún no hay enlaces de revisión.
+        unverified: Solo lo ven los editores. Los nombres y correos electrónicos no están verificados.
+        no_feedback: Aún no hay comentarios
+        unavailable: Este enlace de revisión ha caducado, se ha revocado o ya no está disponible.
+        published_title: Este borrador se ha publicado
+        published_body: El enlace de vista previa se cerró cuando se publicó el artículo.
+        read_article: Leer el artículo
+        reader_badge: "Versión %{version} del borrador para revisar"
+        leave_feedback: Dejar comentarios
+        feedback_privacy: Tus comentarios solo los verán los editores del artículo. No necesitas una cuenta. El nombre y el correo electrónico son opcionales; añade un correo electrónico si quieres que el editor se ponga en contacto contigo.
         message: Comentarios
+        name: Tu nombre
+        email: Tu correo electrónico
+        send_feedback: Enviar comentarios privados
+        thanks: Gracias. Tus comentarios se han guardado de forma privada para los editores.
+      article_summary:
+        from_blog: "Del blog %{blog}"
+        read: Leer el artículo
+        expand: Expandir el artículo aquí
+        collapse: Contraer el artículo
+      editor_search_hint: Buscar por título o ruta del artículo
+      editor_no_results: No hay artículos que coincidan
+      editor_no_results_hint: Prueba con otra búsqueda u otro filtro de estado, o empieza un nuevo borrador.
+      editor_title: Editor del blog
+      editor_description: Los borradores son privados hasta que los publiques. Edita un artículo para publicarlo, programarlo o corregirlo.
       editor_table:
+        blog: Blog
         edit: Editar
         status: Estado
+        published: Fecha de publicación
         replies: Respuestas
         title: Título
+        edits_pending: Cambios pendientes
+        edits_need_approval: Cambios pendientes de aprobación
+        more_actions: Más acciones
         page: Página
+        preview_changes: Vista previa de los cambios
+        view_on_blog: Ver en el blog
+      new_draft: Nuevo borrador
+      new_page: Nueva página
+      settings: Configurar los ajustes del blog
       all: Todo
+      all_blogs: Todos los blogs
       drafts: Borradores
+      published: Publicados
+      visit_blog: Visitar el blog
+      public_discussion: Discusión pública
+      not_published: No están en el blog
       pages: Páginas
       preview: Vista previa
+      load_more: Cargar más
+      unpublish_confirm: '¿Eliminar este artículo del blog? El tema y sus respuestas seguirán siendo públicos en la comunidad. Las copias existentes en feeds y motores de búsqueda no se pueden retirar.'
       article_settings:
+        kind_article: Artículo
         kind_page: Página
+        search: Motores de búsqueda
+        options: Autores y opciones
+        discard_confirm: '¿Descartar los cambios sin guardar?'
+      blog_field: Blog
+      blog_field_hint: Hasta que se publique por primera vez, un artículo se puede mover a otro blog.
+      path: Ruta del artículo
+      path_hint: La ruta se actualiza según el título hasta que publiques.
+      path_hint_dated: La ruta se actualiza según el título y la fecha hasta que publiques.
+      excerpt: Extracto
+      excerpt_hint: Una breve introducción para las tarjetas de artículos y las vistas previas de búsqueda.
+      cover: Imagen destacada
+      cover_hint: Se muestra encima del artículo y se usa para su tarjeta y las vistas previas de enlaces.
+      cover_alt: Texto alternativo de la imagen destacada
+      cover_alt_hint: Describe la imagen destacada para las personas que no pueden verla.
+      co_authors: Coautores
+      co_authors_hint: Se mencionan junto al autor en la línea de autoría y aparecen en sus propias páginas de autor.
       author: Autor
+      author_hint: Aparece en primer lugar en la firma. Puede ser una persona o un grupo.
+      meta_description: Metadescripción
+      meta_description_hint: El resumen que muestran los motores de búsqueda y las vistas previas de enlaces.
+      canonical_url: URL canónica
+      canonical_url_hint: La URL original, si este artículo se publicó primero en otro sitio.
+      date: Fecha de publicación
+      date_hint: Deja en blanco para usar la fecha de la primera publicación. Las fechas se interpretan en la zona horaria UTC.
+      featured: Destacar en la página de inicio
+      save: Guardar ajustes
       unpublish: Despublicar
       appearance_link: Aspecto

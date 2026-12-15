@@ -5,21 +5,166 @@
 # https://translate.discourse.org/
 
 es:
+  dashboard:
+    problem:
+      blog_not_ready: "El blog no puede publicar artículos. %{reason} <a href='%{base_path}/admin/site_settings/category/all_results?filter=%{setting}'>Revisar el ajuste</a>"
+      blog_not_ready_without_setting: "El blog no puede publicar artículos. %{reason}"
+      blog_not_ready_for_blog: "«%{blog_name}» no puede publicar artículos. %{reason} <a href='%{base_path}/admin/plugins/blog/blogs/%{blog_id}/settings'>Revisar el blog</a>"
+  site_settings:
+    blog_custom_themes_enabled: Permitir que el sitio cree, personalice e importe temas del blog. Si se desactiva, los blogs usan los diseños integrados.
+    blog_max_instances: Número máximo de blogs que puede tener este sitio.
+    blog_custom_domains_enabled: Permitir que un blog se sirva desde un dominio personalizado en lugar de la dirección de la comunidad.
+    blog_role_groups_enabled: Permitir que el sitio elija qué grupos tienen los roles de colaborador, editor y publicador del blog. Si se desactiva, solo el personal tiene estos roles.
+    blog_contributor_groups: Grupos que pueden escribir y enviar sus propios borradores del blog. Estos grupos pueden ver la categoría privada de borradores. Esto no concede privilegios de personal del foro.
+    blog_editor_groups: Grupos que pueden editar y enviar cualquier borrador del blog que puedan ver. Estos grupos pueden ver la categoría privada de borradores. Para publicar se necesita el rol de publicador.
+    blog_publisher_groups: Grupos que pueden aprobar, publicar, retirar y programar las revisiones del blog que puedan ver. Los publicadores pueden aprobar su propio trabajo. Estos grupos pueden ver la categoría privada de borradores y crear temas en la categoría pública del blog. Los administradores siempre conservan el acceso.
+    blog_enabled: "Un blog construido sobre tu comunidad. Escribe y revisa artículos con tu equipo editorial, publícalos en /blog con su propio diseño y deja que los lectores comenten cada artículo en un tema vinculado."
+    blog_drafts_category: Categoría privada para los borradores editoriales. La crea y gestiona el blog, y solo los grupos con roles del blog pueden verla. Las URL de los archivos subidos no son privadas si las subidas seguras están desactivadas.
+  activerecord:
+    attributes:
+      blog/publication:
+        canonical_url: La URL canónica
+        co_author_ids: Los coautores
   blog:
     home: Inicio
+    continue_reading: Seguir leyendo
     posted_by: Publicado por
     permalink: Enlace permanente
+    comments: Comentarios
+    twitter_updates: Novedades en Twitter
+    on_social: En redes sociales
+    community_activity: Actividad de la comunidad
+    online_content: Contenido en línea
+    recent_questions: Preguntas recientes
+    recent_answers: Respuestas recientes
+    syndication: Sindicación
     time_ago: "hace %{time}"
+    discussion_load_error: "No se ha podido cargar la discusión integrada. Actualiza esta página para volver a intentarlo o usa «Abrir en la comunidad» más arriba."
+    lightbox:
+      close: Cerrar imagen
+      dialog: Imagen ampliada del artículo
+      open: Ver imagen
+      open_with_description: "Ver imagen: %{description}"
+      original: Abrir original
+    skip_content: Saltar al contenido
+    navigation: Navegación del blog
     archive: Archivo
     about: Acerca de
     community: Comunidad
+    rss: RSS
     preview: Vista previa
+    preview_notice: Solo los editores autorizados pueden ver esta vista previa. Guarda los ajustes de publicación antes de previsualizar los cambios.
+    back_to_editor: Volver al tema
+    editor: Escribe en la comunidad
+    footer: Escrito en Discourse. Abierto a la conversación.
+    from_the_blog: Notas de la comunidad
+    tagged: Archivado en %{tag}
     tags: etiquetas
     author: Autor
+    author_separator: ", "
+    last_author_separator: " y "
     search: Buscar
     search_placeholder: "Buscar…"
+    featured: Destacado
+    reading_time:
+      one: "%{count} min de lectura"
+      other: "%{count} min de lectura"
     replies:
       one: "%{count} respuesta"
       other: "%{count} respuestas"
+    empty_title: Aún no hay nada por aquí
+    empty_body: Las nuevas historias aparecerán aquí cuando se publiquen.
+    pagination: Páginas de artículos
+    newer: Artículos más recientes
+    older: Artículos más antiguos
+    all_articles: Todos los artículos
+    blog: Blog
+    updated: Actualizado el %{date}
+    view_topic: Ver en la comunidad
+    open_discussion: Abrir en la comunidad
+    discussion_closed: Esta conversación está cerrada a nuevas respuestas. Aún puedes leer la discusión a continuación.
+    discussion_description: '¿Tienes alguna idea o pregunta? Únete a la discusión a continuación con tu cuenta de la comunidad.'
+    join_community: Unirse a la comunidad
+    not_found_title: Esta página no está disponible
+    not_found_body: Puede que se haya movido, que haya vuelto a borradores o que aún no se haya publicado.
+    categories:
+      public: Blog
+      public_named: "Blog de %{name}"
+      public_description: Discusiones de los artículos publicados en el blog. Cada artículo tiene aquí un tema cuando se publica, y cualquiera puede responder.
+      drafts: Borradores del blog
+      drafts_description: Borradores de artículos del blog, gestionados por el blog. Solo los grupos de colaboradores, editores y publicadores del blog pueden ver esta categoría, y se eliminan los demás grupos que se añadan a ella. Cambia esos grupos en los ajustes del blog.
+    errors:
+      private_site: El blog requiere un sitio público con las subidas seguras desactivadas. El texto de los borradores sigue siendo privado, pero los archivos subidos no tienen control de acceso sin las subidas seguras.
+      anonymous_uploads: "El blog requiere que los usuarios anónimos puedan descargar archivos subidos. Desactiva el ajuste «prevent_anons_from_downloading_files» antes de publicar o compartir revisiones."
+      category: La categoría del blog debe ser pública. Elige una categoría pública en los ajustes del blog o deja el ajuste vacío para que se cree una cuando se publique el primer artículo.
+      category_unavailable: No se ha podido crear la categoría pública del blog. Inténtalo de nuevo o elige una en los ajustes del blog.
+      drafts_category_unavailable: No se ha podido preparar la categoría privada de borradores. Inténtalo de nuevo.
+      drafts_category_public: La categoría de borradores del blog está abierta a todos, así que el trabajo editorial está en pausa. Elimina el grupo «everyone» en los ajustes de seguridad de esa categoría.
+      blog_category_is_drafts: La categoría de borradores es privada, por lo que no puede contener las discusiones de un blog. Elige otra categoría.
+      blog_fixed: Un artículo permanece en el blog en el que se publicó.
+      blog_slug_locked: Este blog tiene artículos publicados, por lo que su slug no se puede cambiar.
+      blog_category_locked: Este blog tiene artículos publicados, por lo que su categoría de discusión no se puede cambiar.
+      blog_unpublished: "«%{name}» aún no está publicado. Publica el blog en el panel de administración antes de publicar artículos en él."
+      blog_has_articles: Despublica o elimina los artículos de este blog antes de eliminarlo.
+      blog_limit:
+        one: "Este sitio solo puede tener %{count} blog."
+        other: "Este sitio puede tener hasta %{count} blogs."
+      default_blog_published: El blog principal siempre está publicado.
+      default_blog_undeletable: El blog principal no se puede eliminar.
+      path_format_blog_slug: "Todas las direcciones de los artículos empezarían por «%{slug}», que es la dirección de otro blog. Elige otro formato."
+      blog_slug_in_use: Otro blog ya usa ese slug. Elige otro.
+      blog_slug_reserved: Esa dirección la usa el propio blog. Elige otra.
+      blog_slug_taken: Un artículo del blog principal ya empieza por esa dirección. Elige otra.
+      blog_url_unavailable: Los dominios personalizados no están disponibles en este sitio.
+      blog_url_forum_host: El dominio personalizado de un blog debe ser distinto del dominio de la comunidad.
+      category_name_taken: "Ya existe una categoría llamada «%{name}», así que el blog no puede crear la suya. Elige la categoría pública del blog en los ajustes del blog."
+      published_page: Despublica este tema de la publicación de páginas antes de publicarlo en el blog.
+      path_taken: está reservada o ya pertenece a otro artículo
+      co_authors_invalid: "deben ser como máximo %{count} usuarios activos distintos, sin contar al autor del artículo"
+      author_invalid: El autor debe ser un usuario o un grupo creado en este sitio que puedas ver.
+      canonical_url_invalid: debe ser una dirección http o https completa
+      path_format: "Empieza el formato con / e incluye {slug} o {id}. Solo se pueden usar {year}, {month}, {day}, {slug} e {id}, y el primer segmento no puede ser una dirección reservada del blog, como /tag."
+      future_date: debe ser hoy o una fecha anterior. Usa las opciones de programación para publicar un artículo en el futuro.
+      color: "Usa exactamente seis dígitos hexadecimales, sin el prefijo #."
+    latest_stories: Últimas historias
+    explore_archive: Explorar el archivo
+    customizations_disabled: El CSS y el JavaScript personalizados están desactivados en esta vista de la página.
     themes:
+      custom_unavailable: Los temas personalizados no están disponibles en este sitio. Elige uno de los diseños incluidos.
+      sample_article: Artículo de ejemplo (no se ha seleccionado ningún artículo público)
+      sample_body: Publica un artículo para ver su contenido real en esta referencia.
+      preview_diagnostic: "%{template}, línea %{line}: %{message}"
+      template_invalid: "Proporciona una plantilla Liquid válida de 65 536 bytes como máximo."
+      template_parse_error: "Plantilla Liquid no válida: %{error}"
       default: Por defecto
+      descriptions:
+        default: El diseño de lectura limpio y sin distracciones integrado en el blog.
+        broadsheet: Un diseño editorial de periódico con titulares con serifa y una cuadrícula de artículos numerados.
+        discourse-blog: Tarjetas redondeadas sobre un fondo lavanda suave con un artículo principal destacado.
+      invalid: "Proporciona un nombre (de hasta 100 caracteres), colores hexadecimales de seis dígitos y CSS/JavaScript de 65 536 bytes como máximo cada uno."
+      limit: Puedes guardar hasta 30 temas de blog. Elimina primero un tema que no uses.
+      stale: Este tema ha cambiado. Vuelve a cargarlo y revisa el borrador más reciente antes de continuar.
+      active_delete: Activa otro tema antes de eliminar este.
+      repository_invalid: Usa una URL de repositorio Git público con HTTPS sin credenciales, parámetros de consulta ni fragmentos.
+      archive_invalid: "El archivo ZIP no es válido, tiene demasiados archivos o contiene archivos de tema demasiado grandes."
+      manifest_invalid: El tema debe contener un manifiesto blog-theme.json válido (versión 1 o 2).
+      file_too_large: "%{file} supera el tamaño de archivo permitido."
+      asset_invalid: "%{file} no se puede usar como activo del tema. Los activos son archivos de fuentes e imágenes, en carpetas de hasta tres niveles de profundidad, con nombres formados por letras, números, puntos, guiones y guiones bajos."
+      asset_rejected: "No se ha podido guardar %{file}: %{error}"
+      too_many_assets: El tema tiene demasiados archivos en su carpeta de activos.
+      assets_too_large: Los archivos de la carpeta de activos del tema ocupan demasiado en total.
+      preview: "Vista previa del tema: %{name}"
+      preview_notice: Esta vista previa solo es visible a través de este enlace de vista previa temporal. El blog publicado no ha cambiado.
+      exit_preview: Salir de la vista previa
+    review:
+      page_title: Revisión del borrador
+      javascript_required: Activa JavaScript para leer este borrador compartido y dejar comentarios.
+      unavailable: Este enlace de revisión ha caducado, se ha revocado o ya no está disponible.
+      limit: Este borrador ya tiene 20 enlaces de revisión activos. Revoca uno antes de crear otro.
+      feedback_limit: Esta revisión ha alcanzado su límite de comentarios. Ponte en contacto con el editor para obtener un nuevo enlace de revisión.
+    editorial:
+      access_lost: Se ha detenido la publicación programada porque han cambiado el acceso del publicador o los requisitos del artículo. Comprueba los permisos y el tema privado de origen y vuelve a programarla.
+      private_source: Los temas editoriales deben permanecer en su categoría privada de borradores. Publica una revisión aprobada en su lugar.
+      stale: Esta revisión ya no es la revisión enviada o aprobada actual. Vuelve a cargar la página y revísala de nuevo.
+      approval_required: Aprueba una revisión enviada antes de publicarla o programarla.
+      schedule_time: Elige una hora de publicación con al menos un minuto de antelación y dentro del próximo año.

@@ -4002,6 +4002,19 @@ ur:
       focused_path: "مرکوز جوابی راہ"
       return_to_branch: "%{username} کی شاخ پر واپسی"
       all_replies: "تمام جوابات"
+      minimap:
+        aria_value_op: "اصل پوسٹ"
+        op: "راقم"
+        bottom: "اینڈ"
+        thread_position: "%{current}/ %{total}"
+        thread_position_more: "%{current}/ %{total}+"
+        pinned: "پن کیا ہوا"
+        replies_count:
+          one: "%{count} جواب"
+          other: "%{count} جوابات"
+        likes_count:
+          one: "%{count} پسندیدگی"
+          other: "%{count} پسندیدگیاں"
       category_settings:
         default_nested_view: "اس زمرے کے موضوعات کے لیے ڈیفالٹ میں جواب در جواب نظارہ استعمال کریں"
       no_replies: "ابھی تک کوئی جوابات نہیں۔"

@@ -3300,6 +3300,17 @@ pt:
         one: "%{count} resposta"
         other: "%{count} respostas"
       collapse: "Colapsar"
+      minimap:
+        aria_value_op: "Artigo original"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostas"
+        likes_count:
+          one: "%{count} curtiu"
+          other: "%{count} curtiram"
       no_replies: "Ainda sem respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorados]"

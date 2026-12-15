@@ -2559,6 +2559,14 @@ ko:
       collapsed_replies:
         other: "%{count} 댓글"
       collapse: "축소"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "핀 지정됨"
+        replies_count:
+          other: "%{count} 댓글"
+        likes_count:
+          other: "좋아요 %{count}"
       no_replies: "아직 댓글이 없습니다."
       deleted_post_placeholder: "[삭제됨]"
       ignored_post_placeholder: "[무시됨]"
