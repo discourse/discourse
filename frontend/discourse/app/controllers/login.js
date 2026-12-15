@@ -230,7 +230,11 @@ export default class LoginPageController extends Controller {
 
   @action
   usePassword(email) {
-    if (typeof email === "string" && email !== this.loginEmail) {
+    if (
+      !this.secondFactorRequired &&
+      typeof email === "string" &&
+      email !== this.loginEmail
+    ) {
       this.loginName = email;
     }
     this.loginMode = null;
@@ -276,7 +280,8 @@ export default class LoginPageController extends Controller {
     if (this.loginDisabled) {
       return;
     }
-    if (isEmpty(this.loginName) || isEmpty(this.loginPassword)) {
+    const { loginName, loginPassword } = this;
+    if (isEmpty(loginName) || isEmpty(loginPassword)) {
       this.flash = i18n("login.blank_username_or_password");
       this.flashType = "error";
       return;
@@ -287,8 +292,8 @@ export default class LoginPageController extends Controller {
       const result = await ajax("/session", {
         type: "POST",
         data: {
-          login: this.loginName,
-          password: this.loginPassword,
+          login: loginName,
+          password: loginPassword,
           second_factor_token:
             this.securityKeyCredential || this.secondFactorToken,
           second_factor_method: this.secondFactorMethod,
@@ -304,6 +309,9 @@ export default class LoginPageController extends Controller {
           (result.security_key_enabled || result.totp_enabled) &&
           !this.secondFactorRequired
         ) {
+          // The fields may have changed while the password request was pending.
+          this.loginName = loginName;
+          this.loginPassword = loginPassword;
           this.otherMethodAllowed = result.multiple_second_factor_methods;
           this.secondFactorRequired = true;
           this.showLoginButtons = false;
@@ -320,7 +328,7 @@ export default class LoginPageController extends Controller {
           return;
         } else if (result.reason === "not_activated") {
           this.showNotActivated({
-            username: this.loginName,
+            username: loginName,
             sentTo: escape(result.sent_to_email),
             currentEmail: escape(result.current_email),
           });
@@ -344,8 +352,8 @@ export default class LoginPageController extends Controller {
             _form.querySelector(`input[name=${key}]`).value = value;
           };
 
-          set("username", this.loginName);
-          set("password", this.loginPassword);
+          set("username", loginName);
+          set("password", loginPassword);
 
           const destinationUrl = cookie("destination_url");
 

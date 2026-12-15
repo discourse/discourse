@@ -354,6 +354,40 @@ acceptance("Signing In with code", function (needs) {
       .hasValue("eviltrout", "preserves the username when switching back");
   });
 
+  test("keeps a password challenge bound to the submitted account after visiting code login", async function (assert) {
+    await visit("/login");
+    await click("#one-time-code-link");
+    await visit("/login");
+    await fillIn("#login-account-name", "eviltrout");
+    await fillIn("#login-account-password", "need-second-factor");
+    await click("#login-button");
+    assert.dom("#second-factor").isVisible("asks for the second factor");
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "other@example.com");
+    await click(".code-login-form__password-toggle");
+    assert.dom("#second-factor").isVisible("resumes the password challenge");
+    await fillIn("#login-second-factor", "123456");
+
+    const requests = sessionRequests();
+    assert.strictEqual(
+      requests.length,
+      2,
+      "submits the password and the second factor"
+    );
+    const challenge = parsePostData(requests[1].requestBody);
+    assert.strictEqual(
+      challenge.login,
+      "eviltrout",
+      "keeps the original login name"
+    );
+    assert.strictEqual(
+      challenge.second_factor_token,
+      "123456",
+      "submits the entered token"
+    );
+  });
+
   test("resumes a pending code only during the current login visit", async function (assert) {
     let requests = 0;
     pretender.post("/session/login-code", () => {
