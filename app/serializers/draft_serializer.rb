@@ -7,7 +7,9 @@ class DraftSerializer < ApplicationSerializer
 
   EXCERPT_SOURCE_LENGTH = 1_000
 
-  attributes :created_at,
+  attributes :id,
+             :created_at,
+             :deleted_at,
              :draft_key,
              :sequence,
              :draft_username,
