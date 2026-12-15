@@ -386,11 +386,9 @@ it:
         read:
           read_private:
             name: "Leggi privato"
-            description: "Consenti l'accesso a tutti gli argomenti a cui l'utente ha accesso (per impostazione predefinita sono inclusi solo gli argomenti pubblici)"
         search:
           search_private:
             name: "Cerca privato"
-            description: "Includi tutti gli argomenti a cui l'utente ha accesso nei risultati di ricerca (per impostazione predefinita sono inclusi solo gli argomenti pubblici)"
           max_results:
             name: "Numero massimo di risultati"
             description: "Numero massimo di risultati da includere nella ricerca: se vuoto verranno utilizzate le regole predefinite e il conteggio verrà scalato in base al modello utilizzato. Il valore più alto è 100."

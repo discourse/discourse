@@ -249,6 +249,7 @@ sv:
           canonical_url: kanonisk webbadress
           cover: omslagsbild
           co_authors: medförfattare
+          author: författare
           featured: utvald
           page: fristående sida
           tags: taggar
@@ -374,6 +375,7 @@ sv:
       cover_alt_hint: Beskriver omslagsbilden för personer som inte kan se den.
       co_authors: Medförfattare
       co_authors_hint: Visas bredvid författaren i författarraden och på medförfattarnas egna författarsidor.
+      author: Författare
       meta_description: Metabeskrivning
       meta_description_hint: Sammanfattningen som visas i sökresultat och länkförhandsvisningar.
       canonical_url: Kanonisk webbadress

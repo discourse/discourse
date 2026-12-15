@@ -11,8 +11,6 @@ import { i18n } from "discourse-i18n";
 
 /** Stores a category id or, with `@multiple`, an array of category ids. */
 export default class FKControlCategoryChooser extends FKBaseControl {
-  static controlType = "category-chooser";
-
   @service site;
   @service siteSettings;
 

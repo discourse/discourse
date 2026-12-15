@@ -27,7 +27,6 @@ export default <template>
   {{/if}}
 
   <PluginOutlet
-    @connectorTagName="div"
     @name="above-user-profile"
     @outletArgs={{lazyHash model=@controller.model}}
   />
@@ -260,7 +259,6 @@ export default <template>
                   {{/if}}
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-post-names"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -313,7 +311,6 @@ export default <template>
                   {{/if}}
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-location-and-website"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -321,7 +318,6 @@ export default <template>
                 </div>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="before-user-profile-bio"
                   @outletArgs={{lazyHash
                     model=@controller.model
@@ -418,7 +414,6 @@ export default <template>
 
                     <span>
                       <PluginOutlet
-                        @connectorTagName="div"
                         @name="user-profile-public-fields"
                         @outletArgs={{lazyHash
                           publicUserFields=@controller.publicUserFields
@@ -431,7 +426,6 @@ export default <template>
 
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-profile-primary"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -467,7 +461,6 @@ export default <template>
                   {{/if}}
 
                   <PluginOutlet
-                    @connectorTagName="li"
                     @name="user-profile-controls"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />

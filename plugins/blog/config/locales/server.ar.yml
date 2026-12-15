@@ -14,8 +14,10 @@ ar:
     about: نبذة
     community: المجتمع
     preview: معاينة
+    tags: الوسوم
     author: المؤلف
     search: البحث
+    search_placeholder: "البحث…"
     replies:
       zero: "%{count} من الردود"
       one: "رد واحد (%{count})"

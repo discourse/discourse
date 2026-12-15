@@ -68,7 +68,6 @@ export default <template>
     {{#if @controller.filtersExpanded}}
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="above-review-filters"
         @outletArgs={{lazyHash
           model=@controller.model

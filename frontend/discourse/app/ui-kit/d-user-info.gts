@@ -176,7 +176,6 @@ export default class DUserInfo extends Component<DUserInfoSignature> {
             </span>
           {{/if}}
           <PluginOutlet
-            @connectorTagName="span"
             @name="after-user-name"
             @outletArgs={{lazyHash user=@user}}
           />
@@ -190,7 +189,6 @@ export default class DUserInfo extends Component<DUserInfoSignature> {
       </div>
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="after-user-info"
         @outletArgs={{lazyHash user=@user}}
       />

@@ -371,6 +371,10 @@ be:
           attributes:
             word:
               too_many: "Занадта шмат слоў для гэтага дзеяння"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "павінна быць у будучыні."
       <<: *errors
   uncategorized_category_name: "без"
   general_category_name: "Агульныя"
@@ -1397,6 +1401,12 @@ be:
     title: "Спампаваць Рэзервовае капіраванне Mailer"
     no_token: |
       На жаль, гэтая рэзервовая спасылка на ўжо выкарыстоўваецца або мінуў.
+  bot_roles:
+    confirm:
+      grant: "Дараваць доступ адміністратара"
+      cancel: "Скасаваць"
+    audit:
+      active: "актыўная"
   admin_confirmation_mailer:
     title: "адміністратар Пацвярджэнне"
   test_mailer:

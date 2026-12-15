@@ -19,6 +19,7 @@ module DiscourseAi
         hyde: true,
         max_results: 20,
         current_user: nil,
+        guardian: nil,
         result_style: :compact
       )
         max_results = max_results.to_i
@@ -37,7 +38,8 @@ module DiscourseAi
         search_terms << "after:#{after}" if after.present?
         search_terms << "status:#{status}" if status.present?
 
-        guardian = Guardian.new(current_user)
+        metadata_guardian = guardian
+        guardian ||= Guardian.new(current_user)
 
         search_string = search_terms.join(" ").to_s
 
@@ -127,12 +129,37 @@ module DiscourseAi
         if posts.blank?
           { args: search_args, rows: [], instruction: "nothing was found, expand your search" }
         else
-          hidden_tags = DiscourseTagging.hidden_tag_names if SiteSetting.tagging_enabled
+          if SiteSetting.tagging_enabled
+            if metadata_guardian
+              pm_tag_ids = {}
+              tags =
+                posts.flat_map do |post|
+                  topic = post.topic
+                  next [] unless metadata_guardian.can_see_tags?(topic)
+
+                  candidates = topic.tags.to_a
+                  pm_tag_ids[topic.id] = candidates.map(&:id) if topic.private_message?
+                  candidates
+                end
+              visible_ids = DiscourseTagging.visible_tag_ids(tags, metadata_guardian)
+              if block_given?
+                pm_topic_ids =
+                  pm_tag_ids.filter_map do |topic_id, ids|
+                    topic_id if ids.any? { |id| visible_ids.include?(id) }
+                  end
+                yield visible_ids, pm_topic_ids
+              end
+              hidden_tags = tags.reject { |tag| visible_ids.include?(tag.id) }.map(&:name)
+            else
+              hidden_tags = DiscourseTagging.hidden_tag_names
+            end
+          end
           format_results(posts, args: search_args, result_style: result_style) do |post|
             format_row(
               topic: post.topic,
               post:,
               hidden_tags:,
+              guardian: metadata_guardian,
               excerpt:
                 if search_query.present? && regular_search_result_post_ids.include?(post.id)
                   results.blurb(post, scope: guardian)
@@ -142,7 +169,7 @@ module DiscourseAi
         end
       end
 
-      def self.format_row(topic:, post: nil, hidden_tags: nil, excerpt: nil)
+      def self.format_row(topic:, post: nil, hidden_tags: nil, excerpt: nil, guardian: nil)
         row = {
           title: topic.title,
           # this is deliberate, we don't want to repeat https://example.com/ in every result, but we need subfolder
@@ -150,7 +177,7 @@ module DiscourseAi
           username: post ? post.user&.username : topic.user&.username,
           excerpt: excerpt.presence || (post ? post.excerpt : topic.excerpt),
           created: post ? post.created_at : topic.created_at,
-          category: category_breadcrumb(topic.category),
+          category: category_breadcrumb(topic.category, guardian),
           likes: post ? post.like_count : topic.like_count,
           topic_views: topic.views,
           topic_likes: topic.like_count,
@@ -158,8 +185,8 @@ module DiscourseAi
           topic_replies: topic.posts_count - 1,
         }
 
-        if SiteSetting.tagging_enabled
-          hidden_tags ||= DiscourseTagging.hidden_tag_names
+        if SiteSetting.tagging_enabled && (!guardian || guardian.can_see_tags?(topic))
+          hidden_tags ||= DiscourseTagging.hidden_tag_names(guardian)
           tag_names = visible_tag_names(topic.tags, hidden_tags)
           row[:tags] = tag_names if tag_names
         end
@@ -167,8 +194,11 @@ module DiscourseAi
         row
       end
 
-      def self.category_breadcrumb(category)
-        [category&.parent_category&.name, category&.name].compact.join(" > ")
+      def self.category_breadcrumb(category, guardian, separator: " > ")
+        [category&.parent_category, category].filter_map do |item|
+            item&.name if !guardian || guardian.can_see_category?(item)
+          end
+          .join(separator)
       end
 
       def self.visible_tag_names(tags, hidden_tags)

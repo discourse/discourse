@@ -274,7 +274,6 @@ export default class AdminConfigAreasWebhookForm extends Component {
                 </form.Field>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="web-hook-fields"
                   @outletArgs={{lazyHash model=this.webhook}}
                 />

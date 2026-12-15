@@ -348,6 +348,7 @@ export default class ComposerEditor extends Component {
   @bind
   setupEditor(textManipulation) {
     this.textManipulation = textManipulation;
+    this.composer.registerEditor?.(textManipulation);
     this.uppyComposerUpload.textManipulation = textManipulation;
 
     const input = this.element.querySelector(".d-editor-input");
@@ -372,6 +373,7 @@ export default class ComposerEditor extends Component {
     });
 
     return () => {
+      this.composer.unregisterEditor?.(textManipulation);
       cancel(previewUpdate);
       destroyComposerPosition();
 

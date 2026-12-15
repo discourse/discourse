@@ -199,7 +199,6 @@ const Categories = <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-categories"
       @outletArgs={{lazyHash model=@model save=@save}}
     />
@@ -209,7 +208,6 @@ const Categories = <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@model}}
     />

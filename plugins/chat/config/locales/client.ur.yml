@@ -521,6 +521,9 @@ ur:
         options:
           frequent: "زیادہ استعمال ہونے والے چیٹ کے رد عمل"
           custom: "اپنی مرضی کے رد عمل"
+      command_center:
+        group: "گفتگو"
+        chat_with_group: "%{group} کے ساتھ گفتگو کریں"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
       popup:

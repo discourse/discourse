@@ -33,7 +33,6 @@ export default <template>
         <div class="users-directory directory">
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="users-top"
               @outletArgs={{lazyHash model=@controller.model}}
             />

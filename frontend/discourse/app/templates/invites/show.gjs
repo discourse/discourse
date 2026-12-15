@@ -72,7 +72,9 @@ export default <template>
             {{#if @controller.externalAuthsOnly}}
               {{! authOptions are present once the user has followed the OmniAuth flow (e.g. twitter/google/etc) }}
               {{#if @controller.authOptions}}
-                {{#unless @controller.isInviteLink}}
+                {{#unless
+                  (or @controller.isInviteLink @controller.emailAuthenticatedBy)
+                }}
                   <DInputTip
                     id="account-email-validation"
                     @validation={{@controller.emailValidation}}

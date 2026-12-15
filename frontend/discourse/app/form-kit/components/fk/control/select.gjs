@@ -17,8 +17,6 @@ import { i18n } from "discourse-i18n";
 const NATIVE_SETTINGS = ["disabled", "divider"];
 
 export default class FKControlSelect extends FKBaseControl {
-  static controlType = "select";
-
   @service siteSettings;
 
   get markupIncludeNone() {

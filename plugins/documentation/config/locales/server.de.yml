@@ -8,7 +8,7 @@ de:
   category_types:
     documentation:
       name: "Dokumentation"
-      description: "Organisiere Dokumentationsthemen mit einem Seitenleisten-Editor."
+      description: "Organisiere die Dokumentation mit einem eigenen Seitenleisten-Index."
   reports:
     doc_categories_missing_topics:
       title: "Dokumentation – Nicht indexierte Themen"

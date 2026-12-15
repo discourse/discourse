@@ -7,8 +7,6 @@ import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 
 export default class FKControlTagChooser extends FKBaseControl {
-  static controlType = "tag-chooser";
-
   @service siteSettings;
 
   get maximum() {

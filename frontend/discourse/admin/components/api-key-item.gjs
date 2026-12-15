@@ -2,6 +2,10 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import {
+  formatApiKeyExpiry,
+  handleApiKeyError,
+} from "discourse/admin/lib/api-keys";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -46,10 +50,13 @@ export default class ApiKeyItem extends Component {
   @action
   async undoRevokeKey(key) {
     try {
-      await key.undoRevoke();
+      await key.undoRevoke({
+        returnTo: "list",
+        filters: this.args.filters,
+      });
       await this.dMenu.close();
     } catch (error) {
-      popupAjaxError(error);
+      handleApiKeyError(error, this.router);
     }
   }
 
@@ -68,6 +75,13 @@ export default class ApiKeyItem extends Component {
               <div class="status-label-indicator"></div>
               <div class="status-label-text">
                 {{i18n "admin.api.revoked"}}
+              </div>
+            </div>
+          {{else if @apiKey.expired}}
+            <div class="status-label --inactive">
+              <div class="status-label-indicator"></div>
+              <div class="status-label-text">
+                {{i18n "admin.api.expired"}}
               </div>
             </div>
           {{/if}}
@@ -112,6 +126,10 @@ export default class ApiKeyItem extends Component {
         {{else}}
           {{i18n "admin.api.never_used"}}
         {{/if}}
+      </td>
+      <td class="d-table__cell --detail key-expires">
+        <div class="d-table__mobile-label">{{i18n "admin.api.expires"}}</div>
+        {{formatApiKeyExpiry @apiKey.expires_at "ll"}}
       </td>
       <td class="d-table__cell --controls key-controls">
         <div class="d-table__cell-actions">

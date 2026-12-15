@@ -775,6 +775,9 @@ fi:
         api_key:
           base:
             at_least_one_granular_scope: "vähintään yksi on valittava"
+          attributes:
+            expires_at:
+              in_the_past: "täytyy olla tulevaisuudessa."
       <<: *errors
   uncategorized_category_name: "Luokittelematon"
   general_category_name: "Yleistä"
@@ -2878,6 +2881,18 @@ fi:
       (Jos *et* pyytänyt varmuuskopiota, on asia otettava vakavissaan -- jollakulla on ylläpitäjän oikeudet sivustoosi.)
     no_token: |
       Pahoittelut, tämä varmuuskopion latauslinkki on jo käytetty tai on vanhentunut.
+  bot_roles:
+    timeframes:
+      day: "1 päivä"
+      week: "1 viikko"
+      forever: "ikuisesti"
+    confirm:
+      grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
+    audit:
+      active: "aktiivinen"
+      revoked: "peruttu"
+      expired: "vanhentunut"
   admin_confirmation_mailer:
     title: "Ylläpitäjän vahvistaminen"
     subject_template: "[%{email_prefix}] Vahvista uusi ylläpitäjätili"
@@ -2915,6 +2930,8 @@ fi:
     illegal: "Viestisi merkittiin **laittomaksi**: yhteisön mielestä se saattaa rikkoa lakia."
     spam: "Viestisi merkittiin **roskapostiksi**: sen koetaan olevan luonteeltaan mainostamista eikä hyödyllinen tai asiallinen lisä keskusteluun."
     notify_moderators: "Viestisi merkittiin **valvojien tiedoksi**: siinä koetaan olevan jotain, mihin henkilökunnan pitäisi puuttua."
+    removal:
+      chat_message: "chat-viesti"
     responder:
       off_topic: "Viestisi merkittiin **eksyvän aiheesta**: koetaan, ettei se ei kuulu ketjun aiheeseen, jonka määrittelevät sen aloitusviesti ja otsikko."
       inappropriate: "Viesti liputettiin **sopimattomaksi**: se koetaan loukkaavaksi, herjaavaksi, vihamieliseksi toiminnaksi tai [yhteisön sääntöjen](%{base_path}/guidelines) vastaiseksi."

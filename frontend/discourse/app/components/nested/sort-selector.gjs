@@ -41,6 +41,14 @@ export default class NestedSortSelector extends Component {
     return i18n(current?.labelKey || "nested_replies.sort.top");
   }
 
+  get triggerTitle() {
+    return i18n("nested_replies.sort.title", { sort: this.currentSortLabel });
+  }
+
+  get placement() {
+    return this.args.placement || "bottom-start";
+  }
+
   @action
   onRegisterApi(api) {
     this.menuApi = api;
@@ -53,11 +61,24 @@ export default class NestedSortSelector extends Component {
   }
 
   <template>
-    <div class="nested-sort-selector">
+    <div
+      class={{if
+        @compact
+        "nested-sort-selector --compact"
+        "nested-sort-selector"
+      }}
+    >
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         {{#let (uniqueId) as |labelId|}}
-          <span class="nested-sort-selector__label" id={{labelId}}>
+          <span
+            class={{if
+              @compact
+              "nested-sort-selector__label sr-only"
+              "nested-sort-selector__label"
+            }}
+            id={{labelId}}
+          >
             {{i18n "nested_replies.sort.label"}}:
           </span>
 
@@ -65,25 +86,38 @@ export default class NestedSortSelector extends Component {
             class="nested-sort-selector__select"
             @ariaLabelledBy={{labelId}}
             @clearMode="never"
+            @icon={{if @compact "arrow-down-wide-short"}}
             @onChange={{@onChange}}
             @options={{this.sortChoices}}
+            @placement={{this.placement}}
             @value={{@current}}
             @valueField="value"
             @variant="static"
           />
         {{/let}}
       {{else}}
-        <span class="nested-sort-selector__label">
-          {{i18n "nested_replies.sort.label"}}:
-        </span>
+        {{#unless @compact}}
+          <span class="nested-sort-selector__label">
+            {{i18n "nested_replies.sort.label"}}:
+          </span>
+        {{/unless}}
 
         <DMenu
+          @ariaLabel={{this.triggerTitle}}
           @identifier="nested-sort-selector"
+          @modalForMobile={{true}}
           @onRegisterApi={{this.onRegisterApi}}
-          @placement="bottom-start"
+          @placement={{this.placement}}
+          @title={{this.triggerTitle}}
           @triggerClass="btn-flat nested-sort-selector__trigger"
         >
           <:trigger>
+            {{#if @compact}}
+              {{dIcon
+                "arrow-down-wide-short"
+                class="nested-sort-selector__icon"
+              }}
+            {{/if}}
             <span class="d-button-label">{{this.currentSortLabel}}</span>
             {{dIcon "angle-down"}}
           </:trigger>

@@ -186,54 +186,75 @@ module DiscourseUpdates
       response.body
     end
 
-    def merge_new_features_with_upcoming_changes(new_features)
-      # Only show feed items for upcoming changes that are permanent on this site,
-      # or that were permanent and displayed here before their setting was removed.
-      permanent_upcoming_change_names =
-        UpcomingChanges.permanent_upcoming_changes.map { |uc| uc[:setting].to_s }
+    # The Permanent entries the daily notification covers. notify_at is when an
+    # entry became worth notifying about; unread_at is the date the What's New
+    # page uses for it, so an entry an admin already saw there is skipped.
+    def notifiable_feature_dates(new_features)
+      merge_new_features_with_upcoming_changes(new_features, permanent_only: true).map do |entry|
+        unread_at = latest_feature_unread_at([entry])
+        setting_name = entry[:upcoming_change_setting_name].to_s
+        permanent_at =
+          if setting_name.present? && SiteSetting.has_setting?(setting_name)
+            UpcomingChanges.current_statuses.dig(setting_name, :changed_at)
+          end
+        { notify_at: [unread_at, permanent_at].compact.max, unread_at: }
+      end
+    end
+
+    def unseen_notifiable_feature?(user_id, dates)
+      last_viewed = get_last_viewed_feature_date(user_id)
+      last_seen = new_features_last_seen(user_id)
+      # Compare whole seconds, since Redis stores these times as strings.
+      dates.any? do |date|
+        (last_viewed.nil? || date[:notify_at].to_i > last_viewed.to_i) &&
+          (last_seen.nil? || date[:unread_at].to_i > last_seen.to_i)
+      end
+    end
+
+    def merge_new_features_with_upcoming_changes(new_features, permanent_only: false)
+      upcoming_changes =
+        if permanent_only
+          UpcomingChanges.permanent_upcoming_changes
+        else
+          UpcomingChanges.whats_new_upcoming_changes
+        end
+      changes_by_name = upcoming_changes.index_by { |change| change[:setting].to_s }
+      statuses = changes_by_name.empty? ? {} : UpcomingChanges.current_statuses
+      # Wait for the transition to be recorded, so an admin can't see or be
+      # marked as having seen an entry before its date is known.
+      changes_by_name.select! do |setting_name, _change|
+        status = statuses[setting_name] || {}
+        next false if permanent_only && status[:status] != "permanent"
+        status[:legacy_permanent] || status[:whats_new_at]
+      end
+      linked_changes = Set.new
+
       new_features.reject! do |feature|
-        setting_name = feature[:upcoming_change_setting_name]
+        setting_name = feature[:upcoming_change_setting_name].to_s
         next false if setting_name.blank?
 
-        # Changes removed before display state was tracked have no flag, so only
-        # an explicit false hides them.
-        status = UpcomingChanges.current_statuses[setting_name] || {}
-        retired =
-          !SiteSetting.has_setting?(setting_name) && status[:status] == "permanent" &&
-            status[:was_conditionally_displayed] != false
-        next false if retired
-
-        !permanent_upcoming_change_names.include?(setting_name)
+        eligible = changes_by_name.key?(setting_name) || retired_permanent_change?(setting_name)
+        !eligible || !linked_changes.add?(setting_name)
       end
 
-      return new_features if permanent_upcoming_change_names.blank?
+      return new_features if changes_by_name.empty?
 
-      # Any permanent upcoming changes that have not been overridden/attached
-      # in the new features feed have to be injected into the array.
-      upcoming_changes_to_inject =
-        UpcomingChanges.permanent_upcoming_changes.reject do |permanent_uc|
-          new_features.any? do |feature|
-            feature[:upcoming_change_setting_name] == permanent_uc[:setting].to_s
-          end
-        end
+      changes_by_name.each do |setting_name, change|
+        next if linked_changes.include?(setting_name)
 
-      upcoming_changes_to_inject.each do |permanent_uc|
-        # We track whenever an upcoming change moves from one status to another,
-        # the most logical datetime to use for created/released at in the UI is
-        # the datetime that the upcoming change became permanent on this site.
-        became_permanent_at =
-          UpcomingChanges.current_statuses.dig(permanent_uc[:setting].to_s, :changed_at) ||
-            Time.zone.now
+        status = statuses[setting_name] || {}
+        date_key = status[:legacy_permanent] ? :changed_at : :whats_new_at
+        released_at = status[date_key]
 
         new_features << {
-          title: permanent_uc[:humanized_name],
-          description: permanent_uc[:description],
-          link: permanent_uc[:upcoming_change][:learn_more_url],
-          created_at: became_permanent_at,
-          updated_at: became_permanent_at,
-          released_at: became_permanent_at,
-          screenshot_url: permanent_uc.dig(:upcoming_change, :image, :url),
-          upcoming_change_setting_name: permanent_uc[:setting],
+          title: change[:humanized_name],
+          description: change[:description],
+          link: change[:upcoming_change][:learn_more_url],
+          created_at: released_at,
+          updated_at: released_at,
+          released_at: released_at,
+          screenshot_url: change.dig(:upcoming_change, :image, :url),
+          upcoming_change_setting_name: change[:setting],
         }
       end
 
@@ -277,26 +298,14 @@ module DiscourseUpdates
           new_features&.map { |item| item.symbolize_keys } || [],
         )
 
-      max_entry =
-        entries.max_by do |item|
-          val = item[:created_at]
-          val.is_a?(String) ? Time.zone.parse(val).to_i : val.to_i
-        end
-
-      if max_entry.blank?
+      latest_at = latest_feature_unread_at(entries)
+      if latest_at.nil?
         clear_latest_new_feature_created_at_cache
         return nil
       end
 
-      max_created_at =
-        if max_entry[:created_at].is_a?(String)
-          Time.zone.parse(max_entry[:created_at])
-        else
-          max_entry[:created_at]
-        end
-
-      Discourse.redis.set(latest_new_feature_created_at_key, max_created_at.iso8601)
-      max_created_at
+      Discourse.redis.set(latest_new_feature_created_at_key, latest_at.iso8601)
+      latest_at
     end
 
     def clear_latest_new_feature_created_at_cache
@@ -319,22 +328,15 @@ module DiscourseUpdates
       Time.zone.parse(last_seen)
     end
 
-    def mark_new_features_as_seen(user_id)
-      entries =
+    def mark_new_features_as_seen(user_id, entries: nil)
+      entries ||=
         merge_new_features_with_upcoming_changes(
           new_features&.map { |item| item.symbolize_keys } || [],
         )
-      return nil if entries.blank?
+      last_seen = latest_feature_unread_at(entries)
+      return nil if last_seen.nil?
 
-      last_seen =
-        entries.max_by do |item|
-          val = item.with_indifferent_access[:created_at]
-          val.is_a?(String) ? Time.zone.parse(val).to_i : val.to_i
-        end
-      Discourse.redis.set(
-        new_features_last_seen_key(user_id),
-        last_seen.with_indifferent_access[:created_at],
-      )
+      Discourse.redis.set(new_features_last_seen_key(user_id), last_seen.iso8601)
     end
 
     def get_last_viewed_feature_date(user_id)
@@ -381,6 +383,31 @@ module DiscourseUpdates
     end
 
     private
+
+    def latest_feature_unread_at(entries)
+      entries
+        .filter_map do |entry|
+          item = entry.with_indifferent_access
+          created_at = item[:created_at]
+          created_at = Time.zone.parse(created_at) if created_at.is_a?(String)
+
+          setting_name = item[:upcoming_change_setting_name].to_s
+          next created_at if setting_name.blank? || !SiteSetting.has_setting?(setting_name)
+
+          # An authored entry can predate the site's first chance to see it.
+          visible_at = UpcomingChanges.current_statuses.dig(setting_name, :whats_new_at)
+          [created_at, visible_at].compact.max
+        end
+        .max
+    end
+
+    def retired_permanent_change?(setting_name)
+      return false if SiteSetting.has_setting?(setting_name)
+
+      # Older permanent status events have no recorded display state.
+      status = UpcomingChanges.current_statuses[setting_name]
+      status&.dig(:status) == "permanent" && status[:was_conditionally_displayed] != false
+    end
 
     def last_installed_version_key
       "last_installed_version"

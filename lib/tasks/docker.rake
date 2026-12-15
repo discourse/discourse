@@ -176,23 +176,23 @@ task "docker:test" do
           )
         @good &&=
           run_or_fail(
-            "pnpm eslint --ext .js,.js.es6 --no-error-on-unmatched-pattern plugins/#{ENV["SINGLE_PLUGIN"]}",
+            "pnpm eslint --ext .js --no-error-on-unmatched-pattern plugins/#{ENV["SINGLE_PLUGIN"]}",
           )
 
         puts "Listing prettier offenses in #{ENV["SINGLE_PLUGIN"]}:"
         @good &&=
           run_or_fail_prettier(
             "plugins/#{ENV["SINGLE_PLUGIN"]}/**/*.scss",
-            "plugins/#{ENV["SINGLE_PLUGIN"]}/**/*.{js,es6}",
+            "plugins/#{ENV["SINGLE_PLUGIN"]}/**/*.js",
           )
       else
         @good &&= run_or_fail("bundle exec rake plugin:update_all") unless ENV["SKIP_PLUGINS"]
         @good &&= run_or_fail("bundle exec rubocop") unless ENV["SKIP_CORE"]
         @good &&= run_or_fail("pnpm eslint frontend") unless ENV["SKIP_CORE"]
         @good &&=
-          run_or_fail(
-            "pnpm eslint --ext .js,.js.es6 --no-error-on-unmatched-pattern plugins",
-          ) unless ENV["SKIP_PLUGINS"]
+          run_or_fail("pnpm eslint --ext .js --no-error-on-unmatched-pattern plugins") unless ENV[
+          "SKIP_PLUGINS"
+        ]
 
         @good &&=
           run_or_fail(
@@ -223,7 +223,7 @@ task "docker:test" do
           puts "Listing prettier offenses in plugins:"
           @good &&=
             run_or_fail(
-              'pnpm pprettier --list-different "plugins/**/assets/stylesheets/**/*.scss" "plugins/**/assets/javascripts/**/*.{js,es6}"',
+              'pnpm pprettier --list-different "plugins/**/assets/stylesheets/**/*.scss" "plugins/**/assets/javascripts/**/*.js"',
             )
         end
       end

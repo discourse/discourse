@@ -9,7 +9,6 @@ fr:
     ideas:
       name: "Idées"
       title: "idées"
-      description: "Espace où les membres peuvent proposer des idées et voter pour leurs préférées."
   site_settings:
     enable_ideas_category_type_setup: "Active l'option de type de catégorie « Idées » lors de la configuration de la création d'une catégorie."
     topic_voting_enabled: 'Autoriser les utilisateurs à voter pour les sujets ?'

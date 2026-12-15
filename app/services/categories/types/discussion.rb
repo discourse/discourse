@@ -7,7 +7,7 @@ module Categories
 
       class << self
         def svg_icon
-          "comment"
+          "paragraph"
         end
 
         def find_matches

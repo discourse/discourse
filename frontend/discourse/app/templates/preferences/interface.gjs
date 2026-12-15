@@ -47,7 +47,6 @@ const InterfaceColorMode = <template>
 export default <template>
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-interface-top"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -534,7 +533,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-interface"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -544,7 +542,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

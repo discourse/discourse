@@ -45,7 +45,12 @@ export default class AdminUserIndexController extends Controller {
   isLoading = false;
 
   get apiKeyQueryParams() {
-    return { username: this.model.username };
+    return {
+      username: this.model.username,
+      created_by_id: null,
+      created_from: null,
+      created_through: null,
+    };
   }
 
   @computed("model.id")
@@ -153,12 +158,14 @@ export default class AdminUserIndexController extends Controller {
     }
   }
 
-  @computed("model.canBeDeleted", "model.admin")
+  @computed("model.canBeDeleted", "model.admin", "model.bot_roles")
   get deleteExplanation() {
     if (this.model?.canBeDeleted) {
       return null;
     } else if (this.model?.admin) {
-      return i18n("admin.user.delete_forbidden_because_admin");
+      return this.model.bot_roles?.admin.can_revoke
+        ? i18n("admin.bot_roles.revoke_before_delete")
+        : i18n("admin.user.delete_forbidden_because_admin");
     } else {
       return i18n("admin.user.delete_forbidden", {
         count: this.siteSettings.delete_user_max_post_age,
@@ -302,6 +309,11 @@ export default class AdminUserIndexController extends Controller {
         });
         this.dialog.alert(error);
       });
+  }
+
+  @action
+  refreshBotRoles() {
+    return this.model.loadDetails({ force: true });
   }
 
   @action

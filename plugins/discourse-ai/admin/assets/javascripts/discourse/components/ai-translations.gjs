@@ -564,7 +564,6 @@ export default class AiTranslations extends Component {
               </p>
             {{/if}}
             <PluginOutlet
-              @connectorTagName="div"
               @name="ai-translations-locale-info"
               @outletArgs={{lazyHash
                 localesCount=(this.localeCount

@@ -159,7 +159,6 @@ export default class GroupsFormInteractionFields extends Component {
 
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="group-email-in"
               @outletArgs={{lazyHash model=@model}}
             />
@@ -187,7 +186,6 @@ export default class GroupsFormInteractionFields extends Component {
 
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="groups-interaction-custom-options"
           @outletArgs={{lazyHash model=@model}}
         />

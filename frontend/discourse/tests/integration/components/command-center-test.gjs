@@ -59,6 +59,9 @@ module("Integration | Component | CommandCenter", function (hooks) {
     assert
       .dom(".command-center__footer")
       .doesNotExist("does not render footer hints bar");
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides anonymous sign-up CTA for logged-in users");
 
     await fillIn(".command-center__input", "cat");
 
@@ -432,8 +435,22 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .dom('[data-command-id="sync:nav-2"]')
       .hasClass("is-selected", "highlights second sync item on ArrowDown");
 
+    const navGroupEl = find('[data-group="navigation"]');
+    const navItemEl = find('[data-command-id="sync:nav-2"]');
+
     resolveDelayedAsync();
     await settled();
+
+    assert.strictEqual(
+      find('[data-group="navigation"]'),
+      navGroupEl,
+      "preserves existing group DOM node when async results arrive"
+    );
+    assert.strictEqual(
+      find('[data-command-id="sync:nav-2"]'),
+      navItemEl,
+      "preserves existing item DOM node when async results arrive"
+    );
 
     const groupsAfterArrow = findAll(".command-center__group").map(
       (element) => element.dataset.group
@@ -719,5 +736,235 @@ module("Integration | Component | CommandCenter", function (hooks) {
       "ellipsis",
       "applies ellipsis truncation to scope pill label"
     );
+  });
+
+  test("renders topic category, tags, and title emojis", async function (assert) {
+    this.siteSettings.tagging_enabled = true;
+    this.siteSettings.enable_emoji = true;
+    this.siteSettings.enable_inline_emoji_translation = true;
+
+    registerCommandCenterProvider({
+      id: "topic-meta-and-emojis",
+      modes: ["default"],
+      getItems() {
+        return [
+          {
+            id: "topic:101",
+            label: "Launch :rocket: update",
+            group: "topics",
+            modes: ["default"],
+            url: "/t/launch-rocket/101",
+            topic: {
+              category: {
+                id: 7,
+                name: "dev",
+                slug: "dev",
+                color: "0088CC",
+                style_type: "square",
+              },
+              tags: [
+                { id: 1, name: "release", slug: "release" },
+                { id: 2, name: "beta", slug: "beta" },
+              ],
+            },
+          },
+          {
+            id: "topic:102",
+            label: "Private 🎉 note",
+            group: "topics",
+            modes: ["default"],
+            url: "/t/private-note/102",
+            topic: { category: null, tags: [] },
+          },
+          {
+            id: "topic:103",
+            label: "<script>alert(1)</script> :+1: guide",
+            group: "topics",
+            modes: ["default"],
+            url: "/t/xss-guide/103",
+            topic: { category: null, tags: [] },
+          },
+          {
+            id: "topic:104",
+            label: "Launch 🎉:rocket: update",
+            group: "topics",
+            modes: ["default"],
+            url: "/t/launch-adjacent-emoji/104",
+            topic: { category: null, tags: [] },
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+
+    await fillIn(".command-center__input", "launch");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-label img.emoji[alt="rocket"]'
+      )
+      .exists("renders emoji image inside item label");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-label mark.command-center__highlight'
+      )
+      .hasText("Launch", "preserves fuzzy match highlight alongside emoji");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-topic-meta span.badge-category__wrapper'
+      )
+      .hasText("dev", "renders non-link category badge below topic title");
+    assert
+      .dom('[data-command-id="topic:101"] .command-center__item-topic-meta a')
+      .doesNotExist("avoids nested anchor elements inside command center row");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-topic-meta .discourse-tags span.discourse-tag'
+      )
+      .exists({ count: 2 }, "renders non-link tags below topic title");
+
+    await fillIn(".command-center__input", "rock");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-label mark.command-center__highlight img.emoji[alt="rocket"]'
+      )
+      .exists(
+        "keeps shortcode emoji intact and highlighted when query matches inside shortcode"
+      );
+
+    await fillIn(".command-center__input", "rocket");
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label img.emoji[alt="tada"]'
+      )
+      .exists("renders adjacent Unicode emoji alongside shortcode emoji");
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label mark.command-center__highlight img.emoji[alt="tada"]'
+      )
+      .doesNotExist(
+        "does not highlight adjacent Unicode emoji when only neighboring shortcode matched"
+      );
+    assert
+      .dom(
+        '[data-command-id="topic:104"] .command-center__item-label mark.command-center__highlight img.emoji[alt="rocket"]'
+      )
+      .exists(
+        "highlights only the matching shortcode emoji in adjacent emoji sequence"
+      );
+
+    await fillIn(".command-center__input", "private");
+    assert
+      .dom(
+        '[data-command-id="topic:102"] .command-center__item-label img.emoji'
+      )
+      .exists("renders Unicode emoji in topic title");
+    assert
+      .dom('[data-command-id="topic:102"] .command-center__item-topic-meta')
+      .doesNotExist(
+        "omits topic metadata wrapper when category and tags are empty"
+      );
+
+    await fillIn(".command-center__input", "script");
+    assert
+      .dom('[data-command-id="topic:103"] script')
+      .doesNotExist(
+        "does not inject unescaped script tag when emoji is present"
+      );
+    assert
+      .dom(
+        '[data-command-id="topic:103"] .command-center__item-label mark.command-center__highlight'
+      )
+      .hasText(
+        "script",
+        "highlights escaped query match when emoji is present"
+      );
+    assert
+      .dom(
+        '[data-command-id="topic:103"] .command-center__item-label img.emoji'
+      )
+      .exists("renders shortcode emoji alongside escaped HTML content");
+
+    this.siteSettings.tagging_enabled = false;
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "launch");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-topic-meta span.badge-category__wrapper'
+      )
+      .hasText("dev", "keeps category badge when tagging is disabled");
+    assert
+      .dom(
+        '[data-command-id="topic:101"] .command-center__item-topic-meta .discourse-tags'
+      )
+      .doesNotExist("hides topic tags when tagging_enabled is false");
+  });
+});
+
+module("Integration | Component | CommandCenter | anonymous", function (hooks) {
+  setupRenderingTest(hooks, { anonymous: true });
+
+  test("renders sign-up and login CTAs based on site settings", async function (assert) {
+    this.siteSettings.allow_new_registrations = true;
+    this.siteSettings.invite_only = false;
+    this.siteSettings.enable_discourse_connect = false;
+
+    const closeSpy = sinon.spy();
+    const applicationRoute = this.owner.lookup("route:application");
+    const sendStub = sinon.stub(applicationRoute, "send");
+
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_signup_cta"),
+        "shows sign-up recommendation message for open registration"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .exists("renders Sign up button when registration is open");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button alongside Sign up");
+
+    await click(".command-center__anon-signup");
+    assert.true(closeSpy.calledOnce, "closes Command Center before sign-up");
+    assert.true(
+      sendStub.calledOnceWithExactly("showCreateAccount"),
+      "triggers showCreateAccount on application route"
+    );
+
+    this.siteSettings.invite_only = true;
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_login_cta"),
+        "shows login recommendation when sign-ups are closed"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .doesNotExist("hides Sign up button when invite_only is true");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button when sign-ups are closed");
+
+    await click(".command-center__anon-login");
+    assert.true(
+      sendStub.calledWithExactly("showLogin"),
+      "triggers showLogin on application route"
+    );
+
+    this.owner.lookup("service:site").set("isReadOnly", true);
+    await render(<template><CommandCenter /></template>);
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides CTA in read-only mode");
   });
 });

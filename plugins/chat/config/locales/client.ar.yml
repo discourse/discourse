@@ -880,6 +880,9 @@ ar:
         options:
           frequent: "ردود الفعل الأكثر استخدامًا في الدردشة"
           custom: "ردود الفعل مخصّصة"
+      command_center:
+        group: "الدردشة"
+        chat_with_group: "الدردشة مع %{group}"
     notifications:
       chat_invitation: "دعاك للانضمام إلى قناة دردشة"
       chat_invitation_html: "دعاك <span>%{username}</span> <span>للانضمام إلى قناة دردشة</span>"

@@ -750,6 +750,10 @@ zh_TW:
         options:
           frequent: "最常用的聊天回應"
           custom: "自訂回應"
+      command_center:
+        group: "聊天"
+        new_message: "新的聊天消息"
+        chat_with_group: "與 %{group} 聊天"
     notifications:
       chat_invitation: "邀請您加入聊天頻道"
       chat_invitation_html: "<span>%{username}</span><span> 邀請您加入一個聊天頻道</span>"

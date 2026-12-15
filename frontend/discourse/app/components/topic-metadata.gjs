@@ -81,7 +81,6 @@ export default class TopicMetadata extends Component {
     {{/if}}
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="edit-topic"
       @outletArgs={{lazyHash model=@model buffered=@buffered}}
     />
@@ -94,7 +93,7 @@ export default class TopicMetadata extends Component {
         @icon="check"
       />
       <DButton
-        class="btn-default cancel-edit"
+        class="btn-transparent cancel-edit"
         @action={{@onCancel}}
         @ariaLabel="composer.cancel"
         @icon="xmark"

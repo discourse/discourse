@@ -11,12 +11,16 @@ module CookedProcessorMixin
       extra_paths: [".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}"],
       limit: SiteSetting.max_oneboxes_per_post - @doc.css("aside.onebox, a.inline-onebox").size,
     ) do |url, element|
+      placeholder =
+        DiscoursePluginRegistry.apply_modifier(:cooked_onebox_placeholder, nil, url, element)
+      next placeholder if placeholder
+
       if element["class"] == Oneboxer::ONEBOX_CSS_CLASS
         onebox =
           Oneboxer.onebox(
             url,
             invalidate_oneboxes: !!@opts[:invalidate_oneboxes],
-            user_id: @model&.last_editor_id,
+            user_id: effective_rendering_user_id || @model&.last_editor_id,
             category_id: @category_id,
             locale: @opts[:locale],
             **@opts.slice(:external_only),
@@ -313,6 +317,12 @@ module CookedProcessorMixin
     true
   end
 
+  def effective_rendering_user_id
+    persisted_rendering_user_id = @model.rendering_user_id if @model.respond_to?(:rendering_user_id)
+
+    persisted_rendering_user_id || @opts[:rendering_user_id]
+  end
+
   def oneboxed_images
     @doc.css(".onebox-body img, .onebox img, img.onebox")
   end
@@ -331,7 +341,7 @@ module CookedProcessorMixin
       InlineOneboxer.lookup(
         element.attributes["href"].value,
         invalidate: !!@opts[:invalidate_oneboxes],
-        user_id: @model&.user_id,
+        user_id: effective_rendering_user_id || @model&.user_id,
         category_id: @category_id,
         **@opts.slice(:external_only),
       )

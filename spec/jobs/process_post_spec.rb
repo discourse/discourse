@@ -8,6 +8,49 @@ RSpec.describe Jobs::ProcessPost do
   context "with a post" do
     fab!(:post)
 
+    it "uses the persisted rendering user when an older queued job runs after a newer edit" do
+      SiteSetting.edit_wiki_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+
+      admin = Fabricate(:admin, refresh_auto_groups: true)
+      editor = Fabricate(:user, refresh_auto_groups: true)
+      onebox_url = "https://example.com/stale-rendering-principal"
+
+      rendered_post = Fabricate(:post, user: admin, wiki: true, raw: onebox_url)
+
+      rendered_post.rendering_user_id = admin.id
+      rendered_post.save!
+
+      Jobs::ProcessPost.jobs.clear
+      rendered_post.trigger_post_process
+
+      stale_args = Jobs::ProcessPost.jobs.last["args"].first.symbolize_keys
+
+      expect(stale_args[:rendering_user_id]).to eq(admin.id)
+
+      expect(
+        PostRevisor.new(rendered_post).revise!(
+          editor,
+          { raw: "Updated by the wiki editor.\n\n#{onebox_url}" },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(rendered_post.reload.rendering_user_id).to eq(editor.id)
+
+      Oneboxer
+        .expects(:onebox)
+        .with(
+          onebox_url,
+          invalidate_oneboxes: false,
+          user_id: editor.id,
+          category_id: rendered_post.topic.category_id,
+          locale: nil,
+        )
+        .returns(nil)
+
+      described_class.new.execute(stale_args)
+    end
+
     it "does not erase posts when CookedPostProcessor malfunctions" do
       # Look kids, an actual reason why you want to use mocks
       CookedPostProcessor.any_instance.expects(:html).returns(" ")

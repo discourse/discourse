@@ -408,6 +408,7 @@ module SiteSettingExtension
     only_overridden: false,
     basic_attributes: false,
     only_upcoming_changes: false,
+    include_secret_values: true,
     filter_categories: nil,
     filter_plugin: nil,
     filter_names: nil,
@@ -553,11 +554,14 @@ module SiteSettingExtension
             value.to_s
           end
 
+        is_secret = secret_settings.include?(s)
+        redact_secrets = is_secret && !include_secret_values
+
         opts_data = {
-          default:,
-          value: serialized_value,
+          default: redact_secrets ? nil : default,
+          value: redact_secrets ? nil : serialized_value,
           preview: previews[s],
-          secret: secret_settings.include?(s),
+          secret: is_secret,
           placeholder: placeholder(s),
           mandatory_values: mandatory_values[s],
           disallowed_groups: disallowed_groups[s],

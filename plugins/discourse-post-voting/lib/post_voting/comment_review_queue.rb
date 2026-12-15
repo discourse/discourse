@@ -53,7 +53,7 @@ module PostVoting
         )
 
         if opts[:take_action]
-          reviewable.perform(guardian.user, :agree_and_delete)
+          reviewable.perform(guardian.user, :agree_and_delete, take_action: true)
         else
           enforce_auto_silence_threshold(reviewable)
         end

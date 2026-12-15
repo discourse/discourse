@@ -48,10 +48,7 @@ export default class GroupList extends Component {
 
     {{bodyClass "groups-page"}}
 
-    <PluginOutlet
-      @connectorTagName="div"
-      @name="before-groups-index-container"
-    />
+    <PluginOutlet @name="before-groups-index-container" />
 
     <section class="container groups-index">
       <div class="groups-header">
@@ -107,10 +104,7 @@ export default class GroupList extends Component {
               {{#each @groups.content as |group|}}
                 <GroupCard @group={{group}} />
               {{/each}}
-              <PluginOutlet
-                @connectorTagName="div"
-                @name="groups-boxes-additional-cards"
-              />
+              <PluginOutlet @name="groups-boxes-additional-cards" />
             </div>
           </div>
         </DLoadMore>

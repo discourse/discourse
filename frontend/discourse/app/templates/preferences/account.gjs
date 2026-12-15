@@ -474,7 +474,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-account"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -484,7 +483,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

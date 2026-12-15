@@ -1302,16 +1302,22 @@ class ProsemirrorPlaceholderHandler implements PlaceholderHandler {
           filename: file.name,
         });
 
-    this.view.dispatch(
-      this.view.state.tr
-        .insert(
-          this.view.state.selection.from,
-          isEmptyParagraph
-            ? node
-            : this.schema.nodes.paragraph.create(null, node)
-        )
-        .setMeta("addToHistory", false)
+    const tr = this.view.state.tr.insert(
+      this.view.state.selection.from,
+      isEmptyParagraph ? node : this.schema.nodes.paragraph.create(null, node)
     );
+
+    // A placeholder wrapped in a new paragraph lands after the cursor's
+    // block, leaving the cursor in front of it; the next file of the same
+    // upload would then be inserted above. Move the cursor past it.
+    const inserted = this.#findPlaceholder(file.id, tr.doc);
+    if (inserted) {
+      tr.setSelection(
+        Selection.near(tr.doc.resolve(inserted.pos + inserted.node.nodeSize))
+      );
+    }
+
+    this.view.dispatch(tr.setMeta("addToHistory", false));
   }
 
   progress(): void {}
@@ -1405,9 +1411,12 @@ class ProsemirrorPlaceholderHandler implements PlaceholderHandler {
     }
   }
 
-  #findPlaceholder(fileId: string): FoundPlaceholder | null {
+  #findPlaceholder(
+    fileId: string,
+    doc: Node = this.view.state.doc
+  ): FoundPlaceholder | null {
     let result: FoundPlaceholder | null = null;
-    this.view.state.doc.descendants((node, pos) => {
+    doc.descendants((node, pos) => {
       if (result) {
         return false;
       }

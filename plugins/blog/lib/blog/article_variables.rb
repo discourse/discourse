@@ -4,6 +4,9 @@ module ::Blog
   class ArticleVariables
     include ActionView::Helpers::DateHelper
 
+    # Sharp at twice the size themes show beside a byline.
+    AVATAR_SIZE = 96
+
     class Placeholder
       def to_h
         {
@@ -13,6 +16,7 @@ module ::Blog
           "standfirst" => "",
           "author" => nil,
           "author_url" => nil,
+          "author_avatar_url" => nil,
           "authors" => [],
           "published_at" => nil,
           "date" => "",
@@ -45,14 +49,16 @@ module ::Blog
       revision: publication.article,
       topic: publication.discussion_topic,
       preview_token: nil,
-      co_author_users: nil,
+      credited_users: nil,
+      author_groups: nil,
       visible_tags: nil
     )
       @publication = publication
       @revision = revision
       @topic = topic
       @preview_token = preview_token
-      @co_author_users = co_author_users
+      @credited_users = credited_users
+      @author_groups = author_groups
       @visible_tags = visible_tags
     end
 
@@ -64,6 +70,7 @@ module ::Blog
         "standfirst" => @revision.data["excerpt"].presence,
         "author" => authors.map { _1.values_at("name", "separator").join }.join.presence,
         "author_url" => authors.first&.dig("url"),
+        "author_avatar_url" => authors.first&.dig("avatar_url"),
         "authors" => authors,
         "published_at" => published_at&.iso8601,
         "date" => published_at && format_date(published_at),
@@ -107,11 +114,12 @@ module ::Blog
     def authors
       @authors ||=
         begin
-          credited = @revision.authors(@topic&.user, users: @co_author_users)
-          credited.each_with_index.map do |(user, name), index|
+          credited = @revision.authors(@topic&.user, users: @credited_users, groups: @author_groups)
+          credited.each_with_index.map do |(author, name), index|
             {
               "name" => name,
-              "url" => url(Revision.author_path(user)),
+              "url" => url(Revision.author_path(author)),
+              "avatar_url" => Revision.author_avatar_url(author, size: AVATAR_SIZE),
               "separator" => author_separator(index, credited.size),
             }
           end

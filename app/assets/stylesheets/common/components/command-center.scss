@@ -254,6 +254,23 @@
     overflow-wrap: anywhere;
   }
 
+  &__item-topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
+
+    .badge-category__wrapper {
+      max-width: 100%;
+    }
+
+    .discourse-tags {
+      align-items: center;
+      font-size: var(--font-down-1);
+    }
+  }
+
   &__item-meta {
     display: inline-flex;
     align-items: center;
@@ -277,5 +294,32 @@
     padding: var(--space-6) var(--space-4);
     color: var(--primary-medium);
     text-align: center;
+  }
+
+  &__anon-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    flex-shrink: 0;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--content-border-color);
+    background-color: var(--primary-very-low);
+  }
+
+  &__anon-cta-text {
+    flex: 1 1 12rem;
+    margin: 0;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    line-height: var(--line-height-medium);
+  }
+
+  &__anon-cta-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
   }
 }
