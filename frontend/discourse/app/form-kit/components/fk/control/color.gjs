@@ -36,8 +36,6 @@ function colorLuminanceClass(color) {
 }
 
 export default class FKControlColor extends FKBaseControl {
-  static controlType = "color";
-
   @service currentUser;
 
   get showPrefix() {

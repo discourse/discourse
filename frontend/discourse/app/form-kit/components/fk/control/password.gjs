@@ -11,8 +11,6 @@ const TYPES = {
 };
 
 export default class FKControlPassword extends FKBaseControl {
-  static controlType = "password";
-
   @tracked type = TYPES.password;
   @tracked isFocused = false;
 
