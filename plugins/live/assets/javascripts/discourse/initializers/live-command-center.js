@@ -4,22 +4,7 @@ import { i18n } from "discourse-i18n";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
 import roomIcon from "../lib/live/room-icon.js";
 
-function roomSubtitle(room, liveWebrtc) {
-  if (liveWebrtc?.connectionStateFor?.(room.id) === "connected") {
-    return i18n("live.command_center.connected");
-  }
-
-  const count = room.active_participants?.length || 0;
-  if (count > 0) {
-    return i18n("live.room_page.participant_count", { count });
-  }
-
-  return room.room_type === "stage"
-    ? i18n("live.command_center.stage_subtitle")
-    : i18n("live.command_center.room_subtitle");
-}
-
-function mapLiveRoomToItem(room, liveWebrtc, groupLabel) {
+function mapLiveRoomToItem(room, groupLabel) {
   if (!room?.name || !room?.slug) {
     return null;
   }
@@ -31,7 +16,6 @@ function mapLiveRoomToItem(room, liveWebrtc, groupLabel) {
   return {
     id: `live:room:${room.id}`,
     label: room.name,
-    subtitle: roomSubtitle(room, liveWebrtc),
     icon: roomIcon(room),
     url: getURL(`/live/r/${encodeURIComponent(room.slug)}`),
     group: "live",
@@ -68,7 +52,6 @@ export default {
       }
 
       const roomsService = owner.lookup("service:live-rooms");
-      const liveWebrtc = owner.lookup("service:live-webrtc");
       const modal = owner.lookup("service:modal");
 
       api.registerCommandCenterProvider({
@@ -83,7 +66,7 @@ export default {
 
           if (!scope || scope === "default") {
             for (const room of roomsService.rooms || []) {
-              const item = mapLiveRoomToItem(room, liveWebrtc, groupLabel);
+              const item = mapLiveRoomToItem(room, groupLabel);
               if (item) {
                 items.push(item);
               }
@@ -135,7 +118,7 @@ export default {
           const items = [];
 
           for (const room of roomsService.rooms || []) {
-            const item = mapLiveRoomToItem(room, liveWebrtc, groupLabel);
+            const item = mapLiveRoomToItem(room, groupLabel);
             if (
               item &&
               (!context?.scoreCommandItem ||

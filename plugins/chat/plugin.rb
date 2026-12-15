@@ -191,6 +191,17 @@ after_initialize do
     Chat::InlineOneboxHandler.handle(url, route)
   end
 
+  register_modifier(:onebox_previews) do |previews, urls, guardian, block|
+    next previews if !Chat::MessageOneboxes.viewer_permissions? || !guardian.can_chat?
+
+    links = urls.uniq.map { |url| { url:, block: } }
+    previews.merge(Chat::MessageOneboxes.lookup(links, guardian).index_by { |onebox| onebox[:url] })
+  end
+
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
+  end
+
   register_upload_in_use do |upload|
     Chat::Message.where(
       "message LIKE ? OR message LIKE ?",

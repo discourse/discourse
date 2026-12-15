@@ -18,7 +18,7 @@
 }
 
 .discourse-no-touch .btn-default.sidebar-new-topic-button,
-.discourse-no-touch .btn-default,
+.discourse-no-touch .btn-default:where(:not(.d-name-style-input__trigger)),
 .discourse-no-touch .select-kit .select-kit-header.btn-default {
   background: var(--primary-100);
 

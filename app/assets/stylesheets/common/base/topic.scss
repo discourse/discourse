@@ -423,7 +423,7 @@
   .discourse-no-touch & {
     .select-kit.combo-box:not(.is-expanded) .select-kit-header:hover,
     .select-kit.multi-select:not(.is-expanded) .multi-select-header:hover {
-      background: var(--primary-very-low);
+      border-color: var(--input-border-color);
     }
   }
 

@@ -43,7 +43,6 @@ export default <template>
   {{/if}}
 
   <PluginOutlet
-    @connectorTagName="div"
     @name="edit-topic"
     @outletArgs={{lazyHash model=@model buffered=@buffered}}
   />

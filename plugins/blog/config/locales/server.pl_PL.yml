@@ -59,11 +59,12 @@ pl_PL:
     footer: Napisane w Discourse. Zapraszamy do rozmowy.
     from_the_blog: Notatki ze społeczności
     tagged: Umieszczono w kategorii %{tag}
+    tags: Tagi
     author: Autor
     author_separator: ", "
     last_author_separator: " i "
     search: Szukaj
-    search_placeholder: Wyszukaj tytuły i fragmenty artykułów
+    search_placeholder: "Szukaj…"
     featured: Polecane
     reading_time:
       one: "%{count} minuta czytania"
@@ -81,9 +82,9 @@ pl_PL:
     newer: Nowsze artykuły
     older: Starsze artykuły
     all_articles: Wszystkie artykuły
+    blog: Blog
     updated: Zaktualizowano %{date}
     view_topic: Zobacz w społeczności
-    discussion: Rozmowa
     open_discussion: Otwarte w społeczności
     discussion_closed: Ta konwersacja jest zamknięta i nie można już dodawać nowych odpowiedzi. Nadal możesz przeczytać dyskusję poniżej.
     discussion_description: Masz pomysł lub pytanie? Dołącz do dyskusji poniżej, używając swojego konta społecznościowego.
@@ -126,6 +127,7 @@ pl_PL:
       published_page: Usuń publikację tego tematu ze strony przed opublikowaniem go na blogu.
       path_taken: jest zarezerwowany lub należy już do innego artykułu
       co_authors_invalid: "musi być maksymalnie %{count} różnych aktywnych użytkowników, nie licząc autora artykułu"
+      author_invalid: Autorem musi być użytkownik lub grupa utworzona na tej stronie, którą możesz zobaczyć.
       canonical_url_invalid: musi to być pełny adres http lub https
       path_format: "Formatuj, zaczynając od / i dodaj {slug} lub {id}. Można używać tylko {year}, {month}, {day}, {slug} i {id} , a pierwszy segment nie może być zarezerwowanym adresem bloga, takim jak /tag."
       future_date: musi to być dzisiaj albo wcześniej. Skorzystaj z opcji planowania, żeby opublikować artykuł w przyszłości.

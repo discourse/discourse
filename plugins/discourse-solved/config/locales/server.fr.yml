@@ -10,7 +10,6 @@ fr:
     support:
       name: "Assistance"
       title: "assistance"
-      description: "Espace où les membres peuvent poser des questions et marquer des réponses comme solutions."
   discourse_solved:
     category_type:
       allow_accepted_answers:

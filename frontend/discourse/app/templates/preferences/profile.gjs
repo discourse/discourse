@@ -244,19 +244,16 @@ export default <template>
     {{/if}}
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-profile"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-preferences"
       @outletArgs={{lazyHash model=@controller.model}}
     />
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

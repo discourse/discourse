@@ -256,6 +256,7 @@ pl_PL:
           canonical_url: kanoniczny adres URL
           cover: obraz okładki
           co_authors: współautorzy
+          author: autor
           featured: wyróżniona flaga
           page: samodzielna strona
           tags: tagi
@@ -383,6 +384,8 @@ pl_PL:
       cover_alt_hint: Opisuje obraz okładki dla osób, które go nie widzą.
       co_authors: Współautorzy
       co_authors_hint: Podane obok autora w podpisie i wymienione na ich własnych stronach autorskich.
+      author: Autor
+      author_hint: Wymieniony jako pierwszy w podpisie. Może to być osoba lub grupa.
       meta_description: Metaopis
       meta_description_hint: Wyświetlają się podsumowania wyszukiwarek i podglądy linków.
       canonical_url: Kanoniczny adres URL

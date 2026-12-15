@@ -682,3 +682,84 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
     }
   });
 });
+
+acceptance("Chat | Command center recents", function (needs) {
+  needs.user({ has_chat_enabled: true });
+  needs.settings({
+    chat_enabled: true,
+    enable_command_center: true,
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+    server.get("/search/query", () => helper.response(EMPTY_SEARCH));
+    server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+
+    const channels = [
+      ...Array.from({ length: 6 }, (_, index) =>
+        buildPublicChannel(
+          11 + index,
+          `Alpha ${index + 1}`,
+          `alpha-${index + 1}`,
+          { id: 10 + index, color: "0088CC", name: `alpha-${index + 1}` }
+        )
+      ),
+      buildPublicChannel(17, "Zeta Channel", "zeta-7", {
+        id: 17,
+        color: "0088CC",
+        name: "zeta",
+      }),
+    ];
+
+    server.get("/chat/api/me/channels", () =>
+      helper.response(buildChannelsResponse({ publicChannels: channels }))
+    );
+
+    server.get("/chat/api/channels/17/messages", () =>
+      helper.response({ messages: [], meta: { can_delete_self: true } })
+    );
+    server.post("/chat/api/channels/17/drafts", () => helper.response({}));
+  });
+
+  test("does not duplicate Chat heading when a recent chat channel falls outside the prioritized cap", async function (assert) {
+    await visit("/latest");
+    await getOwner(this).lookup("service:chat").loadChannels();
+    getOwner(this).lookup("service:chat-state-manager").prefersFullPage();
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "Zeta");
+    await click('[data-command-id="chat:channel:17"]');
+
+    assert.strictEqual(
+      currentURL(),
+      "/chat/c/zeta-7/17",
+      "transitions to selected chat channel"
+    );
+
+    await triggerKeyEvent(
+      ".chat-composer__input",
+      "keydown",
+      "K",
+      metaModifier
+    );
+
+    assert
+      .dom('[data-group="chat"] .command-center__group-label')
+      .hasText("Chat", "renders Chat heading for prioritized chat channels");
+    assert
+      .dom('[data-group="recent"] [data-command-id="chat:channel:17"]')
+      .exists("surfaces recent channel outside top 6 in Recent group");
+    assert
+      .dom('[data-group="recent"] .command-center__group-label')
+      .hasText("Recent", "renders Recent heading instead of duplicating Chat");
+    assert.strictEqual(
+      findAll(".command-center__group-label").filter(
+        (el) => el.textContent.trim() === "Chat"
+      ).length,
+      1,
+      "renders only one Chat section heading when invoking from chat"
+    );
+  });
+});

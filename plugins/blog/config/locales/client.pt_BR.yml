@@ -48,6 +48,7 @@ pt_BR:
         change:
           title: título
           body: corpo
+          author: autor(a)
           tags: tags
         settings_button: Definições
       review:
@@ -74,5 +75,6 @@ pt_BR:
       preview: Pré-visualizar
       article_settings:
         kind_page: Página
+      author: Autor(a)
       unpublish: Cancelar postagem
       appearance_link: Aparência

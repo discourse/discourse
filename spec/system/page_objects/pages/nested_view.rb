@@ -434,6 +434,10 @@ module PageObjects
         has_css?(".nested-view__topic-actions + .nested-view__controls")
       end
 
+      def has_topic_actions_above_roots?
+        has_css?(".nested-view__topic-actions + .nested-view__roots")
+      end
+
       def has_activity_log_link?
         has_css?(".nested-view__activity-link", wait: 10)
       end
@@ -459,35 +463,51 @@ module PageObjects
       end
 
       def has_floating_reply_button?
-        has_css?(".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply")
+        has_css?(
+          ".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply, .nested-minimap-rail__footer-controls:not(.--hidden) .nested-view__floating-reply",
+        )
       end
 
       def has_no_floating_reply_button?
-        has_no_css?(".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply")
+        has_no_css?(
+          ".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply, .nested-minimap-rail__footer-controls:not(.--hidden) .nested-view__floating-reply",
+        )
       end
 
       def has_floating_actions?
-        has_css?(".nested-view__floating-actions:not(.--hidden)")
+        has_css?(
+          ".nested-view__floating-actions:not(.--hidden), .nested-minimap-rail__footer-controls:not(.--hidden)",
+        )
       end
 
       def has_no_floating_actions?
-        has_no_css?(".nested-view__floating-actions:not(.--hidden)")
+        has_no_css?(
+          ".nested-view__floating-actions:not(.--hidden), .nested-minimap-rail__footer-controls:not(.--hidden)",
+        )
       end
 
       def has_notification_button?
-        has_css?(".nested-view__floating-actions .topic-notifications-button")
+        has_css?(
+          ".nested-view__floating-actions .topic-notifications-button, .nested-minimap-rail .topic-notifications-button",
+        )
       end
 
       def has_no_notification_button?
-        has_no_css?(".nested-view__floating-actions .topic-notifications-button")
+        has_no_css?(
+          ".nested-view__floating-actions .topic-notifications-button, .nested-minimap-rail .topic-notifications-button",
+        )
       end
 
       def has_admin_menu_button?
-        has_css?(".nested-view__floating-actions .toggle-admin-menu")
+        has_css?(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        )
       end
 
       def has_no_admin_menu_button?
-        has_no_css?(".nested-view__floating-actions .toggle-admin-menu")
+        has_no_css?(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        )
       end
 
       # ── Actions ───────────────────────────────────────────────────
@@ -655,7 +675,9 @@ module PageObjects
       end
 
       def open_admin_menu
-        find(".nested-view__floating-actions .toggle-admin-menu").click
+        find(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        ).click
         self
       end
 
@@ -673,7 +695,7 @@ module PageObjects
 
       def change_notification_level(level)
         find(
-          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn",
+          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn, .nested-minimap-rail .topic-notifications-button .notifications-tracking-trigger-btn",
         ).click
         find(".notifications-tracking-btn[data-level-id='#{level}']").click
         self

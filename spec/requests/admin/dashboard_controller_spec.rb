@@ -922,7 +922,10 @@ RSpec.describe Admin::DashboardController do
   describe "#new_features" do
     after { DiscourseUpdates.clean_state }
 
-    before { UpcomingChanges.stubs(:permanent_upcoming_changes).returns([]) }
+    before do
+      UpcomingChanges.stubs(:permanent_upcoming_changes).returns([])
+      UpcomingChanges.stubs(:whats_new_upcoming_changes).returns([])
+    end
 
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -1046,8 +1049,7 @@ RSpec.describe Admin::DashboardController do
 
       context "when a permanent upcoming change exists and the feed is empty" do
         before do
-          UpcomingChanges.unstub(:permanent_upcoming_changes)
-          UpcomingChanges.stubs(:permanent_upcoming_changes).returns(
+          UpcomingChanges.stubs(:whats_new_upcoming_changes).returns(
             [
               {
                 setting: :enable_upload_debug_mode,
@@ -1076,6 +1078,13 @@ RSpec.describe Admin::DashboardController do
 
         it "includes the permanent upcoming change in the whats-new payload" do
           freeze_time do
+            UpcomingChangeEvent.create!(
+              event_type: :status_changed,
+              upcoming_change_name: "enable_upload_debug_mode",
+              event_data: {
+                new_value: "permanent",
+              },
+            )
             get "/admin/whats-new.json"
             expect(response.status).to eq(200)
             json = response.parsed_body
@@ -1092,6 +1101,116 @@ RSpec.describe Admin::DashboardController do
             )
             expect(Time.parse(feature["created_at"])).to eq_time(Time.zone.now)
           end
+        end
+      end
+
+      context "when upcoming changes reach Beta or Stable" do
+        before do
+          UpcomingChanges.unstub(:whats_new_upcoming_changes)
+          mock_upcoming_change_metadata(
+            enable_upload_debug_mode: {
+              status: :beta,
+            },
+            enable_badges: {
+              status: :stable,
+            },
+            enable_emoji: {
+              status: :experimental,
+            },
+          )
+          UpcomingChanges.clear_caches!
+          freeze_time
+        end
+
+        after { UpcomingChanges.clear_caches! }
+
+        it "shows the authored Beta entry once, generates the Stable entry, and omits Experimental" do
+          UpcomingChangeEvent.create!(
+            [
+              {
+                event_type: :status_changed,
+                upcoming_change_name: "enable_upload_debug_mode",
+                event_data: {
+                  new_value: "beta",
+                  whats_new_at: Time.current.iso8601(6),
+                },
+              },
+              {
+                event_type: :status_changed,
+                upcoming_change_name: "enable_badges",
+                event_data: {
+                  new_value: "stable",
+                  whats_new_at: Time.current.iso8601(6),
+                },
+              },
+            ],
+          )
+          beta_feature = {
+            title: "Upload debugging in Beta",
+            created_at: 1.day.ago.iso8601,
+            upcoming_change_setting_name: "enable_upload_debug_mode",
+          }
+          DiscourseUpdates.update_new_features(
+            [
+              beta_feature.merge(
+                title: "Older upload debugging entry",
+                created_at: 2.days.ago.iso8601,
+              ),
+              beta_feature,
+              {
+                title: "Badges update for a newer Discourse version",
+                created_at: 1.hour.ago.iso8601,
+                discourse_version: "9999.0.0",
+                upcoming_change_setting_name: "enable_badges",
+              },
+              {
+                title: "Experimental emoji update",
+                created_at: 1.hour.ago.iso8601,
+                upcoming_change_setting_name: "enable_emoji",
+              },
+            ].to_json,
+          )
+
+          get "/admin/whats-new.json"
+
+          expect(response.status).to eq(200)
+          features =
+            response.parsed_body["new_features"].group_by do |row|
+              row["upcoming_change_setting_name"]
+            end
+          expect(features["enable_upload_debug_mode"]).to eq([beta_feature.stringify_keys])
+          expect(features["enable_badges"]).to contain_exactly(
+            a_hash_including("title" => SiteSetting.humanized_names(:enable_badges)),
+          )
+          expect(features.keys).not_to include("enable_emoji")
+        end
+
+        it "dates a generated Beta entry from its transition and marks it seen" do
+          beta_at = 1.day.ago
+          UpcomingChangeEvent.create!(
+            event_type: :status_changed,
+            upcoming_change_name: "enable_upload_debug_mode",
+            event_data: {
+              previous_value: "experimental",
+              new_value: "beta",
+              whats_new_at: beta_at.iso8601(6),
+            },
+            created_at: beta_at,
+          )
+          DiscourseUpdates.update_new_features("[]")
+
+          get "/admin/whats-new.json"
+
+          expect(response.status).to eq(200)
+          feature =
+            response.parsed_body["new_features"].find do |row|
+              row["upcoming_change_setting_name"] == "enable_upload_debug_mode"
+            end
+          expect(feature["title"]).to eq(SiteSetting.humanized_names(:enable_upload_debug_mode))
+          expect(Time.zone.parse(feature["created_at"])).to eq_time(beta_at)
+          expect(response.parsed_body["has_unseen_features"]).to eq(true)
+          expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
+          expect(DiscourseUpdates.get_last_viewed_feature_date(admin.id)).to be_nil
         end
       end
     end

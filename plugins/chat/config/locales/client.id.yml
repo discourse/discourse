@@ -233,6 +233,8 @@ id:
       draft_channel_screen:
         header: "Pesan Baru"
         cancel: "Batal"
+      command_center:
+        group: "Obrolan"
     notifications:
       chat_watched_thread_label:
         other: "%{username} dan %{count} lainnya"

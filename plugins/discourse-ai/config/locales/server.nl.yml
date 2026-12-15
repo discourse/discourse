@@ -516,11 +516,9 @@ nl:
         read:
           read_private:
             name: "Privé lezen"
-            description: "Sta toegang toe tot alle topics waartoe de gebruiker toegang heeft (standaard worden alleen openbare topics opgenomen)"
         search:
           search_private:
             name: "Privé zoeken"
-            description: "Neem alle topics waartoe de gebruiker toegang heeft op in de zoekresultaten (standaard worden alleen openbare topics opgenomen)"
           max_results:
             name: "Maximaal aantal resultaten"
             description: "Maximaal aantal resultaten dat in de zoekopdracht moet worden opgenomen. Indien leeg worden er lege standaardregels gebruikt en wordt het aantal geschaald, afhankelijk van het gebruikte model. De hoogste waarde is 100."

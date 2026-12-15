@@ -516,11 +516,9 @@ tr_TR:
         read:
           read_private:
             name: "Özel oku"
-            description: "Kullanıcının erişebildiği tüm konulara erişim izni ver (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
         search:
           search_private:
             name: "Özel ara"
-            description: "Kullanıcının erişebildiği tüm konuları arama sonuçlarına dâhil et (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
           max_results:
             name: "Maksimum sonuç sayısı"
             description: "Aramaya dâhil edilecek maksimum sonuç sayısı; boşsa varsayılan kurallar kullanılır ve kullanılan modele bağlı olarak sayım ölçeklendirilir. En yüksek değer 100'dür."

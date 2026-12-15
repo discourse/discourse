@@ -39,13 +39,21 @@ module NestedReplies
     end
 
     def root_posts_scope(sort)
+      scope = root_posts_base_scope
+      apply_sort(scope, sort)
+    end
+
+    def total_root_count
+      root_posts_base_scope.count
+    end
+
+    def root_posts_base_scope
       scope =
         topic
           .posts
           .where("posts.reply_to_post_number IS NULL OR posts.reply_to_post_number = 1")
           .where(post_number: 2..) # exclude OP itself
-      scope = apply_root_visibility(scope)
-      apply_sort(scope, sort)
+      apply_root_visibility(scope)
     end
 
     def apply_root_visibility(scope)

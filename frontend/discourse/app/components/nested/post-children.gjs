@@ -252,6 +252,7 @@ export default class NestedPostChildren extends Component {
       hasMore: this.hasMore,
       fetchedFromServer: this._fetchedFromServer,
     });
+    this.appEvents.trigger("nested-replies:tree-changed");
   }
 
   _onChildCreated({ topicId, post, parentPostNumber }) {

@@ -28,7 +28,6 @@ module DiscourseMcp
         .cjs
         .scss
         .css
-        .hbs
         .md
         .yml
         .yaml

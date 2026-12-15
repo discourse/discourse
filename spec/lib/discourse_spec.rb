@@ -857,6 +857,10 @@ RSpec.describe Discourse do
 
         expect(locale_for(cookie: "es")).to eq("es")
       end
+
+      it "falls back to the default locale when the cookie is invalid UTF-8" do
+        expect(locale_for(cookie: "%C0%A7")).to eq("en")
+      end
     end
 
     context "when the language switcher is enabled" do

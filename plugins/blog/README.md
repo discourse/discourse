@@ -39,7 +39,8 @@ a deferred, interactive Discourse discussion below each article.
   dates, and an optional cover image with alt text, shown above the article and
   used for cards and social previews (otherwise the topic's first image upload).
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
-  Markdown About page.
+  Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
+  readers can see on the blog's public articles, by name, for a tag menu.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`
@@ -56,13 +57,29 @@ a deferred, interactive Discourse discussion below each article.
   can't be used to check which usernames exist. Imported author URLs with a different
   slug can be redirected with permalinks. Articles owned by the system user or a bot,
   as imports with no known author are, show no byline and have no author page.
-  Templates get `article.authors` (`name`, `url`, `separator`) for bylines, plus
-  `article.author` (the names joined) and `article.author_url` (the first author's page),
-  and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
+  Templates get `article.authors` (`name`, `url`, `avatar_url`, `separator`) for bylines,
+  plus `article.author` (the names joined), `article.author_url` (the first author's
+  page) and `article.author_avatar_url` (the first author's avatar), and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
 - Co-authors, set in the article settings: up to 10 active users credited after the
   topic's owner in the byline and the structured data, staged until the next publish like
   other settings. Their author pages list the article too. Credit only: co-authors get no
   extra editing rights. Names are kept as they were when the article was published.
+- A chosen author, set in the article settings: the Author field starts on the topic's
+  owner, and searching it credits another person or a group made on the site, such as
+  `team`, in the owner's place, ahead of any co-authors, staged until the next publish
+  like other settings. The article moves from the owner's author page to the chosen
+  author's. Credit only: the discussion topic still belongs to its owner, and a chosen
+  author gets no extra editing rights. Neither the owner nor a chosen person can also be
+  a co-author. Imports set `author`, a username or a group name, through the same
+  metadata as other settings.
+  - A person keeps the name they were published under, like the owner does. If their
+    account is deleted, the article credits the topic's owner again.
+  - A group shows its current full name, so renaming the group renames it on every
+    article, and links to its author page at `/author/<group name>`, which lists its
+    articles under the group's flair image and, when the group is public, its bio.
+    Structured data describes the group as an organization. An editor can only choose
+    a group they can see, and automatic groups, such as trust levels, can't be
+    credited. If the group is deleted, its articles credit the topic's owner again.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
   `BlogPosting` structured data. Item identifiers come from the article's topic, not
   its path, so after a migration, feed readers subscribed to the old blog's feed see

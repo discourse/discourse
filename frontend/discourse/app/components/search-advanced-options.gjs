@@ -867,7 +867,6 @@ export default class SearchAdvancedOptions extends Component {
         <div class="search-advanced-filters">
           <div class="search-advanced-options">
             <PluginOutlet
-              @connectorTagName="div"
               @name="advanced-search-options-above"
               @outletArgs={{lazyHash
                 searchTerm=this.searchTerm
@@ -1125,7 +1124,6 @@ export default class SearchAdvancedOptions extends Component {
             </div>
 
             <PluginOutlet
-              @connectorTagName="div"
               @name="advanced-search-options-below"
               @outletArgs={{lazyHash
                 searchTerm=this.searchTerm

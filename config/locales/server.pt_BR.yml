@@ -52,6 +52,7 @@ pt_BR:
       date_only: "%-d de %B de %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B de %Y"
+      utc_deadline: "%Y-%m-%d de %H:%M:%S de %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -787,6 +788,9 @@ pt_BR:
         api_key:
           base:
             at_least_one_granular_scope: "pelo menos um deve ser selecionado"
+          attributes:
+            expires_at:
+              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -2985,6 +2989,16 @@ pt_BR:
       (Caso não tenha solicitado este download, você deveria estar seriamente preocupado(a). Alguém tem acesso de administrador(a) ao seu site.)
     no_token: |
       Desculpe, este link de download de backup já foi usado ou expirou.
+  bot_roles:
+    timeframes:
+      forever: "para sempre"
+    confirm:
+      grant: "Conceder acesso de administrador(a)"
+      cancel: "Cancelar"
+    audit:
+      active: "ativo(a)"
+      revoked: "regovado(a)"
+      expired: "expirou"
   admin_confirmation_mailer:
     title: "Confirmação do(a) administrador(a)"
     subject_template: "[%{email_prefix}] Confirmar nova conta de administrador(a)"
@@ -3023,6 +3037,9 @@ pt_BR:
     spam: "Sua postagem foi sinalizada como **spam**. A comunidade acha que é um anúncio, algo que de natureza excessivamente promocional em vez de ser útil ou relevante ao tópico como esperado."
     notify_moderators: "Sua postagem foi sinalizada como **para a atenção do(a) moderador(a)**. A comunidade acha quea algo na postagem exige intervenção manual por um membro da equipe."
     needs_approval: "Sua postagem foi marcada **para aprovação**: ela foi automaticamente colocada na fila de revisão por um membro da equipe para garantir que ela atenda às [nossas diretrizes da comunidade](%{base_path}/guidelines)."
+    removal:
+      chat_message: "mensagem de chat"
+      comment: "comentário"
     responder:
       off_topic: "A postagem foi sinalizada como **desvio de tópico**. A comunidade acha que não é compatível com o tópico conforme definida no título e na primeira postagem."
       inappropriate: "A postagem foi sinalizada como **não apropriada**: A comunidade acha que é ofensiva, abusiva, conduta odiosa ou uma violação das [nossas diretrizes da comunidade](%{base_path}/guidelines)."

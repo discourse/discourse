@@ -459,11 +459,9 @@ pt_BR:
         read:
           read_private:
             name: "Ler conteúdo privado"
-            description: "Permitir acesso a todos os tópicos que o(a) usuário(a) pode acessar (por padrão, apenas tópicos públicos estão inclusos)"
         search:
           search_private:
             name: "Pesquisa de conteúdo privado"
-            description: "Incluir todos os tópicos que o(a) usuário(a) pode acessar nos resultados de pesquisa (por padrão, apenas tópicos públicos estão inclusos)"
           max_results:
             name: "O número máximo de resultados"
             description: "A quantidade máxima de resultados para incluir na pesquisa. Se for vazio, serão usadas as regras padrão e a contagem será dimensionada conforme o modelo utilizado. O valor máximo é 100."

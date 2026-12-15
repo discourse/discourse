@@ -14,6 +14,36 @@ describe "Simplified Category Creation" do
   before { sign_in(admin) }
 
   describe "Selecting category type when setting up a new category" do
+    it "checks stored names under each parent even when the site displays translations" do
+      SiteSetting.content_localization_supported_locales = "en|fr"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.lazy_load_categories_groups = ""
+      parent = Fabricate(:category, name: "Discussion", locale: "fr")
+      Fabricate(:category_localization, category: parent, name: "General Chat", locale: "en")
+      child = Fabricate(:category, parent_category: parent, name: "Débat", locale: "fr")
+      Fabricate(:category_localization, category: child, name: "Discussion", locale: "en")
+
+      category_page.visit_new_category
+
+      expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
+      parent_chooser = PageObjects::Components::SelectKit.new(".category-chooser")
+      parent_chooser.expand
+      parent_chooser.select_row_by_value(parent.id)
+      expect(parent_chooser).to have_selected_name("General Chat")
+      expect(form.field("name")).to have_value("Discussion")
+    end
+
+    it "leaves the name blank when a category with that name has not been loaded" do
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      Fabricate(:category, name: "discussion")
+
+      category_page.visit_new_category
+
+      expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
+    end
+
     context "when multiple types are available" do
       class MockCategoryType < ::Categories::Types::Base
         type_id :mock_type
@@ -38,7 +68,9 @@ describe "Simplified Category Creation" do
         expect(category_type_card).to have_type_card("mock_type")
         expect(category_type_card).to have_type_card("discussion")
 
+        accent = category_type_card.icon_color("discussion")
         category_type_card.find_type_card("discussion").click
+        expect(category_page).to have_style_icon("paragraph", color: accent)
         expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
         expect(page).to have_current_path("/new-category/general")
       end

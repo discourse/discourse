@@ -16,10 +16,13 @@ module ::Blog
       cover_upload_id
       cover_alt
       co_author_ids
+      author_user_id
+      author_group_id
       page
     ].freeze
     MAX_PATH_LENGTH = 240
     MAX_CO_AUTHORS = 10
+    AUTHOR_KEYS = %w[author_user_id author_group_id].freeze
     # Encoded "+" and ",", and encoded UTF-8 bytes, so imported paths keep non-ASCII slugs.
     # Other encoded ASCII stays out: it could hide a separator, a dot segment or a control character.
     PATH_SEGMENT = /(?:[a-zA-Z0-9_+.,-]|%2[bBcC]|%[89a-fA-F]\h)+/
@@ -62,7 +65,7 @@ module ::Blog
     validate :absolute_canonical_url
     validates :cover_alt, length: { maximum: 500 }, exclusion: { in: [nil] }
     validate :image_cover_upload
-    validate :credited_co_authors, if: :co_author_ids_changed?
+    validate :credited_co_authors, if: -> { co_author_ids_changed? || author_user_id_changed? }
     validates :featured, inclusion: { in: [true, false] }
     validates :page, inclusion: { in: [true, false] }
     validate :available_path
@@ -256,6 +259,8 @@ module ::Blog
           metadata["cover_upload_id"].to_s != live["cover_upload_id"].to_s ||
             metadata["cover_alt"].to_s != live["cover_alt"].to_s,
         "co_authors" => Array(metadata["co_author_ids"]) != Array(live["co_author_ids"]),
+        "author" =>
+          metadata.values_at(*AUTHOR_KEYS).map(&:to_s) != live.values_at(*AUTHOR_KEYS).map(&:to_s),
         "featured" => metadata["featured"] != live["featured"],
         "page" => metadata["page"].present? != live["page"].present?,
         "tags" => source.tags.visible(Guardian.new).pluck(:name).sort != Array(live["tags"]).sort,
@@ -416,6 +421,8 @@ module ::Blog
         cover_upload_id: data["cover_upload_id"].presence,
         cover_alt: data["cover_alt"].to_s,
         co_author_ids: Array(data["co_author_ids"]),
+        author_user_id: data["author_user_id"].presence,
+        author_group_id: data["author_group_id"].presence,
         featured: data["featured"],
         page: data["page"].present?,
         published_at: release_date(revision),
@@ -471,6 +478,8 @@ module ::Blog
         canonical_url
         cover_upload_id
         cover_alt
+        author_user_id
+        author_group_id
       ]
       submitted = submitted_revision.data
       live = published_revision.data
@@ -567,7 +576,8 @@ module ::Blog
       errors.add(:cover_upload_id, :invalid)
     end
 
-    # The topic's owner is already credited, and only real users have author pages.
+    # The topic's owner and a chosen author are credited already, and only real users have
+    # author pages.
     def credited_co_authors
       return if valid_co_authors?
       errors.add(:co_author_ids, I18n.t("blog.errors.co_authors_invalid", count: MAX_CO_AUTHORS))
@@ -576,7 +586,7 @@ module ::Blog
     def valid_co_authors?
       ids = co_author_ids
       return false if ids.size > MAX_CO_AUTHORS || ids.uniq != ids
-      return false if ids.include?(editable_topic&.user_id)
+      return false if ids.intersect?([author_user_id, editable_topic&.user_id])
       User.human_users.where(id: ids).count == ids.size
     end
 
@@ -637,6 +647,8 @@ end
 #  created_at            :datetime         not null
 #  updated_at            :datetime         not null
 #  approved_revision_id  :bigint
+#  author_group_id       :integer
+#  author_user_id        :integer
 #  blog_id               :bigint           not null
 #  cover_upload_id       :integer
 #  discussion_topic_id   :bigint

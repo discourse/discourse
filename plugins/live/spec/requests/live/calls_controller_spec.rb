@@ -194,6 +194,35 @@ RSpec.describe Live::CallsController do
       end
     end
 
+    context "when the caller is silenced" do
+      before { caller.update!(silenced_till: 1.year.from_now) }
+
+      it "returns 403 for a non-staff callee, as a personal message would" do
+        expect(caller.reload).to be_silenced
+        expect(caller.guardian.can_send_private_message?(callee)).to eq(false)
+
+        sign_in(caller)
+
+        post "/live/calls.json", params: { username: callee.username }
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"]).to include(I18n.t("live.errors.cannot_call_user"))
+        expect(Live::Room.ephemeral.count).to eq(0)
+        expect(callee.notifications.count).to eq(0)
+      end
+
+      it "still rings staff, who are exempt from the silencing rule for personal messages" do
+        admin = Fabricate(:admin)
+        sign_in(caller)
+
+        post "/live/calls.json", params: { username: admin.username }
+
+        expect(response.status).to eq(200)
+        expect(Live::Room.ephemeral.count).to eq(1)
+        expect(admin.notifications.count).to eq(1)
+      end
+    end
+
     it "leaves a missed-call notification instead of ringing a callee in do not disturb" do
       callee.do_not_disturb_timings.create!(starts_at: Time.zone.now, ends_at: 1.hour.from_now)
       sign_in(caller)

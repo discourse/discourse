@@ -46,6 +46,7 @@ el:
         change:
           title: τίτλος
           body: κύριο μέρος
+          author: συντάκτης
           tags: ετικέτες
         settings_button: Ρυθμίσεις
       review:
@@ -72,5 +73,6 @@ el:
       preview: Προεπισκόπηση
       article_settings:
         kind_page: Σελίδα
+      author: Συντάκτης
       unpublish: Κατάργηση δημοσίευσης
       appearance_link: Εμφάνιση

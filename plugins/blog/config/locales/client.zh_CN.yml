@@ -198,6 +198,7 @@ zh_CN:
           path: 路径
           excerpt: 摘录
           cover: 封面图片
+          author: 作者
           featured: 精选标签
           tags: 标签
           published_at: 发布日期
@@ -306,6 +307,7 @@ zh_CN:
       cover: 封面图片
       cover_alt: 封面图片的替代文本
       cover_alt_hint: 为无法看到封面图片的人描述该图片。
+      author: 作者
       date: 发布日期
       featured: 首页专题
       save: 保存设置

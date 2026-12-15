@@ -264,7 +264,6 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="before-topic-list"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -311,7 +310,6 @@ export default class DiscoveryTopics extends Component {
 
       <span class="after-topic-list-plugin-outlet-wrapper">
         <PluginOutlet
-          @connectorTagName="div"
           @name="after-topic-list"
           @outletArgs={{lazyHash
             category=@category

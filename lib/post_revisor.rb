@@ -375,9 +375,11 @@ class PostRevisor
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_post_alert Do not enqueue a post alert for this revision
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
+  # @option opts [Integer] :rendering_user_id User whose permissions should bound rendering of changed raw
   # @return [Boolean] Returns true if the revision was successful, false otherwise
   def revise!(editor, fields, opts = {})
     @editor = editor
@@ -710,6 +712,17 @@ class PostRevisor
       end
     end
 
+    if @fields.has_key?("raw") && @fields["raw"] != @post.raw
+      @post.rendering_user_id =
+        if @opts.has_key?(:rendering_user_id)
+          @opts[:rendering_user_id]
+        elsif @editor.id == Discourse::SYSTEM_USER_ID
+          @post.rendering_user_id || @post.last_editor_id || @post.user_id
+        else
+          @editor.id
+        end
+    end
+
     POST_TRACKED_FIELDS.each do |field|
       @post.public_send("#{field}=", @fields[field]) if @fields.has_key?(field)
     end
@@ -985,7 +998,7 @@ class PostRevisor
   end
 
   def alert_users(old_raw)
-    return if @editor.id == Discourse::SYSTEM_USER_ID
+    return if @editor.id == Discourse::SYSTEM_USER_ID || @opts[:skip_post_alert]
 
     added_mentions =
       if old_raw == @post.raw

@@ -388,11 +388,9 @@ sk:
         read:
           read_private:
             name: "Čítať súkromne"
-            description: "Povolenie prístupu ku všetkým témam, ku ktorým má používateľ prístup (v predvolenom nastavení sú zahrnuté len verejné témy)"
         search:
           search_private:
             name: "Súkromné vyhľadávanie"
-            description: "Zahrnúť do výsledkov vyhľadávania všetky témy, ku ktorým má používateľ prístup (v predvolenom nastavení sú zahrnuté len verejné témy)"
           max_results:
             name: "Maximálny počet výsledkov"
             description: "Maximálny počet výsledkov, ktoré sa majú zahrnúť do vyhľadávania - ak je prázdny, použijú sa predvolené pravidlá a počet sa bude meniť v závislosti od použitého modelu. Najvyššia hodnota je 100."

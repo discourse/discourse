@@ -29,6 +29,7 @@ id:
         change:
           title: judul
           body: konten
+          author: pengarang
           tags: label
         settings_button: Pengaturan
       review:
@@ -46,3 +47,4 @@ id:
         title: Judul
       all: Semua
       drafts: Konsep
+      author: Pengarang

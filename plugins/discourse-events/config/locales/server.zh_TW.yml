@@ -9,7 +9,6 @@ zh_TW:
     events:
       name: "活動"
       title: "活動"
-      description: "可讓成員在共享行事曆上查看及討論即將舉行的活動。"
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "讀取行事曆活動摘要"

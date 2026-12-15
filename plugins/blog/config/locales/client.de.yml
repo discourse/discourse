@@ -252,6 +252,7 @@ de:
           canonical_url: kanonische URL
           cover: Titelbild
           co_authors: Mitverfasser
+          author: autor
           featured: Hervorhebung
           page: eigenständige Seite
           tags: Schlagwörter
@@ -377,6 +378,8 @@ de:
       cover_alt_hint: Beschreibt das Titelbild für Menschen, die es nicht sehen können.
       co_authors: Mitverfasser
       co_authors_hint: Werden in der Verfasserzeile neben dem Verfasser genannt und der Artikel erscheint auf ihren eigenen Verfasserseiten.
+      author: Autor
+      author_hint: Wird in der Autorenzeile an erster Stelle genannt. Kann ein Benutzer oder eine Gruppe sein.
       meta_description: Meta-Beschreibung
       meta_description_hint: Die Zusammenfassung, die Suchmaschinen und Link-Vorschauen anzeigen.
       canonical_url: Kanonische URL

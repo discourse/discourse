@@ -10,5 +10,5 @@ export default <template>
     @type={{@controller.type}}
   />
 
-  <PluginOutlet @connectorTagName="div" @name="after-groups-index-container" />
+  <PluginOutlet @name="after-groups-index-container" />
 </template>

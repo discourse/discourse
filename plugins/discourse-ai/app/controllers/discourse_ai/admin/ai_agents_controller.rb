@@ -8,7 +8,16 @@ module DiscourseAi
       requires_plugin PLUGIN_NAME
 
       before_action :find_ai_agent,
-                    only: %i[edit external update destroy create_user export generate_api_key]
+                    only: %i[
+                      edit
+                      external
+                      update
+                      destroy
+                      create_user
+                      export
+                      generate_api_key
+                      mark_instructions_copied
+                    ]
 
       def index
         agents =
@@ -94,10 +103,42 @@ module DiscourseAi
       end
 
       def generate_api_key
-        key = AiBot::ExternalBotConnection.new(@ai_agent, guardian).generate_api_key!
+        nonce = params[:second_factor_nonce].presence
+        intent = run_second_factor!(SecondFactor::Actions::CreateApiKey).data if nonce
+        key =
+          AiBot::ExternalBotConnection
+            .new(@ai_agent, guardian)
+            .generate_api_key! do |bot, actor|
+              if intent
+                raise Discourse::InvalidAccess if intent.fetch(:user_id) != bot.id
+              elsif SecondFactor::Actions::CreateApiKey.privileged_target?(bot)
+                run_second_factor!(
+                  SecondFactor::Actions::CreateApiKey,
+                  target_user: actor,
+                  action_data: {
+                    intent: {
+                      user_id: bot.id,
+                    },
+                    username: bot.username,
+                    redirect_url:
+                      Rails.application.routes.url_helpers.external_ai_agent_path(
+                        id: @ai_agent.id,
+                        format: nil,
+                        script_name: Discourse.base_path,
+                      ),
+                  },
+                )
+              end
+            end
+        response.headers["Cache-Control"] = "no-store"
         render_ai_agent_resource(@ai_agent, status: :created, generated_api_key: key.key)
       rescue ActiveRecord::RecordInvalid => error
         render_json_error error.record
+      end
+
+      def mark_instructions_copied
+        AiBot::ExternalBotConnection.new(@ai_agent, guardian).mark_instructions_copied!
+        head :no_content
       end
 
       def bot_candidates
@@ -203,10 +244,16 @@ module DiscourseAi
         }
 
         if @ai_agent.external_bot?
-          revoke_api_keys = ActiveModel::Type::Boolean.new.cast(params[:revoke_api_keys])
+          flags = params.permit(:revoke_api_keys, :revoke_roles, :cancel_pending_admin)
+          revoke_api_keys = ActiveModel::Type::Boolean.new.cast(flags[:revoke_api_keys])
+          revoke_roles = ActiveModel::Type::Boolean.new.cast(flags[:revoke_roles])
+          cancel_pending_admin =
+            ActiveModel::Type::Boolean.new.cast(flags.fetch(:cancel_pending_admin, true))
           AiBot::ExternalBotConnection
             .new(@ai_agent, guardian)
-            .disconnect!(revoke_api_keys:) { log_ai_agent_deletion(agent_details) }
+            .disconnect!(revoke_api_keys:, revoke_roles:, cancel_pending_admin:) do
+              log_ai_agent_deletion(agent_details)
+            end
         else
           @ai_agent.destroy!
           log_ai_agent_deletion(agent_details)
@@ -722,26 +769,37 @@ module DiscourseAi
       end
 
       def render_ai_agent_resource(agent, status: :ok, **extra)
-        external_setups = external_setups_for([agent])
-        render json: { ai_agent: serialize_agent(agent, external_setups:), **extra }, status:
+        external_setups = external_setups_for([agent], include_bot_roles: true)
+        render json: {
+                 ai_agent: serialize_agent(agent, external_setups:, include_bot_roles: true),
+                 **extra,
+               },
+               status:
       end
 
-      def serialize_agent(agent, external_setups:)
+      def serialize_agent(agent, external_setups:, include_bot_roles: false)
         if agent.external_bot?
-          ExternalAiAgentSerializer.new(agent, root: false, setup: external_setups.fetch(agent.id))
+          ExternalAiAgentSerializer.new(
+            agent,
+            root: false,
+            scope: guardian,
+            setup: external_setups.fetch(agent.id),
+            include_bot_roles:,
+          )
         else
           LocalizedAiAgentSerializer.new(agent, root: false)
         end
       end
 
-      def external_setups_for(agents)
+      def external_setups_for(agents, include_bot_roles: false)
         external_agents = agents.select(&:external_bot?)
         return {} if external_agents.empty?
 
         ExternalAiAgentSerializer.setup_for(
           external_agents,
           site_groups: bot_feature.allowed_groups,
-          user: current_user,
+          guardian:,
+          include_bot_roles:,
         )
       end
 
