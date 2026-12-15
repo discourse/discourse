@@ -120,22 +120,27 @@ class SecurityBackports
       runs
         .fetch("check_runs")
         .find { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
+    @before = nil
     @recovery = nil
     @mismatches = {}
     saved = @check&.dig("output", "text")
     state = JSON.parse(saved) unless saved.to_s.empty?
     if source["merged"]
+      return if state.is_a?(Hash) && state["published"]
+      @before = state["before"] if state.is_a?(Hash)
       if state.is_a?(Hash) && state["mismatches"]
         return unless state["recover"]
         @mismatches = state.fetch("mismatches")
       end
       if state.is_a?(Hash) && state["recover"]
         @recovery = state.fetch("recover")
-      elsif publish && state.is_a?(Hash) && state["rechecking"]
-        @recovery = state.fetch("rechecking")
       elsif publish
-        raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
-        @recovery = state
+        if state.is_a?(Hash) && state["rechecking"]
+          @recovery = state.fetch("rechecking")
+        else
+          raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
+          @recovery = state
+        end
         report(
           title: "Publishing backports",
           summary: "Verifying the merged source and release revisions.",
@@ -143,6 +148,7 @@ class SecurityBackports
       else
         return
       end
+      @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
     elsif @check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"]
       approved = state.is_a?(Hash) ? state.fetch("rechecking") : state
       report(
@@ -159,9 +165,29 @@ class SecurityBackports
     check_backports
   end
 
+  def previous_main
+    events =
+      api("activity?ref=main&per_page=100").select do |event|
+        event["ref"] == "refs/heads/main" && event["after"] == @sha
+      end
+    event = events.first
+    if events.one? && %w[push pr_merge].include?(event["activity_type"]) &&
+         event["before"].to_s.match?(/\A[0-9a-f]{40}\z/) && event["before"] != @sha &&
+         event["before"] != "0" * 40
+      return event.fetch("before")
+    end
+    raise "Missing or ambiguous main update for #{@sha}"
+  rescue StandardError
+    report(
+      title: "Cannot verify the fast forward",
+      summary:
+        "Rerun the job once the main push appears in repository activity. If it remains unclear, verify the source diff manually.",
+    )
+    raise
+  end
+
   def check_backports(approved: nil)
     @results = []
-    @source_base = nil
     plan =
       versions.filter_map do |version|
         @recovery ? rebuild(version) : verify(version)
@@ -170,7 +196,6 @@ class SecurityBackports
         @results << "#{version} failed. See the Security Backports job log."
         nil
       end
-    approved.each { |entry| entry["source_base"] = @source_base } if approved && @source_base
     if @recovery && plan.size == versions.size
       return publish_backports(plan, summary: @results.join("\n\n"))
     end
@@ -185,6 +210,7 @@ class SecurityBackports
   def report(title:, summary:, plan: nil, rechecking: nil)
     ready = plan && plan.size == versions.size
     state = ready ? plan : @recovery && { recover: @recovery }
+    state[:before] = @before if @before && !ready
     state = { rechecking: rechecking } if rechecking && !ready
     if @mismatches.any?
       state = ready ? {} : state || {}
@@ -193,6 +219,7 @@ class SecurityBackports
       summary = [*@mismatches.values, summary].join("\n\n")
       ready = false
     end
+    state = { published: plan } if ready && @recovery
     text = state ? JSON.generate(state) : ""
     result = {
       name: CHECK,
@@ -219,7 +246,6 @@ class SecurityBackports
 
   def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
     branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved)
-    @source_base = branch.source_base
     title = "#{@source.fetch("title")} [backport #{version}]"
     body = "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"]}"
     if !pr
@@ -243,6 +269,15 @@ class SecurityBackports
   def verify(version)
     base = "#{RELEASE}#{version}"
     head = "backport/#{version}/#{@number}"
+    release = tip(base)
+    branch = BackportBranch.new(branch: head, release: release, source: @sha)
+    main =
+      if @recovery
+        branch.main_before_merge(@source.fetch("merge_commit_sha"), before: @before)
+      else
+        tip(MAIN)
+      end
+    return included_release(version, release) unless main
     query =
       URI.encode_www_form(base: base, head: "#{REPOSITORY.split("/").first}:#{head}", state: "all")
     existing = api("pulls?#{query}", paginate: true)
@@ -251,16 +286,6 @@ class SecurityBackports
       raise "Expected an open bot backport"
     end
 
-    release = tip(base)
-    branch = BackportBranch.new(branch: head, release: release, source: @sha)
-    main =
-      if @recovery
-        approved_base = @recovery.filter_map { |entry| entry["source_base"] }.first
-        branch.main_before_merge(@source.fetch("merge_commit_sha"), approved_base: approved_base)
-      else
-        tip(MAIN)
-      end
-    return included_release(version, release) unless main
     pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
@@ -281,14 +306,13 @@ class SecurityBackports
       @results << "#{version} already merged"
       return entry
     end
-    raise "Closed backport" unless pr["state"] == "open"
     base = pr.dig("base", "ref")
     head = pr.dig("head", "ref")
     release = tip(base)
     branch = BackportBranch.new(branch: head, release: release, source: @sha)
-    merge = @source.fetch("merge_commit_sha")
-    main = branch.main_before_merge(merge, approved_base: entry.fetch("source_base"))
+    main = branch.main_before_merge(@source.fetch("merge_commit_sha"), before: @before)
     return included_release(version, release) unless main
+    raise "Closed backport" unless pr["state"] == "open"
     pr =
       synchronize(
         branch: branch,
@@ -328,7 +352,6 @@ class SecurityBackports
       "number" => number,
       "version" => version,
       "head" => revision,
-      "source_base" => branch.source_base,
       "base" => release,
       "tree" => tree,
     }

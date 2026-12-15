@@ -4,22 +4,23 @@ require "json"
 require "open3"
 
 class BackportBranch
-  attr_reader :source_base
-
   def initialize(branch:, release:, source:)
     @ref = "refs/heads/#{branch}"
     @release = release
     @source = source
   end
 
-  def main_before_merge(merge, approved_base: nil)
+  def main_before_merge(merge, before:)
     fetch(merge, @release)
     return if git("merge-base", merge, @release) == merge
-    return approved_base || raise("Missing approved source base") if merge == @source
+    if merge == @source
+      raise "Invalid previous main revision" unless git("merge-base", before, merge) == before
+      return before
+    end
     git("rev-parse", "#{merge}^1")
   end
 
-  def synchronize(previous:, main: nil, approved: nil)
+  def synchronize(previous:, main:, approved: nil)
     head = previous || git("ls-remote", "origin", @ref).split.first
     fetch(main, @source, @release, head)
     old = record(head) if head
@@ -29,16 +30,8 @@ class BackportBranch
       checked = record(approved)
       raise "Unexpected source revision" unless checked.fetch("source") == @source
     end
-    base = main ? git("merge-base", main, @source) : checked.fetch("base")
-    if approved && (!main || main == base) && old.fetch("source") == @source
-      newer = old.fetch("base")
-      if newer != @source && git("merge-base", base, newer) == base &&
-           git("merge-base", newer, @source) == newer
-        base = newer
-      end
-    end
+    base = git("merge-base", main, @source)
     raise "Source already merged into main" if base == @source
-    @source_base = base
     return if old && current?(old) && old.fetch("base") == base
 
     tree, stages = merge(base: base, target: @release, source: @source)
@@ -113,7 +106,6 @@ class BackportBranch
   def problem(head)
     fetch(@release, head)
     latest = record(head)
-    @source_base = latest.fetch("base")
     unless current?(latest) && git("merge-base", @release, head) == @release
       return "needs the current source and release"
     end
