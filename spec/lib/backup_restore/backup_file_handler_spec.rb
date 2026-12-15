@@ -17,7 +17,8 @@ RSpec.describe BackupRestore::BackupFileHandler do
     FileHelper.stubs(:download).returns(nil)
 
     expect { described_class.download("https://example.com/backups/backup.tar.gz") }.to raise_error(
-      described_class::DownloadError,
+      RuntimeError,
+      "Failed to download the backup archive.",
     )
   end
 

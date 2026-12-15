@@ -4,8 +4,6 @@ module BackupRestore
   class BackupFileHandler
     OLD_DUMP_FILENAME = "dump.sql"
 
-    DownloadError = Class.new(RuntimeError)
-
     delegate :log, to: :@logger, private: true
 
     def initialize(logger, filename, current_db, root_tmp_directory: Rails.root, location: nil)
@@ -49,15 +47,20 @@ module BackupRestore
     end
 
     def self.download(url)
-      FileHelper.download(
-        url,
-        max_file_size: Float::INFINITY,
-        tmp_file_name: File.basename(URI.parse(url).path),
-        follow_redirect: true,
-        skip_rate_limit: true,
-        validate_uri: false,
-        verbose: true,
-      ) or raise DownloadError, "Failed to download the backup archive."
+      tmpfile =
+        FileHelper.download(
+          url,
+          max_file_size: Float::INFINITY,
+          tmp_file_name: File.basename(URI.parse(url).path),
+          follow_redirect: true,
+          skip_rate_limit: true,
+          validate_uri: false,
+          verbose: true,
+        )
+
+      raise "Failed to download the backup archive." if tmpfile.nil?
+
+      tmpfile
     end
 
     protected
