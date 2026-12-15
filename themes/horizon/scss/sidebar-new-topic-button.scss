@@ -32,6 +32,10 @@
       }
     }
   }
+
+  .d-combo-button-menu {
+    --d-combo-button-divider-color: var(--background-color);
+  }
 }
 
 li.sidebar-section-link-wrapper[data-list-item-name="New Topic"] {

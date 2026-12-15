@@ -40,7 +40,7 @@
 }
 
 .btn-primary,
-.discourse-no-touch .btn-default.ai-new-question-button {
+.btn-default.ai-new-question-button {
   background-color: var(--accent-color);
   color: var(--accent-text-color);
 
@@ -48,8 +48,8 @@
     color: var(--accent-text-color);
   }
 
-  &:not([disabled]):focus-visible,
-  &:not([disabled]):hover {
+  &:focus-visible,
+  &:hover {
     .discourse-no-touch & {
       background-color: var(--accent-color);
       box-shadow: 0 0 0 4px var(--button-box-shadow);
@@ -95,13 +95,17 @@
   }
 }
 
-.d-combo-button:hover {
-  border-radius: var(--d-button-border-radius);
-  box-shadow: 0 0 0 4px var(--button-box-shadow);
-
-  button:hover {
-    // remove duplicate shadow from child button
-    box-shadow: none;
+.d-combo-button {
+  &.--has-menu {
+    .btn {
+      &:hover,
+      &:focus-visible {
+        background: light-dark(
+          oklch(from var(--accent-color) 40% c h),
+          oklch(from var(--accent-color) 50% c h)
+        );
+      }
+    }
   }
 }
 
