@@ -11,16 +11,14 @@ class SecurityBackports
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
-  private_constant :REPOSITORY, :MAIN, :RELEASE, :CHECK
+  BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
+  private_constant :BACKPORT, :REPOSITORY, :MAIN, :RELEASE, :CHECK
 
   def initialize
     @payload = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH")))
     @event = @payload["pull_request"]
     @branch = @event&.dig("head", "ref") || @payload.dig("workflow_run", "head_branch")
-    @backport = @branch.to_s.match(%r{\Abackport/\d{4}\.\d{1,2}/([1-9]\d*)\z}) unless @event&.dig(
-      "base",
-      "ref",
-    ) == MAIN
+    @backport = @branch.to_s.match(BACKPORT) unless @event&.dig("base", "ref") == MAIN
     @errors = []
   end
 
@@ -56,22 +54,20 @@ class SecurityBackports
       return [] unless eligible?(@event)
       [@event.fetch("number")]
     elsif @backport
-      [@backport[1].to_i]
+      [@backport[2].to_i]
     elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
-      open_sources = api("pulls?base=#{MAIN}&state=open&per_page=100", paginate: true)
-      numbers = open_sources.select { |pr| eligible?(pr) }.map { |pr| pr.fetch("number") }
-      numbers | versions.flat_map { |version| backport_sources(version) }
+      pulls = api("pulls?state=open&per_page=100", paginate: true)
+      pulls
+        .filter_map do |pr|
+          next pr.fetch("number") if eligible?(pr)
+          match = pr.dig("head", "ref").to_s.match(BACKPORT)
+          next unless match
+          version, number = match.captures
+          number.to_i if managed?(pr: pr, version: version, number: number)
+        end
+        .uniq
     else
       []
-    end
-  end
-
-  def backport_sources(version)
-    drafts = api("pulls?base=#{RELEASE}#{version}&state=open&per_page=100", paginate: true)
-    drafts.filter_map do |pr|
-      number = pr.dig("head", "ref").to_s.delete_prefix("backport/#{version}/")
-      next unless number.match?(/\A[1-9]\d*\z/)
-      number.to_i if managed?(pr: pr, version: version, number: number)
     end
   end
 
@@ -156,7 +152,6 @@ class SecurityBackports
     end
     check_backports(approved: approved)
   rescue ReleaseChanged
-    report(title: "Release changed", summary: "Rebuilding backports against the latest releases.")
     check_backports
   end
 
@@ -186,7 +181,7 @@ class SecurityBackports
     state = ready ? plan : @recovery && { recover: @recovery }
     state = { rechecking: rechecking } if rechecking && !ready
     if @mismatches.any?
-      state = ready ? {} : state
+      state = ready ? {} : state || {}
       state[:mismatches] = @mismatches
       title = "Published backports need investigation" if ready
       summary = [*@mismatches.values, summary].join("\n\n")
@@ -364,6 +359,8 @@ class SecurityBackports
           bot: true,
           sha: entry.fetch("head"),
           merge_method: "squash",
+          commit_title: "#{pr.fetch("title")} (##{entry.fetch("number")})",
+          commit_message: pr["body"].to_s,
         )
       raise "Backport merge failed" unless merge["merged"]
       verify_tree(entry: entry, sha: merge.fetch("sha"))
@@ -374,7 +371,10 @@ class SecurityBackports
       plan: plan,
     )
   rescue ReleaseChanged
-    raise
+    message =
+      "The release changed during publication. The next release event will retry outstanding backports."
+    report(title: "Release changed", summary: message)
+    raise ReleaseChanged, message
   rescue StandardError
     report(
       title: "Backport publication failed",

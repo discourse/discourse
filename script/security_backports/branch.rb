@@ -29,7 +29,8 @@ class BackportBranch
     else
       base = git("merge-base", main, @source)
     end
-    return if old && current?(old)
+    raise "Source already merged into main" if base == @source
+    return if old && current?(old) && old.fetch("base") == base
 
     tree, stages = merge(base: base, target: @release, source: @source)
     inputs = stages.dup
@@ -48,8 +49,7 @@ class BackportBranch
           file_at(revision: @release, path: path),
         ]
       end
-      pending = unresolved(record: old, head: head)
-      previous_confirmations = old.fetch("confirmations", [])
+      pending, previous_confirmations = unresolved(record: old, head: head)
       confirmations =
         previous_confirmations | collisions.keys |
           tracked.select { |path| inputs[path] != old.fetch("inputs")[path] }
@@ -86,7 +86,7 @@ class BackportBranch
       return "needs the current source and release"
     end
 
-    paths = unresolved(record: latest, head: head)
+    paths, confirmations = unresolved(record: latest, head: head)
     markers =
       git("diff", "--no-color", "--unified=0", @release, head).b.match?(/^\+(?:<{7} |>{7} )/)
     separators = latest.fetch("inputs").keys | latest.fetch("conflicts")
@@ -103,6 +103,12 @@ class BackportBranch
           *separators,
         )
       markers ||= diff.b.match?(/^\+={7}\r?$/)
+    end
+    if markers && confirmations.any?
+      return(
+        "contains conflict markers. Resolve them and commit with " +
+          %Q(\`git commit -m 'Resolve backport conflicts: #{latest.fetch("sha")}'\`)
+      )
     end
     return "contains conflict markers" if markers
     return if paths.empty?
@@ -174,7 +180,8 @@ class BackportBranch
   end
 
   def current?(record)
-    record.fetch("source") == @source && record.fetch("release") == @release
+    record.fetch("source") == @source && record.fetch("release") == @release &&
+      record.fetch("base") != @source
   end
 
   def validate_orphan!(head:, old:)
@@ -200,12 +207,14 @@ class BackportBranch
   def unresolved(record:, head:)
     sha = record.fetch("sha")
     subjects = git("log", "--ancestry-path", "--format=%s", "#{sha}..#{head}")
-    return [] if subjects.lines(chomp: true).include?("Resolve backport conflicts: #{sha}")
+    return [], [] if subjects.lines(chomp: true).include?("Resolve backport conflicts: #{sha}")
     conflicts = record.fetch("conflicts")
     confirmations = record.fetch("confirmations", [])
-    (conflicts | confirmations).select do |path|
-      changed = file_at(revision: sha, path: path) != file_at(revision: head, path: path)
-      changed ? confirmations.include?(path) : conflicts.include?(path)
-    end
+    pending =
+      (conflicts | confirmations).select do |path|
+        changed = file_at(revision: sha, path: path) != file_at(revision: head, path: path)
+        changed ? confirmations.include?(path) : conflicts.include?(path)
+      end
+    [pending, confirmations]
   end
 end
