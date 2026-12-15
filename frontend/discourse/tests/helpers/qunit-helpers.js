@@ -70,7 +70,7 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
@@ -235,7 +235,7 @@ export function testCleanup(app) {
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();
-  resetExtraClasses();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();

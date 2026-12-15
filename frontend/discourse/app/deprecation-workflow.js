@@ -364,9 +364,7 @@ const workflows = [
     "discourse.native-array-extensions.lastObject",
     "discourse.plugin-outlet-args",
     "discourse.plugin-outlet-classic-args-clash",
-    "discourse.plugin-outlet-classic-hooks",
     "discourse.post-stream.first-post-id",
-    "discourse.register-connector-class-legacy",
     "discourse.resolver-resolutions",
     "discourse.static-viewport-initialization",
     "discourse.template-action", // removed in Ember 6.0, but we have a polyfill

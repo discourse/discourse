@@ -123,7 +123,6 @@ export default class AdminPluginsListItem extends Component {
           </div>
 
           <PluginOutlet
-            @connectorTagName="span"
             @name="admin-plugin-list-name-badge-after"
             @outletArgs={{lazyHash plugin=@plugin}}
           />

@@ -43,7 +43,6 @@ export default class ReviewableCreatedByName extends Component {
         {{/if}}
       </span>
       <PluginOutlet
-        @connectorTagName="div"
         @name="after-reviewable-post-user"
         @outletArgs={{lazyHash user=@user}}
       />

@@ -1227,7 +1227,6 @@ export default class Nested extends Component {
       />
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="topic-above-post-stream"
         @outletArgs={{lazyHash model=@topic}}
       />
@@ -1491,18 +1490,15 @@ export default class Nested extends Component {
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="topic-footer-presence"
         @outletArgs={{lazyHash model=@topic}}
       />
       <PluginOutlet
-        @connectorTagName="div"
         @name="topic-above-footer-buttons"
         @outletArgs={{lazyHash model=@topic}}
       />
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="topic-area-bottom"
         @outletArgs={{lazyHash model=@topic}}
       />
@@ -1516,7 +1512,6 @@ export default class Nested extends Component {
 
       {{#if (and (not this.isMobileFocused) (not @hasMoreRoots))}}
         <PluginOutlet
-          @connectorTagName="div"
           @name="topic-above-suggested"
           @outletArgs={{lazyHash model=@topic}}
         />
@@ -1524,14 +1519,12 @@ export default class Nested extends Component {
         <MoreTopics @topic={{@topic}} />
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="topic-below-suggested"
           @outletArgs={{lazyHash model=@topic}}
         />
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="topic-navigation-bottom"
         @outletArgs={{lazyHash model=@topic}}
       />
