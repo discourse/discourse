@@ -5109,7 +5109,7 @@ en:
     header_instructions: ""
     header_instructions_read_only: "This topic is read-only for you."
     header_instructions_closed: "This topic is closed."
-    reply_via_link: "[Visit topic](%{base_url}%{url})"
+    respond_instructions_read_only: "[Visit topic](%{base_url}%{url})"
     reply_by_email: "[Visit Topic](%{base_url}%{url}) or reply to this email to respond."
     reply_by_email_pm: "[Visit Message](%{base_url}%{url}) or reply to this email to respond to %{participants}."
     reply_by_email_button_only: "[Visit Topic](%{base_url}%{url})"

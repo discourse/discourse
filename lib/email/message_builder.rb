@@ -75,7 +75,7 @@ module Email
         end
       else
         if @opts[:topic_reply_restriction] == :read_only
-          respond_instructions_key = "user_notifications.reply_via_link"
+          respond_instructions_key = "user_notifications.respond_instructions_read_only"
         elsif @opts[:topic_reply_restriction] == :web_only
           respond_instructions_key = "user_notifications.visit_link_to_respond_button_only"
         elsif @opts[:only_reply_by_email]

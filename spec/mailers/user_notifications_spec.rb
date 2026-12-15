@@ -1235,7 +1235,7 @@ RSpec.describe UserNotifications do
 
       expect(read_only_mail.text_part.body.decoded).to include(
         I18n.t("user_notifications.header_instructions_read_only"),
-        I18n.t("user_notifications.reply_via_link", args),
+        I18n.t("user_notifications.respond_instructions_read_only", args),
       )
       expect(read_only_mail.text_part.body.decoded).not_to include(
         I18n.t("user_notifications.reply_by_email", args),
@@ -1266,7 +1266,7 @@ RSpec.describe UserNotifications do
       expect(member_mail.reply_to).to eq(member_mail.from)
       expect(member_mail.text_part.body.decoded).to include(
         I18n.t("user_notifications.header_instructions_read_only"),
-        I18n.t("user_notifications.reply_via_link", args),
+        I18n.t("user_notifications.respond_instructions_read_only", args),
       )
     end
 
@@ -1278,7 +1278,7 @@ RSpec.describe UserNotifications do
       )
       TranslationOverride.upsert!(
         "en",
-        "user_notifications.reply_via_link",
+        "user_notifications.respond_instructions_read_only",
         "[Message %{username}](%{base_url}/new-message?username=%{username}&title=%{topic_title_url_encoded})",
       )
 

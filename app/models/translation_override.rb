@@ -7,7 +7,7 @@ class TranslationOverride < ActiveRecord::Base
       user_notifications.user_
       user_notifications.only_reply_by_email
       user_notifications.reply_by_email
-      user_notifications.reply_via_link
+      user_notifications.respond_instructions_read_only
       user_notifications.visit_link_to_respond
       user_notifications.header_instructions
       user_notifications.pm_participants
