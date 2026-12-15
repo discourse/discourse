@@ -538,11 +538,15 @@ export default class FullPageSearchController extends Controller {
 
   @observes("q")
   qChanged() {
+    // an error belongs to the term that failed
+    this.set("error", null);
+
     const model = this.model;
     if (model && this.get("model.q") !== this.q) {
       this.setSearchTerm(this.q);
-      // a state sync must not replace a running request
-      if (!this.searching && !this.loading) {
+      // the search in flight wrote this term itself; a page load did not,
+      // so a term arriving from the URL replaces it
+      if (!this.searching) {
         this.send("search");
       }
     } else {

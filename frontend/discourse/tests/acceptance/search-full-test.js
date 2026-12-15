@@ -1264,6 +1264,12 @@ acceptance("Search - Full Page", function (needs) {
         i18n("search.request_failed"),
         "a response without a message gets the generic one"
       );
+
+    await visit("/search");
+
+    assert
+      .dom(".search-container .warning")
+      .doesNotExist("leaving the failed search clears its error");
   });
 
   test("the term echoed back by the server does not re-trigger a search", async function (assert) {
@@ -1310,6 +1316,7 @@ acceptance("Search - Full Page | concurrent requests", function (needs) {
         searches.push(request);
         const body = cloneJSON(fixturesByUrl["/search.json"]);
         body.grouped_search_result.term = request.queryParams.q;
+        body.grouped_search_result.more_full_page_results = true;
         return helper.response(body);
       },
       true
@@ -1400,6 +1407,34 @@ acceptance("Search - Full Page | concurrent requests", function (needs) {
         "before:2025-01-15",
         "the results heading names the latest filter"
       );
+  });
+
+  test("a term change in the URL replaces a page load in flight", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const firstPage = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+    pretender.resolve(searches[0]);
+    await firstPage;
+
+    this.owner.lookup("controller:full-page-search").loadMore();
+    await waitUntil(() => searches.length === 2);
+
+    // what Back does when the previous history entry holds another term
+    const navigation = visit("/search?q=lorem");
+    await waitUntil(() => searches.length === 3);
+
+    assert.true(searches[1].aborted, "the page load is cancelled");
+
+    pretender.resolve(searches[2]);
+    await navigation;
+
+    assert
+      .dom(".search-query")
+      .hasValue("lorem", "the search box shows the term from the URL");
+    assert
+      .dom("#search-result-count")
+      .includesText("lorem", "the results are for the term from the URL");
   });
 
   test("a replaced users lookup cannot clear the spinner", async function (assert) {
