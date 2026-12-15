@@ -435,8 +435,22 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .dom('[data-command-id="sync:nav-2"]')
       .hasClass("is-selected", "highlights second sync item on ArrowDown");
 
+    const navGroupEl = find('[data-group="navigation"]');
+    const navItemEl = find('[data-command-id="sync:nav-2"]');
+
     resolveDelayedAsync();
     await settled();
+
+    assert.strictEqual(
+      find('[data-group="navigation"]'),
+      navGroupEl,
+      "preserves existing group DOM node when async results arrive"
+    );
+    assert.strictEqual(
+      find('[data-command-id="sync:nav-2"]'),
+      navItemEl,
+      "preserves existing item DOM node when async results arrive"
+    );
 
     const groupsAfterArrow = findAll(".command-center__group").map(
       (element) => element.dataset.group

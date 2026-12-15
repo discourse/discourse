@@ -1113,7 +1113,7 @@ export default class CommandCenter extends Component {
         {{#if (and this.isLoading (not this.hasResults))}}
           <DConditionalLoadingSpinner @condition={{true}} />
         {{else if this.hasResults}}
-          {{#each this.groupedResults as |group|}}
+          {{#each this.groupedResults key="key" as |group|}}
             <div
               aria-label={{group.label}}
               class="command-center__group"
@@ -1122,7 +1122,7 @@ export default class CommandCenter extends Component {
             >
               <div class="command-center__group-label">{{group.label}}</div>
               {{! eslint-disable ember/template-require-context-role }}
-              {{#each group.items as |item|}}
+              {{#each group.items key="id" as |item|}}
                 {{#if item.url}}
                   <a
                     aria-selected={{if

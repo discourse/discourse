@@ -60,7 +60,10 @@ en:
         empty: "No live rooms yet."
       command_center:
         group: "Live rooms"
+        active_call_group: "Live call"
+        call_user: "Call @%{username}"
         create_room: "Create live room"
+        decline_stage_invitation: "Decline invitation to speak"
       reactions:
         title: "Send a reaction"
         rate_limited: "You're sending reactions too quickly. Try again in a moment."
