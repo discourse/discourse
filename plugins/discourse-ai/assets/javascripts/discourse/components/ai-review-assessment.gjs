@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { trackedSet } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import getURL from "discourse/lib/get-url";
 import { PENDING } from "discourse/models/reviewable";
@@ -17,6 +18,13 @@ const ICONS = {
   waiting: "clock",
 };
 const WAITING = { outcome: "waiting" };
+
+// A new flag drops the suggestion server-side without changing the version this page holds.
+const attemptedSuggestionIds = trackedSet();
+
+export function markAiSuggestionAttempted(suggestionId) {
+  attemptedSuggestionIds.add(suggestionId);
+}
 
 export function formatConfidence(v) {
   if (typeof v !== "number" || Number.isNaN(v)) {
@@ -37,7 +45,11 @@ export function currentAiAssessment(reviewable) {
   ) {
     return { assessment: WAITING };
   }
-  if (!assessment.action_name || !Number.isInteger(assessment.suggestion_id)) {
+  if (
+    !assessment.action_name ||
+    !Number.isInteger(assessment.suggestion_id) ||
+    attemptedSuggestionIds.has(assessment.suggestion_id)
+  ) {
     return { assessment };
   }
   const action = reviewable.bundled_actions

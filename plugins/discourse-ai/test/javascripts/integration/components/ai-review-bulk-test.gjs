@@ -69,6 +69,11 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
       ai_inline_suggestion_id: 42,
       ai_lifts_silence: true,
     });
+    assert
+      .dom("button.ai-suggested-action")
+      .doesNotExist(
+        "an attempt that leaves the item pending yields the button"
+      );
 
     rev.value = { ...rev.value, version: 1 };
     await settled();

@@ -83,6 +83,28 @@ RSpec.describe "Applying a suggested review action" do
     expect(queued.reload).to be_pending
   end
 
+  it "falls back to the ordinary button when the suggestion was invalidated after loading" do
+    queued = Fabricate(:reviewable_queued_post_topic, force_review: true)
+    AiReviewableSuggestion.create!(
+      reviewable: queued,
+      decision_model:,
+      action_name: "approve_post",
+      confidence: 0.99,
+    )
+    review_page.visit_reviewable(queued)
+    expect(page).to have_no_css(".reviewable-action.approve-post")
+
+    DiscourseAi::AiModeration::ReviewQueue.invalidate(queued)
+    find("button.ai-suggested-action").click
+    expect(page).to have_css(".dialog-body", text: I18n.t("reviewables.conflict"))
+    find(".dialog-footer .btn-primary").click
+
+    expect(page).to have_no_css("button.ai-suggested-action")
+    find(".reviewable-action.approve-post").click
+    expect(review_page).to have_reviewable_with_no_problem_found_status(queued)
+    expect(queued.reload).to be_approved
+  end
+
   it "omits a stale action while keeping the available actions" do
     AiReviewableSuggestion.create!(
       reviewable:,
