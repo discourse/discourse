@@ -143,21 +143,6 @@
     min-width: 0;
   }
 
-  &__controls-right {
-    display: flex;
-    align-items: center;
-    gap: 1em;
-    margin-left: auto;
-  }
-
-  &__activity-link.btn {
-    font-size: var(--font-down-1);
-    padding: 0.35em 0.55em;
-    min-height: auto;
-    line-height: var(--line-height-small);
-    white-space: nowrap;
-  }
-
   .nested-sort-selector {
     display: flex;
     align-items: center;
