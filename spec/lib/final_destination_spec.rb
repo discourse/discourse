@@ -126,6 +126,37 @@ RSpec.describe FinalDestination do
   end
 
   describe ".resolve" do
+    context "with a total timeout" do
+      let(:final) { FinalDestination.new("https://eviltrout.com", opts.merge(total_timeout: 0.5)) }
+
+      it "bounds the address lookup and the request by the same deadline" do
+        FinalDestination::SSRFDetector
+          .expects(:lookup_and_filter_ips)
+          .with("eviltrout.com", timeout: 0.5)
+          .returns(["1.2.3.4"])
+        request_timeout = nil
+        FinalDestination::HTTP
+          .expects(:start)
+          .with { |*, total_timeout:, **| request_timeout = total_timeout }
+          .returns(Net::HTTPOK.new("1.1", "200", "OK"))
+
+        final.resolve
+
+        expect(request_timeout).to be > 0
+        expect(request_timeout).to be <= 0.5
+      end
+
+      it "does not send the request when the lookup used the whole deadline" do
+        FinalDestination::SSRFDetector
+          .expects(:lookup_and_filter_ips)
+          .with { sleep 0.6 }
+          .returns(["1.2.3.4"])
+        FinalDestination::HTTP.expects(:start).never
+
+        expect(final.resolve).to be_nil
+      end
+    end
+
     it "has a ready status code before anything happens" do
       expect(fd("https://eviltrout.com").status).to eq(:ready)
     end

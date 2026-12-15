@@ -790,9 +790,16 @@ describe FinalDestination::HTTP do
   describe "certificate verification" do
     subject(:http) { FinalDestination::HTTP.new("example.com", 443) }
 
-    it "refuses to disable it" do
-      expect { http.verify_mode = OpenSSL::SSL::VERIFY_NONE }.to raise_error(ArgumentError)
-      expect { http.verify_hostname = false }.to raise_error(ArgumentError)
+    it "refuses to connect with certificate verification disabled" do
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+
+      expect { http.start {} }.to raise_error(ArgumentError, /certificate verification/)
+    end
+
+    it "refuses to connect with hostname verification disabled" do
+      http.verify_hostname = false
+
+      expect { http.start {} }.to raise_error(ArgumentError, /hostname verification/)
     end
 
     it "accepts verifying modes" do
@@ -803,11 +810,14 @@ describe FinalDestination::HTTP do
       expect(http.verify_hostname).to eq(true)
     end
 
-    it "can be disabled with an explicit opt-in" do
-      http.allow_unverified_tls = true
+    it "can be disabled with an explicit opt-in set before or after the mode" do
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("example.com", 1)
       http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+      http.verify_hostname = false
+      http.allow_unverified_tls = true
 
-      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
+      expect { http.start {} }.to raise_error(SystemCallError)
     end
   end
 end

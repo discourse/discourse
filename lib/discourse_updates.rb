@@ -175,7 +175,9 @@ module DiscourseUpdates
     end
 
     def new_features_response_json
-      Faraday.new { |f| f.response :raise_error }.get(new_features_full_endpoint_url).body
+      response = Faraday.get(new_features_full_endpoint_url)
+      raise Faraday::Error, "Unexpected status #{response.status}" if response.status != 200
+      response.body
     end
 
     def merge_new_features_with_upcoming_changes(new_features)

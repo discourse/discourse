@@ -168,20 +168,6 @@ class FinalDestination::HTTP < Net::HTTP
     limit(:max_body_bytes, @max_body_bytes)
   end
 
-  def verify_mode=(mode)
-    if mode == OpenSSL::SSL::VERIFY_NONE && !allow_unverified_tls
-      raise ArgumentError.new("certificate verification cannot be disabled")
-    end
-    super
-  end
-
-  def verify_hostname=(value)
-    if value == false && !allow_unverified_tls
-      raise ArgumentError.new("hostname verification cannot be disabled")
-    end
-    super
-  end
-
   def start
     return super.tap { @deadline = nil } if !block_given?
 
@@ -194,6 +180,15 @@ class FinalDestination::HTTP < Net::HTTP
 
   def connect
     raise ArgumentError.new("address cannot be nil or empty") if @address.blank?
+
+    if !allow_unverified_tls
+      if verify_mode == OpenSSL::SSL::VERIFY_NONE
+        raise ArgumentError.new("certificate verification cannot be disabled")
+      end
+      if verify_hostname == false
+        raise ArgumentError.new("hostname verification cannot be disabled")
+      end
+    end
 
     @deadline ||= new_deadline
 

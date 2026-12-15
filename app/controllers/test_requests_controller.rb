@@ -11,6 +11,8 @@ class TestRequestsController < ApplicationController
                read_timeout: net_http.read_timeout,
                write_timeout: net_http.write_timeout,
                max_retries: net_http.max_retries,
+               total_timeout: net_http.total_timeout,
+               max_body_bytes: net_http.max_body_bytes,
              }
     end
 

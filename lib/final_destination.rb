@@ -199,12 +199,232 @@ class FinalDestination
 
   # this is a new interface for simply getting
   # N bytes accounting for all internal logic
-  def get(...)
-    get_following_redirects(...)
+  def get(redirects = @limit, extra_headers: {}, except_headers: [], &blk)
+    raise "Must specify block" unless block_given?
+
+    if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
+      @uri.scheme = "https"
+      @uri = URI(@uri.to_s)
+    end
+
+    return if !validate_uri
+    return if @stop_at_blocked_pages && blocked_domain?(@uri)
+
+    result, headers_subset = safe_get(@uri, except_headers:, &blk)
+    return if !result
+
+    cookie = headers_subset.set_cookie
+    location = headers_subset.location
+
+    if result == :redirect
+      return if location.blank?
+
+      old_uri = @uri
+      location = absolute_location(location)
+      @uri = uri(location)
+
+      if @uri && redirects == @max_redirects && @https_redirect_ignore_limit &&
+           same_uri_but_https?(old_uri, @uri)
+        redirects += 1
+        @https_redirect_ignore_limit = false
+      end
+
+      return if redirects == 0
+
+      # https redirect, so just cache that whole new domain is https
+      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
+        FinalDestination.cache_https_domain(@uri.hostname)
+      end
+
+      return if !@uri
+
+      extra = nil
+      extra = { "Cookie" => cookie } if cookie
+
+      # Most HTTP Clients strip the Authorization header on redirects as the client could be redirecting to a untrusted
+      # party. Not stripping the Authorization header on redirect can also lead to problems where the
+      # redirected party does not expect a Authorization header and thus rejects the request.
+      except_headers = ["Authorization"]
+
+      get(redirects - 1, extra_headers: extra, except_headers:, &blk)
+    elsif result == :ok
+      @uri.to_s
+    else
+      nil
+    end
   end
 
   def resolve
-    resolve_following_redirects
+    if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
+      @uri.scheme = "https"
+      @uri = URI(@uri.to_s)
+    end
+
+    if @limit < 0
+      @status = :too_many_redirects
+      log(:warn, "FinalDestination could not resolve URL (too many redirects): #{@uri}")
+      return
+    end
+
+    unless validate_uri
+      @status = :invalid_address
+      log(:warn, "FinalDestination could not resolve URL (invalid URI): #{@uri}")
+      return
+    end
+
+    if @stop_at_blocked_pages && blocked_domain?(@uri)
+      @status = :blocked_page
+      return
+    end
+
+    @ignored.each do |ignored|
+      if @uri&.hostname == ignored[:hostname] &&
+           @uri.path.start_with?(ignored[:path].presence || "/")
+        @status = :resolved
+        return @uri
+      end
+    end
+
+    hop_timeout = FinalDestination.limit(:total_timeout, @opts[:total_timeout])
+    hop_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + hop_timeout
+
+    begin
+      SSRFDetector.lookup_and_filter_ips(
+        @uri.hostname,
+        timeout: [FinalDestination::Resolver.default_dns_query_timeout, hop_timeout].min,
+      )
+    rescue SocketError, Timeout::Error
+      @status = :invalid_address
+      return
+    end
+
+    time_left = hop_deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise Net::OpenTimeout if time_left <= 0
+
+    begin
+      response = resolve_request(total_timeout: time_left)
+    rescue SSRFError
+      @status = :invalid_address
+      return
+    end
+
+    if @stop_at_blocked_pages
+      if blocked_domain?(@uri) || response["discourse-no-onebox"] == "1"
+        @status = :blocked_page
+        return
+      end
+    end
+
+    location = nil
+    response_headers = nil
+    response_status = response.code.to_i
+
+    case response_status
+    when 200
+      if @follow_canonical
+        next_url = fetch_canonical_url(response.body)
+
+        if next_url.to_s.present? && next_url != @uri
+          @follow_canonical = false
+          @uri = next_url
+          @http_verb = http_verb(@force_get_hosts, @follow_canonical)
+
+          return resolve
+        end
+      end
+
+      @content_type = response["content-type"] if response.key?("content-type")
+      @status = :resolved
+      return @uri
+    when 103, 400, 405, 406, 409, 500, 501
+      response_status, small_headers = small_get(request_headers)
+
+      if @stop_at_blocked_pages
+        # this may seem weird, but the #to_hash method of the response object
+        # of ruby's net/http lib returns a hash where each value is an array.
+        # small_headers here is like that so our no onebox header value is an
+        # array if it's set. Also the hash keys are always lower-cased.
+        dont_onebox = small_headers["discourse-no-onebox"]&.join("") == "1"
+        if dont_onebox || blocked_domain?(@uri)
+          @status = :blocked_page
+          return
+        end
+      end
+
+      if response_status == 200
+        @status = :resolved
+        return @uri
+      end
+
+      response_headers = {}
+      if cookie_val = small_headers["set-cookie"]
+        response_headers[:cookies] = cookie_val
+      end
+
+      if location_val = small_headers["location"]
+        response_headers[:location] = location_val.join
+      end
+    end
+
+    unless response_headers
+      response_headers = {
+        cookies: response.get_fields("set-cookie"),
+        location: response["location"],
+      }
+    end
+
+    location = response_headers[:location] if (300..399).include?(response_status)
+
+    if cookies = response_headers[:cookies]
+      @cookie = Array.wrap(cookies).map { |c| c.split(";").first.strip }.join("; ")
+    end
+
+    if location.present?
+      redirect_uri = uri(location)
+      if redirect_uri && @uri.host == redirect_uri.host &&
+           (redirect_uri.path =~ %r{/login} || redirect_uri.path =~ %r{/session})
+        @status = :resolved
+        return @uri
+      end
+
+      old_uri = @uri
+      location = "#{location}##{@uri.fragment}" if @preserve_fragment_url && @uri.fragment.present?
+      location = absolute_location(location)
+      @uri = uri(location)
+
+      if @uri && @limit == @max_redirects && @https_redirect_ignore_limit &&
+           same_uri_but_https?(old_uri, @uri)
+        @limit += 1
+        @https_redirect_ignore_limit = false
+      end
+      @limit -= 1
+
+      # https redirect, so just cache that whole new domain is https
+      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
+        FinalDestination.cache_https_domain(@uri.hostname)
+      end
+      return resolve
+    end
+
+    # this is weird an exception seems better
+    @status = :failure
+    @status_code = response.code.to_i
+    @bot_challenge =
+      response["x-amzn-waf-action"].present? || response["cf-mitigated"] == "challenge"
+
+    log(:warn, "FinalDestination could not resolve URL (status #{response.code}): #{@uri}")
+    nil
+  rescue Timeout::Error
+    log(:warn, "FinalDestination could not resolve URL (timeout): #{@uri}")
+    nil
+  rescue ResponseTooLarge
+    @status = :failure
+    log(:warn, "FinalDestination could not resolve URL (response too large): #{@uri}")
+    nil
+  rescue EOFError
+    @status = :failure
+    log(:warn, "FinalDestination could not resolve URL (response ended early): #{@uri}")
+    nil
   end
 
   def skip_validations?
@@ -386,231 +606,9 @@ class FinalDestination
 
   private
 
-  def get_following_redirects(redirects = @limit, extra_headers: {}, except_headers: [], &blk)
-    raise "Must specify block" unless block_given?
-
-    if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
-      @uri.scheme = "https"
-      @uri = URI(@uri.to_s)
-    end
-
-    return if !validate_uri
-    return if @stop_at_blocked_pages && blocked_domain?(@uri)
-
-    result, headers_subset = safe_get(@uri, except_headers:, &blk)
-    return if !result
-
-    cookie = headers_subset.set_cookie
-    location = headers_subset.location
-
-    if result == :redirect
-      return if location.blank?
-
-      old_uri = @uri
-      location = absolute_location(location)
-      @uri = uri(location)
-
-      if @uri && redirects == @max_redirects && @https_redirect_ignore_limit &&
-           same_uri_but_https?(old_uri, @uri)
-        redirects += 1
-        @https_redirect_ignore_limit = false
-      end
-
-      return if redirects == 0
-
-      # https redirect, so just cache that whole new domain is https
-      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
-        FinalDestination.cache_https_domain(@uri.hostname)
-      end
-
-      return if !@uri
-
-      extra = nil
-      extra = { "Cookie" => cookie } if cookie
-
-      # Most HTTP Clients strip the Authorization header on redirects as the client could be redirecting to a untrusted
-      # party. Not stripping the Authorization header on redirect can also lead to problems where the
-      # redirected party does not expect a Authorization header and thus rejects the request.
-      except_headers = ["Authorization"]
-
-      get_following_redirects(redirects - 1, extra_headers: extra, except_headers:, &blk)
-    elsif result == :ok
-      @uri.to_s
-    else
-      nil
-    end
-  end
-
-  def resolve_following_redirects
-    if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
-      @uri.scheme = "https"
-      @uri = URI(@uri.to_s)
-    end
-
-    if @limit < 0
-      @status = :too_many_redirects
-      log(:warn, "FinalDestination could not resolve URL (too many redirects): #{@uri}")
-      return
-    end
-
-    unless validate_uri
-      @status = :invalid_address
-      log(:warn, "FinalDestination could not resolve URL (invalid URI): #{@uri}")
-      return
-    end
-
-    if @stop_at_blocked_pages && blocked_domain?(@uri)
-      @status = :blocked_page
-      return
-    end
-
-    @ignored.each do |ignored|
-      if @uri&.hostname == ignored[:hostname] &&
-           @uri.path.start_with?(ignored[:path].presence || "/")
-        @status = :resolved
-        return @uri
-      end
-    end
-
-    begin
-      SSRFDetector.lookup_and_filter_ips(@uri.hostname)
-    rescue SocketError, Timeout::Error
-      @status = :invalid_address
-      return
-    end
-
-    begin
-      response = resolve_request
-    rescue SSRFError
-      @status = :invalid_address
-      return
-    end
-
-    if @stop_at_blocked_pages
-      if blocked_domain?(@uri) || response["discourse-no-onebox"] == "1"
-        @status = :blocked_page
-        return
-      end
-    end
-
-    location = nil
-    response_headers = nil
-    response_status = response.code.to_i
-
-    case response_status
-    when 200
-      if @follow_canonical
-        next_url = fetch_canonical_url(response.body)
-
-        if next_url.to_s.present? && next_url != @uri
-          @follow_canonical = false
-          @uri = next_url
-          @http_verb = http_verb(@force_get_hosts, @follow_canonical)
-
-          return resolve_following_redirects
-        end
-      end
-
-      @content_type = response["content-type"] if response.key?("content-type")
-      @status = :resolved
-      return @uri
-    when 103, 400, 405, 406, 409, 500, 501
-      response_status, small_headers = small_get(request_headers)
-
-      if @stop_at_blocked_pages
-        # this may seem weird, but the #to_hash method of the response object
-        # of ruby's net/http lib returns a hash where each value is an array.
-        # small_headers here is like that so our no onebox header value is an
-        # array if it's set. Also the hash keys are always lower-cased.
-        dont_onebox = small_headers["discourse-no-onebox"]&.join("") == "1"
-        if dont_onebox || blocked_domain?(@uri)
-          @status = :blocked_page
-          return
-        end
-      end
-
-      if response_status == 200
-        @status = :resolved
-        return @uri
-      end
-
-      response_headers = {}
-      if cookie_val = small_headers["set-cookie"]
-        response_headers[:cookies] = cookie_val
-      end
-
-      if location_val = small_headers["location"]
-        response_headers[:location] = location_val.join
-      end
-    end
-
-    unless response_headers
-      response_headers = {
-        cookies: response.get_fields("set-cookie"),
-        location: response["location"],
-      }
-    end
-
-    location = response_headers[:location] if (300..399).include?(response_status)
-
-    if cookies = response_headers[:cookies]
-      @cookie = Array.wrap(cookies).map { |c| c.split(";").first.strip }.join("; ")
-    end
-
-    if location.present?
-      redirect_uri = uri(location)
-      if redirect_uri && @uri.host == redirect_uri.host &&
-           (redirect_uri.path =~ %r{/login} || redirect_uri.path =~ %r{/session})
-        @status = :resolved
-        return @uri
-      end
-
-      old_uri = @uri
-      location = "#{location}##{@uri.fragment}" if @preserve_fragment_url && @uri.fragment.present?
-      location = absolute_location(location)
-      @uri = uri(location)
-
-      if @uri && @limit == @max_redirects && @https_redirect_ignore_limit &&
-           same_uri_but_https?(old_uri, @uri)
-        @limit += 1
-        @https_redirect_ignore_limit = false
-      end
-      @limit -= 1
-
-      # https redirect, so just cache that whole new domain is https
-      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
-        FinalDestination.cache_https_domain(@uri.hostname)
-      end
-      return resolve_following_redirects
-    end
-
-    # this is weird an exception seems better
-    @status = :failure
-    @status_code = response.code.to_i
-    @bot_challenge =
-      response["x-amzn-waf-action"].present? || response["cf-mitigated"] == "challenge"
-
-    log(:warn, "FinalDestination could not resolve URL (status #{response.code}): #{@uri}")
-    nil
-  rescue Timeout::Error
-    log(:warn, "FinalDestination could not resolve URL (timeout): #{@uri}")
-    nil
-  rescue ResponseTooLarge
-    @status = :failure
-    log(:warn, "FinalDestination could not resolve URL (response too large): #{@uri}")
-    nil
-  rescue EOFError
-    @status = :failure
-    log(:warn, "FinalDestination could not resolve URL (response ended early): #{@uri}")
-    nil
-  end
-
-  def resolve_request
+  def resolve_request(total_timeout:)
     request_class = @http_verb == :head ? FinalDestination::HTTP::Head : FinalDestination::HTTP::Get
-    limits = {
-      total_timeout: @opts[:total_timeout],
-      max_body_bytes: @opts[:max_body_bytes],
-    }.compact
+    limits = { total_timeout:, max_body_bytes: @opts[:max_body_bytes] }.compact
 
     FinalDestination::HTTP.start(
       @uri.hostname,
