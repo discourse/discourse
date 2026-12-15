@@ -353,7 +353,6 @@ const workflows = [
   // we should only add values here after fixing core and official plugins
   ...[
     "discourse.component-template-resolving",
-    "discourse.deprecated-resolver-normalization",
     "discourse.form-kit.legacy-field-yield",
     "discourse.html-safe-helper",
     "discourse.modify-class-model",
