@@ -4770,6 +4770,26 @@ ar:
       focused_path: "مسار الرد المركَّز"
       return_to_branch: "العودة إلى مسار ردود %{username}"
       all_replies: "جميع الردود"
+      minimap:
+        aria_value_op: "المنشور الأصلي"
+        op: "الناشر الأصلي"
+        thread_position: "%{current}/%{total}"
+        thread_position_more: "%{current}/%{total}+"
+        pinned: "مثبَّت"
+        replies_count:
+          zero: "%{count} من الردود"
+          one: "رد واحد (%{count})"
+          two: "%{count} من الردود"
+          few: "%{count} من الردود"
+          many: "%{count} من الردود"
+          other: "%{count} من الردود"
+        likes_count:
+          zero: "%{count} إعجاب"
+          one: "إعجاب واحد (%{count})"
+          two: "%{count} إعجاب"
+          few: "%{count} إعجاب"
+          many: "%{count} إعجاب"
+          other: "%{count} إعجاب"
       category_settings:
         default_nested_view: "استخدام العرض المتداخل كعرض افتراضي للموضوعات في هذه الفئة"
         convert_existing: "تحويل الموضوعات الحالية"

@@ -2070,6 +2070,14 @@ bs_BA:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Spusti"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakačena"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
       no_replies: "Bez odgovora."
       deleted_post_placeholder: "[isbrisano]"
       ignored_post_placeholder: "[ignorisano]"

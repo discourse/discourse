@@ -119,11 +119,10 @@ zh_CN:
         import_file: ZIP文件
         theme_file: 主题文件
         choose_theme_file: 选择 ZIP 文件
-        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 2 MB）。不支持导出 Discourse 论坛主题。"
+        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 10 MB）。不支持导出 Discourse 论坛主题。"
         export: 导出
         export_description: "将上次保存的版本下载为 ZIP 文件。导出前请保存所有更改。"
         import_git: Git 仓库
-        git_description: "导入一个包含 blog-theme.json（版本、名称、强调色、纸张颜色、墨水颜色）、可选的 blog.css 和 blog.js 的公共 HTTPS 仓库，以及（对于版本 2）位于根目录的可选 templates/*.liquid 覆盖文件。文件为纯文本文件，无需构建步骤。导入操作仅创建草稿。"
         repository: 公共 Git 仓库 URL
         branch: 分支（留空则使用默认值）
         active_theme: "当前设计： %{name} · 修订版 %{revision}"

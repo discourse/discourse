@@ -4128,6 +4128,17 @@ zh_CN:
       focused_path: "重点回复路径"
       return_to_branch: "返回到 %{username} 的分支"
       all_replies: "所有回复"
+      minimap:
+        aria_value_op: "原帖"
+        op: "OP"
+        bottom: "结束"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "已置顶"
+        replies_count:
+          other: "%{count} 条回复"
+        likes_count:
+          other: "%{count} 个赞"
       category_settings:
         default_nested_view: "为此类别中的话题默认使用嵌套视图。"
         convert_existing: "转换现有话题"

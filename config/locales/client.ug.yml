@@ -3696,6 +3696,17 @@ ug:
         one: "%{count} جاۋاب"
         other: "%{count} جاۋاب"
       collapse: "يىغ"
+      minimap:
+        aria_value_op: "ئەسلى يازما"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "چوققىلاندى"
+        replies_count:
+          one: "%{count} جاۋاب"
+          other: "%{count} جاۋاب"
+        likes_count:
+          one: "%{count} ياقتۇرۇش"
+          other: "%{count} ياقتۇرۇش"
       no_replies: "تېخى جاۋاب يوق."
       ignored_post_placeholder: "[پەرۋا قىلمايدىغان]"
       pinned_reply: "چوققىلاندى"

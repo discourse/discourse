@@ -10,12 +10,30 @@ pt_BR:
     support:
       name: "Apoio"
       title: "apoio"
+      description: "Faça perguntas e marque respostas como soluções."
   discourse_solved:
     category_type:
       allow_accepted_answers:
         label: "Permitir que o(a) proprietário(a) do tópico e a equipe marquem uma resposta como a solução"
+      solved_topics_auto_close_hours:
+        label: "Fechar tópicos resolvidos automaticamente (horas)"
+        description: "Fechar o tópico automaticamente após esta quantidade de horas depois de ser marcado como resolvido. Defina como 0 para desativar."
+      notify_on_staff_accept_solved:
+        label: "Notificar quem criou o tópico quando a equipe marcar uma solução"
+      empty_box_on_unsolved:
+        label: "Exibir o estado de tópico não resolvido na lista de tópicos para temas compatíveis"
+      solved_topics_auto_close_duration:
+        label: "Fechar tópicos resolvidos automaticamente"
+        description: "Fechar tópicos resolvidos automaticamente após este período desde a última resposta. Defina como 0 para desativar."
+      enable_shared_issues:
+        label: "Ativar problemas compartilhados"
+        description: "Adiciona um botão aos tópicos não resolvidos nesta categoria que os membros podem usar para indicar que estão enfrentando o mesmo problema e optar por receber notificações sobre a solução."
+      shared_issue_label:
+        label: "Rótulo de problema compartilhado"
+        description: "O rótulo exibido no botão de problema compartilhado."
   site_settings:
     solved_enabled: "Ativar plugin solucionado, permite que usuários(a) selecionem soluções para tópicos"
+    solved_allow_multiple_solutions: "Permitir que várias soluções sejam aceitas em cada tópico"
     allow_solved_on_all_topics: "Permite que os(as) usuários(as) escolham soluções em todos os tópicos (quando esta opção estiver desmarcada, as soluções podem ser ativadas por categoria ou etiqueta)"
     allow_solved_in_groups: "Permitir a marcação de soluções em mensagens de grupo para esses grupos."
     accept_all_solutions_trust_level: "Nível mínimo de confiança requerido para aceitar soluções em qualquer tópico (mesmo quando não for OP)"
@@ -30,6 +48,8 @@ pt_BR:
     solved_add_schema_markup: "Adicione uma marcação do esquema de QAPage ao HTML."
     enable_solved_tags: "Etiquetas que permitirão que usuários(as) escolham soluções."
     prioritize_solved_topics_in_search: "Priorizar tópicos solucionados em resultados de pesquisa."
+    enable_support_category_type_setup: "Ativa a opção de tipo de categoria Suporte durante a configuração de criação de categoria."
+    enable_solved_shared_issues: "Adiciona um botão \"Eu também\" aos tópicos não resolvidos em categorias de suporte, permitindo que os membros indiquem que estão enfrentando o mesmo problema e optem por receber notificações sobre a solução do tópico."
     show_who_marked_solved: "Mostre quem marcou o tópico como solucionado. É indicado na primeira postagem do tópico e a postagem de resposta em uma barra de ferramenta."
     keywords:
       accept_all_solutions_allowed_groups: "accept_all_solutions_trust_level"
@@ -80,3 +100,7 @@ pt_BR:
       - A solução não funcionar para você
 
       Se tiver algum assunto não relacionado, [comece um novo tópico](%{base_url}/new-topic).
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Marcar e desmarcar soluções"

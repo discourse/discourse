@@ -3941,6 +3941,21 @@ cs:
         many: "%{count} odpovědí"
         other: "%{count} odpovědí"
       collapse: "Sbalit"
+      minimap:
+        aria_value_op: "Původní příspěvek"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Připnuto"
+        replies_count:
+          one: "%{count} odpověď"
+          few: "%{count} odpovědí"
+          many: "%{count} odpovědí"
+          other: "%{count} odpovědí"
+        likes_count:
+          one: "%{count} líbí se"
+          few: "%{count} líbí se"
+          many: "%{count} líbí se"
+          other: "%{count} líbí se"
       no_replies: "Zatím žádné odpovědi."
       deleted_post_placeholder: "[smazáno]"
       ignored_post_placeholder: "[ignorováno]"

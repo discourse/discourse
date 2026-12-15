@@ -3189,6 +3189,16 @@ fa_IR:
         one: "%{count} پاسخ"
         other: "%{count} پاسخ"
       collapse: "جمع کردن"
+      minimap:
+        thread_position: "%{current} از %{total}"
+        thread_position_more: "%{current} از %{total}+"
+        pinned: "سنجاق شده"
+        replies_count:
+          one: "%{count} پاسخ"
+          other: "%{count} پاسخ"
+        likes_count:
+          one: "%{count} پسندیده"
+          other: "%{count} پسندیده"
       no_replies: "بدون پاسخ"
       deleted_post_placeholder: "[حذف شده]"
       ignored_post_placeholder: "[صرف نظر شده]"

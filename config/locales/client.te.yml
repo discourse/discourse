@@ -2799,6 +2799,16 @@ te:
         one: "%{count} ప్రత్యుత్తరం"
         other: "%{count} ప్రత్యుత్తరాలు"
       collapse: "కుదించండి"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "పిన్ చేయబడింది"
+        replies_count:
+          one: "%{count} ప్రత్యుత్తరం"
+          other: "%{count} ప్రత్యుత్తరాలు"
+        likes_count:
+          one: "%{count} ఇష్టం"
+          other: "%{count} ఇష్టాలు"
       no_replies: "ఇంకా ప్రత్యుత్తరాలు లేవు."
       ignored_post_placeholder: "[విస్మరించబడిన]"
       pinned_reply: "పిన్ చేయబడింది"

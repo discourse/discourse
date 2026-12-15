@@ -258,28 +258,6 @@ describe "Custom sidebar sections" do
     )
   end
 
-  it "does not allow to drag on mobile", mobile: true do
-    SiteSetting.enable_new_reordering_controls = false
-    sidebar_section = Fabricate(:sidebar_section, title: "My section", user: user)
-
-    Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags").tap do |sidebar_url|
-      Fabricate(:sidebar_section_link, sidebar_section: sidebar_section, linkable: sidebar_url)
-    end
-
-    Fabricate(:sidebar_url, name: "Sidebar Categories", value: "/categories").tap do |sidebar_url|
-      Fabricate(:sidebar_section_link, sidebar_section: sidebar_section, linkable: sidebar_url)
-    end
-
-    sign_in user
-
-    visit("/latest")
-
-    sidebar.open_on_mobile
-    sidebar.edit_custom_section("My section")
-
-    expect(page).not_to have_css(".sidebar-section-form-link .draggable")
-  end
-
   # TODO (ui-kit-reorderable-list-cleanup) fold these over the examples above
   # once the change ships.
   context "when enable_new_reordering_controls is enabled" do

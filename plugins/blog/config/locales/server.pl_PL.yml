@@ -155,6 +155,10 @@ pl_PL:
       archive_invalid: "Plik ZIP jest nieprawidłowy, zawiera zbyt wiele plików lub zawiera zbyt duże pliki motywu."
       manifest_invalid: Motyw musi zawierać prawidłowy manifest blog-theme.json (wersja 1 lub 2).
       file_too_large: "%{file} przekracza dozwolony rozmiar pliku."
+      asset_invalid: "%{file} nie może być użyty jako element motywu. Elementy to pliki czcionek i obrazów, w folderach do trzech poziomów, z nazwami składającymi się z liter, cyfr, kropek, myślników i podkreśleń."
+      asset_rejected: "Nie można zapisać %{file} : %{error}"
+      too_many_assets: Motyw zawiera zbyt wiele plików w folderze zasobów.
+      assets_too_large: Łączny rozmiar plików w folderze zasobów motywu jest za duży.
       preview: "Podgląd motywu: %{name}"
       preview_notice: Ten podgląd jest widoczny tylko za pośrednictwem tego tymczasowego linku do podglądu. Blog na żywo nie uległ zmianie.
       exit_preview: Wyjdź z podglądu

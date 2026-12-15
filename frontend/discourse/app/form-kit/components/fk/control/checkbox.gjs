@@ -14,8 +14,6 @@ export const CheckboxInput = <template>
 </template>;
 
 export default class FKControlCheckbox extends FKBaseControl {
-  static controlType = "checkbox";
-
   @action
   handleInput(event) {
     this.args.field.set(event.target.checked);

@@ -20,7 +20,12 @@ ru:
     patreon_verbose_log: 'Добавлять в журнал подробную информацию при работе с Patreon'
     patreon_donation_prompt_enabled: "Включить запрос на пожертвование?"
     patreon_donation_prompt_show_after_topics: "Показывать приглашение к пожертвованию после указанного здесь количества тем"
+    patreon_api_version: "Версия API Patreon. Patreon прекратил поддержку версии 1 — создайте новый OAuth-клиент v2 на Patreon и переключитесь на версию 2."
     patreon_donation_prompt_campaign_url: "URL рекламной кампании для пожертвований"
+  dashboard:
+    problem:
+      access_token_invalid: "Patreon отклонил токен доступа автора. Patreon прекратил поддержку API v1, поэтому если учётные данные получены от клиента v1, <a href='https://www.patreon.com/portal/registration/register-clients'>создайте новый OAuth-клиент v2 на Patreon</a> и скопируйте его идентификатор клиента, секретный код клиента, токен доступа автора и токен обновления автора в <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>настройки сайта</a>. В противном случае скопируйте новые токены автора из существующего клиента Patreon."
+      patreon_api_v1_deprecated: "Вы используете API Patreon v1, поддержку которого Patreon прекратил. Синхронизация с Patreon и вход через Patreon перестанут работать. <a href='https://www.patreon.com/portal/registration/register-clients'>Создайте новый OAuth-клиент v2 на Patreon</a>, обновите учётные данные и переключитесь на API v2 в <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>настройках сайта</a>."
   patreon:
     error:
       invalid_response: "Неверный ответ от Patreon API"

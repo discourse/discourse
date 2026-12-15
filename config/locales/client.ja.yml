@@ -3391,6 +3391,15 @@ ja:
       collapsed_replies:
         other: "返信: %{count} 件"
       collapse: "折りたたむ"
+      minimap:
+        aria_value_op: "元の投稿"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "固定"
+        replies_count:
+          other: "返信: %{count} 件"
+        likes_count:
+          other: "「いいね！」 %{count}"
       no_replies: "まだ返信はありません。"
       deleted_post_placeholder: "[削除済み]"
       ignored_post_placeholder: "[無視]"

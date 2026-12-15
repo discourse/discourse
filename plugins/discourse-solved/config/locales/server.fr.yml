@@ -10,6 +10,7 @@ fr:
     support:
       name: "Assistance"
       title: "assistance"
+      description: "Posez des questions et marquez des réponses comme solutions."
   discourse_solved:
     category_type:
       allow_accepted_answers:
@@ -99,3 +100,7 @@ fr:
       - La solution ne fonctionne pas pour vous
 
       Si vous avez un problème sans lien avec le sujet, veuillez [créer un nouveau sujet](%{base_url}/nouveau- sujet) à la place.
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Marquer et démarquer des solutions"

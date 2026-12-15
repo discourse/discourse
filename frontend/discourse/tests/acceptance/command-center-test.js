@@ -15,6 +15,7 @@ import {
   acceptance,
   metaModifier,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Command Center - Disabled", function (needs) {
   needs.user();
@@ -548,14 +549,138 @@ acceptance("Command Center - Enabled", function (needs) {
 });
 
 acceptance("Command Center - Anonymous", function (needs) {
-  needs.settings({ enable_command_center: true });
+  needs.settings({
+    enable_command_center: true,
+    login_required: false,
+    allow_new_registrations: true,
+    tagging_enabled: true,
+  });
 
-  test("does not open on shortcut or show in help modal for anonymous visitors", async function (assert) {
+  let tagSearchRequests = 0;
+  let userSearchRequests = 0;
+  const searchRequests = [];
+
+  needs.pretender((server, helper) => {
+    server.get("/tags/filter/search", () => {
+      tagSearchRequests++;
+      return helper.response({ results: [] });
+    });
+
+    server.get("/u/search/users", () => {
+      userSearchRequests++;
+      return helper.response({ users: [], groups: [] });
+    });
+
+    server.get("/search/query", (request) => {
+      searchRequests.push(request.queryParams);
+      return helper.response({
+        posts: [],
+        topics: [],
+        tags: [{ id: 9, name: "monkey", slug: "monkey" }],
+        users: [
+          {
+            id: 42,
+            username: "monkey_user",
+            name: "Monkey User",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/m/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 10,
+            name: "monkey-team",
+            full_name: "Monkey Team",
+          },
+        ],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+  });
+
+  test("opens for anonymous visitors, uses exclude_topics search, and promotes sign up", async function (assert) {
+    tagSearchRequests = 0;
+    userSearchRequests = 0;
+    searchRequests.length = 0;
+
     await visit("/latest");
+    await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .includesText(
+        "Open command center",
+        "shows command center shortcut in help modal for anonymous visitors"
+      );
+    await triggerKeyEvent(".keyboard-shortcuts-modal", "keydown", "Escape");
+
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
       .dom(".command-center-modal")
-      .doesNotExist("keeps command center closed on mod+K when anonymous");
+      .exists("opens command center on mod+K when anonymous");
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_signup_cta"),
+        "displays anonymous sign-up recommendation banner"
+      );
+    assert
+      .dom('[data-command-id="action:logout"]')
+      .doesNotExist("hides member-only actions from anonymous visitors");
+
+    await fillIn(".command-center__input", "monkey");
+    assert.strictEqual(
+      tagSearchRequests,
+      0,
+      "does not hit /tags/filter/search for anonymous visitors"
+    );
+    assert.strictEqual(
+      userSearchRequests,
+      0,
+      "does not hit /u/search/users for anonymous visitors"
+    );
+    assert.strictEqual(
+      searchRequests[0]?.type_filter,
+      "exclude_topics",
+      "requests /search/query with type_filter=exclude_topics"
+    );
+    assert
+      .dom('[data-group="tags"] [data-command-id="tag:monkey"]')
+      .exists("renders matching tag from exclude_topics search");
+    assert
+      .dom('[data-group="users"] [data-command-id="user:monkey_user"]')
+      .exists("renders matching user from exclude_topics search");
+    assert
+      .dom('[data-group="groups"] [data-command-id="group:monkey-team"]')
+      .exists("renders matching group from exclude_topics search");
+    assert
+      .dom('[data-group="search"] [data-command-id="search:all:monkey"]')
+      .exists("offers full-page search link when anonymous");
+
+    await click(".command-center__anon-signup");
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes command center when clicking Sign up");
+    assert.strictEqual(
+      currentURL(),
+      "/signup",
+      "transitions to sign-up page from anonymous CTA"
+    );
+  });
+});
+
+acceptance("Command Center - Anonymous (login required)", function (needs) {
+  needs.settings({
+    enable_command_center: true,
+    login_required: true,
+  });
+
+  test("does not open on shortcut or show in help modal when login_required is enabled", async function (assert) {
+    await visit("/");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("keeps command center closed on mod+K");
 
     await triggerKeyEvent(document, "keydown", "K", {
       ...metaModifier,
@@ -563,7 +688,7 @@ acceptance("Command Center - Anonymous", function (needs) {
     });
     assert
       .dom(".command-center-modal")
-      .doesNotExist("keeps command center closed on mod+alt+K when anonymous");
+      .doesNotExist("keeps command center closed on mod+alt+K");
 
     await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
     assert
@@ -573,7 +698,7 @@ acceptance("Command Center - Anonymous", function (needs) {
       .dom(".keyboard-shortcuts-modal")
       .doesNotContainText(
         "Open command center",
-        "hides command center shortcut from anonymous users"
+        "hides command center shortcut when login_required is true"
       );
   });
 });

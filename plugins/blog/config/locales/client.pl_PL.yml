@@ -146,6 +146,8 @@ pl_PL:
         preview_short: Podgląd szkicu
         new_theme_short: Nowy motyw
         git_source: Źródło Git
+        theme_assets: Czcionki i obrazy
+        theme_assets_hint: "Te pliki zostały dołączone do motywu. Użyj ich w CSS jako %{css}lub w szablonie jako %{liquid}, ze ścieżką dostępu po folderze zasobów. Aby je zmienić, zaimportuj motyw ponownie lub pobierz go z Gita."
         themes: Motywy
         themes_description: Zachowaj wiele projektów i iteruj bez wprowadzania zmian w aktywnym blogu. Czytelnicy widzą ostatnią aktywowaną migawkę, a nie Twoje zmiany robocze ani aktualizacje Git.
         theme_name: Nazwa motywu
@@ -168,11 +170,11 @@ pl_PL:
         import_file: Plik ZIP
         theme_file: Plik motywu
         choose_theme_file: Wybierz plik ZIP
-        import_file_description: "Wybierz wyeksportowany motyw bloga w formacie ZIP (do 2 MB). Eksport motywu forum dyskusyjnego nie jest obsługiwany."
+        import_file_description: "Wybierz wyeksportowany motyw bloga w formacie ZIP (do 10 MB). Eksport motywu forum dyskusyjnego nie jest obsługiwany."
         export: Eksport
         export_description: "Pobierz ostatnio zapisaną wersję w pliku ZIP. Zapisz zmiany przed eksportem."
         import_git: Repozytorium Git
-        git_description: "Zaimportuj publiczne repozytorium HTTPS zawierające blog-theme.json (wersja, nazwa, kolor akcentu, kolor papieru, kolor tuszu), opcjonalne blog.css i blog.js, a w przypadku wersji 2, opcjonalne nadpisania templates/*.liquid w katalogu głównym. Pliki są proste, bez etapu kompilacji. Importy tworzą tylko wersje robocze."
+        git_description: "Zaimportuj publiczne repozytorium HTTPS zawierające blog-theme.json (wersja, nazwa, kolor_akcentu, kolor_papieru, kolor_atramentu), opcjonalne blog.css i blog.js, a w wersji 2, opcjonalne nadpisania templates/*.liquid w katalogu głównym. Czcionki i obrazy znajdują się w folderze zasobów. Pliki są proste, bez etapu kompilacji. Importy tworzą tylko wersje robocze."
         repository: Publiczny adres URL repozytorium Git
         branch: Gałąź (domyślnie pozostaw puste)
         active_theme: "Aktywny projekt: %{name} · rewizja %{revision}"
