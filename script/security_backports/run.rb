@@ -60,19 +60,19 @@ class SecurityBackports
     elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
       open_sources = api("pulls?base=#{MAIN}&state=open&per_page=100", paginate: true)
       numbers = open_sources.select { |pr| eligible?(pr) }.map { |pr| pr.fetch("number") }
-      return numbers unless @branch.to_s.start_with?(RELEASE)
-
-      version = @branch.delete_prefix(RELEASE)
-      return numbers if versions.index(version).nil?
-      drafts = api("pulls?base=#{RELEASE}#{version}&state=open&per_page=100", paginate: true)
-      numbers |
-        drafts.filter_map do |pr|
-          number = pr.dig("head", "ref").to_s.delete_prefix("backport/#{version}/")
-          next unless number.match?(/\A[1-9]\d*\z/)
-          number.to_i if managed?(pr: pr, version: version, number: number)
-        end
+      targets = @branch ? versions & [@branch.delete_prefix(RELEASE)] : versions
+      numbers | targets.flat_map { |version| backport_sources(version) }
     else
       []
+    end
+  end
+
+  def backport_sources(version)
+    drafts = api("pulls?base=#{RELEASE}#{version}&state=open&per_page=100", paginate: true)
+    drafts.filter_map do |pr|
+      number = pr.dig("head", "ref").to_s.delete_prefix("backport/#{version}/")
+      next unless number.match?(/\A[1-9]\d*\z/)
+      number.to_i if managed?(pr: pr, version: version, number: number)
     end
   end
 
@@ -112,7 +112,9 @@ class SecurityBackports
     publish =
       @payload["action"] == "closed" && @event&.fetch("number") == @number && @event["merged"] &&
         source["merged"]
-    resume = source["merged"] && (@backport || @branch.to_s.start_with?(RELEASE))
+    resume =
+      source["merged"] &&
+        (@backport || @branch.to_s.start_with?(RELEASE) || ENV["GITHUB_EVENT_NAME"] == "push")
     return unless publish || source["state"] == "open" || resume
 
     runs =
@@ -133,7 +135,7 @@ class SecurityBackports
         @recovery = state.fetch("rechecking")
       elsif publish
         raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
-        return publish_backports(state)
+        return publish_backports(state, summary: @check.dig("output", "summary"))
       else
         return
       end
@@ -150,13 +152,11 @@ class SecurityBackports
     end
     check_backports
   rescue ReleaseChanged
-    @recovery ||= state
     report(title: "Release changed", summary: "Rebuilding backports against the latest releases.")
     check_backports
   end
 
   def check_backports
-    validate_releases(@recovery) if @recovery
     @results = []
     plan =
       versions.filter_map do |version|
@@ -167,9 +167,7 @@ class SecurityBackports
         nil
       end
     if @recovery && plan.size == versions.size
-      @recovery = plan
-      report(title: "Publishing backports", summary: @results.join("\n\n"))
-      publish_backports(plan)
+      return publish_backports(plan, summary: @results.join("\n\n"))
     end
     report(
       title: "#{plan.size} of #{versions.size} backports ready",
@@ -206,8 +204,8 @@ class SecurityBackports
       pr.dig("base", "ref") == "#{RELEASE}#{version}"
   end
 
-  def synchronize(branch:, pr:, version:, head:, base:)
-    branch.synchronize(main: tip(MAIN), previous: pr&.dig("head", "sha"))
+  def synchronize(branch:, pr:, version:, head:, base:, main:)
+    branch.synchronize(main: main, previous: pr&.dig("head", "sha"))
     title = "#{@source.fetch("title")} [backport #{version}]"
     body = "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"]}"
     if !pr
@@ -241,15 +239,21 @@ class SecurityBackports
 
     release = tip(base)
     branch = BackportBranch.new(branch: head, release: release, source: @sha)
-    pr =
-      synchronize(branch: branch, pr: pr, version: version, head: head, base: base) unless @backport
+    if @recovery || !@backport
+      main = @recovery ? branch.main_before_merge(@source.fetch("merge_commit_sha")) : tip(MAIN)
+      unless main
+        @results << "#{version} already contains the source merge"
+        return { "version" => version, "included" => release }
+      end
+      pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
+    end
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
 
   def rebuild(version)
     entry = @recovery.find { |item| item.fetch("version") == version }
-    raise "Missing approved release" unless entry
+    return verify(version) if !entry || entry["included"]
     pr = api("pulls/#{entry.fetch("number")}")
     raise "Unexpected backport" unless managed?(pr: pr, version: version)
     if pr["merged"]
@@ -315,14 +319,10 @@ class SecurityBackports
     end
   end
 
-  def validate_releases(plan)
-    unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
-      raise "Supported releases changed"
-    end
-  end
-
-  def publish_backports(plan)
-    validate_releases(plan)
+  def publish_backports(plan, summary:)
+    @recovery = plan
+    report(title: "Publishing backports", summary: summary)
+    raise ReleaseChanged unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
     plan.each { |entry| candidate(entry) }
     plan.each do |entry|
       pr = candidate(entry)
@@ -356,9 +356,29 @@ class SecurityBackports
       raise "Backport merge failed" unless merge["merged"]
       verify_tree(entry: entry, sha: merge.fetch("sha"))
     end
+    report(
+      title: "#{plan.size} of #{versions.size} backports published",
+      summary: summary,
+      plan: plan,
+    )
+  rescue ReleaseChanged
+    raise
+  rescue StandardError
+    report(
+      title: "Backport publication failed",
+      summary:
+        "Check the Security Backports job log and rerun the job to retry outstanding backports.",
+    )
+    raise
   end
 
   def candidate(entry)
+    if entry["included"]
+      unless tip("#{RELEASE}#{entry.fetch("version")}") == entry.fetch("included")
+        raise ReleaseChanged
+      end
+      return
+    end
     pr = api("pulls/#{entry.fetch("number")}")
     unless managed?(pr: pr, version: entry.fetch("version")) &&
              pr.dig("head", "sha") == entry.fetch("head")

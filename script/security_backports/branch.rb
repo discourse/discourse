@@ -10,6 +10,12 @@ class BackportBranch
     @source = source
   end
 
+  def main_before_merge(merge)
+    fetch(merge, @release)
+    return if git("merge-base", merge, @release) == merge
+    git("rev-parse", "#{merge}^1")
+  end
+
   def synchronize(previous:, main: nil, approved: nil)
     head = previous || git("ls-remote", "origin", @ref).split.first
     fetch(main, @source, @release, head)
@@ -44,8 +50,8 @@ class BackportBranch
       end
       pending = unresolved(record: old, head: head)
       confirmations =
-        old.fetch("confirmations", []) |
-          old.fetch("inputs").keys.select { |path| inputs[path] != old.fetch("inputs")[path] }
+        old.fetch("confirmations", []) | collisions.keys |
+          tracked.select { |path| inputs[path] != old.fetch("inputs")[path] }
       conflicts =
         tracked.select do |path|
           next true if collisions.include?(path)
