@@ -1,4 +1,4 @@
-import { hash } from "@ember/helper";
+import { tracked } from "@glimmer/tracking";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
@@ -33,19 +33,20 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      this.set("subject", selectKit());
+      this.subject = selectKit();
     });
 
     test("selection behavior", async function (assert) {
       setDefaultState(this);
-      this.set("onChange", (value) => this.set("value", value));
+      const value = tracked(DEFAULT_VALUE);
+      const onChange = (newValue) => (value.value = newValue);
 
       await render(
         <template>
           <DropdownSelectBox
             @content={{this.content}}
-            @onChange={{this.onChange}}
-            @value={{this.value}}
+            @onChange={{onChange}}
+            @value={{value.value}}
           />
         </template>
       );

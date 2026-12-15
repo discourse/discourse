@@ -8,11 +8,13 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import ChatHeaderIconUnreadIndicator from "discourse/plugins/chat/discourse/components/chat/header/icon/unread-indicator";
 import { getUserChatSeparateSidebarMode } from "discourse/plugins/chat/discourse/lib/get-user-chat-separate-sidebar-mode";
+import { CHAT_PANEL } from "discourse/plugins/chat/discourse/lib/init-sidebar-state";
 
 export default class ChatHeaderIcon extends Component {
   @service currentUser;
   @service site;
   @service chatStateManager;
+  @service mobileTabBar;
   @service router;
 
   get showUnreadIndicator() {
@@ -20,6 +22,10 @@ export default class ChatHeaderIcon extends Component {
       return false;
     }
     return !this.currentUserInDnD;
+  }
+
+  get hasFooterTab() {
+    return this.mobileTabBar.enabled && this.mobileTabBar.hasTab(CHAT_PANEL);
   }
 
   get currentUserInDnD() {
@@ -94,7 +100,13 @@ export default class ChatHeaderIcon extends Component {
 
   <template>
     {{#unless (and this.site.mobileView this.isActive)}}
-      <li class="header-dropdown-toggle chat-header-icon">
+      <li
+        class={{dConcatClass
+          "header-dropdown-toggle"
+          "chat-header-icon"
+          (if this.hasFooterTab "--in-mobile-footer")
+        }}
+      >
         <DButton
           class={{dConcatClass "icon" "btn-flat" (if this.isActive "active")}}
           tabindex="0"

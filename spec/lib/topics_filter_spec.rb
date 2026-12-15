@@ -178,6 +178,13 @@ RSpec.describe TopicsFilter do
 
       expect(filter.invalid_filters).to eq([])
     end
+
+    it "accepts queries using the whole filter budget" do
+      closed_topic = Fabricate(:topic, closed: true)
+      query = Array.new(20, "status:closed").join(" ")
+
+      expect(filtered(query)).to contain_exactly(closed_topic.id)
+    end
   end
 
   describe "scope defaulting" do
@@ -730,6 +737,29 @@ RSpec.describe TopicsFilter do
           word_count_topic.id,
         )
       end
+
+      it "extracts quote-aware delimiter values without leaking parts into keyword search" do
+        SearchIndexer.enable
+        matching_topic = Fabricate(:post, raw: "alpha post").topic
+        other_topic = Fabricate(:post, raw: "beta post").topic
+        received_values = []
+
+        plugin.add_filter_custom_filter("custom_list") do |scope, values, _guardian|
+          received_values.concat(values)
+          scope
+        end
+
+        expect(filtered('custom_list:"bar baz"+qux')).to include(matching_topic.id, other_topic.id)
+        expect(received_values).to eq(['"bar baz"+qux'])
+
+        received_values.clear
+        expect(filtered('custom_list:qux,"bar baz"')).to include(matching_topic.id, other_topic.id)
+        expect(received_values).to eq(['qux,"bar baz"'])
+
+        received_values.clear
+        expect(filtered('-custom_list:"bar baz"+qux alpha')).to contain_exactly(matching_topic.id)
+        expect(received_values).to eq(['"bar baz"+qux'])
+      end
     end
 
     describe "when filtering by categories" do
@@ -876,6 +906,26 @@ RSpec.describe TopicsFilter do
           expect(filtered("category:日本語:안녕하세요")).to contain_exactly(
             topic_in_category_subcategory.id,
           )
+        end
+      end
+
+      describe "when slug generation is disabled" do
+        before { SiteSetting.slug_generation_method = "none" }
+
+        it "resolves manual category slugs and their stored forms" do
+          expected = [topic_in_category.id, topic_in_category_subcategory.id]
+
+          %w[manual café 東京・大阪 हिन्दी].each do |slug|
+            category.update!(slug: slug)
+
+            expect(filtered("category:#{slug}")).to contain_exactly(*expected)
+            expect(filtered("category:#{category.slug}")).to contain_exactly(*expected)
+          end
+        end
+
+        it "rejects encoded category separators" do
+          expect(filtered("category:category%2Ccategory2")).to be_empty
+          expect(filtered("category:category%3Acategory-subcategory")).to be_empty
         end
       end
 
@@ -1359,12 +1409,16 @@ RSpec.describe TopicsFilter do
         end
       end
 
-      it "returns topics with tag1 and tag2 but without tag3" do
-        _topic_with_tag_and_tag2_and_tag3 = Fabricate(:topic, tags: [tag, tag2, tag3])
+      it "returns topics with tag1 and tag2 but without tag3 using independent lookups" do
+        Fabricate(:topic, tags: [tag, tag2, tag3])
+        scope =
+          TopicsFilter.new(guardian: Guardian.new).filter_from_query_string(
+            "tags:#{tag.name} tags:#{tag2.name} -tags:#{tag3.name}",
+          )
 
-        expect(filtered("tags:#{tag.name} tags:#{tag2.name} -tags:tag3")).to contain_exactly(
-          topic_with_tag_and_tag2.id,
-        )
+        expect(scope.pluck(:id)).to contain_exactly(topic_with_tag_and_tag2.id)
+        expect(scope.to_sql.scan(/(?:FROM|JOIN) "?topic_tags"?\b/).size).to eq(3)
+        expect(scope.to_sql).to include("topic_tags.topic_id = topics.id")
       end
 
       it "returns topics with any specified tag for `tags:tag1,tag2`" do
@@ -1513,6 +1567,17 @@ RSpec.describe TopicsFilter do
         )
       end
 
+      it "does not count literal plus signs in a tag group name as extra conditions" do
+        tag_group.update!(name: "C++")
+        query = Array.new(19, "status:open").join(" ")
+
+        expect(filtered("#{query} tag-group:\"C++\"")).to contain_exactly(
+          topic_with_tag.id,
+          topic_with_tag_and_tag2.id,
+          topic_with_tag2.id,
+        )
+      end
+
       it "excludes topics with tags in the specified excluded tag group" do
         expect(filtered("-tag_group:#{tag_group.name}")).to contain_exactly(
           topic_with_tag3.id,
@@ -1545,6 +1610,15 @@ RSpec.describe TopicsFilter do
 
       it "returns no topics when the tag group is hidden from the user" do
         expect(filtered("tag_group:#{staff_tag_group.name}")).to eq([])
+      end
+
+      it "ignores tags of the group restricted to categories the user can't see" do
+        CategoryTag.create!(category: Fabricate(:private_category, group:), tag: tag2)
+
+        expect(filtered("tag-group:#{tag_group.name}")).to contain_exactly(
+          topic_with_tag.id,
+          topic_with_tag_and_tag2.id,
+        )
       end
     end
 

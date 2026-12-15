@@ -286,6 +286,8 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      # The fixture serves only one connection; a retry would wait on an unanswered socket.
+      http.max_retries = 0
       http.read_timeout = 2
       http.total_timeout = 0.5
 
@@ -306,6 +308,30 @@ describe FinalDestination::HTTP do
 
     it "rejects an empty address" do
       expect { FinalDestination::HTTP.start("") {} }.to raise_error(ArgumentError)
+    end
+  end
+
+  describe "certificate verification" do
+    subject(:http) { FinalDestination::HTTP.new("example.com", 443) }
+
+    it "refuses to disable it" do
+      expect { http.verify_mode = OpenSSL::SSL::VERIFY_NONE }.to raise_error(ArgumentError)
+      expect { http.verify_hostname = false }.to raise_error(ArgumentError)
+    end
+
+    it "accepts verifying modes" do
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.verify_hostname = true
+
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+      expect(http.verify_hostname).to eq(true)
+    end
+
+    it "can be disabled with an explicit opt-in" do
+      http.allow_unverified_tls = true
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
     end
   end
 end

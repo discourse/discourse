@@ -17,6 +17,14 @@ es:
         desktop: Escritorio
         mobile: Móvil
         save: Guardar
+        about_tab: Acerca de
+        blog_slug: Slug
+        settings_tab: Ajustes
+        theme_tab: Tema
+        column_name: Nombre
+        column_category: Categoría
+        column_status: Estado
+        needs_attention: Requiere atención
         path_formats:
           custom: Personalizado
         back_to_themes: Volver a los temas
@@ -41,6 +49,7 @@ es:
           title: título
           body: cuerpo
           tags: etiquetas
+        settings_button: Ajustes
       review:
         create: Crear enlace
         copy: Copiar
@@ -57,7 +66,13 @@ es:
         edit: Editar
         status: Estado
         replies: Respuestas
+        title: Título
+        page: Página
+      all: Todo
       drafts: Borradores
+      pages: Páginas
       preview: Vista previa
+      article_settings:
+        kind_page: Página
       unpublish: Despublicar
       appearance_link: Aspecto

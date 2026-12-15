@@ -1,4 +1,3 @@
-import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ADMIN_SEARCH_RESULT_TYPES } from "discourse/admin/lib/constants";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
@@ -133,7 +132,7 @@ export class PageLinkFormatter {
     const description = this.link.description
       ? this.link.description.includes(" ")
         ? this.link.description
-        : i18n(this.link.description)
+        : i18n(this.link.description, { basePath: getURL("") })
       : "";
 
     keywords = buildKeywords(
@@ -290,32 +289,18 @@ export default class AdminSearchDataSource extends Service {
     categories: {},
     areas: {},
   };
+  #mapPromise;
   #settingLinkDataCached = false;
-  @tracked _mapCached = false;
 
-  async buildMap() {
-    if (this._mapCached) {
-      return;
-    }
-
-    this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
-      navMapSection.links.forEach((link) => {
-        let parentLabel = this.#addPageLink(navMapSection, link);
-
-        link.links?.forEach((subLink) => {
-          this.#addPageLink(navMapSection, subLink, parentLabel);
-        });
-      });
+  buildMap() {
+    this.#mapPromise ??= this.#buildMap().catch((error) => {
+      for (const type of ADMIN_SEARCH_RESULT_TYPES) {
+        this[`${type}DataSourceItems`] = [];
+      }
+      this.#mapPromise = null;
+      throw error;
     });
-
-    this.plugins = this.buildPluginsMap();
-
-    const allItems = await ajax("/admin/search/all.json");
-    this.#processSettings(allItems.settings);
-    this.#processThemesAndComponents(allItems.themes_and_components);
-    this.#processReports(allItems.reports);
-    this.#processUpcomingChanges(allItems.upcoming_changes);
-    this._mapCached = true;
+    return this.#mapPromise;
   }
 
   buildPluginsMap() {
@@ -422,6 +407,30 @@ export default class AdminSearchDataSource extends Service {
     ).buildURL();
   }
 
+  async #buildMap() {
+    const allItems = await ajax("/admin/search/all.json", {
+      ignoreUnsent: false,
+    });
+
+    this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
+      navMapSection.links.forEach((link) => {
+        let parentLabel = this.#addPageLink(navMapSection, link);
+
+        link.links?.forEach((subLink) => {
+          this.#addPageLink(navMapSection, subLink, parentLabel);
+        });
+      });
+    });
+
+    this.plugins = this.buildPluginsMap();
+    this.#settingLinkDataCached = true;
+
+    this.#processSettings(allItems.settings);
+    this.#processThemesAndComponents(allItems.themes_and_components);
+    this.#processReports(allItems.reports);
+    this.#processUpcomingChanges(allItems.upcoming_changes);
+  }
+
   #addPageLink(navMapSection, link, parentLabel = null) {
     const formattedPageLink = new PageLinkFormatter(
       this.router,
@@ -450,7 +459,7 @@ export default class AdminSearchDataSource extends Service {
   // area/category -> page map and the plugins map) without the network request
   // that buildMap performs for the full admin search index.
   #ensureSettingLinkData() {
-    if (this._mapCached || this.#settingLinkDataCached) {
+    if (this.#settingLinkDataCached) {
       return;
     }
 

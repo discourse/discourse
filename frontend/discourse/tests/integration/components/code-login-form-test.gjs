@@ -1447,7 +1447,7 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
     assert.dom(".code-login-form__title").doesNotExist();
     assert
       .dom(".code-login-form__instructions")
-      .hasText(i18n("code_login.signup_instructions"));
+      .hasText(i18n("code_login.signup_email_instructions"));
 
     await fillIn(
       ".code-login-form__email-step .form-kit__control-input",

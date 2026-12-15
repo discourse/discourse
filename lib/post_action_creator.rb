@@ -137,39 +137,30 @@ class PostActionCreator
       end
     end
 
-    begin
-      post_action = create_post_action
-
-      if post_action.blank? || post_action.errors.present?
-        result.add_errors_from(post_action)
-      else
-        create_reviewable(result)
-        enforce_rules
-        UserActionManager.post_action_created(post_action)
-        PostActionNotifier.post_action_created(post_action) if !@silent
-        notify_subscribers
-
-        # agree with other flags
-        if @take_action && reviewable = @post.reviewable_flag
-          result.reviewable.perform(@created_by, :agree_and_keep)
-          post_action.try(:update_counters)
-        end
-
-        result.success = true
-        result.post_action = post_action
-      end
-    rescue ActiveRecord::RecordNotUnique
-      # If the user already performed this action, it's probably due to a different browser tab
-      # or non-debounced clicking. We can ignore.
-      result.success = true
-      result.post_action =
-        PostAction.find_by(
-          user: @created_by,
-          post: @post,
-          post_action_type_id: @post_action_type_id,
-        )
+    post_action = create_post_action
+    if !post_action
+      result.add_error(I18n.t("action_already_performed"))
+      return result
+    end
+    if post_action.errors.present?
+      result.add_errors_from(post_action)
+      return result
     end
 
+    create_reviewable(result)
+    enforce_rules
+    UserActionManager.post_action_created(post_action)
+    PostActionNotifier.post_action_created(post_action) if !@silent
+    notify_subscribers
+
+    # agree with other flags
+    if @take_action && reviewable = @post.reviewable_flag
+      result.reviewable.perform(@created_by, :agree_and_keep)
+      post_action.try(:update_counters)
+    end
+
+    result.success = true
+    result.post_action = post_action
     result
   end
 
@@ -305,15 +296,23 @@ class PostActionCreator
         .where(agreed_at: nil, disagreed_at: nil, deferred_at: nil)
         .first
 
-    if post_action
-      post_action.recover!
-      action_attrs.each { |attr, val| post_action.public_send("#{attr}=", val) }
-      post_action.save
-    else
-      post_action = PostAction.create(where_attrs.merge(action_attrs))
-      if post_action && post_action.errors.count == 0
-        BadgeGranter.queue_badge_grant(Badge::Trigger::PostAction, post_action: post_action)
+    begin
+      PostAction.transaction(requires_new: true) do
+        if post_action
+          post_action.recover!
+          post_action.update(action_attrs)
+        else
+          post_action = PostAction.create(where_attrs.merge(action_attrs))
+        end
       end
+    rescue ActiveRecord::RecordNotUnique => error
+      constraint = error.cause.try(:result)&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
+      raise if %w[idx_unique_actions idx_unique_flags].exclude?(constraint)
+      return
+    end
+
+    if post_action.previously_new_record?
+      BadgeGranter.queue_badge_grant(Badge::Trigger::PostAction, post_action: post_action)
     end
 
     if post_action
@@ -330,9 +329,6 @@ class PostActionCreator
     end
 
     post_action
-  rescue ActiveRecord::RecordNotUnique
-    # can happen despite being .create
-    PostAction.where(where_attrs).first
   end
 
   def create_message_creator

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -265,7 +264,7 @@ export default class AdminConfigAreasUpcomingChanges extends Component {
             {{#each upcomingChanges as |change|}}
               <UpcomingChangeItem
                 @change={{change}}
-                @enabledForChanged={{@enabledForChanged}}
+                @enabledForChanged={{this.enabledForChanged}}
               />
             {{/each}}
           </tbody>

@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { service } from "@ember/service";
 import { classNames } from "@ember-decorators/component";
 import { buildCategoryPanel } from "discourse/admin/components/edit-category-panel";

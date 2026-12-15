@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+module ::Documentation
+  class IndexesController < ::ApplicationController
+    requires_plugin PLUGIN_NAME
+    before_action :ensure_admin
+    before_action :ensure_category_visible
+    before_action :ensure_index_editor_enabled
+
+    def unindexed_topics
+      Documentation::UnindexedTopicsList.call(service_params) do
+        on_success do |topics:, total_count:, params:|
+          render json: {
+                   topics:
+                     ActiveModel::ArraySerializer.new(
+                       topics,
+                       each_serializer: Documentation::UnindexedTopicSerializer,
+                       root: false,
+                     ).as_json,
+                   total_count: total_count,
+                   page: params.page.to_i,
+                   per_page: Documentation::UnindexedTopicsList::PAGE_SIZE,
+                 }
+        end
+        on_failed_contract do |contract|
+          raise Discourse::InvalidParameters.new(contract.errors.attribute_names.first)
+        end
+        on_model_not_found(:category) { raise Discourse::NotFound }
+        on_failed_policy(:can_list_topics) { raise Discourse::InvalidAccess }
+        on_failure { render json: failed_json, status: :unprocessable_entity }
+      end
+    end
+
+    def update
+      Documentation::IndexSaver.call(service_params) do
+        on_success do |index_structure:|
+          render json: success_json.merge(index_structure: index_structure)
+        end
+        on_model_not_found(:category) { raise Discourse::NotFound }
+        on_failed_policy(:not_topic_managed) do
+          raise Discourse::InvalidAccess.new(
+                  "index managed by a topic",
+                  nil,
+                  custom_message: "documentation.errors.index_topic_managed",
+                )
+        end
+        on_failed_step(:parse_and_validate_sections) do |step|
+          render json: failed_json.merge(errors: [step.error]), status: :bad_request
+        end
+        on_failed_step(:validate_topic_visibility) do |step|
+          render json: failed_json.merge(errors: [step.error]), status: :unprocessable_entity
+        end
+        on_failure { render json: failed_json, status: :unprocessable_entity }
+      end
+    end
+
+    private
+
+    def ensure_category_visible
+      @category = ::Category.find_by(id: params[:category_id])
+      raise Discourse::NotFound if !guardian.can_see_category?(@category)
+    end
+
+    def ensure_index_editor_enabled
+      return if SiteSetting.documentation_index_editor
+
+      raise Discourse::InvalidAccess if !@category.documentation_index&.mode_direct?
+    end
+  end
+end

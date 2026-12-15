@@ -1,5 +1,4 @@
 import { Textarea } from "@ember/component";
-import { on } from "@ember/modifier";
 
 const ReviewableFieldTextarea = <template>
   <Textarea

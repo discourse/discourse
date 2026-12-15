@@ -7,6 +7,14 @@ RSpec.describe User::CreateBot do
 
     it { is_expected.not_to allow_values(nil, -1, 5, "").for(:trust_level) }
 
+    it do
+      is_expected.to allow_values(true, false, 1, 0, "1", "0", "true", "false", "on", "off").for(
+        :interactive_bot,
+      )
+    end
+
+    it { is_expected.not_to allow_values(nil, "garbage", "", [], [true]).for(:interactive_bot) }
+
     it "requires a name when full names are required at signup" do
       SiteSetting.full_name_requirement = "required_at_signup"
 
@@ -27,6 +35,13 @@ RSpec.describe User::CreateBot do
 
         expect(contract).to be_valid
       end
+    end
+
+    it "defaults to non-interactive" do
+      contract = described_class.new(username: "release_helper", name: "Release helper")
+
+      expect(contract).to be_valid
+      expect(contract.interactive_bot).to eq(false)
     end
 
     it "defaults to the site's current trust level" do
@@ -123,6 +138,17 @@ RSpec.describe User::CreateBot do
       end
     end
 
+    context "with an invalid interactivity setting" do
+      before { params[:interactive_bot] = "garbage" }
+
+      it "fails the contract without reserving an ID, creating a bot, or logging an action" do
+        expect { result }.to not_change { PluginStore.get("core", BotUser::FLOOR_KEY) }.and(
+          not_change(User, :count),
+        ).and(not_change(UserHistory, :count))
+        expect(result).to fail_a_contract
+      end
+    end
+
     context "when the actor is anonymous" do
       let(:dependencies) { { guardian: Guardian.new } }
 
@@ -167,6 +193,7 @@ RSpec.describe User::CreateBot do
           trust_level: params[:trust_level],
           admin: false,
           moderator: false,
+          interactive_bot: false,
           active: true,
           approved: true,
           approved_by_id: actor.id,
@@ -307,6 +334,22 @@ RSpec.describe User::CreateBot do
       end
     end
 
+    it "creates an explicitly interactive bot" do
+      params[:interactive_bot] = true
+
+      expect(result).to run_successfully
+      expect(result.user.reload.interactive_bot).to eq(true)
+      expect(UserHistory.last.details).to eq("trust_level: 2\ninteractive_bot: true")
+    end
+
+    it "creates a non-interactive bot from form-encoded false" do
+      params[:interactive_bot] = "false"
+
+      expect(result).to run_successfully
+      expect(result.user.reload.interactive_bot).to eq(false)
+      expect(UserHistory.last.details).to eq("trust_level: 2\ninteractive_bot: false")
+    end
+
     it "honors trust level zero when the site default is four" do
       SiteSetting.default_trust_level = 4
       params[:trust_level] = 0
@@ -427,9 +470,6 @@ RSpec.describe User::CreateBot, ".call" do
       first_username, second_username = usernames
       first_started = Queue.new
       release_first = Queue.new
-      first_result = Queue.new
-      second_result = Queue.new
-      threads = []
       pool = ActiveRecord::Base.connection_pool
       service_class = described_class
       pause_first =
@@ -440,10 +480,10 @@ RSpec.describe User::CreateBot, ".call" do
           end
         end
       create_bot =
-        lambda do |username, result_queue|
+        lambda do |username|
           pool.with_connection do |connection|
             connection.execute("SET lock_timeout = '2s'")
-            result_queue << service_class.call(
+            service_class.call(
               params: {
                 username: username,
               },
@@ -452,29 +492,27 @@ RSpec.describe User::CreateBot, ".call" do
           ensure
             connection.execute("SET lock_timeout = DEFAULT")
           end
-        rescue => exception
-          result_queue << exception
         end
 
       User.set_callback(:create, :before, pause_first)
       pool.release_connection
 
       begin
-        threads << Thread.new { create_bot.call(first_username, first_result) }
+        first_thread = Thread.new { create_bot.call(first_username) }
         expect(first_started.pop(timeout: 5)).to eq(true)
-        threads << Thread.new { create_bot.call(second_username, second_result) }
-        second_outcome = second_result.pop(timeout: 5)
+        # Let the database lock timeout detect contention without timing the result handoff.
+        second_outcome = create_bot.call(second_username)
         expect(second_outcome).to run_successfully
       ensure
         release_first << true
-        threads.each do |thread|
-          thread.kill unless thread.join(5)
-          thread.join
+        begin
+          first_thread.kill.join if first_thread && !first_thread.join(5)
+        ensure
+          User.skip_callback(:create, :before, pause_first)
         end
-        User.skip_callback(:create, :before, pause_first)
       end
 
-      first_outcome = first_result.pop(timeout: 1)
+      first_outcome = first_thread.value
       expect(first_outcome).to run_successfully
       expect(second_outcome.user.id).to be < first_outcome.user.id
       expect(User.where(username: usernames).pluck(:username)).to contain_exactly(*usernames)

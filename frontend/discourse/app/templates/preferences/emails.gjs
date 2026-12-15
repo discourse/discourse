@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";

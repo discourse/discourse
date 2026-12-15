@@ -8,6 +8,7 @@ import { modifier } from "ember-modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import SearchMenu from "discourse/components/search-menu";
 import bodyClass from "discourse/helpers/body-class";
+import helperFn from "discourse/helpers/helper-fn";
 import getURL, { getURLWithCDN } from "discourse/lib/get-url";
 import { headerOffset } from "discourse/lib/offset-calculator";
 import { prioritizeNameFallback } from "discourse/lib/settings";
@@ -115,7 +116,7 @@ export default class WelcomeBanner extends Component {
     return () => element.removeEventListener("focusin", onFocusin);
   });
 
-  handleKeyboardShortcut = modifier(() => {
+  handleKeyboardShortcut = helperFn((_, on) => {
     if (!this.site.can_search) {
       return;
     }
@@ -130,7 +131,7 @@ export default class WelcomeBanner extends Component {
       }
     };
     this.appEvents.on("header:keyboard-trigger", cb);
-    return () => this.appEvents.off("header:keyboard-trigger", cb);
+    on.cleanup(() => this.appEvents.off("header:keyboard-trigger", cb));
   });
 
   constructor() {
@@ -337,6 +338,7 @@ export default class WelcomeBanner extends Component {
   <template>
     {{bodyClass this.bodyClasses}}
     {{#if this.shouldDisplay}}
+      {{this.handleKeyboardShortcut}}
       <div
         class={{dConcatClass
           "welcome-banner"
@@ -345,7 +347,6 @@ export default class WelcomeBanner extends Component {
         }}
         {{this.checkViewport}}
         {{this.handoffFocus}}
-        {{this.handleKeyboardShortcut}}
       >
         <div
           class="custom-search-banner-wrap welcome-banner__wrap"

@@ -60,4 +60,29 @@ describe UserActivator do
       expect(message).to eq(I18n.t("login.active"))
     end
   end
+
+  describe "#success_message" do
+    it "returns the activation email message for an inactive user" do
+      inactive_user = Fabricate(:inactive_user)
+      activator = described_class.new(inactive_user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(
+        I18n.t("login.activate_email", email: inactive_user.email),
+      )
+    end
+
+    it "returns the wait approval message for an active user when must_approve_users is enabled" do
+      SiteSetting.must_approve_users = true
+      activator = described_class.new(user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(I18n.t("login.wait_approval"))
+    end
+
+    it "returns the activation email message instead of active message when user is already active" do
+      SiteSetting.must_approve_users = false
+      activator = described_class.new(user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(I18n.t("login.activate_email", email: user.email))
+    end
+  end
 end

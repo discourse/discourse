@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+hy:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Անուն"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Տիպ"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Տեքստ"
+  channel_menu:
+    name: "Անուն"
+    delete: "Ջնջել"
+    notifications: "Ծանուցումներ"
+    default: "Լռելյայն"
+    mute: "Խլացնել"
+    copy_link: "Պատճենել հղումը"
+    privacy: "Գաղտնիություն"
+  channel_header:
+    more: "Ավելին"
+  member_list:
+    title: "Անդամներ"
+    online: "Օնլայն"
+    offline: "Օֆլայն"

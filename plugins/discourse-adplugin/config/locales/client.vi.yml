@@ -29,3 +29,7 @@ vi:
           edit: "Sửa"
           tabs:
             settings: "Cài đặt"
+        dfp_settings:
+          category: "Chuyên mục"
+          not_set: "Chưa đặt"
+          save: "Lưu lại"

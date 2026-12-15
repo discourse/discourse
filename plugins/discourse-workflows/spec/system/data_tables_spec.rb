@@ -50,26 +50,25 @@ RSpec.describe "Discourse Workflows - Data Tables" do
 
     let(:dialog) { PageObjects::Components::Dialog.new }
 
-    it "renames a column" do
-      data_tables_page.visit_show(data_table.id)
-      data_tables_page.click_column_menu_item("email", "rename_column")
-      data_tables_page.fill_column_name("contact_email")
-
-      expect(data_tables_page).to have_column_names(%w[contact_email score])
-    end
-
-    it "moves a column" do
+    it "moves, renames and deletes a column through its menu" do
       data_tables_page.visit_show(data_table.id)
       data_tables_page.click_column_menu_item("email", "move_column_right")
 
       expect(data_tables_page).to have_column_names(%w[score email])
-    end
 
-    it "deletes a column after confirmation" do
-      data_tables_page.visit_show(data_table.id)
+      data_tables_page.click_column_menu_item("email", "move_column_left")
+      expect(data_tables_page).to have_column_names(%w[email score])
+
+      data_tables_page.click_column_menu_item("email", "rename_column")
+      data_tables_page.fill_column_name("contact_email")
+      expect(data_tables_page).to have_column_names(%w[contact_email score])
+
+      data_tables_page.click_column_menu_item("contact_email", "rename_column")
+      data_tables_page.fill_column_name("email")
+      expect(data_tables_page).to have_column_names(%w[email score])
+
       data_tables_page.click_column_menu_item("email", "delete_column")
       dialog.click_danger
-
       expect(data_tables_page).to have_column_names(%w[score])
     end
   end

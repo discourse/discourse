@@ -46,7 +46,9 @@ describe "Admin Customize Themes Config Area Page" do
 
     expect(config_area).to have_disabled_delete_button(horizon_theme)
 
-    expect(config_area).to have_themes(["First theme", "Horizon", "Foundation", "Second theme"])
+    expect(config_area).to have_themes(
+      ["First theme", "Concord", "Horizon", "Foundation", "Second theme"],
+    )
     config_area.delete_theme(theme_2)
     expect(config_area).to have_no_theme("Second theme")
   end
@@ -128,9 +130,10 @@ describe "Admin Customize Themes Config Area Page" do
       )
     end
 
-    it "allows toggling between light and dark screenshots" do
+    it "lets the admin switch between light and dark screenshots when both exist" do
       config_area.visit
 
+      expect(config_area).to have_no_screenshot_toggle_button(theme)
       light_src = config_area.screenshot_image(theme_with_screenshots)[:src]
       expect(light_src).to include(light_upload.url)
 
@@ -146,10 +149,6 @@ describe "Admin Customize Themes Config Area Page" do
       config_area.click_screenshot_toggle(theme_with_screenshots)
 
       expect(config_area.screenshot_image(theme_with_screenshots)[:src]).to include(light_src)
-
-      config_area.visit
-
-      expect(config_area).to have_no_screenshot_toggle_button(theme)
     end
   end
 end

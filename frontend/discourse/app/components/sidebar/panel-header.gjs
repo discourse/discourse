@@ -29,6 +29,15 @@ export default class PanelHeader extends Component {
     return visibleSections(this.args.sections);
   }
 
+  get emptyState() {
+    if (
+      this.args.filteredSections?.length === 0 &&
+      !this.sidebarState.filter?.trim()
+    ) {
+      return this.panel.emptyState;
+    }
+  }
+
   get showFilter() {
     const minimum = this.panel.filterableMinLinks;
 
@@ -50,20 +59,25 @@ export default class PanelHeader extends Component {
   <template>
     {{#if this.shouldDisplay}}
       <div class="sidebar-panel-header">
-        <div class="sidebar-panel-header__row">
-          <BackToForum
-            @href={{this.panel.backLink.href}}
-            @label={{this.panel.backLink.label}}
-          />
-          <ToggleAllSections @sections={{this.sections}} />
-        </div>
-        <div class="sidebar-panel-header__row">
-          <Search />
-          {{#if this.showFilter}}
-            <Filter />
-          {{/if}}
-        </div>
-        <FilterNoResults @sections={{@filteredSections}} />
+        {{#unless this.emptyState}}
+          <div class="sidebar-panel-header__row">
+            <BackToForum
+              @href={{this.panel.backLink.href}}
+              @label={{this.panel.backLink.label}}
+            />
+            <ToggleAllSections @sections={{this.sections}} />
+          </div>
+          <div class="sidebar-panel-header__row">
+            <Search />
+            {{#if this.showFilter}}
+              <Filter />
+            {{/if}}
+          </div>
+        {{/unless}}
+        <FilterNoResults
+          @emptyState={{this.emptyState}}
+          @sections={{@filteredSections}}
+        />
       </div>
     {{/if}}
   </template>

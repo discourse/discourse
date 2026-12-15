@@ -137,7 +137,12 @@ module("Integration | Component | Nested | Post", function (hooks) {
 
     await click(".nested-post__depth-line");
 
-    assert.dom(".nested-post__article").doesNotExist("collapses the post body");
+    assert
+      .dom(".nested-post__article")
+      .isNotVisible("hides the post body via CSS without tearing it down");
+    assert
+      .dom(".nested-post__article")
+      .hasAttribute("hidden", "", "marks the collapsed post body hidden");
     assert.dom(".nested-post__collapsed-bar").exists("shows the collapsed bar");
     assert
       .dom(".nested-post__collapsed-reply-count")
@@ -150,7 +155,12 @@ module("Integration | Component | Nested | Post", function (hooks) {
 
     await click(".nested-post__collapsed-bar");
 
-    assert.dom(".nested-post__article").exists("expands the post body again");
+    assert
+      .dom(".nested-post__article")
+      .isVisible("expands the post body again");
+    assert
+      .dom(".nested-post__article")
+      .doesNotHaveAttribute("hidden", "clears hidden when re-expanded");
     assert
       .dom(".nested-post__depth-line")
       .exists("restores the depth-line affordance");
@@ -168,13 +178,36 @@ module("Integration | Component | Nested | Post", function (hooks) {
     await renderComponent(this);
     await click(".nested-post__depth-line");
 
-    assert.dom(".nested-post__article").doesNotExist("collapses the post body");
+    assert.dom(".nested-post__article").isNotVisible("collapses the post body");
     assert
       .dom(".nested-post__collapsed-bar .nested-post__collapsed-avatar img")
       .exists("renders the poster avatar in the collapsed bar");
     assert
       .dom(".nested-post__gutter .topic-avatar")
       .doesNotExist("keeps the mobile gutter avatar-free");
+  });
+
+  test("CSS collapse preserves mounted DOM node identity and unmounts iframe embeds", async function (assert) {
+    await renderComponent(this);
+
+    const originalArticle = document.querySelector(".nested-post__article");
+    await click(".nested-post__depth-line");
+    await click(".nested-post__collapsed-bar");
+
+    assert.strictEqual(
+      document.querySelector(".nested-post__article"),
+      originalArticle,
+      "reuses the mounted article DOM node across collapse/expand"
+    );
+
+    const iframe = document.createElement("iframe");
+    originalArticle.querySelector(".cooked").appendChild(iframe);
+
+    await click(".nested-post__depth-line");
+
+    assert
+      .dom(".nested-post__article")
+      .doesNotExist("unmounts posts containing iframes when collapsed");
   });
 
   test("post registration can update post topic", async function (assert) {

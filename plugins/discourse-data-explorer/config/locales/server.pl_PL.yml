@@ -39,6 +39,7 @@ pl_PL:
       draft_used: "Ten projekt zapytania został już użyty lub jest zapisywany. Wygeneruj nowy projekt."
       generation_failed: "Nie udało się wygenerować zapytania. Spróbuj ponownie lub doprecyzuj swoje żądanie."
       creation_failed: "Nie udało się zapisać zapytania. Nie utworzono żadnego zapytania."
+      unavailable_prompt: "Tworzenie zapytań w Eksploratorze danych nie jest dostępne w tej rozmowie. Powód: %{reason} Gdy administrator poprosi Cię o utworzenie zapytania w Eksploratorze danych, podaj mu ten powód. Nie mów tylko, że brakuje Ci narzędzia i nie odsyłaj go do Eksploratora danych bez wyjaśnienia."
       availability:
         available: "Tworzenie zapytań w Eksploratorze danych jest dostępne. Zapisanie wymaga wyraźnej zgody."
         restricted: "Tworzenie zapytań w Eksploratorze danych jest niedostępne na tej stronie."
@@ -48,16 +49,20 @@ pl_PL:
     mcp:
       query_failed: "Nie udało się wykonać zapytania: %{message}"
       query_not_found: "Nie znaleziono zapytania"
+      groups_not_found: "Jedna lub więcej grup nie istnieje."
+      no_changes: "Podaj co najmniej jedno pole zapytania do zaktualizowania."
+      invalid_fields: "Pola zapytania nie mogą zawierać znaków null. Nazwa i kod SQL nie mogą być puste."
     ai:
       error_agent_not_configured: "Agent AI nie jest skonfigurowany. Sprawdź ustawienia funkcji AI."
       error_no_sql_returned: "Sztuczna inteligencja nie zwróciła prawidłowego zapytania SQL. Spróbuj ponownie lub wpisz zapytanie ręcznie."
     errors:
-      default_tag_reserved: "Domyślny znacznik jest zarezerwowany dla zapytań systemowych."
-      custom_tag_reserved: "Tag niestandardowy jest zarezerwowany dla zapytań tworzonych przez użytkowników."
-      tag_contains_comma: "Tagi nie mogą zawierać przecinków."
-      tag_too_long: "Tag może mieć maksymalnie %{max} znaków."
+      query_execution_failed: "Nie udało się uruchomić zapytania."
+      tags_contain_comma: "nie może zawierać przecinków"
+      tags_exceed_count: "są ograniczone do %{max} na zapytanie, nie licząc automatycznych tagów"
+      tags_exceed_length: "są ograniczone do %{max} znaków każdy"
+      tags_include_custom_tag: "nie może zawierać tagu niestandardowego, który jest zarezerwowany dla zapytań tworzonych przez użytkowników"
+      tags_include_default_tag: "nie może zawierać domyślnego znacznika, który jest zarezerwowany dla zapytań systemowych"
       tool_not_allowed: "Nie masz uprawnień do korzystania z tego narzędzia"
-      too_many_tags: "Zapytanie może mieć maksymalnie %{max} tagów, nie licząc tagów automatycznych."
     discourse_workflows:
       sql_action:
         no_query_selected: "Nie wybrano zapytania."
@@ -99,3 +104,8 @@ pl_PL:
 
           Raport utworzony o %{created_at} (%{timezone})
       upload_appendix: "Dodatek: [%{filename}|załącznik](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Wyświetlaj i uruchamiaj zapytania w Eksploratorze danych"
+        mcp_data_explorer_write: "Tworzenie, edytowanie i usuwanie zapytań Eksploratora danych"

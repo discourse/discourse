@@ -32,12 +32,8 @@ function sortParticipants(participants) {
   });
 }
 
-// Speaking flips several times per utterance, so it lives outside the room
-// payloads: mutating one tracked flag re-renders only the bindings that read
-// it, instead of invalidating `rooms` and rebuilding every sidebar link and
-// tile on each flip.
-class ParticipantSpeakingState {
-  @tracked speaking = false;
+function signalChannel(roomId) {
+  return `/live/rooms/${roomId}/signal`;
 }
 
 export default class LiveRoomsService extends Service {
@@ -52,7 +48,12 @@ export default class LiveRoomsService extends Service {
   #roomsById = new Map();
   #roomsBySlug = new Map();
   #roomSubscriptions = new Map();
+  #signalSubscriptions = new Map();
   #roomHandlers = new Map();
+  // Speaking flips several times per utterance, so it lives outside the room
+  // payloads: flipping one tracked flag re-renders only the bindings that read
+  // it, instead of invalidating `rooms` and rebuilding every sidebar link and
+  // tile on each flip.
   #speakingByKey = new Map();
 
   constructor() {
@@ -76,7 +77,11 @@ export default class LiveRoomsService extends Service {
     this.#roomSubscriptions.forEach((callback, roomId) => {
       this.messageBus.unsubscribe(`/live/rooms/${roomId}`, callback);
     });
+    this.#signalSubscriptions.forEach((callback, roomId) => {
+      this.messageBus.unsubscribe(signalChannel(roomId), callback);
+    });
     this.#roomSubscriptions.clear();
+    this.#signalSubscriptions.clear();
     this.#roomHandlers.clear();
   }
 
@@ -147,7 +152,26 @@ export default class LiveRoomsService extends Service {
     handlers.delete(callback);
     if (handlers.size === 0) {
       this.#roomHandlers.delete(roomId);
+      this.#teardownSignalSubscription(roomId);
     }
+  }
+
+  /**
+   * Delivers signals addressed to the current user in a room to its room
+   * handlers, until the last handler is unregistered.
+   *
+   * @param {number} roomId
+   * @param {number} [lastId] the signal channel position the join response
+   *   returned; signals published after it are replayed.
+   */
+  subscribeToSignals(roomId, lastId) {
+    if (this.#signalSubscriptions.has(roomId)) {
+      return;
+    }
+
+    const callback = (message) => this.#forwardToRoomHandlers(roomId, message);
+    this.messageBus.subscribe(signalChannel(roomId), callback, lastId ?? -1);
+    this.#signalSubscriptions.set(roomId, callback);
   }
 
   handleRoomBroadcast(payload) {
@@ -156,7 +180,11 @@ export default class LiveRoomsService extends Service {
       return;
     }
 
-    if (payload.type === "participants") {
+    if (payload.type === "chat_disabled") {
+      room.chat_available = false;
+      room.chat_channel_id = null;
+      this.rooms = [...this.rooms];
+    } else if (payload.type === "participants") {
       this.#setRoomParticipants(room.id, payload.participants || []);
     } else if (payload.type === "role_change") {
       this.setParticipantRole(payload.room_id, payload.user_id, payload.role);
@@ -166,6 +194,20 @@ export default class LiveRoomsService extends Service {
         payload.user_id,
         payload.raised ? payload.raised_at : null
       );
+    } else if (payload.type === "speak_invitation") {
+      this.setParticipantSpeakInvitation(
+        payload.room_id,
+        payload.user_id,
+        payload.invited
+          ? {
+              invited_at: payload.invited_at,
+              inviter_username: payload.inviter_username,
+              inviter_id: payload.inviter_id,
+            }
+          : null
+      );
+    } else if (payload.type === "force_mute") {
+      this.setParticipantMuted(payload.room_id, payload.user_id, true);
     } else if (payload.type === "recording") {
       this.setRoomRecording(payload.room_id, payload.recording);
     } else if (payload.type === "ringing") {
@@ -229,14 +271,11 @@ export default class LiveRoomsService extends Service {
   }
 
   isParticipantSpeaking(roomId, userId) {
-    return this.#speakingState(roomId, userId).speaking;
+    return this.#speakingState(roomId, userId).value;
   }
 
   setParticipantSpeaking(roomId, userId, speaking) {
-    const state = this.#speakingState(roomId, userId);
-    if (state.speaking !== !!speaking) {
-      state.speaking = !!speaking;
-    }
+    this.#speakingState(roomId, userId).value = !!speaking;
   }
 
   setParticipantMuted(roomId, userId, muted) {
@@ -415,6 +454,43 @@ export default class LiveRoomsService extends Service {
     }
   }
 
+  setParticipantSpeakInvitation(roomId, userId, invitation) {
+    const targetId = Number(userId);
+    if (!targetId) {
+      return;
+    }
+
+    const room = this.#roomsById.get(roomId);
+    if (!room || !Array.isArray(room.active_participants)) {
+      return;
+    }
+
+    let changed = false;
+    room.active_participants = room.active_participants.map((participant) => {
+      const participantId = Number(participant?.id);
+      if (!participantId || participantId !== targetId) {
+        return participant;
+      }
+
+      changed = true;
+      const updated = { ...participant };
+      if (invitation) {
+        updated.speak_invited_at = invitation.invited_at;
+        updated.speak_invited_by = invitation.inviter_username;
+        updated.speak_invited_by_id = invitation.inviter_id;
+      } else {
+        delete updated.speak_invited_at;
+        delete updated.speak_invited_by;
+        delete updated.speak_invited_by_id;
+      }
+      return updated;
+    });
+
+    if (changed) {
+      this.rooms = [...this.rooms];
+    }
+  }
+
   setParticipantDeafened(roomId, userId, deafened) {
     const targetId = Number(userId);
     if (!targetId) {
@@ -497,7 +573,16 @@ export default class LiveRoomsService extends Service {
       this.messageBus.unsubscribe(channel, callback);
       this.#roomSubscriptions.delete(roomId);
     }
+    this.#teardownSignalSubscription(roomId);
     this.#roomHandlers.delete(roomId);
+  }
+
+  #teardownSignalSubscription(roomId) {
+    const callback = this.#signalSubscriptions.get(roomId);
+    if (callback) {
+      this.messageBus.unsubscribe(signalChannel(roomId), callback);
+      this.#signalSubscriptions.delete(roomId);
+    }
   }
 
   #forwardToRoomHandlers(roomId, payload) {
@@ -529,7 +614,7 @@ export default class LiveRoomsService extends Service {
     const key = `${roomId}:${Number(userId)}`;
     let state = this.#speakingByKey.get(key);
     if (!state) {
-      state = new ParticipantSpeakingState();
+      state = tracked(false);
       this.#speakingByKey.set(key, state);
     }
     return state;

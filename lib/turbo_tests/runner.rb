@@ -51,6 +51,8 @@ module TurboTests
       @retry_and_log_flaky_tests = opts[:retry_and_log_flaky_tests]
       @failure_count = 0
 
+      @telemetry = Telemetry.from_env
+
       @messages = Queue.new
       @threads = []
       @error = false
@@ -64,8 +66,19 @@ module TurboTests
       group_opts = {}
       group_opts[:runtime_log] = "tmp/turbo_rspec_runtime.log" if @use_runtime_info
 
+      # Same as ParallelTests::RSpec::Runner.tests_in_groups, keeping the sizes.
+      sized_tests = ParallelTests::RSpec::Runner.tests_with_size(@files, group_opts)
+      predicted_sizes = sized_tests.to_h
       tests_in_groups =
-        ParallelTests::RSpec::Runner.tests_in_groups(@files, @num_processes, **group_opts)
+        ParallelTests::Grouper.in_even_groups_by_size(sized_tests, @num_processes, group_opts)
+
+      @telemetry&.record_start(
+        seed: @seed,
+        files: @files,
+        groups: tests_in_groups,
+        predicted_sizes:,
+        runtime_log: group_opts[:runtime_log],
+      )
 
       setup_tmp_dir
 
@@ -87,6 +100,8 @@ module TurboTests
 
       @threads.each(&:join)
 
+      @telemetry&.record_first_pass(failed_examples: @reporter.failed_examples, error: @error)
+
       if @retry_and_log_flaky_tests && @reporter.failed_examples.present?
         retry_failed_examples_threshold = 10
 
@@ -100,6 +115,8 @@ module TurboTests
       end
 
       @reporter.failed_examples.empty? && !@error
+    ensure
+      @telemetry&.finish
     end
 
     protected
@@ -122,6 +139,7 @@ module TurboTests
     end
 
     def rerun_failed_examples(failed_examples)
+      locations = Flaky::Manager.potential_flaky_tests
       command = [
         "bundle",
         "exec",
@@ -130,10 +148,12 @@ module TurboTests
         "documentation",
         "--format",
         "TurboTests::Flaky::FlakyDetectorFormatter",
-        *Flaky::Manager.potential_flaky_tests,
+        *@telemetry&.rspec_args("retry"),
+        *locations,
       ]
 
-      system(*command)
+      return system(*command) unless @telemetry
+      @telemetry.record_retry(locations) { system(@telemetry.env("retry"), *command) }
     end
 
     def start_multisite_subprocess(tests, **opts)
@@ -176,6 +196,12 @@ module TurboTests
             []
           end
 
+        telemetry_options = []
+        if @telemetry
+          env.merge!(@telemetry.env(process_id))
+          telemetry_options = @telemetry.rspec_args(process_id)
+        end
+
         command = [
           "bundle",
           "exec",
@@ -188,6 +214,7 @@ module TurboTests
           "--out",
           tmp_filename,
           *record_runtime_options,
+          *telemetry_options,
           *tests,
         ]
 
@@ -201,6 +228,7 @@ module TurboTests
           STDOUT.puts "::endgroup::" if ENV["GITHUB_ACTIONS"]
         end
 
+        @telemetry&.process_spawned(process_id, files: tests.size)
         stdin, stdout, stderr, wait_thr = Open3.popen3(env, *command)
         stdin.close
 
@@ -221,7 +249,11 @@ module TurboTests
         @threads << start_copy_thread(stdout, STDOUT)
         @threads << start_copy_thread(stderr, STDERR)
 
-        @threads << Thread.new { @messages << { type: "error" } if wait_thr.value.exitstatus != 0 }
+        @threads << Thread.new do
+          exit_status = wait_thr.value.exitstatus
+          @telemetry&.process_exited(process_id, exit_status)
+          @messages << { type: "error" } if exit_status != 0
+        end
       end
     end
 
@@ -288,6 +320,7 @@ module TurboTests
             @error = true
           when "exit"
             exited += 1
+            @telemetry&.process_finished(message[:process_id])
 
             if @reporter.formatters.any? { |f| f.is_a?(DocumentationFormatter) }
               duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - message[:start_time]

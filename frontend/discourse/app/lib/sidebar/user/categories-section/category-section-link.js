@@ -76,6 +76,10 @@ export function registerCustomCategoryLockIcon(icon) {
   customCategoryLockIcon = icon;
 }
 
+export function getCustomCategoryLockIcon() {
+  return customCategoryLockIcon;
+}
+
 export function resetCustomCategoryLockIcon() {
   customCategoryLockIcon = null;
 }
@@ -93,6 +97,10 @@ export function registerCustomCategorySectionLinkPrefix({
     prefixType,
     prefixColor,
   };
+}
+
+export function getCustomCategorySectionLinkPrefix(categoryId) {
+  return customCategoryPrefixes[categoryId];
 }
 
 export function resetCustomCategorySectionLinkPrefix() {

@@ -16,7 +16,7 @@ RSpec.describe "Styleguide sidebar panel" do
     sign_in(admin)
   end
 
-  it "replaces the forum sidebar with the styleguide's own navigation" do
+  it "shows the styleguide panel and active section, then restores the forum sidebar on exit" do
     visit "/styleguide/atoms/buttons"
 
     expect(sidebar).to be_visible
@@ -29,35 +29,13 @@ RSpec.describe "Styleguide sidebar panel" do
     # The forum's own sections are displaced rather than merely pushed down.
     expect(sidebar).to have_no_section("categories")
 
-    screenshot_marker(label: "styleguide-sidebar", only: :desktop)
-  end
-
-  it "links to a section without leaking a group query param" do
-    visit "/styleguide"
-
-    expect(sidebar).to have_section_link("Buttons", href: "/styleguide/atoms/buttons")
-  end
-
-  it "marks the current section's link as active" do
-    visit "/styleguide/atoms/buttons"
-
     expect(styleguide).to have_active_nav_link("Buttons")
-  end
-
-  it "hands the sidebar back when leaving the styleguide" do
-    visit "/styleguide/atoms/buttons"
-    expect(sidebar).to have_no_section("categories")
+    screenshot_marker(label: "styleguide-sidebar", only: :desktop)
 
     sidebar.click_back_to_forum
 
     expect(sidebar).to have_section("categories")
     expect(page).to have_no_css(".sidebar-sections.styleguide-panel")
-  end
-
-  it "does not offer a switch button for the panel" do
-    visit "/styleguide"
-
-    expect(sidebar).to have_no_switch_button("styleguide")
   end
 
   # The styleguide's nav used to render unconditionally, so a reader who prefers the header
@@ -87,8 +65,11 @@ RSpec.describe "Styleguide sidebar panel" do
     expect(sidebar_dropdown).to be_hidden
   end
 
-  it "filters the sections" do
+  it "lists and filters section links on the index without a panel switch button" do
     visit "/styleguide"
+
+    expect(sidebar).to have_section_link("Buttons", href: "/styleguide/atoms/buttons")
+    expect(sidebar).to have_no_switch_button("styleguide")
 
     filter.filter("typography")
 

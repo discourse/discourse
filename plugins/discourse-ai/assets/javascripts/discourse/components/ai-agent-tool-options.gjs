@@ -1,125 +1,63 @@
 import Component from "@glimmer/component";
-import { action, get } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import AiLlmSelector from "./ai-llm-selector.gjs";
 
+const FIELD_TYPES = {
+  enum: "select",
+  llm: "custom",
+  boolean: "checkbox",
+  text: "textarea",
+};
+
 export default class AiAgentToolOptions extends Component {
-  get showToolOptions() {
-    const allTools = this.args.allTools;
-    if (!allTools || !this.args.data.tools) {
-      return false;
-    }
-    return this.args.data?.tools.some(
-      (tool) => allTools.find((item) => item.id === tool)?.options
-    );
-  }
-
-  get toolsMetadata() {
-    const metadata = {};
-
-    this.args.allTools.map((t) => {
-      metadata[t.id] = {
-        name: t.name,
-        ...t?.options,
-      };
-    });
-
-    return metadata;
-  }
-
-  @action
-  formObjectKeys(toolOptions) {
-    return toolOptions ? Object.keys(toolOptions) : [];
-  }
-
-  @action
-  toolOptionKeys(toolId) {
-    // this is important, some tools may not have all options defined (for example if a tool option is added)
-    const metadata = this.toolsMetadata[toolId];
-    if (!metadata) {
-      return [];
-    }
-
-    // a bit more verbose for clarity of our selection
-    const availableOptions = Object.keys(metadata).filter((k) => k !== "name");
-    return availableOptions;
-  }
-
-  fieldTypeForOption(type) {
-    switch (type) {
-      case "enum":
-        return "select";
-      case "llm":
-        return "custom";
-      case "boolean":
-        return "checkbox";
-      case "text":
-        return "textarea";
-      default:
-        return "input";
-    }
+  get options() {
+    return Object.entries(this.args.tool.options).map(([name, option]) => ({
+      ...option,
+      key: name,
+      fieldType: FIELD_TYPES[option.type] ?? "input",
+    }));
   }
 
   <template>
-    {{#if this.showToolOptions}}
-      <@form.Container
-        @direction="column"
-        @format="full"
+    <@form.Container @format="full" @title={{@tool.name}}>
+      <@form.Object
+        @name="toolOptions"
         @title={{i18n "discourse_ai.ai_agent.tool_options"}}
+        as |toolOptions|
       >
-        <@form.Object
-          @name="toolOptions"
-          @title={{i18n "discourse_ai.ai_agent.tool_options"}}
-          as |toolObj optsPerTool|
-        >
-          {{#each (this.formObjectKeys optsPerTool) as |toolId|}}
-            <div class="ai-agent-editor__tool-options">
-              {{#let (get this.toolsMetadata toolId) as |toolMeta|}}
-                <div class="ai-agent-editor__tool-options-name">
-                  {{toolMeta.name}}
-                </div>
-                <toolObj.Object @name={{toolId}} as |optionsObj|>
-                  {{#each (this.toolOptionKeys toolId) as |optionName|}}
-                    {{#let (get toolMeta optionName) as |optionMeta|}}
-                      <optionsObj.Field
-                        @format="full"
-                        @helpText={{optionMeta.description}}
-                        @name={{optionName}}
-                        @title={{optionMeta.name}}
-                        @type={{this.fieldTypeForOption optionMeta.type}}
-                        as |field|
-                      >
-                        {{#if (eq optionMeta.type "enum")}}
-                          <field.Control @includeNone={{false}} as |select|>
-                            {{#each optionMeta.values as |v|}}
-                              <select.Option @value={{v}}>{{v}}</select.Option>
-                            {{/each}}
-                          </field.Control>
-                        {{else if (eq optionMeta.type "llm")}}
-                          <field.Control>
-                            <AiLlmSelector
-                              class="ai-agent-tool-option-editor__llms"
-                              @llms={{@llms}}
-                              @onChange={{field.set}}
-                              @value={{field.value}}
-                            />
-                          </field.Control>
-                        {{else if (eq optionMeta.type "boolean")}}
-                          <field.Control />
-                        {{else if (eq optionMeta.type "text")}}
-                          <field.Control />
-                        {{else}}
-                          <field.Control />
-                        {{/if}}
-                      </optionsObj.Field>
-                    {{/let}}
+        <toolOptions.Object @name={{@tool.id}} as |options|>
+          {{#each this.options as |option|}}
+            <options.Field
+              @format="full"
+              @helpText={{option.description}}
+              @name={{option.key}}
+              @title={{option.name}}
+              @type={{option.fieldType}}
+              as |field|
+            >
+              {{#if (eq option.type "enum")}}
+                <field.Control @includeNone={{false}} as |select|>
+                  {{#each option.values as |value|}}
+                    <select.Option @value={{value}}>{{value}}</select.Option>
                   {{/each}}
-                </toolObj.Object>
-              {{/let}}
-            </div>
+                </field.Control>
+              {{else if (eq option.type "llm")}}
+                <field.Control>
+                  <AiLlmSelector
+                    class="ai-agent-tool-option-editor__llms"
+                    @llms={{@llms}}
+                    @noneLabel="discourse_ai.ai_agent.use_parent_llm"
+                    @onChange={{field.set}}
+                    @value={{field.value}}
+                  />
+                </field.Control>
+              {{else}}
+                <field.Control />
+              {{/if}}
+            </options.Field>
           {{/each}}
-        </@form.Object>
-      </@form.Container>
-    {{/if}}
+        </toolOptions.Object>
+      </@form.Object>
+    </@form.Container>
   </template>
 }

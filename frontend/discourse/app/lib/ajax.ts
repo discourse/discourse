@@ -1,7 +1,7 @@
 /* eslint-disable ember/no-jquery */
+import { untrack } from "@glimmer/validator";
 import { run } from "@ember/runloop";
 import $ from "jquery";
-import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import getURL from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
@@ -67,38 +67,11 @@ type AjaxRequestArgs = Omit<AjaxOptions, "headers"> & {
   ) => void;
 };
 
-let _trackView = false;
-let _topicId: number | null = null;
-let _trackingSessionId: string | null = null;
-let _trackingUrl: string | null = null;
-let _trackingReferrer: string | null = null;
 let _transientHeader: { key: string; value: string } | null = null;
 let _logoffCallback: (() => void) | undefined;
 
 export function setTransientHeader(key: string, value: string) {
   _transientHeader = { key, value };
-}
-
-export function trackNextAjaxAsTopicView(topicId: number) {
-  _topicId = topicId;
-}
-
-export function trackNextAjaxAsPageview(
-  trackingSessionId: string | null,
-  trackingUrl: string | null,
-  trackingReferrer: string | null
-) {
-  _trackView = true;
-  _trackingSessionId = trackingSessionId;
-  _trackingUrl = trackingUrl;
-  _trackingReferrer = trackingReferrer;
-}
-
-export function resetAjax() {
-  _trackView = false;
-  _trackingSessionId = null;
-  _trackingUrl = null;
-  _trackingReferrer = null;
 }
 
 export function setLogoffCallback(cb: () => void) {
@@ -198,35 +171,6 @@ export function ajax(
       _transientHeader = null;
     }
 
-    if (_trackView && (!args.type || args.type === "GET")) {
-      _trackView = false;
-      args.headers["Discourse-Track-View"] = "true";
-
-      if (EmbedMode.enabled) {
-        args.headers["Discourse-Track-View-Embed"] = "true";
-      }
-
-      if (_trackingSessionId) {
-        args.headers["Discourse-Track-View-Session-Id"] = _trackingSessionId;
-        _trackingSessionId = null;
-      }
-
-      if (_trackingUrl) {
-        args.headers["Discourse-Track-View-Url"] = _trackingUrl;
-        _trackingUrl = null;
-      }
-
-      if (_trackingReferrer) {
-        args.headers["Discourse-Track-View-Referrer"] = _trackingReferrer;
-        _trackingReferrer = null;
-      }
-
-      if (_topicId) {
-        args.headers["Discourse-Track-View-Topic-Id"] = _topicId;
-        _topicId = null;
-      }
-    }
-
     if (userPresent()) {
       args.headers["Discourse-Present"] = "true";
     }
@@ -311,22 +255,24 @@ export function ajax(
     ajaxObj = $.ajax(url, args as JQuery.AjaxSettings);
   }
 
-  let promise: AjaxPromise<unknown>;
+  // Building a request reads tracked session state, such as the CSRF token. A
+  // tracked computation that sends one must not rerun when that state changes.
+  const promise = untrack(() => {
+    // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
+    //  request (bypass for GET, not needed)
+    if (
+      args.type &&
+      args.type.toUpperCase() !== "GET" &&
+      url !== getURL("/clicks/track") &&
+      !Session.currentProp("csrfToken")
+    ) {
+      return new Promise((resolve, reject) => {
+        updateCsrfToken().then(() => performAjax(resolve, reject), reject);
+      });
+    }
 
-  // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
-  //  request (bypass for GET, not needed)
-  if (
-    args.type &&
-    args.type.toUpperCase() !== "GET" &&
-    url !== getURL("/clicks/track") &&
-    !Session.currentProp("csrfToken")
-  ) {
-    promise = new Promise((resolve, reject) => {
-      updateCsrfToken().then(() => performAjax(resolve, reject), reject);
-    }) as AjaxPromise<unknown>;
-  } else {
-    promise = new Promise(performAjax) as AjaxPromise<unknown>;
-  }
+    return new Promise(performAjax);
+  }) as AjaxPromise<unknown>;
 
   promise.abort = () => {
     if (ajaxObj) {

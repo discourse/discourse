@@ -1,4 +1,6 @@
 html.mobile-tab-bar-visible {
+  --mobile-tab-bar-progress-width: 7rem;
+
   .navigation-controls {
     margin-left: auto;
 
@@ -68,17 +70,54 @@ html.mobile-tab-bar-visible {
 }
 
 html.mobile-tab-bar-visible
+  :is(.topic-navigation.with-topic-progress, .mobile-tab-bar__views)
+  #topic-progress-wrapper
+  #topic-progress {
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--d-nav-color--active);
+
+  .nums {
+    font-size: var(--font-down-1);
+  }
+
+  .bg {
+    background: var(--d-selected);
+  }
+}
+
+html.mobile-tab-bar-visible
   .container.posts
   .topic-navigation.with-topic-progress {
   position: fixed;
   right: 0;
   left: 0;
-  justify-content: center;
+
+  // Centers the progress on the screen whatever outlets add beside it
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   margin: 0;
+
+  > * {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  > #topic-progress-wrapper {
+    grid-column: 2;
+  }
   bottom: calc(
-    var(--footer-nav-height) + env(safe-area-inset-bottom) +
-      var(--composer-height, 0px) + var(--mobile-tab-bar-views-gap)
+    var(--mobile-tab-bar-current-height) +
+      var(--mobile-tab-bar-composer-offset) + var(--mobile-tab-bar-views-gap)
   );
+  transition: bottom 200ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   #topic-progress-wrapper {
     position: relative;
@@ -131,23 +170,10 @@ html.mobile-tab-bar-visible
 
   // Outweighs the progress's own look, set by both ids
   #topic-progress-wrapper #topic-progress {
-    min-width: 7rem;
+    min-width: var(--mobile-tab-bar-progress-width);
     height: var(--mobile-tab-bar-item-size);
     padding: 0 var(--space-3);
-    box-sizing: border-box;
-    overflow: hidden;
-    border: 0;
     border-radius: var(--mobile-tab-bar-inner-radius);
-    background: transparent;
-    color: var(--d-nav-color--active);
-
-    .nums {
-      font-size: var(--font-down-1);
-    }
-
-    .bg {
-      background: var(--d-selected);
-    }
   }
 
   // Apart after the bubble, and out of its flow, so the bubble neither moves
@@ -183,5 +209,76 @@ html.mobile-tab-bar-visible
       overflow: hidden;
       clip-path: rect(0 0 0 0);
     }
+  }
+}
+
+.mobile-tab-bar__views:has(> #topic-progress-wrapper.docked) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.mobile-tab-bar__views #topic-progress-wrapper {
+  align-items: stretch;
+  height: var(
+    --mobile-tab-bar-progress-height,
+    var(--mobile-tab-bar-controls-height)
+  );
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: height 200ms ease;
+  }
+
+  &:not(:has(#topic-progress:not(.hidden))) {
+    display: none;
+  }
+
+  #topic-progress {
+    flex: 1 1 auto;
+    width: var(--mobile-tab-bar-progress-width);
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
+
+    .nums {
+      min-width: 0;
+    }
+  }
+
+  .topic-admin-menu-trigger,
+  .topic-content-language-preferences,
+  .progress-back {
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .topic-admin-menu-trigger,
+  .topic-content-language-preferences {
+    background: var(--header_background);
+    color: var(--header_primary);
+  }
+
+  .progress-back-container {
+    position: static;
+    margin: 0;
+  }
+}
+
+@media (display-mode: standalone) {
+  html.mobile-tab-bar-visible.mobile-tab-bar-tucked:not(
+      :has(
+        .mobile-tab-bar :focus-visible,
+        #reply-control.draft,
+        #reply-control.saving
+      )
+    )
+    .container.posts
+    .topic-navigation.with-topic-progress {
+    bottom: max(
+      var(--space-2),
+      min(var(--mobile-tab-bar-bottom-inset), var(--safe-area-inset-bottom))
+    );
   }
 }

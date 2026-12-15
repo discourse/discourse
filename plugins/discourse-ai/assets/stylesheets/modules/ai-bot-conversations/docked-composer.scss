@@ -1,5 +1,23 @@
 @use "lib/viewport";
 
+html.ai-bot-keyboard-scroll {
+  overflow-y: hidden;
+}
+
+.post-stream.ai-bot-keyboard-scroll__posts {
+  --ai-bot-placeholder-height: calc(var(--stream-height) * 0.6);
+  position: fixed;
+  top: var(--stream-top, 0);
+  left: var(--stream-left, 0);
+  width: var(--stream-width);
+  height: var(--stream-height);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--secondary);
+  z-index: 1;
+}
+
 body.has-ai-bot-docked-composer {
   --ai-bot-placeholder-height: 60vh;
 
@@ -67,12 +85,53 @@ body.has-ai-bot-docked-composer {
 
   &.docked-composer--keyboard-open {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: auto;
+    align-items: center;
+    margin-inline: 0;
+    box-sizing: border-box;
+
+    // Only the part of the header still in the visual viewport can cover the editor.
+    max-height: calc(
+      var(--ai-composer-viewport-height) - max(
+          0px,
+          var(--header-offset, 0px) - var(--ai-composer-viewport-top)
+        )
+    );
     padding-bottom: 0;
+    padding-inline: max(
+      0.5em,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
     margin-top: 0;
     transition: none;
+
+    @media (orientation: landscape) {
+      padding-top: 0;
+    }
+
+    // Let the input shrink after the toolbar, header and uploads take their space.
+    .docked-composer__inner {
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .docked-composer__editor {
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea.d-editor-input,
+    .ProseMirror-container {
+      flex-shrink: 1;
+    }
+
+    textarea.d-editor-input {
+      min-height: 0;
+    }
+
+    .ProseMirror.d-editor-input {
+      max-height: none;
+    }
 
     // cover the gap between the composer and the keyboard
     &::after {
@@ -146,6 +205,10 @@ body.has-ai-bot-docked-composer {
 // Toolbar: below input inside the bordered box, separated by a subtle line.
 // Edge-to-edge background with bottom corners matching the wrapper radius.
 .docked-composer.ai-bot-docked-composer .d-editor-button-bar__wrap {
+  // Keep the scrolling strip and its chevrons together, with room for Send.
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3em;
+  padding-inline-start: 4px;
   overflow: hidden;
   max-height: 4em;
   opacity: 1;
@@ -156,14 +219,12 @@ body.has-ai-bot-docked-composer {
   transition:
     max-height 0.25s ease,
     opacity 0.2s ease;
-}
 
-// Reserves space for the absolutely-positioned send button on the scroller
-// rather than the wrapper: the wrapper positions the overflow chevrons, so
-// padding there parks them off the strip and the strip's own edge fade then
-// hides toolbar buttons with nothing covering them.
-.docked-composer.ai-bot-docked-composer .d-editor-button-bar {
-  padding-right: 3em;
+  .d-editor-button-bar__scroll-btn {
+    grid-column: 1 / 2;
+
+    --fade-color: var(--primary-very-low);
+  }
 }
 
 .docked-composer.ai-bot-docked-composer.docked-composer--toolbar-hidden

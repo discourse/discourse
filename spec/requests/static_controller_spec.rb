@@ -62,13 +62,16 @@ RSpec.describe StaticController do
 
       it "serves the default favicon when the file is not in the store" do
         SiteSetting.favicon = upload
-        SiteIconManager.favicon.update_columns(url: "/403.html")
 
-        get "/favicon/proxied"
+        ["/403.html", "#{Discourse.store.relative_base_url}/missing.png"].each do |url|
+          SiteIconManager.favicon.update_columns(url:)
 
-        expect(response.body.b).to eq(
-          File.binread(Rails.public_path.join("images/default-favicon.png")),
-        )
+          get "/favicon/proxied"
+
+          expect(response.body.b).to eq(
+            File.binread(Rails.public_path.join("images/default-favicon.png")),
+          )
+        end
       end
     end
 
@@ -82,12 +85,15 @@ RSpec.describe StaticController do
         )
       end
 
-      before { setup_s3 }
+      before do
+        setup_s3
+        FileUtils.rm_rf(FileStore::BaseStore::CACHE_DIR)
+      end
 
       it "can proxy a favicon correctly" do
         SiteSetting.favicon = upload
 
-        stub_request(:get, "https:/#{upload.url}").to_return(status: 200, body: file)
+        stub_request(:get, "#{SiteSetting.scheme}:#{upload.url}").to_return(status: 200, body: file)
 
         get "/favicon/proxied"
 
@@ -97,7 +103,10 @@ RSpec.describe StaticController do
       end
 
       context "when favicon fails to load" do
-        before { FileHelper.stubs(:download).raises(SocketError) }
+        before do
+          SiteSetting.favicon = upload
+          FileHelper.stubs(:download).raises(SocketError)
+        end
 
         it "creates an admin notice" do
           expect { get "/favicon/proxied" }.to change { AdminNotice.problem.count }.by(1)
@@ -207,6 +216,7 @@ RSpec.describe StaticController do
         expect(response.status).to eq(200)
         expect(response.body).to include(I18n.t("js.guidelines"))
         expect(response.body).to include("<title>Guidelines - Discourse</title>")
+        expect(response.parsed_body.at_css(".cooked p")).to be_present
       end
     end
 
@@ -217,6 +227,7 @@ RSpec.describe StaticController do
 
           expect(response.status).to eq(200)
           expect(response.body).to include(text)
+          expect(response.parsed_body.at_css(".cooked p")).to be_present
         end
       end
 
@@ -446,7 +457,7 @@ RSpec.describe StaticController do
         Plugin::Instance
           .new
           .add_topic_static_page("faq") do
-            current_user&.locale == "pl" ? "test_some_other_topic_id" : "test_some_topic_id"
+            current_user&.locale == "pl_PL" ? "test_some_other_topic_id" : "test_some_topic_id"
           end
 
         get "/guidelines"
@@ -454,7 +465,7 @@ RSpec.describe StaticController do
         expect(response.status).to eq(200)
         expect(response.body).to include("Regular FAQ")
 
-        sign_in(Fabricate(:user, locale: "pl"))
+        sign_in(Fabricate(:user, locale: "pl_PL"))
         get "/guidelines"
 
         expect(response.status).to eq(200)
@@ -481,14 +492,17 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/")
+        [
+          "//foo",
+          "foo",
+          "http://foo",
+          "www.foo.bar",
+          "////foo",
+          "#{Discourse.base_url}//foo",
+        ].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/")
+        end
       end
 
       context "when setting the destination_url cookie" do
@@ -500,6 +514,18 @@ RSpec.describe StaticController do
         it "respects the redirect parameter including the query params" do
           get "/login", params: { redirect: "/foo?filter=test" }
           expect(response.cookies["destination_url"]).to eq("/foo?filter=test")
+        end
+
+        it "does not plant a destination for post-login redirects to follow off-site" do
+          get "/login?redirect=////2130706433:8081/landed"
+          expect(response.cookies["destination_url"]).to be_blank
+
+          get "/login", params: { redirect: "#{Discourse.base_url}//evil%2Ecom" }
+          expect(response.cookies["destination_url"]).to be_blank
+
+          sign_in(Fabricate(:user))
+          get "/u/account-created"
+          expect(response).to redirect_to("/")
         end
       end
     end
@@ -515,14 +541,10 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/sub_test/")
+        %w[//foo foo http://foo www.foo.bar ////foo].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/sub_test/")
+        end
       end
 
       context "when sets the destination_url cookie" do
@@ -578,6 +600,13 @@ RSpec.describe StaticController do
     context "with a full url to an external host" do
       it "redirects to the root path" do
         post "/login.json", params: { redirect: "http://eviltrout.com/foo" }
+        expect(response).to redirect_to("/")
+      end
+    end
+
+    context "with a scheme-relative path" do
+      it "redirects to the root path" do
+        post "/login.json", params: { redirect: "////eviltrout%2Ecom/foo" }
         expect(response).to redirect_to("/")
       end
     end

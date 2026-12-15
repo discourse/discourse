@@ -17,6 +17,10 @@ class PendingPostSerializer < ApplicationSerializer
   delegate :url, to: :topic, prefix: true, allow_nil: true
   delegate :avatar_template, :name, :username, to: :target_created_by, allow_nil: true
 
+  def include_name?
+    SiteSetting.enable_names?
+  end
+
   def created_by_id
     object.target_created_by_id
   end

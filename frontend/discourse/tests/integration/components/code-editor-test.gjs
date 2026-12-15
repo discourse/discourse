@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import {
   click,
@@ -7,12 +6,19 @@ import {
   find,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
   waitFor,
   waitUntil,
 } from "@ember/test-helpers";
-import { currentCompletions, startCompletion } from "@codemirror/autocomplete";
+import {
+  acceptCompletion,
+  currentCompletions,
+  startCompletion,
+} from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
+import { language as activeLanguage } from "@codemirror/language";
+import { forceLinting, forEachDiagnostic, linter } from "@codemirror/lint";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { module, test } from "qunit";
@@ -96,13 +102,11 @@ module("Integration | Component | code-editor", function (hooks) {
   });
 
   test("highlights by the language shortcut, following changes to it", async function (assert) {
-    const state = new (class {
-      @tracked language = "sql";
-    })();
+    const language = tracked("sql");
 
     await render(
       <template>
-        <CodeEditor @language={{state.language}} @value="select 1" />
+        <CodeEditor @language={{language.value}} @value="select 1" />
       </template>
     );
     await waitFor(".cm-content span[class]");
@@ -110,13 +114,78 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.true(highlightedTokens().includes("select"));
     const before = highlightedTokens();
 
-    state.language = "yaml";
+    language.value = "yaml";
     await settled();
     await waitUntil(
       () => JSON.stringify(highlightedTokens()) !== JSON.stringify(before)
     );
 
     assert.false(highlightedTokens().includes("select"), "re-tokenized");
+  });
+
+  test("highlights Liquid tags and the HTML around them", async function (assert) {
+    const value = "<p>{% if site %}{{ site.title }}{% endif %}</p>";
+
+    await render(
+      <template><CodeEditor @language="liquid" @value={{value}} /></template>
+    );
+    await waitFor(".cm-content span[class]");
+
+    const tokens = highlightedTokens();
+    assert.true(tokens.includes("if"), "the Liquid tag");
+    assert.true(tokens.includes("endif"), "its closing tag");
+    assert.true(tokens.includes("p"), "the surrounding HTML");
+  });
+
+  test("leaves the text around Liquid tags alone on a text base", async function (assert) {
+    const languageOptions = { base: "text" };
+    const value = "<p>{{ site.title }}</p>";
+
+    await render(
+      <template>
+        <CodeEditor
+          @language="liquid"
+          @languageOptions={{languageOptions}}
+          @value={{value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-content span[class]");
+
+    const tokens = highlightedTokens();
+    assert.true(tokens.includes("site"), "the Liquid output");
+    assert.false(tokens.includes("p"), "no markup");
+  });
+
+  test("completes the paths of the render context it is given", async function (assert) {
+    const languageOptions = { scope: { site: { title: "Example" } } };
+    const value = "{{ si";
+
+    await render(
+      <template>
+        <CodeEditor
+          @language="liquid"
+          @languageOptions={{languageOptions}}
+          @value={{value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-content span[class]");
+    const view = codeEditorView();
+    await openCompletions(view);
+
+    assert.deepEqual(completionLabels(), ["site"]);
+
+    // Picking is ignored for a moment after the list opens.
+    await waitUntil(() => acceptCompletion(view));
+    await waitUntil(() => completionLabels().includes("title"));
+
+    assert.strictEqual(
+      view.state.doc.toString(),
+      "{{ site.",
+      "an object is picked with its dot"
+    );
+    assert.deepEqual(completionLabels(), ["title"], "and opens its properties");
   });
 
   test("localizes the editor's UI", async function (assert) {
@@ -375,16 +444,14 @@ module("Integration | Component | code-editor", function (hooks) {
   });
 
   test("wires the field's accessibility attributes", async function (assert) {
-    const state = new (class {
-      @tracked invalid = true;
-    })();
+    const invalid = tracked(true);
 
     await render(
       <template>
         <CodeEditor
           @describedBy="help"
           @inputId="field"
-          @invalid={{state.invalid}}
+          @invalid={{invalid.value}}
           @value=""
         />
       </template>
@@ -395,7 +462,7 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-content").hasAttribute("aria-describedby", "help");
     assert.dom(".cm-content").hasAttribute("aria-invalid", "true");
 
-    state.invalid = false;
+    invalid.value = false;
     await settled();
 
     assert.dom(".cm-content").doesNotHaveAttribute("aria-invalid");
@@ -474,19 +541,17 @@ module("Integration | Component | code-editor", function (hooks) {
   ].forEach(([description, loader]) => {
     test(`stays a plain text editor when its language ${description}`, async function (assert) {
       registerCodeEditorLanguage("broken", loader);
-      const state = new (class {
-        @tracked language = "sql";
-      })();
+      const language = tracked("sql");
       const consoleError = sinon.stub(console, "error");
 
       await render(
         <template>
-          <CodeEditor @language={{state.language}} @value="select 1" />
+          <CodeEditor @language={{language.value}} @value="select 1" />
         </template>
       );
       await waitFor(".cm-content span[class]");
 
-      state.language = "broken";
+      language.value = "broken";
       await waitUntil(() => consoleError.called);
       await settled();
 
@@ -508,22 +573,20 @@ module("Integration | Component | code-editor", function (hooks) {
         default: builder,
       }));
     });
-    const state = new (class {
-      @tracked options = {};
-    })();
+    const options = tracked({}, {});
     const consoleError = sinon.stub(console, "error");
 
     const rendered = render(
       <template>
         <CodeEditor
           @language="flaky"
-          @languageOptions={{state.options}}
+          @languageOptions={{options.value}}
           @value="select 1"
         />
       </template>
     );
     await waitFor(".cm-content");
-    state.options = { schema: {} };
+    options.value = { schema: {} };
     await rendered;
 
     assert.true(consoleError.called, "the stale load failed");
@@ -531,13 +594,11 @@ module("Integration | Component | code-editor", function (hooks) {
   });
 
   test("disabled rejects edits but keeps the document focusable", async function (assert) {
-    const state = new (class {
-      @tracked disabled = true;
-    })();
+    const disabled = tracked(true);
 
     await render(
       <template>
-        <CodeEditor @disabled={{state.disabled}} @value="fixed" />
+        <CodeEditor @disabled={{disabled.value}} @value="fixed" />
       </template>
     );
     const view = codeEditorView();
@@ -546,7 +607,7 @@ module("Integration | Component | code-editor", function (hooks) {
     view.focus();
     assert.true(view.hasFocus, "it can still be read and copied");
 
-    state.disabled = false;
+    disabled.value = false;
     await settled();
 
     assert.false(view.state.readOnly);
@@ -608,45 +669,42 @@ module("Integration | Component | code-editor", function (hooks) {
   });
 
   test("a value replaced from outside cannot be undone into the old document", async function (assert) {
-    const state = new (class {
-      @tracked value = "one";
-    })();
+    const editorValue = tracked("one");
+    const onChange = (newValue) => (editorValue.value = newValue);
 
     await render(
       <template>
-        <CodeEditor @onChange={{fn (mut state.value)}} @value={{state.value}} />
+        <CodeEditor @onChange={{onChange}} @value={{editorValue.value}} />
       </template>
     );
     const view = codeEditorView();
     view.dispatch({ changes: { from: 3, insert: " typed" } });
     await settled();
 
-    state.value = "two";
+    editorValue.value = "two";
     await settled();
     undo(view);
     await settled();
 
     assert.strictEqual(view.state.doc.toString(), "two");
-    assert.strictEqual(state.value, "two");
+    assert.strictEqual(editorValue.value, "two");
   });
 
   test("picks up language options that change after the editor is built", async function (assert) {
-    const state = new (class {
-      @tracked languageOptions = { schema: {} };
-    })();
+    const languageOptions = tracked({ schema: {} });
 
     await render(
       <template>
         <CodeEditor
           @language="sql"
-          @languageOptions={{state.languageOptions}}
+          @languageOptions={{languageOptions.value}}
           @value="SELECT badges."
         />
       </template>
     );
     await waitFor(".cm-content span[class]");
 
-    state.languageOptions = { schema: { badges: ["allow_title"] } };
+    languageOptions.value = { schema: { badges: ["allow_title"] } };
     await settled();
     await openCompletions(codeEditorView());
 
@@ -691,15 +749,99 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.true(labels.includes("b_custom"), "and the caller's");
   });
 
+  test("JSON lint locates syntax errors and coexists with caller warnings", async function (assert) {
+    const value = tracked('{\n"ok": 1,\n"bad": nope\n}');
+    const warnings = tracked([{ line: 2, message: "Check this value" }]);
+    await render(
+      <template>
+        <CodeEditor
+          @language="json"
+          @lineWarnings={{warnings.value}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText('"ok": 1,');
+
+    warnings.value = [];
+    await waitUntil(() => !find(".cm-lintRange-warning"));
+    assert.dom(".cm-lintRange-error").hasText("nope");
+
+    value.value = '{\n"ok": 1,\n';
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === ",");
+    value.value = "   ";
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint flags equivalent keys within the same object and clears when switching languages", async function (assert) {
+    const language = tracked("json");
+    const value = '{"outer":{"name":1},"name":2,"\\u006eame":3}';
+    await render(
+      <template>
+        <CodeEditor @language={{language.value}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    assert
+      .dom(".cm-lintRange-warning")
+      .exists({ count: 1 })
+      .hasText('"\\u006eame"');
+    language.value = "text";
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint dismisses the duplicate key tooltip when the first key is renamed", async function (assert) {
+    const value = '{\n  "name": 1,\n  "name": 2\n}';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+    await triggerEvent(".cm-lint-marker-warning", "mouseover");
+    await waitFor(".cm-tooltip-lint");
+
+    const view = codeEditorView();
+    const from = value.indexOf("name");
+    view.dispatch({ changes: { from, to: from + 4, insert: "city" } });
+    forceLinting(view);
+    await waitUntil(() => !find(".cm-lint-marker"));
+    assert.dom(".cm-tooltip-lint").doesNotExist();
+  });
+
+  test("JSON lint finds duplicate keys beyond the initial viewport", async function (assert) {
+    const value =
+      "[\n" + '{"item":0},\n'.repeat(18000) + '{"tail":1,"tail":2}\n]';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-editor");
+    const view = codeEditorView();
+    const expected = value.lastIndexOf('"tail"');
+    await waitUntil(
+      () => {
+        let found = false;
+        forEachDiagnostic(view.state, (diagnostic, from) => {
+          if (diagnostic.severity === "warning" && from === expected) {
+            found = true;
+          }
+        });
+        return found;
+      },
+      { timeout: 10000 }
+    );
+    assert.true(view.viewport.to < expected);
+  });
+
   test("marks the lines a caller reports as warnings", async function (assert) {
-    const state = new (class {
-      @tracked warnings = [{ line: 2, message: "Avoid this" }];
-    })();
+    const warnings = tracked([{ line: 2, message: "Avoid this" }]);
     const value = ["fine", "suspect", "fine"].join("\n");
 
     await render(
       <template>
-        <CodeEditor @lineWarnings={{state.warnings}} @value={{value}} />
+        <CodeEditor @lineWarnings={{warnings.value}} @value={{value}} />
       </template>
     );
     await waitFor(".cm-lintRange");
@@ -707,27 +849,243 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.dom(".cm-lintRange").exists({ count: 1 }).hasText("suspect");
     assert.dom(".cm-lint-marker").exists({ count: 1 }, "with a gutter icon");
 
-    state.warnings = [];
+    warnings.value = [];
     await settled();
     await waitUntil(() => !document.querySelector(".cm-lintRange"));
 
     assert.dom(".cm-lintRange").doesNotExist();
   });
 
+  test("keeps a caller warning on the same text after inserting a line", async function (assert) {
+    const warnings = [{ line: 2, message: "Check this" }];
+    const value = "ok\nbad\ngood";
+    await render(
+      <template>
+        <CodeEditor @lineWarnings={{warnings}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    const view = codeEditorView();
+    view.dispatch({ changes: { from: 0, insert: "first\n" } });
+    forceLinting(view);
+    await settled();
+    assert.dom(".cm-lintRange-warning").hasText("bad");
+  });
+
+  test("a throwing lint source does not interrupt an external replacement or later edits", async function (assert) {
+    const value = tracked("one");
+    const onChange = (text) => (value.value = text);
+    const failure = new Error("lint failed");
+    const errors = [];
+    const extensions = () => [
+      EditorView.exceptionSink.of((error) => errors.push(error)),
+      linter(({ state }) => {
+        if (state.doc.toString() === "nope") {
+          throw failure;
+        }
+        return [];
+      }),
+    ];
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language="json"
+          @onChange={{onChange}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+
+    value.value = "nope";
+    await settled();
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === "nope");
+    assert.true(errors.includes(failure));
+
+    codeEditorView().dispatch({ changes: { from: 4, insert: "!" } });
+    await settled();
+    assert.strictEqual(value.value, "nope!");
+  });
+
+  test("clears JSON diagnostics when only lint configuration remains", async function (assert) {
+    const language = tracked("json");
+    const extensions = () => linter(null, { delay: 50 });
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    await triggerEvent(".cm-lint-marker", "mouseover");
+    await waitFor(".cm-tooltip-lint");
+    language.value = "text";
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lint-marker").doesNotExist();
+    assert.dom(".cm-tooltip-lint").doesNotExist();
+  });
+
+  test("switching from JSON to text clears JSON errors and refreshes extension warnings", async function (assert) {
+    const language = tracked("json");
+    const extensions = () =>
+      linter(({ state }) => {
+        const from = state.facet(activeLanguage)?.name === "json" ? 2 : 9;
+        return [
+          {
+            from,
+            to: from + 4,
+            severity: "warning",
+            message: "Check language",
+          },
+        ];
+      });
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value='["json","text",nope]'
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText("json");
+
+    language.value = "text";
+    await waitUntil(
+      () => find(".cm-lintRange-warning")?.textContent === "text"
+    );
+    assert.dom(".cm-lintRange-warning").exists({ count: 1 }).hasText("text");
+    assert.dom(".cm-lintRange-error").doesNotExist();
+  });
+
+  test("ignores late lint results from the previous language", async function (assert) {
+    const language = tracked("json");
+    const pending = Promise.withResolvers();
+    const extensions = () =>
+      linter(({ state }) => {
+        if (state.facet(activeLanguage)?.name === "json") {
+          return pending.promise;
+        }
+        return [
+          { from: 0, to: 4, severity: "warning", message: "Still active" },
+        ];
+      });
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    language.value = "text";
+    await waitFor(".cm-lintRange-warning");
+    pending.resolve([]);
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lintRange-warning").hasText("nope");
+  });
+
+  test("drops JSON errors even when the remaining linter never finishes", async function (assert) {
+    const language = tracked("json");
+    const pending = Promise.withResolvers();
+    const extensions = () => linter(() => pending.promise);
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    language.value = "text";
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lint-marker").doesNotExist();
+    pending.resolve([]);
+  });
+
+  test("a late lint batch cannot replace a newer result for the same document", async function (assert) {
+    const pending = Promise.withResolvers();
+    let refreshed = false;
+    const extensions = () => [
+      linter(
+        () =>
+          refreshed
+            ? [{ from: 0, to: 4, severity: "warning", message: "Duplicate" }]
+            : [],
+        {
+          needsRefresh: (update) => update.selectionSet,
+        }
+      ),
+      linter(() => (refreshed ? [] : pending.promise)),
+    ];
+    await render(
+      <template>
+        <CodeEditor @extensions={{extensions}} @value="name" />
+      </template>
+    );
+    await waitFor(".cm-editor");
+    const view = codeEditorView();
+    forceLinting(view);
+    refreshed = true;
+    view.dispatch({ selection: { anchor: 1 } });
+    forceLinting(view);
+    await waitFor(".cm-lintRange-warning");
+    pending.resolve([]);
+    await settled();
+    assert.dom(".cm-lintRange-warning").hasText("name");
+  });
+
+  test("keeps extension diagnostics when switching languages", async function (assert) {
+    const language = tracked("javascript");
+    const extensions = () =>
+      linter(() => [
+        { from: 0, to: 3, message: "Check this", severity: "warning" },
+      ]);
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="let a"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    const view = codeEditorView();
+    await waitUntil(
+      () => view.state.facet(activeLanguage)?.name === "javascript"
+    );
+    language.value = "css";
+    await waitUntil(() => view.state.facet(activeLanguage)?.name === "css");
+    assert.dom(".cm-lintRange-warning").hasText("let");
+  });
+
   test("keeps line warnings when the value is swapped", async function (assert) {
-    const state = new (class {
-      @tracked value = "one\ntwo";
-    })();
+    const editorValue = tracked("one\ntwo");
     const warnings = [{ line: 1, message: "Avoid this" }];
 
     await render(
       <template>
-        <CodeEditor @lineWarnings={{warnings}} @value={{state.value}} />
+        <CodeEditor @lineWarnings={{warnings}} @value={{editorValue.value}} />
       </template>
     );
     await waitFor(".cm-lintRange");
 
-    state.value = "uno\ndos";
+    editorValue.value = "uno\ndos";
     await settled();
 
     assert.dom(".cm-lintRange").exists({ count: 1 }).hasText("uno");
@@ -776,26 +1134,24 @@ module("Integration | Component | code-editor", function (hooks) {
   });
 
   test("shows a placeholder that arrives after the editor is built", async function (assert) {
-    const state = new (class {
-      @tracked placeholder = "";
-    })();
+    const placeholder = tracked("");
 
     await render(
       <template>
-        <CodeEditor @placeholder={{state.placeholder}} @value="" />
+        <CodeEditor @placeholder={{placeholder.value}} @value="" />
       </template>
     );
     await waitFor(".cm-editor");
 
     assert.dom(".cm-placeholder").doesNotExist();
 
-    state.placeholder = "Write something";
+    placeholder.value = "Write something";
     await settled();
     await waitFor(".cm-placeholder");
 
     assert.dom(".cm-placeholder").hasText("Write something");
 
-    state.placeholder = "";
+    placeholder.value = "";
     await settled();
     await waitUntil(() => !document.querySelector(".cm-placeholder"));
 

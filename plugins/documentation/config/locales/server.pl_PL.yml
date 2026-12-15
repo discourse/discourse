@@ -1,0 +1,62 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  category_types:
+    documentation:
+      name: "Dokumentacja"
+      description: "Uporządkuj tematy dokumentacji za pomocą edytora bocznego."
+  reports:
+    doc_categories_missing_topics:
+      title: "Dokumenty – Tematy nieindeksowane"
+      description: "Wyświetl tematy z kategorii dokumentacji, które nie są indeksowane na pasku bocznym"
+      labels:
+        index_category: "Kategoria indeksu"
+        topic: "Temat"
+    doc_categories_extraneous_items:
+      title: "Dokumenty – Elementy zewnętrzne"
+      description: "Wyświetl elementy indeksowane w kategoriach dokumentacji, które nie odpowiadają tematowi w danej kategorii"
+      labels:
+        index_category: "Kategoria indeksu"
+        item: "Element"
+        reason: "Powód"
+  documentation:
+    initial_sections: "Początkowe sekcje paska bocznego"
+    include_topics: "Uwzględnij istniejące tematy"
+    all_topics: "Wszystkie tematy"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "Pasek boczny zmienił się podczas edycji. Odśwież kategorię, aby zobaczyć najnowszy pasek boczny, a następnie ponownie zastosuj zmiany."
+      private_topic: "Tematy z innych kategorii prywatnych nie mogą zostać uwzględnione w tym indeksie."
+      only_one_auto_index_section: "W jednym indeksie może znajdować się tylko jedna sekcja automatycznego indeksowania."
+      index_topic_managed: "Ten indeks jest zarządzany przez temat. Aby edytować go bezpośrednio, najpierw wyczyść temat indeksu."
+      section_depth_limit: "Sekcje można zagnieżdżać do %{max} poziomów głębokości."
+      too_many_sections: "Zbyt wiele sekcji. Maksymalna liczba sekcji to %{max}."
+      too_many_links: "Zbyt wiele linków w sekcji. Maksymalna liczba linków to %{max}."
+      invalid_sections: "Sekcje muszą być tablicą."
+      index_admin_required: "Tylko administratorzy witryny mogą edytować indeks dokumentacji."
+      index_editor_unavailable: "Edytor indeksu dokumentacji jest niedostępny dla tej kategorii."
+      index_section_not_found: "Nie znaleziono sekcji w tym indeksie dokumentacji."
+      index_section_title_required: "Tylko pierwsza sekcja najwyższego poziomu może nie mieć tytułu i nie może zawierać podsekcji."
+      index_topic_unavailable: "Nie znaleziono tematu lub nie można go połączyć."
+      index_topic_link_not_found: "Podana sekcja nie linkuje do tego tematu."
+      invalid_section_move: "Sekcji nie można przesuwać względem samej siebie ani względem któregoś z jej potomków."
+      auto_index_section_must_be_at_root: "Sekcja automatycznego indeksowania musi znajdować się na najwyższym poziomie."
+      auto_index_section_cannot_have_subsections: "Sekcja automatycznego indeksowania nie może mieć podsekcji."
+      index_patch_conflict: "Indeks dokumentacji uległ zmianie podczas edycji. Przeczytaj go ponownie przed ponowną próbą."
+      index_patch_failed: "Nie udało się zaktualizować indeksu dokumentacji."
+      unindexed_topics_unavailable: "Nieindeksowane tematy nie mogły zostać wyświetlone."
+  site_settings:
+    documentation_enabled: "Włącz wtyczkę Dokumentacja."
+    documentation_simple_mode: "Włącz tryb prosty dla kategorii dokumentacji. Uprości listy tematów i schowa komentarze za przełącznikiem na stronach tematów."
+    documentation_index_editor: "Włącz wizualny edytor indeksów dla kategorii dokumentacji. Umożliwia bezpośrednie tworzenie indeksów w pasku bocznym, zamiast używania tematu."
+    documentation_docs_legacy_enabled: "Włącz przekierowania dla starych adresów URL wtyczki Dokumentów. To ustawienie nie działa, jeśli wtyczka Dokumentów jest zainstalowana i włączona."
+    documentation_homepage: "Po włączeniu opcji {{setting:documentation_docs_legacy_enabled}} stara strona główna Dokumentów przekierowuje na ten adres."
+  mcp_tools:
+    index_page_structured: "Strona indeksu dokumentacji znajduje się w ustrukturyzowanym wyniku."
+    errors:
+      category_not_found: "Kategoria nie została znaleziona lub nie masz uprawnień do jej przeglądania."
+      index_entry_too_large: "Wpis w indeksie dokumentacji jest zbyt duży, aby go zwrócić."

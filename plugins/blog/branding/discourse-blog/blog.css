@@ -30,15 +30,15 @@
     );
 }
 
-.discourse-journal__header,
-.discourse-journal__footer {
+.discourse-journal__header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 20px 32px;
-  max-width: 1600px;
+  gap: 16px 32px;
+  max-width: 1402px;
+  padding: 16px;
   margin-inline: auto;
 }
 
@@ -48,13 +48,13 @@
   gap: 8px;
   font-size: 28px;
   font-weight: 800;
+  line-height: 40px;
   letter-spacing: -1px;
   color: var(--blog-foreground);
   overflow-wrap: anywhere;
 }
 
-.discourse-journal__mark,
-.discourse-journal__avatar {
+.discourse-journal__mark {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -63,9 +63,6 @@
   font-family: var(--journal-sans);
   font-weight: 800;
   line-height: 1;
-}
-
-.discourse-journal__mark {
   width: 38px;
   height: 38px;
   border-radius: 50% 50% 50% 0;
@@ -75,19 +72,28 @@
 .discourse-journal__nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  align-items: center;
+  gap: 8px 32px;
   font-weight: 500;
 }
 
 .discourse-journal__nav a,
-.discourse-journal__toolbar > a,
+.discourse-journal__dropdown > summary,
+.discourse-journal__dropdown-panel a,
 .discourse-journal__card h2 a {
   color: var(--blog-foreground);
 }
 
+.discourse-journal__nav a:hover,
+.discourse-journal__dropdown > summary:hover,
+.discourse-journal__dropdown[open] > summary,
+.discourse-journal__dropdown-panel a:hover {
+  color: var(--blog-link-color);
+}
+
 .discourse-journal a.discourse-journal__join {
   display: inline-block;
-  padding: 10px 18px;
+  padding: 8px 18px;
   border-radius: 30px;
   background: var(--blog-link-color);
   color: var(--blog-canvas);
@@ -95,10 +101,99 @@
   font-weight: 700;
 }
 
+.discourse-journal__menu-toggle {
+  display: none;
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--blog-foreground);
+  font: 28px / 40px var(--journal-sans);
+  text-align: center;
+  cursor: pointer;
+}
+
+.discourse-journal__menu-toggle::before {
+  content: "\2630";
+}
+
+.discourse-journal__menu-toggle:checked::before {
+  content: "\00d7";
+}
+
+.discourse-journal__dropdown {
+  position: relative;
+}
+
+.discourse-journal__dropdown > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.discourse-journal__dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.discourse-journal__dropdown > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.discourse-journal__dropdown-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + 12px);
+  inset-inline-start: 0;
+  min-width: 250px;
+  padding: 10px 0;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--blog-canvas);
+  box-shadow: 0 15px 30px
+    color-mix(in srgb, var(--blog-foreground) 12%, transparent);
+  font-weight: 400;
+  list-style: none;
+}
+
+.discourse-journal__dropdown-panel a {
+  display: block;
+  padding: 8px 16px;
+}
+
+.discourse-journal__dropdown-panel.--tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  max-height: 60vh;
+  padding: 16px;
+  overflow-y: auto;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.discourse-journal__dropdown-panel.--tags a {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--blog-foreground) 8%, var(--blog-canvas));
+}
+
 .discourse-journal__intro {
   max-width: 860px;
   margin: 0 auto;
-  padding: 48px 24px 70px;
+  padding: 50px 24px calc(5vmin + 32px);
   text-align: center;
 }
 
@@ -112,7 +207,7 @@
 }
 
 .discourse-journal__intro h1 {
-  margin: 0 0 18px;
+  margin: 0 0 0.25em;
   font-size: clamp(40px, 5vw, 58px);
   font-weight: 900;
   line-height: 1.15;
@@ -121,7 +216,7 @@
 }
 
 .discourse-journal__intro p {
-  font: 24px / 1.4 var(--journal-serif);
+  font: 25px / 1.2 var(--journal-serif);
   margin: 0;
 }
 
@@ -135,13 +230,17 @@
   margin-inline: auto;
 }
 
+.discourse-journal__toolbar > a {
+  color: var(--blog-foreground);
+}
+
 .discourse-journal__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 40px;
+  margin-bottom: 4vmin;
   font-weight: 600;
 }
 
@@ -158,22 +257,36 @@
   min-width: 0;
   border: 0;
   border-radius: 30px;
-  padding: 10px 16px;
+  padding: 8px 16px;
   background: transparent;
   color: var(--blog-foreground);
   font: inherit;
   font-weight: 400;
+  line-height: 22px;
 }
 
 .discourse-journal__search button {
   display: grid;
   place-items: center;
   border: 0;
-  padding: 10px 14px;
+  padding: 8px 14px;
   border-radius: 30px;
   background: transparent;
   color: var(--blog-link-color);
   cursor: pointer;
+}
+
+.discourse-journal__search:focus-within {
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--blog-foreground) 25%, transparent);
+}
+
+.discourse-journal__search input:focus-visible {
+  outline: 0;
+}
+
+.discourse-journal__search button:focus-visible {
+  outline-offset: -4px;
 }
 
 .discourse-journal__grid {
@@ -274,6 +387,10 @@
   text-transform: uppercase;
 }
 
+.discourse-journal__category a {
+  color: inherit;
+}
+
 .discourse-journal__card h2 {
   margin: 0 0 12px;
   font-size: 24px;
@@ -315,29 +432,21 @@
 }
 
 .discourse-journal__avatar {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  font-size: 16px;
-}
-
-.discourse-journal__replies {
-  margin-top: 12px;
-  font-size: 13px;
+  object-fit: cover;
 }
 
 .discourse-journal__article {
   max-width: 768px;
-  padding: 60px 24px;
+  padding: calc(32px + 8vmin) 24px 60px;
   margin-inline: auto;
 }
 
-.discourse-journal__article-header {
-  margin-bottom: 48px;
-}
-
 .discourse-journal__article-cover {
-  margin: 0 0 48px;
+  margin: 6vmin 0 0;
 }
 
 .discourse-journal__article-cover img {
@@ -350,9 +459,10 @@
 .discourse-journal__breadcrumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 28px;
-  font-size: 14px;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .discourse-journal__article h1,
@@ -365,12 +475,18 @@
   overflow-wrap: anywhere;
 }
 
+.discourse-journal__article h1 {
+  color: light-dark(#000, var(--blog-foreground));
+}
+
 .discourse-journal__standfirst {
   font: 28px / 1.4 var(--journal-serif);
-  margin: 0 0 24px;
+  margin: 0 0 30px;
+  color: color-mix(in srgb, var(--blog-foreground) 60%, transparent);
 }
 
 .discourse-journal .blog-article__body {
+  margin-top: 24px;
   font: 22px / 1.7 var(--journal-serif);
   overflow-wrap: anywhere;
 }
@@ -383,9 +499,30 @@
 }
 
 .discourse-journal .blog-discussion {
-  max-width: 1000px;
-  margin: 0 auto 64px;
-  padding-inline: 24px;
+  width: calc(100% - 48px);
+  max-width: 720px;
+  margin: 6vmin auto 64px;
+  border: 0;
+  border-radius: 16px;
+  padding: 32px;
+  background: var(--blog-canvas);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+}
+
+.discourse-journal .blog-discussion__heading {
+  margin-bottom: 14px;
+}
+
+.discourse-journal .blog-discussion__heading h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+/* The embedded discussion has its own way in; the link stays for when it can't load. */
+.discourse-journal .blog-discussion:not(.is-failed) .blog-discussion__heading a,
+.discourse-journal .blog-discussion__intro {
+  display: none;
 }
 
 .discourse-journal__empty {
@@ -397,18 +534,114 @@
 }
 
 .discourse-journal__footer {
-  max-width: 1248px;
-  padding: 64px 24px 40px;
-  margin-top: 40px;
-  border-top: 1px solid var(--blog-rule);
+  max-width: 1400px;
+  padding: 48px 32px 32px;
+  margin: 40px auto 0;
+  color: color-mix(in srgb, var(--blog-link-color) 35%, var(--blog-foreground));
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.discourse-journal__footer-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 24px;
+}
+
+.discourse-journal__footer-about {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.discourse-journal__footer-about p {
+  max-width: 36ch;
+  margin: 12px 0 0;
+}
+
+.discourse-journal__footer-column {
+  flex: 0 1 211px;
+  min-width: 0;
+}
+
+.discourse-journal__footer-column h2 {
+  margin: 0 0 14px;
+  color: color-mix(in srgb, var(--blog-link-color) 60%, var(--blog-foreground));
   font-size: 14px;
+  font-weight: 900;
+  line-height: 18px;
+}
+
+.discourse-journal__footer-column ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.discourse-journal__footer-column ul + h2 {
+  margin-top: 20px;
+}
+
+.discourse-journal__footer-column li {
+  padding-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.discourse-journal__footer-column a,
+.discourse-journal__footer-bottom a {
+  color: inherit;
+}
+
+.discourse-journal__footer-column a:hover,
+.discourse-journal__footer-bottom a:hover {
+  color: var(--blog-link-color);
+}
+
+.discourse-journal__footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 40px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.discourse-journal__footer-bottom p {
+  margin: 0;
 }
 
 @media (width <= 1000px) {
-  .discourse-journal__header .discourse-journal__nav {
-    order: 3;
-    justify-content: center;
+  .discourse-journal__menu-toggle {
+    display: block;
+  }
+
+  .discourse-journal__header .discourse-journal__nav,
+  .discourse-journal__header a.discourse-journal__join {
+    display: none;
+  }
+
+  .discourse-journal__menu-toggle:checked ~ .discourse-journal__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
     width: 100%;
+    padding: 20px;
+    border-radius: 10px;
+    background: var(--blog-canvas);
+    font-size: 18px;
+  }
+
+  .discourse-journal__menu-toggle:checked ~ a.discourse-journal__join {
+    display: inline-block;
+  }
+
+  .discourse-journal__nav .discourse-journal__dropdown-panel {
+    position: static;
+    min-width: 0;
+    padding: 4px 0 0;
+    box-shadow: none;
   }
 
   .discourse-journal__grid {
@@ -423,26 +656,12 @@
 }
 
 @media (width <= 600px) {
-  .discourse-journal__header {
-    padding: 16px 20px;
-    gap: 16px;
-  }
-
   .discourse-journal a.discourse-journal__brand {
     font-size: 22px;
   }
 
   .discourse-journal__header > .discourse-journal__brand {
     max-width: 100%;
-  }
-
-  .discourse-journal__nav {
-    gap: 18px;
-    font-size: 14px;
-  }
-
-  .discourse-journal__intro {
-    padding-block: 36px 48px;
   }
 
   .discourse-journal__listing {
@@ -459,7 +678,13 @@
   }
 
   .discourse-journal__article {
-    padding: 36px 20px;
+    padding-inline: 20px;
+    padding-bottom: 36px;
+  }
+
+  .discourse-journal .blog-discussion {
+    width: calc(100% - 40px);
+    padding: 20px;
   }
 
   .discourse-journal__standfirst {

@@ -22,12 +22,6 @@ describe "Viewing reviewable item" do
   end
 
   describe "when the reviewable item is a flagged post" do
-    it "shows the new reviewable UI" do
-      review_page.visit_reviewable(reviewable_flagged_post)
-
-      expect(page).to have_selector(".review-container")
-    end
-
     it "shows the reviewable item with badges stating the flag reason and count" do
       _spam_reviewable_score =
         Fabricate(
@@ -110,13 +104,19 @@ describe "Viewing reviewable item" do
       # TODO: Add test for watched words highlighting
     end
 
-    it "allows to add notes and persists them when toggle tabs" do
+    it "shows the flagged user email in Insights and keeps notes when switching tabs" do
       review_page.visit_reviewable(reviewable_flagged_post)
+      expect(page).to have_selector(".review-container")
+
       review_page.click_timeline_tab
       review_note_form.add_note("This is a review note.")
+      expect(review_page).to have_note("This is a review note.")
+
       review_page.click_insights_tab
+      expect(page).to have_text("flagged@example.com")
+
       review_page.click_timeline_tab
-      expect(page).to have_text("This is a review note.")
+      expect(review_page).to have_note("This is a review note.")
     end
 
     it "only shows a note on the reviewable it was added to" do
@@ -159,13 +159,6 @@ describe "Viewing reviewable item" do
 
       expect(dialog).to be_closed
       expect(page).to have_current_path("/")
-    end
-
-    it "displays the flagged user's email address in user activity" do
-      review_page.visit_reviewable(reviewable_flagged_post)
-      review_page.click_insights_tab
-
-      expect(page).to have_text("flagged@example.com")
     end
 
     describe "Moderation history" do
@@ -233,21 +226,6 @@ describe "Viewing reviewable item" do
           .returns("ip-81-2-69-142.example.com")
       end
 
-      it "shows IP lookup information when insights tab is viewed" do
-        review_page.visit_reviewable(reviewable_flagged_post)
-        review_page.click_insights_tab
-
-        expect(review_page).to have_ip_lookup_info
-      end
-
-      it "displays IP location, hostname, and organization when available" do
-        review_page.visit_reviewable(reviewable_flagged_post)
-        review_page.click_insights_tab
-
-        expect(review_page).to have_ip_location("London, England, United Kingdom")
-        expect(review_page).to have_ip_hostname("ip-81-2-69-142.example.com")
-      end
-
       it "shows other accounts link when there are multiple accounts with same IP" do
         other_user_1 = Fabricate(:user, ip_address: "81.2.69.142")
         other_user_2 = Fabricate(:user, ip_address: "81.2.69.142")
@@ -269,7 +247,7 @@ describe "Viewing reviewable item" do
         expect(review_page).to have_account_in_modal(other_user.username)
       end
 
-      it "shows correct IP when navigating between reviewables" do
+      it "shows IP location and hostname in Insights and updates the hostname on navigation" do
         other_reviewable =
           Fabricate(
             :reviewable_flagged_post,
@@ -285,6 +263,8 @@ describe "Viewing reviewable item" do
         review_page.visit_reviewable(reviewable_flagged_post)
         review_page.click_insights_tab
 
+        expect(review_page).to have_ip_lookup_info
+        expect(review_page).to have_ip_location("London, England, United Kingdom")
         expect(review_page).to have_ip_hostname("ip-81-2-69-142.example.com")
 
         review_page.visit_reviewable_from_user_menu(other_reviewable)
@@ -320,11 +300,39 @@ describe "Viewing reviewable item" do
     end
   end
 
+  it "lets staff approve an already-published post" do
+    SiteSetting.review_queue_consistent_answers = true
+    reviewable = ReviewablePost.queue_for_review(Fabricate(:post))
+
+    review_page.visit_reviewable(reviewable)
+
+    expect(review_page).to have_context_question(
+      reviewable,
+      I18n.t("js.review.pending_post_approval"),
+    )
+    expect(review_page).to have_answers_starting_with(reviewable, ["Deny post", "Approve post"])
+
+    review_page.select_action(reviewable, "post-approve")
+
+    expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
+    expect(review_page).to have_no_problem_found_item_in_timeline(reviewable)
+  end
+
   describe "when the reviewable item is a queued post" do
     fab!(:reviewable_queued_post)
 
-    it "allows to edit post when old moderator actions are enabled" do
+    it "offers denial and approval for a queued post and lets staff edit its content" do
       review_page.visit_reviewable(reviewable_queued_post)
+
+      expect(review_page).to have_context_question(
+        reviewable_queued_post,
+        I18n.t("js.review.pending_post_approval"),
+      )
+      expect(review_page).to have_answers_starting_with(
+        reviewable_queued_post,
+        ["Deny post", "Approve post"],
+      )
+      expect(review_page).to have_first_answer(reviewable_queued_post, "reviewable-action-dropdown")
 
       expect(page).to have_text("hello world post contents.")
       review_page.click_edit_post_button
@@ -333,17 +341,6 @@ describe "Viewing reviewable item" do
 
       expect(page).to have_text("Hello world from system spec!")
       expect(page).not_to have_text("hello world post contents.")
-    end
-
-    it "asks whether the queued post has a problem, answering Yes before No" do
-      review_page.visit_reviewable(reviewable_queued_post)
-
-      expect(review_page).to have_context_question(
-        reviewable_queued_post,
-        I18n.t("js.review.context_question.something_wrong_with_post"),
-      )
-      expect(review_page).to have_answers_starting_with(reviewable_queued_post, %w[Yes No])
-      expect(review_page).to have_first_answer(reviewable_queued_post, "reviewable-action-dropdown")
     end
 
     it "offers an explicit approve action instead of the question for a rejected queued post" do
@@ -390,7 +387,7 @@ describe "Viewing reviewable item" do
 
       expect(review_page).to have_no_context_question(
         reviewable,
-        I18n.t("js.review.context_question.something_wrong_with_account"),
+        I18n.t("js.review.pending_account_approval"),
       )
 
       review_page.click_scrub_user_button
@@ -429,15 +426,41 @@ describe "Viewing reviewable item" do
 
       expect(review_page).to have_context_question(
         reviewable,
-        I18n.t("js.review.context_question.something_wrong_with_account"),
+        I18n.t("js.review.pending_account_approval"),
       )
-      expect(review_page).to have_answers_starting_with(reviewable, %w[Yes No])
+      expect(review_page).to have_answers_starting_with(
+        reviewable,
+        ["Deny account", "Approve account"],
+      )
 
       review_page.click_approve_user_button
 
       expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
       expect(review_page).to have_no_problem_found_item_in_timeline(reviewable)
     end
+  end
+
+  it "lets a moderator approve a flagged account that already has access" do
+    SiteSetting.review_queue_consistent_answers = true
+    member = Fabricate(:user, approved: true)
+    reviewable = Fabricate(:reviewable_user, target: member)
+    reviewable.add_score(
+      Discourse.system_user,
+      ReviewableScore.types[:needs_approval],
+      reason: "account_flag",
+    )
+
+    review_page.visit_reviewable(reviewable)
+
+    expect(review_page).to have_context_question(reviewable, I18n.t("js.review.account_review"))
+    expect(review_page).to have_answers_starting_with(
+      reviewable,
+      ["Deny account", "Approve account"],
+    )
+
+    review_page.select_action(reviewable, "user-approve_account_review")
+    expect(review_page).to have_reviewable_with_no_problem_found_status(reviewable)
+    expect(review_page).to have_no_problem_found_item_in_timeline(reviewable)
   end
 
   describe "without consistent review answers" do

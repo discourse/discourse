@@ -115,6 +115,7 @@ module SvgSprite
         discourse-h4
         discourse-h5
         earth-americas
+        eject
         ellipsis
         ellipsis-vertical
         envelope
@@ -235,6 +236,7 @@ module SvgSprite
         paintbrush
         palette
         paper-plane
+        paragraph
         pause
         pen
         pencil

@@ -47,6 +47,10 @@ module PageObjects
         find(".perform-penalize").click
       end
 
+      def check_remove_profile_content
+        modal.find(".penalty-remove-profile-content input").check
+      end
+
       def has_error_message?(message)
         expect(find("#modal-alert").text).to eq(message)
       end

@@ -1,17 +1,9 @@
 import { service } from "@ember/service";
 import { Promise } from "rsvp";
 import { AUTO_GROUPS, SEARCH_PRIORITIES } from "discourse/lib/constants";
-import { applyValueTransformer } from "discourse/lib/transformer";
 import PermissionType from "discourse/models/permission-type";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
-
-function getNewCategoryDefaultColors() {
-  return applyValueTransformer("category-default-colors", {
-    backgroundColor: "0088CC",
-    textColor: "FFFFFF",
-  });
-}
 
 export default class NewCategory extends DiscourseRoute {
   @service categoryTypeChooser;
@@ -38,10 +30,7 @@ export default class NewCategory extends DiscourseRoute {
   }
 
   newCategoryWithPermissions(group_permissions) {
-    const { backgroundColor, textColor } = getNewCategoryDefaultColors();
     return this.store.createRecord("category", {
-      color: backgroundColor,
-      text_color: textColor,
       style_type: "icon",
       icon: "square-full",
       group_permissions,

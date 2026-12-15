@@ -8,5 +8,6 @@ task "blog:refresh_articles" => :environment do
       .includes(discussion_topic: %i[first_post image_upload])
       .find_each
       .count(&:refresh_article!)
+  Blog::AnonymousResponses.expire! if refreshed.positive?
   puts "Refreshed #{refreshed} published #{"article".pluralize(refreshed)}."
 end

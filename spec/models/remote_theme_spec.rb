@@ -12,7 +12,58 @@ RSpec.describe RemoteTheme do
       .returns([1024, 768])
   end
 
-  describe "#import_theme" do
+  describe ".import_theme" do
+    fab!(:scss_data) do
+      "@font-face { font-family: magic; src: url($font)}; body {color: $color; content: $name;}"
+    end
+
+    fab!(:repo_template) do
+      settings = <<~YAML
+        boolean_setting: true
+        list_setting:
+          type: list
+          default: ""
+      YAML
+      migration_js = <<~JS
+        export default function migrate(settings) {
+          return settings;
+        }
+      JS
+      repo =
+        setup_git_repo(
+          "about.json" => about_json,
+          "desktop/desktop.scss" => scss_data,
+          "scss/oldpath.scss" => ".class2{color:blue}",
+          "stylesheets/file.scss" => ".class1{color:red}",
+          "stylesheets/empty.scss" => "",
+          "javascripts/discourse/controllers/test.js.es6" => "console.log('test');",
+          "test/acceptance/theme-test.js" => "assert.ok(true);",
+          "common/header.html" => "I AM HEADER",
+          "common/random.html" => "I AM SILLY",
+          "common/embedded.scss" => "EMBED",
+          "common/color_definitions.scss" => ":root{--color-var: red}",
+          "assets/font.woff2" => "FAKE FONT",
+          "settings.yaml" => settings,
+          "locales/en.yml" => "sometranslations",
+          "migrations/settings/0001-some-migration.js" => migration_js,
+          "screenshots/light.jpeg" => file_from_fixtures("logo.jpg", "images"),
+          "screenshots/dark.jpeg" => file_from_fixtures("logo.jpg", "images"),
+        )
+      FileUtils.mv(repo, concurrency_safe_tmp_dir)
+      File.join(concurrency_safe_tmp_dir, File.basename(repo))
+    end
+
+    let(:initial_repo) do
+      Dir
+        .mktmpdir("theme-", concurrency_safe_tmp_dir)
+        .tap { |repo| FileUtils.cp_r("#{repo_template}/.", repo) }
+    end
+    let(:initial_repo_url) do
+      MockGitImporter.register("https://example.com/initial_repo.git", initial_repo)
+    end
+
+    around { |example| MockGitImporter.with_mock { example.run } }
+
     def about_json(
       love_color: "FAFAFA",
       tertiary_low_color: "FFFFFF",
@@ -62,51 +113,40 @@ RSpec.describe RemoteTheme do
       [branch, sha]
     end
 
-    let :scss_data do
-      "@font-face { font-family: magic; src: url($font)}; body {color: $color; content: $name;}"
+    context "when replacing a text setting with a translation" do
+      let(:theme) do
+        add_to_git_repo(initial_repo, "settings.yaml" => "header: ''", "locales/en.yml" => "en: {}")
+        RemoteTheme.import_theme(initial_repo_url)
+      end
+
+      it "preserves the saved heading through the update and translation compilation" do
+        theme.update_setting(:header, "HELLO")
+        theme.save!
+        theme.default_translation_data
+        add_to_git_repo(
+          initial_repo,
+          "settings.yaml" => "{}",
+          "locales/en.yml" => "en:\n  header: ''\n",
+          "migrations/settings/0002-migrate-header.js" => <<~JS,
+            export default function migrate(settings, helpers) {
+              helpers.migrateSettingToTranslation("header", "header");
+              return settings;
+            }
+          JS
+        )
+
+        theme.remote_theme.update_from_remote
+
+        theme.reload
+        override =
+          theme.theme_translation_overrides.find_by!(locale: "en", translation_key: "header")
+        expect(override.value).to eq("HELLO")
+        expect(override.status).to eq("up_to_date")
+        expect(theme.theme_settings.exists?(name: "header")).to eq(false)
+        field = theme.theme_fields.find_by!(target_id: Theme.targets[:translations], name: "en")
+        expect(field.javascript_cache.content).to include("HELLO")
+      end
     end
-
-    let(:migration_js) { <<~JS }
-        export default function migrate(settings) {
-          return settings;
-        }
-      JS
-
-    let :initial_repo do
-      settings = <<~YAML
-        boolean_setting: true
-        list_setting:
-          type: list
-          default: ""
-      YAML
-      setup_git_repo(
-        "about.json" => about_json,
-        "desktop/desktop.scss" => scss_data,
-        "scss/oldpath.scss" => ".class2{color:blue}",
-        "stylesheets/file.scss" => ".class1{color:red}",
-        "stylesheets/empty.scss" => "",
-        "javascripts/discourse/controllers/test.js.es6" => "console.log('test');",
-        "test/acceptance/theme-test.js" => "assert.ok(true);",
-        "common/header.html" => "I AM HEADER",
-        "common/random.html" => "I AM SILLY",
-        "common/embedded.scss" => "EMBED",
-        "common/color_definitions.scss" => ":root{--color-var: red}",
-        "assets/font.woff2" => "FAKE FONT",
-        "settings.yaml" => settings,
-        "locales/en.yml" => "sometranslations",
-        "migrations/settings/0001-some-migration.js" => migration_js,
-        "screenshots/light.jpeg" => file_from_fixtures("logo.jpg", "images"),
-        "screenshots/dark.jpeg" => file_from_fixtures("logo.jpg", "images"),
-      )
-    end
-
-    let :initial_repo_url do
-      MockGitImporter.register("https://example.com/initial_repo.git", initial_repo)
-    end
-
-    after { `rm -fr #{initial_repo}` }
-
-    around(:each) { |group| MockGitImporter.with_mock { group.run } }
 
     context "when adding translatable object fields" do
       let(:old_settings) do

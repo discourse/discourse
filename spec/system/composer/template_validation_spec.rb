@@ -107,6 +107,88 @@ describe "Composer Form Template Validations" do
     )
   end
 
+  it "shows the title and required field errors together" do
+    category_page.visit(category_with_template)
+    category_page.new_topic_button.click
+    composer.create
+
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+    expect(page).to have_css(
+      ".title-input .popup-tip",
+      text: I18n.t("js.composer.error.title_missing"),
+    )
+  end
+
+  it "shows one inline error below the required input until the user fills it in" do
+    category_page.visit(category_with_template)
+    category_page.new_topic_button.click
+    composer.fill_title(topic_title)
+    composer.create
+
+    field = composer.form_template_field("input")
+    error = field.find(".form-template-field__error")
+    expect(page.evaluate_script("getComputedStyle(arguments[0]).position", error)).to eq("static")
+    expect(field).to have_css("p.form-template-field__error:last-child", count: 1)
+    expect(
+      page.evaluate_script("arguments[0].parentElement.matches('.form-template-field')", error),
+    ).to eq(true)
+    expect(field).to have_css("input[aria-invalid='true'][aria-describedby='#{error[:id]}']")
+
+    composer.create
+    expect(field).to have_css(".form-template-field__error", count: 1, visible: :all)
+
+    composer.fill_form_template_field("input", "bruce@example.com")
+    expect(field).to have_no_css(".form-template-field__error", visible: :all)
+    expect(field).to have_css("input[aria-invalid='false']:not([aria-describedby])")
+  end
+
+  it "clears a stale field error on the next submission without a field event" do
+    category_page.visit(category_with_template)
+    category_page.new_topic_button.click
+    composer.create
+
+    field = composer.form_template_field("input")
+    expect(field).to have_css(
+      ".form-template-field__error",
+      text: I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+
+    page.execute_script("arguments[0].value = 'bruce@example.com'", field.find("input"))
+    expect(field).to have_css(".form-template-field__error")
+
+    composer.create
+
+    expect(field).to have_no_css(".form-template-field__error", visible: :all)
+    expect(field).to have_css("input[aria-invalid='false']:not([aria-describedby])")
+  end
+
+  it "shows an error until the user checks a required checkbox" do
+    form_template_with_checkbox =
+      Fabricate(:form_template, name: "Checkbox Required", template: <<~YAML)
+          - type: checkbox
+            id: confirmation
+            attributes:
+              label: "Confirm"
+            validations:
+              required: true
+        YAML
+    category = Fabricate(:category, form_template_ids: [form_template_with_checkbox.id])
+
+    category_page.visit(category)
+    category_page.new_topic_button.click
+    composer.fill_title(topic_title)
+    composer.create
+
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.checkbox"),
+    )
+    field = composer.form_template_field("checkbox")
+    field.find("input").check
+    expect(field).to have_no_css(".form-template-field__error", visible: :all)
+  end
+
   it "shows an error when an input filled doesn't satisfy the type expected" do
     category_page.visit(category_with_template)
     category_page.new_topic_button.click

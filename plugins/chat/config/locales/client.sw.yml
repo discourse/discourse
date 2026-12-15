@@ -5,6 +5,18 @@
 # https://translate.discourse.org/
 
 sw:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Jumla"
+        units:
+          messages:
+            one: "ujumbe"
+            other: "ujumbe"
+        chat_archive_destination_topic_status:
+          open: "Fungua"
+          closed: "Imefungwa"
   js:
     admin:
       site_settings:
@@ -140,9 +152,6 @@ sw:
         short:
           one: "siku %{count}"
           other: "siku %{count}"
-      emoji_picker:
-        objects: "Vitu"
-        flags: "Bendera"
       thread:
         title: "Kichwa cha Habari"
         replies:

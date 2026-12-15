@@ -1,11 +1,10 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { hash } from "@ember/helper";
 import EmberObject, { action, computed } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule, throttle } from "@ember/runloop";
+import { cancel, schedule, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { classNameBindings } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";
@@ -20,7 +19,7 @@ import { tinyAvatar } from "discourse/lib/avatar-utils";
 import { setupComposerPosition } from "discourse/lib/composer/composer-position";
 import { decorateImageControls } from "discourse/lib/composer/image-controls";
 import { bind, debounce } from "discourse/lib/decorators";
-import prepareFormTemplateData from "discourse/lib/form-template-validation";
+import renderFormTemplate from "discourse/lib/form-template-validation";
 import {
   fetchUnseenHashtagsInContext,
   linkSeenHashtagsInContext,
@@ -32,7 +31,9 @@ import {
   linkSeenMentions,
 } from "discourse/lib/link-mentions";
 import { loadOneboxes } from "discourse/lib/load-oneboxes";
+import { sanitizeAlt } from "discourse/lib/markdown-image-builder";
 import { generateCookFunction } from "discourse/lib/text";
+import TextareaTextManipulation from "discourse/lib/textarea-text-manipulation";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import {
   authorizesOneOrMoreImageExtensions,
@@ -110,6 +111,8 @@ export default class ComposerEditor extends Component {
 
   fileUploadElementId = "file-uploader";
 
+  #formPreviewSequence = 0;
+
   init() {
     super.init(...arguments);
     this.warnedCannotSeeMentions = [];
@@ -127,13 +130,10 @@ export default class ComposerEditor extends Component {
 
   @computed("composer.formTemplateIds")
   get selectedFormTemplateId() {
-    if (this._selectedFormTemplateId) {
-      return this._selectedFormTemplateId;
-    }
-
-    return (
-      this.composer.model.formTemplateId || this.composer.formTemplateIds?.[0]
-    );
+    const ids = this.composer.formTemplateIds || [];
+    const selectedId =
+      this._selectedFormTemplateId || this.composer.model.formTemplateId;
+    return ids.find((id) => String(id) === String(selectedId)) ?? ids[0];
   }
 
   set selectedFormTemplateId(value) {
@@ -347,13 +347,16 @@ export default class ComposerEditor extends Component {
   @bind
   setupEditor(textManipulation) {
     this.textManipulation = textManipulation;
+    this.composer.registerEditor?.(textManipulation);
     this.uppyComposerUpload.textManipulation = textManipulation;
 
     const input = this.element.querySelector(".d-editor-input");
 
     input.addEventListener("scroll", this._throttledSyncEditorAndPreviewScroll);
 
-    this.composer.set("allowPreview", this.textManipulation.allowPreview);
+    const previewUpdate = schedule("afterRender", () => {
+      this.composer.set("allowPreview", textManipulation.allowPreview);
+    });
 
     if (
       // Focus on the editor unless we have a title
@@ -369,6 +372,8 @@ export default class ComposerEditor extends Component {
     });
 
     return () => {
+      this.composer.unregisterEditor?.(textManipulation);
+      cancel(previewUpdate);
       destroyComposerPosition();
 
       input.removeEventListener(
@@ -425,6 +430,15 @@ export default class ComposerEditor extends Component {
   }
 
   @action
+  showMentionWarning(body) {
+    this.appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body,
+    });
+  }
+
+  @action
   onExpandPopupMenuOptions(toolbarEvent) {
     const selected = toolbarEvent.selected;
     toolbarEvent.selectText(selected.start, selected.end - selected.start);
@@ -474,8 +488,79 @@ export default class ComposerEditor extends Component {
   }
 
   @action
-  previewUpdated(preview, helper) {
-    decorateImageControls(preview);
+  decoratePreviewImageControls(preview, _helper, { rawText } = {}) {
+    const openDescriptions = applyValueTransformer(
+      "composer-image-descriptions-opener",
+      null
+    );
+
+    if (!openDescriptions || this.showFormTemplateForm) {
+      decorateImageControls(preview);
+      return;
+    }
+
+    const model = this.composer.model;
+    const locale = this.composer.selectedTranslationLocale;
+    const matches = [...(rawText ?? "").matchAll(IMAGE_MARKDOWN_REGEX)];
+    const matchSources = matches.map((match) => match[5].split(/\s/, 1)[0]);
+    // Short URL resolution can remove data-orig-src before the pencil is clicked.
+    const sources = new Map(
+      [...preview.querySelectorAll("img[data-image-index][data-scale]")].map(
+        (image) => [image, image.dataset.origSrc]
+      )
+    );
+    const count = (list, src) => list.filter((item) => item === src).length;
+
+    decorateImageControls(preview, (image) => {
+      const editor = this.textManipulation;
+      const index = Number(image.dataset.imageIndex);
+      const match = matches[index];
+      const src = sources.get(image);
+      const isCurrent = () =>
+        !this.isDestroying &&
+        image.isConnected &&
+        this.composer.model === model &&
+        this.composer.selectedTranslationLocale === locale &&
+        this.textManipulation === editor &&
+        model?.reply === rawText &&
+        editor.textarea.isConnected &&
+        !editor.textarea.disabled &&
+        !editor.textarea.readOnly &&
+        editor.value === rawText;
+
+      const onSaveAlt =
+        editor instanceof TextareaTextManipulation &&
+        src &&
+        matchSources[index] === src &&
+        count(matchSources, src) === count([...sources.values()], src) &&
+        isCurrent()
+          ? (alt) => {
+              if (!isCurrent()) {
+                return false;
+              }
+
+              const escaped = sanitizeAlt(alt).replace(/`/g, "\\`");
+              const replacement = `![${escaped}|${match[2]}${match[3] || ""}${match[4]}](${match[5]})`;
+              const expected =
+                rawText.slice(0, match.index) +
+                replacement +
+                rawText.slice(match.index + match[0].length);
+              editor.replaceText(match[0], replacement, {
+                regex: IMAGE_MARKDOWN_REGEX,
+                index,
+                skipFocus: true,
+              });
+              return editor.value === expected;
+            }
+          : null;
+
+      openDescriptions({ image, alt: image.alt, onSaveAlt });
+    });
+  }
+
+  @action
+  previewUpdated(preview, helper, options) {
+    this.decoratePreviewImageControls(preview, helper, options);
 
     this._renderMentions(preview);
     this._renderHashtags(preview);
@@ -488,19 +573,9 @@ export default class ComposerEditor extends Component {
   }
 
   @action
-  async updateFormPreview() {
-    const formTemplateData = prepareFormTemplateData(
-      document.querySelector("#form-template-form"),
-      this.composer.selectedFormTemplate,
-      false
-    );
-
-    this.composer.model.set("reply", formTemplateData);
-
-    this.preview = await this.cachedCookAsync(
-      formTemplateData,
-      this.markdownOptions
-    );
+  updateFormPreview() {
+    this.#formPreviewSequence++;
+    this._updateFormPreview();
   }
 
   async cachedCookAsync(text, options) {
@@ -510,12 +585,74 @@ export default class ComposerEditor extends Component {
 
   @action
   updateSelectedFormTemplateId(formTemplateId) {
-    this.selectedFormTemplateId = formTemplateId;
+    const id = Array.isArray(formTemplateId)
+      ? formTemplateId[0]
+      : formTemplateId;
+    this.composer.onSelectFormTemplate(null, id);
+    this.selectedFormTemplateId = id ?? [];
   }
 
   @action
   showUploadModal() {
     document.getElementById(this.fileUploadElementId).click();
+  }
+
+  #formPreviewRequest() {
+    const model = this.composer.model;
+    if (!model || this.isDestroying) {
+      return null;
+    }
+    return {
+      sequence: this.#formPreviewSequence,
+      model,
+      categoryId: model.categoryId,
+      templateId: this.selectedFormTemplateId,
+    };
+  }
+
+  #isCurrentFormPreview({ sequence, model, categoryId, templateId }) {
+    return (
+      sequence === this.#formPreviewSequence &&
+      !this.isDestroying &&
+      model === this.composer.model &&
+      categoryId === model.categoryId &&
+      templateId === this.selectedFormTemplateId
+    );
+  }
+
+  @debounce(300)
+  async _updateFormPreview() {
+    const request = this.#formPreviewRequest();
+    if (!request) {
+      return;
+    }
+    try {
+      const result = await renderFormTemplate(
+        document.querySelector("#form-template-form"),
+        this.composer.selectedFormTemplate,
+        request.templateId,
+        request.categoryId,
+        false
+      );
+      if (!result || !this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      const preview = await this.cachedCookAsync(
+        result.raw,
+        this.markdownOptions
+      );
+      if (!this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      request.model.set("reply", result.raw);
+      this.preview = preview;
+    } catch (error) {
+      // the preview runs on every keystroke, so a rejected render keeps the
+      // last good preview and leaves reporting to the save
+      if (!error?.jqXHR) {
+        throw error;
+      }
+    }
   }
 
   @on("didInsertElement")
@@ -813,7 +950,10 @@ export default class ComposerEditor extends Component {
 
   @bind
   _handleAltTextEditButtonClick(event) {
-    if (!event.target.classList.contains("alt-text-edit-btn")) {
+    if (
+      event.defaultPrevented ||
+      !event.target.classList.contains("alt-text-edit-btn")
+    ) {
       return;
     }
 
@@ -897,18 +1037,20 @@ export default class ComposerEditor extends Component {
       10
     );
     const reply = this.get("composer.model.reply");
-    const matches = reply.match(IMAGE_MARKDOWN_REGEX);
-    const closingIndex =
-      index + parseInt(event.target.dataset.imageCount, 10) - 1;
+    const matches = [...reply.matchAll(IMAGE_MARKDOWN_REGEX)];
+    const opening = matches[index];
+    const closing =
+      matches[index + Number(event.target.dataset.imageCount) - 1];
+    const textArea = this.element.querySelector(".d-editor-input");
 
-    if (!matches?.[index] || !matches[closingIndex]) {
+    if (!opening || !closing || !textArea) {
       return;
     }
 
-    const textArea = this.element.querySelector(".d-editor-input");
-    textArea.selectionStart = reply.indexOf(matches[index]);
-    textArea.selectionEnd =
-      reply.indexOf(matches[closingIndex]) + matches[closingIndex].length;
+    textArea.setSelectionRange(
+      opening.index,
+      closing.index + closing[0].length
+    );
 
     this.appEvents.trigger(
       `${this.composerEventPrefix}:apply-surround`,
@@ -1002,6 +1144,7 @@ export default class ComposerEditor extends Component {
       </div>
     {{else if this.showTranslationEditor}}
       <PostTranslationEditor
+        @decoratePreviewImageControls={{this.decoratePreviewImageControls}}
         @extraButtons={{this.extraButtons}}
         @setupEditor={{this.setupEditor}}
         @showLink={{this.showLink}}
@@ -1014,6 +1157,7 @@ export default class ComposerEditor extends Component {
         @categoryId={{this.composer.model.category.id}}
         @change={{this.replyChanged}}
         @composerEvents={{true}}
+        @composerImageDescriptions={{true}}
         @disabled={{this.composer.disableTextarea}}
         @disableSubmit={{this.composer.disableSubmit}}
         @extraButtons={{this.extraButtons}}
@@ -1021,6 +1165,7 @@ export default class ComposerEditor extends Component {
         @forcePreview={{this.forcePreview}}
         @loading={{this.composer.loading}}
         @markdownOptions={{this.markdownOptions}}
+        @onMentionWarning={{this.showMentionWarning}}
         @onPopupMenuAction={{this.composer.onPopupMenuAction}}
         @onSetup={{this.setupEditor}}
         @outletArgs={{lazyHash

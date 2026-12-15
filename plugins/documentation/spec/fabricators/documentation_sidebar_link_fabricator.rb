@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+Fabricator(:documentation_sidebar_link, class_name: "Documentation::SidebarLink") do
+  sidebar_section { Fabricate(:documentation_sidebar_section) }
+  title { sequence(:title) { |n| "Link Title #{n}" } }
+  href do |attrs|
+    category = attrs[:sidebar_section].index.category
+    category ? Fabricate(:topic, category:) : "https://example.com/#{SecureRandom.hex(4)}"
+  end
+  position { sequence(:position) { |n| n } }
+end

@@ -73,6 +73,9 @@ export default class ChatChannel {
   @tracked threadingEnabled;
   @tracked draft;
   @tracked newestMessage;
+  // snapshot of currentUserMembership.lastReadMessageId on channel entry when
+  // unread messages exist, preserved after auto-read advances lastReadMessageId
+  @tracked lastVisitMessageId = null;
   @tracked pinnedMessagesCount;
   // newest pin id the current user dismissed the bar above (per-device); the
   // bar reappears once a pin newer than this exists
@@ -221,10 +224,6 @@ export default class ChatChannel {
 
   get displayTitle() {
     return this.unicodeTitle ?? this.title;
-  }
-
-  get escapedDescription() {
-    return escapeExpression(this.description?.trim());
   }
 
   get slugifiedTitle() {

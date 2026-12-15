@@ -485,7 +485,7 @@ RSpec.describe DiscourseConnect do
 
     sso.email = "TEST@bob.com"
 
-    sso.name = "Louis C.K."
+    sso.name = "Jane Q. Public"
 
     sso.lookup_or_create_user(ip_address)
 
@@ -493,7 +493,28 @@ RSpec.describe DiscourseConnect do
 
     expect(admin.email).to eq("test@bob.com")
     expect(admin.username).to eq "bob_the_admin"
-    expect(admin.name).to eq "Louis C.K."
+    expect(admin.name).to eq "Jane Q. Public"
+
+    sso.name = nil
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Jane Q. Public"
+
+    SiteSetting.full_name_requirement = "required_at_signup"
+    sso.name = ""
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Jane Q. Public"
+
+    SiteSetting.full_name_requirement = "optional_at_signup"
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq ""
+
+    sso.name = "Jane Q. Public"
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq "Jane Q. Public"
+
+    sso.name = " "
+    sso.lookup_or_create_user(ip_address)
+    expect(admin.reload.name).to eq ""
   end
 
   it "can override username properly when only the case changes" do
@@ -869,8 +890,28 @@ RSpec.describe DiscourseConnect do
   end
 
   describe "user locale" do
+    it "ignores disallowed languages without preventing sign-in" do
+      SiteSetting.allowed_user_locales = "fr"
+      sso = new_discourse_sso
+      sso.username = "test"
+      sso.name = "test"
+      sso.email = "test@example.com"
+      sso.external_id = "123"
+      sso.locale = "de"
+
+      user = sso.lookup_or_create_user(ip_address)
+      expect(user.locale).to be_blank
+
+      user.update_column(:locale, "es")
+      sso.locale_force_update = true
+      expect(sso.lookup_or_create_user(ip_address).locale).to eq("es")
+
+      sso.locale = "fr"
+      expect(sso.lookup_or_create_user(ip_address).locale).to eq("fr")
+    end
+
     it "sets default user locale if specified" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
 
       sso = new_discourse_sso
       sso.username = "test"
