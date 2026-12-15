@@ -1,3 +1,5 @@
+import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import moment from "moment";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
@@ -23,13 +25,23 @@ const EventOneboxPreviewTemplate = <template>
   />
 </template>;
 
-const PostEventTemplate = <template>
-  <DiscoursePostEvent
-    @event={{@data.event}}
-    @hideLivestreamVideo={{@data.hideLivestreamVideo}}
-    @post={{@data.post}}
-  />
-</template>;
+class PostEvent extends Component {
+  @cached
+  get event() {
+    const payload = this.args.data.post.event;
+    return payload ? DiscoursePostEventEvent.create(payload) : null;
+  }
+
+  <template>
+    {{#if this.event}}
+      <DiscoursePostEvent
+        @event={{this.event}}
+        @hideLivestreamVideo={{@data.hideLivestreamVideo}}
+        @post={{@data.post}}
+      />
+    {{/if}}
+  </template>
+}
 
 function _invalidEventPreview(eventContainer) {
   eventContainer.classList.add(
@@ -112,7 +124,11 @@ function initializeDiscoursePostEventDecorator(api) {
   const currentUser = api.container.lookup("service:current-user");
   const timezone = currentUser?.user_option?.timezone || moment.tz.guess();
 
-  api.addTrackedPostProperties("event_oneboxes", "event_onebox_occurrences");
+  api.addTrackedPostProperties(
+    "event",
+    "event_oneboxes",
+    "event_onebox_occurrences"
+  );
 
   api.decorateCookedElement(
     (cooked, helper) => {
@@ -135,7 +151,7 @@ function initializeDiscoursePostEventDecorator(api) {
 
         const post = helper.getModel();
 
-        if (!post?.event) {
+        if (!post) {
           return;
         }
 
@@ -157,10 +173,7 @@ function initializeDiscoursePostEventDecorator(api) {
         const wrapper = document.createElement("div");
         postEventNode.before(wrapper);
 
-        const event = DiscoursePostEventEvent.create(post.event);
-
-        helper.renderGlimmer(wrapper, PostEventTemplate, {
-          event,
+        helper.renderGlimmer(wrapper, PostEvent, {
           hideLivestreamVideo,
           post,
         });
