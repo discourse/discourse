@@ -85,6 +85,7 @@ es:
     comment:
       errors:
         post_voting_not_enabled: "No está permitido comentar una publicación que no esté en un tema Votar publicación."
+        requires_approval: "Este comentario requiere la aprobación de un moderador y no se ha enviado."
         not_permitted: "No se permite comentar los mensajes asociados."
         limit_exceeded: "Se ha alcanzado el límite de %{limit} comentarios por publicación."
         perform: "Comentario de votación de publicación denunciado con una puntuación lo suficientemente alta como para silenciar al usuario."

@@ -85,6 +85,7 @@ fr:
     comment:
       errors:
         post_voting_not_enabled: "Il n'est pas permis de commenter un message qui n'est pas dans un sujet de Vote de message."
+        requires_approval: "Ce commentaire doit être approuvé par un modérateur et n'a donc pas été envoyé."
         not_permitted: "Il n'est pas permis de commenter un message associé."
         limit_exceeded: "La limite de %{limit} commentaires par message a été atteinte."
         perform: "Commentaire de vote signalé avec un score suffisamment élevé pour désactiver l'utilisateur."
