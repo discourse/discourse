@@ -3,7 +3,7 @@
 module API
   def self.client
     @client ||=
-      Faraday.new(url: DOCS_TARGET) do |conn|
+      Faraday.new(url: DOCS_TARGET) do |conn| # rubocop:disable Discourse/UseSafeHttpClient
         conn.request :multipart
         conn.request :url_encoded
         conn.request :retry,
@@ -14,11 +14,11 @@ module API
                        retry_block: ->(env:, options:, retry_count:, exception:, will_retry_in:) do
                          puts "Rate limited... will retry in #{will_retry_in}s"
                        end,
-                       exceptions: [Faraday::TooManyRequestsError],
+                       exceptions: [Faraday::TooManyRequestsError], # rubocop:disable Discourse/UseSafeHttpClient
                      }
         conn.response :json, content_type: "application/json"
         conn.response :raise_error
-        conn.adapter Faraday.default_adapter
+        conn.adapter Faraday.default_adapter # rubocop:disable Discourse/UseSafeHttpClient
         conn.headers["Api-Key"] = DOCS_API_KEY
       end
   end
@@ -97,7 +97,7 @@ module API
 
     client.post(
       "/uploads.json",
-      { type: "composer", synchronous: true, file: Faraday::UploadIO.new(path, "image/png") },
+      { type: "composer", synchronous: true, file: Faraday::UploadIO.new(path, "image/png") }, # rubocop:disable Discourse/UseSafeHttpClient
     ).body
   end
 

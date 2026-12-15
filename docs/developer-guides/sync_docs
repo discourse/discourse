@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "faraday"
+require "faraday" # rubocop:disable Discourse/UseSafeHttpClient
 require "faraday/retry"
 require "faraday/multipart"
 require "listen"
@@ -123,9 +123,9 @@ docs.each do |doc|
     external_id: doc.external_id,
     raw: doc.content_with_uploads,
     category: CATEGORY_ID,
-    title: doc.frontmatter["title"]
+    title: doc.frontmatter["title"],
   )
-rescue Faraday::UnprocessableEntityError => e
+rescue Faraday::UnprocessableEntityError => e # rubocop:disable Discourse/UseSafeHttpClient
   puts " 422 error: #{e.response[:body]}"
   raise e
 end
@@ -154,9 +154,9 @@ docs.each do |doc|
     post_id: doc.first_post_id,
     raw: doc.content_with_uploads,
     title: doc.frontmatter["title"],
-    category: CATEGORY_ID
+    category: CATEGORY_ID,
   )
-rescue Faraday::UnprocessableEntityError => e
+rescue Faraday::UnprocessableEntityError => e # rubocop:disable Discourse/UseSafeHttpClient
   puts " 422 error: #{e.response[:body]}"
   raise e
 end
@@ -214,7 +214,7 @@ if WATCH
         API.edit_post(
           post_id: doc.first_post_id,
           raw: doc.content_with_uploads,
-          title: doc.frontmatter["title"]
+          title: doc.frontmatter["title"],
         )
         puts " done"
       end

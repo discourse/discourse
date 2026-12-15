@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class FinalDestination::HTTP < Net::HTTP
+class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttpClient
   # Ruby's Happy Eyeballs implementation will try every IP address at 250ms intervals.
   # Limit the total to avoid DoS via a high-ip-count DNS response.
   MAX_ADDRESSES_PER_FAMILY = 5
