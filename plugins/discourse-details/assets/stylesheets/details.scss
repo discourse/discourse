@@ -206,14 +206,15 @@ summary::-webkit-details-marker {
 }
 
 .ProseMirror details {
-  // The editor resolves clicks on ::before to the start of the summary.
   @include details-summary(after);
 
   > summary {
     pointer-events: none;
 
     &::before {
-      content: "";
+      // Firefox needs text in the click target to place the caret at the start.
+      content: "\2003";
+      text-align: center;
       position: absolute;
       inset-inline-start: -0.375em;
       inset-block-start: 0;
