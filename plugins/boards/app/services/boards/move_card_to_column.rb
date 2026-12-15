@@ -189,6 +189,7 @@ module Boards
           topic_tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
           enforce_column_mutations: true,
           verify_topic_placement: false,
+          skip_workflows: true,
         }
         result =
           if source_card
@@ -228,6 +229,7 @@ module Boards
             guardian:,
             category_id: constraint_fix["category_id"],
             tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+            skip_workflows: true,
           )
         if category_changed
           TopicMutator.apply_assignment!(

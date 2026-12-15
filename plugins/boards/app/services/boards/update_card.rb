@@ -11,6 +11,7 @@ module Boards
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
       attribute :verify_topic_placement, :boolean, default: true
+      attribute :skip_workflows, :boolean, default: false
     end
 
     params do
@@ -113,7 +114,14 @@ module Boards
 
       card_assignee = card.assigned_to
       validate_assignment_carry_over!(card_assignee, column, guardian)
-      TopicMutator.apply!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+      TopicMutator.apply!(
+        topic:,
+        column:,
+        guardian:,
+        category_id:,
+        tag_ids_to_add:,
+        skip_workflows: options.skip_workflows,
+      )
       TopicMutator.ensure_placement!(topic:, column:, guardian:)
 
       existing = board.cards.find_by(topic_id: topic.id, column_id: column.id)
@@ -235,6 +243,7 @@ module Boards
             category_id:,
             tag_ids_to_add:,
             enforce_assignment: options.enforce_column_mutations,
+            skip_workflows: options.skip_workflows,
           )
           if options.verify_topic_placement
             TopicMutator.ensure_placement!(topic: card.topic, column:, guardian:)

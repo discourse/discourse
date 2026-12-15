@@ -14,10 +14,18 @@ module Boards
       guardian:,
       category_id: nil,
       tag_ids_to_add: [],
-      enforce_assignment: false
+      enforce_assignment: false,
+      skip_workflows: false
     )
       category_changed =
-        apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+        apply_category_and_tags!(
+          topic:,
+          column:,
+          guardian:,
+          category_id:,
+          tag_ids_to_add:,
+          skip_workflows:,
+        )
       apply_assignment!(topic:, column:, guardian:, category_changed:, enforce_assignment:)
 
       return unless status_changes?(topic, column)
@@ -34,7 +42,14 @@ module Boards
       move_topic_assignment(topic, assignee, guardian, guardian.user, enforce_assignment:)
     end
 
-    def self.apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+    def self.apply_category_and_tags!(
+      topic:,
+      column:,
+      guardian:,
+      category_id:,
+      tag_ids_to_add:,
+      skip_workflows: false
+    )
       category_id ||= column.move_to_category_id
       if category_id.blank? || topic.category_id == category_id
         move_topic_tags(topic, column, guardian, tag_ids_to_add:)
@@ -70,6 +85,7 @@ module Boards
             skip_revision: true,
             skip_tag_change_notifications: true,
             validate_tags_with_parents: true,
+            skip_workflows:,
           )
         if !revised || topic.reload.category_id != category_id ||
              (expected_tag_ids - topic.tag_ids).present?
@@ -118,15 +134,13 @@ module Boards
       name = column.move_to_assigned
       return if name.blank? || name == "*" || !defined?(::Assigner)
 
-      assignment = topic.reload_assignment
       if name == "nobody"
-        if assignment || topic.posts.joins(:assignment).where(assignments: { active: true }).exists?
-          return :unassign
-        end
+        return :unassign if Assignment.exists?(topic:)
 
         return
       end
 
+      assignment = topic.reload_assignment
       assignee = column.configured_assignee
       if assignee.nil? && enforce_assignment
         raise Discourse::InvalidParameters.new(
@@ -150,7 +164,9 @@ module Boards
       assigner = ::Assigner.new(topic, user)
 
       if assignee == :unassign
-        assigner.unassign
+        # Reopening the topic would restore assignments that were deactivated on close.
+        Assignment.inactive.where(topic:).destroy_all
+        assigner.unassign if topic.reload_assignment
         topic
           .posts
           .joins(:assignment)

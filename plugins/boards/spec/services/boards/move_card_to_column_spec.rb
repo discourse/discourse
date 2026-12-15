@@ -1178,6 +1178,54 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when reopening a topic with an inactive reply assignment in an unassigning column" do
+      fab!(:topic) { Fabricate(:topic_with_op, closed: true) }
+      fab!(:reply) { Fabricate(:post, topic:) }
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+      let(:assignment) do
+        Fabricate(:post_assignment, post: reply, assigned_to: acting_user, active: false)
+      end
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        SiteSetting.reassign_on_open = true
+        destination.update!(move_to_status: "open", move_to_assigned: "nobody")
+      end
+
+      it "opens the topic and moves the same card without restoring assignments" do
+        expect(assignment).not_to be_active
+
+        expect_not_enqueued_with(
+          job: :assign_notification,
+          args: {
+            assignment_id: assignment.id,
+          },
+        ) { expect(result).to run_successfully }
+
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload).not_to be_closed
+        expect(Assignment.where(topic:)).to be_empty
+      end
+
+      it "removes an inactive reply assignment to a deleted group" do
+        group = Fabricate(:group)
+        orphaned_assignment =
+          Fabricate(:post_assignment, post: reply, assigned_to: group, active: false)
+        group.destroy!
+        expect(orphaned_assignment.reload.assigned_to).to be_nil
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload).not_to be_closed
+        expect(Assignment.where(topic:)).to be_empty
+      end
+    end
+
     context "when a move hides the topic inside a caller transaction" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
       fab!(:source) { Fabricate(:boards_column, board:) }

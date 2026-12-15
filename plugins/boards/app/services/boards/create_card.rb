@@ -10,6 +10,7 @@ module Boards
       attribute :topic_tag_ids_to_add, :array, default: -> { [] }
       attribute :enforce_column_mutations, :boolean, default: false
       attribute :verify_topic_placement, :boolean, default: true
+      attribute :skip_workflows, :boolean, default: false
     end
 
     params do
@@ -168,6 +169,7 @@ module Boards
         category_id:,
         tag_ids_to_add:,
         enforce_assignment: options.enforce_column_mutations,
+        skip_workflows: options.skip_workflows,
       )
       board = column.board
       if board.has_constraints? && !board.topic_matches?(topic.reload)
