@@ -1,0 +1,52 @@
+name: Security Backports
+
+on:
+  pull_request_target:
+    branches: [main, "release/*"]
+    types: [opened, synchronize, edited, reopened, closed]
+  workflow_run:
+    workflows: [Tests, Linting]
+    types: [completed]
+    branches: ["backport/*/*", "release/*"]
+  push:
+    branches: [main]
+    paths: [versions.json]
+
+permissions: {}
+
+jobs:
+  backport:
+    if: |
+      github.repository == 'discourse/discourse' && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository) ||
+        (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && (
+          (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
+          (startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
+        ))
+      )
+    concurrency:
+      group: security-backports
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          token: ${{ secrets.GH_PUSH_TOKEN }}
+          filter: blob:none
+          sparse-checkout: script/security_backports
+
+      - uses: actions/github-script@v9
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
+        with:
+          script: |
+            const { run } = await import(process.env.GITHUB_WORKSPACE + "/script/security_backports/index.mjs");
+            await run({ github, context, bot: getOctokit(process.env.GH_PUSH_TOKEN) });
