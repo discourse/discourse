@@ -85,7 +85,11 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get showGoingButton() {
-    return !!this.eventButtons.find((button) => button === "going");
+    const { minimal, zoomRegistrationRequired } = this.args.event;
+    return (
+      zoomRegistrationRequired ||
+      (!minimal && this.eventButtons.includes("going"))
+    );
   }
 
   get showInterestedButton() {
@@ -105,7 +109,10 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get isGoing() {
-    return this.watchingInviteeStatus === "going";
+    return (
+      this.watchingInviteeStatus === "going" &&
+      !this.args.event.zoomRegistrationRequired
+    );
   }
 
   get isInterested() {
@@ -125,7 +132,7 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get goingButtonDisabled() {
-    return this.args.event.atCapacity && !this.isGoing;
+    return this.args.event.atCapacity && this.watchingInviteeStatus !== "going";
   }
 
   get needsRegistration() {
@@ -146,11 +153,11 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   get goingLabel() {
-    if (this.args.event.atCapacity) {
-      return "discourse_post_event.models.event.full";
+    if (this.needsRegistration && !this.goingButtonDisabled) {
+      return "discourse_post_event.models.invitee.register";
     }
-    return this.needsRegistration
-      ? "discourse_post_event.models.invitee.register"
+    return this.args.event.atCapacity
+      ? "discourse_post_event.models.event.full"
       : "discourse_post_event.models.invitee.status.going";
   }
 
@@ -208,6 +215,12 @@ export default class DiscoursePostEventStatus extends Component {
     }
 
     if (status === watching.status) {
+      // A Going RSVP can predate the current registration form.
+      if (status === "going" && this.needsRegistration) {
+        await this.#setAttendance({ status, recurring: watching.recurring });
+        return;
+      }
+
       await (this.canLeave
         ? this.leaveEvent()
         : this.#setAttendance({ status: null }));
@@ -251,7 +264,12 @@ export default class DiscoursePostEventStatus extends Component {
           recurring: payload.recurring ?? false,
         });
       const topic = event.post?.topic;
-      if (event.isZoomLivestream && event.allowAnonymousLivestream && topic) {
+      if (
+        event.isZoomLivestream &&
+        event.allowAnonymousLivestream &&
+        !event.zoomRegistrationRequired &&
+        topic
+      ) {
         return promptAnonymousLivestreamJoin(this, event, register);
       }
 
@@ -300,72 +318,70 @@ export default class DiscoursePostEventStatus extends Component {
         @outletArgs={{lazyHash event=@event}}
       >
         {{#if this.showGoingButton}}
-          {{#unless @event.minimal}}
-            <PluginOutlet
-              @name="discourse-post-event-status-going-button"
-              @outletArgs={{lazyHash
-                event=@event
-                markAsGoing=(fn this.changeWatchingInviteeStatus "going")
+          <PluginOutlet
+            @name="discourse-post-event-status-going-button"
+            @outletArgs={{lazyHash
+              event=@event
+              markAsGoing=(fn this.changeWatchingInviteeStatus "going")
+            }}
+          >
+            {{#if @event.recurrence}}
+              {{#if
+                (or this.site.mobileView this.requiresRecurringRegistration)
               }}
-            >
-              {{#if @event.recurrence}}
-                {{#if
-                  (or this.site.mobileView this.requiresRecurringRegistration)
-                }}
-                  <DMenu
-                    class={{dConcatClass
-                      "going-button"
-                      (goingButtonClass this.isGoing)
-                    }}
-                    @disabled={{this.goingButtonDisabled}}
-                    @icon={{this.goingTriggerIcon}}
-                    @identifier="discourse-post-event-going-menu"
-                    @label={{this.goingTriggerLabel}}
-                    @modalForMobile={{true}}
-                    @onRegisterApi={{this.registerGoingMenu}}
-                  >
-                    <:content>
-                      <GoingDropdown @status={{this}} />
-                    </:content>
-                  </DMenu>
-                {{else}}
-                  <DComboButton
-                    class="going-button"
-                    @btnTypeClass={{goingButtonClass this.isGoing}}
-                    @hasMenu={{true}}
-                    as |combo|
-                  >
-                    <combo.Button
-                      @action={{fn this.changeWatchingInviteeStatus "going"}}
-                      @ariaPressed={{this.isGoing}}
-                      @disabled={{this.goingButtonDisabled}}
-                      @icon={{this.goingTriggerIcon}}
-                      @label={{this.goingLabel}}
-                    />
-                    <combo.Menu
-                      @disabled={{this.goingButtonDisabled}}
-                      @identifier="discourse-post-event-going-menu"
-                      @onRegisterApi={{this.registerGoingMenu}}
-                    >
-                      <GoingDropdown @status={{this}} />
-                    </combo.Menu>
-                  </DComboButton>
-                {{/if}}
-              {{else}}
-                <DButton
+                <DMenu
                   class={{dConcatClass
                     "going-button"
                     (goingButtonClass this.isGoing)
                   }}
-                  @action={{fn this.changeWatchingInviteeStatus "going"}}
-                  @ariaPressed={{this.isGoing}}
                   @disabled={{this.goingButtonDisabled}}
                   @icon={{this.goingTriggerIcon}}
-                  @label={{this.goingLabel}}
-                />
+                  @identifier="discourse-post-event-going-menu"
+                  @label={{this.goingTriggerLabel}}
+                  @modalForMobile={{true}}
+                  @onRegisterApi={{this.registerGoingMenu}}
+                >
+                  <:content>
+                    <GoingDropdown @status={{this}} />
+                  </:content>
+                </DMenu>
+              {{else}}
+                <DComboButton
+                  class="going-button"
+                  @btnTypeClass={{goingButtonClass this.isGoing}}
+                  @hasMenu={{true}}
+                  as |combo|
+                >
+                  <combo.Button
+                    @action={{fn this.changeWatchingInviteeStatus "going"}}
+                    @ariaPressed={{this.isGoing}}
+                    @disabled={{this.goingButtonDisabled}}
+                    @icon={{this.goingTriggerIcon}}
+                    @label={{this.goingLabel}}
+                  />
+                  <combo.Menu
+                    @disabled={{this.goingButtonDisabled}}
+                    @identifier="discourse-post-event-going-menu"
+                    @onRegisterApi={{this.registerGoingMenu}}
+                  >
+                    <GoingDropdown @status={{this}} />
+                  </combo.Menu>
+                </DComboButton>
               {{/if}}
-            </PluginOutlet>
-          {{/unless}}
+            {{else}}
+              <DButton
+                class={{dConcatClass
+                  "going-button"
+                  (goingButtonClass this.isGoing)
+                }}
+                @action={{fn this.changeWatchingInviteeStatus "going"}}
+                @ariaPressed={{this.isGoing}}
+                @disabled={{this.goingButtonDisabled}}
+                @icon={{this.goingTriggerIcon}}
+                @label={{this.goingLabel}}
+              />
+            {{/if}}
+          </PluginOutlet>
         {{/if}}
 
         {{#if this.showInterestedButton}}

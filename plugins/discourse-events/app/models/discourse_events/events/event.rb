@@ -115,6 +115,23 @@ module DiscourseEvents
         (event_hosts.map(&:user_id) + [post.user_id]).uniq
       end
 
+      def requires_registration?
+        # RSVP notifications use the account-only form even when the host selects no form.
+        registration_form.present? && registration_form["builtin"] != RegistrationForm::ACCOUNT_ONLY
+      end
+
+      def registered_for_current_occurrence?(user)
+        submissions = registrations.active.where(user_id: user.id, definition: registration_form)
+        if recurring?
+          submissions =
+            submissions.where(
+              "occurrence_starts_at = :start OR (recurring AND occurrence_starts_at < :start)",
+              start: starts_at,
+            )
+        end
+        invitees.with_status(:going).exists?(user_id: submissions.select(:user_id))
+      end
+
       def has_registration_data?
         registration_form.present? || registration_topic_id.present? || registrations.exists?
       end

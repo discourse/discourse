@@ -113,6 +113,9 @@ export default class DiscoursePostEventApi extends Service {
       } else {
         await this.joinEvent(event, data);
       }
+      if (event.zoomRegistrationRequired != null && !event.isFutureOccurrence) {
+        event.zoomRegistrationRequired = payload.status !== "going";
+      }
       this.appEvents.trigger(
         updating
           ? "calendar:update-invitee-status"
@@ -187,6 +190,9 @@ export default class DiscoursePostEventApi extends Service {
 
     if (event.watchingInvitee?.id === invitee.id) {
       event.watchingInvitee = null;
+      if (event.zoomRegistrationRequired === false) {
+        event.zoomRegistrationRequired = true;
+      }
     }
 
     if (

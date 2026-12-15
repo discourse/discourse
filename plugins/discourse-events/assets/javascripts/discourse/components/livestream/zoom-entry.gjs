@@ -91,9 +91,11 @@ export default class LivestreamZoomEntry extends Component {
             {{on "click" this.joinZoom}}
           />
 
-          <p class="discourse-calendar-livestream-zoom-entry__waiting">
-            {{i18n "discourse_events.livestream.zoom.too_early"}}
-          </p>
+          {{#unless this.canJoinNow}}
+            <p class="discourse-calendar-livestream-zoom-entry__waiting">
+              {{i18n "discourse_events.livestream.zoom.too_early"}}
+            </p>
+          {{/unless}}
         </div>
       </div>
     {{/if}}

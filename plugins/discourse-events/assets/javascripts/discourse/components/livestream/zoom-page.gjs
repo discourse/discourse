@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -21,6 +21,7 @@ import dismissKeyboardOnChatSend from "../../modifiers/dismiss-keyboard-on-chat-
 import zoomPageViewportFit from "../../modifiers/zoom-page-viewport-fit.js";
 import EmbeddableChatChannel from "./embeddable-chat-channel.gjs";
 import LivestreamNotificationPause from "./notification-pause.gjs";
+import ZoomRegistrationButton from "./zoom-registration-button.gjs";
 
 const FRAME_MESSAGE_SOURCE = "discourse-zoom-frame";
 
@@ -52,24 +53,11 @@ export default class LivestreamZoomPage extends Component {
   });
   #attendanceConfirmed = false;
 
-  // Attendance is what follows a user into the livestream chat channel, so
-  // someone who reaches the webinar without ever answering the RSVP would sit
-  // in front of a read-only chat beside it. Anyone who has already made a
-  // choice, including an explicit "not going", keeps it.
-  //
-  // This page is the only way into the webinar, and it is addressable in its
-  // own right, so it is asked for here rather than beside the button that
-  // usually leads here.
-  //
-  // Asked once per visit: the body reads tracked state, so it would otherwise
-  // run again whenever the post is invalidated, and `event` is rebuilt from the
-  // raw payload on each access, so a later run cannot see the invitee the first
-  // one wrote
-
   get post() {
     return this.args.topic?.postStream?.posts?.[0];
   }
 
+  @cached
   get event() {
     if (!this.post?.event) {
       return null;
@@ -113,6 +101,10 @@ export default class LivestreamZoomPage extends Component {
   }
 
   get canRenderChat() {
+    if (this.event?.zoomRegistrationRequired) {
+      return false;
+    }
+
     if (!this.currentUser) {
       return this.showChatSignup && this.chatChannelId;
     }
@@ -135,6 +127,7 @@ export default class LivestreamZoomPage extends Component {
   get showChatSignup() {
     return (
       !this.currentUser &&
+      !this.event?.zoomRegistrationRequired &&
       this.canJoinNow &&
       this.event?.allowAnonymousLivestream &&
       this.siteSettings.chat_enabled &&
@@ -168,7 +161,12 @@ export default class LivestreamZoomPage extends Component {
   async markAsGoing() {
     const event = this.event;
 
-    if (!this.canJoinNow || !event?.canUpdateAttendance) {
+    // Auto-RSVP enables chat, but never stands in for a registration.
+    if (
+      !this.canJoinNow ||
+      !event?.canUpdateAttendance ||
+      event.zoomRegistrationRequired
+    ) {
       return;
     }
 
@@ -185,6 +183,12 @@ export default class LivestreamZoomPage extends Component {
       // loud rather than leaving the user to find it there.
       popupAjaxError(e);
     }
+  }
+
+  @action
+  async refreshRegistration() {
+    const event = this.event;
+    event.updateFromEvent(await this.discoursePostEventApi.event(event.id));
   }
 
   @action
@@ -218,7 +222,24 @@ export default class LivestreamZoomPage extends Component {
       {{zoomPageViewportFit}}
       {{this.confirmAttendance}}
     >
-      {{#if this.requiresAccount}}
+      {{#if (and this.canJoinNow this.event.zoomRegistrationRequired)}}
+        <div class="discourse-calendar-livestream-zoom-page__fallback">
+          <p>
+            {{i18n "discourse_events.livestream.zoom.registration_required"}}
+            <a
+              class="raw-link"
+              href={{this.topicUrl}}
+              {{on "click" this.viewTopic}}
+            >
+              {{i18n "discourse_events.livestream.zoom.view_topic"}}
+            </a>
+          </p>
+          <ZoomRegistrationButton
+            @event={{this.event}}
+            @onRegistered={{this.refreshRegistration}}
+          />
+        </div>
+      {{else if this.requiresAccount}}
         <DButton class="btn-primary" @action={{this.signUp}} @label="sign_up" />
       {{else if this.canJoinNow}}
         {{#if this.errorMessage}}

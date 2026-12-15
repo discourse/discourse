@@ -106,6 +106,9 @@ en:
       livestream:
         zoom:
           join: "Join Zoom"
+          register_to_join: "Register to join Zoom"
+          login_to_register: "Log in to register"
+          registration_required: "Registration is required to join this webinar."
           frame_title: "Zoom webinar"
           open_in_zoom: "Open in Zoom"
           pause_notifications:

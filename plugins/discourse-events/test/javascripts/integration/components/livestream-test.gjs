@@ -58,6 +58,28 @@ module(
       assert.dom(".event-livestream").doesNotExist();
     });
 
+    test.each(
+      "hides the entire Zoom section until registration is complete",
+      [null, ZOOM_URL],
+      async function (assert, url) {
+        this.event.livestreamUrl = url;
+        this.event.zoomRegistrationRequired = true;
+        this.event.currentlyWithinEventTimeframe = true;
+
+        await render(<template><Livestream @event={{this.event}} /></template>);
+        assert.dom(".event-livestream").doesNotExist();
+      }
+    );
+
+    test("shows Join Zoom as soon as the regular RSVP completes", async function (assert) {
+      this.event.livestreamUrl = null;
+      this.event.zoomRegistrationRequired = false;
+      this.event.currentlyWithinEventTimeframe = true;
+
+      await render(<template><Livestream @event={{this.event}} /></template>);
+      assert.dom(ZOOM_ENTRY_SELECTOR).hasText("Join Zoom");
+    });
+
     test("renders nothing once a recording supersedes the stream", async function (assert) {
       this.event.recordingUrl = "https://youtu.be/abc";
       this.event.isExpired = true;

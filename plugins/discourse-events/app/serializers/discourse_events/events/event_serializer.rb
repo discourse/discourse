@@ -45,6 +45,7 @@ module DiscourseEvents
       # comes from chat_enabled on the event, we dont need 2 channels per event
       attributes :livestream_chat_channel_id
       attributes :is_zoom_livestream
+      attributes :zoom_registration_required
       attributes :recording_url
       attributes :recording_onebox
       attributes :channel
@@ -78,7 +79,7 @@ module DiscourseEvents
       end
 
       def include_livestream_onebox?
-        livestream_enabled && !object.is_zoom_livestream?
+        livestream_enabled && !is_zoom_livestream
       end
 
       def include_livestream_chat_channel_id?
@@ -86,11 +87,27 @@ module DiscourseEvents
       end
 
       def include_livestream_url?
-        livestream_enabled
+        livestream_enabled && !hide_zoom_url?
       end
 
       def is_zoom_livestream
-        object.is_zoom_livestream?
+        return @is_zoom_livestream if defined?(@is_zoom_livestream)
+        @is_zoom_livestream = object.is_zoom_livestream?
+      end
+
+      def include_zoom_registration_required?
+        object.requires_registration? && is_zoom_livestream
+      end
+
+      def zoom_registration_required
+        return @zoom_registration_required if defined?(@zoom_registration_required)
+        @zoom_registration_required = !scope.can_join_zoom_livestream?(object)
+      end
+
+      def hide_zoom_url?
+        # The event editor needs the original link even before the editor registers.
+        include_zoom_registration_required? && zoom_registration_required &&
+          !can_act_on_discourse_post_event
       end
 
       # Only ever reads the cache. Fetching here would put a blocking outbound
@@ -229,7 +246,8 @@ module DiscourseEvents
       end
 
       def include_url?
-        object.url.present?
+        object.url.present? &&
+          !(hide_zoom_url? && DiscourseEvents::Livestream::ZoomUrlParser.zoom_url?(object.url))
       end
 
       def include_recording_url?
@@ -253,8 +271,12 @@ module DiscourseEvents
         Parser.cook_inline(object.description, post: object.post)
       end
 
+      def include_location?
+        !hide_zoom_url?
+      end
+
       def include_location_html?
-        object.location.present?
+        object.location.present? && include_location?
       end
 
       def location_html

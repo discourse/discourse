@@ -5,6 +5,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import getURL from "discourse/lib/get-url";
+import randomUUID from "discourse/lib/random-uuid";
 import { i18n } from "discourse-i18n";
 
 const PAUSE_URL = "/discourse-calendar/livestream/notification-pause";
@@ -96,7 +97,7 @@ export default class LivestreamNotificationPause extends Component {
   }
 
   async #pause() {
-    const pauseKey = crypto.randomUUID();
+    const pauseKey = randomUUID();
     this.#pauseKey = pauseKey;
 
     let response;

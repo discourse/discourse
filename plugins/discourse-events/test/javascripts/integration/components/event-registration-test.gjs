@@ -11,6 +11,34 @@ import EventRegistration from "discourse/plugins/discourse-events/discourse/comp
 module("Integration | Component | Event registration", function (hooks) {
   setupRenderingTest(hooks);
 
+  test("keeps registration available when a minimal event requires it for Zoom", async function (assert) {
+    const event = {
+      minimal: true,
+      zoomRegistrationRequired: true,
+      registrationForm: { fields: [] },
+    };
+    await render(<template><Status @event={{event}} /></template>);
+    assert.dom(".going-button").hasText("Register");
+  });
+
+  test("keeps a recurring RSVP when the member needs to complete a new form", async function (assert) {
+    const event = {
+      atCapacity: true,
+      zoomRegistrationRequired: true,
+      registrationForm: { fields: [] },
+      watchingInvitee: { status: "going", recurring: true },
+      recurrence: "every_week",
+    };
+    const api = getOwner(this).lookup("service:discourse-post-event-api");
+    const rsvp = sinon.stub(api, "rsvp").resolves(false);
+    await render(<template><Status @event={{event}} /></template>);
+    assert.dom(".going-button .d-combo-button-button").hasText("Register");
+    await click(".going-button .d-combo-button-button");
+    assert.true(
+      rsvp.calledOnceWith(event, { status: "going", recurring: true })
+    );
+  });
+
   test("registration for a later occurrence requires choosing the recurring RSVP", async function (assert) {
     const event = {
       recurrence: "every_week",

@@ -90,6 +90,7 @@ export default class DiscoursePostEventEvent {
   @tracked chatEnabled;
   @tracked livestream;
   @tracked allowAnonymousLivestream;
+  @tracked zoomRegistrationRequired;
   @tracked livestreamOnebox;
   @tracked livestreamUrl;
   @tracked livestreamChatChannelId;
@@ -159,6 +160,7 @@ export default class DiscoursePostEventEvent {
     this.chatEnabled = args.chat_enabled;
     this.livestream = args.livestream;
     this.allowAnonymousLivestream = args.allow_anonymous_livestream;
+    this.zoomRegistrationRequired = args.zoom_registration_required;
     this.livestreamOnebox = args.livestream_onebox;
     this.livestreamUrl = args.livestream_url;
     this.livestreamChatChannelId = args.livestream_chat_channel_id;
@@ -303,6 +305,7 @@ export default class DiscoursePostEventEvent {
     this.chatEnabled = event.chatEnabled;
     this.livestream = event.livestream;
     this.allowAnonymousLivestream = event.allowAnonymousLivestream;
+    this.zoomRegistrationRequired = event.zoomRegistrationRequired;
     this.livestreamOnebox = event.livestreamOnebox;
     this.livestreamUrl = this.location || this.url;
     this.livestreamChatChannelId = event.livestreamChatChannelId;

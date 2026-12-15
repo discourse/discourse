@@ -31,6 +31,14 @@ module DiscourseEvents
         event&.livestream? && event.deleted_at.nil? && can_see?(event.post)
       end
 
+      def can_join_zoom_livestream?(event)
+        if event.requires_registration?
+          authenticated? && event.registered_for_current_occurrence?(user)
+        else
+          authenticated? || event.allow_anonymous_livestream?
+        end
+      end
+
       def can_preview_anonymous_public_chat_channel?(channel)
         return false if !super
         return true if authenticated?
