@@ -973,6 +973,23 @@ acceptance("Blog themes", function (needs) {
         "the saved revision can be previewed without activating it"
       );
 
+    const exportLink = find(
+      '[data-identifier="blog-theme-actions-candidate"] .export'
+    );
+    assert
+      .dom(exportLink)
+      .hasAttribute(
+        "href",
+        "/admin/plugins/blog/themes/candidate/export",
+        "the saved draft can be exported from its card"
+      );
+    const event = { target: exportLink, preventDefault: sinon.spy() };
+    interceptClick(event);
+    assert.false(
+      event.preventDefault.called,
+      "the client router leaves the download to the browser"
+    );
+
     await click(`.theme-card[data-theme-id="live"] .theme-card__footer-menu`);
     assert
       .dom(
