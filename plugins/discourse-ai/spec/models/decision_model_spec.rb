@@ -176,6 +176,42 @@ RSpec.describe DecisionModel do
       decision_model = Fabricate(:decision_model, api_key: "column-key")
       expect(decision_model.api_key).to eq(decision_model.ai_secret.secret)
     end
+
+    context "with a plugin modifier" do
+      let(:plugin) { Plugin::Instance.new }
+      let(:modifier) { Proc.new { |key, model| "plugin-key-#{model.id.abs}-#{key}" } }
+
+      before do
+        DiscoursePluginRegistry.register_modifier(
+          plugin,
+          DecisionModel::SEEDED_API_KEY_MODIFIER,
+          &modifier
+        )
+      end
+
+      after do
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          DecisionModel::SEEDED_API_KEY_MODIFIER,
+          &modifier
+        )
+      end
+
+      it "lets the plugin supply the key for seeded models, after the environment" do
+        seeded_model = Fabricate(:decision_model, id: -2, api_key: "column-key")
+        expect(seeded_model.api_key).to eq("plugin-key-2-column-key")
+
+        ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_2"] = "env-key"
+        expect(seeded_model.api_key).to eq("env-key")
+      ensure
+        ENV.delete("DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_2")
+      end
+
+      it "leaves admin-created models alone" do
+        decision_model = Fabricate(:decision_model)
+        expect(decision_model.api_key).to eq(decision_model.ai_secret.secret)
+      end
+    end
   end
 
   describe "#destroy" do

@@ -1,21 +1,50 @@
 <div class="discourse-journal">
   <header class="discourse-journal__header">
     <a class="discourse-journal__brand" href="{{ site.url }}"><span class="discourse-journal__mark" aria-hidden="true">{{ site.title | slice: 0 | upcase }}</span>{{ site.title }}</a>
+    <input class="discourse-journal__menu-toggle" type="checkbox" aria-label="{{ labels.navigation }}">
     <nav class="discourse-journal__nav" aria-label="{{ labels.navigation }}">
       <a href="{{ site.url }}">{{ labels.home }}</a>
       <a href="{{ site.about_url }}">{{ labels.about }}</a>
       <a href="{{ site.archive_url }}">{{ labels.archive }}</a>
       <a href="{{ site.feed_url }}">{{ labels.rss }}</a>
     </nav>
-    <a class="discourse-journal__join" href="{{ site.community_url }}">{{ labels.join_community }} ↗</a>
+    <a class="discourse-journal__join" href="{{ site.community_url }}">{{ labels.join_community }}</a>
   </header>
   <main id="main" class="discourse-journal__main">{{ content_html }}</main>
   <footer class="discourse-journal__footer">
-    <div><a class="discourse-journal__brand" href="{{ site.url }}">{{ site.title }}</a><p>{{ labels.footer }}</p></div>
-    <nav class="discourse-journal__nav" aria-label="{{ labels.navigation }}">
-      <a href="{{ site.about_url }}">{{ labels.about }}</a>
-      <a href="{{ site.feed_url }}">{{ labels.rss }}</a>
-      <a href="{{ site.editor_url }}">{{ labels.editor }}</a>
-    </nav>
+    <div class="discourse-journal__footer-columns">
+      <div class="discourse-journal__footer-about">
+        <a class="discourse-journal__brand" href="{{ site.url }}"><span class="discourse-journal__mark" aria-hidden="true">{{ site.title | slice: 0 | upcase }}</span>{{ site.title }}</a>
+        {% if site.description != blank %}<p>{{ site.description }}</p>{% endif %}
+      </div>
+      <nav class="discourse-journal__footer-column" aria-label="{{ site.title }}">
+        <h2>{{ site.title }}</h2>
+        <ul>
+          <li><a href="{{ site.url }}">{{ labels.home }}</a></li>
+          <li><a href="{{ site.about_url }}">{{ labels.about }}</a></li>
+          <li><a href="{{ site.archive_url }}">{{ labels.archive }}</a></li>
+          <li><a href="{{ site.feed_url }}">{{ labels.rss }}</a></li>
+        </ul>
+      </nav>
+      {% if site.tags != empty %}
+      <nav class="discourse-journal__footer-column" aria-label="{{ labels.tags }}">
+        <h2>{{ labels.tags }}</h2>
+        <ul>
+          {% for tag in site.tags limit: 8 %}<li><a href="{{ tag.url }}">{{ tag.name }}</a></li>{% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
+      <nav class="discourse-journal__footer-column" aria-label="{{ labels.community }}">
+        <h2>{{ labels.community }}</h2>
+        <ul>
+          <li><a href="{{ site.community_url }}">{{ labels.join_community }}</a></li>
+          <li><a href="{{ site.editor_url }}">{{ labels.editor }}</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="discourse-journal__footer-bottom">
+      <p>{{ labels.footer }}</p>
+      <p>{{ site.title }}</p>
+    </div>
   </footer>
 </div>

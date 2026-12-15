@@ -183,6 +183,11 @@ hy:
           list_status:
             disabled: "Անջատված"
             active: "Ակտիվ"
+          setup:
+            roles:
+              title:
+                admin: "Ադմին"
+                moderator: "Մոդերատոր"
         tool_groups:
           moderation: "Մոդերացիա"
           appearance: "Արտաքին տեսք"

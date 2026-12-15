@@ -213,6 +213,11 @@ hr:
           list_status:
             disabled: "Onemogućeno"
             active: "Aktivno"
+          setup:
+            roles:
+              title:
+                admin: "Administrator"
+                moderator: "Moderator"
         tool_groups:
           content: "Sadržaj"
           moderation: "Moderiranje"

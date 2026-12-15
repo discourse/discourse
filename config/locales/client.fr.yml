@@ -6062,6 +6062,52 @@ fr:
         categories: "Toutes les catégories"
     language_switcher:
       title: "Changer la langue du site"
+    command_center:
+      clear_input: "Effacer la recherche"
+      back_to_parent: "Retour"
+      groups:
+        recent: "Récents"
+        navigation: "Navigation"
+        user: "Compte"
+        categories: "catégories"
+        tags: "étiquettes"
+        users: "Utilisateurs"
+        groups: "Groupes"
+        topics: "Sujets"
+        admin: "Administrateur"
+        reports: "Rapports"
+        admin_settings: "Paramètres du site"
+        search: "Recherche"
+      scopes:
+        admin: "Administrateur"
+      actions:
+        create_topic: "Nouveau sujet"
+        edit_category: "Modifier la catégorie"
+        message_group: "Message %{group}"
+        toggle_bulk_select: "Activer/désactiver la sélection groupée"
+        color_mode: "Mode couleur"
+        log_out: "Déconnexion"
+        reply_to_topic: "Répondre au sujet"
+        bookmark_topic: "Marquer le sujet"
+        edit_topic_bookmark: "Modifier le signet du sujet"
+        share_topic: "Partager le sujet"
+        tracking_watching: "Surveiller"
+        tracking_tracking: "Suivi"
+        tracking_regular: "Normal"
+        tracking_muted: "En sourdine"
+        close_topic: "Fermer le sujet"
+      subtitles:
+        discovery: "Découverte"
+        category: "Catégorie"
+        tag: "Étiquette"
+        user: "Utilisateur"
+        group: "Groupe"
+        topic: "Sujet"
+        admin_page: "Administrateur"
+        admin_theme: "Thème"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Modifications à venir"
+        active: "Actif"
   admin_js:
     type_to_filter: "Commencez votre saisie pour filtrer…"
     settings: "Paramètres"
@@ -6511,9 +6557,6 @@ fr:
         trust_levels:
           title: "Niveaux de confiance"
           header_description: "Les paramètres de niveau de confiance vous permettent d'affiner les exigences et les notifications du système de progression de votre communauté, qui promeut automatiquement les utilisateurs vers des niveaux de confiance plus élevés lorsqu'ils démontrent un engagement constant et positif avec votre forum."
-        user_api:
-          title: "API utilisateur"
-          header_description: "Configurez les groupes d'utilisateurs qui peuvent accéder à l'API, ainsi que les autorisations accordées"
         group_permissions:
           title: "Autorisations de groupe"
           header_description: "Toutes les autorisations des applications basées sur les groupes sont gérées ici, ce qui permet de contrôler l'accès aux différentes fonctionnalités de Discourse"
@@ -7210,6 +7253,13 @@ fr:
         description_placeholder: À quoi servira cette clé ?
         save: Enregistrer
         revoked: Révoquée
+        expires: Expire le
+        expired: Expiré
+        never_expires: Jamais
+        expiry:
+          title: Expire le
+          never: Jamais
+          until: "Jusqu'à %{date}"
         delete: Supprimer définitivement
         not_shown_again: Cette clé ne sera plus affichée. Assurez-vous d'en avoir fait une copie avant de continuer.
         continue: Continuer
@@ -8641,6 +8691,13 @@ fr:
         not_found: "Cet utilisateur n'a pas été trouvé."
         invalid: "Nous sommes désolés, vous ne pouvez pas vous faire passer pour cet utilisateur."
         error: "Oups. Une erreur inattendue s'est produite."
+      bot_roles:
+        timeframe:
+          day: "1 jour"
+          week: "1 semaine"
+          custom: "Date et heure personnalisées"
+          forever: "Toujours"
+        until: "Jusqu'à %{date}"
       users:
         title: "Utilisateurs"
         description: "Afficher et gérer les utilisateurs."

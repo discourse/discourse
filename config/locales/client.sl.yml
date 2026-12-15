@@ -3766,6 +3766,40 @@ sl:
     discovery:
       headings:
         categories: "Vse kategorije"
+    command_center:
+      clear_input: "Počisti iskanje"
+      back_to_parent: "Nazaj"
+      groups:
+        recent: "Nedavno"
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Uporabniki"
+        groups: "Skupine"
+        topics: "Tem"
+        admin: "Admin"
+        reports: "Poročila"
+        search: "Išči"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori v temi"
+        tracking_watching: "Opazujem"
+        tracking_tracking: "Sledim"
+        tracking_regular: "Običajne"
+        tracking_muted: "Utišani"
+      subtitles:
+        category: "Kategorija"
+        user: "Uporabnik"
+        group: "Skupina"
+        topic: "Tema"
+        admin_page: "Admin"
+        admin_theme: "Videz"
+        admin_report: "Poročilo"
+        active: "Aktivni"
   admin_js:
     settings: "Nastavitve"
     admin:
@@ -3929,8 +3963,6 @@ sl:
           title: "Varnost"
         spam:
           title: "Neželeno"
-        user_api:
-          title: "Uporabniški API"
         dashboard:
           title: "Nadzorna plošča"
         users:
@@ -4188,6 +4220,13 @@ sl:
         description: Opis
         save: Shrani
         revoked: Preklican
+        expires: Poteče
+        expired: Poteklo
+        never_expires: Nikoli
+        expiry:
+          title: Poteče
+          never: Nikoli
+          until: "Do %{date}"
         not_shown_again: Ta ključ ne bo več prikazan. Preden nadaljujete, si ustvarite kopijo.
         continue: Nadaljuj
         scopes:
@@ -4669,6 +4708,13 @@ sl:
         title: "Poosebi uporabnika"
         help: "Uporabljajte to orodje za poosebljanje uporabnika za iskanje in odpravljanje napak. Ko končate se morate odjaviti."
         invalid: "Oprostite, ne morete poosebiti tega uporabnika."
+      bot_roles:
+        timeframe:
+          day: "1 dan"
+          week: "1 teden"
+          custom: "Izberi datum in čas"
+          forever: "Za vedno"
+        until: "Do %{date}"
       users:
         title: "Uporabniki"
         last_emailed: "Zadnja e-pošta"

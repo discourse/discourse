@@ -5979,6 +5979,49 @@ ur:
             bookmarks: "%{category} میں موضوعات ان دہجیوں کے بغیر جنہیں آپ نے بک مارک کیا"
             default: "%{filter} موضوعات %{category} میں بغیر دہجیوں کے"
         categories: "تمام زمرہ جات"
+    command_center:
+      clear_input: "تلاش صاف کریں"
+      back_to_parent: "واپس"
+      groups:
+        recent: "حالیہ"
+        navigation: "نیویگیشن"
+        user: "اکاؤنٹ"
+        categories: "زمرہ جات"
+        tags: "ٹیگز"
+        users: "اراکین"
+        groups: "گروپس"
+        topics: "موضوعات"
+        admin: "منتظم"
+        reports: "گزارشات"
+        admin_settings: "سائٹ کی ترتیبات"
+        search: "تلاش"
+      scopes:
+        admin: "منتظم"
+      actions:
+        create_topic: "نیا موضوع"
+        edit_category: "زمرہ ترمیم کریں"
+        log_out: "لاگ آُوٹ"
+        reply_to_topic: "موضوع کو جواب"
+        bookmark_topic: "موضوع کو بک مارک کریں"
+        edit_topic_bookmark: "موضوع کے بک مارک میں ترمیم کریں"
+        share_topic: "موضوع کا اشتراک کریں"
+        tracking_watching: "دیکھنا"
+        tracking_tracking: "ٹریک کرنا"
+        tracking_regular: "معتبر"
+        tracking_muted: "خاموش"
+      subtitles:
+        discovery: "دریافت"
+        category: "زُمرَہ"
+        tag: "ٹیگ"
+        user: "رکن"
+        group: "گروپ"
+        topic: "ٹاپک"
+        command: "کمانڈ"
+        admin_page: "منتظم"
+        admin_theme: "تھیم"
+        admin_report: "گزارش"
+        admin_upcoming_change: "آنے والی تبدیلی"
+        active: "فعال"
   admin_js:
     type_to_filter: "کو فلٹر کرنے کے لیے ٹائپ کریں…"
     settings: "ترتیبات"
@@ -6337,9 +6380,6 @@ ur:
         trust_levels:
           title: "فعالیت کے درجات"
           header_description: "فعالیت کے درجہ کی ترتیبات آپ کو اپنی کمیونٹی کے ترقی کے نظام کے تقاضوں اور اطلاعات کو ٹھیک کرنے کی اجازت دیتی ہیں، جو اراکین کو خود بخود اعلیٰ فعالیت کے درجہ پر ترقی دیتی ہے کیونکہ وہ آپ کے فورم کے ساتھ مستقل، مثبت مشغولیت کا مظاہرہ کرتے ہیں۔"
-        user_api:
-          title: "یُوزَر API"
-          header_description: "تعین کریں کہ کون سے صارفین کا مجموعہ API تک رسائی حاصل کر سکتے ہیں، نیز کن اسکوپس کی اجازت ہے۔"
         group_permissions:
           title: "گروپ کی اجازتیں"
           header_description: "تمام گروپ پر مبنی ایپ کی اجازتوں کی تنظیم یہاں کی جاتی ہیں، جو Discourse کی مختلف خصوصیات تک رسائی کا تعین کرتی ہیں"
@@ -7031,6 +7071,12 @@ ur:
         description_placeholder: اس چابی کو کس کام کے لیے استعمال کیا جائے گا؟
         save: محفوظ کریں
         revoked: منسوخ
+        expires: میعاد ختم
+        expired: میعاد ختم ہوگئی
+        never_expires: کبھی نہیں
+        expiry:
+          title: میعاد ختم
+          never: کبھی نہیں
         delete: مستقل طور پر حذف کریں
         not_shown_again: یہ چابی دوبارہ نہیں دکھائی جائے گی۔ یقینی بنائیں کہ آپ جاری رکھنے سے پہلے ایک کاپی کرلیں۔
         continue: جاری رکھی
@@ -8288,6 +8334,10 @@ ur:
         help: "ڈِیبَگ مقاصد کیلئے اِس آلے کو استعمال کر کہ ایک صارف کے اکاؤنٹ کی نقالی کریں۔ کام ختم ہونے کے بعد آپ کے ایک دفعہ لاگ آؤٹ کرنا ہو گا۔"
         not_found: "یہ صارف نہیں تلاش کیا جا سکا۔"
         invalid: "معذرت، آپ اِس صارف کی نقالی نہیں کرسکتے۔"
+      bot_roles:
+        timeframe:
+          custom: "حسب ضرورت تاریخ اور وقت"
+          forever: "ہمیشہ کیلئے"
       users:
         title: "اراکین"
         description: "صارفین کو دیکھیں اور منظم کریں۔"

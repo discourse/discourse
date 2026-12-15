@@ -291,6 +291,11 @@ pt:
           list_status:
             disabled: "Desativado"
             active: "Ativo"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderação"
           appearance: "Aparência"

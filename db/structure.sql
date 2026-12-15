@@ -2443,7 +2443,9 @@ CREATE TABLE public.blog_publications (
     word_count integer,
     co_author_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     page boolean DEFAULT false NOT NULL,
-    blog_id bigint NOT NULL
+    blog_id bigint NOT NULL,
+    author_user_id integer,
+    author_group_id integer
 );
 
 
@@ -27327,6 +27329,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261215015105'),
+('20261214073423'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),

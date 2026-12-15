@@ -3122,6 +3122,39 @@ ca:
         multi_tag:
           default: "Temes etiquetats amb %{tags}"
         categories: "Totes les categories"
+    command_center:
+      back_to_parent: "Enrere"
+      groups:
+        recent: "Recents"
+        navigation: "Navegació"
+        user: "Compte"
+        categories: "categories"
+        tags: "etiquetes"
+        users: "Usuaris"
+        groups: "Grups"
+        topics: "Temes"
+        admin: "Administració"
+        reports: "Reports"
+        search: "Cerca"
+      scopes:
+        admin: "Administració"
+      actions:
+        create_topic: "Tema nou"
+        log_out: "Tanca la sessió"
+        reply_to_topic: "Respon al tema"
+        tracking_watching: "Vigilant"
+        tracking_tracking: "Seguint"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciat"
+      subtitles:
+        category: "Categoria"
+        user: "Usuari"
+        group: "Grup"
+        topic: "Tema"
+        admin_page: "Administració"
+        admin_theme: "Aparença"
+        admin_report: "Report"
+        active: "Actiu"
   admin_js:
     settings: "Configuració"
     admin:
@@ -3285,8 +3318,6 @@ ca:
           title: "Seguretat"
         spam:
           title: "Brossa"
-        user_api:
-          title: "API d'usuari"
         dashboard:
           title: "Tauler de control"
         users:
@@ -3560,6 +3591,10 @@ ca:
         description_placeholder: Per a què es farà servir aquesta clau?
         save: Desa
         revoked: Revocat
+        never_expires: Mai
+        expiry:
+          never: Mai
+          until: "Fins a %{date}"
         continue: Continua
         scopes:
           action: Acció
@@ -4229,6 +4264,11 @@ ca:
         help: "Feu servir aquesta eina per a suplantar comptes amb l'objectiu de depurar. Haureu de tancar la sessió quan acabeu."
         not_found: "No s'ha pogut trobar aquest usuari."
         invalid: "No podeu suplantar aquest usuari."
+      bot_roles:
+        timeframe:
+          custom: "Data i hora personalitzades"
+          forever: "Sempre"
+        until: "Fins a %{date}"
       users:
         title: "Usuaris"
         create: "Afegeix usuari administrador"

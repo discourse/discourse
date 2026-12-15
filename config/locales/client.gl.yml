@@ -3435,6 +3435,39 @@ gl:
         multi_tag:
           default: "Temas etiquetados %{tags}"
         categories: "Todas as categorías"
+    command_center:
+      back_to_parent: "Volver"
+      groups:
+        recent: "Recentes"
+        navigation: "Navegación"
+        user: "Conta"
+        categories: "categorías"
+        tags: "etiquetas"
+        users: "Usuarios"
+        groups: "Grupos"
+        topics: "Temas"
+        admin: "Administrador"
+        reports: "Informes"
+        search: "Buscar"
+      scopes:
+        admin: "Administrador"
+      actions:
+        create_topic: "Novo tema"
+        log_out: "Saír da sesión"
+        reply_to_topic: "Responder ao tema"
+        tracking_watching: "Observando"
+        tracking_tracking: "Seguimento"
+        tracking_regular: "Normal"
+        tracking_muted: "Silenciado"
+      subtitles:
+        category: "Categoría"
+        tag: "Etiqueta"
+        user: "Usuario"
+        group: "Grupo"
+        topic: "Tema"
+        admin_page: "Administrador"
+        admin_theme: "Tema"
+        active: "Activo"
   admin_js:
     settings: "Configuración"
     admin:
@@ -3608,8 +3641,6 @@ gl:
           title: "Seguranza"
         spam:
           title: "Lixo"
-        user_api:
-          title: "API de usuario"
         dashboard:
           title: "Panel"
         users:
@@ -3897,6 +3928,13 @@ gl:
         description_placeholder: Para que se usa esta chave?
         save: Gardar
         revoked: Revogada
+        expires: Caduca
+        expired: Caducou
+        never_expires: Nunca
+        expiry:
+          title: Caduca
+          never: Nunca
+          until: "Ata %{date}"
         not_shown_again: Esta clave non se amosará de novo. Asegúrese de ter unha copia antes de continuar.
         continue: Continuar
         scopes:
@@ -4665,6 +4703,13 @@ gl:
         help: "Usar esta ferramenta para suplantar unha conta de usuario co obxecto de detectar e corrixir erros. Deberá saír da sesión ao rematar."
         not_found: "Non é posíbel atopar o usuario."
         invalid: "Sentímolo pero non pode suplantar este usuario."
+      bot_roles:
+        timeframe:
+          day: "1 día"
+          week: "1 semana"
+          custom: "Personalizar data e hora"
+          forever: "Sempre"
+        until: "Ata %{date}"
       users:
         title: "Usuarios"
         create: "Engadir usuario administrador"

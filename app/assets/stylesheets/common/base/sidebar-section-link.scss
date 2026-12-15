@@ -34,6 +34,11 @@
     font-size: var(--font-down-1-rem);
   }
 
+  &.has-long-press-menu .sidebar-section-link {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
   &.--hovering .sidebar-section-link {
     @include sidebar-section-link-highlight;
   }
@@ -315,7 +320,7 @@
 
   // devices without hover can't reveal the button, so it stays visible
   @media (hover: none) {
-    .sidebar-section-hover-button {
+    .sidebar-section-link-hover .sidebar-section-hover-button {
       opacity: 1;
     }
   }

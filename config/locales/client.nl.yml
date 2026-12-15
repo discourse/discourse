@@ -5692,6 +5692,49 @@ nl:
         categories: "Alle categorieën"
     language_switcher:
       title: "Sitetaal wijzigen"
+    command_center:
+      clear_input: "Zoekopdracht wissen"
+      back_to_parent: "Terug"
+      groups:
+        recent: "Recent"
+        navigation: "Navigatie"
+        user: "Account"
+        categories: "categorieën"
+        tags: "tags"
+        users: "Gebruikers"
+        groups: "Groepen"
+        topics: "Topics"
+        admin: "Beheerder"
+        reports: "Rapporten"
+        admin_settings: "Site-instellingen"
+        search: "Zoeken"
+      scopes:
+        admin: "Beheerder"
+      actions:
+        create_topic: "Nieuw topic"
+        edit_category: "Categorie bewerken"
+        color_mode: "Kleurmodus"
+        log_out: "Afmelden"
+        reply_to_topic: "Antwoorden op topic"
+        bookmark_topic: "Topic aan bladwijzers toevoegen"
+        edit_topic_bookmark: "Bladwijzer topic bewerken"
+        tracking_watching: "Geobserveerd"
+        tracking_tracking: "Tracking"
+        tracking_regular: "Normaal"
+        tracking_muted: "Gedempt"
+        close_topic: "Topic sluiten"
+      subtitles:
+        discovery: "Ontdekking"
+        category: "Categorie"
+        tag: "Taggen"
+        user: "Gebruiker"
+        group: "Groep"
+        topic: "Topic"
+        admin_page: "Beheerder"
+        admin_theme: "Thema"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Aankomende wijziging"
+        active: "Actief"
   admin_js:
     type_to_filter: "Typ om te filteren…"
     settings: "Instellingen"
@@ -6116,9 +6159,6 @@ nl:
         trust_levels:
           title: "Vertrouwensniveaus"
           header_description: "Met vertrouwensniveau-instellingen kun je de vereisten en meldingen voor het progressiesysteem van je community nauwkeurig afstellen, waardoor gebruikers automatisch naar hogere vertrouwensniveaus worden gepromoveerd naarmate ze blijk geven van consistente, positieve betrokkenheid bij je forum."
-        user_api:
-          title: "Gebruikers-API"
-          header_description: "Configureer welke gebruikersgroepen toegang hebben tot de API en welke bereiken zijn toegestaan"
         group_permissions:
           title: "Groepsmachtigingen"
           header_description: "Alle op groepen gebaseerde appmachtigingen worden hier beheerd, waarmee de toegang tot verschillende functies binnen Discourse wordt beheerd"
@@ -6619,6 +6659,13 @@ nl:
         description_placeholder: Waar wordt deze sleutel voor gebruikt?
         save: Opslaan
         revoked: Ingetrokken
+        expires: Verloopt
+        expired: Verlopen
+        never_expires: Nooit
+        expiry:
+          title: Verloopt
+          never: Nooit
+          until: "Tot %{date}"
         delete: Permanent verwijderen
         not_shown_again: Deze sleutel wordt niet meer weergegeven. Zorg dat je een kopie maakt voordat je verder gaat.
         continue: Doorgaan
@@ -8022,6 +8069,13 @@ nl:
         not_found: "Die gebruiker kon niet worden gevonden."
         invalid: "Sorry, je mag je niet aanmelden als die gebruiker."
         error: "Oeps. Er is een onverwachte fout opgetreden."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 week"
+          custom: "Aangepaste datum en tijd"
+          forever: "Voor altijd"
+        until: "Tot %{date}"
       users:
         title: "Gebruikers"
         description: "Bekijk en beheer gebruikers."

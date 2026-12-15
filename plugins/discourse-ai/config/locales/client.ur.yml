@@ -270,8 +270,11 @@ ur:
           list_status:
             disabled: "غیر فعال"
             active: "فعال"
-          notice:
-            no_one: "کچھ نہیں"
+          setup:
+            roles:
+              title:
+                admin: "منتظم"
+                moderator: "نگران"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

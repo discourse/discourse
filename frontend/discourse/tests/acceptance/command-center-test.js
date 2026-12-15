@@ -9,6 +9,7 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
@@ -51,6 +52,7 @@ acceptance("Command Center - Enabled", function (needs) {
   });
   needs.settings({
     enable_command_center: true,
+    enable_emoji: true,
     tagging_enabled: true,
     allow_uncategorized_topics: true,
   });
@@ -83,9 +85,17 @@ acceptance("Command Center - Enabled", function (needs) {
       })
     );
 
-    server.get("/search/query", () =>
-      helper.response(searchFixtures["search/query"])
-    );
+    server.get("/search/query", () => {
+      const payload = cloneJSON(searchFixtures["search/query"]);
+      const vagrantTopic = payload.topics.find((topic) => topic.id === 12170);
+      if (vagrantTopic) {
+        vagrantTopic.title =
+          "Development environment: Vagrant or Docker? :rocket:";
+        vagrantTopic.fancy_title = vagrantTopic.title;
+        vagrantTopic.tags = [{ id: 1, name: "vagrant", slug: "vagrant" }];
+      }
+      return helper.response(payload);
+    });
 
     server.post("/t/280/notifications", () => helper.response({}));
   });
@@ -101,6 +111,9 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .exists("opens command center with primary modifier + K");
+    assert
+      .dom('[data-group="navigation"] .command-center__item-subtitle')
+      .doesNotExist("does not render subtitles on navigation items");
 
     const modalStyle = getComputedStyle(find(".d-modal.command-center-modal"));
     const bodyStyle = getComputedStyle(
@@ -141,6 +154,10 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .doesNotExist("does not hijack plain mod+K inside composer textarea");
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("keeps plain mod+K opening insert link modal in composer");
+    await click(".upsert-hyperlink-modal .btn-transparent");
 
     await triggerKeyEvent(".d-editor-input", "keydown", "K", {
       ...metaModifier,
@@ -182,6 +199,21 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom('[data-group="topics"] .command-center__item')
       .exists("loads async topic search results in main flow");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-label img.emoji[alt="rocket"]'
+      )
+      .exists("renders emojis inside topic search result title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta span.badge-category__wrapper'
+      )
+      .hasText("dev", "shows topic category badge below topic title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta .discourse-tags span.discourse-tag[data-tag-name="vagrant"]'
+      )
+      .exists("shows topic tags below topic title");
     assert
       .dom('[data-group="search"] .command-center__item')
       .exists("shows full-page search fallback option");
@@ -437,6 +469,81 @@ acceptance("Command Center - Enabled", function (needs) {
       groupKeys.indexOf("admin") < groupKeys.indexOf("user"),
       "places Admin group before Account group when searching on admin routes"
     );
+  });
+
+  test("surfaces composer actions and executes popup menu options when composer is open", async function (assert) {
+    await visit("/latest");
+    await click("#create-topic");
+    await fillIn(".d-editor-input", "Draft body");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center from open composer on mod+alt+K");
+
+    const groupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.strictEqual(
+      groupKeys[0],
+      "composer",
+      "places Composer group first when composer is open"
+    );
+    assert.strictEqual(
+      find('[data-group="composer"] .command-center__item')?.dataset.commandId,
+      "composer:insert-link",
+      "places Insert link at the top of the Composer group"
+    );
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:insert-link"] .command-center__item-shortcut'
+      )
+      .includesText("K", "shows K shortcut for Insert link");
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:popup:toggle-spreadsheet"]'
+      )
+      .exists("shows popup menu actions in Composer group");
+
+    await fillIn(".command-center__input", "add a link to a topic");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
+      .exists(
+        "matches Insert link when searching for adding a link to a topic"
+      );
+
+    await click('[data-command-id="composer:insert-link"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes Command Center before opening link modal");
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("opens Insert link modal from Command Center action");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("keeps mod+K opening Insert link modal in composer");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await click('[data-command-id="composer:popup:toggle-spreadsheet"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after running composer action");
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        /\| --- \|/,
+        "inserts Markdown table into composer editor via popup option"
+      );
   });
 });
 

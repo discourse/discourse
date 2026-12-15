@@ -46,6 +46,7 @@ vi:
       date_only: "%B %-d, %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -519,6 +520,10 @@ vi:
         topic_timer:
           attributes:
             execute_at:
+              in_the_past: "phải ở trong tương lai."
+        api_key:
+          attributes:
+            expires_at:
               in_the_past: "phải ở trong tương lai."
       <<: *errors
   uncategorized_category_name: "Chưa phân loại"
@@ -1772,6 +1777,17 @@ vi:
       Chúng tôi đã gửi liên kết tải xuống này đến địa chỉ email đã được xác thực của bạn vì lý do bảo mật.
 
       (Nếu bạn *không* yêu cầu tải xuống này, bạn nên thực sự lo lắng - ai đó có quyền truy cập quản trị vào trang web của bạn.)
+  bot_roles:
+    timeframes:
+      day: "1 ngày"
+      week: "1 tuần"
+      forever: "vĩnh viễn"
+    confirm:
+      cancel: "Hủy"
+    audit:
+      active: "hoạt động"
+      revoked: "đã thu hồi"
+      expired: "hết hạn"
   new_version_mailer_with_notes:
     subject_template: "[%{email_prefix}] có bản cập nhật"
   flag_reasons:
@@ -1779,6 +1795,9 @@ vi:
     inappropriate: "Tút của bạn đã bị đánh dấu là **không chấp nhận được**: cộng đồng cảm thấy đó là sự xúc phạm, lăng mạ, hoặc vi phạm [nội quy diễn đàn](%{base_path}/guidelines)."
     spam: "Tút của bạn được đánh dấu là **spam**: cộng đồng cảm thấy đó là một quảng cáo, khuyến mãi thay vì một nội dung hữu ích như mong đợi."
     notify_moderators: "Tút của bạn được đánh dấu là **for moderator attention**: cộng đồng cảm thấy có điều gì đó cần được BQT xét duyệt."
+    removal:
+      chat_message: "tin nhắn trò chuyện"
+      comment: "bình luận"
     responder:
       inappropriate: "Tút đã bị đánh dấu là **không chấp nhận được**: cộng đồng cảm thấy đó là sự xúc phạm, lăng mạ, hoặc vi phạm [nội quy diễn đàn](%{base_path}/guidelines)."
       notify_moderators: "Tút đã bị báo cáo **Kiểm duyệt viên cần chú ý**: cộng đồng cảm thấy điều gì đó về tút cần có sự can thiệp từ BQT."

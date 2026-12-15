@@ -5960,6 +5960,45 @@ cs:
         categories: "Všechny kategorie"
     language_switcher:
       title: "Změna jazyka webu"
+    command_center:
+      clear_input: "Vymazat hledání"
+      back_to_parent: "Zpět"
+      groups:
+        recent: "Nedávné"
+        navigation: "Navigace"
+        user: "Účet"
+        categories: "kategorie"
+        tags: "štítky"
+        users: "Uživatelé"
+        groups: "Skupiny"
+        topics: "Témata"
+        admin: "Administrace"
+        reports: "Sestav"
+        admin_settings: "Nastavení webu"
+        search: "Vyhledat"
+      scopes:
+        admin: "Administrace"
+      actions:
+        create_topic: "Nové téma"
+        color_mode: "Barevný režim"
+        log_out: "Odhlásit se"
+        reply_to_topic: "Odpovědět na téma"
+        tracking_watching: "Hlídání"
+        tracking_tracking: "Sledované"
+        tracking_regular: "Stálý člen"
+        tracking_muted: "Ztišení"
+      subtitles:
+        discovery: "Objevování"
+        category: "Kategorie"
+        tag: "Štítek"
+        user: "Uživatel"
+        group: "Skupina"
+        topic: "Témata"
+        admin_page: "Administrace"
+        admin_theme: "Téma"
+        admin_report: "Sestava"
+        admin_upcoming_change: "Nadcházející změna"
+        active: "Aktivní"
   admin_js:
     type_to_filter: "Text pro filtrování..."
     settings: "Nastavení"
@@ -6362,9 +6401,6 @@ cs:
         trust_levels:
           title: "Úrovně důvěry"
           header_description: "Nastavení úrovně důvěry vám umožní vyladit požadavky a upozornění pro systém postupu vaší komunity, který automaticky povyšuje uživatele do vyšších úrovní důvěryhodnosti, pokud prokazují konzistentní a pozitivní zapojení do vašeho fóra."
-        user_api:
-          title: "Uživatelské API"
-          header_description: "Nakonfigurujte, které skupiny uživatelů mají přístup k API, a jaké oblasti jsou povoleny"
         group_permissions:
           title: "Skupinová oprávnění"
           header_description: "Zde jsou spravována všechna skupinová oprávnění, která řídí přístup skupin k různým funkcím v rámci Discourse"
@@ -6865,6 +6901,13 @@ cs:
         description_placeholder: Na co bude tento klíč použit?
         save: Uložit
         revoked: Zrušeno
+        expires: Vyprší
+        expired: Platnost vypršela
+        never_expires: Nikdy
+        expiry:
+          title: Vyprší
+          never: Nikdy
+          until: "Až %{date}"
         delete: Trvale odstranit
         not_shown_again: Tento klíč se již zobrazí. Než budete pokračovat, ujistěte se, že jste si pořídili kopii.
         continue: Pokračovat
@@ -8277,6 +8320,11 @@ cs:
         not_found: "Tento uživatel nebyl nalezen."
         invalid: "Bohužel, za tohoto uživatele se nemůžete vydávat."
         error: "Jejda. Došlo k neočekávané chybě."
+      bot_roles:
+        timeframe:
+          custom: "Vlastní datum a čas"
+          forever: "Navždy"
+        until: "Až %{date}"
       users:
         title: "Uživatelé"
         description: "Zobrazení a správa uživatelů."

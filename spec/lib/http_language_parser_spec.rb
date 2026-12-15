@@ -27,4 +27,8 @@ describe HttpLanguageParser do
   it "returns the default locale when the value is not a string" do
     expect(HttpLanguageParser.parse(["fr"])).to eq(SiteSetting.default_locale)
   end
+
+  it "returns the default locale when the header contains invalid UTF-8" do
+    expect(HttpLanguageParser.parse("en\xC0\xA7")).to eq(SiteSetting.default_locale)
+  end
 end

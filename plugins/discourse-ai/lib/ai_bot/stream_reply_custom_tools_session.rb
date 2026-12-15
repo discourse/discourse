@@ -979,6 +979,9 @@ module DiscourseAi
           raw_context =
             DiscourseAi::Completions::PromptMessagesBuilder.without_checkpoint(raw_context)
           scope = @resume_evidence_scope || @history_snapshot&.evidence_scope
+          if has_checkpoint && !@resume_validation_failed
+            scope = @history_snapshot.compressed_evidence_scope(scope)
+          end
           raw_context.each { |entry| entry[7] = scope }
         else
           @history_snapshot.stamp!(raw_context)

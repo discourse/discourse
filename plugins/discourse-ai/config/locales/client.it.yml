@@ -487,6 +487,11 @@ it:
           list_status:
             disabled: "Disabilitati"
             active: "Attivi"
+          setup:
+            roles:
+              title:
+                admin: "Amministrazione"
+                moderator: "Moderatore"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

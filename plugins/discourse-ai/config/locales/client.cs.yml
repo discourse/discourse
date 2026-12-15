@@ -265,8 +265,11 @@ cs:
           list_status:
             disabled: "Vypnuto"
             active: "Aktivní"
-          notice:
-            no_one: "nikdo"
+          setup:
+            roles:
+              title:
+                admin: "Administrace"
+                moderator: "Moderátor"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

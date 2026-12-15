@@ -4001,6 +4001,38 @@ sq:
     discovery:
       headings:
         categories: "Të gjitha kategoritë"
+    command_center:
+      clear_input: "Pastro kërkimin"
+      back_to_parent: "Kthehu mbrapa"
+      groups:
+        recent: "Më të fundit"
+        navigation: "Shfletimi"
+        user: "Llogaria"
+        categories: "categories"
+        tags: "etiketat"
+        users: "Users"
+        groups: "Grupet"
+        topics: "Topics"
+        admin: "Admin"
+        search: "Kërko"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Temë e re"
+        log_out: "Shkëputu"
+        reply_to_topic: "Përgjigju temës"
+        tracking_watching: "Në vëzhgim"
+        tracking_tracking: "Në gjurmim"
+        tracking_regular: "I zakonshëm"
+        tracking_muted: "Të heshtur"
+      subtitles:
+        category: "Kategori"
+        user: "User"
+        group: "Grupi"
+        topic: "Topic"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        active: "Aktiv"
   admin_js:
     settings: "Rregullimet"
     admin:
@@ -4147,8 +4179,6 @@ sq:
           title: "Siguria"
         spam:
           title: "Spam"
-        user_api:
-          title: "API e përdoruesit"
         dashboard:
           title: "Paneli i kontrollit"
         users:
@@ -4357,6 +4387,12 @@ sq:
         show_details: Detaje
         description: Përshkrimi
         save: Ruaj
+        expires: Skadon
+        expired: Skaduar
+        never_expires: Asnjëherë
+        expiry:
+          title: Skadon
+          never: Asnjëherë
         scopes:
           action: Veprimi
       web_hooks:
@@ -4796,6 +4832,10 @@ sq:
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
         not_found: "Ai përdorues nuk u gjet. "
         invalid: "Sorry, you may not impersonate that user."
+      bot_roles:
+        timeframe:
+          custom: "Data dhe ora e personalizuar"
+          forever: "Përgjithmonë"
       users:
         title: "Përdoruesit"
         create: "Shto një përdorues admin"

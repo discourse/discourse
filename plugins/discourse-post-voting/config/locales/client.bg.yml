@@ -22,8 +22,8 @@ bg:
               agree_and_suspend:
                 title: "Преустанови потребител"
               disagree:
-                title: "Не съм съгласен "
+                title: "Не съм съгласен/а"
       topic:
-        sort_by: "Сортирай по"
+        sort_by: "Подреждане по"
         votes: "Гласове"
         activity: "Дейност"

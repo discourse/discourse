@@ -44,6 +44,7 @@ hy:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -429,6 +430,10 @@ hy:
           attributes:
             word:
               too_many: "Չափազանց շատ բառեր այդ գործողության համար"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "պետք է լինի ապագայում:"
       <<: *errors
   uncategorized_category_name: "Չդասակարգված"
   general_category_name: "Ընդհանուր"
@@ -1757,6 +1762,16 @@ hy:
       (Եթե Դուք *չեք* պահանջել այս ներբեռնումը, Դուք պետք է լուրջ անհանգստանաք - ինչ-որ մեկը ադմինի հասանելիություն ունի Ձեր կայքին:)
     no_token: |
       Ներողություն, այս պահուստի ներբեռնման հղումը արդեն իսկ օգտագործվել է կամ ժամկետանց է:
+  bot_roles:
+    timeframes:
+      forever: "ընդմիշտ"
+    confirm:
+      grant: "Շնորհել Ադմինի Հասանելիություն"
+      cancel: "Չեղարկել"
+    audit:
+      active: "ակտիվ"
+      revoked: "հետկանչված"
+      expired: "ժամկետանց"
   admin_confirmation_mailer:
     title: "Ադմինի Հաստատում"
     subject_template: "[%{email_prefix}] Հաստատել նոր Ադմինի Հաշիվ "

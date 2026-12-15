@@ -7,7 +7,7 @@
 de:
   dsa_notice:
     subject: "[%{reference}] Meldung über möglicherweise rechtswidrige Inhalte"
-    summary: "**Meldungsreferenz: %{reference}**\n\n**E-Mail-Adresse:** %{reporter_email}\n\n**Vollständiger Name oder Name der Organisation:** %{reporter_name}\n\n**Genaue URL des Inhalts:** %{content_url}\n\n**Warum glaubst du, dass dieser Inhalt illegal ist?**\n\n%{explanation}"
+    summary: "**Meldungsreferenz: %{reference}**\n\n**E-Mail-Adresse:** %{reporter_email}\n\n**Vollständiger Name oder Name der Organisation:** %{reporter_name}\n\n**Genaue URL des Inhalts:** %{content_url}\n\n**Warum hältst du diesen Inhalt für rechtswidrig?**\n\n%{explanation}"
     verification_invalid: "Der E-Mail-Bestätigungscode ist falsch oder abgelaufen. Überprüfe den Code oder fordere einen neuen an."
     invalid_parameters: "Die Meldung enthält ungültige Werte."
     invalid_url: "muss eine gültige HTTP- oder HTTPS-URL ohne Anmeldedaten sein"
@@ -319,6 +319,7 @@ de:
       date_only: "%-d. %B %Y"
       long: "%-d. %B %Y um %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S %Z um"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -1138,6 +1139,9 @@ de:
             at_least_one_granular_scope: "mindestens eine muss ausgewählt sein"
             read_only_scope: "muss der globale Lesebereich sein"
             all_users_scope_requires_parameters: "Der Bereich %{scope_name} muss auf bestimmte Werte für %{parameters} beschränkt werden, wenn der Schlüssel für alle Benutzer gilt."
+          attributes:
+            expires_at:
+              in_the_past: "muss in der Zukunft liegen."
       <<: *errors
   uncategorized_category_name: "Nicht kategorisiert"
   general_category_name: "Allgemein"
@@ -3114,6 +3118,7 @@ de:
     mobile_footer_navigation: "Ersetzt die Menüschaltfläche in der Kopfzeile der mobilen Ansicht durch eine Registerkartenleiste am unteren Bildschirmrand. Die Fußzeilen-Navigation enthält eine Registerkarte für jeden Bereich der Website, eine globale Menüschaltfläche und eine Schaltfläche zum Verfassen neuer Inhalte. Plug-ins können über eine neue API eigene Menüeinträge und Untermenüs hinzufügen."
     user_profile_redesign: "Gestaltet Benutzerprofile mit einer schlanken Kopfzeile neu, die auf jeder Profilseite den Namen, den Status und die Gruppen des Benutzers anzeigt, und ergänzt die Registerkarte „Zusammenfassung“ um die Bereiche „Über mich“, „Statistiken“ und „Abzeichen“."
     mobile_footer_navigation_tabs: "Wähle aus, welche Registerkarten angezeigt werden und in welcher Reihenfolge, wenn {{setting:mobile_footer_navigation}} aktiviert ist. Standardmäßig werden die Registerkarten verwendet, die von der Website und ihren Plug-ins registriert wurden. Benutzer sehen nur Registerkarten für Bereiche, auf die sie Zugriff haben."
+    enable_command_center: "Aktiviere das Tastenkürzel der Befehlszentrale (Cmd+K / Strg+K), um zu Seiten zu springen, kontextbezogene Aktionen auszuführen und Discourse zu durchsuchen."
     enable_generated_llms_txt: "Generiert eine kompakte /llms.txt, wenn keine benutzerdefinierte Datei hochgeladen wurde. Das Dokument beschreibt öffentliche Discovery-Routen, die bevorzugte Discourse-MCP-Schnittstelle und den verantwortungsvollen Zugriff durch Agenten. Um den automatisierten Zugriff zu steuern, konfiguriere {{setting:slow_down_crawler_user_agents}} und {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Unterstützte Themen und Themenlisten werden als Markdown über .md-URLs und über Anfragen mit einer Accept: text/markdown-Kopfzeile bereitgestellt. Die normalen Regeln für Sichtbarkeit und Profilprivatsphäre gelten immer."
     errors:
@@ -3227,7 +3232,7 @@ de:
       embed_full_app: "vollständiger App-Modus"
       extended_site_description: "beschreibung der Community"
       large_icon: "quadratisches Symbol"
-      logo: "hauptlogo"
+      logo: "Hauptlogo"
       logo_dark: "hauptlogo dunkel"
       logo_small: "kleines Logo"
       logo_small_dark: "kleines Logo dunkel"
@@ -3577,8 +3582,19 @@ de:
     challenge_expired: "Es ist zu viel Zeit vergangen, seit die 2FA-Herausforderung vorbereitet wurde, und sie ist nicht mehr gültig. Bitte versuche es erneut."
     challenge_not_completed: "Du hast die 2FA-Herausforderung nicht abgeschlossen, um diese Aktion durchzuführen. Bitte schließe die 2FA-Herausforderung ab und versuche es erneut."
     actions:
+      create_api_key:
+        all_users: "Bestätige deine Zwei-Faktor-Authentifizierung, um einen API-Schlüssel für alle Benutzer zu erstellen."
+        single_user: "Bestätige deine Zwei-Faktor-Authentifizierung, um einen API-Schlüssel für @%{username} zu erstellen."
+        expires: "Der Schlüssel läuft am %{date} ab."
+        never_expires: "Der Schlüssel läuft nie ab."
+        browser_required: "Zum Erstellen dieses API-Schlüssels ist eine Zwei-Faktor-Authentifizierung erforderlich. Melde dich in deinem Browser im Administrationsbereich an, um fortzufahren."
+      restore_api_key:
+        description: "Bestätige deine Zwei-Faktor-Authentifizierung, um den API-Schlüssel wiederherzustellen, der mit %{key} beginnt."
+        browser_required: "Zum Wiederherstellen dieses API-Schlüssels ist eine Zwei-Faktor-Authentifizierung erforderlich. Melde dich in deinem Browser im Administrationsbereich an, um fortzufahren."
       grant_admin:
         description: "Für zusätzliche Sicherheitsmaßnahmen musst du deine 2FA bestätigen, bevor %{username} Administratorzugriff gewährt wird."
+      grant_bot_admin:
+        description: "Für zusätzliche Sicherheitsmaßnahmen musst du deine 2FA bestätigen, bevor @%{username} für %{timeframe} Administratorzugriff gewährt wird."
       discourse_connect_provider:
         description: "%{hostname} hat dich aufgefordert, deine 2FA zu bestätigen. Du wirst zur Website zurückgeleitet, sobald du deine 2FA bestätigt hast."
       confirm_session:
@@ -3784,6 +3800,58 @@ de:
       (Wenn du diesen Download *nicht* angefordert hast, solltest du in Sorge sein -- jemand hat Administrationszugriff auf deine Website.)
     no_token: |
       Entschuldige, der Backup-Download-Link wurde schon verwendet oder ist abgelaufen.
+  bot_roles:
+    browser_required: "Melde dich in deinem Browser als Administrator an, um Bot-Rollen zu verwalten. API-Schlüssel können Bot-Rollen weder erteilen noch ändern oder entziehen."
+    stale_grant: "Die Rolle des Bots hat sich geändert. Aktualisiere die Seite und versuche es erneut."
+    invalid_deadline: "Wähle ein Enddatum und eine Endzeit in der Zukunft."
+    timeframes:
+      day: "1 tag"
+      week: "1 woche"
+      month: "1 Monat"
+      custom: "einen benutzerdefinierten Zeitraum"
+      custom_until: "einen benutzerdefinierten Zeitraum bis %{date}"
+      forever: "für immer"
+    confirm:
+      title: "Administratorzugriff bestätigen"
+      description: "Möchtest du wirklich, dass der Bot %{username} für %{timeframe} Administrator ist?"
+      ends: "Der Zugriff endet ungefähr am %{date}."
+      grant: "Administrationsrechte vergeben"
+      cancel: "Abbrechen"
+      complete: "%{username} hat jetzt Administratorzugriff."
+      return: "Zurück zum Ausgangspunkt"
+      expired: "Dieser Bestätigungslink ist abgelaufen oder wurde ersetzt. Fordere den Administratorzugriff erneut an."
+      default_timing: "Der Zeitraum beginnt mit deiner Bestätigung. Dieser Link läuft in 3 Stunden ab und wird durch eine neuere Anfrage ersetzt."
+      custom_timing: "Dieser Link läuft zum angefragten Endzeitpunkt oder in 3 Stunden ab, je nachdem, was früher eintritt. Eine neuere Anfrage ersetzt ihn."
+    audit:
+      timeframe: "Zeitraum: %{timeframe}"
+      ends: "Endet: %{date}"
+      granted_by: "Gewährt von: %{username}"
+      changed: "Zeitraum geändert"
+      confirmation:
+        email: "Bestätigt: E-Mail"
+        two_factor: "Bestätigt: Zwei-Faktor-Authentifizierung"
+      reason:
+        expired: "Grund: abgelaufen"
+        revoked: "Grund: widerrufen"
+        orphaned: "Grund: Der Bot hat die Rolle nicht mehr"
+      no_keys: "Dieser Bot hat keine API-Schlüssel erstellt, solange er Administrator war."
+      keys:
+        one: "Dieser Bot hat %{count} API-Schlüssel erstellt, solange er Administrator war:"
+        other: "Dieser Bot hat %{count} API-Schlüssel erstellt, solange er Administrator war:"
+      key: "#%{id} %{description} (%{status})"
+      active: "aktiv"
+      revoked: "widerrufen"
+      expired: "abgelaufen"
+  bot_admin_confirmation_mailer:
+    title: "Administratorzugriff für Bot bestätigen"
+    subject_template: "[%{email_prefix}] Administratorzugriff für einen Bot bestätigen"
+    subject_template_improved: "%{email_prefix}: Administratorzugriff für einen Bot bestätigen"
+    text_body_template: |
+      Bitte bestätige, dass du dem Bot **%{username}** für **%{timeframe}** Administratorzugriff geben möchtest.
+
+      %{timing}
+
+      [Administratorzugriff bestätigen](%{confirm_url})
   admin_confirmation_mailer:
     title: "Administrator-Bestätigung"
     subject_template: "[%{email_prefix}] Bestätige neues Administrator-Konto"
@@ -3852,6 +3920,17 @@ de:
     spam: "Dein Beitrag wurde als **Spam** gemeldet: Die Community denkt, dass es sich um Werbung handelt, zu werblich in seiner Art und nicht nützlich oder für das Diskussionsthema relevant ist."
     notify_moderators: "Dein Beitrag wurde **den Moderatoren gemeldet**: Die Community denkt, dass etwas an deinem Beitrag das Eingreifen eines Team-Mitglieds erfordert."
     needs_approval: "Dein Beitrag wurde **zur Genehmigung** gemeldet: Er wurde automatisch in die Warteschlange zur Überprüfung durch ein Team-Mitglied gestellt, um sicherzustellen, dass er [unseren Community-Richtlinien](%{base_path}/guidelines) entspricht."
+    removal:
+      chat_message: "Chat-Nachricht"
+      comment: "Kommentar"
+      flagged_as: "Meldungsgrund: %{flag_type}"
+      unspecified: "Dein %{content} wurde zur Überprüfung gemeldet."
+      reasons:
+        off_topic: "Dein %{content} wurde als **Thema verfehlt** gemeldet: Die Community denkt, dass er nicht zum Thema passt, wie es aktuell durch den Titel und den ersten Beitrag definiert ist."
+        inappropriate: "Dein %{content} wurde als **unangemessen** gemeldet: Die Community denkt, dass er anstößig, beleidigend oder hasserfüllt ist oder einen Verstoß gegen [unsere Community-Richtlinien](%{base_path}/guidelines) darstellt."
+        illegal: "Dein %{content} wurde als **rechtswidrig** gemeldet: Die Community denkt, dass er möglicherweise gegen das Gesetz verstößt."
+        spam: "Dein %{content} wurde als **Spam** gemeldet: Die Community denkt, dass es sich um Werbung handelt, also um etwas, das eher werblich ist, statt wie erwartet nützlich oder für das Thema relevant zu sein."
+        notify_moderators: "Dein %{content} wurde **den Moderatoren gemeldet**: Die Community denkt, dass etwas an diesem %{content} das manuelle Eingreifen eines Team-Mitglieds erfordert."
     responder:
       off_topic: "Der Beitrag wurde als **Thema verfehlt** gemeldet: Die Community denkt, dass er nicht zum Thema passt, wie es durch den Titel und den ersten Beitrag definiert wurde."
       inappropriate: "Der Beitrag wurde als **unangemessen** gemeldet: Die Community denkt, dass er anstößig, beleidigend oder hasserfüllt ist oder einen Verstoß gegen [die Community-Richtlinien](%{base_path}/guidelines) darstellt."

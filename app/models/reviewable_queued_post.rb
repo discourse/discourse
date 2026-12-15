@@ -63,14 +63,7 @@ class ReviewableQueuedPost < Reviewable
           label: deny_label || "reviewables.actions.reject_post_bundle.title",
         )
 
-      build_action(
-        actions,
-        :reject_post,
-        bundle: reject_bundle,
-        label: deny_label,
-        icon: "xmark",
-        dsa_classification_required: true,
-      )
+      build_action(actions, :reject_post, bundle: reject_bundle, label: deny_label, icon: "xmark")
       if target_created_by.present?
         build_action(actions, :revise_and_reject_post, bundle: reject_bundle, icon: "envelope")
       end
@@ -289,15 +282,6 @@ class ReviewableQueuedPost < Reviewable
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :reject_post, :revise_and_reject_post, :discard_post
-      {
-        decision_facts: "The post was held for approval and rejected before publication.",
-        decision_visibility: ["DECISION_VISIBILITY_CONTENT_DISABLED"],
-        content_type: ["CONTENT_TYPE_TEXT"],
-        content_date: created_at.to_date.iso8601,
-        automated_detection:,
-        automated_decision:,
-      }
     when :reject_and_suspend
       user = target_created_by.reload
 

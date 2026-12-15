@@ -5551,6 +5551,42 @@ sk:
             bookmarks: "Témy na stránke %{category} bez záložiek, ktoré ste si pridali"
             default: "%{filter} tém v %{category} bez značiek"
         categories: "Všetky kategórie"
+    command_center:
+      clear_input: "Vymazať vyhľadávanie"
+      back_to_parent: "Späť"
+      groups:
+        recent: "Nedávne"
+        navigation: "Navigácia"
+        user: "Účet"
+        categories: "kategórie"
+        tags: "značky"
+        users: "Používatelia"
+        groups: "Skupiny"
+        topics: "Témy"
+        admin: "Admin"
+        reports: "Hlásení"
+        admin_settings: "Nastavenia stránky"
+        search: "Hľadať"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nová téma"
+        log_out: "Odhlásiť sa"
+        reply_to_topic: "Odpovedať na tému"
+        tracking_watching: "Sledovať"
+        tracking_tracking: "Pozorovať"
+        tracking_regular: "Bežné"
+        tracking_muted: "Ignorovaní"
+      subtitles:
+        category: "Kategória"
+        tag: "Značka"
+        user: "Používateľ"
+        group: "Skupina"
+        topic: "Téma"
+        admin_page: "Admin"
+        admin_theme: "Téma"
+        admin_report: "Hlásenie"
+        active: "Aktívny"
   admin_js:
     type_to_filter: "Filtrovať..."
     settings: "Nastavenia"
@@ -5861,9 +5897,6 @@ sk:
         trust_levels:
           title: "Úrovne dôvery"
           header_description: "Nastavenia úrovne dôveryhodnosti vám umožnia doladiť požiadavky a oznámenia pre systém postupu vašej komunity, ktorý automaticky povyšuje používateľov na vyššie úrovne dôveryhodnosti, keď preukážu konzistentnú a pozitívnu angažovanosť na vašom fóre."
-        user_api:
-          title: "Používateľské rozhranie API"
-          header_description: "Konfigurácia skupín používateľov, ktoré majú prístup k rozhraniu API, ako aj povolených rozsahov"
         group_permissions:
           title: "Oprávnenia skupiny"
           header_description: "Tu sa spravujú všetky oprávnenia aplikácií založené na skupine, ktoré riadia prístup k rôznym funkciám v rámci Discourse."
@@ -6359,6 +6392,13 @@ sk:
         description_placeholder: Na čo sa bude tento kľúč používať?
         save: Uložiť
         revoked: Odvolané
+        expires: Platnosť vyprší
+        expired: Vypršala platnosť
+        never_expires: Nikdy
+        expiry:
+          title: Platnosť vyprší
+          never: Nikdy
+          until: "Do %{date}"
         delete: Natrvalo odstrániť
         not_shown_again: Tento kľúč sa už nezobrazí. Pred pokračovaním sa uistite, že ste si urobili kópiu.
         continue: Pokračovať
@@ -7725,6 +7765,11 @@ sk:
         help: "Použite tento nástroj na privlastnenie si používateľského účtu na účely debugovania. Po skončení sa budete musieť odhlásiť."
         not_found: "Tento používateľ sa nenašiel."
         invalid: "Ľutujeme, nesmiete si privlatniť tohto používateľa."
+      bot_roles:
+        timeframe:
+          custom: "Vlastný dátum a čas"
+          forever: "Vždy"
+        until: "Do %{date}"
       users:
         title: "Používatelia"
         description: "Zobrazenie a správa používateľov."

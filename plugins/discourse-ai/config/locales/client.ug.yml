@@ -242,8 +242,11 @@ ug:
           list_status:
             disabled: "چەكلەندى"
             active: "ئاكتىپ"
-          notice:
-            no_one: "ھېچكىم"
+          setup:
+            roles:
+              title:
+                admin: "باشقۇرغۇچى"
+                moderator: "رىياسەتچى"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

@@ -543,8 +543,11 @@ he:
           list_status:
             disabled: "כבוי"
             active: "פעיל"
-          notice:
-            no_one: "אף אחד"
+          setup:
+            roles:
+              title:
+                admin: "הנהלה"
+                moderator: "מפקח"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"

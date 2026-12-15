@@ -45,6 +45,7 @@ et:
       date_only: "%-d. %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B. %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -891,6 +892,15 @@ et:
   admin:
     email:
       sent_test: "saadetud!"
+  bot_roles:
+    timeframes:
+      day: "1 päev"
+      week: "1 nädal"
+      forever: "igavesti"
+    confirm:
+      cancel: "Loobu"
+    audit:
+      active: "aktiivne"
   flags_dispositions:
     agreed: "Täname, et teada andsite. Tegeleme sellega."
   system_messages:

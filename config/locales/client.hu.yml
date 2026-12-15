@@ -5521,6 +5521,45 @@ hu:
         categories: "Minden kategória"
     language_switcher:
       title: "Oldal nyelvének módosítása"
+    command_center:
+      clear_input: "Keresés törlése"
+      back_to_parent: "Vissza"
+      groups:
+        recent: "Friss"
+        navigation: "Navigáció"
+        user: "Fiók"
+        categories: "kategóriák"
+        tags: "címkék"
+        users: "Felhasználók"
+        groups: "Csoportok"
+        topics: "Témák"
+        admin: "Adminisztrátor"
+        reports: "Jelentések"
+        admin_settings: "Webhely beállítások"
+        search: "Keresés"
+      scopes:
+        admin: "Adminisztrátor"
+      actions:
+        create_topic: "Új téma"
+        color_mode: "Színmód"
+        log_out: "Kijelentkezés"
+        reply_to_topic: "Válasz a témára"
+        tracking_watching: "Figyelés"
+        tracking_tracking: "Követés"
+        tracking_regular: "Átlagos"
+        tracking_muted: "Némítás"
+      subtitles:
+        discovery: "Felfedezés"
+        category: "Kategória"
+        tag: "Címke"
+        user: "Felhasználó"
+        group: "Csoport"
+        topic: "Téma"
+        admin_page: "Adminisztrátor"
+        admin_theme: "Téma"
+        admin_report: "Jelentés"
+        admin_upcoming_change: "Közelgő változás"
+        active: "Aktív"
   admin_js:
     type_to_filter: "Írj ide a szűréshez.."
     settings: "Beállítások"
@@ -5928,9 +5967,6 @@ hu:
         trust_levels:
           title: "Bizalmi szintek"
           header_description: "A bizalmi szint beállításai lehetővé teszik a közösség előrehaladási rendszerének követelményeinek és értesítéseinek finomhangolását, ami automatikusan magasabb bizalmi szintre emeli a felhasználókat, amint következetes, pozitív elkötelezettséget mutatnak a fórummal."
-        user_api:
-          title: "Felhasználói API"
-          header_description: "Konfigurálja, hogy mely felhasználói csoportok férhetnek hozzá az API-hoz, és mely hatókörök engedélyezettek"
         group_permissions:
           title: "Csoportengedélyek"
           header_description: "Itt kezelik az összes csoportalapú alkalmazásengedélyt, amelyek szabályozzák a Discourse különféle funkcióihoz való hozzáférést"
@@ -6418,6 +6454,13 @@ hu:
         description_placeholder: Mire fogják használni ezt a kulcsot?
         save: Mentés
         revoked: Visszavonva
+        expires: Lejár
+        expired: Lejárt
+        never_expires: Soha
+        expiry:
+          title: Lejár
+          never: Soha
+          until: "Eddig: %{date}"
         delete: Végleges törlés
         not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
         continue: Folytatás
@@ -7809,6 +7852,11 @@ hu:
         not_found: "A felhasználó nem található."
         invalid: "Sajnáljuk, nem adhatja meg magát ennek a felhasználónak."
         error: "Hoppá. Váratlan hiba történt."
+      bot_roles:
+        timeframe:
+          custom: "Egyéni dátum és idő"
+          forever: "Örökké"
+        until: "Eddig: %{date}"
       users:
         title: "Felhasználók"
         description: "Felhasználók megtekintése és kezelése."

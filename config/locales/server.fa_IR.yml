@@ -46,6 +46,7 @@ fa_IR:
       date_only: "%B %-d، %Y"
       long: "%B %-d، %Y، %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -744,6 +745,9 @@ fa_IR:
         api_key:
           base:
             at_least_one_granular_scope: "حداقل یکی باید انتخاب شود"
+          attributes:
+            expires_at:
+              in_the_past: "باید در آینده باشد."
       <<: *errors
   uncategorized_category_name: "دسته‌بندی‌نشده"
   general_category_name: "عمومی"
@@ -2043,6 +2047,18 @@ fa_IR:
       (اگر شما برای این لینک *درخواست نکردید* باید نگران باشید -- فردی دسترسی مدیریت به سایت شما دارد.)
     no_token: |
       با عرض پوزش، لینک نسخه پشتیبان سایت در حال حاضر استفاده یا غیر‌فعال شده.
+  bot_roles:
+    timeframes:
+      day: "۱ روز"
+      week: "۱ هفته"
+      forever: "همیشه"
+    confirm:
+      grant: "اعطای دسترسی مدیریت"
+      cancel: "لغو"
+    audit:
+      active: "فعال"
+      revoked: "ابطال شد"
+      expired: "منقضی شده"
   admin_confirmation_mailer:
     title: "تایید مدیریت"
     subject_template: "[%{email_prefix}] تایید حساب کاربری مدیر جدید"

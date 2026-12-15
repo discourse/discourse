@@ -5632,6 +5632,49 @@ es:
         categories: "Todas las categorías"
     language_switcher:
       title: "Cambiar idioma del sitio"
+    command_center:
+      clear_input: "Limpiar búsqueda"
+      back_to_parent: "Atrás"
+      groups:
+        recent: "Recientes"
+        navigation: "Navegación"
+        user: "Cuenta"
+        categories: "categorías"
+        tags: "etiquetas"
+        users: "Usuarios"
+        groups: "Grupos"
+        topics: "Temas"
+        admin: "Administrador"
+        reports: "Informes"
+        admin_settings: "Ajustes del sitio"
+        search: "Buscar"
+      scopes:
+        admin: "Administrador"
+      actions:
+        create_topic: "Nuevo tema"
+        edit_category: "Editar categoría"
+        color_mode: "Modo colorido"
+        log_out: "Cerrar sesión"
+        reply_to_topic: "Responder al tema"
+        bookmark_topic: "Marcar tema"
+        edit_topic_bookmark: "Editar marcador de tema"
+        tracking_watching: "Viendo"
+        tracking_tracking: "En seguimiento"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciados"
+        close_topic: "Cerrar tema"
+      subtitles:
+        discovery: "Descubrimiento"
+        category: "Categoría"
+        tag: "Etiquetar"
+        user: "Usuario"
+        group: "Grupo"
+        topic: "Tema"
+        admin_page: "Administrador"
+        admin_theme: "Tema"
+        admin_report: "Informe"
+        admin_upcoming_change: "Próximo cambio"
+        active: "Activo"
   admin_js:
     type_to_filter: "Escribe para filtrar…"
     settings: "Ajustes"
@@ -6055,9 +6098,6 @@ es:
         trust_levels:
           title: "Niveles de confianza"
           header_description: "La configuración del nivel de confianza te permite ajustar los requisitos y las notificaciones del sistema de progresión de tu comunidad, que asciende automáticamente a los usuarios a niveles de confianza más altos a medida que demuestran un compromiso constante y positivo con tu foro"
-        user_api:
-          title: "API de usuario"
-          header_description: "Configura qué grupos de usuarios pueden acceder a la API, así como los ámbitos permitidos"
         group_permissions:
           title: "Permisos de grupo"
           header_description: "Aquí se gestionan todos los permisos de aplicaciones basados en grupos, que controlan el acceso a diversas funciones dentro de Discourse"
@@ -6549,6 +6589,13 @@ es:
         description_placeholder: '¿Para qué se usará esta clave?'
         save: Guardar
         revoked: Revocada
+        expires: Caduca
+        expired: Caducado
+        never_expires: Nunca
+        expiry:
+          title: Caduca
+          never: Nunca
+          until: "Hasta %{date}"
         delete: Eliminar permanentemente
         not_shown_again: Esta clave no se volverá a mostrar. Asegúrate de copiarla correctamente antes de continuar.
         continue: Continuar
@@ -7949,6 +7996,13 @@ es:
         not_found: "No se pudo encontrar a ese usuario."
         invalid: "Lo sentimos, no puedes suplantar a ese usuario."
         error: "Vaya, ha ocurrido un error inesperado."
+      bot_roles:
+        timeframe:
+          day: "1 día"
+          week: "1 semana"
+          custom: "Fecha y hora personalizadas"
+          forever: "Para siempre"
+        until: "Hasta %{date}"
       users:
         title: "Usuarios"
         description: "Ver y gestionar usuarios."

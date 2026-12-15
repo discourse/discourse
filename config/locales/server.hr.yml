@@ -47,6 +47,7 @@ hr:
       date_only: "%B %Y %-d"
       long: "%B %Y %H:%M %-d"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Z %Y-%m-%d"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -521,6 +522,10 @@ hr:
         topic_timer:
           attributes:
             execute_at:
+              in_the_past: "mora biti u budućnosti."
+        api_key:
+          attributes:
+            expires_at:
               in_the_past: "mora biti u budućnosti."
       <<: *errors
   uncategorized_category_name: "Nekategorizirano"
@@ -1826,6 +1831,16 @@ hr:
       (Ako *niste* zatražili ovo preuzimanje, trebali biste biti ozbiljno zabrinuti - netko ima administratorski pristup vašoj stranici.)
     no_token: |
       Nažalost, ova veza za preuzimanje sigurnosne kopije već je korištena ili je istekla.
+  bot_roles:
+    timeframes:
+      forever: "zauvijek"
+    confirm:
+      grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
+    audit:
+      active: "aktivno"
+      revoked: "opoziv"
+      expired: "isteklo"
   system_messages:
     reviewables_reminder:
       subject_template: "U redu za pregled postoje stavke koje je potrebno pregledati"

@@ -14,7 +14,7 @@ bg:
     replies: "Отговори"
     last_updated: "Последна актуализация"
     event:
-      location: "Локация"
+      location: "Местоположение"
   mcp:
     errors:
       topic_not_found: "Темата не е намерена"
@@ -26,6 +26,8 @@ bg:
     links:
       search:
         label: "Търсене"
+      latest:
+        label: "Последни дискусии"
       categories:
         label: "Категории"
       about:
@@ -42,6 +44,7 @@ bg:
       short_no_year: "%B %-d"
       date_only: "%B %-d, %Y"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -228,14 +231,15 @@ bg:
   read_full_topic: "Прочети цялата тема"
   private_message_abbrev: "Съобщение"
   rss_description:
+    hot: "Актуални теми"
     latest: "Последни теми"
-    top: "Топ теми"
-    top_all: "Топ теми за всички времена"
-    top_yearly: "Годишни топ теми"
-    top_quarterly: "Тримесечни топ теми"
-    top_monthly: "Месечни топ теми"
-    top_weekly: "Седмични топ теми"
-    top_daily: "Дневни топ теми"
+    top: "Най-добри теми"
+    top_all: "Най-добри теми за всички времена"
+    top_yearly: "Годишни най-добри теми"
+    top_quarterly: "Тримесечни най-добри теми"
+    top_monthly: "Месечни най-добри теми"
+    top_weekly: "Седмични най-добри теми"
+    top_daily: "Дневни най-добри теми"
     posts: "Последни публикации"
     private_posts: "Последни лични съобщения"
     group_posts: "Последни публикации от @%{group_name}"
@@ -356,49 +360,49 @@ bg:
       unsubscribe_via_email: "Достигнахте максималния брой отписвания по имейл. Моля, изчакайте %{time_left}, преди да опитате отново."
     hours:
       one: "%{count} час"
-      other: "%{count} часове "
+      other: "%{count} часа"
     minutes:
       one: "%{count} минута"
-      other: "%{count} минути "
+      other: "%{count} минути"
     seconds:
       one: "%{count} секунда"
-      other: "%{count} секунди "
+      other: "%{count} секунди"
   datetime:
     distance_in_words:
       half_a_minute: "< 1m"
       less_than_x_seconds:
-        one: "< %{count}с"
-        other: "< %{count}s"
+        one: "< %{count}сек"
+        other: "< %{count}сек"
       x_seconds:
-        one: "%{count}s"
-        other: "%{count}s"
+        one: "%{count}сек"
+        other: "%{count}сек"
       less_than_x_minutes:
-        one: "< %{count}m"
-        other: "< %{count}m"
+        one: "< %{count}мин"
+        other: "< %{count}мин"
       x_minutes:
-        one: "%{count}m"
-        other: "%{count}m"
+        one: "%{count}мин"
+        other: "%{count}мин"
       about_x_hours:
-        one: "%{count}h"
-        other: "%{count}h"
+        one: "%{count}ч"
+        other: "%{count}ч"
       x_days:
-        one: "%{count}d"
-        other: "%{count}d"
+        one: "%{count}д"
+        other: "%{count}д"
       about_x_months:
-        one: "%{count}mon "
-        other: "%{count}mon"
+        one: "%{count}мес"
+        other: "%{count}мес"
       x_months:
-        one: "%{count}mon "
-        other: "%{count}mon "
+        one: "%{count}мес"
+        other: "%{count}мес"
       about_x_years:
-        one: "%{count}y "
-        other: "%{count}y "
+        one: "%{count}г"
+        other: "%{count}г"
       over_x_years:
-        one: "> %{count}y "
-        other: "> %{count}y "
+        one: "> %{count}г"
+        other: "> %{count}г"
       almost_x_years:
-        one: "%{count}y"
-        other: "%{count}y"
+        one: "%{count}г"
+        other: "%{count}г"
     distance_in_words_verbose:
       half_a_minute: "преди малко"
       less_than_x_seconds: "преди малко"
@@ -457,7 +461,7 @@ bg:
       title: "Чакащи одобрение"
   post_action_types:
     off_topic:
-      title: "Оф-топик"
+      title: "Извън темата"
       description: "Тази публикация не е уместна за текущата дискусия, нейното заглавие и първа публикация, и трябва да бъде преместена на друго място."
     spam:
       title: "Спам"
@@ -512,7 +516,7 @@ bg:
         remove: "Тази тема вече не е банер. Тя няма да се появява повече най-отгоре на всяка страница."
   unsubscribe:
     unsubscribe: "Отписвам"
-    log_out: "Изход "
+    log_out: "Излизане"
     digest_frequency:
       never: "никога"
       every_30_minutes: "на всеки 30 минути"
@@ -584,10 +588,10 @@ bg:
         share: "Споделяне"
       levels:
         "0": "Нов"
-        "1": "Основно "
+        "1": "Начинаещ"
         "2": "Член"
         "3": "Редовен"
-        "4": "лидер "
+        "4": "Лидер"
     trust_level_growth:
       yaxis: "Ден"
     consolidated_page_views:
@@ -613,7 +617,7 @@ bg:
     profile_views:
       title: "Гледания на потребителският профил"
       xaxis: "Ден"
-      yaxis: "Брой на видяни потребителски профили"
+      yaxis: "Брой прегледани потребителски профили"
     topics:
       title: "Теми"
       xaxis: "Ден"
@@ -689,13 +693,13 @@ bg:
         num_topics: "Теми"
     top_countries_by_browser_pageviews:
       labels:
-        count: "Посещения "
+        count: "Посещения"
     top_entry_urls:
       labels:
-        count: "Посещения "
+        count: "Посещения"
     top_referrers_by_browser_pageviews:
       labels:
-        count: "Посещения "
+        count: "Посещения"
     top_traffic_sources:
       title: "Топ източници на трафик "
       xaxis: "Домейн"
@@ -773,11 +777,11 @@ bg:
     suspicious_logins:
       labels:
         user: Потребител
-        location: Локация
+        location: Местоположение
     admin_logins:
       labels:
         user: Потребител
-        location: Локация
+        location: Местоположение
     top_uploads:
       labels:
         filename: Име на файла
@@ -1008,6 +1012,7 @@ bg:
     description:
       order_latest: "Последни публикации"
       order_latest_topic: "Последни теми"
+      order_likes: "Най-харесвани"
   original_poster: "Автор"
   most_recent_poster: "Последен Автор"
   frequent_poster: "Частен Автор"
@@ -1020,23 +1025,41 @@ bg:
       invalid: "съдържа невалидни знаци"
   topic_statuses:
     autoclosed_enabled_days:
-      one: "Тази тема ще се затвори автоматично след %{count} ден. Нови отговори вече не се допускат."
-      other: "Тази тема ще се затвори автоматично след %{count} дни. Нови отговори вече не се допускат."
+      one: "Тази тема беше затворена автоматично след %{count} ден. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично след %{count} дни. Нови отговори вече не са разрешени."
     autoclosed_enabled_hours:
-      one: "Тази тема ще се затвори автоматично след %{count} час. Нови отговори не се допускат."
-      other: "Тази тема ще се затвори автоматично след %{count} часа. Нови отговори не се допускат."
+      one: "Тази тема беше затворена автоматично след %{count} час. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично след %{count} часа. Нови отговори вече не са разрешени."
     autoclosed_enabled_minutes:
-      one: "Тази тема ще се затвори автоматично след %{count} минута. Нови отговори не се допускат."
-      other: "Тази тема ще се затвори автоматично след %{count} минути. Нови отговори не се допускат."
+      one: "Тази тема беше затворена автоматично след %{count} минута. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично след %{count} минути. Нови отговори вече не са разрешени."
     autoclosed_enabled_lastpost_days:
-      one: "Тази тема беше автоматично затворена %{count} ден след последния отговор. Нови отговори вече не са разрешени."
-      other: "Тази тема беше автоматично затворена след %{count} дни след последния отговор. Нови отговори вече не са разрешени."
+      one: "Тази тема беше затворена автоматично %{count} ден след последния отговор. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично %{count} дни след последния отговор. Нови отговори вече не са разрешени."
     autoclosed_enabled_lastpost_hours:
-      one: "Тази тема беше автоматично затворена %{count} час след последния отговор. Отговорите в нея вече са забранени."
-      other: "Тази тема беше автоматично затворена %{count} часа след последния отговор. Отговорите в нея вече са забранени. "
+      one: "Тази тема беше затворена автоматично %{count} час след последния отговор. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично %{count} часа след последния отговор. Нови отговори вече не са разрешени."
     autoclosed_enabled_lastpost_minutes:
-      one: "Тази тема беше автоматично затворена %{count} минута след последния отговор. Отговорите в нея вече са забранени. "
-      other: "Тази тема беше автоматично затворена %{count} минути след последния отговор. Отговорите в нея вече са забранени. "
+      one: "Тази тема беше затворена автоматично %{count} минута след последния отговор. Нови отговори вече не са разрешени."
+      other: "Тази тема беше затворена автоматично %{count} минути след последния отговор. Нови отговори вече не са разрешени."
+    autoclosed_disabled_days:
+      one: "Тази тема беше отворена автоматично след %{count} ден."
+      other: "Тази тема беше отворена автоматично след %{count} дни."
+    autoclosed_disabled_hours:
+      one: "Тази тема беше отворена автоматично след %{count} час."
+      other: "Тази тема беше отворена автоматично след %{count} часа."
+    autoclosed_disabled_minutes:
+      one: "Тази тема беше отворена автоматично след %{count} минута."
+      other: "Тази тема беше отворена автоматично след %{count} минути."
+    autoclosed_disabled_lastpost_days:
+      one: "Тази тема беше отворена автоматично %{count} ден след последния отговор."
+      other: "Тази тема беше отворена автоматично %{count} дни след последния отговор."
+    autoclosed_disabled_lastpost_hours:
+      one: "Тази тема беше отворена автоматично %{count} час след последния отговор."
+      other: "Тази тема беше отворена автоматично %{count} часа след последния отговор."
+    autoclosed_disabled_lastpost_minutes:
+      one: "Тази тема беше отворена автоматично %{count} минута след последния отговор."
+      other: "Тази тема беше отворена автоматично %{count} минути след последния отговор."
     autoclosed_disabled: "Тази тема сега е отворена. Новите отговори са разрешени."
     autoclosed_disabled_lastpost: "Тази тема сега е отворена. Новите отговори са разрешени."
   login:
@@ -1066,7 +1089,7 @@ bg:
     missing_username: "Моля, въведете потребителско име"
     auth_complete: "Удостоверяването е завършено."
     click_to_continue: "Кликнете тук, за да продължите."
-    second_factor_title: "Двуфакторна автентификация"
+    second_factor_title: "Двуфакторно удостоверяване"
     second_factor_description: "Моля, въведете необходимият код за удостоверяване от приложението си:"
     second_factor_backup_description: "Моля, въведете един от вашите резервни кодове:"
     second_factor_toggle:
@@ -1144,6 +1167,14 @@ bg:
       %{invite_link}
   invite_password_instructions:
     subject_template: "Сложете парола за вашият %{site_name} акаунт"
+  bot_roles:
+    timeframes:
+      forever: "завинаги"
+    confirm:
+      cancel: "Отмени"
+    audit:
+      active: "активен"
+      expired: "изтекъл срок"
   flag_reasons:
     off_topic: "За вашата публикация беше сигнализирано като **оф-топик**: общността смята, че не се вписва в темата, впредвид заглавието на темата и първата публикация. "
     spam: "За вашата публикация беше сигнализирано като **спам**: общността счита, че е реклама, че е по скоро с рекламна цел, отколкото полезна и уместна за темата."
@@ -1215,7 +1246,7 @@ bg:
     digest:
       liked_received: "Получени харесвания"
       new_users: "Нови потребители"
-      join_the_discussion: "Прочетете повече"
+      join_the_discussion: "Прочетете още"
       subject_template_improved: "Сумарно"
       click_here: "кликнете тук"
     forgot_password:
@@ -1228,8 +1259,11 @@ bg:
       subject_template: "Вие бяхте одобрени на %{site_name}!"
   page_not_found:
     page_title: "Страницата не е намерена"
-    see_more: "Повече"
+    recent_topics: "Последни теми"
+    see_more: "Още"
     search_button: "Търсене"
+  login_required:
+    welcome_message: "# Добре дошли в %{title}"
   upload:
     edit_reason: "изтеглено локално копие на изображенията"
     unauthorized: "Съжеляваме, Файлът е забранен за качване (разрешени разширения : %{authorized_extensions})."
@@ -1257,6 +1291,10 @@ bg:
     sender_body_blank: "съдържанието е празно"
   color_schemes:
     base_theme_name: "Основа"
+    light: "Светла"
+    dark: "Тъмна"
+    light_theme_name: "Светла"
+    dark_theme_name: "Тъмна"
   edit_this_page: "Редактирайте тази страница"
   csv_export:
     boolean_yes: "Да"
@@ -1277,6 +1315,9 @@ bg:
       description: ' Редактиране на първа публикация'
     basic_user:
       name: Начинаещ
+      description: <a href="https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/">Предоставени са</a> всички основни функции на общността
+      long_description: |
+        Тази значка се предоставя, когато достигнете ниво на доверие 1. Благодарим ви, че останахте и прочетохте няколко теми, за да научите какво представлява нашата общност. Премахнати са нови ограничения за потребителите; предоставени ви са всички основни възможности на общността, като например лични съобщения, сигнализиране, редактиране на уикита и възможността да публикувате множество изображения и връзки.
     member:
       name: Член
     regular:
@@ -1361,7 +1402,7 @@ bg:
     crazy_in_love:
       name: Луди от любов
     thank_you:
-      name: Благодарим ти
+      name: Благодарим
     first_emoji:
       name: Първа емотикона
     first_mention:
@@ -1464,7 +1505,7 @@ bg:
     reasons:
       fast_typer_time:
         one: "%{count} секунда"
-        other: "%{count} секунди "
+        other: "%{count} секунди"
     actions:
       answer_yes:
         title: "Да"

@@ -5919,6 +5919,52 @@ zh_TW:
         categories: "所有分類"
     language_switcher:
       title: "變更網站語言"
+    command_center:
+      clear_input: "清除搜尋"
+      back_to_parent: "上一步"
+      groups:
+        recent: "最近"
+        navigation: "導覽"
+        user: "帳號"
+        categories: "分類"
+        tags: "標簽"
+        users: "使用者"
+        groups: "群組"
+        topics: "主題"
+        admin: "管理員"
+        reports: "報表"
+        admin_settings: "網站設定"
+        search: "搜索"
+      scopes:
+        admin: "管理員"
+      actions:
+        create_topic: "新話題"
+        edit_category: "編輯分類"
+        toggle_bulk_select: "切換大量選取"
+        color_mode: "色彩模式"
+        log_out: "退出"
+        reply_to_topic: "回應話題"
+        bookmark_topic: "將主題加入書籤"
+        edit_topic_bookmark: "編輯主題書籤"
+        share_topic: "分享主題"
+        tracking_watching: "監看"
+        tracking_tracking: "跟蹤"
+        tracking_regular: "常客"
+        tracking_muted: "靜音"
+        close_topic: "關閉主題"
+      subtitles:
+        discovery: "探索"
+        category: "分類"
+        tag: "標簽"
+        user: "使用者"
+        group: "群組"
+        topic: "主題"
+        command: "指令"
+        admin_page: "管理員"
+        admin_theme: "主題"
+        admin_report: "報表"
+        admin_upcoming_change: "即將推出的變更"
+        active: "啟用"
   admin_js:
     type_to_filter: "篩選類型…"
     settings: "設定"
@@ -6368,9 +6414,6 @@ zh_TW:
         trust_levels:
           title: "信任等級"
           header_description: "信任等級設定可讓您微調社群進階系統的要求和通知，當使用者持續積極參與您的論壇時，系統會自動將他們提升到更高的信任等級。"
-        user_api:
-          title: "使用者 API"
-          header_description: "設定哪些使用者群組可以存取 API，以及哪些範圍是允許的"
         group_permissions:
           title: "群組權限"
           header_description: "所有基於群組的應用權限都在這裡管理，這些權限控制 Discourse 中各種功能的訪問權限"
@@ -7222,6 +7265,13 @@ zh_TW:
         description_placeholder: 這個密鑰將用於什麼？
         save: 儲存
         revoked: 已撤銷
+        expires: 過期時間
+        expired: 已過期
+        never_expires: 永不
+        expiry:
+          title: 過期時間
+          never: 永不
+          until: "直到%{date}"
         delete: 永久刪除
         not_shown_again: 此按鍵將不會再顯示。繼續之前，請務必複製一份。
         continue: 繼續
@@ -8644,6 +8694,11 @@ zh_TW:
         not_found: "找不到那位使用者。"
         invalid: "抱歉，你不能以此使用者角度檢視。"
         error: "糟糕，發生未預期的錯誤。"
+      bot_roles:
+        timeframe:
+          custom: "自訂日期和時間"
+          forever: "永久"
+        until: "直到%{date}"
       users:
         title: "使用者"
         description: "檢視和管理使用者。"
