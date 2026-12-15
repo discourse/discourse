@@ -11,6 +11,8 @@ class SecurityBackports
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
+  SKIP = "skip-backport"
+  CLOSED_BY_SKIP = "<!-- Closed by skip-backport -->"
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
   private_constant :BACKPORT, :REPOSITORY, :MAIN, :RELEASE, :CHECK
 
@@ -99,6 +101,45 @@ class SecurityBackports
     @bot_login ||= api("/user", bot: true).fetch("login")
   end
 
+  def skip?(pr)
+    pr.fetch("labels", []).any? { |label| label.fetch("name").casecmp?(SKIP) }
+  end
+
+  def skip_backports
+    pulls = api("pulls?state=open&per_page=100", paginate: true)
+    pulls.each do |pr|
+      match = pr.dig("head", "ref").to_s.match(BACKPORT)
+      next unless pr["draft"] && match && match[2] == @number.to_s
+      next unless versions.include?(match[1]) && managed?(pr: pr, version: match[1])
+      branch =
+        BackportBranch.new(
+          branch: pr.dig("head", "ref"),
+          release: tip(pr.dig("base", "ref")),
+          source: @sha,
+        )
+      next unless branch.generated?(pr.dig("head", "sha"))
+      api(
+        "pulls/#{pr.fetch("number")}",
+        method: "PATCH",
+        bot: true,
+        state: "closed",
+        body: "#{pr["body"]}\n\n#{CLOSED_BY_SKIP}",
+      )
+    end
+    report(
+      title: "Backports skipped by label",
+      summary: "The `skip-backport` label disables automatic backports.",
+      skipped: @source["merged"] ? "merged" : "open",
+    )
+  rescue StandardError
+    report(
+      title: "Could not skip backports",
+      summary: "Check the job log and retry closing the draft backports.",
+      skipped: "failed",
+    )
+    raise
+  end
+
   def process(source)
     @source = source
     @number = source.fetch("number")
@@ -125,20 +166,32 @@ class SecurityBackports
     @mismatches = {}
     saved = @check&.dig("output", "text")
     state = JSON.parse(saved) unless saved.to_s.empty?
+    skipped = state.is_a?(Hash) && state["skipped"]
     if source["merged"]
-      return if state.is_a?(Hash) && state["published"]
+      return if state.is_a?(Hash) && (state["published"] || skipped == "merged")
       @before = state["before"] if state.is_a?(Hash)
       if state.is_a?(Hash) && state["mismatches"]
         return unless state["recover"]
         @mismatches = state.fetch("mismatches")
       end
+      return skip_backports if (publish && skip?(@event)) || skip?(source)
       if state.is_a?(Hash) && state["recover"]
         @recovery = state.fetch("recover")
       elsif publish
+        if skipped
+          report(
+            title: "Backports were not verified",
+            summary:
+              "The source merged before backports passed after removing `skip-backport`. Backport manually.",
+          )
+          raise "Missing passing readiness check"
+        end
         if state.is_a?(Hash) && state["rechecking"]
           @recovery = state.fetch("rechecking")
         else
-          raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
+          unless state.is_a?(Array) && @check&.fetch("conclusion") == "success"
+            raise "Missing passing readiness check"
+          end
           @recovery = state
         end
         report(
@@ -149,7 +202,10 @@ class SecurityBackports
         return
       end
       @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
-    elsif @check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"]
+    elsif skip?(source)
+      return skip_backports
+    elsif !skipped &&
+          (@check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"])
       approved = state.is_a?(Hash) ? state.fetch("rechecking") : state
       report(
         title: "Rechecking backports",
@@ -159,6 +215,7 @@ class SecurityBackports
       current = api("pulls/#{@number}")
       return unless eligible?(current) && current.dig("head", "sha") == @sha
       return unless current["state"] == "open"
+      return skip_backports if skip?(current)
     end
     check_backports(approved: approved)
   rescue ReleaseChanged
@@ -207,19 +264,23 @@ class SecurityBackports
     )
   end
 
-  def report(title:, summary:, plan: nil, rechecking: nil)
+  def report(title:, summary:, plan: nil, rechecking: nil, skipped: nil)
     ready = plan && plan.size == versions.size
     state = ready ? plan : @recovery && { recover: @recovery }
     state[:before] = @before if @before && !ready
     state = { rechecking: rechecking } if rechecking && !ready
+    if skipped
+      state = { skipped: skipped }
+      ready = skipped != "failed"
+    end
     if @mismatches.any?
-      state = ready ? {} : state || {}
+      state = ready && !skipped ? {} : state || {}
       state[:mismatches] = @mismatches
       title = "Published backports need investigation" if ready
       summary = [*@mismatches.values, summary].join("\n\n")
       ready = false
     end
-    state = { published: plan } if ready && @recovery
+    state = { published: plan } if ready && @recovery && !skipped
     text = state ? JSON.generate(state) : ""
     result = {
       name: CHECK,
@@ -282,6 +343,16 @@ class SecurityBackports
       URI.encode_www_form(base: base, head: "#{REPOSITORY.split("/").first}:#{head}", state: "all")
     existing = api("pulls?#{query}", paginate: true)
     pr = existing.find { |p| p["state"] == "open" }
+    if !pr && !@recovery
+      closed =
+        existing.find do |p|
+          p["state"] == "closed" && p["body"].to_s.rstrip.end_with?(CLOSED_BY_SKIP) &&
+            managed?(pr: p, version: version)
+        end
+      if closed && closed["draft"] && branch.generated?(closed.dig("head", "sha"))
+        pr = api("pulls/#{closed.fetch("number")}", method: "PATCH", bot: true, state: "open")
+      end
+    end
     if existing.any? && (!pr || !managed?(pr: pr, version: version))
       raise "Expected an open bot backport"
     end
@@ -402,6 +473,7 @@ class SecurityBackports
         end
         next unless candidate(entry)
       end
+      return skip_backports if skip?(api("pulls/#{@number}"))
       merge =
         api(
           "pulls/#{entry.fetch("number")}/merge",

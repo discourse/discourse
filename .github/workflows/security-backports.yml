@@ -3,7 +3,7 @@ name: Security Backports
 on:
   pull_request_target:
     branches: [main, "release/*"]
-    types: [opened, synchronize, edited, reopened, closed]
+    types: [opened, synchronize, edited, reopened, closed, labeled, unlabeled]
   workflow_run:
     workflows: [Tests, Linting]
     types: [requested, completed]
@@ -17,7 +17,8 @@ jobs:
         github.event_name == 'push' ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository &&
           (github.event.action == 'completed' || startsWith(github.event.workflow_run.head_branch, 'release/'))) ||
-        (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && (
+        (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository &&
+          (!github.event.label || github.event.label.name == 'skip-backport') && (
           (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
           (startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
         ))

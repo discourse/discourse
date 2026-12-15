@@ -103,6 +103,11 @@ class BackportBranch
     nil
   end
 
+  def generated?(head)
+    fetch(@release, head)
+    !record(head, required: false).nil?
+  end
+
   def problem(head)
     fetch(@release, head)
     latest = record(head)
@@ -192,9 +197,10 @@ class BackportBranch
     [tree, stages]
   end
 
-  def record(head)
+  def record(head, required: true)
     history = git("log", "--topo-order", "--format=%H %s", "#{@release}..#{head}")
     match = history.match(/^([a-f0-9]{40}) Backport source: ([a-f0-9]{40})$/)
+    return if !match && !required
     raise "Unmanaged backport branch" unless match
     JSON.parse(git("show", "-s", "--format=%b", match[1])).merge(
       "sha" => match[1],
