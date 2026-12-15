@@ -81,7 +81,7 @@ module Jobs
           return
         end
 
-        event_date.event.warm_livestream_onebox(refresh: true)
+        event_date.event.warm_livestream_onebox
       end
 
       def finish(event_date)

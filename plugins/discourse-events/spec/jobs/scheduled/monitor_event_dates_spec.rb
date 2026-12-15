@@ -44,7 +44,7 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         )
       end
       let(:event_date) { event.event_dates.first }
-      let(:job_args) { { event_id: event.id, url: livestream_url, refresh: true } }
+      let(:job_args) { { event_id: event.id, url: livestream_url } }
 
       before { Jobs.run_later! }
 

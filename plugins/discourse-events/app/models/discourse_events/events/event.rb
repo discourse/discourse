@@ -157,12 +157,10 @@ module DiscourseEvents
         warm_livestream_onebox
       end
 
-      def warm_livestream_onebox(refresh: false)
+      def warm_livestream_onebox
         return if !livestream_onebox_eligible?
 
-        args = { event_id: id, url: livestream_url }
-        args[:refresh] = true if refresh
-        Jobs.enqueue(:warm_livestream_onebox, args)
+        Jobs.enqueue(:warm_livestream_onebox, event_id: id, url: livestream_url)
       end
 
       # The raw allows a recording without a scheme; oneboxing needs one.
@@ -175,12 +173,10 @@ module DiscourseEvents
         warm_recording_onebox if saved_change_to_recording_url?
       end
 
-      def warm_recording_onebox(refresh: false)
+      def warm_recording_onebox
         return if recording_link.blank?
 
-        args = { event_id: id, url: recording_link }
-        args[:refresh] = true if refresh
-        Jobs.enqueue(:warm_recording_onebox, args)
+        Jobs.enqueue(:warm_recording_onebox, event_id: id, url: recording_link)
       end
 
       def destroy_topic_custom_field

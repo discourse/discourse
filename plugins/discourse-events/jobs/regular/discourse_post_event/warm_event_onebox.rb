@@ -18,7 +18,9 @@ module Jobs
 
       # Read first, so a setting changed during the fetch leaves the copy stale.
       policy = DiscourseEvents::Events::StoredOneboxPolicy.digest
-      html = Oneboxer.onebox(url, invalidate_oneboxes: args[:refresh].present?)
+      # The onebox cache is shared across most of those settings, so a cached
+      # copy could predate the policy it would be stored under.
+      html = Oneboxer.onebox(url, invalidate_oneboxes: true)
       return retry_later(args) if html.blank?
 
       change = store(event, url, html, policy)

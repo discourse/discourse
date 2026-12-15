@@ -12,7 +12,7 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
     SiteSetting.chat_enabled = true
     SiteSetting.discourse_post_event_enabled = true
     SiteSetting.discourse_post_event_allowed_on_groups = Group::AUTO_GROUPS[:everyone].to_s
-    topic_livestream.cache_livestream_onebox
+    topic_livestream.stub_livestream_onebox
     sign_in(current_user)
   end
 
@@ -41,13 +41,8 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
       )
     end
 
-    it "shows the new embed without a reload when the livestream link changes" do
-      new_url = "https://www.youtube.com/live/def456"
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key(new_url),
-        { onebox: "<aside class='new-livestream'>new livestream</aside>" },
-      )
-      Jobs.run_immediately!
+    it "restores a missing livestream embed in an open topic without a reload" do
+      Jobs.run_later!
       post =
         PostCreator.create!(
           current_user,
@@ -57,16 +52,15 @@ describe "Discourse Livestream - Topic Livestream - Desktop - Authenticated" do
         )
       topic_page.visit_topic(post.topic)
 
-      expect(topic_page).to have_css(".event-livestream", text: "cached livestream")
+      expect(topic_page).to have_css(".event-livestream")
+      expect(topic_page).to have_no_css(".event-livestream .livestream-player")
 
-      Jobs.run_later!
-      PostRevisor.new(post).revise!(current_user, raw: livestream_event_raw(new_url))
+      Jobs::WarmLivestreamOnebox.new.execute(
+        event_id: post.id,
+        url: PageObjects::Pages::TopicLivestream::LIVESTREAM_URL,
+      )
 
-      expect(topic_page).to have_no_css(".event-livestream", text: "cached livestream")
-
-      Jobs::WarmLivestreamOnebox.new.execute(event_id: post.id, url: new_url)
-
-      expect(topic_page).to have_css(".event-livestream .new-livestream")
+      expect(topic_page).to have_css(".event-livestream .livestream-player")
     end
   end
 end

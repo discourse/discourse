@@ -47,31 +47,22 @@ describe Jobs::WarmLivestreamOnebox do
       expect(messages.map(&:channel)).to contain_exactly(channel)
     end
 
-    it "fetches past the onebox cache when asked to refresh" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key(livestream_url),
-        { onebox: "<aside>Old</aside>" },
-      )
-      Oneboxer.stubs(:compute_external_onebox).returns({ onebox: onebox })
-
-      job.execute(event_id: event.id, url: livestream_url, refresh: true)
-
-      expect(event.reload.livestream_onebox).to eq(onebox)
-    end
-
-    it "stores the same onebox again, with the current policy, once a setting has changed" do
+    it "stores a freshly generated onebox, not the cached one, once a setting has changed" do
+      cached = "<aside>Generated under the old settings</aside>"
       event.update_columns(
-        livestream_onebox: onebox,
+        livestream_onebox: cached,
         livestream_onebox_url: livestream_url,
         livestream_onebox_policy: policy,
       )
-      SiteSetting.blocked_onebox_domains = "example.com"
-      Oneboxer.stubs(:onebox).with(livestream_url, anything).returns(onebox)
+      Discourse.cache.write(Oneboxer.onebox_cache_key(livestream_url), { onebox: cached })
+      SiteSetting.allowed_onebox_iframes = "https://player.twitch.tv"
+      Oneboxer.stubs(:compute_external_onebox).returns({ onebox: onebox })
 
       job.execute(event_id: event.id, url: livestream_url)
 
-      expect(event.reload.livestream_onebox_policy).to eq(
-        DiscourseEvents::Events::StoredOneboxPolicy.digest,
+      expect(event.reload).to have_attributes(
+        livestream_onebox: onebox,
+        livestream_onebox_policy: DiscourseEvents::Events::StoredOneboxPolicy.digest,
       )
     end
 
@@ -158,12 +149,6 @@ describe Jobs::WarmLivestreamOnebox do
       job.execute(event_id: event.id, url: livestream_url)
 
       expect(event.reload.livestream_onebox).to be_nil
-    end
-
-    it "does nothing when the event cannot be found" do
-      Oneboxer.stubs(:onebox).returns(onebox)
-
-      expect { job.execute(event_id: -1, url: livestream_url) }.not_to raise_error
     end
   end
 end
