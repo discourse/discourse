@@ -103,6 +103,18 @@ export class MultiLimitsHost extends Component {
   </template>
 }
 
+/**
+ * Makes the page behave like Firefox and Safari, which fire no `focusout` for a focused element
+ * that is removed, by swallowing `focusout` from options until the returned function runs.
+ */
+export function withoutOptionFocusout() {
+  const swallow = (event) =>
+    event.target.matches?.("[role='option']") &&
+    event.stopImmediatePropagation();
+  window.addEventListener("focusout", swallow, true);
+  return () => window.removeEventListener("focusout", swallow, true);
+}
+
 export function optionWithText(text) {
   return findAll("[role='option']").find((option) =>
     option.textContent.includes(text)
