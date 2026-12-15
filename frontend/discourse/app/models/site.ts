@@ -11,8 +11,6 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { AUTO_GROUPS } from "discourse/lib/constants";
-import deprecated, { withSilencedDeprecations } from "discourse/lib/deprecated";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import Mobile from "discourse/lib/mobile";
 import PreloadStore from "discourse/lib/preload-store";
@@ -430,23 +428,9 @@ export default class Site extends RestModel {
     )?._booted;
 
     if (!this.#siteInitialized) {
-      if (isTesting() || isRailsTesting()) {
-        throw new Error(
-          "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
-            "Move these checks to a component, transformer, or API callback that executes during page rendering."
-        );
-      }
-
-      deprecated(
-        "Accessing `site.mobileView` or `site.desktopView` during the site initialization " +
-          "can lead to errors and inconsistencies when the browser window is " +
-          "resized. Please move these checks to a component, transformer, or API callback that executes during page" +
-          " rendering.",
-        {
-          since: "3.5.0.beta9-dev",
-          id: "discourse.static-viewport-initialization",
-          url: "https://meta.discourse.org/t/367810",
-        }
+      throw new Error(
+        "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
+          "Move these checks to a component, transformer, or API callback that executes during page rendering."
       );
     }
 
@@ -454,10 +438,7 @@ export default class Site extends RestModel {
       return true;
     }
 
-    return withSilencedDeprecations(
-      "discourse.static-viewport-initialization",
-      () => !this.capabilities.viewport.sm
-    );
+    return !this.capabilities.viewport.sm;
   }
 
   @dependentKeyCompat

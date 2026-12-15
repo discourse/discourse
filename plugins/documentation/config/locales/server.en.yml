@@ -2,7 +2,7 @@ en:
   category_types:
     documentation:
       name: "Documentation"
-      description: "Organize documentation topics with a sidebar editor."
+      description: "Organize documentation using a custom sidebar index."
   reports:
     doc_categories_missing_topics:
       title: "Docs - Topics not indexed"

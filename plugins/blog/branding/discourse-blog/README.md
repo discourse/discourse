@@ -5,11 +5,18 @@ observed on September 9, 2026. It reproduces the lavender background, rounded
 white cards, prominent lead story, three-column desktop listing, purple links,
 and bold sans-serif headings paired with serif summaries and article text.
 
+The header and footer follow the reference's layout: the brand, a centered menu and a
+call-to-action button above, and a brand column beside link columns below, with a
+menu button on small screens. They are filled with this site's own links (Home,
+About, Archive, RSS, its tags and the community), not the reference's. The listing
+has the reference's Tags menu, built from `site.tags`, and each card shows its first
+tag above the title. A blog with no tagged articles shows an "All articles" link in
+the menu's place.
+
 The theme keeps this site's identity, approved articles, author names, archive
 search, feeds, and native discussion section. It does not copy the reference's
-marketing navigation, logo, article images, analytics, or scripts. Article bylines
-use author initials because article variables don't include avatar URLs; author
-pages show the avatar.
+marketing links, logo, article images, analytics, or scripts. Article bylines
+show the first author's avatar.
 A title-based graphic supplies the lead cover when the article has no image.
 System fonts avoid additional font downloads and font-related layout shifts.
 
@@ -21,7 +28,7 @@ or use **Customize** to create an editable draft from it.
 
 To start your own Git theme from it, copy `blog-theme.json`, `blog.css`, and
 `templates/` to the root of a public Git repository and use **Import from Git**. No build step or JavaScript
-is required. Palette fields remain configurable, and the stylesheet uses the
+is required: the menus are `details` elements and a checkbox. Palette fields remain configurable, and the stylesheet uses the
 reader's light/dark palette. Layout, homepage/archive, article, About, and
 not-found templates are included.
 

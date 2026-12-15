@@ -925,6 +925,11 @@ uk:
         options:
           frequent: "Найпоширеніші реакції в чаті"
           custom: "Користувацькі реакції"
+      command_center:
+        group: "Чат"
+        channel_subtitle: "Канал чату"
+        new_message: "Нове повідомлення в чаті"
+        chat_with_group: "Чат з %{group}"
     notifications:
       chat_invitation: "запросив вас приєднатися до каналу чату"
       chat_invitation_html: "<span>%{username}</span> <span>запросив вас приєднатися до каналу чату</span>"

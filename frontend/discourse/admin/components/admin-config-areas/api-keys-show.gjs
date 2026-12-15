@@ -7,6 +7,10 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFormRow from "discourse/admin/components/admin-form-row";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
+import {
+  formatApiKeyExpiry,
+  handleApiKeyError,
+} from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -36,7 +40,7 @@ export default class AdminConfigAreasApiKeysShow extends Component {
     try {
       await key.undoRevoke();
     } catch (error) {
-      popupAjaxError(error);
+      handleApiKeyError(error, this.router);
     }
   }
 
@@ -151,6 +155,13 @@ export default class AdminConfigAreasApiKeysShow extends Component {
           {{dFormatDate @apiKey.last_used_at leaveAgo="true"}}
         {{else}}
           {{i18n "admin.api.never_used"}}
+        {{/if}}
+      </AdminFormRow>
+
+      <AdminFormRow @label="admin.api.expires">
+        {{formatApiKeyExpiry @apiKey.expires_at}}
+        {{#if @apiKey.expired}}
+          ({{i18n "admin.api.expired"}})
         {{/if}}
       </AdminFormRow>
 

@@ -207,6 +207,11 @@ sl:
           list_status:
             disabled: "Onemogočeno"
             active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderiranje"
           appearance: "Videz"
@@ -251,6 +256,8 @@ sl:
         name: "Ime"
         description: "Opis"
         summary: "Povzetek"
+        select_credential: "izberi"
+        done: "Končano"
         save: "Shrani"
         remove_parameter: "Odstrani"
         parameter_required: "Zahtevano"

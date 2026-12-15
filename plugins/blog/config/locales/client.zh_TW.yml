@@ -48,6 +48,7 @@ zh_TW:
         change:
           title: 標題
           body: 內文
+          author: 作者
           tags: 標簽
         settings_button: 設置
       review:
@@ -72,5 +73,6 @@ zh_TW:
       drafts: 草稿
       pages: 頁面
       preview: 預覽
+      author: 作者
       unpublish: 取消發佈
       appearance_link: 外觀

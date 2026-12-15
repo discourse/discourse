@@ -770,8 +770,13 @@
     z-index: 2;
     transition: bottom 0.3s ease;
 
-    .dismiss-read {
+    > .dismiss-read,
+    > .d-combo-button {
       box-shadow: var(--shadow-dropdown);
+    }
+
+    > .d-combo-button {
+      border-radius: var(--d-button-border-radius);
     }
 
     .topic-dismiss-buttons__button .d-icon {

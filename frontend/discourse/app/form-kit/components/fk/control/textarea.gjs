@@ -6,8 +6,6 @@ import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import dElement from "discourse/ui-kit/helpers/d-element";
 
 export default class FKControlTextarea extends FKBaseControl {
-  static controlType = "textarea";
-
   get style() {
     if (!this.args.height) {
       return;

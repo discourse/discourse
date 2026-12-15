@@ -122,6 +122,10 @@ en_GB:
         community:
           edit_section:
             header_dropdown: "Customise"
+    command_center:
+      groups:
+        navigation: "Navigation"
+        categories: "categories"
   admin_js:
     admin:
       config:

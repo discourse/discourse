@@ -781,6 +781,9 @@ zh_TW:
           base:
             at_least_one_granular_scope: "至少必須選擇一項"
             read_only_scope: "必須是全域讀取範圍"
+          attributes:
+            expires_at:
+              in_the_past: "必須是未來的時間。"
       <<: *errors
   uncategorized_category_name: "未分類"
   general_category_name: "常規"
@@ -3246,6 +3249,16 @@ zh_TW:
       （若您*並未*要求下載此檔案，請務必提高警覺——可能有人擁有您網站的管理員存取權限。）
     no_token: |
       很抱歉，此備份下載連結已被使用或已過期。
+  bot_roles:
+    timeframes:
+      forever: "永久"
+    confirm:
+      grant: "授予管理員權限"
+      cancel: "取消"
+    audit:
+      active: "啟用"
+      revoked: "已撤消"
+      expired: "已過期"
   admin_confirmation_mailer:
     title: "管理員確認"
     subject_template: "[%{email_prefix}] 確認新管理員帳號"
@@ -3316,6 +3329,9 @@ zh_TW:
     spam: "您的貼文被檢舉為**垃圾資訊**：社群認為它是廣告，像是在過度地推廣著什么，而不是預期中與主題有關的內容。"
     notify_moderators: "您的貼文被檢舉為**需要版主注意**：社群認為貼文需要管理人員手動干預。"
     needs_approval: "您的貼文被檢舉並**等待核准**：系統已自動將其排入工作人員審核佇列，以確認是否符合[我們的社群準則](%{base_path}/guidelines)。"
+    removal:
+      chat_message: "聊天消息"
+      comment: "留言"
     responder:
       off_topic: "此貼文被檢舉為**離題**：社群認為依目前標題與第一篇貼文所定義的主題而言，此內容並不合適。"
       inappropriate: "此貼文被檢舉為**不當內容**：社群認為其具有冒犯性、辱罵性、仇恨行為，或違反[我們的社群準則](%{base_path}/guidelines)。"

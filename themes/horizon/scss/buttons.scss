@@ -18,7 +18,7 @@
 }
 
 .discourse-no-touch .btn-default.sidebar-new-topic-button,
-.discourse-no-touch .btn-default,
+.discourse-no-touch .btn-default:where(:not(.d-name-style-input__trigger)),
 .discourse-no-touch .select-kit .select-kit-header.btn-default {
   background: var(--primary-100);
 
@@ -70,7 +70,8 @@
     }
   }
 
-  &:active {
+  &:active,
+  .discourse-no-touch .d-combo-button.--has-menu &:enabled:hover {
     background: light-dark(
       oklch(from var(--accent-color) 40% c h),
       oklch(from var(--accent-color) 50% c h)
@@ -104,13 +105,23 @@
   }
 }
 
-.d-combo-button:hover {
-  border-radius: var(--d-button-border-radius);
-  box-shadow: 0 0 0 4px var(--button-box-shadow);
+.discourse-no-touch .d-combo-button.--has-menu {
+  &:hover:not(:has(:focus-visible)) {
+    border-radius: var(--d-button-border-radius);
+    box-shadow: 0 0 0 4px var(--button-box-shadow);
+  }
 
-  button:hover {
-    // remove duplicate shadow from child button
+  .btn-default:enabled:hover {
+    background-color: var(--d-selected);
+  }
+
+  button:hover:not(:focus-visible) {
     box-shadow: none;
+  }
+
+  // Keep the focused half's ring above the adjoining button.
+  button:focus-visible {
+    z-index: 1;
   }
 }
 

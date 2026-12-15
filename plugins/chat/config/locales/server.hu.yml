@@ -209,7 +209,6 @@ hu:
       notification_title_direct_message: "%{channel_name} csatornával üzenet"
     personal_chat: "személyes csevegés"
     onebox:
-      inline_to_message: "Üzenet #%{message_id}, %{username} által – #%{chat_channel}"
       inline_to_channel: "Csevegés #%{chat_channel}"
       inline_to_topic_channel: "Csevegés a(z) %{topic_title} témához"
       inline_to_thread: "%{thread_title} – #%{chat_channel}"

@@ -10,7 +10,6 @@ es:
     support:
       name: "Soporte"
       title: "soporte"
-      description: "Donde los miembros pueden hacer preguntas y marcar las respuestas como soluciones."
   discourse_solved:
     category_type:
       allow_accepted_answers:

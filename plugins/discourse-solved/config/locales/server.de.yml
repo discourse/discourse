@@ -10,7 +10,7 @@ de:
     support:
       name: "Support"
       title: "Support"
-      description: "Hier können Mitglieder Fragen stellen und Antworten als Lösungen markieren"
+      description: "Stelle Fragen und markiere Antworten als Lösungen."
   discourse_solved:
     category_type:
       allow_accepted_answers:

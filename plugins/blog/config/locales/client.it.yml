@@ -46,6 +46,7 @@ it:
         change:
           title: titolo
           body: corpo
+          author: autore
           tags: etichette
         settings_button: Impostazioni
       review:
@@ -72,5 +73,6 @@ it:
       preview: Anteprima
       article_settings:
         kind_page: Pagina
+      author: Autore
       unpublish: Annulla pubblicazione
       appearance_link: Aspetto

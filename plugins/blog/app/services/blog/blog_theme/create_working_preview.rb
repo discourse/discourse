@@ -11,6 +11,8 @@ class Blog::BlogTheme::CreateWorkingPreview
   params(base_class: Blog::BlogTheme::AttributesContract) do
     attribute :page, :string
     attribute :article_id, :integer
+    # The saved draft being edited or copied, whose files the preview uses.
+    attribute :theme_id, :string
 
     validates :page, inclusion: { in: PAGES }
     validates :article_id, presence: true, if: :article?
@@ -49,7 +51,7 @@ class Blog::BlogTheme::CreateWorkingPreview
 
   def store_working_copy(params:, guardian:)
     Blog::ThemePreview.store_working_copy(
-      params.theme_attributes,
+      params.theme_attributes.merge("assets" => Blog::BlogTheme.assets_of(params.theme_id)),
       user: guardian.user,
       blog: Blog::Instance.default_blog,
     )

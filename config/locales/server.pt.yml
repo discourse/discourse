@@ -46,6 +46,7 @@ pt:
       date_only: "%-d %B , %Y"
       long: "%-d %B , %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S , %Z"
   date:
     month_names:
     -
@@ -496,6 +497,10 @@ pt:
               too_many: "Demasiadas palavras para essa ação"
             base:
               invalid_url: "A URL de substituição é inválida"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -1469,6 +1474,16 @@ pt:
       (se *não* solicitou esta transferência, deveria ficar muito preocupado -- alguém tem acesso de administrador ao seu ''site''.)
     no_token: |
       Desculpe, esta hiperligação de transferência da cópia de segurança já foi utilizada ou expirou.
+  bot_roles:
+    timeframes:
+      forever: "para Sempre"
+    confirm:
+      grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "ativo"
+      revoked: "revogado"
+      expired: "expirado"
   admin_confirmation_mailer:
     subject_template: "[%{email_prefix}] Confirmar nova Conta de Administrador"
   new_version_mailer:

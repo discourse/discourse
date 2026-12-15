@@ -22,6 +22,7 @@ class Admin::SiteSettingsController < Admin::AdminController
           filter_categories: params[:categories],
           filter_plugin: params[:plugin],
           filter_names: params[:names],
+          include_secret_values: !api_key_authenticated?,
         ),
       default_theme:
         BasicThemeSerializer.new(Theme.find_default, scope: guardian, root: false).as_json,

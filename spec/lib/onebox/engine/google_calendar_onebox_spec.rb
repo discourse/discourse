@@ -26,5 +26,15 @@ RSpec.describe Onebox::Engine::GoogleCalendarOnebox do
       invalid_path_url = URI("https://calendar.google.com/someotherpath")
       expect(described_class === invalid_path_url).to eq(false)
     end
+
+    it "does not match appointment booking pages" do
+      expect(
+        described_class ===
+          URI("https://calendar.google.com/calendar/appointments/schedules/AcZ123"),
+      ).to eq(false)
+      expect(
+        described_class === URI("https://calendar.google.com/calendar/u/0/appointments/AcZ123"),
+      ).to eq(false)
+    end
   end
 end

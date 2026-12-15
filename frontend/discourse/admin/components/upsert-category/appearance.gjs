@@ -143,6 +143,17 @@ export default class UpsertCategoryAppearance extends Component {
   }
 
   @action
+  async onTextColorSet(value, { name, set }) {
+    await set(name, value);
+    if (
+      this.args.category.id == null &&
+      !this.args.transientData.textColorEdited
+    ) {
+      await set("textColorEdited", true);
+    }
+  }
+
+  @action
   onUploadDone(field, upload) {
     this.args.form.set(field, { url: upload.url, id: upload.id });
   }
@@ -209,6 +220,7 @@ export default class UpsertCategoryAppearance extends Component {
     <@form.Field
       @format="max"
       @name="text_color"
+      @onSet={{this.onTextColorSet}}
       @title={{i18n "category.foreground_color"}}
       @type="color"
       as |field|

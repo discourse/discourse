@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 pl_PL:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Oflagowany komentarz został usunięty przez personel"
+      subject_template: "Oflagowany komentarz został usunięty przez personel"
+      comment_reference: "twój komentarz"
+      text_body_template: |
+        Witaj,
+
+        To automatyczna wiadomość od %{site_name} informująca, że komentarz %{comment_reference} został usunięty.
+
+        %{flag_reason}
+
+        Ten komentarz został oznaczony przez społeczność, a członek personelu zdecydował się go usunąć.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Zapoznaj się z naszymi [wytycznymi społeczności](%{base_url}/guidelines) w celu uzyskania szczegółowych informacji.
   post:
     post_voting:
       errors:

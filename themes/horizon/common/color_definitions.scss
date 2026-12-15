@@ -94,7 +94,11 @@ html {
   --d-sidebar-highlight-color: var(--primary) !important;
   --d-sidebar-highlight-background: var(--d-selected) !important;
   --d-sidebar-section-link-icon-size: 1em !important;
-  --d-hover: oklch(from var(--d-selected) l c h / 0.75) !important;
+  --d-hover: color-mix(
+    in srgb,
+    var(--d-selected) 75%,
+    var(--d-content-background)
+  ) !important;
   --d-input-bg-color: var(--d-content-background) !important;
   --discourse_id-text: var(--accent-text-color) !important;
   --discourse_id-text-hover: var(--accent-text-color) !important;

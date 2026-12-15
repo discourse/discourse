@@ -1,6 +1,7 @@
 import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
+import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
 import StaffActions from "discourse/admin/components/staff-actions";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
@@ -209,7 +210,16 @@ export default <template>
                   </div>
                 </td>
                 <td class="col value context">
-                  {{#if (@controller.showHtmlSafeContext item)}}
+                  {{#if item.bot_role_key_audit}}
+                    <div class="staff-actions__key-audit">{{item.context}}</div>
+                    {{#if item.bot_role_key_audit.count}}
+                      <BotRoleKeyAuditLink
+                        @audit={{item.bot_role_key_audit}}
+                      >{{i18n
+                          "admin.bot_roles.view_audited_keys"
+                        }}</BotRoleKeyAuditLink>
+                    {{/if}}
+                  {{else if (@controller.showHtmlSafeContext item)}}
                     {{trustHTML item.context}}
                   {{else}}
                     {{item.context}}

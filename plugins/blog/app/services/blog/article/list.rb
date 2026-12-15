@@ -34,7 +34,7 @@ class Blog::Article::List
   policy :requested_tag_is_visible
   model :author, optional: true
   model :publications, optional: true
-  # An empty author page would reveal which usernames exist.
+  # An empty author page would reveal which usernames and groups exist.
   policy :requested_author_has_articles
   model :listing, :paginate_publications
 
@@ -55,7 +55,9 @@ class Blog::Article::List
 
   def fetch_author(params:)
     return if params.author_username.blank?
-    User.human_users.find_by(username_lower: User.normalize_username(params.author_username))
+    name = params.author_username.unicode_normalize
+    User.human_users.find_by(username_lower: name.downcase) ||
+      Group.find_by("LOWER(name) = LOWER(?)", name)
   end
 
   def fetch_publications(params:, blog:, tag:, author:)
@@ -64,12 +66,19 @@ class Blog::Article::List
       publications = publications.where(SEARCH_SQL, pattern: params.search_pattern)
     end
     publications = publications.where(discussion_topic_id: tag.topic_tags.select(:topic_id)) if tag
-    if author
-      publications =
-        publications.where(
-          "topics.user_id = :id OR :id = ANY(blog_publications.co_author_ids)",
-          id: author.id,
+    if author.is_a?(Group)
+      publications = publications.where(author_group_id: author.id)
+    elsif author
+      publications = publications.where(<<~SQL, id: author.id)
+        :id = ANY(blog_publications.co_author_ids) OR (
+          NOT EXISTS (
+            SELECT 1 FROM groups WHERE groups.id = blog_publications.author_group_id
+          ) AND :id = COALESCE(
+            (SELECT users.id FROM users WHERE users.id = blog_publications.author_user_id),
+            topics.user_id
+          )
         )
+      SQL
     end
     publications = publications.order(featured: :desc) if params.featured_first?
     publications.newest

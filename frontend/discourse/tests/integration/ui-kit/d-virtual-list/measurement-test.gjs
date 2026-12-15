@@ -45,6 +45,58 @@ module("Integration | ui-kit | DVirtualList | measurement", function (hooks) {
     disableVirtualization();
   });
 
+  test("a short list at its start stays there when new rows measure taller", async function (assert) {
+    const short = Array.from({ length: 4 }, (_, index) => ({
+      id: `short-${index}`,
+      text: `short ${index}`,
+      sizeClass: "row--h0",
+    }));
+    const tall = Array.from({ length: 4 }, (_, index) => ({
+      id: `tall-${index}`,
+      text: `tall ${index}`,
+      sizeClass: "row--h2",
+    }));
+    const items = tracked(short);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            overflow-y: auto;
+          }
+          .row--h0 {
+            height: 40px;
+          }
+          .row--h2 {
+            height: 90px;
+          }
+        </style>
+        <DVirtualList
+          @estimateSize={{estimate}}
+          @items={{items.value}}
+          @key="id"
+          as |item|
+        >
+          <div class="row {{item.sizeClass}}">{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+    await settledAfterFrame();
+
+    items.value = tall;
+    await settledAfterFrame();
+    await settledAfterFrame();
+
+    const list = find(".d-virtual-list");
+    assert.true(
+      list.scrollHeight > list.clientHeight,
+      "the taller rows overflow the viewport"
+    );
+    assert.strictEqual(list.scrollTop, 0, "the list stays at its start");
+  });
+
   test("measured rows grow the total beyond the estimated one", async function (assert) {
     const items = buildRows(COUNT);
 

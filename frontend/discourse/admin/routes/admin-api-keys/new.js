@@ -7,7 +7,9 @@ export default class AdminApiKeysNewRoute extends Route {
     username: { refreshModel: true },
   };
 
-  async model({ username }) {
+  async model({ username }, transition) {
+    const generatedApiKey = transition.data.generatedApiKey;
+    delete transition.data.generatedApiKey;
     const filteredUsername = username?.trim() || null;
     let user;
     if (filteredUsername) {
@@ -25,7 +27,11 @@ export default class AdminApiKeysNewRoute extends Route {
       }
     }
 
-    return { username: filteredUsername, user };
+    return {
+      username: filteredUsername,
+      user,
+      generatedApiKey,
+    };
   }
 
   resetController(controller, isExiting) {

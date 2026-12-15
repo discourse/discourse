@@ -110,13 +110,13 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_no_top_replies_button
     end
 
-    it "lets users access topic actions before sorting replies" do
+    it "lets users access topic actions before replies" do
       reader = Fabricate(:user, refresh_auto_groups: true)
       sign_in(reader)
 
       nested_view.visit_nested(topic)
 
-      expect(nested_view).to have_topic_actions_above_controls
+      expect(nested_view).to have_topic_actions_above_roots
       expect(nested_view).to have_share_topic_action
       expect(nested_view).to have_bookmark_topic_action
       expect(nested_view).to have_flag_topic_action

@@ -11,7 +11,7 @@ bg:
         house_ads:
           new: "Нов"
           settings: "Настройки"
-          save: "Запази "
+          save: "Запазване"
           delete: "Изтрий"
           html: "HTML"
           categories: "Категории"
@@ -24,4 +24,4 @@ bg:
         dfp_settings:
           category: "Категория"
           not_set: "Не е зададено"
-          save: "Запази "
+          save: "Запазване"

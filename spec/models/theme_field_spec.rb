@@ -180,8 +180,8 @@ RSpec.describe ThemeField do
     js_field =
       theme.set_field(
         target: :extra_js,
-        name: "discourse/controllers/discovery.js.es6",
-        value: "import 'discourse/lib/ajax'; console.log('hello from .js.es6');",
+        name: "discourse/controllers/discovery.js",
+        value: "import 'discourse/lib/ajax'; console.log('hello from .js');",
       )
     _js_2_field =
       theme.set_field(
@@ -189,24 +189,21 @@ RSpec.describe ThemeField do
         name: "discourse/controllers/discovery-2.js",
         value: "import 'discourse/lib/ajax'; console.log('hello from .js');",
       )
-    hbs_field =
-      theme.set_field(
-        target: :extra_js,
-        name: "discourse/templates/discovery.hbs",
-        value: "{{hello-world}}",
-      )
-    hbr_field =
-      theme.set_field(
-        target: :extra_js,
-        name: "discourse/templates/other_discovery.hbr",
-        value: "{{hello-world}}",
-      )
-    unknown_field =
-      theme.set_field(
-        target: :extra_js,
-        name: "discourse/controllers/discovery.blah",
-        value: "this wont work",
-      )
+    theme.set_field(
+      target: :extra_js,
+      name: "discourse/templates/discovery.hbs",
+      value: "{{hello-world}}",
+    )
+    theme.set_field(
+      target: :extra_js,
+      name: "discourse/controllers/legacy.js.es6",
+      value: "console.log('hello from .js.es6');",
+    )
+    theme.set_field(
+      target: :extra_js,
+      name: "discourse/controllers/discovery.blah",
+      value: "this wont work",
+    )
     theme.save!
 
     js_field.reload
@@ -215,14 +212,16 @@ RSpec.describe ThemeField do
     expect(js_field.value_baked).to eq("baked")
 
     # All together
-    expect(theme.javascript_cache.content).to include('"discourse/templates/discovery":')
     expect(theme.javascript_cache.content).to include('"discourse/controllers/discovery":')
     expect(theme.javascript_cache.content).to include('"discourse/controllers/discovery-2":')
     expect(theme.javascript_cache.content).to include(
       "[THEME #{theme.id}] Unsupported file type: discourse/controllers/discovery.blah",
     )
     expect(theme.javascript_cache.content).to include(
-      "[THEME #{theme.id}] Unsupported file type: discourse/templates/other_discovery.hbr",
+      "[THEME #{theme.id}] Unsupported file type: discourse/templates/discovery.hbs",
+    )
+    expect(theme.javascript_cache.content).to include(
+      "[THEME #{theme.id}] Unsupported file type: discourse/controllers/legacy.js.es6",
     )
 
     expect(theme.javascript_cache.source_map).not_to eq(nil)
@@ -231,11 +230,10 @@ RSpec.describe ThemeField do
     expect(map["sources"]).to contain_exactly(
       "theme-#{theme.id}/discourse/controllers/discovery-2.js",
       "theme-#{theme.id}/discourse/controllers/discovery.js",
-      "theme-#{theme.id}/discourse/templates/discovery.hbs",
       "theme-#{theme.id}/virtual:entrypoint:main",
       "theme-#{theme.id}/virtual:theme",
     )
-    expect(map["sourcesContent"].length).to eq(5)
+    expect(map["sourcesContent"].length).to eq(4)
   end
 
   def create_upload_theme_field!(name)
@@ -710,8 +708,8 @@ RSpec.describe ThemeField do
 
       theme.set_field(
         target: :extra_js,
-        name: "discourse/controllers/discovery.js.es6",
-        value: "import 'discourse/lib/ajax'; console.log('hello from .js.es6');",
+        name: "discourse/controllers/discovery.js",
+        value: "import 'discourse/lib/ajax'; console.log('hello from .js');",
       )
 
       theme.save!

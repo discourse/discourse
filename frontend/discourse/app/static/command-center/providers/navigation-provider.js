@@ -142,7 +142,6 @@ function addPanelLink(link, sectionTitle, router, items) {
   items.push({
     id: `sidebar:${link.name || url}`,
     label: text,
-    subtitle: sectionTitle || undefined,
     icon:
       link.prefixType === "icon" || !link.prefixType
         ? link.prefixValue || "arrow-right"
@@ -156,12 +155,10 @@ function addPanelLink(link, sectionTitle, router, items) {
 
 function collectCoreDiscoveryItems(context) {
   const { currentUser, router, site, siteSettings } = context;
-  const discoverySubtitle = i18n("command_center.subtitles.discovery");
   const items = [
     {
       id: "nav:home",
       label: i18n("home"),
-      subtitle: discoverySubtitle,
       icon: "house",
       url: getURL("/"),
       group: "navigation",
@@ -244,7 +241,6 @@ function collectCoreDiscoveryItems(context) {
     const item = {
       id: `nav:${filterType}`,
       label,
-      subtitle: discoverySubtitle,
       icon: TOP_MENU_ICONS[filterType] || "list",
       url,
       group: "navigation",
@@ -311,9 +307,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${navItem.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -362,9 +355,6 @@ function collectCoreDiscoveryItems(context) {
           items.push({
             id: `nav:extra:${descriptor.name || url}`,
             label,
-            subtitle: context.category
-              ? `${discoverySubtitle} · ${context.category.name}`
-              : discoverySubtitle,
             icon: "arrow-right",
             url,
             group: "navigation",
@@ -390,7 +380,6 @@ function collectCoreDiscoveryItems(context) {
       items.push({
         id: "nav:tags",
         label: tagsLabel,
-        subtitle: discoverySubtitle,
         icon: "tags",
         url,
         group: "navigation",

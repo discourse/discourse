@@ -223,6 +223,7 @@ export default class LiveRoomPage extends Component {
         : participant.username,
       handRaised: !!participant.hand_raised_at,
       invited: !!participant.speak_invited_at,
+      reconnecting: participant.reconnecting === true,
     }));
   }
 
@@ -278,7 +279,8 @@ export default class LiveRoomPage extends Component {
   get remoteScreenSharers() {
     return this.participants.filter(
       (participant) =>
-        participant.is_screen_sharing && participant.id !== this.currentUser?.id
+        this.#isSharingScreen(participant) &&
+        participant.id !== this.currentUser?.id
     );
   }
 
@@ -286,9 +288,9 @@ export default class LiveRoomPage extends Component {
     return (
       this.tiles.find((tile) => tile.spotlighted) ??
       this.tiles.find(
-        (tile) => tile.participant.is_screen_sharing && !tile.isSelf
+        (tile) => this.#isSharingScreen(tile.participant) && !tile.isSelf
       ) ??
-      this.tiles.find((tile) => tile.participant.is_screen_sharing) ??
+      this.tiles.find((tile) => this.#isSharingScreen(tile.participant)) ??
       this.tiles.find((tile) => tile.showVideo && !tile.isSelf) ??
       this.tiles.find((tile) => tile.showVideo) ??
       this.tiles.find((tile) =>
@@ -778,7 +780,30 @@ export default class LiveRoomPage extends Component {
     if (participant.id === this.currentUser?.id) {
       return !!this.liveWebrtc.localVideoKind;
     }
-    return participant.is_video_on || participant.is_screen_sharing;
+    return (
+      (participant.is_video_on || participant.is_screen_sharing) &&
+      this.#hasVideoIfReconnecting(participant)
+    );
+  }
+
+  #isSharingScreen(participant) {
+    return (
+      participant.is_screen_sharing && this.#hasVideoIfReconnecting(participant)
+    );
+  }
+
+  // A reconnecting member's publishing flags date from before they lapsed,
+  // and a viewer who joined since has no peer to them, so only video that is
+  // actually arriving earns them a video slot or the presentation.
+  #hasVideoIfReconnecting(participant) {
+    if (!participant.reconnecting) {
+      return true;
+    }
+    const stream = this.liveWebrtc.remoteStreamFor(
+      this.room.id,
+      participant.id
+    );
+    return !!stream?.getVideoTracks().length;
   }
 
   // Opened programmatically (not a nested <DMenu>) so the trigger stays a
@@ -980,6 +1005,7 @@ export default class LiveRoomPage extends Component {
                       (if entry.isSelf "--self")
                       (if entry.handRaised "--hand-raised")
                       (if entry.invited "--invited")
+                      (if entry.reconnecting "--reconnecting")
                     }}
                     data-user-id={{entry.participant.id}}
                     @action={{this.openAudienceMemberMenu}}
@@ -1002,6 +1028,11 @@ export default class LiveRoomPage extends Component {
                     {{#if entry.invited}}
                       <span class="live-room-page__audience-invited-badge">
                         {{i18n "live.stage.invited_badge"}}
+                      </span>
+                    {{/if}}
+                    {{#if entry.reconnecting}}
+                      <span class="live-room-page__audience-reconnecting-badge">
+                        {{i18n "live.room.reconnecting"}}
                       </span>
                     {{/if}}
                   </DButton>
