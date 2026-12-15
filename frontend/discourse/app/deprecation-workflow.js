@@ -354,7 +354,6 @@ const workflows = [
   ...[
     "discourse.component-template-resolving",
     "discourse.form-kit.legacy-field-yield",
-    "discourse.html-safe-helper",
     "discourse.modify-class-model",
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
