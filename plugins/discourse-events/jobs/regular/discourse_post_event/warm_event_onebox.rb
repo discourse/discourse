@@ -8,12 +8,16 @@ module Jobs
       url = args[:url]
       return if url.blank?
 
-      event = DiscourseEvents::Events::Event.find_by(id: args[:event_id])
+      event = find_event(args)
       return if event.blank? || link(event) != url
       event.warm_onebox!(url)
     end
 
     private
+
+    def find_event(args)
+      DiscourseEvents::Events::Event.find_by(id: args[:event_id])
+    end
 
     def link(event)
       raise NotImplementedError

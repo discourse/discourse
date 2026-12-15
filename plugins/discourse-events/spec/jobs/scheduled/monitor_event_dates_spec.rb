@@ -32,6 +32,82 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
   let(:past_date_no_end_time) { past_event_no_end_time.event_dates.first }
 
   describe "#execute" do
+    context "with a livestream" do
+      let(:livestream_url) { "https://www.youtube.com/live/abc123" }
+      let(:onebox) { "<aside>Livestream player</aside>" }
+      let(:cache_key) { Oneboxer.onebox_cache_key(livestream_url) }
+      let(:event) do
+        Fabricate(
+          :event,
+          livestream: true,
+          location: livestream_url,
+          original_starts_at: 1.day.from_now,
+          original_ends_at: 1.day.from_now + 1.hour,
+        )
+      end
+      let(:event_date) { event.event_dates.first }
+      let(:job_args) { { event_id: event.id, event_date_id: event_date.id, url: livestream_url } }
+
+      before do
+        Jobs.run_later!
+        Discourse.cache.write(cache_key, { onebox: onebox })
+      end
+
+      it "restores a missing player around the start without an event edit" do
+        freeze_time(event_date.opens_at)
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+
+        Discourse.cache.delete(cache_key)
+        freeze_time(event_date.opens_at - 1.minute)
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+
+        freeze_time(event_date.opens_at)
+        expect_enqueued_with(job: :warm_livestream_onebox, args: job_args) { job.execute({}) }
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+
+        Oneboxer.stubs(:compute_external_onebox).with(livestream_url, nil).returns(onebox: onebox)
+        messages =
+          MessageBus.track_publish("/topic/#{event.post.topic_id}") do
+            Jobs::WarmLivestreamOnebox.drain
+          end
+
+        expect(Oneboxer.cached_onebox(livestream_url)).to eq(onebox)
+        expect(messages.map(&:data)).to include(a_hash_including(id: event.post.id, type: :revised))
+      end
+
+      it "skips a Zoom SDK livestream" do
+        SiteSetting.livestream_zoom_enabled = true
+        zoom_event =
+          Fabricate(
+            :event,
+            livestream: true,
+            location: "https://zoom.us/j/12345678901",
+            original_starts_at: 1.day.from_now,
+          )
+        freeze_time(zoom_event.event_dates.first.opens_at)
+
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+      end
+
+      it "retries a failed refresh during the event after the cooldown expires" do
+        freeze_time(event_date.starts_at)
+        Discourse.cache.delete(cache_key)
+        Oneboxer.stubs(:compute_external_onebox).with(livestream_url, nil).returns(
+          Oneboxer.blank_onebox,
+        )
+
+        expect_enqueued_with(job: :warm_livestream_onebox, args: job_args) { job.execute({}) }
+        Jobs::WarmLivestreamOnebox.drain
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+
+        key = "discourse-events:livestream-onebox:#{event.id}:#{Digest::SHA256.hexdigest(livestream_url)}"
+        expect(Discourse.redis.ttl(key)).to be_between(1, 5.minutes.to_i)
+        Discourse.redis.expire(key, 0)
+
+        expect_enqueued_with(job: :warm_livestream_onebox, args: job_args) { job.execute({}) }
+      end
+    end
+
     it "schedules reminders with singular units" do
       past_event.update!(reminders: "notification.1.minute")
       freeze_time(past_date.starts_at - 30.seconds)

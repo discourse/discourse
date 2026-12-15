@@ -14,6 +14,9 @@ module Jobs
             trigger_events(event_date)
             open_livestream_chat(event_date)
             finish(event_date)
+            if event_date.open_for_livestream_onebox_refresh?
+              event_date.event.refresh_livestream_onebox(event_date_id: event_date.id)
+            end
           rescue StandardError => e
             Discourse.warn_exception(
               e,

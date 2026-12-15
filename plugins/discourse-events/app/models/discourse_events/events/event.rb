@@ -139,14 +139,29 @@ module DiscourseEvents
         livestream? && livestream_url.present? && Oneboxer.cached_onebox(livestream_url).present?
       end
 
-      # Happens after the event record is saved to prepare the onebox
+      def livestream_onebox_eligible?
+        livestream? && allowed_livestream_url? && !is_zoom_livestream?
+      end
+
+      # Prepare the onebox when a livestream is first configured or its URL changes.
       def enqueue_warm_livestream_onebox
-        return if !livestream? || livestream_url.blank?
         if !saved_change_to_livestream? && !saved_change_to_location? && !saved_change_to_url?
           return
         end
-        return if has_cached_livestream_onebox?
-        Jobs.enqueue(:warm_livestream_onebox, event_id: id, url: livestream_url)
+        refresh_livestream_onebox
+      end
+
+      def refresh_livestream_onebox(event_date_id: nil)
+        return if !livestream_onebox_eligible? || has_cached_livestream_onebox?
+
+        url = livestream_url
+        key = "discourse-events:livestream-onebox:#{id}:#{Digest::SHA256.hexdigest(url)}"
+        # The monitor runs every minute. Back off on failures without blocking a new URL.
+        return if !Discourse.redis.set(key, 1, nx: true, ex: 5.minutes.to_i)
+
+        args = { event_id: id, url: }
+        args[:event_date_id] = event_date_id if event_date_id
+        Jobs.enqueue(:warm_livestream_onebox, args)
       end
 
       # The raw allows a recording without a scheme; oneboxing needs one.

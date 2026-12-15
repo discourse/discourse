@@ -31,6 +31,10 @@ module DiscourseEvents
         starts_at - Event::EARLY_ACCESS_MINUTES.minutes
       end
 
+      def open_for_livestream_onebox_refresh?
+        opens_at <= Time.current && !ended?
+      end
+
       after_commit :upsert_topic_custom_field, on: %i[create update]
       def upsert_topic_custom_field
         if event.post && event.post.is_first_post?

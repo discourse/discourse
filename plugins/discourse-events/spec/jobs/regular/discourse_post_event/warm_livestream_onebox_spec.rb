@@ -68,4 +68,24 @@ describe Jobs::WarmLivestreamOnebox do
 
     expect(messages).to be_empty
   end
+
+  it "does not warm a livestream whose host is no longer allowed" do
+    event
+    SiteSetting.livestream_allowed_hosts = "twitch.tv"
+    Oneboxer.expects(:onebox).never
+
+    described_class.new.execute(event_id: event.id, url: livestream_url)
+  end
+
+  it "does not warm a scheduled livestream after the event ends" do
+    event_date = event.event_dates.first
+    freeze_time(event_date.starts_at.end_of_day + 1.minute)
+    Oneboxer.expects(:onebox).never
+
+    described_class.new.execute(
+      event_id: event.id,
+      event_date_id: event_date.id,
+      url: livestream_url,
+    )
+  end
 end
