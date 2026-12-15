@@ -20,6 +20,8 @@ Discourse/NoIterationOverRSpecDefinitions:
 
 Discourse/UseSafeHttpClient:
   Exclude:
+    - "config/initializers/100-faraday.rb"
+    - "docs/developer-guides/**/*"
     - "lib/final_destination/http.rb"
     - "lib/freedom_patches/net_http.rb"
     - "lib/method_profiler.rb"

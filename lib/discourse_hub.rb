@@ -66,35 +66,54 @@ module DiscourseHub
   end
 
   def self.singular_action(action, rel_url, params = {}, raise_on_error: false)
+    uri = URI("#{hub_base_url}#{rel_url}")
+    uri.query = [uri.query.presence, URI.encode_www_form(params)].compact.join(
+      "&",
+    ) if params.present?
     response =
-      connection.public_send(
-        action,
-        "#{hub_base_url}#{rel_url}",
-        params,
-        { "Referer" => referer, "Accept" => accepts.join(", ") },
-      )
+      FinalDestination::HTTP.start(
+        uri.hostname,
+        uri.port,
+        use_ssl: uri.is_a?(URI::HTTPS),
+        allow_private_addresses: true,
+      ) do |http|
+        http.send_request(
+          action.to_s.upcase,
+          uri.request_uri,
+          nil,
+          { "Referer" => referer, "Accept" => accepts.join(", ") },
+        )
+      end
 
-    if raise_on_error && response.status != 200
-      raise Error.new(rel_url, response.status, parse_body(response.body))
+    if raise_on_error && response.code.to_i != 200
+      raise Error.new(rel_url, response.code.to_i, parse_body(response.body))
     end
 
     JSON.parse(response.body)
   end
 
   def self.collection_action(action, rel_url, params = {}, raise_on_error: false)
+    uri = URI("#{hub_base_url}#{rel_url}")
     response =
-      connection.run_request(
-        action,
-        "#{hub_base_url}#{rel_url}",
-        JSON[params],
-        {
-          "Referer" => referer,
-          "Accept" => accepts.join(", "),
-          "Content-Type" => "application/json",
-        },
-      )
+      FinalDestination::HTTP.start(
+        uri.hostname,
+        uri.port,
+        use_ssl: uri.is_a?(URI::HTTPS),
+        allow_private_addresses: true,
+      ) do |http|
+        http.send_request(
+          action.to_s.upcase,
+          uri.request_uri,
+          JSON.generate(params),
+          {
+            "Referer" => referer,
+            "Accept" => accepts.join(", "),
+            "Content-Type" => "application/json",
+          },
+        )
+      end
 
-    if (status = response.status) != 200
+    if (status = response.code.to_i) != 200
       Rails.logger.warn(response_status_log_message(rel_url, status))
     end
 
@@ -108,7 +127,7 @@ module DiscourseHub
   def self.parse_body(raw)
     JSON.parse(raw)
   rescue JSON::ParserError
-    Rails.logger.error(response_body_log_message(raw))
+    Rails.logger.error(response_body_log_message)
     nil
   end
 
@@ -116,16 +135,8 @@ module DiscourseHub
     "Discourse Hub (#{hub_base_url}#{rel_url}) returned a bad status #{status}."
   end
 
-  def self.response_body_log_message(body)
-    "Discourse Hub returned a bad response body: #{body}"
-  end
-
-  def self.connection
-    Faraday.new do |f|
-      f.adapter(Faraday.default_adapter) do |http|
-        http.allow_private_addresses = true if http.respond_to?(:allow_private_addresses=)
-      end
-    end
+  def self.response_body_log_message
+    "Discourse Hub returned invalid JSON"
   end
 
   def self.hub_base_url

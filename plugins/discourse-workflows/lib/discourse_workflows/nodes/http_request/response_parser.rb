@@ -15,15 +15,15 @@ module DiscourseWorkflows
               MAX_RESPONSE_BODY_SIZE
             end
           {
-            status: response.status,
-            status_message: response.respond_to?(:reason_phrase) ? response.reason_phrase : nil,
-            headers: response.headers.to_h,
+            status: response.code.to_i,
+            status_message: response.message,
+            headers: response.each_header.to_h,
             body: parse_body(response, max_size, log),
           }
         end
 
         def self.parse_body(response, max_size, log)
-          content_type = response.headers["content-type"] || ""
+          content_type = response["content-type"] || ""
           body = truncate_body(response.body, max_size, log)
 
           if content_type.include?("application/json")

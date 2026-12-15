@@ -44,7 +44,7 @@ module Faker
           else
             @next_page = (@next_page || 0) + 1
             url = URI("https://picsum.photos/v2/list?page=#{@next_page}&limit=50")
-            json = JSON.parse(Faraday.get(url).body)
+            json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
 
             if json.blank?
               @stop_loading_images = true

@@ -146,7 +146,7 @@ RSpec.describe DiscourseHub do
 
       expect(fake_logger.warnings).to eq([DiscourseHub.response_status_log_message("/test", 500)])
 
-      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message("")])
+      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message])
     end
 
     context "when raise_on_error is true" do

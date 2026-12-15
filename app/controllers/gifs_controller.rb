@@ -60,17 +60,17 @@ class GifsController < ApplicationController
   end
 
   def proxy_klipy_request(url, query)
-    response =
-      Faraday.get(
-        url,
-        query.merge("key" => SiteSetting.klipy_api_key),
-        { "Accept" => "application/json" },
-      )
+    uri = URI(url)
+    uri.query = [
+      uri.query.presence,
+      URI.encode_www_form(query.merge("key" => SiteSetting.klipy_api_key)),
+    ].compact.join("&")
+    response = FinalDestination::HTTP.get_response(uri, { "Accept" => "application/json" })
 
     render plain: redact_api_key(response.body.to_s),
-           status: response.status,
+           status: response.code.to_i,
            content_type: "application/json"
-  rescue Faraday::Error
+  rescue *FinalDestination::REQUEST_ERRORS
     head :bad_gateway
   end
 

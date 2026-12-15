@@ -32,7 +32,9 @@ class QuandoraApi
   end
 
   def request(url)
-    JSON.parse(Faraday.get(url, nil, auth_header(@username, @password)).body)
+    JSON.parse(
+      FinalDestination::HTTP.get_response(URI(url), auth_header(@username, @password)).body,
+    )
   end
 
   def list_bases

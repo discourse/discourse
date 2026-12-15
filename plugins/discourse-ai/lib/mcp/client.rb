@@ -33,14 +33,8 @@ module DiscourseAi
       MAX_TOOL_PAGES = 100
       MAX_DISCOVERED_TOOLS = 10_000
       MAX_TOOL_CATALOG_BYTES = 10.megabytes
-      TIMEOUT_ERRORS = [Timeout::Error, Faraday::TimeoutError].freeze
       # SocketError covers FinalDestination::SSRFError.
-      TRANSPORT_ERRORS = [
-        *TIMEOUT_ERRORS,
-        *FinalDestination::REQUEST_ERRORS,
-        Faraday::ConnectionFailed,
-        Faraday::SSLError,
-      ].freeze
+      TRANSPORT_ERRORS = FinalDestination::REQUEST_ERRORS
 
       Error = Class.new(StandardError)
       # Messages are admin-facing diagnostics; show end users generic wording instead.
@@ -519,10 +513,6 @@ module DiscourseAi
       end
 
       def transport_error(error)
-        if error.is_a?(Faraday::Error) && error.wrapped_exception.is_a?(Exception)
-          error = error.wrapped_exception
-        end
-
         case error
         when FinalDestination::SSRFDetector::LookupFailedError
           ConnectionBlockedError.new(I18n.t("discourse_ai.mcp_servers.errors.dns_lookup_failed"))
@@ -530,7 +520,7 @@ module DiscourseAi
           ConnectionBlockedError.new(I18n.t("discourse_ai.mcp_servers.errors.connection_blocked"))
         when FinalDestination::ResponseTooLarge
           Error.new(I18n.t("discourse_ai.mcp_servers.errors.invalid_response"))
-        when *TIMEOUT_ERRORS
+        when Timeout::Error
           Error.new(I18n.t("discourse_ai.mcp_servers.errors.timeout"))
         else
           Error.new(I18n.t("discourse_ai.mcp_servers.errors.connection_failed"))

@@ -119,13 +119,15 @@ RSpec.describe Jobs::EmitWebHookEvent do
       end
 
       it "properly logs error on rescue" do
-        stub_request(:post, post_hook.payload_url).to_raise("connection error")
+        stub_request(:post, post_hook.payload_url).to_raise(
+          SocketError.new("connection error with private data"),
+        )
         job.execute(web_hook_id: post_hook.id, event_type: described_class::PING_EVENT)
 
         event = WebHookEvent.last
         expect(event.payload).to eq(MultiJson.dump(ping: "OK"))
         expect(event.status).to eq(-1)
-        expect(MultiJson.load(event.response_headers)["error"]).to eq("connection error")
+        expect(MultiJson.load(event.response_headers)["error"]).to eq("SocketError")
       end
     end
   end
@@ -390,9 +392,11 @@ RSpec.describe Jobs::EmitWebHookEvent do
         plugin_instance.register_modifier(:web_hook_event_ssl_opts, &modifier_block)
 
         captured_opts = nil
-        allow(Faraday).to receive(:new).and_wrap_original do |m, *args, &block|
-          captured_opts = args[1] # connection_opts
-          m.call(*args, &block)
+        allow(FinalDestination::HTTP).to receive(
+          :start,
+        ).and_wrap_original do |m, *args, **options, &block|
+          captured_opts = options # connection_opts
+          m.call(*args, **options, &block)
         end
 
         stub_request(:post, post_hook.payload_url).to_return(body: "OK", status: 200)
@@ -406,7 +410,7 @@ RSpec.describe Jobs::EmitWebHookEvent do
           payload: { test: "some payload" }.to_json,
         )
 
-        expect(captured_opts[:ssl]).to include(client_cert: "my cert")
+        expect(captured_opts).to include(cert: "my cert")
       ensure
         DiscoursePluginRegistry.unregister_modifier(
           plugin_instance,

@@ -27,10 +27,10 @@ module DiscourseWorkflows
           ).build
         never_error = config.fetch("never_error", false)
         response = run_with_retries(request_method, uri, request_headers, request_body, config)
-        if !never_error && !(200..299).cover?(response.status)
+        if !never_error && !(200..299).cover?(response.code.to_i)
           filtered_url = filtered_url_for_logging(config["url"], config["query_params"])
           raise_node_error!(
-            "HTTP #{config["method"]} #{filtered_url} failed with status #{response.status}",
+            "HTTP #{config["method"]} #{filtered_url} failed with status #{response.code.to_i}",
             description: error_body_description(response),
           )
         end
@@ -76,15 +76,16 @@ module DiscourseWorkflows
         response = nil
 
         attempts.times do |attempt|
-          response = connection.run_request(method, uri.to_s, body, headers)
-          break if statuses.exclude?(response.status) || attempt >= attempts - 1
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+            ) { |http| http.send_request(method.to_s.upcase, uri.request_uri, body, headers) }
+          break if statuses.exclude?(response.code.to_i) || attempt >= attempts - 1
         end
 
         response
-      end
-
-      def connection
-        @connection ||= Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
       end
 
       def max_retries(config, method)

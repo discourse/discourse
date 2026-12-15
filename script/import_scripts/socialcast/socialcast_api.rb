@@ -22,7 +22,7 @@ class SocialcastApi
   end
 
   def request(url)
-    JSON.parse(Faraday.get(url, nil, headers).body)
+    JSON.parse(FinalDestination::HTTP.get_response(URI(url), headers).body)
   end
 
   def list_users(opts = {})

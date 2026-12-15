@@ -114,8 +114,10 @@ class Typepad < Thor
   private
 
   def fetch_json(url)
-    response = Faraday.get(url)
-    raise Faraday::Error, "Unexpected status #{response.status}" if response.status != 200
+    response = FinalDestination::HTTP.get_response(URI(url))
+    unless response.code.to_i == 200
+      raise FinalDestination::HTTPError.new("HTTP #{response.code}", status: response.code.to_i)
+    end
     ::JSON.parse(response.body)
   end
 

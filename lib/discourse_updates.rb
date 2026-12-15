@@ -175,8 +175,10 @@ module DiscourseUpdates
     end
 
     def new_features_response_json
-      response = Faraday.get(new_features_full_endpoint_url)
-      raise Faraday::Error, "Unexpected status #{response.status}" if response.status != 200
+      response = FinalDestination::HTTP.get_response(URI(new_features_full_endpoint_url))
+      unless response.code.to_i == 200
+        raise FinalDestination::HTTPError.new("HTTP #{response.code}", status: response.code.to_i)
+      end
       response.body
     end
 

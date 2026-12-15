@@ -47,7 +47,7 @@ module DiscourseAi
               "#{SiteSetting.ai_google_custom_search_url}?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
             )
 
-          body = Faraday.get(uri).body
+          body = FinalDestination::HTTP.get_response(uri).body
 
           parse_search_json(body, escaped_query, llm)
         end

@@ -403,7 +403,7 @@ RSpec.describe DiscourseUpdates do
         body: "<html>Moved</html>",
       )
 
-      expect { DiscourseUpdates.update_new_features }.to raise_error(Faraday::Error)
+      expect { DiscourseUpdates.update_new_features }.to raise_error(FinalDestination::HTTPError)
       expect(DiscourseUpdates.new_features.map { |f| f["title"] }).to include("Super Fruits")
     end
   end
