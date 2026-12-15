@@ -623,6 +623,19 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       )
     end
 
+    it "leaves out shared drafts" do
+      SharedDraft.create!(topic: topic, category: Fabricate(:category))
+
+      get "/admin/reports/concept_activity.json"
+      expect(response.parsed_body.dig("report", "data", "concepts")).to eq([])
+
+      get "/admin/plugins/discourse-ai/ai-concepts/activity.json",
+          params: {
+            concept_id: child_concept.id,
+          }
+      expect(response.parsed_body["participants"]).to eq([])
+    end
+
     it "treats the everyone group as no group filter" do
       get "/admin/reports/concept_activity.json",
           params: {

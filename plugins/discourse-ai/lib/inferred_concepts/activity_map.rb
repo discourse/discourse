@@ -282,6 +282,8 @@ module DiscourseAi
             WHERE t.deleted_at IS NULL
               AND t.archetype = :archetype
               AND t.category_id IN (:visible_category_ids)
+              -- Shared drafts are unpublished and have their own access rules.
+              AND NOT EXISTS (SELECT 1 FROM shared_drafts sd WHERE sd.topic_id = t.id)
               #{category_ids.present? ? "AND t.category_id IN (:category_ids)" : ""}
               AND EXISTS (SELECT 1 FROM inferred_concept_topics ict WHERE ict.topic_id = t.id)
           SQL
