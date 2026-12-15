@@ -749,6 +749,33 @@ module(
       );
     });
 
+    test("removing the last held item with nothing else listed moves focus to it, listed again", async function (assert) {
+      const held = tracked([ITEMS[0].id]);
+      const update = (value) => (held.value = value);
+      const options = [ITEMS[0]];
+      await render(
+        <template>
+          <DSelect
+            @hideSelected={{true}}
+            @multiple={{true}}
+            @onChange={{update}}
+            @options={{options}}
+            @value={{held.value}}
+            @variant="static"
+          />
+        </template>
+      );
+      await click(".d-select__trigger");
+      await focus(".fk-d-menu-modal .d-select__strip-remove");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Delete");
+
+      assert.deepEqual(held.value, [], "the held item is removed");
+      assert
+        .dom(optionWithText(ITEMS[0].name))
+        .isFocused("focus is on the item, not the modal around the list");
+    });
+
     test("rows that mount later leave focus where it is in the modal", async function (assert) {
       const options = tracked(ITEMS);
 

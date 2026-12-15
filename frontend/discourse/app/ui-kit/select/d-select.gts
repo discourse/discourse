@@ -804,6 +804,8 @@ export default class DSelect extends Component<DSelectSignature> {
     );
     if (!this.listbox.focusFirstOption()) {
       panel?.parentElement?.closest<HTMLElement>("[tabindex]")?.focus();
+      // With `@hideSelected`, a removed item is listed again only once the change renders.
+      schedule("afterRender", () => this.listbox.focusFirstOption());
     }
   }
 
