@@ -957,6 +957,51 @@ acceptance("Search - Full Page", function (needs) {
     assert.dom(".fps-user-item").doesNotExist("has no user results");
   });
 
+  test("search for users with a category filter", async function (assert) {
+    let lookupTerm;
+    pretender.get("/u/search/users", (request) => {
+      lookupTerm = request.queryParams.term;
+      return response({
+        users: [{ username: "admin", avatar_template: "/images/avatar.png" }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20admin&search_type=users");
+
+    assert.strictEqual(lookupTerm, "admin", "looks up only the name");
+    assert.dom(".fps-user-item").exists({ count: 1 }, "shows the user");
+    assert.dom(".search-container").doesNotIncludeText("No results found");
+  });
+
+  test("search for users with a category filter and @name", async function (assert) {
+    let lookupTerm;
+    pretender.get("/u/search/users", (request) => {
+      lookupTerm = request.queryParams.term;
+      return response({
+        users: [{ username: "admin", avatar_template: "/images/avatar.png" }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20%40admin&search_type=users");
+
+    assert.strictEqual(lookupTerm, "admin", "looks up the named user");
+    assert.dom(".fps-user-item").exists({ count: 1 }, "shows the user");
+  });
+
+  test("search for users with only a filter", async function (assert) {
+    let requests = 0;
+    pretender.get("/u/search/users", () => {
+      requests++;
+      return response({ users: [] });
+    });
+
+    await visit("/search?q=l%20r%20t&search_type=users");
+
+    assert.strictEqual(requests, 0, "does not request users without a name");
+    assert.dom(".fps-user-item").doesNotExist("shows no users");
+    assert.dom(".search-container").includesText("No results found");
+  });
+
   test("hides the previous result count while switching search types", async function (assert) {
     let userRequest;
     pretender.get(

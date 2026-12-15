@@ -26,6 +26,7 @@ import {
   searchTermScopesToPMs,
   translateResults,
   updateRecentSearches,
+  userLookupTerm,
   validateSearchRangeFilters,
 } from "discourse/lib/search";
 import {
@@ -810,7 +811,11 @@ export default class FullPageSearchController extends Controller {
           });
         break;
       case SEARCH_TYPE_USERS:
-        userSearch({ term: searchTerm, limit: 20 })
+        const userTerm = userLookupTerm(searchTerm);
+        (userTerm
+          ? userSearch({ term: userTerm, limit: 20 })
+          : Promise.resolve([])
+        )
           .then(async (results) => {
             const model = (await translateResults({ users: results })) || {};
             this.set("model", model);

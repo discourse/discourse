@@ -294,6 +294,23 @@ export function categoryTagLookupTerm(term) {
     .trim();
 }
 
+const POSTED_BY_FILTER = /^(?:@|user:)(\S*)$/i;
+
+export function userLookupTerm(term) {
+  return searchTokens(term)
+    .map(({ token, isFilter }) => {
+      const value = token.replace(/^"([^"]+)"$/, "$1");
+      const postedBy = value.match(POSTED_BY_FILTER);
+      if (postedBy) {
+        return postedBy[1];
+      }
+      return isFilter ? null : value;
+    })
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+}
+
 function normalizeCategoryValue(value) {
   return removeAccents((value || "").toLowerCase());
 }
