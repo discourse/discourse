@@ -8,57 +8,37 @@ on:
     workflows: [Tests, Linting]
     types: [requested, completed]
     branches: ["backport/*/*", "release/*"]
-  push:
-    branches: [main]
-    paths: [versions.json]
-
-permissions: {}
+  push: { branches: [main], paths: [versions.json] }
 
 jobs:
   backport:
-    name: Security backports
     if: |
       github.repository == 'discourse/discourse' && (
         github.event_name == 'push' ||
-        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository && (
-          github.event.action == 'completed' || startsWith(github.event.workflow_run.head_branch, 'release/')
-        )) ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository &&
+          (github.event.action == 'completed' || startsWith(github.event.workflow_run.head_branch, 'release/'))) ||
         (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository && (
           (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
           (startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
         ))
       )
-    concurrency:
-      group: security-backports
-      queue: max
-    runs-on: ubuntu-latest
+    concurrency: { group: security-backports, queue: max }
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      actions: read
-      checks: write
-      contents: read
-      pull-requests: read
+    permissions: { actions: read, checks: write, contents: read, pull-requests: read }
     steps:
-      - name: Check out trusted backport scripts from main
+      - name: Check out trusted scripts from main
         uses: actions/checkout@v7
         with:
           ref: refs/heads/main
           token: ${{ secrets.GH_PUSH_TOKEN }}
           filter: blob:none
           sparse-checkout: script/security_backports
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.4"
-
-      - name: Configure the backport commit author
-        run: |
-          git config user.name "Discourse CI"
-          git config user.email "ci@ci.invalid"
-
-      - name: Synchronize backports, check readiness or squash merge
+      - name: Process security backports
         env:
           GH_TOKEN: ${{ github.token }}
           GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
-        run: ruby script/security_backports/run.rb
+        run: |
+          git config user.name "Discourse CI"
+          git config user.email "ci@ci.invalid"
+          ruby script/security_backports/run.rb
