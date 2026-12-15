@@ -60,8 +60,7 @@ class SecurityBackports
     elsif ENV["GITHUB_EVENT_NAME"] == "push" || @branch.to_s.start_with?(RELEASE)
       open_sources = api("pulls?base=#{MAIN}&state=open&per_page=100", paginate: true)
       numbers = open_sources.select { |pr| eligible?(pr) }.map { |pr| pr.fetch("number") }
-      targets = @branch ? versions & [@branch.delete_prefix(RELEASE)] : versions
-      numbers | targets.flat_map { |version| backport_sources(version) }
+      numbers | versions.flat_map { |version| backport_sources(version) }
     else
       []
     end
