@@ -655,9 +655,11 @@ export default class DSelectPresenter
       : this.placeholder;
   }
 
-  /** The filter input's prompt. */
+  /** The search field's prompt, which says a waiting update is running. */
   get searchPlaceholderText(): string {
-    return this.#engine.text("searchPlaceholder");
+    return this.#engine.text(
+      this.#engine.pending ? "updatingSelection" : "searchPlaceholder"
+    );
   }
 
   /**

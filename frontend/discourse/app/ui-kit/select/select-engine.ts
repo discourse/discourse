@@ -246,8 +246,6 @@ export default class SelectEngine {
   /** The query an immediate reload started, compared with the live {@link queryKey}. */
   #immediateQueryKey: string | null = null;
 
-  #searchEdits = 0;
-
   /** Sealed declarations collected once, before source validation. */
   #extensions: SelectExtensions;
 
@@ -388,11 +386,6 @@ export default class SelectEngine {
   /** Identifies a query across its pages, including explicit reloads of the same filter. */
   get queryKey(): string {
     return JSON.stringify([this.#state.nonce, this.#state.filter]);
-  }
-
-  /** How often the user edited the search; the host's own clears and reloads don't count. */
-  get searchEdits(): number {
-    return this.#searchEdits;
   }
 
   /**
@@ -806,19 +799,12 @@ export default class SelectEngine {
     return keys;
   }
 
-  /** Records a search edit by the user. */
-  noteSearchEdit(): void {
-    this.#searchEdits++;
-  }
-
   /**
-   * Whether the user edited the search since the update behind `origin` started.
-   *
-   * @param origin - The write's origin.
-   * @returns `true` for an update's write made after a newer search edit.
+   * Notes a search edit by the user, which cancels a waiting update. The host's own clears and
+   * reloads are not edits.
    */
-  hasNewerQuery(origin?: SelectionOrigin): boolean {
-    return !!origin?.record && origin.record.searchEdits !== this.#searchEdits;
+  noteSearchEdit(): void {
+    this.#selectionUpdates.supersede();
   }
 
   /** Whether a held id is locked, matching by key; an unheld id never is. */
@@ -1272,7 +1258,7 @@ export default class SelectEngine {
         () => held
       );
       // A re-pick emits nothing but still closes, so Enter on the restored cursor is not inert.
-      if (!this.#args.multiple && !this.hasNewerQuery(origin)) {
+      if (!this.#args.multiple) {
         this.#args.hooks.requestClose?.();
       }
       return;
@@ -1297,10 +1283,7 @@ export default class SelectEngine {
       this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
         pick,
       ]);
-      // A late update must not close the list over a search typed since it started.
-      if (!this.hasNewerQuery(origin)) {
-        this.#args.hooks.requestClose?.();
-      }
+      this.#args.hooks.requestClose?.();
     }
   }
 
@@ -1368,7 +1351,7 @@ export default class SelectEngine {
         this.#valueResolver.resolveOneSync(value)
       );
       if (held + limit > 0) {
-        this.#args.hooks.onBulkUnchanged?.({ held, limit }, origin);
+        this.#args.hooks.onBulkUnchanged?.({ held, limit });
       }
       return;
     }

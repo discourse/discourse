@@ -3663,6 +3663,7 @@ en:
         one: "%{count} selected"
         other: "%{count} selected"
       updating_selection: "Updating selection…"
+      paste_cancelled: "Paste cancelled"
       option_selected: "Selected %{item}"
       option_added: "Added %{item}"
       options_added:

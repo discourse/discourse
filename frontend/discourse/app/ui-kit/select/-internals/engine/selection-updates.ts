@@ -36,9 +36,6 @@ export class UpdateRecord {
   /** The write authority handed to the update's work. */
   readonly scope: SelectUpdateScope;
 
-  /** The engine's count of search edits when the update started. */
-  readonly searchEdits: number;
-
   /** The value keys the update still owns. */
   keys: Set<string>;
 
@@ -52,16 +49,10 @@ export class UpdateRecord {
 
   /**
    * @param key - The held value's key when the update starts.
-   * @param searchEdits - The engine's count of search edits when the update starts.
    * @param scope - Builds the update's scope.
    */
-  constructor(
-    key: string,
-    searchEdits: number,
-    scope: (record: UpdateRecord) => SelectUpdateScope
-  ) {
+  constructor(key: string, scope: (record: UpdateRecord) => SelectUpdateScope) {
     this.keys = new Set([key]);
-    this.searchEdits = searchEdits;
     this.done = new Promise((resolve) => (this.#resolve = resolve));
     this.scope = scope(this);
   }
@@ -166,10 +157,8 @@ export default class SelectionUpdates {
       return Promise.resolve();
     }
     this.supersede();
-    const record = new UpdateRecord(
-      this.#valueKey(this.#engine.value),
-      this.#engine.searchEdits,
-      (r) => this.#scope(r)
+    const record = new UpdateRecord(this.#valueKey(this.#engine.value), (r) =>
+      this.#scope(r)
     );
     this.#current = record;
 

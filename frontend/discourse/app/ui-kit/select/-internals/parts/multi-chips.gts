@@ -586,7 +586,11 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           @onEscape={{@onEscape}}
           @onOpen={{@showMenu}}
           @onRequestClose={{@closeMenu}}
-          @placeholder={{@placeholder}}
+          @placeholder={{if
+            @pending
+            (@engine.text "updatingSelection")
+            @placeholder
+          }}
           @queryDisplay={{@queryDisplay}}
           @registerInput={{@registerInput}}
           @roleMode={{@roleMode}}

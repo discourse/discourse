@@ -10,8 +10,6 @@ import {
   render,
   settled,
   triggerKeyEvent,
-  waitFor,
-  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -1355,7 +1353,7 @@ module(
       this.emptyValue = [];
     });
 
-    test("mobile typeahead consumes a parsed paste with context", async function (assert) {
+    test("a mobile paste into a typed search is typed as usual, and into an empty one is parsed with context", async function (assert) {
       forceMobile();
       const onChange = sinon.spy();
       const parsePaste = sinon.spy(() => [ITEMS[0], ITEMS[1]]);
@@ -1372,17 +1370,20 @@ module(
       );
       await click(".d-select");
       await fillIn("input.d-select__filter", "query");
+      const typed = pasteBulk("one|two", "input.d-select__filter");
+      assert.false(
+        typed.defaultPrevented,
+        "the browser pastes into the search"
+      );
+      assert.true(parsePaste.notCalled, "the parser isn't asked");
+
+      await fillIn("input.d-select__filter", "");
       const event = pasteBulk("one|two", "input.d-select__filter");
       await settled();
       assert.true(event.defaultPrevented, "mobile paste is consumed");
       assert.strictEqual(onChange.callCount, 1, "the batch emits once");
       const [text, context] = parsePaste.firstCall.args;
       assert.strictEqual(text, "one|two", "the parser receives plain text");
-      assert.strictEqual(
-        context.filter,
-        "query",
-        "the parser receives the current query"
-      );
       assert.deepEqual(
         context.value,
         [],
@@ -1392,74 +1393,7 @@ module(
         Boolean(context.config),
         "the parser receives the resolved config"
       );
-      assert
-        .dom("input.d-select__filter")
-        .hasValue("", "the mobile query clears");
     });
-
-    for (const [name, work] of [
-      ["a batch of held values", (scope) => scope.selectMany([ITEMS[0]])],
-      ["a batch that adds", (scope) => scope.selectMany([ITEMS[1]])],
-      ["a pick", (scope) => scope.select(ITEMS[1])],
-    ]) {
-      test(`query feedback: ${name} landing after the user typed a search lets that search be announced`, async function (assert) {
-        disableClearA11yAnnouncementsInTests();
-        let release;
-        const gate = new Promise((done) => (release = done));
-        const later = selectOption(
-          { id: "later", name: "Later" },
-          {
-            onSelect: (_record, control) =>
-              control.update(async (scope) => {
-                await gate;
-                work(scope);
-              }),
-          }
-        );
-        // Listed only with no search, so the typed one finds nothing.
-        const extraOptions = (snapshot) => (snapshot.filter ? [] : [later]);
-        await render(
-          <template>
-            <A11yLiveRegions />
-            <DSelect
-              @extraOptions={{extraOptions}}
-              @multiple={{true}}
-              @options={{ITEMS}}
-              @value={{array 1}}
-            />
-          </template>
-        );
-        await click("input[role='combobox']");
-        try {
-          optionWithText("Later").click();
-          await waitFor(".d-select__pending-icon", {
-            timeout: 2000,
-            timeoutMessage: "the update never showed as pending",
-          });
-          const input = find("input[role='combobox']");
-          input.value = "zz";
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          await waitFor(".d-select__empty", {
-            timeout: 2000,
-            timeoutMessage: "the typed search never showed as empty",
-          });
-        } finally {
-          release();
-          await settled();
-        }
-
-        await waitUntil(
-          () => find("#a11y-announcements-polite").textContent.includes("zz"),
-          {
-            timeout: 2000,
-            timeoutMessage: "the typed search was never announced",
-          }
-        );
-        assert
-          .dom("input[role='combobox']")
-          .hasValue("zz", "the typed search stays");
-      });
-    }
 
     test("bulk feedback combines held and limit reasons and suppresses trailing counts", async function (assert) {
       const a11y = this.owner.lookup("service:a11y");
@@ -1479,15 +1413,10 @@ module(
         </template>
       );
       await click("input[role='combobox']");
-      await fillIn("input[role='combobox']", "A");
       announce.resetHistory();
       pasteBulk("one|two|three");
       await settled();
-      assert.strictEqual(
-        announce.callCount,
-        1,
-        "only one announcement, including after the query reset"
-      );
+      assert.strictEqual(announce.callCount, 1, "only one announcement");
       const [message, priority] = announce.firstCall.args;
       assert.true(message.includes("1 added"), "the addition count is spoken");
       assert.true(

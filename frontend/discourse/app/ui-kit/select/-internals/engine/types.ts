@@ -689,10 +689,7 @@ export interface SelectEngineHooks {
   onReconfirm?: (record: SelectRecord, origin: SelectionOrigin) => void;
 
   /** Called when a batch adds nothing because every eligible record was held or over the limit. */
-  onBulkUnchanged?: (
-    skipped: { held: number; limit: number },
-    origin?: SelectionOrigin
-  ) => void;
+  onBulkUnchanged?: (skipped: { held: number; limit: number }) => void;
 
   /** Called when asynchronous work becomes pending; the reader checks its authority. */
   onUpdateStart?: (isCurrent: () => boolean) => void;

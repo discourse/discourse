@@ -469,13 +469,17 @@ module(
     });
 
     /** Items plus a row whose update waits on `gate`, then selects `pick`. */
-    function suggestItems(gate, pick) {
+    function suggestItems(gate, pick, { close = true } = {}) {
       return [
         ...ITEMS,
-        updateRow("Suggest", async (scope) => {
-          await gate.promise;
-          scope.select(pick);
-        }),
+        updateRow(
+          "Suggest",
+          async (scope) => {
+            await gate.promise;
+            scope.select(pick);
+          },
+          { close }
+        ),
       ];
     }
 
@@ -668,28 +672,51 @@ module(
         .includesText("Apple", "the held chips come back");
     });
 
-    test("an async update on an empty select shows the loading state with no placeholder", async function (assert) {
-      for (const multiple of [false, true]) {
+    test("an async update on an empty select shows the loading state, and a multi-select's search says it is updating", async function (assert) {
+      for (const [name, multiple, variant, input, placeholder] of [
+        ["single", false, undefined, "input[role='combobox']", ""],
+        [
+          "multi",
+          true,
+          undefined,
+          "input[role='combobox']",
+          "Updating selection…",
+        ],
+        ["panel", true, "button", ".d-select__filter", "Updating selection…"],
+      ]) {
         const gate = deferred();
-        const items = suggestItems(gate, ITEMS[1]);
-        const label = multiple ? "multi" : "single";
+        const items = [
+          ...ITEMS,
+          updateRow("Suggest", () => gate.promise, { close: !variant }),
+        ];
 
         await render(
           <template>
-            <AsyncUpdateHost @multiple={{multiple}} @options={{items}} />
+            <AsyncUpdateHost
+              @multiple={{multiple}}
+              @options={{items}}
+              @variant={{variant}}
+            />
           </template>
         );
-        await click("[role='combobox']");
+        await click(variant ? ".d-select__trigger" : "[role='combobox']");
         await duringUpdate(gate, click(requireOption("Suggest")), () => {
-          assert
-            .dom(".d-select__trigger .d-skeleton")
-            .exists(`the empty ${label} select shows the skeleton`);
+          if (!variant) {
+            assert
+              .dom(".d-select__trigger .d-skeleton")
+              .exists(`${name}: the trigger shows the skeleton`);
+          }
           assert.strictEqual(
-            find("input[role='combobox']").placeholder,
-            "",
-            `the empty ${label} select shows no placeholder beside it`
+            find(input).placeholder,
+            placeholder,
+            `${name}: the search placeholder`
           );
         });
+        assert.notStrictEqual(
+          find(input)?.placeholder,
+          "Updating selection…",
+          `${name}: the placeholder is restored`
+        );
       }
     });
 
@@ -832,15 +859,22 @@ module(
         .hasValue("Banana", "the update applied after the query was reset");
     });
 
-    test("search ownership: a search started in a closed select keeps a waiting update, which lands without closing it", async function (assert) {
-      for (const [name, variant, opener, type, pick, lands] of [
-        ["typing a re-pick", undefined, "[role='combobox']", "input", 0, true],
-        ["typing", undefined, "[role='combobox']", "input", 1, true],
-        ["a search letter", "button", ".d-select__trigger", "key", 1, true],
-        ["a static letter", "static", ".d-select__trigger", "key", 1, false],
+    test("search ownership: a search edit cancels a waiting update", async function (assert) {
+      for (const [name, variant, opener, edit, open = false] of [
+        ["typing", undefined, "[role='combobox']", "type"],
+        [
+          "typing into the open list",
+          undefined,
+          "[role='combobox']",
+          "type",
+          true,
+        ],
+        ["composing", undefined, "[role='combobox']", "compose"],
+        ["a search letter", "button", ".d-select__trigger", "key"],
+        ["a static letter", "static", ".d-select__trigger", "key"],
       ]) {
         const gate = deferred();
-        const items = suggestItems(gate, ITEMS[pick]);
+        const items = suggestItems(gate, ITEMS[1], { close: !open });
         const changed = sinon.spy();
         await render(
           <template>
@@ -854,84 +888,36 @@ module(
         );
         await click(opener);
         const clicking = click(requireOption("Suggest"));
-        let typing;
+        let editing;
         await duringUpdate(gate, clicking, async () => {
-          await waitUntil(() => !find("[role='listbox']"));
-          typing =
-            type === "input"
-              ? fillIn("input[role='combobox']", "b")
-              : triggerKeyEvent(".d-select__trigger", "keydown", "B");
-          await waitFor("[role='listbox']");
-          assert.strictEqual(
-            !!find(".d-select__pending-icon"),
-            lands,
-            `${name}: the update ${lands ? "still waits" : "ended"}`
-          );
+          await waitUntil(() => open === !!find("[role='listbox']"));
+          if (edit === "key") {
+            editing = triggerKeyEvent(".d-select__trigger", "keydown", "B");
+          } else {
+            const input = find("input[role='combobox']");
+            input.value = "b";
+            input.dispatchEvent(
+              new InputEvent("input", {
+                bubbles: true,
+                isComposing: edit === "compose",
+              })
+            );
+          }
+          await waitUntil(() => !find(".d-select__pending-icon"), {
+            timeout: 2000,
+            timeoutMessage: `${name}: the update kept waiting`,
+          });
         });
-        await typing;
+        await editing;
+        await settled();
 
-        assert.deepEqual(
-          changed.args,
-          lands && pick ? [[2]] : [],
-          `${name}: what the update wrote`
-        );
-        assert.dom("[role='listbox']").exists(`${name}: the list stays open`);
-        if (variant !== "static") {
+        assert.deepEqual(changed.args, [], `${name}: the update wrote nothing`);
+        if (edit === "compose") {
           assert
-            .dom("[role='option']")
-            .includesText("Banana", `${name}: the search still shows`);
+            .dom("input[role='combobox']")
+            .hasValue("b", `${name}: the text being composed is kept`);
         }
       }
-    });
-
-    test("search ownership: text being composed survives a late pick, and composing counts as an edit", async function (assert) {
-      const gate = deferred();
-      const items = suggestItems(gate, ITEMS[1]);
-      const changed = sinon.spy();
-      await render(
-        <template>
-          <AsyncUpdateHost
-            @onChanged={{changed}}
-            @options={{items}}
-            @value={{1}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-      const clicking = click(requireOption("Suggest"));
-      await duringUpdate(gate, clicking, async () => {
-        await waitUntil(() => !find("[role='listbox']"));
-        const edits = probedEngine().searchEdits;
-        const input = find("input[role='combobox']");
-        input.value = "に";
-        input.dispatchEvent(
-          new InputEvent("input", { bubbles: true, isComposing: true })
-        );
-        assert.strictEqual(
-          probedEngine().searchEdits,
-          edits + 1,
-          "composing counts as an edit"
-        );
-        assert.strictEqual(probedEngine().filter, "", "nothing searched yet");
-      });
-      await settled();
-
-      assert.deepEqual(changed.args, [[2]], "the late pick lands");
-      assert
-        .dom("input[role='combobox']")
-        .hasValue("に", "the text being composed is kept");
-
-      const input = find("input[role='combobox']");
-      input.dispatchEvent(
-        new CompositionEvent("compositionend", { bubbles: true, data: "に" })
-      );
-      await settled();
-      await triggerKeyEvent(input, "keydown", "Escape");
-      assert.notStrictEqual(
-        input.value,
-        "に",
-        "once composing ends, the input follows the select again"
-      );
     });
 
     test("an async update announces its start and its outcome", async function (assert) {

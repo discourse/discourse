@@ -92,6 +92,7 @@ const TRANSLATED_TEXTS = [
   "selectedOptionsHint",
   "selectedCount",
   "updatingSelection",
+  "pasteCancelled",
   "optionSelected",
   "optionAdded",
   "optionsAdded",
