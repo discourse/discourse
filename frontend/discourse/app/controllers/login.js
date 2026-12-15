@@ -168,6 +168,7 @@ export default class LoginPageController extends Controller {
       );
 
       if (publicKeyCredential && !this.loginDisabled) {
+        this.#loggingIn.value = true;
         let authResult;
         try {
           authResult = await ajax("/session/passkey/auth.json", {
@@ -175,6 +176,7 @@ export default class LoginPageController extends Controller {
             data: { publicKeyCredential },
           });
         } catch (e) {
+          this.#loggingIn.value = false;
           popupAjaxError(e);
           return;
         }
@@ -188,6 +190,7 @@ export default class LoginPageController extends Controller {
             window.location.reload();
           }
         } else {
+          this.#loggingIn.value = false;
           this.dialog.alert(authResult.error);
         }
       }

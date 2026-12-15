@@ -5,6 +5,7 @@ import {
   settled,
   triggerKeyEvent,
   visit,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
@@ -303,6 +304,67 @@ acceptance("Signing In", function (needs) {
 
 acceptance("Signing In with code", function (needs) {
   needs.settings({ enable_local_logins_via_code: true });
+
+  test("passkey authentication blocks password and code login until failure", async function (assert) {
+    this.siteSettings.enable_passkeys = true;
+    const buffer = new ArrayBuffer(1);
+    sinon
+      .stub(navigator.credentials, "get")
+      .resolves({
+        rawId: buffer,
+        response: {
+          signature: buffer,
+          clientDataJSON: buffer,
+          authenticatorData: buffer,
+          userHandle: buffer,
+        },
+      })
+      .withArgs(sinon.match({ mediation: "conditional" }))
+      .rejects(new DOMException("Cancelled", "AbortError"));
+
+    let finishAuthentication;
+    pretender.post("/session/passkey/auth.json", async () => {
+      await new Promise((resolve) => (finishAuthentication = resolve));
+      return response({ error: "Passkey rejected" });
+    });
+
+    await visit("/login");
+    const login = click(".passkey-login-button");
+    await waitUntil(() => finishAuthentication);
+    assert.dom("#login-button").isDisabled("blocks password login");
+    assert
+      .dom("#one-time-code-link")
+      .hasAttribute("aria-disabled", "true", "blocks code login");
+
+    finishAuthentication();
+    await login;
+    assert.dom("#login-button").isEnabled("allows password login again");
+    assert
+      .dom("#one-time-code-link")
+      .doesNotHaveAttribute("aria-disabled", "allows code login again");
+  });
+
+  test("successful code verification keeps sign-ins disabled during redirect", async function (assert) {
+    const redirect = sinon.stub(DiscourseURL, "redirectTo");
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    pretender.post("/session/login-code/verify", () =>
+      response({ user: { id: 1 }, redirect_url: "/latest" })
+    );
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await fillIn(".d-otp-input", "123456");
+
+    assert.true(
+      redirect.calledOnceWithExactly("/latest"),
+      "starts redirecting"
+    );
+    assert.dom(".code-login-form__verify").isDisabled("blocks another code");
+    assert
+      .dom("#login-buttons .btn-social")
+      .isDisabled("blocks other sign-ins");
+  });
 
   test("defaults to password login and offers code login", async function (assert) {
     await visit("/login");

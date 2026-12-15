@@ -101,6 +101,7 @@ export default class LoginCodeAttempt {
 
     this.#verifying.value = true;
     this.error = null;
+    let loggedIn = false;
     try {
       const endpoint =
         context === "password-reset"
@@ -126,6 +127,7 @@ export default class LoginCodeAttempt {
       }
 
       if (result?.account_created || result?.user || result?.success === "OK") {
+        loggedIn = true;
         await this.#finishLogin(result, saveAvatar);
         return;
       }
@@ -136,7 +138,9 @@ export default class LoginCodeAttempt {
         ? readOnlyLoginMessage
         : extractError(error);
     } finally {
-      this.#verifying.value = false;
+      if (!loggedIn) {
+        this.#verifying.value = false;
+      }
     }
   }
 
