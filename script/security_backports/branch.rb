@@ -4,15 +4,18 @@ require "json"
 require "open3"
 
 class BackportBranch
+  attr_reader :source_base
+
   def initialize(branch:, release:, source:)
     @ref = "refs/heads/#{branch}"
     @release = release
     @source = source
   end
 
-  def main_before_merge(merge)
+  def main_before_merge(merge, approved_base: nil)
     fetch(merge, @release)
     return if git("merge-base", merge, @release) == merge
+    return approved_base || raise("Missing approved source base") if merge == @source
     git("rev-parse", "#{merge}^1")
   end
 
@@ -25,10 +28,8 @@ class BackportBranch
       raise "Backport history changed" unless git("merge-base", approved, head) == approved
       checked = record(approved)
       raise "Unexpected source revision" unless checked.fetch("source") == @source
-      base = checked.fetch("base")
-    else
-      base = git("merge-base", main, @source)
     end
+    base = main ? git("merge-base", main, @source) : checked.fetch("base")
     raise "Source already merged into main" if base == @source
     return if old && current?(old) && old.fetch("base") == base
 
@@ -63,6 +64,7 @@ class BackportBranch
           fresh != file_at(revision: tree, path: path) ||
             (pending.include?(path) && fresh != file_at(revision: @release, path: path))
         end
+      confirmations &= conflicts | pending | previous_confirmations
     end
 
     metadata =
@@ -82,6 +84,7 @@ class BackportBranch
   def problem(head)
     fetch(@release, head)
     latest = record(head)
+    @source_base = latest.fetch("base")
     unless current?(latest) && git("merge-base", @release, head) == @release
       return "needs the current source and release"
     end
@@ -104,16 +107,15 @@ class BackportBranch
         )
       markers ||= diff.b.match?(/^\+={7}\r?$/)
     end
-    if markers && confirmations.any?
-      return(
-        "contains conflict markers. Resolve them and commit with " +
-          %Q(\`git commit -m 'Resolve backport conflicts: #{latest.fetch("sha")}'\`)
-      )
-    end
-    return "contains conflict markers" if markers
-    return if paths.empty?
+    return if !markers && paths.empty?
 
-    "needs a decision for #{paths.join(", ")}. To keep the current files, run " +
+    message = markers ? "contains conflict markers" : ""
+    message += " and " if markers && paths.any?
+    message += "needs a decision for #{paths.join(", ")}" if paths.any?
+    return message if markers && (confirmations.empty? || paths.empty?)
+
+    message += ". Resolve the markers and stage your changes" if markers
+    message + ". Review every listed path, including deletions. Confirm all listed paths with " +
       %Q(\`git commit --allow-empty -m 'Resolve backport conflicts: #{latest.fetch("sha")}'\`)
   end
 

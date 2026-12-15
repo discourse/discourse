@@ -135,7 +135,11 @@ class SecurityBackports
         @recovery = state.fetch("rechecking")
       elsif publish
         raise "Missing passing readiness check" unless @check&.fetch("conclusion") == "success"
-        return publish_backports(state, summary: @check.dig("output", "summary"))
+        @recovery = state
+        report(
+          title: "Publishing backports",
+          summary: "Verifying the merged source and release revisions.",
+        )
       else
         return
       end
@@ -246,14 +250,18 @@ class SecurityBackports
 
     release = tip(base)
     branch = BackportBranch.new(branch: head, release: release, source: @sha)
-    if @recovery || !@backport
-      main = @recovery ? branch.main_before_merge(@source.fetch("merge_commit_sha")) : tip(MAIN)
-      unless main
-        @results << "#{version} already contains the source merge"
-        return { "version" => version, "included" => release }
+    main =
+      if @recovery
+        approved_base = @recovery.filter_map { |entry| entry["source_base"] }.first
+        branch.main_before_merge(@source.fetch("merge_commit_sha"), approved_base: approved_base)
+      else
+        tip(MAIN)
       end
-      pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
+    unless main
+      @results << "#{version} already contains the source merge"
+      return { "version" => version, "included" => release }
     end
+    pr = synchronize(branch: branch, pr: pr, version: version, head: head, base: base, main: main)
     raise "Missing bot backport" unless pr && managed?(pr: pr, version: version)
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
@@ -271,7 +279,9 @@ class SecurityBackports
     raise "Closed backport" unless pr["state"] == "open"
     release = tip(pr.dig("base", "ref"))
     branch = BackportBranch.new(branch: pr.dig("head", "ref"), release: release, source: @sha)
-    branch.synchronize(previous: pr.dig("head", "sha"), approved: entry.fetch("head"))
+    merge = @source.fetch("merge_commit_sha")
+    main = branch.main_before_merge(merge) unless merge == @sha
+    branch.synchronize(previous: pr.dig("head", "sha"), approved: entry.fetch("head"), main: main)
     pr = api("pulls/#{entry.fetch("number")}")
     verify_revision(pr: pr, branch: branch, version: version, release: release)
   end
@@ -302,6 +312,7 @@ class SecurityBackports
       "number" => number,
       "version" => version,
       "head" => revision,
+      "source_base" => branch.source_base,
       "base" => release,
       "tree" => tree,
     }
