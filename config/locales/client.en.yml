@@ -3417,6 +3417,7 @@ en:
       invited_by: "You were invited by:"
       social_login_available: "You'll also be able to sign in with any social login using that email."
       your_email: "Your account email address is <b>%{email}</b>."
+      your_email_authenticated: "<b>%{email}</b> has been authenticated by %{provider}. Pick a username to finish signing up."
       accept_invite: "Accept Invitation"
       send_code: "Send code"
       code_instructions: "We'll send a one-time code to %{email} to confirm your email address."
