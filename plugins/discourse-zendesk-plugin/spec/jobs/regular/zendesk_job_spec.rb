@@ -40,6 +40,8 @@ RSpec.describe Jobs::ZendeskJob do
   end
 
   context "with zendesk disabled" do
+    let(:job_args) { { post_id: 1 } }
+
     it "does nothing" do
       Topic.expects(:find_by).never
       Post.expects(:find_by).never
