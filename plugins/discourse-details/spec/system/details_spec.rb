@@ -9,18 +9,30 @@ describe "Details button" do
   context "with rich editor" do
     before { sign_in(admin) }
 
-    it "toggles the details body when clicking the caret" do
+    it "edits a collapsed summary without toggling either block" do
       visit("/new-topic")
-      composer.fill_content("Intro\n\n[details=Question]\nAnswer\n[/details]").toggle_rich_editor
+      composer.fill_content(<<~MD).toggle_rich_editor
+        [details=First]
+        First answer
+        [/details]
 
-      # The caret is a pseudo-element. A centered click would edit the summary.
-      rich.find("details p", text: "Answer").click
-      rich.find("summary").click(x: 6, y: 12)
-      expect(rich).to have_css("details:not([open])")
+        [details=Second]
+        Second answer
+        [/details]
+      MD
 
-      rich.find("p", text: "Intro").click
-      rich.find("summary").click(x: 6, y: 12)
-      expect(rich).to have_css("details[open] p", text: "Answer")
+      # Click the caret at the start of the summary.
+      rich.find("details p", text: "Second answer").click
+      rich.find("summary", text: "Second").click(x: 6, y: 12)
+      expect(rich).to have_css("details:not([open]) summary", text: "Second")
+
+      rich.find("details:not([open])").click
+      page.send_keys("?")
+      expect(rich).to have_css("details:not([open]) summary", text: "Second?")
+      expect(rich).to have_css("details[open] p", text: "First answer")
+
+      rich.find("summary", text: "Second?").click(x: 6, y: 12)
+      expect(rich).to have_css("details[open] p", text: "Second answer")
     end
 
     it "uses the text selection for content" do
