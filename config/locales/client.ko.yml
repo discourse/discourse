@@ -3860,7 +3860,6 @@ ko:
         tag: "태그"
         user: "사용자"
         group: "그룹"
-        topic: "글"
         admin_page: "관리자"
         admin_theme: "테마"
         admin_report: "보고서"

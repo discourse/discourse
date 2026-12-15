@@ -5169,6 +5169,8 @@ it:
       scopes:
         admin: "Amministrazione"
       actions:
+        insert_link: "Inserisci link"
+        upload_file: "Carica file"
         create_topic: "Nuovo Argomento"
         log_out: "Disconnetti"
         reply_to_topic: "Rispondi all'argomento"
@@ -5177,12 +5179,10 @@ it:
         tracking_regular: "Abituale"
         tracking_muted: "Silenziate"
       subtitles:
-        discovery: "Scoperta"
         category: "Categoria"
         tag: "Etichetta"
         user: "Utente"
         group: "Gruppo"
-        topic: "Argomento"
         admin_page: "Amministrazione"
         admin_theme: "Tema"
         admin_report: "Report"

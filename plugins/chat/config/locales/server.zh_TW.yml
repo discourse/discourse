@@ -198,7 +198,6 @@ zh_TW:
       notification_title_direct_message: "包含 %{channel_name} 的消息"
     personal_chat: "個人聊天"
     onebox:
-      inline_to_message: "消息 #%{message_id}，來自%{username} – #%{chat_channel}"
       inline_to_channel: "聊天 #%{chat_channel}"
       inline_to_topic_channel: "主題%{topic_title}的聊天"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

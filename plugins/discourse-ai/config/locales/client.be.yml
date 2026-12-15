@@ -206,6 +206,8 @@ be:
         name: "Імя"
         description: "Апісанне"
         summary: "вынік"
+        select_credential: "Выбраць"
+        done: "Выканана"
         save: "Захаваць"
         remove_parameter: "выдаліць"
         parameter_required: "абавязковыя"

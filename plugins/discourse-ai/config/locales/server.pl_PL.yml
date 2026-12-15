@@ -12,6 +12,10 @@ pl_PL:
         max_prompt_tokens: "Okno kontekstowe"
     errors:
       models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "jest zarezerwowane dla wbudowanego narzędzia. Wprowadź inną nazwę narzędzia."
         ai_agent:
           attributes:
             tools:
@@ -814,6 +818,7 @@ pl_PL:
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
         interactive_bot_required: "Wybierz aktywnego, interaktywnego bota bez uprawnień personelu"
+        connected_bot_required: "Powiązane konto musi być aktywnym interaktywnym botem bez niezarządzanych ról personelu"
         bot_already_connected: "Ten bot jest już połączony z agentem"
         api_key_description: "Zewnętrzny agent AI: %{name}"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
@@ -994,21 +999,24 @@ pl_PL:
           base_query:
             name: "Podstawowe zapytanie wyszukiwania"
             description: "Zapytanie bazowe do użycia podczas wyszukiwania. Przykłady: „site:example.com” będzie obejmować tylko wyniki z domeny example.com, „before:2022-01-01” będzie obejmować tylko wyniki z 2021 roku i starsze. Ten tekst jest dodawany przed zapytaniem wyszukiwania."
+        categories:
+          read_private:
+            name: "Przeczytaj prywatne"
+        tags:
+          read_private:
+            name: "Przeczytaj prywatne"
         read:
           read_private:
             name: "Czytaj prywatnie"
-            description: "Zezwól na dostęp do wszystkich tematów, do których użytkownik ma dostęp (domyślnie uwzględniane są tylko tematy publiczne)"
         read_post:
           read_private:
             name: "Przeczytaj prywatne"
-            description: "Zezwól na dostęp do wpisów, które może zobaczyć użytkownik wnioskujący (domyślnie uwzględniane są tylko posty publiczne)"
           max_invocations:
             name: "Maksymalna liczba wywołań"
             description: "Maksymalna liczba uruchomień tego narzędzia podczas jednej tury agenta; pozostaw puste pole, aby nie było limitu"
         search:
           search_private:
             name: "Wyszukaj prywatnie"
-            description: "Uwzględnij wszystkie tematy, do których użytkownik ma dostęp w wynikach wyszukiwania (domyślnie uwzględniane są tylko tematy publiczne)"
           max_results:
             name: "Maksymalna liczba wyników"
             description: "Maksymalna liczba wyników do uwzględnienia w wyszukiwaniu - jeśli zostaną użyte puste reguły domyślne, liczba zostanie przeskalowana w zależności od użytego modelu. Najwyższa wartość to 100."

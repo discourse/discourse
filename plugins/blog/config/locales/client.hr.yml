@@ -43,6 +43,7 @@ hr:
         change:
           title: titula
           body: tijelo
+          author: autor
           tags: oznake
         settings_button: Postavke
       review:
@@ -69,5 +70,6 @@ hr:
       preview: Pregled
       article_settings:
         kind_page: Stranica
+      author: Autor
       unpublish: Poništi objavljivanje
       appearance_link: Izgled

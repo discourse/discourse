@@ -82,7 +82,6 @@ id:
         search:
           search_private:
             name: "Pencarian Pribadi"
-            description: "Sertakan semua topik yang dapat diakses pengguna dalam hasil pencarian (secara bawaan hanya topik publik yang disertakan)"
       tool_summary:
         github_search_files: "File pencarian GitHub"
         suspend_user: "Tangguhkan pengguna"

@@ -9,7 +9,6 @@ fr:
     events:
       name: "Événements"
       title: "événements"
-      description: "Un espace où les membres peuvent consulter et discuter des événements à venir grâce à un calendrier partagé."
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "Consultez le flux des événements du calendrier"

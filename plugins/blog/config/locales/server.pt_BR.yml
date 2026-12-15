@@ -14,8 +14,10 @@ pt_BR:
     about: Sobre
     community: Comunidade
     preview: Pré-visualizar
+    tags: etiquetas
     author: Autor(a)
     search: Pesquisar
+    search_placeholder: "Pesquisar…"
     replies:
       one: "%{count} resposta"
       other: "%{count} respostas"

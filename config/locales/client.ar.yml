@@ -7232,6 +7232,8 @@ ar:
       scopes:
         admin: "مسؤول"
       actions:
+        insert_link: "إدراج رابط"
+        upload_file: "تحميل ملف"
         create_topic: "موضوع جديد"
         edit_category: "تعديل الفئة"
         toggle_bulk_select: "تشغيل التحديد الجماعي"
@@ -7247,12 +7249,10 @@ ar:
         tracking_muted: "المكتومة"
         close_topic: "إغلاق الموضوع"
       subtitles:
-        discovery: "اكتشاف"
         category: "الفئة"
         tag: "الوسم"
         user: "المستخدم"
         group: "المجموعة"
-        topic: "الموضوع"
         admin_page: "مسؤول"
         admin_theme: "السمة"
         admin_report: "التقرير"

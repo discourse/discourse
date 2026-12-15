@@ -248,6 +248,8 @@ nb_NO:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Sammendrag"
+        select_credential: "velg"
+        done: "Ferdig"
         save: "Lagre"
         remove_parameter: "Fjern"
         parameter_required: "Påkrevd"

@@ -47,6 +47,7 @@ ja:
         change:
           title: タイトル
           body: 本文
+          author: 作成者
           tags: タグ
         settings_button: 設定
       review:
@@ -70,5 +71,6 @@ ja:
       drafts: 下書き
       pages: ページ
       preview: プレビュー
+      author: 作成者
       unpublish: 公開を取り消す
       appearance_link: 外観

@@ -2824,7 +2824,6 @@ et:
         category: "Kategooriad"
         user: "Kasutaja"
         group: "Rühm"
-        topic: "Teema"
         admin_page: "Adminn"
         admin_theme: "Kujundusteema"
         active: "Aktiivne"

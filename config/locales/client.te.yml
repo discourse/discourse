@@ -4313,6 +4313,7 @@ te:
       scopes:
         admin: "నిర్వాహకుడు"
       actions:
+        upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
         create_topic: "కొత్త విషయం"
         log_out: "లాగవుట్"
         reply_to_topic: "విషయానికి ప్రత్యుత్తరం ఇవ్వండి"
@@ -4325,7 +4326,6 @@ te:
         tag: "ట్యాగ్"
         user: "సభ్యుడు"
         group: "సమూహం"
-        topic: "విషయం"
         admin_page: "నిర్వాహకుడు"
         admin_theme: "థీమ్"
         active: "క్రియాశీల"

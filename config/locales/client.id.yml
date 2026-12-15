@@ -2458,7 +2458,6 @@ id:
       subtitles:
         category: "Kategori"
         user: "Pengguna"
-        topic: "Topik"
         admin_page: "Admin"
         admin_theme: "Tema"
         active: "Aktif"

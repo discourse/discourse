@@ -6554,6 +6554,7 @@ de:
       search_all: "Alles nach „%{query}“ durchsuchen"
       copied_link: "Link zum Thema in die Zwischenablage kopiert"
       groups:
+        composer: "Editor"
         recent: "Aktuell"
         contextual: "Aktuelle Seite"
         actions: "Befehle"
@@ -6571,6 +6572,10 @@ de:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Link einfügen"
+        toggle_preview: "Vorschau umschalten"
+        toggle_fullscreen: "Vollbild umschalten"
+        upload_file: "Datei hochladen"
         create_topic: "Neues Thema"
         new_topic_in_category: "Neues Thema in %{category}"
         edit_category: "Kategorie bearbeiten"
@@ -6613,12 +6618,10 @@ de:
         make_unlisted: "Thema unsichtbar machen"
         make_listed: "Thema sichtbar machen"
       subtitles:
-        discovery: "Discovery"
         category: "Kategorie"
         tag: "Schlagwort"
         user: "Nutzer"
         group: "Gruppe"
-        topic: "Thema"
         command: "Befehl"
         admin_page: "Admin"
         admin_setting: "Website-Einstellung"

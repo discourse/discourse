@@ -6217,6 +6217,8 @@ zh_CN:
       scopes:
         admin: "管理员"
       actions:
+        insert_link: "插入链接"
+        upload_file: "上传文件"
         create_topic: "新话题"
         edit_category: "编辑类别"
         new_message: "新个人消息"
@@ -6234,12 +6236,10 @@ zh_CN:
         tracking_muted: "免打扰"
         close_topic: "关闭话题"
       subtitles:
-        discovery: "发现"
         category: "类别"
         tag: "标签"
         user: "用户"
         group: "群组"
-        topic: "话题"
         command: "命令"
         admin_page: "管理员"
         admin_theme: "主题"

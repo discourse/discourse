@@ -4357,7 +4357,6 @@ nb_NO:
         category: "Kategori"
         user: "Bruker"
         group: "Gruppe"
-        topic: "Emne"
         admin_page: "Admin"
         admin_theme: "Drakt"
         active: "Aktiv"

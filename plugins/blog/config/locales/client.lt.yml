@@ -43,6 +43,7 @@ lt:
         change:
           title: antraštė
           body: tekstas
+          author: autorius
           tags: žymos
         settings_button: Nustatymai
       review:
@@ -67,5 +68,6 @@ lt:
       drafts: Juodraščiai
       pages: Puslapiai
       preview: Peržiūrėti
+      author: Autorius
       unpublish: Atšaukti paskelbimą
       appearance_link: Išvaizda

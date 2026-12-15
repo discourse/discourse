@@ -390,6 +390,8 @@ el:
         name: "Όνομα"
         description: "Περιγραφή"
         summary: "Περίληψη"
+        select_credential: "επίλεξε"
+        done: "Ολοκληρώθηκε"
         save: "Αποθήκευση"
         remove_parameter: "Αφαίρεση"
         parameter_required: "Απαιτείται"

@@ -9,7 +9,6 @@ sv:
     events:
       name: "Evenemang"
       title: "evenemang"
-      description: "Här kan medlemmar hitta och diskutera kommande evenemang i en gemensam kalender."
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "Läsa kalenderns evenemangsflöde"

@@ -5540,6 +5540,8 @@ hu:
       scopes:
         admin: "Adminisztrátor"
       actions:
+        insert_link: "Hivatkozás beszúrása"
+        upload_file: "Fájl feltöltése"
         create_topic: "Új téma"
         color_mode: "Színmód"
         log_out: "Kijelentkezés"
@@ -5549,12 +5551,10 @@ hu:
         tracking_regular: "Átlagos"
         tracking_muted: "Némítás"
       subtitles:
-        discovery: "Felfedezés"
         category: "Kategória"
         tag: "Címke"
         user: "Felhasználó"
         group: "Csoport"
-        topic: "Téma"
         admin_page: "Adminisztrátor"
         admin_theme: "Téma"
         admin_report: "Jelentés"

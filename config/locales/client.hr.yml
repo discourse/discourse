@@ -5413,6 +5413,8 @@ hr:
       scopes:
         admin: "Administrator"
       actions:
+        insert_link: "Umetnite poveznicu"
+        upload_file: "Učitaj datoteku"
         create_topic: "Nova tema"
         log_out: "Odjava"
         reply_to_topic: "Odgovori na temu"
@@ -5421,12 +5423,10 @@ hr:
         tracking_regular: "Stalni član"
         tracking_muted: "Utišano"
       subtitles:
-        discovery: "Otkriće"
         category: "Kategorija"
         tag: "Označiti"
         user: "Korisnik"
         group: "Grupa"
-        topic: "Tema"
         admin_page: "Administrator"
         admin_theme: "Tema"
         active: "Aktivno"

@@ -5998,6 +5998,7 @@ ur:
       scopes:
         admin: "منتظم"
       actions:
+        insert_link: "رابطہ داخل کریں"
         create_topic: "نیا موضوع"
         edit_category: "زمرہ ترمیم کریں"
         log_out: "لاگ آُوٹ"
@@ -6010,12 +6011,10 @@ ur:
         tracking_regular: "معتبر"
         tracking_muted: "خاموش"
       subtitles:
-        discovery: "دریافت"
         category: "زُمرَہ"
         tag: "ٹیگ"
         user: "رکن"
         group: "گروپ"
-        topic: "ٹاپک"
         command: "کمانڈ"
         admin_page: "منتظم"
         admin_theme: "تھیم"

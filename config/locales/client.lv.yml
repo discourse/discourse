@@ -2943,7 +2943,6 @@ lv:
         category: "Sadaļa"
         user: "Lietotājs"
         group: "Grupa"
-        topic: "Tēmas"
         admin_page: "Administrators"
         admin_theme: "Tēma"
         active: "Aktīvs"
