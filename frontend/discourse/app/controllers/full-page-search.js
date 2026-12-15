@@ -132,9 +132,6 @@ export default class FullPageSearchController extends Controller {
   // cancel there would abort the user's just-started request.
   #activeSearch = null;
   #searchEpoch = 0;
-  // q-driven internal re-entry (`qChanged` re-send) is a state sync, not a
-  // user submission; while a request runs it must not replace it
-  #syncingFromQ = false;
   _searchOnSortChange = true;
 
   init() {
@@ -544,12 +541,9 @@ export default class FullPageSearchController extends Controller {
     const model = this.model;
     if (model && this.get("model.q") !== this.q) {
       this.setSearchTerm(this.q);
-      const wasSyncing = this.#syncingFromQ;
-      this.#syncingFromQ = true;
-      try {
+      // a state sync must not replace a running request
+      if (!this.searching && !this.loading) {
         this.send("search");
-      } finally {
-        this.#syncingFromQ = wasSyncing;
       }
     } else {
       this.#syncedQ = this.q;
@@ -688,13 +682,6 @@ export default class FullPageSearchController extends Controller {
 
   @action
   search(options = {}) {
-    // `qChanged` re-enters this action to sync state after the server echoes
-    // a normalized term; while a request runs that sync is not a new
-    // submission and must not touch it (or the page counter mid-load-more)
-    if ((this.searching || this.loading) && this.#syncingFromQ) {
-      return;
-    }
-
     if (this.#failIfInvalidRange()) {
       return;
     }
@@ -842,6 +829,9 @@ export default class FullPageSearchController extends Controller {
             const categories = results.filter((c) => Boolean(c.model));
             const tags = results.filter((c) => !c.model);
             const model = (await translateResults({ categories, tags })) || {};
+            if (superseded()) {
+              return;
+            }
             this.set("model", model);
           })
           .finally(() => {
@@ -861,6 +851,9 @@ export default class FullPageSearchController extends Controller {
               return;
             }
             const model = (await translateResults({ users: results })) || {};
+            if (superseded()) {
+              return;
+            }
             this.set("model", model);
           })
           .finally(() => {
@@ -891,10 +884,10 @@ export default class FullPageSearchController extends Controller {
 
         request
           .then(async (results) => {
+            const model = (await translateResults(results)) || {};
             if (superseded()) {
               return;
             }
-            const model = (await translateResults(results)) || {};
 
             if (results.grouped_search_result) {
               this.set("q", results.grouped_search_result.term);
