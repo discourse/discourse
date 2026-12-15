@@ -2132,6 +2132,21 @@ html.footer-nav-visible {
     font-variant-numeric: tabular-nums;
   }
 
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--primary-low);
+
+    &:not(:has(> *)) {
+      display: none;
+    }
+  }
+
   &__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 92px;

@@ -1471,7 +1471,8 @@ export default class Nested extends Component {
             </div>
           {{/if}}
 
-          {{#unless this.showDesktopMinimap}}
+          {{! With a minimap, the desktop rail or the mobile drawer hosts sorting }}
+          {{#unless this.hasMinimap}}
             <div class="nested-view__controls">
               <div class="nested-view__controls-left">
                 <NestedSortSelector

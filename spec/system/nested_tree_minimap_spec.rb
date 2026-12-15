@@ -131,7 +131,6 @@ RSpec.describe "Nested view structural tree minimap" do
     nested_view.visit_nested(topic)
 
     expect(page).to have_no_css(".nested-minimap-rail")
-    expect(page).to have_css(".nested-view__controls .nested-sort-selector")
     expect(page).to have_css(".nested-view__floating-actions")
     expect(page).to have_css(".nested-view__minimap-trigger")
 
@@ -141,6 +140,26 @@ RSpec.describe "Nested view structural tree minimap" do
 
     find(".nested-minimap-drawer__close").click
     expect(page).to have_no_css(".nested-minimap-drawer")
+  end
+
+  it "hosts sort and tracking in the minimap drawer instead of a pinned bar on mobile",
+     mobile: true do
+    nested_view.visit_nested(topic)
+
+    expect(nested_view).to have_no_controls_bar
+    expect(page).to have_no_css(".nested-view__floating-actions .topic-notifications-button")
+
+    find(".nested-view__minimap-trigger").click
+    find(".nested-minimap-drawer__controls .nested-sort-selector__trigger").click
+    find(".dropdown-menu .btn", text: I18n.t("js.nested_replies.sort.new")).click
+    expect(nested_view).to have_sort_active("new")
+    expect(page).to have_current_path(/sort=new/)
+
+    find(".nested-minimap-drawer__controls .notifications-tracking-trigger-btn").click
+    find(".notifications-tracking-btn[data-level-id='3']").click
+    expect(page).to have_css(
+      ".nested-minimap-drawer__controls .notifications-tracking-trigger-btn[data-level-id='3']",
+    )
   end
 
   it "keeps keyboard focus inside the minimap drawer while it is open", mobile: true do
