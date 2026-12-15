@@ -49,12 +49,14 @@ class BackportBranch
         ]
       end
       pending = unresolved(record: old, head: head)
+      previous_confirmations = old.fetch("confirmations", [])
       confirmations =
-        old.fetch("confirmations", []) | collisions.keys |
+        previous_confirmations | collisions.keys |
           tracked.select { |path| inputs[path] != old.fetch("inputs")[path] }
       conflicts =
         tracked.select do |path|
           next true if collisions.include?(path)
+          next true if pending.include?(path) && previous_confirmations.include?(path)
           next pending.include?(path) if inputs[path] == old.fetch("inputs")[path]
           next true if stages.key?(path)
           fresh = file_at(revision: generated, path: path)
