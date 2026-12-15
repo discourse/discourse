@@ -71,6 +71,14 @@ const SIMPLIFIED_FIELD_LIST = [
 const SHOW_ADVANCED_TABS_KEY = "category_edit_show_advanced_tabs";
 const DISCUSSION_TYPE_ID = "discussion";
 
+function withoutFields(values, fields = []) {
+  const remaining = { ...values };
+  for (const field of fields) {
+    delete remaining[field.key];
+  }
+  return remaining;
+}
+
 /**
  * @typedef {Record<string, unknown> & { name?: string, color?: string, style_type?: string, emoji?: string | null, icon?: string | null }} CategoryFormData
  */
@@ -131,9 +139,19 @@ export default class EditCategoryTabsController extends Controller {
     return this.siteSettings.available_locales;
   }
 
+  get #activeCategoryTypes() {
+    const types = Object.values(this.model?.categoryTypes ?? {});
+    if (!this.model?.isNew || !this.formApi) {
+      return types;
+    }
+
+    const selected = this.formApi.get("category_type_ids");
+    return types.filter((type) => selected.includes(type.id));
+  }
+
   get dynamicCategoryTypeTabs() {
-    return Object.values(this.model.categoryTypes ?? {}).filter(
-      (type) => type.id !== "discussion" && type.visible
+    return this.#activeCategoryTypes.filter(
+      (type) => type.id !== DISCUSSION_TYPE_ID && type.visible
     );
   }
 
@@ -144,7 +162,7 @@ export default class EditCategoryTabsController extends Controller {
       });
     }
 
-    const types = Object.values(this.model.categoryTypes ?? {});
+    const types = this.#activeCategoryTypes;
     if (types.length > 0) {
       return i18n("category.create_with_type", {
         typeName: types[0].title,
@@ -185,7 +203,7 @@ export default class EditCategoryTabsController extends Controller {
   }
 
   get _siteTextEntries() {
-    return Object.values(this.model?.categoryTypes ?? {}).flatMap(
+    return this.#activeCategoryTypes.flatMap(
       (categoryType) => categoryType.configuration_schema.site_texts ?? []
     );
   }
@@ -373,6 +391,9 @@ export default class EditCategoryTabsController extends Controller {
     delete categoryData.styleEdited;
     delete categoryData.colorEdited;
     delete categoryData.textColorEdited;
+    if (this.model.isNew) {
+      this.#removeDeselectedTypeSettings(categoryData, category_type_ids);
+    }
     this.model.setProperties(categoryData);
 
     // Category serialization converts an empty permission list to staff-only access.
@@ -557,6 +578,29 @@ export default class EditCategoryTabsController extends Controller {
         );
       }
     });
+  }
+
+  #removeDeselectedTypeSettings(data, selectedIds) {
+    // Some types use a default custom field to identify matching categories.
+    for (const type of Object.values(this.model.categoryTypes ?? {})) {
+      if (selectedIds.includes(type.id)) {
+        continue;
+      }
+
+      const schema = type.configuration_schema;
+      data.custom_fields = withoutFields(
+        data.custom_fields,
+        schema.category_custom_fields
+      );
+      data.category_type_settings = withoutFields(
+        data.category_type_settings,
+        schema.category_settings
+      );
+      data.category_type_site_settings = withoutFields(
+        data.category_type_site_settings,
+        schema.site_settings
+      );
+    }
   }
 
   async #wouldLoseAccess(category = this.model) {

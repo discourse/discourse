@@ -471,7 +471,14 @@ module("Integration | Component | CommandCenter", function (hooks) {
     resolveDelayedAsync = null;
     await fillIn(".command-center__input", "helena");
 
-    await triggerEvent(".command-center__results", "pointermove");
+    await triggerEvent(".command-center__results", "pointermove", {
+      clientX: 10,
+      clientY: 10,
+    });
+    await triggerEvent(".command-center__results", "pointermove", {
+      clientX: 25,
+      clientY: 25,
+    });
     resolveDelayedAsync();
     await settled();
 
@@ -898,6 +905,146 @@ module("Integration | Component | CommandCenter", function (hooks) {
         '[data-command-id="topic:101"] .command-center__item-topic-meta .discourse-tags'
       )
       .doesNotExist("hides topic tags when tagging_enabled is false");
+  });
+
+  test("only updates selection on actual pointer movement, ignoring stationary or synthetic pointer events", async function (assert) {
+    registerCommandCenterProvider({
+      id: "pointer-selection-test",
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "pointer") {
+          return [];
+        }
+
+        return [
+          {
+            id: "pointer:first",
+            label: "Pointer item A",
+            group: "actions",
+            url: "/pointer-first",
+          },
+          {
+            id: "pointer:second",
+            label: "Pointer item B",
+            group: "actions",
+            perform: () => {},
+          },
+          {
+            id: "pointer:third",
+            label: "Pointer item C",
+            group: "actions",
+            url: "/pointer-third",
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "pointer");
+
+    assert
+      .dom('[data-command-id="pointer:first"]')
+      .hasClass("is-selected", "selects first item initially");
+
+    await triggerEvent('[data-command-id="pointer:second"]', "mouseenter");
+    await triggerEvent(".command-center", "pointerenter", {
+      clientX: 100,
+      clientY: 100,
+    });
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 100,
+      clientY: 100,
+    });
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 100.4,
+      clientY: 100.4,
+    });
+
+    assert
+      .dom('[data-command-id="pointer:first"]')
+      .hasClass(
+        "is-selected",
+        "keeps initial selection when pointer has not moved"
+      );
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .doesNotHaveClass(
+        "is-selected",
+        "does not select item under stationary cursor"
+      );
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 120,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "selects button item once pointer moves to new coordinates"
+      );
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass("is-selected", "moves selection down with keyboard");
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 120,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass(
+        "is-selected",
+        "ignores stationary synthetic pointermove after ArrowDown"
+      );
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 125,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "re-selects item under cursor when pointer actually moves within it"
+      );
+
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      pointerType: "touch",
+      clientX: 200,
+      clientY: 220,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "ignores touch pointermove when tracking pointer hover"
+      );
+
+    await triggerEvent(".command-center", "pointerleave");
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      clientX: 300,
+      clientY: 320,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "treats first pointermove after pointerleave as seed without changing selection"
+      );
+
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      clientX: 310,
+      clientY: 320,
+    });
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass(
+        "is-selected",
+        "selects link item when pointer moves after re-entry"
+      );
   });
 });
 

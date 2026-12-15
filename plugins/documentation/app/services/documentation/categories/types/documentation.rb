@@ -10,7 +10,12 @@ module Documentation
 
         class << self
           def enable_plugin
-            SiteSetting.documentation_enabled = true
+            return if activation_confirmed?
+
+            with_activation_lock do
+              SiteSetting.current_transaction.after_rollback { refresh_after_rollback }
+              SiteSetting.documentation_enabled = true
+            end
           end
 
           def plugin_enabled?
@@ -18,10 +23,14 @@ module Documentation
           end
 
           def visible?
-            SiteSetting.documentation_index_editor
+            SiteSetting.documentation_index_editor && (plugin_enabled? || !globally_configured?)
           end
 
           alias_method :available?, :visible?
+
+          def available_for?(guardian = nil)
+            super && (!guardian || guardian.is_admin? || activation_confirmed?)
+          end
 
           def category_matches?(category)
             visible? && plugin_enabled? && category.custom_fields[CUSTOM_FIELD] == true
@@ -133,6 +142,37 @@ module Documentation
           end
 
           private
+
+          def globally_configured?
+            SiteSetting.shadowed_settings.include?(:documentation_enabled)
+          end
+
+          def activation_confirmed?
+            return false unless plugin_enabled?
+            return true if globally_configured?
+
+            # The process cache can reflect another admin's uncommitted activation.
+            setting = SiteSetting.provider.find(:documentation_enabled)
+            return SiteSetting.defaults[:documentation_enabled] unless setting
+
+            SiteSetting.type_supervisor.to_rb_value(:documentation_enabled, setting.value)
+          end
+
+          def with_activation_lock
+            # The setting may not have a row to lock on first activation.
+            SiteSetting.transaction do
+              DB.exec("SELECT pg_advisory_xact_lock(hashtext(?))", "documentation:activation")
+              yield
+            end
+          end
+
+          def refresh_after_rollback
+            # The transaction lock is released before rollback callbacks run.
+            with_activation_lock do
+              SiteSetting.refresh!(refresh_theme_site_settings: false)
+              SiteSetting.notify_clients!(:documentation_enabled)
+            end
+          end
 
           def initialize_index(category, sections, guardian)
             if sections.nil? || sections == []
