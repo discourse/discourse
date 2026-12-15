@@ -148,6 +148,35 @@ RSpec.describe AccessControlListsController do
       )
     end
 
+    it "returns the Security URL of the category that granted access" do
+      SiteSetting.enable_category_moderation_acl = true
+      SiteSetting.max_category_nesting = 3
+      sign_in(Fabricate(:admin))
+      root_category = Fabricate(:category, slug: "root")
+      source_category = Fabricate(:category, parent_category: root_category, slug: "source")
+      child_category = Fabricate(:category, parent_category: source_category)
+      AccessControlList.bulk_insert_flattened_acl!(
+        [AccessControlList.flat_acl_for(group, "moderate", apply_to_children: true)],
+        source_category,
+        "core",
+      )
+
+      get "/access-control/inherited.json",
+          params: {
+            target_type: "Category",
+            target_id: child_category.id,
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["inherited_acl"]).to contain_exactly(
+        a_hash_including(
+          "id" => group.id,
+          "inherited_from" => source_category.name,
+          "inherited_from_url" => "/c/root/source/edit/security",
+        ),
+      )
+    end
+
     it "returns an empty list for an authorised editor when no grants propagate" do
       Fabricate(
         :access_control_list_with_users,

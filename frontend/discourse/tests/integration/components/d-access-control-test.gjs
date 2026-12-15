@@ -108,6 +108,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
             display_name: "Team A",
             permission: "view",
             inherited_from: "Support",
+            inherited_from_url: "/c/support/edit/security",
           },
         ],
       })

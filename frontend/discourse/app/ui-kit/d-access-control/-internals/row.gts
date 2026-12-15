@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DAccessControlPermissionMenu from "discourse/ui-kit/d-access-control-permission-menu";
+import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -33,9 +34,6 @@ interface DAccessControlRowSignature {
     /** Updates whether the local grant also applies to children. */
     onPropagationChange?: (applyToChildren: boolean) => void;
 
-    /** Resolves a role's label even if the role is unavailable in this row. */
-    permissionName: (permission: string) => string;
-
     /** The ordinary roles available to this grantee. */
     permissionOptions: readonly AccessControlPermissionOption[];
 
@@ -52,8 +50,8 @@ interface DAccessControlRowSignature {
       inherited: boolean;
       inheritedEntry?: {
         type: "group" | "user";
-        permission: string;
         inherited_from: string;
+        inherited_from_url?: string | null;
         group_name?: string | null;
         display_name?: string | null;
       };
@@ -102,16 +100,15 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
       return;
     }
 
-    return i18n(
-      type === "user" && inheritedEntry.type === "group"
-        ? "access_control.manage.inherited_via_group"
-        : "access_control.manage.inherited_from",
-      {
-        permission: this.args.permissionName(inheritedEntry.permission),
-        source: inheritedEntry.inherited_from,
-        group: inheritedEntry.group_name ?? inheritedEntry.display_name,
-      }
-    );
+    return {
+      key:
+        type === "user" && inheritedEntry.type === "group"
+          ? "access_control.manage.inherited_via_group"
+          : "access_control.manage.inherited_from",
+      group: inheritedEntry.group_name ?? inheritedEntry.display_name,
+      source: inheritedEntry.inherited_from,
+      sourceUrl: inheritedEntry.inherited_from_url,
+    };
   }
 
   get menuOptions() {
@@ -137,9 +134,7 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
 
   get showPropagation() {
     const { row, onPropagationChange } = this.args;
-    return (
-      onPropagationChange && !row.inherited && !row.owner && !row.mandatory
-    );
+    return onPropagationChange && !row.owner && !row.mandatory;
   }
 
   @action
@@ -172,11 +167,25 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
         </span>
         <span class="d-access-control__item-name">
           {{@row.display_name}}
-          {{#if this.inheritedCaption}}
-            <small
-              class="d-access-control__inheritance-source"
-            >{{this.inheritedCaption}}</small>
-          {{/if}}
+          {{#let this.inheritedCaption as |caption|}}
+            {{#if caption}}
+              <small class="d-access-control__inheritance-source">
+                <DInterpolatedTranslation
+                  @key={{caption.key}}
+                  @options={{hash group=caption.group}}
+                  as |Placeholder|
+                >
+                  <Placeholder @name="source">
+                    {{#if caption.sourceUrl}}
+                      <a href={{caption.sourceUrl}}>{{caption.source}}</a>
+                    {{else}}
+                      {{caption.source}}
+                    {{/if}}
+                  </Placeholder>
+                </DInterpolatedTranslation>
+              </small>
+            {{/if}}
+          {{/let}}
           {{#if @row.mandatory}}
             <DTooltip
               @content={{i18n
@@ -207,6 +216,8 @@ export default class DAccessControlRow extends Component<DAccessControlRowSignat
           }}
           checked={{@row.applyToChildren}}
           class="d-access-control__grant-propagation"
+          disabled={{@row.inherited}}
+          indeterminate={{@row.inherited}}
           type="checkbox"
           {{on "change" this.onPropagationChange}}
         />

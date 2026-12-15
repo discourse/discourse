@@ -31,7 +31,6 @@ const USER_ROW = {
 
 const INHERITED_GRANT = {
   type: "group",
-  permission: "view",
   inherited_from: "Support",
   group_name: "support_team",
   display_name: "Support Team",
@@ -66,9 +65,6 @@ async function renderRow(
       name: i18n("access_control.manage.access_permission_editor"),
     },
   ];
-  const permissionName = (id) =>
-    permissionOptions.find((option) => option.id === id)?.name ?? id;
-
   await render(
     <template>
       <DAccessControlRow
@@ -77,7 +73,6 @@ async function renderRow(
         @isNew={{isNew}}
         @onPermissionChange={{onPermissionChange}}
         @onPropagationChange={{onPropagationChange}}
-        @permissionName={{permissionName}}
         @permissionOptions={{permissionOptions}}
         @row={{row}}
         @targetName={{TARGET_NAME}}
@@ -132,13 +127,13 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
     assert.dom(ROW).hasClass("--inherited", "marks the row as inherited");
     assert
       .dom(".d-access-control__grant-propagation")
-      .doesNotExist("the scope is configured on the inherited grant's source");
+      .isDisabled("propagation is configured on the inherited grant's source")
+      .hasProperty("indeterminate", true, "shows the mixed checkbox state");
     assert.dom(INHERITANCE_SOURCE).hasText(
       i18n("access_control.manage.inherited_from", {
-        permission: i18n("access_control.manage.access_permission_viewer"),
         source: "Support",
       }),
-      "shows the inherited role and the parent that grants it"
+      "identifies the parent that granted the role"
     );
 
     await click(PERMISSION_BUTTON);
@@ -149,7 +144,7 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       .doesNotExist("has no local grant to remove");
   });
 
-  test("shows a user's local role alongside the role inherited through a group", async function (assert) {
+  test("shows a user's local role alongside the source of group inheritance", async function (assert) {
     await renderRow(
       { ...USER_ROW, inheritedEntry: INHERITED_GRANT },
       {
@@ -166,11 +161,10 @@ module("Integration | Component | DAccessControlRow", function (hooks) {
       );
     assert.dom(INHERITANCE_SOURCE).hasText(
       i18n("access_control.manage.inherited_via_group", {
-        permission: i18n("access_control.manage.access_permission_viewer"),
         source: "Support",
         group: "support_team",
       }),
-      "shows the inherited Viewer role with the parent and group handle"
+      "identifies the source and group that granted the inherited role"
     );
 
     await click(PERMISSION_BUTTON);

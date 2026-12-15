@@ -519,6 +519,7 @@ export default class DAccessControl extends Component {
     };
     if (row.inherited) {
       delete localEntry.inherited_from;
+      delete localEntry.inherited_from_url;
       delete localEntry.target_id;
       delete localEntry.target_type;
       delete localEntry.group_name;
@@ -691,7 +692,6 @@ export default class DAccessControl extends Component {
                 this.supportsPropagation
                 (fn this.onGrantPropagationChange row)
               }}
-              @permissionName={{this.permissionName}}
               @permissionOptions={{this.excludeBannedPermissions
                 this.permissionOptions
                 row

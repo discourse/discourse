@@ -80,6 +80,12 @@ module Acl
               .select { |target| guardian.can_see?(target) }
           end
       targets_by_key = targets.index_by { |target| [target.class.polymorphic_name, target.id] }
+      source_urls =
+        targets_by_key.transform_values do |target|
+          if target.is_a?(Category) && guardian.can_edit_category?(target)
+            "#{target.slug_url_without_id}/edit/security"
+          end
+        end
       acls = AccessControlList.where(target: targets)
       entries =
         acls
@@ -105,6 +111,7 @@ module Acl
           mandatory: false,
           group_name: (groups[grantee_id]&.name if grantee_type == "group"),
           inherited_from: target.try(:name) || target.try(:title) || type,
+          inherited_from_url: source_urls[[type, id]],
         )
       end
     end

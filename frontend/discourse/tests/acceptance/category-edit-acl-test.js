@@ -202,6 +202,7 @@ acceptance("Category Edit - Moderation ACL, inherited", function (needs) {
             name: "staff",
             display_name: "Staff",
             inherited_from: "Parent",
+            inherited_from_url: "/c/ancestor/parent/edit/security",
           },
         ],
       })
@@ -219,6 +220,18 @@ acceptance("Category Edit - Moderation ACL, inherited", function (needs) {
       "requests the category's inherited grants"
     );
     assert.dom(rowSelector(3)).hasClass("--inherited");
+    const caption = `${rowSelector(3)} .d-access-control__inheritance-source`;
+    assert
+      .dom(caption)
+      .hasText("Role inherited from Parent", "identifies the source category");
+    assert
+      .dom(`${caption} a`)
+      .hasText("Parent", "links the source category name")
+      .hasAttribute(
+        "href",
+        "/c/ancestor/parent/edit/security",
+        "links to the source category's Security tab"
+      );
 
     await click(propagation(1));
     await click(SAVE_BUTTON);
