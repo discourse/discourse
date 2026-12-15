@@ -360,7 +360,6 @@ const workflows = [
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
     "discourse.plugin-outlet-args",
-    "discourse.plugin-outlet-classic-args-clash",
     "discourse.post-stream.first-post-id",
     "discourse.resolver-resolutions",
     "discourse.static-viewport-initialization",
