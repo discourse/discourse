@@ -7,10 +7,9 @@ on:
   workflow_run:
     workflows: [Tests, Linting]
     types: [completed]
-    branches: ["backport/*/*", "release/*"]
+    branches: ["backport/*/*"]
   push:
-    branches: [main]
-    paths: [versions.json]
+    branches: [main, "release/*"]
 
 permissions: {}
 

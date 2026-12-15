@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { prepare } from "./git.mjs";
+import { inspect, prepare } from "./git.mjs";
 
 const repository = "discourse/discourse";
 const checkName = "Backport Readiness";
@@ -50,7 +50,12 @@ async function pendingWorkflows(actions, repo, pr, release) {
   });
 }
 
-export async function run({ github, bot, context }, versions, apply = prepare) {
+export async function run(
+  { github, bot, context },
+  versions,
+  apply = prepare,
+  verify = inspect
+) {
   const { repo, payload, eventName } = context;
   if (repo.owner + "/" + repo.repo !== repository) {
     return;
@@ -73,8 +78,8 @@ export async function run({ github, bot, context }, versions, apply = prepare) {
     sources = [await getPR(event.number)];
   } else if (backport) {
     sources = [await getPR(Number(backport[2]))];
-  } else if (eventName === "push" || branch?.startsWith("release/")) {
-    sources = await list({ base: "main", state: "open" });
+  } else if (eventName === "push") {
+    sources = await list({ base: "main", state: "open", per_page: 100 });
   } else {
     return;
   }
@@ -114,6 +119,26 @@ export async function run({ github, bot, context }, versions, apply = prepare) {
       continue;
     }
 
+    if (check?.conclusion === "success" && eventName === "push") {
+      const previous = JSON.parse(check.output.text.split("\n")[1]);
+      if (
+        releases.length === previous.length &&
+        releases.every((v) => previous.some((p) => p.version === v)) &&
+        !releases.some((v) => payload.ref === "refs/heads/release/" + v)
+      ) {
+        continue;
+      }
+      await checks.update({
+        ...repo,
+        check_run_id: check.id,
+        status: "completed",
+        conclusion: "failure",
+        output: {
+          title: "Rechecking backports",
+          summary: "Verifying the current releases and backport revisions.",
+        },
+      });
+    }
     const results = [];
     const plan = [];
     for (const version of releases) {
@@ -175,38 +200,17 @@ export async function run({ github, bot, context }, versions, apply = prepare) {
       }
       const label =
         "[" + version + " · #" + pr.number + "](" + pr.html_url + ")";
-      const args = { ...repo, pull_number: pr.number };
-      const commits = await github.paginate(pulls.listCommits, args);
-      const marker = commits.findLast((c) =>
-        c.commit.message.startsWith("Backport source: ")
-      );
-      if (marker?.commit.message.trim() !== "Backport source: " + sha) {
-        results.push(label + " needs the current source revision");
-        continue;
-      }
-      const files = await github.paginate(pulls.listFiles, args);
-      const conflicts = files.filter((f) =>
-        /^\+(<<<<<<< |=======\s*$|>>>>>>> )/m.test(f.patch || "")
-      );
-      if (conflicts.length) {
+      const revision = pr.head.sha;
+      const problem = verify(release, revision, sha);
+      if (problem) {
         results.push(
           label +
-            " needs conflict resolution in " +
-            conflicts.map((f) => "`" + f.filename + "`").join(", ") +
+            " " +
+            problem +
             ". Run `gh pr checkout " +
             pr.number +
-            "`, resolve the markers, commit and push."
+            "`, resolve the conflicts, commit and push."
         );
-        continue;
-      }
-      const revision = pr.head.sha;
-      const comparison = await github.rest.repos.compareCommitsWithBasehead({
-        ...repo,
-        basehead: release + "..." + revision,
-        per_page: 1,
-      });
-      if (comparison.data.status !== "ahead") {
-        results.push(label + " needs the latest release");
         continue;
       }
       const pending = await pendingWorkflows(actions, repo, pr, release);
@@ -273,6 +277,15 @@ async function mergeBackports({
   ) {
     throw new Error("Supported releases changed");
   }
+  async function verifyMerge(entry, sha) {
+    const { data: commit } = await bot.rest.git.getCommit({
+      ...repo,
+      commit_sha: sha,
+    });
+    if (commit.tree.sha !== entry.tree) {
+      throw new Error("Unexpected merge tree for #" + entry.number);
+    }
+  }
   async function inspect(entry) {
     const pr = await getPR(entry.number);
     if (
@@ -285,13 +298,17 @@ async function mergeBackports({
       throw new Error("Unexpected backport revision or target");
     }
     if (pr.merged) {
+      await verifyMerge(entry, pr.merge_commit_sha);
       return null;
     }
-    if (pr.state !== "open" || (await tip(pr.base.ref)) !== entry.base) {
+    if (pr.state !== "open") {
       throw new Error("Closed or outdated backport #" + pr.number);
     }
     if ((await pendingWorkflows(actions, repo, pr, entry.base)).length) {
       throw new Error("Backport checks changed for #" + pr.number);
+    }
+    if ((await tip(pr.base.ref)) !== entry.base) {
+      throw new Error("Release changed for #" + entry.number);
     }
     return pr;
   }
@@ -320,12 +337,6 @@ async function mergeBackports({
     if (!data.merged) {
       throw new Error(data.message);
     }
-    const { data: commit } = await bot.rest.git.getCommit({
-      ...repo,
-      commit_sha: data.sha,
-    });
-    if (commit.tree.sha !== entry.tree) {
-      throw new Error("Unexpected merge tree for #" + pr.number);
-    }
+    await verifyMerge(entry, data.sha);
   }
 }

@@ -33,7 +33,8 @@ function fixture() {
     targets(versions).map((v) => ["release/" + v, "base-" + v])
   );
   const pulls = {
-    list: ({ base }) => children.filter((p) => p.base.ref === base),
+    list: ({ base }) =>
+      base === "main" ? [source] : children.filter((p) => p.base.ref === base),
     get: async ({ pull_number: n }) => ({
       data: n === 1 ? source : children[n - 2],
     }),
@@ -41,27 +42,23 @@ function fixture() {
       const child = {
         user: { login: "discoursebot" },
         head: { ref: head, repo: origin, sha: refs.get(head) },
-        base: { ref: base },
+        base: { ref: base, sha: refs.get(base) },
         title,
         body,
         draft,
         number: children.length + 2,
         state: "open",
         node_id: head,
-        marker: source.head.sha,
       };
       children.push(child);
       return { data: child };
     },
-    listCommits: ({ pull_number: n }) => [
-      { commit: { message: "Backport source: " + children[n - 2].marker } },
-    ],
-    listFiles: ({ pull_number: n }) => children[n - 2].files || [],
     merge: async ({ pull_number: n, sha }) => {
       const pr = children[n - 2];
       assert.equal(pr.draft, false);
       assert.equal(pr.head.sha, sha);
       pr.merged = true;
+      pr.merge_commit_sha = sha;
       merged.push(n);
       return { data: { merged: true, sha } };
     },
@@ -79,9 +76,6 @@ function fixture() {
     rest: {
       pulls,
       git,
-      repos: {
-        compareCommitsWithBasehead: async () => ({ data: { status: "ahead" } }),
-      },
       actions: {
         listWorkflowRunsForRepo: async ({ head_sha: sha }) => {
           const child = children.find((p) => p.head.sha === sha);
@@ -93,7 +87,7 @@ function fixture() {
                 pull_requests: [
                   {
                     number: child.number,
-                    base: { sha: refs.get(child.base.ref) },
+                    base: { sha: child.base.sha },
                   },
                 ],
                 status: "completed",
@@ -138,7 +132,14 @@ function fixture() {
     merged,
     refs,
     bot,
-    sync: () => run({ github, bot, context }, versions, apply),
+    sync: () =>
+      run(
+        { github, bot, context },
+        versions,
+        apply,
+        (_, head) =>
+          children.find((p) => p.head.sha === head)?.files?.[0]?.filename
+      ),
     publish() {
       source.merged = true;
       source.state = "closed";
@@ -244,3 +245,40 @@ for (const [name, change] of Object.entries({
     assert.deepEqual(f.merged, []);
   });
 }
+
+test("an unexpected squash tree stops further releases even on retry", async () => {
+  const f = fixture();
+  await f.sync();
+  const merge = f.bot.rest.pulls.merge;
+  f.bot.rest.pulls.merge = async (params) => {
+    const { data } = await merge(params);
+    f.children[0].merge_commit_sha = data.sha = "unexpected";
+    return { data };
+  };
+  await assert.rejects(f.publish(), /Unexpected merge tree for #2/);
+  await assert.rejects(f.publish(), /Unexpected merge tree for #2/);
+  assert.deepEqual(f.merged, [2]);
+});
+
+test("a release update while marking a draft ready prevents publication", async () => {
+  const f = fixture();
+  await f.sync();
+  const ready = f.bot.graphql;
+  f.bot.graphql = async (...args) => {
+    await ready(...args);
+    f.refs.set("release/2026.10", "moved");
+  };
+  await assert.rejects(f.publish(), /Release changed for #2/);
+  assert.deepEqual(f.merged, []);
+});
+
+test("a release push invalidates readiness before the release tests finish", async () => {
+  const f = fixture();
+  await f.sync();
+  assert.equal(f.checks[0].conclusion, "success");
+  f.refs.set("release/2026.7", "moved");
+  f.context.eventName = "push";
+  f.context.payload = { ref: "refs/heads/release/2026.7" };
+  await f.sync();
+  assert.equal(f.checks[0].conclusion, "failure");
+});
