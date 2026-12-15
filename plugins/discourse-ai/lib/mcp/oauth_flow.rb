@@ -335,7 +335,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, Timeout::Error, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable")
         end
@@ -360,7 +360,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(metadata_uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, Timeout::Error, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t(
                   "discourse_ai.mcp_servers.errors.oauth_client_metadata_public_https_required",

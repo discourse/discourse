@@ -288,8 +288,7 @@ module DiscourseAi
           headers: {},
           follow_redirects: false,
           method: :get,
-          body: nil,
-          timeout: nil
+          body: nil
         )
           raise "Expecting caller to use a block" if !block_given?
 
@@ -345,8 +344,6 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: uri.scheme == "https",
-            read_timeout: timeout,
-            total_timeout: timeout,
           ) { |http| http.request(request) { |response| yield response, uri } }
         end
 

@@ -4,8 +4,6 @@ module DiscourseAi
   module Agents
     class ToolRunner
       module HTTP
-        TIMEOUT = 2.minutes
-
         def attach_http(mini_racer_context)
           mini_racer_context.attach(
             "_http_get",
@@ -24,7 +22,6 @@ module DiscourseAi
                   DiscourseAi::Agents::Tools::Tool.send_http_request(
                     url,
                     headers: headers,
-                    timeout: TIMEOUT,
                   ) do |response|
                     if base64_encode
                       result[:body] = Base64.strict_encode64(response.body)
@@ -61,7 +58,6 @@ module DiscourseAi
                       method: method,
                       headers: headers,
                       body: body,
-                      timeout: TIMEOUT,
                     ) do |response|
                       if base64_encode
                         result[:body] = Base64.strict_encode64(response.body)
