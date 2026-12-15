@@ -1279,10 +1279,11 @@ export default class SelectEngine {
         undefined,
         [pick]
       );
-    } else {
+    } else if (
       this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
         pick,
-      ]);
+      ])
+    ) {
       this.#args.hooks.requestClose?.();
     }
   }
@@ -1670,7 +1671,8 @@ export default class SelectEngine {
 
   /**
    * Emits the next value plus the best-effort resolved record(s) for it. Controlled: the engine
-   * never stores the value; the parent applies `nextValue` to `@value`.
+   * never stores the value; the parent applies `nextValue` to `@value`. Returns whether the
+   * change went through, as a change extension or a superseded update can drop it.
    */
   #emitChange(
     rawNextValue: SelectValue,
@@ -1680,7 +1682,7 @@ export default class SelectEngine {
     picked: readonly SelectId[] = picks.map((pick) =>
       this.#args.recordValue(pick.record)
     )
-  ): void {
+  ): boolean {
     const staged = new Map(picks.map((pick) => [pick.key, pick.record]));
     const lookUp = (value: SelectId) => {
       const key = this.#args.valueKey(value);
@@ -1701,12 +1703,14 @@ export default class SelectEngine {
       ...this.#changeContext(),
     };
 
+    let emitted = false;
     this.#extensions.runChange(() => {
       // Programmatic writes reach this without a removal action, so locks are checked here.
       if (
         !this.#dropsLockedValue(nextValue) &&
         this.#selectionUpdates.prepareEmit(origin, nextValue)
       ) {
+        emitted = true;
         const removed = this.removedValues(
           makeArray(this.value) as SelectId[],
           makeArray(nextValue) as SelectId[]
@@ -1731,6 +1735,7 @@ export default class SelectEngine {
         this.#report(this.#args.live.onSelect, picked, lookUp, change);
       }
     }, context);
+    return emitted;
   }
 
   /** What change middleware and selection callbacks receive besides the value and records. */

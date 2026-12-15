@@ -724,12 +724,18 @@ module(
       );
       const warn = sinon.stub(console, "warn");
       const onSelect = sinon.spy();
+      const requestClose = sinon.spy();
       const { engine, changes } = controlledEngine({
         options: [A, B],
         onSelect,
+        requestClose,
       });
 
       engine.select(A);
+      assert.false(
+        requestClose.called,
+        "a vetoed single pick keeps the list open, with its search"
+      );
       queued.shift()();
 
       assert.deepEqual(changes, [], "a late next() commits nothing");
