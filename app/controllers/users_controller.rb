@@ -877,7 +877,7 @@ class UsersController < ApplicationController
       render json: { success: true, active: user.active?, message: activation.message }.merge(
                SiteSetting.hide_email_address_taken ? {} : { user_id: user.id },
              )
-    elsif SiteSetting.hide_email_address_taken &&
+    elsif SiteSetting.hide_email_address_taken && user.errors.size == 1 &&
           user.errors[:primary_email]&.include?(I18n.t("errors.messages.taken"))
       message = activation.success_message
       server_session["user_created_message"] = message
@@ -895,6 +895,10 @@ class UsersController < ApplicationController
       render json: { success: true, active: false, message: message }
     else
       taken_message = I18n.t("errors.messages.taken")
+      if SiteSetting.hide_email_address_taken && user.errors[:primary_email].include?(taken_message)
+        user.errors.delete(:primary_email)
+      end
+
       email_alias_taken =
         SiteSetting.normalize_emails? && user.errors[:primary_email]&.include?(taken_message) &&
           User.find_by_email(user.primary_email&.email).nil? &&
