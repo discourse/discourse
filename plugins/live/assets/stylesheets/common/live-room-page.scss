@@ -243,6 +243,7 @@ html.discourse-touch .live-call-widget {
   height: calc(100dvh - var(--main-outlet-offset, 4em));
   min-height: 0;
   border-right: 1px solid var(--content-border-color);
+  background: var(--d-content-background);
 
   &__main {
     min-width: 0;
@@ -291,8 +292,7 @@ html.discourse-touch .live-call-widget {
     display: flex;
     flex-direction: column;
     row-gap: var(--space-3);
-    margin: var(--space-2);
-    margin-block-end: var(--space-4);
+    padding: var(--space-4);
   }
 
   // Size-contained stage wrapper so the inner layout can query its own
