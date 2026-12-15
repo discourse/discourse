@@ -230,6 +230,7 @@ en:
         event:
           only_one_event: "A post can only have one event."
           must_be_in_first_post: "An event can only be in the first post of a topic."
+          cannot_move_with_registrations: "You can’t move an event post with registration submissions. You can still move its replies."
           raw_invitees_length: "An event is limited to %{count} users/groups."
           raw_invitees:
             only_group: "An event accepts only group names."

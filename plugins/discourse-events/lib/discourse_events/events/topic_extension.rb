@@ -20,6 +20,13 @@ module DiscourseEvents
       private
 
       def ensure_event_invariants!(post_ids, opts)
+        incoming_posts = posts.where(id: post_ids)
+        # PostMover recreates the first post, leaving submissions keyed to the old post ID.
+        if Registration.exists?(event_id: incoming_posts.select(:id))
+          raise ActiveRecord::RecordNotSaved,
+                I18n.t("discourse_post_event.errors.models.event.cannot_move_with_registrations")
+        end
+
         return unless SiteSetting.discourse_post_event_enabled
         return unless opts[:destination_topic_id]
 
@@ -28,7 +35,7 @@ module DiscourseEvents
 
         destination_op = destination.first_post
         destination_has_event = destination_op&.event.present?
-        incoming_event_post = Post.where(id: post_ids).joins(:event).order(:created_at).first
+        incoming_event_post = incoming_posts.joins(:event).order(:created_at).first
 
         return unless destination_has_event || incoming_event_post
 
@@ -37,7 +44,7 @@ module DiscourseEvents
         chronological = !!opts[:chronological_order]
 
         if destination_has_event && chronological
-          oldest_incoming = Post.where(id: post_ids).order(:created_at).first
+          oldest_incoming = incoming_posts.order(:created_at).first
           if oldest_incoming && oldest_incoming.created_at < destination_op.created_at
             raise_event_move_error!
           end

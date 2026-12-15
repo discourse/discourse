@@ -8,7 +8,52 @@ RSpec.describe TopicsController do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  describe "#merge_topic" do
+    it "protects registration submissions when an older event would become the destination's first post" do
+      source = Fabricate(:post, user: admin, created_at: 1.day.ago)
+      event = Fabricate(:event, post: source)
+      registration = Fabricate(:event_registration, event:)
+      destination = Fabricate(:post)
+      sign_in(admin)
+
+      post "/t/#{source.topic_id}/merge-topic.json",
+           params: {
+             destination_topic_id: destination.topic_id,
+             chronological_order: "true",
+           }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body.fetch("errors")).to contain_exactly(
+        I18n.t("discourse_post_event.errors.models.event.cannot_move_with_registrations"),
+      )
+      expect(destination.topic.reload.first_post).to eq(destination)
+      export =
+        DiscourseEvents::Events::RegistrationExport.new(source.topic.reload.first_post.event, admin)
+      expect(export.each_row.to_a.sole).to include(
+        registration.username,
+        registration.answers.fetch("notes"),
+      )
+    end
+  end
+
   describe "#move_posts" do
+    it "prevents splitting off an event with withdrawn submissions while allowing its replies to move" do
+      event = create_post_with_event(admin, 'status="public"').event
+      Fabricate(:event_registration, event:, withdrawn_at: Time.current)
+      reply = Fabricate(:post, topic: event.post.topic)
+      sign_in(admin)
+      url = "/t/#{event.post.topic_id}/move-posts.json"
+
+      expect {
+        post url, params: { post_ids: [event.post.id, reply.id], title: "Moved event and replies" }
+      }.not_to change(Topic, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      post url, params: { post_ids: [reply.id], title: "Separate discussion of the event" }
+      expect(response).to have_http_status(:ok)
+      expect(reply.reload.topic_id).not_to eq(event.post.topic_id)
+    end
+
     it "keeps replies in the registration report when staff move or split posts" do
       event = Fabricate(:event)
       registration = Fabricate(:event_registration, event:)
