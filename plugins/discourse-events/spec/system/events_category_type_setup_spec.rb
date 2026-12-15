@@ -26,7 +26,7 @@ RSpec.describe "Events Category Type Setup" do
     expect(banner).to be_visible
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/c/events/\d+\z})
+    expect(page).to have_current_path(%r{\A/t/about-the-events-category/\d+\z})
     expect(SiteSetting.discourse_events_enabled).to eq(true)
     expect(SiteSetting.discourse_post_event_enabled).to eq(true)
 
