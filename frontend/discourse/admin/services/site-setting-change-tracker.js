@@ -143,7 +143,11 @@ export default class SiteSettingChangeTracker extends Service {
     this.dirtySiteSettings.clear();
   }
 
-  async confirmChanges(setting, pendingValue = setting.pendingValue) {
+  async confirmChanges(
+    setting,
+    pendingValue = setting.pendingValue,
+    { isCancelled } = {}
+  ) {
     const settingKey = setting.setting;
 
     if (settingKey === "allowed_user_locales") {
@@ -173,6 +177,11 @@ export default class SiteSettingChangeTracker extends Service {
         : i18n(`${prefix}.${settingKey}.prompt`, {
             translatedFallback: i18n(`${prefix}.default.prompt`),
           });
+
+    // the row that asked may have left the page while the count loaded
+    if (isCancelled?.()) {
+      return false;
+    }
 
     if (message === null) {
       return true;

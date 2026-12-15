@@ -1,6 +1,7 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
@@ -522,7 +523,8 @@ export default class SiteSettingComponent extends Component {
       )) {
         const confirm = await this.siteSettingChangeTracker.confirmChanges(
           setting,
-          values.get(setting)
+          values.get(setting),
+          { isCancelled: () => isDestroying(this) }
         );
 
         if (!confirm) {

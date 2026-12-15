@@ -1,9 +1,11 @@
+import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import {
   clearRender,
   click,
   fillIn,
   find,
+  findAll,
   render,
   settled,
   triggerEvent,
@@ -1844,6 +1846,71 @@ module(
       assert
         .dom(".ip-address-list__item")
         .exists({ count: 2 }, "restores both saved entries");
+    });
+
+    test("a row that leaves the page while the affected-key count loads cancels its save", async function (assert) {
+      const counts = [];
+      pretender.get(
+        "/admin/api/keys.json",
+        (request) => {
+          counts.push(request);
+          return response({ total_keys_using_default: 2 });
+        },
+        true
+      );
+      const attrs = {
+        setting: "api_key_default_allowed_ips",
+        value: "0.0.0.0/0|::/0",
+        default: "0.0.0.0/0|::/0",
+        type: "list",
+        list_type: "ip_address",
+        requires_confirmation: "simple",
+      };
+      const current = tracked(SiteSetting.create(attrs));
+      const shown = tracked(true);
+      await clearRender();
+      await render(
+        <template>
+          {{#if shown.value}}
+            <SiteSettingComponent @setting={{current.value}} />
+          {{/if}}
+        </template>
+      );
+      // `settled` would wait on the held count requests
+      const rendered = () => new Promise((resolve) => setTimeout(resolve));
+
+      find(".ip-address-list__remove").click();
+      await rendered();
+      find(".setting-controls__ok").click();
+      await waitUntil(() => counts.length === 1);
+
+      // like switching to the keys tab and back, which reloads the setting
+      shown.value = false;
+      await rendered();
+      current.value = SiteSetting.create(attrs);
+      shown.value = true;
+      await rendered();
+      findAll(".ip-address-list__remove")[1].click();
+      await rendered();
+      find(".setting-controls__ok").click();
+      await waitUntil(() => counts.length === 2);
+
+      pretender.resolve(counts[0]);
+      await rendered();
+      assert.false(this.alert.called, "the departed row asks nothing");
+
+      pretender.resolve(counts[1]);
+      await settled();
+      assert.true(this.alert.calledOnce, "the current row asks once");
+      assert.strictEqual(
+        this.body.api_key_default_allowed_ips,
+        "0.0.0.0/0",
+        "only the current row's draft is saved"
+      );
+      assert.false(
+        current.value.isSaving,
+        "the current row is not left saving"
+      );
     });
 
     test("bulk save validates before confirmation and cancelling resets the draft", async function (assert) {

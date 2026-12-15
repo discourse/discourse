@@ -6,6 +6,7 @@ import AdminUser, {
 import { ajax } from "discourse/lib/ajax";
 import RestModel, {
   type RestModelClass,
+  type RestModelSaveResult,
   type RestModelStoreAttrs,
   type RestPayload,
 } from "discourse/models/rest";
@@ -78,6 +79,9 @@ export default class ApiKey extends RestModel {
     attrs?: ApiKeyCreateAttrs<InstanceType<C>>
   ) => InstanceType<C>;
 
+  /** The latest revoke or undoRevoke result; those actions own `revoked_at`. */
+  #revocation: { revokedAt: string | null } | null = null;
+
   @computed("_user")
   get user(): AdminUser | null | undefined {
     return this._user;
@@ -134,11 +138,22 @@ export default class ApiKey extends RestModel {
     }
   }
 
+  /** An update response must not undo a revoke or restore that finished meanwhile. */
+  update(props?: object): globalThis.Promise<RestModelSaveResult<this>> {
+    const revocation = this.#revocation;
+    return super.update(props).then((result) => {
+      if (this.#revocation && this.#revocation !== revocation) {
+        this.set("revoked_at", this.#revocation.revokedAt);
+      }
+      return result;
+    });
+  }
+
   revoke() {
     return ajax(`${this.basePath}/revoke`, {
       type: "POST",
     }).then((result: { api_key: Pick<ApiKeyFields, "revoked_at"> }) =>
-      this.set("revoked_at", result.api_key.revoked_at)
+      this.#applyRevocation(result.api_key.revoked_at)
     );
   }
 
@@ -150,7 +165,7 @@ export default class ApiKey extends RestModel {
       type: "POST",
       data: { return_to: returnTo, filters },
     }).then((result: { api_key: Pick<ApiKeyFields, "revoked_at"> }) =>
-      this.set("revoked_at", result.api_key.revoked_at)
+      this.#applyRevocation(result.api_key.revoked_at)
     );
   }
 
@@ -171,6 +186,11 @@ export default class ApiKey extends RestModel {
       "expires_at",
       "allowed_ips"
     );
+  }
+
+  #applyRevocation(revokedAt: string | null) {
+    this.#revocation = { revokedAt };
+    this.set("revoked_at", revokedAt);
   }
 }
 

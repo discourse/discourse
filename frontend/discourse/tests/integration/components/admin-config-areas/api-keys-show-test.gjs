@@ -234,6 +234,52 @@ module(
       });
     }
 
+    test("a late IP policy response preserves a restore made meanwhile", async function (assert) {
+      const controls = ".api-key-show .controls";
+      const button = (label) =>
+        findAll(`${controls} button`).find(
+          (element) => element.textContent.trim() === i18n(label)
+        );
+      // the PUT response still carries the revocation the restore removed
+      await this.renderKey({ revoked_at: "2026-12-02T00:00:00Z" });
+      let pending;
+      pretender.put(
+        "/admin/api/keys/34",
+        (request) => {
+          pending = request;
+          return response({
+            key: { ...this.key, allowed_ips: ["192.0.2.41"] },
+          });
+        },
+        true
+      );
+      pretender.post("/admin/api/keys/34/undo-revoke", () =>
+        response({ api_key: { ...this.key, revoked_at: null } })
+      );
+
+      await click(EDIT);
+      await formKit().field("ipMode").select("only");
+      await fillIn(ADDRESS, "192.0.2.41");
+      const saving = click(SAVE);
+      await waitUntil(() => pending);
+      try {
+        button("admin.api.undo_revoke").click();
+        await waitUntil(() => button("admin.api.revoke"));
+      } finally {
+        pretender.resolve(pending);
+        await saving;
+      }
+
+      assert.true(!!button("admin.api.revoke"), "the key stays restored");
+      assert.false(
+        !!button("admin.api.delete"),
+        "permanent deletion is not offered for an active key"
+      );
+      assert
+        .dom(`${ROW} .api-key-ip-summary`)
+        .hasText("192.0.2.41", "shows the saved policy");
+    });
+
     test("previews and confirms a reset to a restricted default", async function (assert) {
       await this.renderKey({
         allowed_ips: ["192.0.2.1"],
