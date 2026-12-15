@@ -137,10 +137,8 @@ module Boards
       target = Topic.find(topic.id)
       target.category = category
       assigner = ::Assigner.new(target, guardian.user)
-      return false unless guardian.can_assign?(target) && assigner.can_be_assigned?(assignee)
-
-      users = assignee.is_a?(Group) ? assignee.users : [assignee]
-      users.all? { |user| assigner.can_assignee_see_target?(user) }
+      guardian.can_assign?(target) && assigner.can_be_assigned?(assignee) &&
+        assigner.can_assignee_see_target?(assignee)
     end
   end
 end

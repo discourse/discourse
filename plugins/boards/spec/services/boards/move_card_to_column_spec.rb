@@ -972,6 +972,39 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
+    context "when the destination assignee has an inactive assignment with a status" do
+      fab!(:assignee, :moderator)
+      fab!(:source) { Fabricate(:boards_column, board:) }
+      fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+      let(:assignment) do
+        Fabricate(
+          :topic_assignment,
+          topic:,
+          assigned_to: assignee,
+          active: false,
+          status: "In Progress",
+        )
+      end
+
+      before do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        SiteSetting.enable_assign_status = true
+        destination.update!(move_to_assigned: assignee.username)
+      end
+
+      it "moves the card and leaves the topic actively assigned to the configured assignee" do
+        expect(assignment).not_to be_active
+
+        expect(result).to run_successfully
+        expect(destination.cards.sole).to eq(card)
+        expect(topic.reload.assignment).to have_attributes(assigned_to: assignee, active: true)
+      end
+    end
+
     context "when the destination tag could not be applied" do
       fab!(:destination_tag, :tag)
       fab!(:source) { Fabricate(:boards_column, board:) }
@@ -997,7 +1030,7 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
-    context "when the destination assignee cannot see the repaired category" do
+    context "when the destination configures an assignee during category repair" do
       fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
       fab!(:assignment_group, :group)
       fab!(:assignee, :user)
@@ -1016,7 +1049,7 @@ RSpec.describe Boards::MoveCardToColumn do
         destination.update!(move_to_assigned: assignee.username)
       end
 
-      it "rolls back the card placement and category repair" do
+      it "rolls back the card placement and category repair when the assignee cannot see it" do
         original_category = topic.category
 
         aggregate_failures do
@@ -1062,6 +1095,56 @@ RSpec.describe Boards::MoveCardToColumn do
           expect(destination.cards.sole).to eq(card)
           expect(topic.reload.category).to eq(alternative_category)
           expect(topic.assignment).to have_attributes(assigned_to: assignee, active: true)
+        end
+      end
+
+      context "when the assigned card is already in the destination" do
+        fab!(:card) { Fabricate(:boards_topic_card, board:, column: destination, topic:) }
+
+        let(:assignment) { Fabricate(:topic_assignment, topic:, assigned_to: assignee) }
+
+        before { destination.update!(move_to_category: private_category) }
+
+        it "rejects the category repair and preserves the existing card and assignment" do
+          original_category = topic.category
+          original_position = card.position
+          expect(assignment).to be_active
+
+          aggregate_failures do
+            expect(result).to fail_with_exception(Discourse::InvalidParameters)
+            expect(topic.reload.category).to eq(original_category)
+            expect(destination.cards.sole).to eq(card)
+            expect(card.reload.position).to eq(original_position)
+            expect(topic.assignment).to eq(assignment)
+            expect(assignment.reload).to be_active
+            expect(Boards::CardHistory.where(card:)).to be_empty
+          end
+        end
+
+        it "preserves assignment details when the assignee can access the repaired category" do
+          SiteSetting.enable_assign_status = true
+          private_category.groups.sole.add(assignee)
+          existing_assignment =
+            Fabricate(
+              :topic_assignment,
+              topic:,
+              assigned_to: assignee,
+              status: "In Progress",
+              note: "Review the follow-up",
+            )
+          original_position = card.position
+
+          expect(result).to run_successfully
+          expect(topic.reload.category).to eq(private_category)
+          expect(destination.cards.sole).to eq(card)
+          expect(card.reload.position).to eq(original_position)
+          expect(topic.assignment).to have_attributes(
+            id: existing_assignment.id,
+            assigned_to: assignee,
+            active: true,
+            status: "In Progress",
+            note: "Review the follow-up",
+          )
         end
       end
     end

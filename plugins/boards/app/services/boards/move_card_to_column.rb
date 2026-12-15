@@ -221,13 +221,23 @@ module Boards
 
     def apply_topic_placement(topic:, column:, guardian:, constraint_fix:, params:)
       if params.constraint_fix
-        TopicMutator.apply_category_and_tags!(
-          topic:,
-          column:,
-          guardian:,
-          category_id: constraint_fix["category_id"],
-          tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
-        )
+        category_changed =
+          TopicMutator.apply_category_and_tags!(
+            topic:,
+            column:,
+            guardian:,
+            category_id: constraint_fix["category_id"],
+            tag_ids_to_add: constraint_fix.fetch("tag_ids", []),
+          )
+        if category_changed
+          TopicMutator.apply_assignment!(
+            topic:,
+            column:,
+            guardian:,
+            category_changed:,
+            enforce_assignment: true,
+          )
+        end
       else
         TopicMutator.move_topic_tags(topic, column, guardian)
       end

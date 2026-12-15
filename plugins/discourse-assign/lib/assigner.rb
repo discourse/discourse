@@ -178,6 +178,8 @@ class ::Assigner
   end
 
   def can_assignee_see_target?(assignee)
+    return assignee.users.all? { |user| can_assignee_see_target?(user) } if assignee.is_a?(Group)
+
     if (topic_target? || post_target?) && topic.private_message? &&
          !private_message_allowed_user_ids.include?(assignee.id)
       return false
@@ -209,7 +211,7 @@ class ::Assigner
       else
         :forbidden_assignee_cant_see_topic
       end
-    when assign_to.is_a?(Group) && assign_to.users.any? { |user| !can_assignee_see_target?(user) }
+    when assign_to.is_a?(Group) && !can_assignee_see_target?(assign_to)
       if topic.private_message?
         :forbidden_group_assignee_not_pm_participant
       else
@@ -306,7 +308,8 @@ class ::Assigner
       )
     return { success: false, reason: forbidden_reason } if forbidden_reason
 
-    if no_assignee_change?(assign_to) && details_change?(note, status)
+    if @target.assignment&.active? && no_assignee_change?(assign_to) &&
+         details_change?(note, status)
       return(
         update_details(
           assign_to,

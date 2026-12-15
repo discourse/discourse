@@ -16,24 +16,29 @@ module Boards
       tag_ids_to_add: [],
       enforce_assignment: false
     )
-      category_id ||= column.move_to_category_id
-      category_changes = category_id.present? && category_id != topic.category_id
-      apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+      category_changed =
+        apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
+      apply_assignment!(topic:, column:, guardian:, category_changed:, enforce_assignment:)
 
-      assignee = assignment_change(topic, column, category_changes:, enforce_assignment:)
-      return unless assignee || status_changes?(topic, column)
+      return unless status_changes?(topic, column)
 
-      guardian.ensure_can_edit!(topic) unless category_changes
-      user = guardian.user
-      move_topic_assignment(topic, assignee, guardian, user, enforce_assignment:) if assignee
-      move_topic_status(topic, column, guardian, user) if status_changes?(topic, column)
+      guardian.ensure_can_edit!(topic) unless category_changed
+      move_topic_status(topic, column, guardian, guardian.user)
+    end
+
+    def self.apply_assignment!(topic:, column:, guardian:, category_changed:, enforce_assignment:)
+      assignee = assignment_change(topic, column, category_changed:, enforce_assignment:)
+      return unless assignee
+
+      guardian.ensure_can_edit!(topic) unless category_changed
+      move_topic_assignment(topic, assignee, guardian, guardian.user, enforce_assignment:)
     end
 
     def self.apply_category_and_tags!(topic:, column:, guardian:, category_id:, tag_ids_to_add:)
       category_id ||= column.move_to_category_id
       if category_id.blank? || topic.category_id == category_id
         move_topic_tags(topic, column, guardian, tag_ids_to_add:)
-        return
+        return false
       end
 
       guardian.ensure_can_edit!(topic)
@@ -73,6 +78,7 @@ module Boards
                 )
         end
       end
+      true
     end
 
     def self.move_topic_tags(topic, column, guardian, tag_ids_to_add: [])
@@ -108,7 +114,7 @@ module Boards
     end
     private_class_method :ensure_tag_limit!
 
-    def self.assignment_change(topic, column, category_changes:, enforce_assignment:)
+    def self.assignment_change(topic, column, category_changed:, enforce_assignment:)
       name = column.move_to_assigned
       return if name.blank? || name == "*" || !defined?(::Assigner)
 
@@ -127,7 +133,7 @@ module Boards
                 I18n.t("boards.errors.column_assignment_not_applied"),
               )
       end
-      return if !category_changes && assignment&.active? && assignment.assigned_to == assignee
+      return if !category_changed && assignment&.active? && assignment.assigned_to == assignee
 
       assignee
     end
@@ -150,14 +156,22 @@ module Boards
           .joins(:assignment)
           .where(assignments: { active: true })
           .find_each { |post| ::Assigner.new(post, user).unassign }
-      else
-        result = assigner.assign(assignee)
-        already_assigned = %i[already_assigned group_already_assigned].include?(result[:reason])
-        if enforce_assignment && !result[:success] && !already_assigned
-          raise Discourse::InvalidParameters.new(
-                  I18n.t("boards.errors.column_assignment_not_applied"),
-                )
+        return
+      end
+
+      assignment = topic.assignment
+      accepted =
+        if assignment&.active? && assignment.assigned_to == assignee
+          assigner.can_assignee_see_target?(assignee) && assigner.can_be_assigned?(assignee)
+        else
+          result = assigner.assign(assignee)
+          result[:success] || %i[already_assigned group_already_assigned].include?(result[:reason])
         end
+      if enforce_assignment &&
+           !(accepted && Assignment.active.exists?(target: topic, assigned_to: assignee))
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.column_assignment_not_applied"),
+              )
       end
     end
 
