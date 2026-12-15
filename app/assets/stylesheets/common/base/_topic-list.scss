@@ -770,8 +770,6 @@
     z-index: 2;
     transition: bottom 0.3s ease;
 
-    // The combo's halves both carry .dismiss-read, so the shadow goes on the
-    // group; per half, the menu's shadow would fall across the label.
     > .dismiss-read,
     > .d-combo-button {
       box-shadow: var(--shadow-dropdown);
