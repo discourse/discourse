@@ -203,7 +203,11 @@ export class I18n {
 
     return message.replace(PLACEHOLDER, (placeholder, name) => {
       if (this.isValidNode(options, name)) {
-        return options[name];
+        const value = options[name];
+
+        // Callers have passed functions (e.g. `basePath: dBasePath`), which
+        // String#replace used to call for the replacement text.
+        return typeof value === "function" ? value(placeholder) : value;
       }
 
       const missing = "[missing " + placeholder + " value]";

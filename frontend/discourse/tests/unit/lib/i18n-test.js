@@ -400,6 +400,16 @@ module("Unit | Utility | i18n", function (hooks) {
     );
   });
 
+  test("calls function values to get the interpolated text", function (assert) {
+    assert.strictEqual(
+      i18n("with_multiple_interpolate_arguments", {
+        username: () => "pento",
+        username2: "eviltrout",
+      }),
+      "Hi pento, eviltrout"
+    );
+  });
+
   test("pluralizationNormalizedLocale", function (assert) {
     I18n.locale = "pt";
 
