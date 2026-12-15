@@ -180,7 +180,7 @@ describe "Host registration form creation" do
       find('[name="title"]').fill_in(with: title)
       find('[name="fields.0.label"]').fill_in(with: "Team name")
       # The editor tab closes on save, before Capybara can wait for it to settle.
-      find('.form-definition-editor [type="submit"]').native.click
+      find('.form-definition-editor [type="submit"]').execute_script("this.click()")
     end
     expect(composer.preview).to have_select(label, selected: title)
     expect(composer).to have_value(/registrationFormId=/)
