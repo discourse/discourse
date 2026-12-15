@@ -18,6 +18,12 @@ Discourse/NoResetColumnInformationInMigrations:
 Discourse/NoIterationOverRSpecDefinitions:
   Enabled: true
 
+Discourse/UseSafeHttpClient:
+  Exclude:
+    - "lib/final_destination/http.rb"
+    - "lib/freedom_patches/net_http.rb"
+    - "lib/method_profiler.rb"
+
 Discourse/Plugins/CallRequiresPlugin:
   Include:
     - "plugins/*/app/controllers/**/*"
