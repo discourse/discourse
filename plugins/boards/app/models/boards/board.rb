@@ -4,6 +4,8 @@ module Boards
   class Board < ActiveRecord::Base
     include ::AclTarget
 
+    # Serialise card changes without blocking foreign key checks on the board.
+    CARD_CHANGE_LOCK = "FOR NO KEY UPDATE"
     ACL_PERMISSIONS = Acl::Permissions.new(:view, :edit, :manage)
 
     self.table_name = "discourse_kanban_boards"

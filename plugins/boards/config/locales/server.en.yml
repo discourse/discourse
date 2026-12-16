@@ -35,6 +35,7 @@ en:
       column_not_found: "Column not found"
       column_move_out_of_bounds: "Column cannot be moved further in that direction"
       card_not_found: "Card not found"
+      topic_outside_column_retention_limit: "The destination column keeps only the most recently active topics, and this topic falls outside that limit."
       notes_too_long:
         one: "Notes can't be longer than %{count} character."
         other: "Notes can't be longer than %{count} characters."
