@@ -97,17 +97,22 @@ module("Integration | Component | Sidebar | Section", function (hooks) {
     this.headerActions = [
       {
         id: "show",
-        icon: "eye",
+        icon: "ellipsis-vertical",
         title: "Show all",
         action: () => assert.step("show"),
       },
-      { id: "options", title: "Options", action: () => assert.step("options") },
+      {
+        id: "options",
+        type: "menu",
+        title: "Options",
+        action: () => assert.step("options"),
+      },
     ];
     await render(
       <template>
         <Section
           @headerActions={{this.headerActions}}
-          @headerActionsIcon="ellipsis-vertical"
+          @headerActionsIcon="gear"
           @headerActionsInline={{true}}
           @sectionName="test"
         />
@@ -117,11 +122,13 @@ module("Integration | Component | Sidebar | Section", function (hooks) {
       .dom(".sidebar-section-header-button")
       .exists({ count: 2 }, "both actions are separate buttons");
     assert
-      .dom('[data-sidebar-action-id="show"] .d-icon-eye')
+      .dom('[data-sidebar-action-id="show"] .d-icon-ellipsis-vertical')
       .exists("the action has its own icon");
     assert
-      .dom('[data-sidebar-action-id="options"] .d-icon-ellipsis-vertical')
+      .dom('[data-sidebar-action-id="options"] .d-icon-gear')
       .exists("the shared icon remains a fallback");
+    await triggerEvent(".sidebar-section-header", "contextmenu");
+    assert.verifySteps(["options"], "right-click opens the menu action");
     await click('[data-sidebar-action-id="show"]');
     await click('[data-sidebar-action-id="options"]');
     assert.verifySteps(

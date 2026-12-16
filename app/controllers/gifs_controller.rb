@@ -60,21 +60,17 @@ class GifsController < ApplicationController
   end
 
   def proxy_klipy_request(url, query)
-    response =
-      Excon.get(
-        url,
-        headers: {
-          "Accept" => "application/json",
-        },
-        query: query.merge("key" => SiteSetting.klipy_api_key),
-        connect_timeout: 5,
-        read_timeout: 5,
-      )
+    uri = URI(url)
+    uri.query = [
+      uri.query.presence,
+      URI.encode_www_form(query.merge("key" => SiteSetting.klipy_api_key)),
+    ].compact.join("&")
+    response = FinalDestination::HTTP.get_response(uri, { "Accept" => "application/json" })
 
     render plain: redact_api_key(response.body.to_s),
-           status: response.status,
+           status: response.code.to_i,
            content_type: "application/json"
-  rescue Excon::Error
+  rescue FinalDestination::RequestError
     head :bad_gateway
   end
 

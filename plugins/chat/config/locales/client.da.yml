@@ -296,6 +296,8 @@ da:
       draft_channel_screen:
         header: "Ny Besked"
         cancel: "Annuller"
+      command_center:
+        group: "Chat"
     notifications:
       chat_invitation_html: "<span>%{username}</span> <span>inviterede dig til at deltage i en chatkanal</span>"
       chat_quoted: "<span>%{username}</span> %{description}"

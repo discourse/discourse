@@ -44,6 +44,7 @@ fa_IR:
         change:
           title: عنوان
           body: body
+          author: نویسنده
           tags: برچسب‌ها
         settings_button: تنظیم
       review:
@@ -70,5 +71,6 @@ fa_IR:
       preview: پیش‌نمایش
       article_settings:
         kind_page: صفحه
+      author: نویسنده
       unpublish: لغو انتشار
       appearance_link: ظاهر

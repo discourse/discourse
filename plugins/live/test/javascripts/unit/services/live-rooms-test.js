@@ -1,5 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 
 module("Live | Unit | Service | live-rooms", function (hooks) {
   setupTest(hooks);
@@ -114,6 +115,69 @@ module("Live | Unit | Service | live-rooms", function (hooks) {
       service.roomById(1).active_participants.map((entry) => entry.username),
       ["adam", "bea", "Mia", "zoe"],
       "locally added participants slot into the canonical order"
+    );
+  });
+
+  test("signals reach room handlers until the last handler leaves", function (assert) {
+    const service = this.owner.lookup("service:live-rooms");
+    const messageBus = this.owner.lookup("service:message-bus");
+    const subscribe = sinon.spy(messageBus, "subscribe");
+    const unsubscribe = sinon.spy(messageBus, "unsubscribe");
+
+    const received = [];
+    const handler = (payload) => received.push(payload);
+    service.registerRoomHandler(1, handler);
+    service.subscribeToSignals(1, 7);
+    service.subscribeToSignals(1, 9);
+
+    const signalSubscriptions = subscribe
+      .getCalls()
+      .filter((call) => call.args[0] === "/live/rooms/1/signal");
+    assert.strictEqual(signalSubscriptions.length, 1, "subscribes once");
+    assert.strictEqual(
+      signalSubscriptions[0].args[2],
+      7,
+      "replays from the join position"
+    );
+
+    signalSubscriptions[0].args[1]({ type: "signal", room_id: 1 });
+    assert.deepEqual(received, [{ type: "signal", room_id: 1 }]);
+
+    service.unregisterRoomHandler(1, handler);
+    assert.true(
+      unsubscribe.calledWith("/live/rooms/1/signal"),
+      "stops listening once no handler remains"
+    );
+  });
+
+  test("keeps a reconnecting member in the roster so they stay visible", function (assert) {
+    const service = this.owner.lookup("service:live-rooms");
+
+    service.upsertRoom({
+      id: 1,
+      slug: "watercooler",
+      active_participants: [{ id: 1, username: "adam" }],
+    });
+
+    service.handleRoomBroadcast({
+      room_id: 1,
+      type: "participants",
+      participants: [
+        { id: 1, username: "adam" },
+        { id: 2, username: "mia", reconnecting: true },
+      ],
+      resuming_ids: [2],
+    });
+
+    const entries = service.roomById(1).active_participants;
+    assert.deepEqual(
+      entries.map((entry) => entry.username),
+      ["adam", "mia"],
+      "the lapsed member is still listed"
+    );
+    assert.true(
+      entries.find((entry) => entry.id === 2).reconnecting,
+      "and is marked as reconnecting"
     );
   });
 });

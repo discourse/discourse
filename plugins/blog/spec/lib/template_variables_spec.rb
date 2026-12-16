@@ -33,6 +33,24 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables["article"]).to be_nil
     end
 
+    it "lists the tags of the blog's public articles, by name" do
+      hidden = Fabricate(:tag, name: "staff-only")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden.name])
+      unused = Fabricate(:tag, name: "unused")
+      early = Fabricate(:tag, name: "announcements")
+      publish_blog_article(Fabricate(:topic, category: blog_category, tags: [tag, early, hidden]))
+
+      site = described_class.new.to_h["site"]
+
+      expect(site["tags"]).to eq(
+        [
+          { "name" => "announcements", "url" => "https://blog.example.com/tag/announcements" },
+          { "name" => "field-notes", "url" => "https://blog.example.com/tag/field-notes" },
+        ],
+      )
+      expect(site["tags"].pluck("name")).not_to include(unused.name)
+    end
+
     it "looks the listing's tags up once" do
       other = publish_blog_article(Fabricate(:topic, category: blog_category, tags: [tag]))
       variables = described_class.new(publications: [publication, other])
@@ -42,7 +60,8 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables.to_h["articles"].map { |article| article["tags"].map { _1["name"] } }).to eq(
         [[], [tag.name]],
       )
-      expect(queries.count { |sql| sql.include?('FROM "tags"') }).to eq(1)
+      # One lookup for every card, and one for the site's own tag list.
+      expect(queries.count { |sql| sql.include?('FROM "tags"') }).to eq(2)
     end
 
     it "links neighbouring archive pages, keeping the search and theme preview" do

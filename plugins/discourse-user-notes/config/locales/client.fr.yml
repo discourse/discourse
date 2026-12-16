@@ -12,6 +12,10 @@ fr:
       attach_note_description: "Ajouter une note sur cet utilisateur, visible uniquement par les responsables"
       remove: "Supprimer la note sur l'utilisateur"
       show: "Notes sur l'utilisateur (%{count})"
+      title_for_user: "Notes sur l'utilisateur %{username}"
+      show_for_user:
+        one: "%{count} note sur l'utilisateur %{username}"
+        other: "%{count} notes sur l'utilisateur %{username}"
       delete_confirm: "Voulez-vous vraiment supprimer cette note d'utilisateur ?"
       show_post: "Afficher la publication"
       show_flag: "Afficher le signalement"

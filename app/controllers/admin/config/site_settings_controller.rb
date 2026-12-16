@@ -26,6 +26,7 @@ class Admin::Config::SiteSettingsController < Admin::AdminController
         include_locale_setting: params[:filter_area] == "localization",
         include_hidden: true,
         filter_allowed_hidden: ADMIN_CONFIG_AREA_ALLOWLISTED_HIDDEN_SETTINGS,
+        include_secret_values: !api_key_authenticated?,
       )
     site_settings = with_history_flags(site_settings) if params[:plugin].present?
 

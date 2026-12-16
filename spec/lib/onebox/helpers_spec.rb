@@ -13,6 +13,22 @@ RSpec.describe Onebox::Helpers do
     it { expect(described_class.truncate(" #{test_string} ", 6)).to eq(" Chops...") }
   end
 
+  describe ".count_lines" do
+    it { expect(described_class.count_lines("")).to eq(0) }
+    it { expect(described_class.count_lines("a")).to eq(1) }
+    it { expect(described_class.count_lines("a\n")).to eq(1) }
+    it { expect(described_class.count_lines("a\n\nb")).to eq(3) }
+  end
+
+  describe ".slice_lines" do
+    let(:text) { "1\n2\n3\n4" }
+
+    it { expect(described_class.slice_lines(text, from: 2, to: 3)).to eq(%W[2\n 3\n]) }
+    it { expect(described_class.slice_lines(text, from: 3, to: 9)).to eq(%W[3\n 4]) }
+    it { expect(described_class.slice_lines(text, from: 9, to: 10)).to eq([]) }
+    it { expect(described_class.slice_lines(text, from: 3, to: 2)).to eq([]) }
+  end
+
   describe "fetch_response" do
     around do |example|
       previous_options = Onebox.options.to_h
@@ -136,16 +152,18 @@ RSpec.describe Onebox::Helpers do
       end
 
       it "does not follow canonical link pointing at localhost" do
+        WebMock.enable!(except: [:final_destination])
+        html = "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>"
+        described_class.expects(:fetch_response).with(uri, anything).returns(html)
         FinalDestination::SSRFDetector
-          .stubs(:lookup_ips)
-          .with { |h| h == "localhost" }
+          .expects(:lookup_ips)
+          .with("localhost", anything)
           .returns(["127.0.0.1"])
-        stub_request(:get, uri).to_return(
-          status: 200,
-          body: "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>",
-        )
+        TCPSocket.expects(:open).never
 
         expect(described_class.fetch_html_doc(uri).to_s).to match("success")
+      ensure
+        WebMock.enable!
       end
 
       context "when canonical link contains non-ASCII characters" do
@@ -226,6 +244,63 @@ RSpec.describe Onebox::Helpers do
           /redirect too deep/,
         )
       end
+    end
+
+    it "resolves relative redirects against the current URL" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 302,
+        headers: {
+          location: "next.json",
+        },
+      )
+      stub_request(:get, "https://xkcd.com/123/next.json").to_return(
+        status: 302,
+        headers: {
+          location: "?page=2",
+        },
+      )
+      stub_request(:get, "https://xkcd.com/123/next.json?page=2").to_return(
+        status: 200,
+        body: "comic",
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("comic")
+    end
+
+    it "resolves scheme relative redirects against the current URL" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 302,
+        headers: {
+          location: "//cdn.xkcd.com/123/info.0.json",
+        },
+      )
+      stub_request(:get, "https://cdn.xkcd.com/123/info.0.json").to_return(
+        status: 200,
+        body: "comic",
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("comic")
+    end
+
+    it "raises an HTTP error for a redirect without a location" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(status: 302)
+
+      expect { described_class.fetch_response("https://xkcd.com/123/info.0.json") }.to raise_error(
+        Net::HTTPRetriableError,
+      )
+    end
+
+    it "ignores the location of a successful response that sets cookies" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 200,
+        body: "ok",
+        headers: {
+          "set-cookie": "a=b",
+          location: "http://[::1",
+        },
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("ok")
     end
 
     describe "cookie handling" do

@@ -190,7 +190,6 @@ fi:
       notification_title_channel: "viesti kanavalla %{channel_name}"
     personal_chat: "henkilökohtainen chat"
     onebox:
-      inline_to_message: "Viesti %{message_id}, lähettäjä: %{username} – #%{chat_channel}"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Ketjun %{topic_title} chat-keskustelu"
       inline_to_thread: "%{thread_title} – #%{chat_channel}"

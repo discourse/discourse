@@ -51,6 +51,7 @@ hu:
       date_only: "%Y. %B %-d."
       long: "%Y. %B %-d. %H:%M"
       no_day: "%Y. %B"
+      utc_deadline: "%Z. %H:%M:%S %Y-%m-%d."
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -785,6 +786,9 @@ hu:
         api_key:
           base:
             at_least_one_granular_scope: "legalább egyet ki kell választani"
+          attributes:
+            expires_at:
+              in_the_past: "a jövőben kell lennie."
       <<: *errors
   uncategorized_category_name: "Nincs kategorizálva"
   general_category_name: "Általános"
@@ -2981,6 +2985,16 @@ hu:
       (Ha *nem* kérted ezt a letöltést, akkor komolyan kell aggódnod – valakinek van rendszergazdai hozzáférése a webhelyedhez.)
     no_token: |
       Sajnáljuk, ezt a biztonsági másolat letöltési linkjét már használták, vagy lejárt.
+  bot_roles:
+    timeframes:
+      forever: "örökké"
+    confirm:
+      grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
+    audit:
+      active: "aktív"
+      revoked: "visszavonva"
+      expired: "lejárt"
   admin_confirmation_mailer:
     title: "Admin megerősítés"
     subject_template: "[%{email_prefix}] Új adminisztrátori fiók megerősítése"
@@ -3019,6 +3033,9 @@ hu:
     spam: "Bejegyzését **spam**ként jelölték meg: a közösség úgy érzi, hogy ez egy reklám, valami túlzottan promóciós jellegű, ahelyett, hogy hasznos lenne vagy releváns lenne a témában, ahogy az elvárható."
     notify_moderators: "Bejegyzését **moderátor figyelmébe ajánljuk** ként lett megjelölve: a közösség úgy érzi, hogy a bejegyzéssel kapcsolatban egy stábtag kézi beavatkozása szükséges."
     needs_approval: "A bejegyzésedet **jóváhagyásra** jelöltük: automatikusan bekerült egy munkatárs általi ellenőrzésre, hogy megbizonyosodjon arról, hogy megfelel-e a [közösségi irányelveinknek](%{base_path}/guidelines)."
+    removal:
+      chat_message: "csevegőüzenet"
+      comment: "megjegyzés"
     responder:
       off_topic: "Ezt a bejegyzést **nem témába vágóként** jelentették: a közösség úgy érzi, hogy a cím és az első bejegyzés alapján nem felel meg a témának."
       inappropriate: "Ezt a bejegyzést **nem megfelelő**ként jelölték meg: a közösség sértőnek, sértőnek, gyűlöletkeltőnek vagy [közösségi irányelveinknek] (%{base_path}/guidelines) megsértésének érzi."

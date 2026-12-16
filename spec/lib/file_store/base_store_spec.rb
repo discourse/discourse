@@ -13,6 +13,22 @@ RSpec.describe FileStore::BaseStore do
     end
   end
 
+  describe ".temporary_upload_path" do
+    it "keeps a short alphanumeric extension" do
+      expect(described_class.temporary_upload_path("file.png")).to match(
+        %r{\Atemp/\h{32}/\h{32}\.png\z},
+      )
+    end
+
+    it "drops an extension that is too long or not alphanumeric" do
+      ["file.#{"a" * 11}", "file.png?x=1"].each do |file_name|
+        expect(described_class.temporary_upload_path(file_name)).to match(
+          %r{\Atemp/\h{32}/\h{32}\z},
+        )
+      end
+    end
+  end
+
   describe "#get_path_for_upload" do
     def expect_correct_path(expected_path)
       expect(described_class.new.get_path_for_upload(upload)).to eq(expected_path)
@@ -252,7 +268,7 @@ RSpec.describe FileStore::BaseStore do
     end
 
     it "returns nil when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download(upload_s3)).to eq(nil)
     end
@@ -268,7 +284,7 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "raises DownloadError when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect { store.download!(upload_s3) }.to raise_error(FileStore::DownloadError)
     end
@@ -345,7 +361,7 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "delegates to #download and emits a deprecation warning" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download_safe(upload_s3)).to eq(nil)
     end

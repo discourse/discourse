@@ -39,9 +39,9 @@ module DiscourseAi
       end
 
       def self.server_available?(server)
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        response = conn.get("https://#{server.target}:#{server.port}/health")
-        response.success?
+        response =
+          FinalDestination::HTTP.get_response(URI("https://#{server.target}:#{server.port}/health"))
+        response.is_a?(Net::HTTPSuccess)
       rescue StandardError
         false
       end

@@ -1182,6 +1182,48 @@ RSpec.describe DiscourseTagging do
     end
   end
 
+  describe DiscourseTagging::TagSelection do
+    it "resolves synonyms and defers creating new tags until the selection is applied" do
+      topic = Fabricate(:topic)
+      synonym = Fabricate(:tag, target_tag: tag1)
+      Fabricate(:tag_group, tags: [tag1], parent_tag_id: tag2.id)
+      selection = described_class.new(topic:, guardian:, tags: [synonym.name, "new-tag"])
+
+      expect(selection).to be_valid
+      expect(selection.resolved_tags.map(&:name)).to contain_exactly(
+        tag1.name,
+        tag2.name,
+        "new-tag",
+      )
+      expect(Tag.where(name: "new-tag")).not_to exist
+
+      expect { selection.apply }.to change(Tag, :count).by(1)
+      expect(topic.reload.tags.map(&:name)).to contain_exactly(tag1.name, tag2.name, "new-tag")
+    end
+
+    it "resolves applicable parents without saving the selection" do
+      global_parent = Fabricate(:tag)
+      local_parent = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [tag1], parent_tag_id: global_parent.id)
+      group = Fabricate(:tag_group, tags: [tag1], parent_tag_id: local_parent.id)
+      category = Fabricate(:category, allowed_tag_groups: [group.name], allow_global_tags: false)
+      topic = Fabricate(:topic, tags: [tag1])
+
+      selection = described_class.new(topic:, guardian:, category:, tags: [tag1.name])
+      expect(selection).to be_valid
+      expect(selection).to be_changed
+      expect(selection.resolved_tags).to contain_exactly(tag1, local_parent)
+      expect(topic.reload.tags).to contain_exactly(tag1)
+
+      category.update!(allow_global_tags: true)
+      selection = described_class.new(topic:, guardian:, category:, tags: [tag1.name])
+      expect(selection.missing_parent_tags).to contain_exactly(global_parent, local_parent)
+      selection =
+        described_class.new(topic:, guardian:, category:, tags: [tag1.name, local_parent.name])
+      expect(selection.missing_parent_tags).to be_empty
+    end
+  end
+
   describe "tag_topic_by_names" do
     context "with a tag restricted to other categories" do
       fab!(:allowed_category, :category)

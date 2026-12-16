@@ -37,15 +37,17 @@ RSpec.describe "Bulk applying suggested review actions" do
     visit("/review")
     find(".ai-review-bulk-nav-item a").click
 
+    expect(page).to have_css(".ai-review-bulk__apply:disabled")
     expect(page).to have_css("#{row(edited)} .ai-review-bulk__checkbox:disabled")
     expect(page).to have_css(
       "#{row(edited)} .ai-review-bulk__open[href='/review/#{edited.id}']" \
         "[aria-label='#{I18n.t("js.discourse_ai.review_bulk.blocked.needs_input")}']",
     )
 
-    find("#{row(skipped)} .ai-review-bulk__checkbox").click
+    find("#{row(hidden)} .ai-review-bulk__checkbox").click
+    find("#{row(kept)} .ai-review-bulk__checkbox").click
     find(".ai-review-bulk__apply").click
-    dialog.click_yes
+    dialog.click_danger
 
     applied = I18n.t("js.discourse_ai.review_bulk.status.applied")
     expect(page).to have_css("#{row(hidden)} .ai-review-bulk__status", text: applied)

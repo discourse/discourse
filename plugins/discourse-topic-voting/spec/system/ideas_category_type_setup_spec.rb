@@ -18,7 +18,7 @@ RSpec.describe "Ideas Category Type Setup" do
     expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
 
     expect(form.field("name").value).to eq("Ideas")
-    expect(category_page).to have_style_emoji("bulb")
+    expect(category_page).to have_style_icon("lightbulb")
 
     expect(banner).to be_visible
     banner.click_save
@@ -83,13 +83,13 @@ RSpec.describe "Ideas Category Type Setup" do
       end
     end
 
-    it "does not preload basic data for the ideas category type" do
+    it "suggests the available name and card icon for another category of this type" do
       visit("/new-category/setup")
       category_type_card.find_type_card("ideas").click
 
       expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "ideas"))
-      expect(form.field("name").value).to eq("")
-      expect(category_page).to have_no_style_emoji
+      expect(form.field("name").value).to eq("Ideas")
+      expect(category_page).to have_style_icon("lightbulb")
     end
 
     it "hides limit fields when limits are turned off and lets the admin save voter visibility" do

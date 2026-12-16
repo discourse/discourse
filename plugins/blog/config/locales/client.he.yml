@@ -49,6 +49,7 @@ he:
         change:
           title: כותרת
           body: body
+          author: מחבר/ת
           tags: תגיות
         settings_button: הגדרות
       review:
@@ -75,5 +76,6 @@ he:
       preview: תצוגה מקדימה
       article_settings:
         kind_page: עמוד
+      author: מחבר/ת
       unpublish: משיכת הפרסום
       appearance_link: מראה

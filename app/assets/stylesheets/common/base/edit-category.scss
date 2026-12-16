@@ -86,12 +86,13 @@ $number-input-width: var(--form-kit-small-input);
     }
   }
 
-  .add-required-tag-group {
+  .add-required-tag-group,
+  .edit-category-description {
     align-self: start;
   }
 
   .edit-category-page-header {
-    margin-bottom: 1.5em;
+    align-self: stretch;
   }
 
   .edit-category-type-schema-fields {
@@ -293,44 +294,6 @@ $number-input-width: var(--form-kit-small-input);
     .d-color-input__picker-wrapper {
       flex: 1;
     }
-  }
-}
-
-.edit-category-description-container {
-  .readonly-field {
-    width: 100%;
-    font-size: var(--font-down-1);
-    color: var(--primary-high);
-
-    p {
-      margin: 0;
-    }
-  }
-
-  .description-content {
-    &.--collapsed {
-      max-height: calc(4 * 1.5em);
-      overflow: hidden;
-      position: relative;
-
-      &.--overflowing::after {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 1.5em;
-        background: linear-gradient(transparent, var(--secondary, white));
-        pointer-events: none;
-      }
-    }
-  }
-
-  .description-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
   }
 }
 

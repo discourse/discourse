@@ -1958,6 +1958,19 @@ RSpec.describe UsersController do
           )
           expect(json["user_id"]).not_to be_present
         end
+
+        it "does not disclose the existing account when the form is otherwise invalid" do
+          SiteSetting.hide_email_address_taken = true
+
+          post_user(password: "short")
+          taken = response.parsed_body
+
+          post_user(password: "short", email: "fresh@example.com")
+          free = response.parsed_body
+
+          expect(taken["success"]).to eq(false)
+          expect(taken.slice("message", "errors")).to eq(free.slice("message", "errors"))
+        end
       end
     end
 
@@ -5190,6 +5203,31 @@ RSpec.describe UsersController do
         expect(block_called).to eq(true)
       end
     end
+
+    context "when a moderator edits another user's flair group" do
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          name: "ethics_board",
+          visibility_level: Group.visibility_levels[:owners],
+          flair_icon: "user-secret",
+        )
+      end
+      fab!(:group_member) { Fabricate(:user, refresh_auto_groups: true) }
+
+      before do
+        hidden_group.add(group_member)
+        sign_in(moderator)
+      end
+
+      it "does not apply or reveal the flair of a group the moderator cannot see" do
+        put "/u/#{group_member.username}.json", params: { flair_group_id: hidden_group.id }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["user"]["flair_name"]).to be_nil
+        expect(group_member.reload.flair_group_id).to be_nil
+      end
+    end
   end
 
   describe "#badge_title" do
@@ -8339,6 +8377,7 @@ RSpec.describe UsersController do
     end
 
     it "filters last-seen suggestions by category member visibility only for allowed-user searches" do
+      SiteSetting.hide_new_user_profiles = false
       searching_user = Fabricate(:user, last_seen_at: 1.day.ago)
       hidden_member = Fabricate(:user, last_seen_at: 1.minute.from_now)
       large_group_member = Fabricate(:user, last_seen_at: 2.minutes.from_now)
@@ -8713,6 +8752,30 @@ RSpec.describe UsersController do
             messageable_group.name,
             Group.find(Group::AUTO_GROUPS[:moderators]).name,
           )
+        end
+
+        it "includes per-group messageable flag when both include_groups and include_messageable_groups are true" do
+          admin_only_group =
+            Fabricate(
+              :group,
+              visibility_level: Group.visibility_levels[:public],
+              messageable_level: Group::ALIAS_LEVELS[:only_admins],
+              name: "admins1only",
+            )
+
+          get "/u/search/users.json",
+              params: {
+                include_groups: "true",
+                include_messageable_groups: "true",
+                term: "a",
+              }
+
+          expect(response.status).to eq(200)
+          groups_by_name = response.parsed_body["groups"].index_by { |g| g["name"] }
+
+          expect(groups_by_name[messageable_group.name]["messageable"]).to eq(true)
+          expect(groups_by_name[admin_only_group.name]["messageable"]).to eq(false)
+          expect(groups_by_name[mentionable_group.name]["messageable"]).to eq(false)
         end
 
         it "searches for mentionable groups" do

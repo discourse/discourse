@@ -9,7 +9,7 @@ de:
     ideas:
       name: "Ideen"
       title: "Ideen"
-      description: "Hier können Mitglieder Ideen einreichen und für die abstimmen, die ihnen am besten gefallen."
+      description: "Sammle Ideen und lass Mitglieder für ihre Favoriten abstimmen."
   site_settings:
     enable_ideas_category_type_setup: "Aktiviert die Option „Ideen“ als Kategorietyp bei der Einrichtung der Kategorieerstellung."
     topic_voting_enabled: 'Benutzern erlauben, für Themen zu stimmen?'

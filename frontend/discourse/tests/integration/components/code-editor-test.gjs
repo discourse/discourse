@@ -6,6 +6,7 @@ import {
   find,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
   waitFor,
   waitUntil,
@@ -16,6 +17,8 @@ import {
   startCompletion,
 } from "@codemirror/autocomplete";
 import { undo } from "@codemirror/commands";
+import { language as activeLanguage } from "@codemirror/language";
+import { forceLinting, forEachDiagnostic, linter } from "@codemirror/lint";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { module, test } from "qunit";
@@ -746,6 +749,92 @@ module("Integration | Component | code-editor", function (hooks) {
     assert.true(labels.includes("b_custom"), "and the caller's");
   });
 
+  test("JSON lint locates syntax errors and coexists with caller warnings", async function (assert) {
+    const value = tracked('{\n"ok": 1,\n"bad": nope\n}');
+    const warnings = tracked([{ line: 2, message: "Check this value" }]);
+    await render(
+      <template>
+        <CodeEditor
+          @language="json"
+          @lineWarnings={{warnings.value}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText('"ok": 1,');
+
+    warnings.value = [];
+    await waitUntil(() => !find(".cm-lintRange-warning"));
+    assert.dom(".cm-lintRange-error").hasText("nope");
+
+    value.value = '{\n"ok": 1,\n';
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === ",");
+    value.value = "   ";
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint flags equivalent keys within the same object and clears when switching languages", async function (assert) {
+    const language = tracked("json");
+    const value = '{"outer":{"name":1},"name":2,"\\u006eame":3}';
+    await render(
+      <template>
+        <CodeEditor @language={{language.value}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    assert
+      .dom(".cm-lintRange-warning")
+      .exists({ count: 1 })
+      .hasText('"\\u006eame"');
+    language.value = "text";
+    await waitUntil(() => !find(".cm-lintRange"));
+    assert.dom(".cm-lint-marker").doesNotExist();
+  });
+
+  test("JSON lint dismisses the duplicate key tooltip when the first key is renamed", async function (assert) {
+    const value = '{\n  "name": 1,\n  "name": 2\n}';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-lint-marker-warning");
+    await triggerEvent(".cm-lint-marker-warning", "mouseover");
+    await waitFor(".cm-tooltip-lint");
+
+    const view = codeEditorView();
+    const from = value.indexOf("name");
+    view.dispatch({ changes: { from, to: from + 4, insert: "city" } });
+    forceLinting(view);
+    await waitUntil(() => !find(".cm-lint-marker"));
+    assert.dom(".cm-tooltip-lint").doesNotExist();
+  });
+
+  test("JSON lint finds duplicate keys beyond the initial viewport", async function (assert) {
+    const value =
+      "[\n" + '{"item":0},\n'.repeat(18000) + '{"tail":1,"tail":2}\n]';
+    await render(
+      <template><CodeEditor @language="json" @value={{value}} /></template>
+    );
+    await waitFor(".cm-editor");
+    const view = codeEditorView();
+    const expected = value.lastIndexOf('"tail"');
+    await waitUntil(
+      () => {
+        let found = false;
+        forEachDiagnostic(view.state, (diagnostic, from) => {
+          if (diagnostic.severity === "warning" && from === expected) {
+            found = true;
+          }
+        });
+        return found;
+      },
+      { timeout: 10000 }
+    );
+    assert.true(view.viewport.to < expected);
+  });
+
   test("marks the lines a caller reports as warnings", async function (assert) {
     const warnings = tracked([{ line: 2, message: "Avoid this" }]);
     const value = ["fine", "suspect", "fine"].join("\n");
@@ -765,6 +854,224 @@ module("Integration | Component | code-editor", function (hooks) {
     await waitUntil(() => !document.querySelector(".cm-lintRange"));
 
     assert.dom(".cm-lintRange").doesNotExist();
+  });
+
+  test("keeps a caller warning on the same text after inserting a line", async function (assert) {
+    const warnings = [{ line: 2, message: "Check this" }];
+    const value = "ok\nbad\ngood";
+    await render(
+      <template>
+        <CodeEditor @lineWarnings={{warnings}} @value={{value}} />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    const view = codeEditorView();
+    view.dispatch({ changes: { from: 0, insert: "first\n" } });
+    forceLinting(view);
+    await settled();
+    assert.dom(".cm-lintRange-warning").hasText("bad");
+  });
+
+  test("a throwing lint source does not interrupt an external replacement or later edits", async function (assert) {
+    const value = tracked("one");
+    const onChange = (text) => (value.value = text);
+    const failure = new Error("lint failed");
+    const errors = [];
+    const extensions = () => [
+      EditorView.exceptionSink.of((error) => errors.push(error)),
+      linter(({ state }) => {
+        if (state.doc.toString() === "nope") {
+          throw failure;
+        }
+        return [];
+      }),
+    ];
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language="json"
+          @onChange={{onChange}}
+          @value={{value.value}}
+        />
+      </template>
+    );
+
+    value.value = "nope";
+    await settled();
+    await waitUntil(() => find(".cm-lintRange-error")?.textContent === "nope");
+    assert.true(errors.includes(failure));
+
+    codeEditorView().dispatch({ changes: { from: 4, insert: "!" } });
+    await settled();
+    assert.strictEqual(value.value, "nope!");
+  });
+
+  test("clears JSON diagnostics when only lint configuration remains", async function (assert) {
+    const language = tracked("json");
+    const extensions = () => linter(null, { delay: 50 });
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    await triggerEvent(".cm-lint-marker", "mouseover");
+    await waitFor(".cm-tooltip-lint");
+    language.value = "text";
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lint-marker").doesNotExist();
+    assert.dom(".cm-tooltip-lint").doesNotExist();
+  });
+
+  test("switching from JSON to text clears JSON errors and refreshes extension warnings", async function (assert) {
+    const language = tracked("json");
+    const extensions = () =>
+      linter(({ state }) => {
+        const from = state.facet(activeLanguage)?.name === "json" ? 2 : 9;
+        return [
+          {
+            from,
+            to: from + 4,
+            severity: "warning",
+            message: "Check language",
+          },
+        ];
+      });
+
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value='["json","text",nope]'
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    assert.dom(".cm-lintRange-error").hasText("nope");
+    assert.dom(".cm-lintRange-warning").hasText("json");
+
+    language.value = "text";
+    await waitUntil(
+      () => find(".cm-lintRange-warning")?.textContent === "text"
+    );
+    assert.dom(".cm-lintRange-warning").exists({ count: 1 }).hasText("text");
+    assert.dom(".cm-lintRange-error").doesNotExist();
+  });
+
+  test("ignores late lint results from the previous language", async function (assert) {
+    const language = tracked("json");
+    const pending = Promise.withResolvers();
+    const extensions = () =>
+      linter(({ state }) => {
+        if (state.facet(activeLanguage)?.name === "json") {
+          return pending.promise;
+        }
+        return [
+          { from: 0, to: 4, severity: "warning", message: "Still active" },
+        ];
+      });
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    language.value = "text";
+    await waitFor(".cm-lintRange-warning");
+    pending.resolve([]);
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lintRange-warning").hasText("nope");
+  });
+
+  test("drops JSON errors even when the remaining linter never finishes", async function (assert) {
+    const language = tracked("json");
+    const pending = Promise.withResolvers();
+    const extensions = () => linter(() => pending.promise);
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="nope"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-error");
+    language.value = "text";
+    await settled();
+    assert.dom(".cm-lintRange-error").doesNotExist();
+    assert.dom(".cm-lint-marker").doesNotExist();
+    pending.resolve([]);
+  });
+
+  test("a late lint batch cannot replace a newer result for the same document", async function (assert) {
+    const pending = Promise.withResolvers();
+    let refreshed = false;
+    const extensions = () => [
+      linter(
+        () =>
+          refreshed
+            ? [{ from: 0, to: 4, severity: "warning", message: "Duplicate" }]
+            : [],
+        {
+          needsRefresh: (update) => update.selectionSet,
+        }
+      ),
+      linter(() => (refreshed ? [] : pending.promise)),
+    ];
+    await render(
+      <template>
+        <CodeEditor @extensions={{extensions}} @value="name" />
+      </template>
+    );
+    await waitFor(".cm-editor");
+    const view = codeEditorView();
+    forceLinting(view);
+    refreshed = true;
+    view.dispatch({ selection: { anchor: 1 } });
+    forceLinting(view);
+    await waitFor(".cm-lintRange-warning");
+    pending.resolve([]);
+    await settled();
+    assert.dom(".cm-lintRange-warning").hasText("name");
+  });
+
+  test("keeps extension diagnostics when switching languages", async function (assert) {
+    const language = tracked("javascript");
+    const extensions = () =>
+      linter(() => [
+        { from: 0, to: 3, message: "Check this", severity: "warning" },
+      ]);
+    await render(
+      <template>
+        <CodeEditor
+          @extensions={{extensions}}
+          @language={{language.value}}
+          @value="let a"
+        />
+      </template>
+    );
+    await waitFor(".cm-lintRange-warning");
+    const view = codeEditorView();
+    await waitUntil(
+      () => view.state.facet(activeLanguage)?.name === "javascript"
+    );
+    language.value = "css";
+    await waitUntil(() => view.state.facet(activeLanguage)?.name === "css");
+    assert.dom(".cm-lintRange-warning").hasText("let");
   });
 
   test("keeps line warnings when the value is swapped", async function (assert) {

@@ -226,6 +226,156 @@ RSpec.describe FormTemplatesController do
         expect(response.status).to eq(403)
       end
     end
+
+    context "with content localization enabled" do
+      fab!(:french_user) { Fabricate(:user, locale: "fr") }
+      fab!(:bug_report_template) { Fabricate(:form_template, locale: "en", template: <<~YAML) }
+            - type: dropdown
+              id: browser
+              attributes:
+                label: Browser
+                none_label: Select one
+              choices: [Firefox, Chrome]
+            - type: input
+              id: version
+              attributes:
+                placeholder: Version number
+          YAML
+      fab!(:french_localization) do
+        Fabricate(
+          :form_template_localization,
+          form_template: bug_report_template,
+          translations: {
+            "browser" => {
+              "label" => "Navigateur",
+              "none_label" => "Sélectionnez",
+              "choices" => {
+                "Firefox" => "Autre",
+                "Chrome" => "Autre",
+              },
+            },
+            "version" => {
+              "placeholder" => "Numéro de version",
+            },
+          },
+        )
+      end
+
+      before { SiteSetting.content_localization_enabled = true }
+
+      it "returns canonical YAML and a separate overlay in one localization query" do
+        sign_in(french_user)
+
+        queries = track_sql_queries { get "/form-templates/#{bug_report_template.id}.json" }
+
+        expect(response.status).to eq(200)
+        served = response.parsed_body.fetch("form_template")
+        expect(served.keys).to contain_exactly("id", "name", "template", "field_translations")
+        expect(YAML.safe_load(served["template"])).to eq(bug_report_template.parsed_fields)
+        expect(served["field_translations"]).to eq(french_localization.translations)
+        expect(queries.grep(/form_template_localizations/).length).to eq(1)
+      end
+
+      it "drops removed fields and choices and keys no longer applicable to the field type" do
+        bug_report_template.update!(template: <<~YAML)
+          - type: dropdown
+            id: browser
+            choices: [Firefox]
+            attributes:
+              label: Browser
+          - type: checkbox
+            id: version
+            attributes:
+              placeholder: No longer shown
+        YAML
+        sign_in(french_user)
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.dig("form_template", "field_translations")).to eq(
+          { "browser" => { "label" => "Navigateur", "choices" => { "Firefox" => "Autre" } } },
+        )
+        bug_report_template.update!(template: "- type: input\n  id: unrelated")
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+      end
+
+      it "prefers exact locale and falls back to a normalized match" do
+        Fabricate(
+          :form_template_localization,
+          form_template: bug_report_template,
+          locale: "pt_BR",
+          translations: {
+            "browser" => {
+              "label" => "Navegador brasileiro",
+            },
+          },
+        )
+        reader = Fabricate(:user, locale: "pt")
+        sign_in(reader)
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(
+          response.parsed_body.dig("form_template", "field_translations", "browser", "label"),
+        ).to eq("Navegador brasileiro")
+
+        portuguese = { "browser" => { "label" => "Navegador" } }
+        Fabricate(
+          :form_template_localization,
+          form_template: bug_report_template,
+          locale: "pt",
+          translations: portuguese,
+        )
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.dig("form_template", "field_translations")).to eq(portuguese)
+      end
+
+      it "does not substitute the site default locale when the viewer has no match" do
+        SiteSetting.default_locale = "fr"
+        SiteSetting.content_localization_use_default_locale_when_unsupported = true
+        sign_in(Fabricate(:user, locale: "es"))
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+      end
+
+      it "omits the overlay in the source locale, with unknown source, or when disabled" do
+        sign_in(user)
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+
+        sign_in(french_user)
+        bug_report_template.update!(locale: nil)
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+
+        bug_report_template.update!(locale: "en")
+        SiteSetting.content_localization_enabled = false
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+      end
+
+      it "lists canonical templates without querying localizations" do
+        sign_in(french_user)
+
+        queries = track_sql_queries { get "/form-templates.json" }
+
+        expect(response.status).to eq(200)
+        served =
+          response
+            .parsed_body
+            .fetch("form_templates")
+            .find { |row| row["id"] == bug_report_template.id }
+        expect(served).to eq(bug_report_template.slice(:id, :name, :template))
+        expect(queries.grep(/form_template_localizations/)).to be_empty
+      end
+    end
   end
 
   describe "#render_output" do

@@ -49,6 +49,7 @@ he:
       date_only: " %-d ב%B,‏ %Y"
       long: " %-d ב%B,‏ %Y,‏ %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: " %Y-%m-%d ב%H:%M:%S,‏ %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -822,6 +823,9 @@ he:
         api_key:
           base:
             at_least_one_granular_scope: "יש לבחור לפחות אחד"
+          attributes:
+            expires_at:
+              in_the_past: "חייב להיות בעתיד."
       <<: *errors
   uncategorized_category_name: "מחוץ לקטגוריה"
   general_category_name: "כללי"
@@ -3041,6 +3045,17 @@ he:
       (אם *לא* ביקשת הורדה זו, חובה לעשות בדק בית -- מישהו השיג הרשאות ניהול לאתר שלך.)
     no_token: |
       מצטערים, כבר נעשה שימוש בקישור הורדת גיבוי זה או שהוא פקע.
+  bot_roles:
+    timeframes:
+      day: "יום"
+      forever: "לנצח"
+    confirm:
+      grant: "הענקת גישת ניהול"
+      cancel: "ביטול"
+    audit:
+      active: "פעיל"
+      revoked: "נשל"
+      expired: "לא בתוקף"
   admin_confirmation_mailer:
     title: "אישור הנהלה"
     subject_template: "[%{email_prefix}] אישור חשבון חדש"
@@ -3079,6 +3094,9 @@ he:
     illegal: "הפוסט שלך סומן כ**לא חוקי**: הקהילה חושבת שהוא כנראה עובר על החוק."
     spam: "הפוסט שלך סומן כ**ספאם**: הקהילה מרגישה שזה פרסומת, דבר שהוא קידום מכירות באופיו במקום להיות שימושי או רלוונטי לנושא. "
     notify_moderators: "הפוסט שלך סומן בדגל **לתשומת לב מפקח**: הקהילה מרגישה שמשהו בפוסט דורש התערבות ידנית של צוות האתר. "
+    removal:
+      chat_message: "הודעת הצ׳אט"
+      comment: "הערה"
     responder:
       off_topic: "הפוסט סומן כ **חורג לנושא**: הקהילה מרגישה שהוא לא מתאים לנושא, כפי שמוגדר על ידי הכותרת והפוסט הראשון."
       inappropriate: "הפוסט סומן כ**בלתי הולם**: הקהילה מרגישה שהוא מעליב, פוגע, מלבה שנאה או מפר את [הנחיות הקהילה שלנו](%{base_path}/guidelines)"

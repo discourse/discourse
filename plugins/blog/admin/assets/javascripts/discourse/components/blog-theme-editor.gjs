@@ -77,6 +77,9 @@ function describeCompletion(path, value, { variable }) {
   };
 }
 
+const ASSET_IN_CSS = 'url("assets/…")';
+const ASSET_IN_TEMPLATE = '{{ assets["…"] }}';
+
 export default class BlogThemeEditor extends Component {
   @service router;
   @service dialog;
@@ -479,6 +482,7 @@ export default class BlogThemeEditor extends Component {
           type: "POST",
           data: {
             theme,
+            theme_id: this.state.draft.id ?? this.args.model.from,
             page: this.previewPage,
             article_id: this.selectedArticle,
           },
@@ -521,6 +525,7 @@ export default class BlogThemeEditor extends Component {
     const theme = await this.#request(id ? `/${id}` : "", id ? "PUT" : "POST", {
       theme: data,
       revision: this.state.draft.revision,
+      assets_from: id ? undefined : this.args.model.from,
     });
     if (theme) {
       this.formApi.commit();
@@ -803,6 +808,21 @@ export default class BlogThemeEditor extends Component {
               @disabled={{or this.actionsDisabled this.customLocked}}
               @label="blog.admin.pull_git"
             />
+          </details>
+        {{/if}}
+        {{#if draft.assets.length}}
+          <details class="blog-theme-editor__assets">
+            <summary>{{i18n "blog.admin.theme_assets"}}</summary>
+            <p>{{i18n
+                "blog.admin.theme_assets_hint"
+                css=ASSET_IN_CSS
+                liquid=ASSET_IN_TEMPLATE
+              }}</p>
+            <ul>
+              {{#each draft.assets as |path|}}
+                <li><code>assets/{{path}}</code></li>
+              {{/each}}
+            </ul>
           </details>
         {{/if}}
       {{/let}}

@@ -21,6 +21,9 @@ export default class AdminConfigWithSettingsRoute extends DiscourseRoute {
   async willTransition(transition) {
     if (this.siteSettingChangeTracker.hasUnsavedChanges) {
       transition.abort();
+      if (this.siteSettingChangeTracker.isSaving) {
+        return;
+      }
 
       await this.siteSettingChangeTracker.confirmTransition();
 

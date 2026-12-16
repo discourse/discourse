@@ -39,6 +39,7 @@ et:
         change:
           title: pealkiri
           body: sisu
+          author: autor
           tags: sildid
         settings_button: Seaded
       review:
@@ -58,4 +59,5 @@ et:
       all: Kõik
       drafts: Mustandid
       preview: Eelvaade
+      author: Autor
       unpublish: Tühista avaldamine

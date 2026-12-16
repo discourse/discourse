@@ -8,6 +8,7 @@ module FileStore
     UPLOAD_PATH_REGEX = %r{/(original/\d+X/.*)}
     OPTIMIZED_IMAGE_PATH_REGEX = %r{/(optimized/\d+X/.*)}
     TEMPORARY_UPLOAD_PREFIX = "temp/"
+    TEMPORARY_UPLOAD_EXTENSION_REGEX = /\A\.[a-zA-Z0-9]{1,10}\z/
 
     def store_upload(file, upload, content_type = nil)
       upload.url = nil
@@ -47,7 +48,8 @@ module FileStore
       # We don't want to use the original file name as it can contain special
       # characters, which can interfere with external providers operations and
       # introduce other unexpected behaviour.
-      file_name_random = "#{SecureRandom.hex}#{File.extname(file_name)}"
+      file_name_random =
+        "#{SecureRandom.hex}#{File.extname(file_name)[TEMPORARY_UPLOAD_EXTENSION_REGEX]}"
       File.join(TEMPORARY_UPLOAD_PREFIX, folder_prefix, SecureRandom.hex, file_name_random)
     end
 

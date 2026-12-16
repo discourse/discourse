@@ -12,14 +12,31 @@ describe "New Category" do
   it "lets the creator start a topic in a new category without a required tag count" do
     category_page.visit_new_category
     form.field("name").fill_in("New Category")
+    expect(form.field("description_mode")).to have_value("simple")
+    find(".d-editor-input.ProseMirror").send_keys("A category for **new topics**.")
     category_page.save_settings
 
     expect(page).to have_current_path(%r{\A/c/new-category/\d+\z})
-    expect(Category.find_by!(name: "New Category").minimum_required_tags).to eq(0)
+    category = Category.find_by!(name: "New Category")
+    expect(category.minimum_required_tags).to eq(0)
+    expect(category.topic_id).to be_nil
+    expect(category.description).to include("A category for <strong>new topics</strong>.")
 
     click_button I18n.t("js.category.empty_state.create_topic")
 
     expect(composer.category_chooser).to have_selected_name("New Category")
+  end
+
+  it "opens the About topic after creating a category in Topic mode" do
+    category_page.visit_new_category
+    form.field("name").fill_in("New Category")
+    form.field("description_mode").select("topic")
+    expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_create"))
+
+    category_page.save_settings
+
+    expect(page).to have_current_path(%r{\A/t/about-the-new-category-category/\d+\z})
+    expect(page).to have_content(I18n.t("category.replace_paragraph"))
   end
 
   it "keeps the action bar clear of the Powered by Discourse badge" do

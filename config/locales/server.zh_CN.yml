@@ -1037,6 +1037,9 @@ zh_CN:
           base:
             at_least_one_granular_scope: "必须至少选择一个"
             read_only_scope: "必须是全局读取范围"
+          attributes:
+            expires_at:
+              in_the_past: "必须是未来的时间。"
       <<: *errors
   uncategorized_category_name: "未分类"
   general_category_name: "常规"
@@ -3586,6 +3589,16 @@ zh_CN:
       （如果您**没有**请求此下载，您应该予以重视 - 其他人可能拥有您的网站的管理员访问权限。）
     no_token: |
       抱歉，此备份下载链接已被使用或已过期。
+  bot_roles:
+    timeframes:
+      forever: "永远"
+    confirm:
+      grant: "授予管理员权限"
+      cancel: "取消"
+    audit:
+      active: "有效"
+      revoked: "已撤销"
+      expired: "已过期"
   admin_confirmation_mailer:
     title: "管理员确认"
     subject_template: "[%{email_prefix}] 确认新管理员帐户"
@@ -3651,6 +3664,9 @@ zh_CN:
     spam: "您的帖子被举报为**垃圾信息**：社区认为它是广告，像是在过度地推广着什么，而不是预期中与话题有关的内容。"
     notify_moderators: "您的帖子被举报为**需要版主注意**：社区认为帖子需要管理人员手动干预。"
     needs_approval: "您的帖子被标记为**需要审批**：它已自动加入审核队列，管理人员将确保它满足[我们的社区准则](%{base_path}/guidelines)。"
+    removal:
+      chat_message: "聊天消息"
+      comment: "评论"
     responder:
       off_topic: "该帖子被举报为**偏离话题**：鉴于话题标题和第一个帖子，社区认为它不适合该话题。"
       inappropriate: "这个帖子被举报为**不当言论**：社区认为它具有冒犯性、侮辱性、属于仇恨行为或违反了[我们的社区准则](%{base_path}/guidelines)。"

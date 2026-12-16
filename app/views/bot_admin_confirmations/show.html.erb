@@ -1,0 +1,22 @@
+<div id="simple-container" class="simple-page confirm-admin">
+  <h1><%= t("bot_roles.confirm.title") %></h1>
+  <% if @expired %>
+    <p><%= t("bot_roles.confirm.expired") %></p>
+  <% elsif @confirmed %>
+    <p><%= t("bot_roles.confirm.complete", username: @confirmation.bot.username) %></p>
+    <div class="simple-page__actions">
+      <%= link_to t("bot_roles.confirm.return"), @return_path, class: "btn btn-primary" %>
+    </div>
+  <% else %>
+    <p><%= t("bot_roles.confirm.description", username: @confirmation.bot.username, timeframe: @confirmation.timeframe_label) %></p>
+    <% if @deadline && @confirmation.intent[:timeframe] != "custom" %>
+      <p><%= t("bot_roles.confirm.ends", date: BotRoleGrant.format_deadline(@deadline)) %></p>
+    <% end %>
+    <%= form_tag do %>
+      <div class="simple-page__actions">
+        <%= submit_tag t("bot_roles.confirm.grant"), class: "btn btn-primary" %>
+        <%= link_to t("bot_roles.confirm.cancel"), @return_path, class: "btn btn-default" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

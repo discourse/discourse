@@ -43,6 +43,7 @@ sr:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -577,6 +578,13 @@ sr:
   user:
     destroy_reasons:
       same_ip_address_user: "Ista IP adresa kao %{username}"
+  bot_roles:
+    timeframes:
+      forever: "zauvek"
+    confirm:
+      cancel: "Odustani"
+    audit:
+      active: "aktivni"
   new_version_mailer:
     text_body_template: |
       Ura, nova verzija [Discourse](https://www.discourse.org) je dostupna!

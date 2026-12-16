@@ -106,7 +106,7 @@ class SessionController < ApplicationController
         },
       )
 
-    if result.second_factor_auth_skipped?
+    if result.second_factor_auth_skipped? || result.no_second_factors_enabled?
       data = result.data
       if data[:logout]
         PushNotificationPusher.clear_subscriptions(current_user) if current_user
@@ -131,13 +131,6 @@ class SessionController < ApplicationController
         render json: success_json.merge(redirect_url: data[:sso_redirect_url])
       else
         redirect_to data[:sso_redirect_url], allow_other_host: true
-      end
-    elsif result.no_second_factors_enabled?
-      if request.xhr?
-        # This is needed for DiscourseConnect provider to redirect users correctly
-        cookies[:sso_destination_url] = result.data[:sso_redirect_url]
-      else
-        redirect_to result.data[:sso_redirect_url], allow_other_host: true
       end
     elsif result.second_factor_auth_completed?
       redirect_url = result.data[:sso_redirect_url]
@@ -890,6 +883,7 @@ class SessionController < ApplicationController
     if is_api?
       key = request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY]
       api_key = ApiKey.active.with_key(key).first
+      raise Discourse::InvalidAccess unless api_key
       render_serialized(api_key.api_key_scopes, ApiKeyScopeSerializer, root: "scopes")
     else
       render body: nil, status: :not_found

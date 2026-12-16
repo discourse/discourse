@@ -10,7 +10,6 @@ uk:
     support:
       name: "Підтримка"
       title: "підтримка"
-      description: "Де учасники можуть ставити питання і відзначити відповіді як рішення."
   discourse_solved:
     category_type:
       allow_accepted_answers:

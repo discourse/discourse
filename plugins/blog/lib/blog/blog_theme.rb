@@ -46,6 +46,11 @@ module ::Blog
       find_by(id:) || raise(Discourse::NotFound)
     end
 
+    # A draft's files, by path, for a copy or an unsaved preview of it.
+    def self.assets_of(id)
+      (id.presence && find_by(id:))&.dig("assets") || {}
+    end
+
     # The row lock serialises concurrent changes to one draft until the
     # surrounding transaction ends.
     def self.find_and_lock(id)
@@ -69,32 +74,36 @@ module ::Blog
       PluginStore.get(STORE, "snapshot:#{id}") || raise(Discourse::NotFound)
     end
 
-    def self.create(values, source:)
+    def self.create(values, source:, assets: nil)
       store(
         values.merge(
           "id" => SecureRandom.uuid,
           "revision" => 1,
           "source" => source,
           "locally_modified" => false,
+          "assets" => assets || {},
         ),
       )
     end
 
-    # A pull brings a new source; a manual edit keeps the old one and marks the
-    # draft as diverged from it.
-    def self.revise(theme, values, source:)
+    # A pull brings a new source and its files; a manual edit keeps the old ones
+    # and marks the draft as diverged from its source.
+    def self.revise(theme, values, source:, assets: nil)
       store(
         values.merge(
           "id" => theme["id"],
           "revision" => theme["revision"] + 1,
           "source" => source || theme["source"],
           "locally_modified" => source.nil? && theme["source"].present?,
+          "assets" => assets || theme["assets"] || {},
         ),
       )
     end
 
     def self.destroy(theme)
-      PluginStore.remove(STORE, draft_key(theme["id"]))
+      rows = PluginStoreRow.where(plugin_name: STORE, key: draft_key(theme["id"]))
+      ThemeAssets.dereference(rows.pluck(:id))
+      rows.destroy_all
     end
 
     # Readers use a copy, never the mutable draft or its Git source.
@@ -115,16 +124,17 @@ module ::Blog
           .where("key LIKE 'snapshot:%'")
           .order(id: :desc)
           .offset(MAX_SNAPSHOTS)
-      PluginStoreRow
-        .where(id: oldest.select(:id))
-        .where.not(key: in_use.map { |id| "snapshot:#{id}" })
-        .destroy_all
+      unused =
+        PluginStoreRow
+          .where(id: oldest.select(:id))
+          .where.not(key: in_use.map { |id| "snapshot:#{id}" })
+      ThemeAssets.dereference(unused.pluck(:id))
+      unused.destroy_all
     end
 
     def self.snapshot_of(theme)
       snapshot = theme.merge("snapshot" => SecureRandom.uuid)
-      PluginStore.set(STORE, "snapshot:#{snapshot["snapshot"]}", snapshot)
-      snapshot
+      save("snapshot:#{snapshot["snapshot"]}", snapshot)
     end
     private_class_method :snapshot_of
 
@@ -139,9 +149,15 @@ module ::Blog
     private_class_method :draft_key
 
     def self.store(theme)
-      PluginStore.set(STORE, draft_key(theme["id"]), theme)
-      theme
+      save(draft_key(theme["id"]), theme)
     end
     private_class_method :store
+
+    def self.save(key, theme)
+      PluginStore.set(STORE, key, theme)
+      ThemeAssets.reference(PluginStoreRow.where(plugin_name: STORE, key:).pick(:id), theme)
+      theme
+    end
+    private_class_method :save
   end
 end

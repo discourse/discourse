@@ -32,34 +32,19 @@ describe "Viewing another user's users preferences" do
   it "marks the settings the viewed user cannot change themself as staff only" do
     user_preferences_users_page.visit(user)
 
-    expect(user_preferences_users_page).to have_section(:muted_users)
+    expect(user_preferences_users_page).to have_section(:ignored_users)
     expect(user_preferences_users_page.notice).to have_no_staff_only
 
     user.change_trust_level!(TrustLevel[0])
     page.refresh
 
-    %i[ignored_users muted_users private_messages].each do |section|
-      expect(user_preferences_users_page.notice(section)).to have_staff_only(
-        text: I18n.t("js.user.staff_only_setting", username: user.username),
-      )
-    end
+    expect(user_preferences_users_page.notice(:ignored_users)).to have_staff_only(
+      text: I18n.t("js.user.staff_only_setting", username: user.username),
+    )
 
     sign_in(user)
     user_preferences_users_page.visit(user)
 
-    expect(user_preferences_users_page).to have_no_section(:muted_users)
-  end
-
-  it "keeps the staff-only private messages section when the user has changed it" do
-    SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:staff]
-
-    user_preferences_users_page.visit(user)
-
-    expect(user_preferences_users_page).to have_no_section(:private_messages)
-
-    user.user_option.update!(allow_private_messages: false)
-    page.refresh
-
-    expect(user_preferences_users_page.notice(:private_messages)).to have_staff_only
+    expect(user_preferences_users_page).to have_no_section(:ignored_users)
   end
 end

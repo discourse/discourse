@@ -17,6 +17,7 @@ export default class NestedTopicActions extends Component {
       @recoverTopic={{this.topicController.recoverTopic}}
       @replyToPost={{this.topicController.replyToPost}}
       @resetBumpDate={{this.topicController.resetBumpDate}}
+      @showActivityLog={{@showActivityLog}}
       @showChangeTimestamp={{this.topicRoute.showChangeTimestamp}}
       @showCreate={{false}}
       @showFeatureTopic={{this.topicRoute.showFeatureTopic}}

@@ -10,7 +10,6 @@ el:
     support:
       name: "Υποστήριξη"
       title: "υποστήριξη"
-      description: "Όπου τα μέλη μπορούν να κάνουν ερωτήσεις και να σημαίνουν τις απαντήσεις ως λύσεις."
   discourse_solved:
     category_type:
       allow_accepted_answers:

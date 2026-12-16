@@ -34,6 +34,7 @@ const COLOR_VARS_REGEX =
 
 export default class AdminThemeEditor extends Component {
   @service router;
+  @service siteSettings;
 
   @tracked showAdvanced;
 
@@ -94,8 +95,22 @@ export default class AdminThemeEditor extends Component {
       : null;
   }
 
+  get navigationFieldName() {
+    return this.args.currentTargetName === "email"
+      ? "scss"
+      : this.args.fieldName;
+  }
+
   get visibleTargets() {
-    return this.args.theme.targets.filter((target) => {
+    const { theme } = this.args;
+    return theme.targets.filter((target) => {
+      if (target.name === "email") {
+        return (
+          this.siteSettings.enable_email_theme_header_and_footer &&
+          theme.id > 0 &&
+          !theme.component
+        );
+      }
       if (target.edited) {
         return true;
       }
@@ -107,8 +122,9 @@ export default class AdminThemeEditor extends Component {
   }
 
   get visibleFields() {
-    let fields = this.args.theme.fields[this.args.currentTargetName];
-    if (!this.showAdvanced) {
+    const { currentTargetName } = this.args;
+    let fields = this.args.theme.fields[currentTargetName];
+    if (!this.showAdvanced && currentTargetName !== "email") {
       fields = fields.filter(
         (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
       );
@@ -123,7 +139,10 @@ export default class AdminThemeEditor extends Component {
   }
 
   get activeSectionMode() {
-    const { fieldName } = this.args;
+    const { currentTargetName, fieldName } = this.args;
+    if (currentTargetName === "email" && fieldName.endsWith("_text")) {
+      return "text";
+    }
     if (fieldName === "color_definitions") {
       return "scss";
     }
@@ -189,11 +208,12 @@ export default class AdminThemeEditor extends Component {
   @action
   toggleShowAdvanced() {
     this.showAdvanced = !this.showAdvanced;
+
     if (
       !this.visibleTargets.some(
-        (t) => t.name === this.args.currentTargetName
+        (target) => target.name === this.args.currentTargetName
       ) ||
-      !this.visibleFields.some((f) => f.name === this.args.fieldName)
+      !this.visibleFields.some((field) => field.name === this.args.fieldName)
     ) {
       this.router.replaceWith(
         this.args.editRouteName,
@@ -252,7 +272,13 @@ export default class AdminThemeEditor extends Component {
                 <LinkTo
                   class={{if target.edited "edited" "blank"}}
                   title={{this.field.title}}
-                  @models={{array @theme.id target.name @fieldName}}
+                  @models={{array
+                    @theme.id
+                    target.name
+                    (if
+                      (eq target.name "email") "header" this.navigationFieldName
+                    )
+                  }}
                   @replace={{true}}
                   @route={{@editRouteName}}
                 >
@@ -266,7 +292,7 @@ export default class AdminThemeEditor extends Component {
         </div>
       {{/if}}
 
-      <div class="admin-controls">
+      <div class="admin-controls theme-editor__fields">
         <DHorizontalOverflowNav @className="fields">
           {{#each this.visibleFields as |field|}}
             <li>
@@ -299,6 +325,7 @@ export default class AdminThemeEditor extends Component {
       </div>
 
       <CodeEditor
+        class="theme-editor__code"
         @autofocus={{true}}
         @language={{this.activeSectionMode}}
         @lineWarnings={{this.colorVariableWarnings}}

@@ -38,6 +38,7 @@ module DiscourseAi
         # The alternative is to have per LLM timeouts but that would make it extra confusing for people
         # configuring. Let's try this simple solution first.
         TIMEOUT = 360
+        STREAM_DEADLINE = 30.minutes
 
         class << self
           def endpoint_for(llm_model)
@@ -439,6 +440,10 @@ module DiscourseAi
           DiscourseAi::Completions::StructuredOutput.new(properties)
         end
 
+        def max_response_bytes
+          nil
+        end
+
         def perform_completion_request_with_retries(
           prompt:,
           dialect:,
@@ -514,8 +519,9 @@ module DiscourseAi
                 model_uri.port,
                 use_ssl: use_ssl?,
                 read_timeout: transport_timeout,
-                open_timeout: transport_timeout,
-                write_timeout: transport_timeout,
+                max_body_bytes: max_response_bytes,
+                total_timeout:
+                  cancel_manager ? cancel_manager.bound_timeout(STREAM_DEADLINE) : STREAM_DEADLINE,
               ) do |http|
                 if cancel_manager
                   cancel_manager_callback =

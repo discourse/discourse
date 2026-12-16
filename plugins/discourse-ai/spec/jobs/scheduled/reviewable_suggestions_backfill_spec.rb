@@ -172,5 +172,55 @@ RSpec.describe Jobs::ReviewableSuggestionsBackfill do
         expect(remaining.reload.ai_reviewable_suggestion).to be_nil
       end
     end
+
+    it "supports pause/resume and bounded continuation via request_scan!" do
+      first = queue_post(created_at: 2.days.ago)
+      second = queue_post(created_at: 1.day.ago)
+      action_name = available_action_for(second)
+
+      described_class.paused = true
+      expect(described_class.paused?).to be(true)
+      DiscourseAi::Decisions.with_canned_answers(action: action_name) do |canned|
+        described_class.new.execute({})
+        expect(canned.calls).to be_empty
+      end
+
+      Jobs.run_later!
+      expect { described_class.request_scan! }.to change { described_class.jobs.size }.by(1)
+      expect(described_class.paused?).to be(false)
+
+      stub_const(described_class, :BATCH_SIZE, 1) do
+        DiscourseAi::Decisions.with_canned_answers(action: action_name) do
+          expect { described_class.new.execute({}) }.to change { described_class.jobs.size }.by(1)
+          expect(second.reload.ai_reviewable_suggestion).to be_present
+          expect(first.reload.ai_reviewable_suggestion).to be_nil
+        end
+      end
+    end
+
+    it "backs off failing items to avoid starvation and refreshes stale suggestions" do
+      older = queue_post(created_at: 2.days.ago)
+      failing = queue_post(created_at: 1.day.ago)
+      action_name = available_action_for(older)
+      AiReviewableSuggestion.create!(
+        reviewable: older,
+        decision_model:,
+        action_name:,
+        confidence: 0.95,
+        reviewable_version: older.version - 1,
+      )
+
+      error = DiscourseAi::Decisions::RequestFailed.new("temporary failure", retryable: false)
+      DiscourseAi::Decisions::Client.any_instance.stubs(:decide).raises(error)
+      stub_const(described_class, :MAX_CONSECUTIVE_FAILURES, 1) { described_class.new.execute({}) }
+
+      DiscourseAi::Decisions::Client.any_instance.unstub(:decide)
+      DiscourseAi::Decisions.with_canned_answers(action: action_name) do |canned|
+        described_class.new.execute({})
+        expect(canned.calls.size).to eq(1)
+      end
+      expect(older.reload.ai_reviewable_suggestion.reviewable_version).to eq(older.version)
+      expect(failing.reload.ai_reviewable_suggestion).to be_nil
+    end
   end
 end

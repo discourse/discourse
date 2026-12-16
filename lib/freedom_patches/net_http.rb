@@ -23,4 +23,4 @@ module NetHTTPPatch
   end
 end
 
-Net::HTTP.prepend(NetHTTPPatch)
+Net::HTTP.prepend(NetHTTPPatch) # rubocop:disable Discourse/UseSafeHttpClient

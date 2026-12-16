@@ -177,6 +177,41 @@ RSpec.describe Boards::GuardianExtensions do
     end
   end
 
+  describe "silenced users" do
+    fab!(:board) { Fabricate(:boards_board, created_by: creator, slug: "silence-board") }
+
+    before do
+      SiteSetting.boards_manage_board_allowed_groups = write_group.id.to_s
+      write_group.add(creator)
+      creator.update!(silenced_till: 1.day.from_now)
+      creator.reload
+    end
+
+    it "keeps read access but blocks every board write" do
+      expect(creator.guardian.can_read_board?(board)).to eq(true)
+      expect(creator.guardian.can_write_board?(board)).to eq(false)
+      expect(creator.guardian.can_create_board?).to eq(false)
+      expect(creator.guardian.can_manage_board?(board)).to eq(false)
+      expect(creator.guardian.can_destroy_board?(board)).to eq(false)
+      expect(creator.guardian.can_archive_board?(board)).to eq(false)
+
+      board.update!(archived: true)
+
+      expect(creator.guardian.can_read_board?(board)).to eq(true)
+      expect(creator.guardian.can_unarchive_board?(board)).to eq(false)
+    end
+
+    it "restores board writes once the silence expires" do
+      creator.update!(silenced_till: 1.minute.ago)
+      creator.reload
+
+      expect(creator.guardian.can_write_board?(board)).to eq(true)
+      expect(creator.guardian.can_create_board?).to eq(true)
+      expect(creator.guardian.can_manage_board?(board)).to eq(true)
+      expect(creator.guardian.can_archive_board?(board)).to eq(true)
+    end
+  end
+
   describe "archived board permissions" do
     fab!(:board) { Fabricate(:boards_board, slug: "archived-board", archived: true) }
 

@@ -48,6 +48,7 @@ sk:
       date_only: "%Y, %B %-d"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%Z, %H:%M:%S %Y-%m-%d"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -871,6 +872,9 @@ sk:
         api_key:
           base:
             at_least_one_granular_scope: "musí byť vybraný aspoň jeden."
+          attributes:
+            expires_at:
+              in_the_past: "musí byť v budúcnosti."
       <<: *errors
   uncategorized_category_name: "Nezaradené do kategórie"
   general_category_name: "Všeobecné"
@@ -3066,6 +3070,16 @@ sk:
       (Ak si *nepožiadal* o toto stiahnutie, mal by si byť vážne znepokojený -- niekto má administrátorský prístup k tvojej stránke.)
     no_token: |
       Je nám ľúto, ale toto záložné prepojenie na stiahnutie už bolo použité alebo jeho platnosť vypršala.
+  bot_roles:
+    timeframes:
+      forever: "vždy"
+    confirm:
+      grant: "Udelenie prístupu administrátora"
+      cancel: "Zrušiť"
+    audit:
+      active: "aktívny"
+      revoked: "odvolané"
+      expired: "vypršala platnosť"
   admin_confirmation_mailer:
     title: "Potvrdenie administrátora"
     subject_template: "[%{email_prefix}] Potvrdenie nového administrátorského účtu"
@@ -3103,6 +3117,8 @@ sk:
     illegal: "Váš príspevok bol označený ako **nelegálny**: komunita si myslí, že by mohol porušovať zákon."
     spam: "Váš príspevok bol označený ako **spam**: komunita cíti, že je to reklama, niečo čo je vo spojej podstate príliš propagačné, miesto toho, aby bolo užitočné alebo relevantné k danej téme, tak ako je očakávané."
     notify_moderators: "Váš príspevok bol označený pre pozornosť moderátora: komunita cíti, že niečo na príspevku vyžaduje manuálny zásah člena personálu."
+    removal:
+      chat_message: "správa v chate"
     responder:
       off_topic: "Príspevok bol označený ako **mimo tému**: komunita sa domnieva, že sa k téme nehodí, ako ju momentálne definuje názov a prvý príspevok."
       inappropriate: "Príspevok bol označený ako **nevhodný**: komunita ho považuje za urážlivý, urážlivý, za nenávistné správanie alebo za porušenie [našich pokynov pre komunitu](%{base_path}/pokyny)."

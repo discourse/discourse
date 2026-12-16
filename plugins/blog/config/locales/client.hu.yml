@@ -46,6 +46,7 @@ hu:
         change:
           title: cím
           body: törzs
+          author: szerző
           tags: címkék
         settings_button: Beállítások
       review:
@@ -72,5 +73,6 @@ hu:
       preview: Előnézet
       article_settings:
         kind_page: Oldal
+      author: Szerző
       unpublish: Közzététel visszavonása
       appearance_link: Megjelenés

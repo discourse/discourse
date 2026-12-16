@@ -265,6 +265,25 @@ module("Unit | Utility | sanitizer", function (hooks) {
     );
   });
 
+  test("sanitize handles iframes with whitespace before src", function (assert) {
+    const engine = build({
+      siteSettings: { allowed_iframes: "https://www.example.com/embed" },
+    });
+
+    assert.strictEqual(
+      engine.sanitize(
+        '<iframe   \t\n src="https://www.example.com/embed"></iframe>'
+      ),
+      '<iframe src="https://www.example.com/embed"></iframe>',
+      "keeps an allowlisted iframe whose src follows whitespace"
+    );
+    assert.strictEqual(
+      engine.sanitize('<iframe allow="x"></iframe>'),
+      "",
+      "strips a src-less iframe"
+    );
+  });
+
   test("sanitize disallows iframe src with path traversal segments", function (assert) {
     const engine = build({
       siteSettings: {

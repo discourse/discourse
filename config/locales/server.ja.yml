@@ -50,6 +50,7 @@ ja:
       date_only: "%Y 年 %B %-d 日"
       long: "%Y 年 %B %-d 日%P %l:%M"
       no_day: "%Y 年 %B"
+      utc_deadline: "%H:%M:%S%Y-%m-%d、%Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -732,6 +733,9 @@ ja:
         api_key:
           base:
             at_least_one_granular_scope: "1 つ以上選択する必要があります"
+          attributes:
+            expires_at:
+              in_the_past: "は未来である必要があります。"
       <<: *errors
   uncategorized_category_name: "未分類"
   general_category_name: "一般"
@@ -2841,6 +2845,16 @@ ja:
       (このダウンロードを*リクエストしなかった*場合は、これを深刻にみなす必要があります。誰かがあなたのサイトへの管理者アクセスを有しているということです。)
     no_token: |
       このバックアップのダウンロードリンクはすでに使用されたか、期限切れとなっています。
+  bot_roles:
+    timeframes:
+      forever: "永遠"
+    confirm:
+      grant: "管理者アクセスを付与"
+      cancel: "キャンセル"
+    audit:
+      active: "アクティブ"
+      revoked: "取り消し済み"
+      expired: "期限切れ"
   admin_confirmation_mailer:
     title: "管理者の確認"
     subject_template: "[%{email_prefix}] 新しい管理者アカウントを確認してください"
@@ -2879,6 +2893,9 @@ ja:
     spam: "あなたの投稿は「迷惑」として通報されました。コミュニティーはあなたの投稿に営利目的、宣伝目的の性質があり、トピックに意図される有用性または関連性がないと判断しました。"
     notify_moderators: "あなたの投稿は「モデレーターの注意要」として通報されました。コミュニティーはあなたの投稿にスタッフメンバーによる手動介入が必要であると判断しました。"
     needs_approval: "投稿は**要承認**として通報されました。投稿は[コミュニティーガイドライン](%{base_path}/guidelines)を満たすかどうかを確認するために、自動的にスタッフメンバーによるレビュー待ちとなっています。"
+    removal:
+      chat_message: "チャットメッセージ"
+      comment: "コメント"
     responder:
       off_topic: "投稿は**話題に関係ない**として通報されました。コミュニティーはあなたの投稿がタイトルと最初の投稿で定義されているトピックにふさわしくないと判断しました。"
       inappropriate: "投稿は**不適切**として通報されました。コミュニティーは投稿が攻撃的、虐待的、ヘイト行為、または[コミュニティーガイドライン](%{base_path}/guidelines)に違反すると感じています。"

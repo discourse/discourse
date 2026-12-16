@@ -55,6 +55,7 @@ tr_TR:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -793,6 +794,9 @@ tr_TR:
         api_key:
           base:
             at_least_one_granular_scope: "en az bir tane seçilmeli"
+          attributes:
+            expires_at:
+              in_the_past: "gelecekte olmalı."
       <<: *errors
   uncategorized_category_name: "Kategorize edilmemiş"
   general_category_name: "Genel"
@@ -3030,6 +3034,18 @@ tr_TR:
       (Bu indirme işlemini talep etmediyseniz ciddi şekilde endişelenmelisiniz; birinin sitenize yönetici erişimi var).
     no_token: |
       Üzgünüz, bu yedekleme indirme bağlantısı zaten kullanılmış veya süresi dolmuş.
+  bot_roles:
+    timeframes:
+      day: "1 gün"
+      week: "1 hafta"
+      forever: "sonsuza dek"
+    confirm:
+      grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
+    audit:
+      active: "aktif mi"
+      revoked: "i̇ptal edildi"
+      expired: "süresi doldu"
   admin_confirmation_mailer:
     title: "Yönetici Onayı"
     subject_template: "[%{email_prefix}] Yeni Yönetici Hesabını Onaylayın"
@@ -3084,6 +3100,9 @@ tr_TR:
     spam: "Gönderinize **istenmeyen içerik** bayrağı eklendi: Topluluk, bunun bir reklam olduğunu düşünüyor, beklendiği gibi yararlı veya konuyla ilgili olmak yerine doğası gereği aşırı tanıtım amaçlı."
     notify_moderators: "Gönderinize **moderatörün dikkatine** bayrağı eklendi: Topluluk, gönderi hakkında bir personelin manuel müdahalesini gerektiren bir şey olduğunu düşünüyor."
     needs_approval: "Gönderiniz **onay için** işaretlendi: [topluluk kurallarımıza](%{base_path}/guidelines) uygunluğunu sağlamak için bir personel tarafından incelenmek üzere otomatik olarak sıraya alındı."
+    removal:
+      chat_message: "sohbet mesajı"
+      comment: "yorum"
     responder:
       off_topic: "Gönderiye **konu dışı** bayrağı eklendi: Topluluk, şu anda başlık ve ilk gönderi tarafından tanımlandığı şekliyle bunun konuya uygun olmadığını düşünüyor."
       inappropriate: "Gönderiye **uygunsuz** bayrağı eklendi: Topluluk, bunun saldırganca, taciz içerikli, nefret söylemli olduğunu veya [topluluk kılavuzumuzu] (%{base_path}/guidelines) ihlal ettiğini düşünüyor."

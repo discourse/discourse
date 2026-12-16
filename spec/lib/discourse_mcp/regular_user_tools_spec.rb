@@ -438,6 +438,41 @@ describe DiscourseMcp::Tools do
       }
     end
 
+    it "applies a new mandatory parent when moving with the same tag" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag, name: "child")
+      parent = Fabricate(:tag)
+      topic.tags = [child]
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      category = Fabricate(:category, minimum_required_tags: 2)
+
+      result =
+        described_class.call(
+          arguments: {
+            "topic_id" => topic.id,
+            "category_id" => category.id,
+            "tags" => [child.name.upcase],
+          },
+          request_context: request_context(user),
+        ).fetch(:structuredContent)
+
+      expect(result[:updated_fields]).to contain_exactly("category_id", "tags")
+      expect(result.dig(:topic, :tags)).to contain_exactly(child.name, parent.name)
+
+      other_category = Fabricate(:category)
+      result =
+        described_class.call(
+          arguments: {
+            "topic_id" => topic.id,
+            "category_id" => other_category.id,
+            "tags" => [child.name],
+          },
+          request_context: request_context(user),
+        ).fetch(:structuredContent)
+
+      expect(result[:updated_fields]).to eq(["category_id"])
+    end
+
     it "changes a shared draft destination without moving the draft topic" do
       shared_drafts_category = Fabricate(:category)
       original_destination = Fabricate(:category)

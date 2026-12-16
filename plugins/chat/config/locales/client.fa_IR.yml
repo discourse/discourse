@@ -374,6 +374,8 @@ fa_IR:
       draft_channel_screen:
         header: "پیام جدید"
         cancel: "انصراف"
+      command_center:
+        group: "گفتگو"
     notifications:
       chat_quoted: "<span>%{username}</span> %{description}"
       popup:

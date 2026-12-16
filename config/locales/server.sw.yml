@@ -44,6 +44,7 @@ sw:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -339,6 +340,10 @@ sw:
           attributes:
             word:
               too_many: "Maneno mengi sana kwa ajili ya shughuli hiyo"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "lazima iwe siku ya baadae."
       <<: *errors
   general_category_name: "Jumla"
   meta_category_name: "Majibu ya Mtandao"
@@ -1164,6 +1169,14 @@ sw:
       Tumekutumia kiungo cha upakuaji kwenye barua pepe iliyo halali sababu ya ulinzi.
 
       (Kama *hauku* omba upakuaji huu, itakubidi uwe na wasiwasi sana - kuna mtu ana ufikivu wa kiongozi kwenye tovuti yako.)
+  bot_roles:
+    timeframes:
+      forever: "milele"
+    confirm:
+      grant: "Toa ufikivu wa Kiongozi"
+      cancel: "Batili"
+    audit:
+      active: "amilifu"
   admin_confirmation_mailer:
     title: "Uthibitisho wa Kiongozi"
     subject_template: "[%{email_prefix}] Thibitisha akaunti mpya ya Kiongozi"

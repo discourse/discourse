@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class FormTemplate < ActiveRecord::Base
+  include Localizable
+
   validates :name,
             presence: true,
             uniqueness: true,
@@ -24,13 +26,46 @@ class FormTemplate < ActiveRecord::Base
   has_many :category_form_templates, dependent: :destroy
   has_many :categories, through: :category_form_templates
 
+  # Keep normalized locale matches stable when more than one regional variant exists.
+  has_many :localizations,
+           -> { order(:locale) },
+           class_name: "FormTemplateLocalization",
+           dependent: :destroy,
+           inverse_of: :form_template
+
+  validates :locale,
+            inclusion: {
+              in: -> { LocaleSiteSetting.supported_locales },
+            },
+            length: {
+              maximum: 20,
+            },
+            allow_nil: true
+
   class NotAllowed < StandardError
+  end
+
+  def save_with_localizations!(attributes, changes)
+    transaction do
+      lock! if persisted?
+      assign_attributes(attributes)
+      save!
+
+      apply_localization_changes!(changes) if changes.present?
+      validate_source_locale_change! if saved_change_to_locale?
+    end
   end
 
   def fields
     YAML
       .safe_load(template)
       .each { |field| field.delete("validations") unless field["validations"].is_a?(Hash) }
+  end
+
+  def parsed_fields
+    return [] if template.blank?
+
+    YAML.safe_load(template)
   end
 
   def process!(guardian)
@@ -78,7 +113,53 @@ class FormTemplate < ActiveRecord::Base
     self
   end
 
+  def field_translations(fields: parsed_fields)
+    return if !ContentLocalization.show_translated_form_template?(self)
+
+    get_localization(fallback: false)&.translations_for(fields).presence
+  end
+
   private
+
+  def apply_localization_changes!(changes)
+    existing = localizations.index_by(&:id)
+    removals, upserts = changes.partition { |change| change[:_destroy] }
+    removals.each { |change| existing.fetch(change[:id]) { raise Discourse::NotFound }.destroy! }
+
+    target_locales = upserts.filter_map { |change| change[:locale] }.to_set
+    upserts.each do |change|
+      next if !change[:id]
+
+      localization = existing.fetch(change[:id]) { raise Discourse::NotFound }
+      if localization.locale != change[:locale] && target_locales.include?(localization.locale)
+        localization.update_columns(locale: "~#{localization.id.to_s(36)}")
+      end
+    end
+
+    upserts.each do |change|
+      localization =
+        if change[:id]
+          existing.fetch(change[:id]) { raise Discourse::NotFound }
+        else
+          localizations.build
+        end
+      localization.update!(change.slice(:locale, :translations))
+    end
+  end
+
+  def validate_source_locale_change!
+    targets = localizations.reorder(nil).pluck(:locale)
+    error =
+      if locale.nil? && targets.present?
+        "source_locale_required_with_translations"
+      elsif locale.present? && targets.any? { |target| LocaleNormalizer.is_same?(locale, target) }
+        "source_locale_has_translation"
+      end
+    return if !error
+
+    errors.add(:locale, I18n.t("form_templates.errors.#{error}"))
+    raise ActiveRecord::RecordInvalid.new(self)
+  end
 
   def validate_output_template
     FormTemplate::OutputRenderer.parse(output_template) if output_template.present?
@@ -95,6 +176,7 @@ end
 # Table name: form_templates
 #
 #  id              :bigint           not null, primary key
+#  locale          :string(20)
 #  name            :string           not null
 #  output_template :text
 #  template        :text             not null

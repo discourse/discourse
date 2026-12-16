@@ -175,7 +175,15 @@ RSpec.describe Admin::Config::CustomizeController do
       )
     end
 
-    it "paginates the components list" do
+    it "paginates components with the same name in ID order" do
+      tied_components = [
+        used_component,
+        unused_component,
+        remote_component,
+        remote_component_with_update,
+      ]
+      tied_components.reverse_each { |component| component.update!(name: "Shared name") }
+
       stub_const(Admin::Config::CustomizeController, "PAGE_SIZE", 2) do
         components = []
 
@@ -196,12 +204,7 @@ RSpec.describe Admin::Config::CustomizeController do
         expect(response.parsed_body["components"].size).to eq(0)
         expect(response.parsed_body["has_more"]).to eq(false)
 
-        expect(components.map { |c| c["id"] }).to contain_exactly(
-          used_component.id,
-          unused_component.id,
-          remote_component.id,
-          remote_component_with_update.id,
-        )
+        expect(components.pluck("id")).to eq(tied_components.map(&:id).sort)
       end
     end
   end
