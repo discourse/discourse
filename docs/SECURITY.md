@@ -168,41 +168,22 @@ These things are part of the normal operation of Discourse, and are not vulnerab
 
 ## Handling fixes
 
-For lower-impact security issues, we will develop the fix in public and it will be included in a scheduled Discourse version bump within a few weeks. Site owners can always update before the version bump if needed. Lower-impact fixes will be included in the release notes, but will not receive GitHub Security Advisories.
+We reserve **Major** for issues that require an immediate security release.
 
-For higher-impact issues, we develop fixes in private and synchronize their release with a Discourse version bump. This means admins are notified to update their site as soon as the vulnerability is public. These higher-impact issues are also published as GitHub Security Advisories.
+Remote code execution outside a sandbox, unrestricted database access outside supported features, or compromise of the host or another site generally qualifies regardless of attacker privileges.
 
-Categorizing issues is at the discretion of the Discourse team, and may not align with the CVSS severity ranking. In general, an issue is considered higher-impact if it permits one of these:
+For other issues, check that **all** of the following apply.
 
-- Server-side request forgery (SSRF) to an internal IP address.
+- [ ] An anonymous visitor or a user without special permissions can exploit it.
+- [ ] The issue affects a default or common configuration.
+- [ ] Exploitation is reliable without precise timing or unusual victim actions.
+- [ ] The attacker can cause serious harm, such as reading arbitrary private messages, taking over accounts, gaining admin privileges, or disabling the entire site from one IP address.
 
-- Access by anyone who is not staff to the content of a private or restricted post, topic, category, personal message, or chat channel that they never had access to.
+We fix Major issues in private, coordinate release with a Discourse version bump, and publish a GitHub Security Advisory.
 
-- Stored XSS that the default CSP does not stop.
+We fix other issues in public and include them in a scheduled release within a few weeks, with release notes but no advisory. Site owners can update sooner.
 
-- Full denial of service of a site with requests from a single IP address.
-
-- Escalation to admin.
-
-- Access to the database by a non-admin, for example through accessing backups or performing SQL injection.
-
-- Remote code execution outside a sandbox.
-
-- Access to the data of another site in a multisite install.
-
-- Exposure of credentials, such as passwords, API keys, or tokens, to a non-admin.
-
-Lower-impact issues may include:
-
-- XSS which is mitigated by the default CSP.
-
-- Partial denial of service, or denial of service that needs high permissions.
-
-- Access to descriptive metadata of private content, such as its title, its tags, or the names of its participants.
-
-- Sustained access to content which the user previously had access to.
-
-- Access-control issues which can only be exploited by staff, and which are not in the list above.
+The Discourse team determines severity, which may differ from CVSS.
 
 ## Disclosure
 
