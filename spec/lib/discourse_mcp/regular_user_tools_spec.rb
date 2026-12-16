@@ -947,11 +947,11 @@ describe DiscourseMcp::Tools do
 end
 
 describe DiscourseMcp::CorePrimitives do
-  it "declares an output schema for every tool" do
+  it "declares an output schema for every tool except those returning media" do
     tools_without_output_schema =
       DiscourseMcp.registry.all(:tool).reject(&:output_schema).map(&:identifier)
 
-    expect(tools_without_output_schema).to be_empty
+    expect(tools_without_output_schema).to contain_exactly("discourse_read_post_upload")
   end
 
   it "registers every primitive with the scopes declared by its implementation" do
