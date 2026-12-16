@@ -104,6 +104,7 @@ export default function () {
           function () {
             this.route("new");
             this.route("edit", { path: "/:id" });
+            this.route("translations", { path: "/:id/translations" });
           }
         );
         this.route(

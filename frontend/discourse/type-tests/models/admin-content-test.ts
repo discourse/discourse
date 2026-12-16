@@ -39,19 +39,34 @@ type TemplateData = {
   locale: string | null;
   template: string;
   output_template: string | null;
-  localizations?: {
-    id: number;
+};
+type TemplateTranslationAttribute =
+  | "name"
+  | "label"
+  | "description"
+  | "placeholder"
+  | "none_label"
+  | "choice";
+type TemplateTranslationSet = {
+  id: number;
+  name: string;
+  locale: string | null;
+  items: {
+    field_id: string | null;
+    attribute: TemplateTranslationAttribute;
+    choice: string | null;
+    source: string;
+    field_label: string | null;
+  }[];
+  localizations: {
     locale: string;
-    translations: Record<
-      string,
-      {
-        label?: string;
-        description?: string;
-        placeholder?: string;
-        none_label?: string;
-        choices?: Record<string, string>;
-      }
-    >;
+    entries: {
+      field_id: string | null;
+      attribute: TemplateTranslationAttribute;
+      choice: string | null;
+      text: string;
+      source: string;
+    }[];
   }[];
 };
 type PaletteData = {
@@ -499,12 +514,7 @@ expectTypeOf(template.name).toEqualTypeOf<string>();
 expectTypeOf(template.locale).toEqualTypeOf<string | null>();
 expectTypeOf(template.template).toEqualTypeOf<string>();
 expectTypeOf(template.output_template).toEqualTypeOf<string | null>();
-expectTypeOf(template.localizations).toEqualTypeOf<
-  TemplateData["localizations"]
->();
-expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<
-  Omit<TemplateData, "localizations">[]
->();
+expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<TemplateData[]>();
 expectTypeOf(
   FormTemplate.findById("84")
 ).resolves.toEqualTypeOf<TemplateData>();
@@ -533,16 +543,29 @@ FormTemplate.createOrUpdateTemplate({
   id: 84,
   name: "Bug report",
   template: "- type: input",
-  locale: "en",
   output_template: "{{ answers.priority }}",
-  localizations: [
-    {
-      locale: "fr",
-      translations: { priority: { choices: { high: "Élevée" } } },
-    },
-    { id: 42, _destroy: true },
-  ],
 });
+expectTypeOf(
+  FormTemplate.findTranslations(84)
+).resolves.toEqualTypeOf<TemplateTranslationSet>();
+expectTypeOf(
+  FormTemplate.saveTranslation(84, "fr", {
+    source_locale: "en",
+    changes: [
+      {
+        field_id: "priority",
+        attribute: "choice",
+        choice: "high",
+        text: "Élevée",
+        source: "high",
+      },
+    ],
+  })
+).resolves.toEqualTypeOf<TemplateTranslationSet>();
+expectTypeOf(
+  FormTemplate.deleteTranslation("84", "fr")
+).resolves.toEqualTypeOf<TemplateTranslationSet>();
+FormTemplate.validateTemplate({ id: 84 });
 expectTypeOf(
   FormTemplate.validateTemplate({
     id: 84,

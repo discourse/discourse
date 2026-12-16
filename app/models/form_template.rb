@@ -42,18 +42,9 @@ class FormTemplate < ActiveRecord::Base
             },
             allow_nil: true
 
+  after_update :prune_translations, if: :saved_change_to_template?
+
   class NotAllowed < StandardError
-  end
-
-  def save_with_localizations!(attributes, changes)
-    transaction do
-      lock! if persisted?
-      assign_attributes(attributes)
-      save!
-
-      apply_localization_changes!(changes) if changes.present?
-      validate_source_locale_change! if saved_change_to_locale?
-    end
   end
 
   def fields
@@ -113,52 +104,37 @@ class FormTemplate < ActiveRecord::Base
     self
   end
 
-  def field_translations(fields: parsed_fields)
-    return if !ContentLocalization.show_translated_form_template?(self)
+  def field_translations
+    user_localization&.overlay(FormTemplate::TranslationItems.new(self)).presence
+  end
 
-    get_localization(fallback: false)&.translations_for(fields).presence
+  def display_name
+    user_localization&.translated_name(name) || name
+  end
+
+  # Counts, by locale, the saved translations the assigned template would remove.
+  def translation_removals
+    items = FormTemplate::TranslationItems.new(self)
+    localizations.each_with_object({}) do |localization, removals|
+      count = localization.entry_count - localization.editor_entries(items).size
+      removals[localization.locale] = count if count > 0
+    end
   end
 
   private
 
-  def apply_localization_changes!(changes)
-    existing = localizations.index_by(&:id)
-    removals, upserts = changes.partition { |change| change[:_destroy] }
-    removals.each { |change| existing.fetch(change[:id]) { raise Discourse::NotFound }.destroy! }
+  def user_localization
+    return if !ContentLocalization.show_translated_form_template?(self)
 
-    target_locales = upserts.filter_map { |change| change[:locale] }.to_set
-    upserts.each do |change|
-      next if !change[:id]
-
-      localization = existing.fetch(change[:id]) { raise Discourse::NotFound }
-      if localization.locale != change[:locale] && target_locales.include?(localization.locale)
-        localization.update_columns(locale: "~#{localization.id.to_s(36)}")
-      end
-    end
-
-    upserts.each do |change|
-      localization =
-        if change[:id]
-          existing.fetch(change[:id]) { raise Discourse::NotFound }
-        else
-          localizations.build
-        end
-      localization.update!(change.slice(:locale, :translations))
-    end
+    get_localization(fallback: false)
   end
 
-  def validate_source_locale_change!
-    targets = localizations.reorder(nil).pluck(:locale)
-    error =
-      if locale.nil? && targets.present?
-        "source_locale_required_with_translations"
-      elsif locale.present? && targets.any? { |target| LocaleNormalizer.is_same?(locale, target) }
-        "source_locale_has_translation"
-      end
-    return if !error
-
-    errors.add(:locale, I18n.t("form_templates.errors.#{error}"))
-    raise ActiveRecord::RecordInvalid.new(self)
+  def prune_translations
+    items = FormTemplate::TranslationItems.new(self)
+    localizations.each do |localization|
+      localization.prune(items)
+      localization.empty? ? localization.destroy! : localization.save!(validate: false)
+    end
   end
 
   def validate_output_template
