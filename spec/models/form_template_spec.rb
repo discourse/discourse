@@ -159,7 +159,12 @@ RSpec.describe FormTemplate, type: :model do
   end
 
   it "uses a stable normalized locale match regardless of creation order" do
-    template = Fabricate(:form_template, locale: "en")
+    template =
+      Fabricate(
+        :form_template,
+        locale: "en",
+        template: "- type: input\n  id: name\n  attributes:\n    label: Name\n",
+      )
     traditional = Fabricate(:form_template_localization, form_template: template, locale: "zh_TW")
     simplified = Fabricate(:form_template_localization, form_template: template, locale: "zh_CN")
 

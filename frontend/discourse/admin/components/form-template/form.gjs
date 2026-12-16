@@ -31,6 +31,16 @@ function isNonBlankString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function fieldIdKey(id) {
+  if (isNonBlankString(id)) {
+    return id;
+  }
+  if (Number.isFinite(id)) {
+    return String(id);
+  }
+  return null;
+}
+
 function translationStarter(fields) {
   if (!Array.isArray(fields)) {
     return "";
@@ -38,7 +48,8 @@ function translationStarter(fields) {
 
   const overlay = Object.fromEntries(
     fields.flatMap((field) => {
-      if (!isNonBlankString(field?.id)) {
+      const idKey = fieldIdKey(field?.id);
+      if (!idKey) {
         return [];
       }
 
@@ -71,7 +82,7 @@ function translationStarter(fields) {
           copy.choices = choices;
         }
       }
-      return hasEntries(copy) ? [[field.id, copy]] : [];
+      return hasEntries(copy) ? [[idKey, copy]] : [];
     })
   );
   return hasEntries(overlay) ? JSON.stringify(overlay, null, 2) : "";
@@ -356,6 +367,28 @@ export default class FormTemplateForm extends Component {
 
     for (const { key, locale, text, original } of this.localizationRows) {
       if (
+        !locale ||
+        !this.sourceLocale ||
+        baseLocale(locale) === baseLocale(this.sourceLocale)
+      ) {
+        errors[key] = i18n(
+          "admin.form_templates.localizations.invalid_language"
+        );
+        continue;
+      }
+
+      if (
+        this.localizationRows.some(
+          (row) => row.key !== key && row.locale === locale
+        )
+      ) {
+        errors[key] = i18n(
+          "admin.form_templates.localizations.duplicate_language"
+        );
+        continue;
+      }
+
+      if (
         original?.locale === locale &&
         text === JSON.stringify(original.translations, null, 2)
       ) {
@@ -377,23 +410,7 @@ export default class FormTemplateForm extends Component {
         continue;
       }
 
-      if (
-        !locale ||
-        !this.sourceLocale ||
-        baseLocale(locale) === baseLocale(this.sourceLocale)
-      ) {
-        errors[key] = i18n(
-          "admin.form_templates.localizations.invalid_language"
-        );
-      } else if (
-        this.localizationRows.some(
-          (row) => row.key !== key && row.locale === locale
-        )
-      ) {
-        errors[key] = i18n(
-          "admin.form_templates.localizations.duplicate_language"
-        );
-      } else if (!isTranslationOverlay(translations)) {
+      if (!isTranslationOverlay(translations)) {
         errors[key] = i18n(
           "admin.form_templates.localizations.invalid_translations"
         );

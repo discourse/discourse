@@ -103,6 +103,7 @@ export default class FormTemplateFieldWrapper extends Component {
   @action
   refreshTemplate() {
     this.parsedTemplate = null;
+    this.translations = undefined;
     if (Array.isArray(this.args?.id) && this.args?.id.length === 0) {
       return;
     }

@@ -60,6 +60,8 @@ class FormTemplate < ActiveRecord::Base
   end
 
   def parsed_fields
+    return [] if template.blank?
+
     YAML.safe_load(template)
   end
 
@@ -123,6 +125,17 @@ class FormTemplate < ActiveRecord::Base
     existing = localizations.index_by(&:id)
     removals, upserts = changes.partition { |change| change[:_destroy] }
     removals.each { |change| existing.fetch(change[:id]) { raise Discourse::NotFound }.destroy! }
+
+    target_locales = upserts.filter_map { |change| change[:locale] }.to_set
+    upserts.each do |change|
+      next if !change[:id]
+
+      localization = existing.fetch(change[:id]) { raise Discourse::NotFound }
+      if localization.locale != change[:locale] && target_locales.include?(localization.locale)
+        localization.update_columns(locale: "~#{localization.id.to_s(36)}")
+      end
+    end
+
     upserts.each do |change|
       localization =
         if change[:id]

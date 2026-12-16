@@ -56,10 +56,11 @@ RSpec.describe FormTemplateLocalization do
     expect(localization.reload.translations).to eq(translations)
   end
 
-  it "rejects malformed, unauthored, structural, and unsafe translations" do
+  it "rejects malformed, empty, unauthored, structural, and unsafe translations" do
     [
       nil,
       [],
+      {},
       { "browser" => "Navigateur" },
       { "browser" => { "required" => "yes" } },
       { "browser" => { "label" => false } },
@@ -105,5 +106,80 @@ RSpec.describe FormTemplateLocalization do
     expect { form_template.destroy! }.to change {
       FormTemplateLocalization.exists?(localization.id)
     }.to false
+  end
+
+  it "matches JavaScript string keys for numeric choices and rejects Ruby-formatted or non-finite keys" do
+    numeric_template = Fabricate(:form_template, locale: "en", template: <<~YAML)
+      - type: dropdown
+        id: threshold
+        choices:
+          - 0.00001
+          - 0.0000001
+          - 1.0e+21
+          - 2.0
+          - .inf
+          - .nan
+    YAML
+
+    translations = {
+      "threshold" => {
+        "choices" => {
+          "0.00001" => "Dix millionièmes",
+          "1e-7" => "Cent milliardièmes",
+          "1e+21" => "Trilliard",
+          "2" => "Deux",
+        },
+      },
+    }
+    localization =
+      Fabricate(:form_template_localization, form_template: numeric_template, translations:)
+    expect(localization.reload.translations).to eq(translations)
+
+    ruby_formatted =
+      Fabricate.build(
+        :form_template_localization,
+        form_template: numeric_template,
+        translations: {
+          "threshold" => {
+            "choices" => {
+              "1.0e-07" => "Scientifique",
+            },
+          },
+        },
+      )
+    expect(ruby_formatted).not_to be_valid
+    expect(ruby_formatted.errors[:translations]).to be_present
+
+    non_finite =
+      Fabricate.build(
+        :form_template_localization,
+        form_template: numeric_template,
+        translations: {
+          "threshold" => {
+            "choices" => {
+              "Infinity" => "Infini",
+            },
+          },
+        },
+      )
+    expect(non_finite).not_to be_valid
+    expect(non_finite.errors[:translations]).to be_present
+  end
+
+  it "is invalid without raising when the form template YAML is blank" do
+    blank_template = FormTemplate.new(name: "Blank", locale: "en", template: nil)
+    localization =
+      Fabricate.build(
+        :form_template_localization,
+        form_template: blank_template,
+        translations: {
+          "browser" => {
+            "label" => "Navigateur",
+          },
+        },
+      )
+
+    expect(localization).not_to be_valid
+    expect(localization.errors[:translations]).to be_present
   end
 end

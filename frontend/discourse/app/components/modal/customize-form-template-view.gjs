@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import FormTemplate from "discourse/admin/models/form-template";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -27,8 +26,9 @@ export default class CustomizeFormTemplateViewModal extends Component {
 
   @action
   async loadPreview() {
-    const { id, name, template } = this.args.model;
-    const result = await FormTemplate.validateTemplate({ id, name, template });
+    const result = await ajax("/admin/customize/form-templates/preview.json", {
+      data: { id: this.args.model.id },
+    });
     return result.form_template.template;
   }
 

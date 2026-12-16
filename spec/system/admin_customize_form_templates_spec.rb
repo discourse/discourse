@@ -337,11 +337,11 @@ describe "Admin Customize Form Templates" do
       form_template_page.select_source_locale("en")
       structure_editor.set_input(<<~YAML)
         - type: dropdown
-          id: severity
+          id: 1
           attributes:
             label: Severity
             none_label: Select a severity
-          choices: [High, Low]
+          choices: [High, Low, 0.0000001]
           validations:
             required: true
       YAML
@@ -352,16 +352,20 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_localization_text(
         "fr",
         JSON.pretty_generate(
-          severity: {
+          "1": {
             label: "Severity",
             none_label: "Select a severity",
             choices: {
               High: "High",
               Low: "Low",
+              "1e-7": "1e-7",
             },
           },
         ),
       )
+
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
     end
 
     it "hides the translations section when content localization is disabled" do

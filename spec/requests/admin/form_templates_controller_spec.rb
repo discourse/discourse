@@ -265,6 +265,51 @@ RSpec.describe Admin::FormTemplatesController do
 
         expect(response.status).to eq(422)
       end
+
+      it "previews a saved template by id without putting YAML in the query string" do
+        template = Fabricate(:form_template, template: form_template_valid)
+
+        get "/admin/customize/form-templates/preview.json", params: { id: template.id }
+
+        expect(response.status).to eq(200)
+        processed_tag_group =
+          YAML.safe_load(response.parsed_body.dig("form_template", "template")).first
+        expect(processed_tag_group["choices"]).to contain_exactly(
+          { "id" => tag1.id, "name" => tag1.name },
+          { "id" => tag2.id, "name" => tag2.name },
+          { "id" => tag3.id, "name" => tag3.name },
+        )
+      end
+
+      it "previews a saved template by id when its tag group was deleted" do
+        template = Fabricate(:form_template, template: form_template_valid)
+        tag_group.destroy!
+
+        get "/admin/customize/form-templates/preview.json", params: { id: template.id }
+
+        expect(response.status).to eq(200)
+        expect(
+          YAML.safe_load(response.parsed_body.dig("form_template", "template")).first["choices"],
+        ).to eq([])
+      end
+
+      it "returns 404 when previewing an unknown template id" do
+        get "/admin/customize/form-templates/preview.json", params: { id: -1 }
+
+        expect(response.status).to eq(404)
+      end
+
+      it "still requires name when template is passed alongside id" do
+        template = Fabricate(:form_template, template: form_template_valid)
+
+        get "/admin/customize/form-templates/preview.json",
+            params: {
+              id: template.id,
+              template: form_template_valid,
+            }
+
+        expect(response.status).to eq(400)
+      end
     end
   end
 
@@ -591,6 +636,83 @@ RSpec.describe Admin::FormTemplatesController do
       expect(served.keys).to contain_exactly("id", "name", "template")
       expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Subject line")
       expect(english_template.reload.template).to include("label: Summary")
+    end
+
+    it "previews a saved template by id without localization" do
+      get "#{base_path}/preview.json", params: { id: english_template.id }
+
+      expect(response.status).to eq(200)
+      served = response.parsed_body.fetch("form_template")
+      expect(served.keys).to contain_exactly("id", "name", "template")
+      expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Summary")
+    end
+
+    it "relabels and swaps existing localization locales in a single request and rolls back on failure" do
+      german_localization =
+        Fabricate(
+          :form_template_localization,
+          form_template: english_template,
+          locale: "de",
+          translations:,
+        )
+
+      put edit_path,
+          params: {
+            localizations: [
+              { id: german_localization.id, locale: "fr", translations: },
+              {
+                id: french_localization.id,
+                locale: "es",
+                translations: french_localization.translations,
+              },
+            ],
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(german_localization.reload.locale).to eq("fr")
+      expect(french_localization.reload.locale).to eq("es")
+
+      put edit_path,
+          params: {
+            localizations: [
+              { id: german_localization.id, locale: "es", translations: },
+              {
+                id: french_localization.id,
+                locale: "fr",
+                translations: french_localization.translations,
+              },
+            ],
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(german_localization.reload.locale).to eq("es")
+      expect(french_localization.reload.locale).to eq("fr")
+
+      put edit_path,
+          params: {
+            localizations: [
+              { id: german_localization.id, locale: "fr", translations: },
+              { id: french_localization.id, locale: "es", translations: { "unknown" => {} } },
+            ],
+          },
+          as: :json
+
+      expect(response.status).to eq(422)
+      expect(german_localization.reload.locale).to eq("es")
+      expect(french_localization.reload.locale).to eq("fr")
+    end
+
+    it "rejects empty translation objects" do
+      put edit_path,
+          params: {
+            localizations: [{ id: french_localization.id, locale: "fr", translations: {} }],
+          },
+          as: :json
+
+      expect(response.status).to eq(422)
+      expect(french_localization.reload.translations).to eq("summary" => { "label" => "Résumé" })
     end
   end
 end

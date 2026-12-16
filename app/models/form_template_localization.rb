@@ -69,13 +69,57 @@ class FormTemplateLocalization < ActiveRecord::Base
 
   def choice_key(choice)
     case choice
-    when Float
-      choice.finite? && choice == choice.to_i ? choice.to_i.to_s : choice.to_s
+    when Float, Integer
+      js_number_key(choice)
     when String
       choice if !choice.include?("\0")
-    when Integer, TrueClass, FalseClass
+    when TrueClass, FalseClass
       choice.to_s
     end
+  end
+
+  def js_number_key(value)
+    number = value.to_f
+    return if !number.finite?
+    return "0" if number.zero?
+
+    sign = number.negative? ? "-" : ""
+    raw = number.abs.to_s
+    if raw.include?("e")
+      mantissa, exponent = raw.split("e")
+      digits = mantissa.delete(".")
+      decimal_position = (mantissa.index(".") || mantissa.length) + exponent.to_i
+    elsif raw.include?(".")
+      integer_part, fractional_part = raw.split(".")
+      if integer_part == "0"
+        leading_zeros = fractional_part[/\A0*/].length
+        digits = fractional_part[leading_zeros..]
+        decimal_position = -leading_zeros
+      else
+        digits = integer_part + fractional_part
+        decimal_position = integer_part.length
+      end
+    else
+      digits = raw
+      decimal_position = raw.length
+    end
+
+    digits = digits.sub(/0+\z/, "")
+    length = digits.length
+    formatted =
+      if length <= decimal_position && decimal_position <= 21
+        digits + ("0" * (decimal_position - length))
+      elsif decimal_position > 0 && decimal_position <= 21
+        "#{digits[0, decimal_position]}.#{digits[decimal_position..]}"
+      elsif decimal_position > -6 && decimal_position <= 0
+        "0.#{"0" * (-decimal_position)}#{digits}"
+      else
+        significand = length == 1 ? digits : "#{digits[0]}.#{digits[1..]}"
+        exponent = decimal_position - 1
+        "#{significand}e#{exponent >= 0 ? "+" : ""}#{exponent}"
+      end
+
+    "#{sign}#{formatted}"
   end
 
   def valid_text?(value)
@@ -91,7 +135,7 @@ class FormTemplateLocalization < ActiveRecord::Base
   end
 
   def validate_translations
-    if !translations.is_a?(Hash)
+    if !translations.is_a?(Hash) || translations.empty?
       errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
       return
     end
@@ -132,7 +176,7 @@ class FormTemplateLocalization < ActiveRecord::Base
       translations.each do |id, copy|
         field = valid[id]
         if !copy.is_a?(Hash) || copy.empty?
-          paths << id.truncate(40).inspect
+          paths << id.to_s.truncate(40).inspect
           next
         end
 
@@ -140,11 +184,11 @@ class FormTemplateLocalization < ActiveRecord::Base
           accepted = field&.[](key)
           next if accepted == value && field&.key?(key)
 
-          path = "#{id.truncate(40).inspect}.#{key.truncate(40).inspect}"
+          path = "#{id.to_s.truncate(40).inspect}.#{key.to_s.truncate(40).inspect}"
           if key == "choices" && value.is_a?(Hash) && value.present?
             value.each do |choice, label|
               next if accepted&.key?(choice) && accepted[choice] == label
-              paths << "#{path}.#{choice.truncate(40).inspect}"
+              paths << "#{path}.#{choice.to_s.truncate(40).inspect}"
             end
           else
             paths << path

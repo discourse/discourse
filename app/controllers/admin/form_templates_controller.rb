@@ -11,9 +11,14 @@ class Admin::FormTemplatesController < Admin::AdminController
   end
 
   def preview
-    template = params[:id].present? ? FormTemplate.find(params[:id]) : FormTemplate.new
-    template.assign_attributes(required_source_params)
-    template.validate! if template.changed?
+    if params[:id].present? && !params.key?(:name) && !params.key?(:template) &&
+         !params.key?(:output_template)
+      template = FormTemplate.find(params[:id])
+    else
+      template = params[:id].present? ? FormTemplate.find(params[:id]) : FormTemplate.new
+      template.assign_attributes(required_source_params)
+      template.validate! if template.new_record? || template.changed?
+    end
 
     render_serialized(
       template,
