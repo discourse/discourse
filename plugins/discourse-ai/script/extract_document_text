@@ -37,7 +37,17 @@ require "active_support/core_ext/object/blank"
 require "active_support/core_ext/string/access"
 require "active_support/core_ext/enumerable"
 require "encodings"
-require "nokogiri" if format == "html"
+if format == "html"
+  require "nokogiri"
+  Object.const_set(
+    :SiteSetting,
+    Module.new do
+      def self.allowed_href_schemes
+        ENV["DISCOURSE_ALLOWED_HREF_SCHEMES"].to_s
+      end
+    end,
+  )
+end
 require "completions/text_normalization"
 require entry[0]
 
