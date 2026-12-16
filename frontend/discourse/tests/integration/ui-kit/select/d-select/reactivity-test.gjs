@@ -828,7 +828,6 @@ module(
           />
         </template>
       );
-      await dSelect().open();
       await dSelect().select("1-a");
 
       assert.dom(".d-select__panel").exists("the panel stays open");

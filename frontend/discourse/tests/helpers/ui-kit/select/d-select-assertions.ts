@@ -37,16 +37,17 @@ export class DSelectAssertions {
   }
 
   /** Checks the combobox's accessible name, as assistive technology computes it. */
-  hasAccessibleName(name: string, message?: string): void {
+  hasAccessibleName(name: string, message?: string): this {
     this.context.strictEqual(
       this.#dom.accessibleName,
       name,
       this.#message(`has accessible name ${name}`, message)
     );
+    return this;
   }
 
   /** Checks which row keyboard navigation is on, by value. */
-  hasActiveOption(value: unknown, message?: string): void {
+  hasActiveOption(value: unknown, message?: string): this {
     this.#withPanel(() => {
       const active = this.#dom
         .readOptions()
@@ -58,36 +59,51 @@ export class DSelectAssertions {
         this.#message(`has active option ${String(value)}`, message)
       );
     }, message);
+    return this;
   }
 
   /** Compares the held chips' values, in order, with expected values stringified. */
-  hasChips(values: readonly unknown[], message?: string): void {
+  hasChips(values: readonly unknown[], message?: string): this {
     this.context.deepEqual(
       this.#dom.readChips().map((chip) => chip.value),
       values.map(String),
       this.#message("has chips in order", message)
     );
+    return this;
   }
 
   /** Checks for a clear button inside this trigger. */
-  hasClear(message?: string): void {
+  hasClear(message?: string): this {
     this.context
       .dom(this.#dom.root.querySelector(".d-select__clear"))
       .exists(this.#message("has a clear button", message));
+    return this;
   }
 
   /** Checks the open panel offers a create row, optionally for exactly `text`. */
-  hasCreateOption(text?: string, message?: string): void {
+  hasCreateOption(text?: string, message?: string): this {
     this.#kindCheck("create", true, text, message);
+    return this;
   }
 
   /** Checks an option's disabled state in the linked, open panel. */
-  hasDisabledOption(value: unknown, message?: string): void {
+  hasDisabledOption(value: unknown, message?: string): this {
     this.#option("value", value, message, "aria-disabled");
+    return this;
+  }
+
+  /** Checks the text the open panel shows when no option matches. */
+  hasEmptyMessage(text: string, message?: string): this {
+    this.#withPanel((panel) => {
+      this.context
+        .dom(panel.querySelector(".d-select__empty"))
+        .hasText(text, this.#message(`has empty message ${text}`, message));
+    }, message);
+    return this;
   }
 
   /** Reads the desktop typeahead input or the visible trigger label. */
-  hasLabel(text: string, message?: string): void {
+  hasLabel(text: string, message?: string): this {
     if (this.#dom.isMultiple) {
       this.context.pushResult({
         result: false,
@@ -97,7 +113,7 @@ export class DSelectAssertions {
           `holds chips, not one label; check them with hasChips${message ? `: ${message}` : ""}`
         ),
       });
-      return;
+      return this;
     }
     const root = this.#dom.root;
     const input = root.querySelector<HTMLInputElement>(".d-select__input");
@@ -113,97 +129,126 @@ export class DSelectAssertions {
         )
         .hasText(text, description);
     }
+    return this;
   }
 
   /** Checks the open panel shows a listbox, not only an empty or loading state. */
-  hasListbox(message?: string): void {
+  hasListbox(message?: string): this {
     this.context
       .dom(this.#dom.listbox)
       .exists(this.#message("has a listbox", message));
+    return this;
   }
 
   /** Checks a held value shows as one that can't be removed, as a chip or strip item. */
-  hasLockedValue(value: unknown, message?: string): void {
+  hasLockedValue(value: unknown, message?: string): this {
     this.context.true(
       this.#lockedValues.includes(String(value)),
       this.#message(`has locked value ${String(value)}`, message)
     );
+    return this;
   }
 
   /** Checks the held name. Several names match in any order, because names resolve one by one. */
-  hasName(name: string | readonly string[], message?: string): void {
+  hasName(name: string | readonly string[], message?: string): this {
     const names = typeof name === "string" ? [name] : [...name];
     const description = this.#message(`has name ${names.join(", ")}`, message);
     if (names.length === 1) {
       this.context
         .dom(this.#dom.root)
         .hasAttribute("data-name", names[0], description);
-      return;
+      return this;
     }
     this.context.deepEqual(
       (this.#dom.root.dataset.name ?? "").split(",").sort(),
       names.sort(),
       description
     );
+    return this;
   }
 
   /** Checks this trigger has no clear button. */
-  hasNoClear(message?: string): void {
+  hasNoClear(message?: string): this {
     this.context
       .dom(this.#dom.root.querySelector(".d-select__clear"))
       .doesNotExist(this.#message("has no clear button", message));
+    return this;
   }
 
   /** Checks the open panel offers no create row. */
-  hasNoCreateOption(message?: string): void {
+  hasNoCreateOption(message?: string): this {
     this.#kindCheck("create", false, undefined, message);
+    return this;
   }
 
   /** Checks no listed row with this value is disabled; an unlisted value passes. */
-  hasNoDisabledOption(value: unknown, message?: string): void {
+  hasNoDisabledOption(value: unknown, message?: string): this {
     this.#unmarkedOption("value", value, "aria-disabled", message);
+    return this;
+  }
+
+  /** Checks the open panel doesn't say that no option matches. */
+  hasNoEmptyMessage(message?: string): this {
+    this.#withPanel((panel) => {
+      this.context
+        .dom(panel.querySelector(".d-select__empty"))
+        .doesNotExist(this.#message("has no empty message", message));
+    }, message);
+    return this;
   }
 
   /** Checks no listbox shows: the select is closed, or its panel has no rows to pick. */
-  hasNoListbox(message?: string): void {
+  hasNoListbox(message?: string): this {
     this.context
       .dom(this.#dom.listbox)
       .doesNotExist(this.#message("has no listbox", message));
+    return this;
   }
 
   /** Checks a held value doesn't show as locked. */
-  hasNoLockedValue(value: unknown, message?: string): void {
+  hasNoLockedValue(value: unknown, message?: string): this {
     this.context.false(
       this.#lockedValues.includes(String(value)),
       this.#message(`has no locked value ${String(value)}`, message)
     );
+    return this;
   }
 
   /** Checks the open panel offers the none row. */
-  hasNoneOption(message?: string): void {
+  hasNoneOption(message?: string): this {
     this.#kindCheck("none", true, undefined, message);
+    return this;
   }
 
   /** Checks the open panel offers no none row. */
-  hasNoNoneOption(message?: string): void {
+  hasNoNoneOption(message?: string): this {
     this.#kindCheck("none", false, undefined, message);
+    return this;
   }
 
   /** Absence checks still require an open panel. */
-  hasNoOption(value: unknown, message?: string): void {
+  hasNoOption(value: unknown, message?: string): this {
     this.#noOption("value", value, message);
+    return this;
+  }
+
+  /** Checks the listed row with this value has no description. */
+  hasNoOptionDescription(value: unknown, message?: string): this {
+    this.#description(value, null, message);
+    return this;
   }
 
   /** Checks the open panel lists no row with this label. */
-  hasNoOptionName(name: string, message?: string): void {
+  hasNoOptionName(name: string, message?: string): this {
     this.#noOption("name", name, message);
+    return this;
   }
 
   /** Checks this row isn't marked selected, or without a value, that no row is. */
-  hasNoSelectedOption(value?: unknown, message?: string): void {
+  hasNoSelectedOption(value?: unknown, message?: string): this {
     if (value != null) {
       this.#unmarkedOption("value", value, "aria-selected", message);
-      return;
+      return this;
     }
     this.#withEveryOption((panel) => {
       this.context.deepEqual(
@@ -215,15 +260,17 @@ export class DSelectAssertions {
         this.#message("has no selected option", message)
       );
     }, message);
+    return this;
   }
 
   /** Checks the row with this label isn't marked selected; an unlisted label passes. */
-  hasNoSelectedOptionName(name: string, message?: string): void {
+  hasNoSelectedOptionName(name: string, message?: string): this {
     this.#unmarkedOption("name", name, "aria-selected", message);
+    return this;
   }
 
   /** An empty root value hook denotes no held selection. */
-  hasNoSelection(message?: string): void {
+  hasNoSelection(message?: string): this {
     this.context
       .dom(this.#dom.root)
       .hasAttribute(
@@ -231,15 +278,23 @@ export class DSelectAssertions {
         "",
         this.#message("has no selection", message)
       );
+    return this;
   }
 
   /** Finds an option by its literal value hook. */
-  hasOption(value: unknown, message?: string): void {
+  hasOption(value: unknown, message?: string): this {
     this.#option("value", value, message);
+    return this;
+  }
+
+  /** Checks the description of the listed row with this value. */
+  hasOptionDescription(value: unknown, text: string, message?: string): this {
+    this.#description(value, text, message);
+    return this;
   }
 
   /** Compares the open panel's visible row labels, in order. */
-  hasOptionLabels(labels: readonly string[], message?: string): void {
+  hasOptionLabels(labels: readonly string[], message?: string): this {
     this.#withEveryOption(() => {
       this.context.deepEqual(
         this.#dom.readOptions().map((option) => option.label),
@@ -247,15 +302,29 @@ export class DSelectAssertions {
         this.#message("has option labels in order", message)
       );
     }, message);
+    return this;
   }
 
   /** Finds an option by its literal name hook. */
-  hasOptionName(name: string, message?: string): void {
+  hasOptionName(name: string, message?: string): this {
     this.#option("name", name, message);
+    return this;
+  }
+
+  /** Compares the open panel's row names, the label hook each row carries, in order. */
+  hasOptionNames(names: readonly string[], message?: string): this {
+    this.#withEveryOption(() => {
+      this.context.deepEqual(
+        this.#dom.readOptions().map((option) => option.name),
+        [...names],
+        this.#message("has option names in order", message)
+      );
+    }, message);
+    return this;
   }
 
   /** Compares the complete rendered option order, with expected values stringified. */
-  hasOptions(values: readonly unknown[], message?: string): void {
+  hasOptions(values: readonly unknown[], message?: string): this {
     this.#withEveryOption((panel) => {
       this.context.deepEqual(
         this.#dom.options(panel).map((option) => option.dataset.value),
@@ -263,29 +332,33 @@ export class DSelectAssertions {
         this.#message("has options in order", message)
       );
     }, message);
+    return this;
   }
 
   /** Checks the search field's placeholder, or the trigger's placeholder text. */
-  hasPlaceholder(text: string, message?: string): void {
+  hasPlaceholder(text: string, message?: string): this {
     this.context.strictEqual(
       this.#dom.placeholder,
       text,
       this.#message(`has placeholder ${text}`, message)
     );
+    return this;
   }
 
   /** Checks an option's selected state in the linked, open panel. */
-  hasSelectedOption(value: unknown, message?: string): void {
+  hasSelectedOption(value: unknown, message?: string): this {
     this.#option("value", value, message, "aria-selected");
+    return this;
   }
 
   /** Checks the row with this label is marked selected. */
-  hasSelectedOptionName(name: string, message?: string): void {
+  hasSelectedOptionName(name: string, message?: string): this {
     this.#option("name", name, message, "aria-selected");
+    return this;
   }
 
   /** Reads the held selection's stringified values from the root hook. */
-  hasValue(value: unknown, message?: string): void {
+  hasValue(value: unknown, message?: string): this {
     this.context
       .dom(this.#dom.root)
       .hasAttribute(
@@ -293,10 +366,11 @@ export class DSelectAssertions {
         String(value),
         this.#message(`has value ${String(value)}`, message)
       );
+    return this;
   }
 
   /** An unmounted panel denotes a closed select. */
-  isClosed(message?: string): void {
+  isClosed(message?: string): this {
     const closed = this.#dom.panel === null && this.#expanded !== "true";
     this.context.pushResult({
       result: closed,
@@ -304,20 +378,23 @@ export class DSelectAssertions {
       expected: false,
       message: this.#message("is closed", message),
     });
+    return this;
   }
 
   /** Supports native disabled inputs and control variants' disabled trigger state. */
-  isDisabled(message?: string): void {
+  isDisabled(message?: string): this {
     this.context.true(this.#disabled, this.#message("is disabled", message));
+    return this;
   }
 
   /** The opposite of `isDisabled`. */
-  isEnabled(message?: string): void {
+  isEnabled(message?: string): this {
     this.context.false(this.#disabled, this.#message("is enabled", message));
+    return this;
   }
 
   /** A mounted linked panel denotes an open select, including empty states. */
-  isOpen(message?: string): void {
+  isOpen(message?: string): this {
     const open = this.#dom.panel !== null && this.#expanded !== "false";
     this.context.pushResult({
       result: open,
@@ -325,6 +402,26 @@ export class DSelectAssertions {
       expected: true,
       message: this.#message("is open", message),
     });
+    return this;
+  }
+
+  /** Checks a listed row's description, where `null` means it has none. */
+  #description(value: unknown, text: string | null, message?: string): void {
+    const expected = text === null ? "no description" : `description ${text}`;
+    this.#withPanel(() => {
+      const option = this.#dom
+        .readOptions()
+        .find((row) => row.value === String(value));
+      this.context.pushResult({
+        result: option !== undefined && option.description === text,
+        actual: option ? option.description : "no such option",
+        expected: text,
+        message: this.#message(
+          `option ${String(value)} has ${expected}`,
+          message
+        ),
+      });
+    }, message);
   }
 
   /** Hook values are compared directly rather than interpolated into CSS selectors. */

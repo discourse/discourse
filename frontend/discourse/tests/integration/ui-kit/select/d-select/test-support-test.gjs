@@ -1555,6 +1555,60 @@ module(
           "each wrong expectation fails"
         );
       });
+
+      test("checks option names, descriptions and the empty message, chained", async function (assert) {
+        const fruits = [
+          { id: 1, name: "Apple", note: "Crisp" },
+          { id: 2, name: "Beet" },
+        ];
+        await render(
+          <template>
+            <DSelect
+              @descriptionField="note"
+              @options={{fruits}}
+              @texts={{hash noResults="Nothing grows here"}}
+            >
+              <:option as |option|>Fruit: {{option.label}}</:option>
+            </DSelect>
+          </template>
+        );
+        const select = dSelect();
+        await select.open();
+
+        assert
+          .dSelect(select)
+          .hasOptionNames(["Apple", "Beet"])
+          .hasOptionLabels(["Fruit: Apple", "Fruit: Beet"])
+          .hasOptionDescription(1, "Crisp")
+          .hasNoOptionDescription(2)
+          .hasNoEmptyMessage();
+        const listed = captured(assert, () => {
+          assert
+            .dSelect(select)
+            .hasOptionNames(["Fruit: Apple", "Fruit: Beet"]);
+          assert.dSelect(select).hasOptionDescription(1, "Juicy");
+          assert.dSelect(select).hasOptionDescription(1, "Cri");
+          assert.dSelect(select).hasOptionDescription(2, "Crisp");
+          assert.dSelect(select).hasOptionDescription(3, "Crisp");
+          assert.dSelect(select).hasNoOptionDescription(1);
+          assert.dSelect(select).hasNoOptionDescription(3);
+          assert.dSelect(select).hasEmptyMessage("Nothing grows here");
+        });
+
+        await select.search("zzz");
+        assert.dSelect(select).hasEmptyMessage("Nothing grows here");
+        const empty = captured(assert, () => {
+          assert.dSelect(select).hasEmptyMessage("Nothing here");
+          assert.dSelect(select).hasEmptyMessage("Nothing grows");
+          assert.dSelect(select).hasNoEmptyMessage();
+        });
+
+        assert.deepEqual(
+          [...listed, ...empty].map((result) => result.result),
+          Array(11).fill(false),
+          "each wrong expectation fails"
+        );
+      });
     });
 
     test("repeated open and close are harmless for typeahead, button and static", async function (assert) {
