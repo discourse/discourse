@@ -193,14 +193,15 @@ module TestImpact
     # through the test driver a page's coverage takes minutes, and
     # specs can't make HTTP requests (WebMock).
     def start_js(page)
-      return if Recorder.ports.empty?
       target_id =
         page.driver.with_browser_page do |pw|
+          next if Recorder.ports.empty?
           session = pw.context.new_cdp_session(pw)
           session.send_message("Target.getTargetInfo").dig("targetInfo", "targetId")
         ensure
           session&.detach
         end
+      return unless target_id
       @js_output = File.join(Dir.tmpdir, "test-impact-js-#{Process.pid}.json")
       @js_process =
         Open3.popen2(
