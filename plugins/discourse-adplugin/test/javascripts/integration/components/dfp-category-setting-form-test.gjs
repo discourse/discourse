@@ -94,7 +94,7 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
     assert.dSelect(category).hasValue(3);
 
     await dSelect(category).open();
-    assert.dom("[role='option'].--none").doesNotExist("a category is required");
+    assert.dSelect(category).hasNoNoneOption("a category is required");
 
     await dSelect(category).select(1);
     await formKit().submit();

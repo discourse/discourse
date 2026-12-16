@@ -908,7 +908,7 @@ acceptance(
       await openTagsModal();
 
       assert
-        .dom(dSelect(FILTER).element())
+        .dom(dSelect(FILTER).root())
         .hasAria(
           "label",
           i18n("sidebar.edit_navigation_modal_form.filter_dropdown.label")
@@ -935,8 +935,8 @@ acceptance(
     test("keeps the filter when Backspace is pressed on it", async function (assert) {
       await openTagsModal();
       await dSelect(FILTER).select("selected");
-      await focus(dSelect(FILTER).element());
-      await triggerKeyEvent(dSelect(FILTER).element(), "keydown", "Backspace");
+      await focus(dSelect(FILTER).root());
+      await triggerKeyEvent(dSelect(FILTER).root(), "keydown", "Backspace");
 
       assert.dSelect(FILTER).hasValue("selected");
     });

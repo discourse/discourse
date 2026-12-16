@@ -1,4 +1,4 @@
-import { click, findAll, render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorSchemeSelectBase from "discourse/admin/components/modal/color-scheme-select-base";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -13,11 +13,6 @@ const PALETTES = [
   { id: 16, name: "Dracula", is_dark: true, colors: [] },
   { id: 17, name: "Solarized Light", is_dark: false, colors: [] },
 ];
-
-/** The palettes the list offers, by id, in order. */
-function listed() {
-  return findAll(`${LIST} [role='option']`).map((row) => row.dataset.value);
-}
 
 module(
   "Integration | Component | Modal | color-scheme-select-base",
@@ -59,7 +54,7 @@ module(
         .dom(`${SUMMARY} .d-select-color-palette__badge`)
         .doesNotExist("the base isn't in use");
       assert.dom(`${LIST} input`).hasAria("label", "Other palettes");
-      assert.deepEqual(listed(), ["17", "-4", "16"], "the base isn't listed");
+      assert.dSelect(LIST).hasOptions([17, -4, 16], "the base isn't listed");
       assert
         .dom(`${LIST} [data-value='17'] .d-select__option-description`)
         .hasText("Active");

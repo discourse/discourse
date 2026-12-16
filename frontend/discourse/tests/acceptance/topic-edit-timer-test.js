@@ -529,11 +529,11 @@ acceptance("Topic - Edit timer | new select controls", function (needs) {
     await click(".toggle-admin-menu");
     await click(".admin-topic-timer-update button");
 
+    const timerType = dSelect(".timer-type");
     assert
-      .dom(".timer-type[role='combobox'], .timer-type [role='combobox']")
+      .dom(timerType.combobox())
       .hasAttribute("aria-label", i18n("topic.topic_status_update.timer_type"));
 
-    const timerType = dSelect(".timer-type");
     await timerType.open();
 
     assert

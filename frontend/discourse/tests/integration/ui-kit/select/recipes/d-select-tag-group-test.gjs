@@ -1,16 +1,9 @@
 import { tracked } from "@glimmer/tracking";
-import {
-  click,
-  find,
-  findAll,
-  render,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import Form from "discourse/form-kit/components/fk/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -18,13 +11,6 @@ import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import { i18n } from "discourse-i18n";
-
-/** The option whose text includes `text`. */
-function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
-}
 
 /** Stubs tag group search, recording each request's query params. */
 function stubGroupSearch() {
@@ -65,13 +51,15 @@ module(
           />
         </template>
       );
-      await click(".d-select__trigger");
+      const select = new DSelect();
+      await select.open();
       assert
         .dom(".d-select__limit")
         .exists("the multiple-selection cap is reached");
-      assert
-        .dom(optionNamed("Kind"))
-        .hasAttribute("aria-disabled", "true", "another group cannot be added");
+      assert.true(
+        select.options().find((option) => option.label === "Kind").disabled,
+        "another group cannot be added"
+      );
     });
 
     module("names and classes", function (nestedHooks) {
@@ -102,8 +90,7 @@ module(
           </template>
         );
 
-        await click(".d-select__trigger");
-        await click(optionNamed("Kind"));
+        await new DSelect().selectByText("Kind");
 
         assert.deepEqual(onChange.lastCall.args[0], ["Area", "Kind"]);
       });
@@ -116,14 +103,15 @@ module(
             <DSelectTagGroup @multiple={{true}} @value={{held}} />
           </template>
         );
-        await click(".d-select__trigger");
+        const select = new DSelect();
+        await select.open();
 
-        const area = optionNamed("Area");
+        const options = select.options();
+        const area = options.find((option) => option.label === "Area");
         assert.notStrictEqual(area, undefined, "the held group is listed");
-        assert.strictEqual(area?.getAttribute("aria-selected"), "true");
-        assert.strictEqual(
-          optionNamed("Kind").getAttribute("aria-selected"),
-          "false"
+        assert.true(area?.selected);
+        assert.false(
+          options.find((option) => option.label === "Kind").selected
         );
       });
 
@@ -145,8 +133,7 @@ module(
               />
             </template>
           );
-          await click(".d-select__trigger");
-          await click(optionNamed("Kind"));
+          await new DSelect().selectByText("Kind");
 
           assert.strictEqual(
             onChange.lastCall.args[0],
@@ -160,9 +147,10 @@ module(
         await render(
           <template><DSelectTagGroup @multiple={{true}} /></template>
         );
-        await click(".d-select__trigger");
+        const select = new DSelect();
+        await select.open();
 
-        assert.dom(optionNamed("Kind")).exists("the panel is open");
+        assert.dSelect(select).hasOptionName("Kind", "the panel is open");
         assert
           .dom(".d-select__footer")
           .doesNotExist("no empty footer region below the list");
@@ -200,7 +188,6 @@ module(
       });
 
       test("a picker is named Tag group or Tag groups by how many groups it holds", async function (assert) {
-        const accessibleName = await loadAccessibleName();
         const cases = [
           {
             name: "a single picker",
@@ -233,7 +220,7 @@ module(
           );
 
           assert.strictEqual(
-            accessibleName(find("[role='combobox']")),
+            new DSelect().accessibleName(),
             variant.label,
             `${variant.name} is named ${variant.label}`
           );
@@ -241,8 +228,6 @@ module(
       });
 
       test("@ariaLabelledBy names it after a visible caption", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
         await render(
           <template>
             <span id="group-caption">Required groups</span>
@@ -253,10 +238,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          "Required groups"
-        );
+        assert.strictEqual(new DSelect().accessibleName(), "Required groups");
       });
     });
 
@@ -284,14 +266,10 @@ module(
         );
 
         assert
-          .dom(".default [role='combobox']")
-          .hasAttribute("placeholder", i18n("d_select.add_placeholder"));
-        assert
-          .dom(".call-site [role='combobox']")
-          .hasAttribute("placeholder", "Pick groups");
-        assert
-          .dom(".custom [role='combobox']")
-          .hasAttribute("placeholder", "Any group");
+          .dSelect(".default .d-select")
+          .hasPlaceholder(i18n("d_select.add_placeholder"));
+        assert.dSelect(".call-site .d-select").hasPlaceholder("Pick groups");
+        assert.dSelect(".custom .d-select").hasPlaceholder("Any group");
       });
     });
 
@@ -367,7 +345,7 @@ module(
         assert
           .dom(".custom-selection")
           .hasText("Selected Local area", "selection block is forwarded");
-        await click(".d-select__trigger");
+        await new DSelect().open();
         assert
           .dom(".custom-item")
           .exists({ count: 2 }, "item blocks are forwarded");
@@ -419,11 +397,12 @@ module(
             </Form>
           </template>
         );
-        await click(".d-select__trigger");
+        const select = new DSelect();
+        await select.open();
         assert
           .dom("[role='option'].x-select-tag-group")
           .exists("uses the new group recipe");
-        await click(optionNamed("Kind"));
+        await select.selectByText("Kind");
 
         assert.dom(".value-probe").hasAttribute("data-value", "Area|Kind");
       });

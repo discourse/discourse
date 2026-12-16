@@ -9,11 +9,6 @@ function field(setting) {
   return `[data-setting-name='${setting}'] .d-select`;
 }
 
-/** The combobox inside a preference row. */
-function combobox(setting) {
-  return `[data-setting-name='${setting}'] [role='combobox']`;
-}
-
 acceptance("User Preferences - Emails | new select controls", function (needs) {
   needs.user();
   needs.settings({ enable_new_select_controls: true });
@@ -35,19 +30,19 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     await visit("/u/eviltrout/preferences/emails");
 
     assert
-      .dom(combobox("user-email-messages-level"))
+      .dom(dSelect(field("user-email-messages-level")).combobox())
       .hasAttribute("id", "user-email-messages-level")
       .hasAria("labelledby", "user-email-messages-level-label")
       .hasText(i18n("user.email_level.always"));
     assert
-      .dom(combobox("user-email-level"))
+      .dom(dSelect(field("user-email-level")).combobox())
       .hasAria("labelledby", "user-email-level-label")
       .hasText(i18n("user.email_level.only_when_away"));
     assert
-      .dom(combobox("user-email-previous-replies"))
+      .dom(dSelect(field("user-email-previous-replies")).combobox())
       .hasAria("labelledby", "user-email-previous-replies-label");
     assert
-      .dom(combobox("user-email-digests-frequency"))
+      .dom(dSelect(field("user-email-digests-frequency")).combobox())
       .hasAria("labelledby", "user-email-digests-label")
       .hasText(i18n("user.email_digests.weekly"));
     assert
@@ -62,7 +57,7 @@ acceptance("User Preferences - Emails | new select controls", function (needs) {
     await click("[data-setting-name='user-mailing-list-mode-enabled'] input");
 
     assert
-      .dom(combobox("user-mailing-list-mode-options"))
+      .dom(dSelect(field("user-mailing-list-mode-options")).combobox())
       .hasAria("labelledby", "user-mailing-list-mode-label");
     assert
       .dom("#user-mailing-list-mode-label")

@@ -100,7 +100,7 @@ module("Integration | Component | ReportFilters", function (hooks) {
         .dSelect()
         .hasLabel(i18n("admin.dashboard.report_filter_any"), "starts on any");
       assert
-        .dom(".d-select [role='combobox']")
+        .dom(dSelect().combobox())
         .hasAria(
           "label",
           i18n("admin.dashboard.reports.filters.file_extension.label")
@@ -111,8 +111,7 @@ module("Integration | Component | ReportFilters", function (hooks) {
       await settled();
       assert.dSelect().hasLabel("JPEG image");
 
-      await dSelect().open();
-      await click("[role='option'].--none");
+      await dSelect().selectNone();
 
       assert.deepEqual(applied, [
         ["file_extension", "jpg"],
@@ -160,7 +159,7 @@ module("Integration | Component | ReportFilters", function (hooks) {
 
       assert.dSelect().hasLabel("All users");
       await dSelect().open();
-      assert.dom("[role='option']").exists({ count: 2 });
+      assert.strictEqual(dSelect().options().length, 2);
     });
 
     test("a list filter can be disabled", async function (assert) {
@@ -189,10 +188,13 @@ module("Integration | Component | ReportFilters", function (hooks) {
 
       await dSelect().select(89);
       await dSelect().open();
-      assert
-        .dom("[role='option'].--none")
-        .hasText(i18n("admin.dashboard.reports.groups"));
-      await click("[role='option'].--none");
+      assert.strictEqual(
+        dSelect()
+          .options()
+          .find((option) => option.kind === "none")?.label,
+        i18n("admin.dashboard.reports.groups")
+      );
+      await dSelect().selectNone();
 
       assert.deepEqual(applied, [
         ["group", 89],

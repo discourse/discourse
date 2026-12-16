@@ -213,7 +213,7 @@ acceptance("Chat Integration", function (needs) {
     await dSelect(".rule-filter-chooser").select("mute");
     await dSelect(".rule-type").select("group_mention");
     assert
-      .dom(".rule-group [role='combobox']")
+      .dom(dSelect(".rule-group").combobox())
       .hasAria("label", i18n("chat_integration.edit_rule_modal.group"));
 
     await dSelect(".rule-group").select(41);

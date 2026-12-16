@@ -810,13 +810,14 @@ acceptance(
         });
 
         await visit("/u/charlie/messages");
-        await dSelect(PICKER).open();
+        const picker = dSelect(PICKER);
+        await picker.open();
 
-        const row = "[role='option'][data-value='/u/charlie/preferences']";
-        assert.dom(row).hasText("test nav");
-        assert.dom(`${row} .d-icon-arrow-left`).exists();
+        const value = "/u/charlie/preferences";
+        assert.strictEqual(picker.option(value).label, "test nav");
+        assert.dom(".d-icon-arrow-left", picker.optionElement(value)).exists();
 
-        await dSelect(PICKER).select("/u/charlie/preferences");
+        await picker.select(value);
 
         assert.strictEqual(currentURL(), "/u/charlie/preferences/account");
       } finally {
@@ -835,19 +836,16 @@ acceptance(
         `${i18n("user.messages.inbox")} ${i18n("user.messages.has_new_or_unread")}`
       );
 
-      await dSelect(PICKER).open();
+      const picker = dSelect(PICKER);
+      await picker.open();
 
-      const groupRow = document.querySelector(
-        `[role='option'][data-value='${GROUP_INBOX}']`
-      );
+      const groupRow = picker.optionElement(GROUP_INBOX);
       assert.dom(".d-icon-d-unread", groupRow).exists();
       assert.strictEqual(
         spokenText(groupRow),
         `awesome_group ${i18n("user.messages.has_new_or_unread")}`
       );
-      assert
-        .dom(`[role='option'][data-value='${TAGS}'] .d-icon-d-unread`)
-        .doesNotExist();
+      assert.dom(".d-icon-d-unread", picker.optionElement(TAGS)).doesNotExist();
     });
 
     test("counts new and unread messages when the user shows counts", async function (assert) {

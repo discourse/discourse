@@ -121,14 +121,16 @@ acceptance("Admin - Events - Holidays | new select controls", function (needs) {
     const regions = dSelect(".region-input");
 
     assert
-      .dom(".region-input [role='combobox']")
-      .hasAttribute("aria-label", i18n("discourse_events.region.title"));
+      .dSelect(regions)
+      .hasAccessibleName(i18n("discourse_events.region.title"));
 
     await regions.open();
 
-    assert
-      .dom("[role='option']")
-      .hasAttribute("data-value", "ar", "the first region, not None");
+    assert.strictEqual(
+      regions.options()[0].value,
+      "ar",
+      "the first region, not None"
+    );
 
     await regions.select("ca");
 

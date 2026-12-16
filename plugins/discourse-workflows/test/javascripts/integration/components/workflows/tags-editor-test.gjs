@@ -168,7 +168,7 @@ module(
 
       const tags = dSelect(".workflows-tags-editor .d-select");
       assert
-        .dom(".workflows-tags-editor [role='combobox']")
+        .dom(tags.combobox())
         .hasAria("label", i18n("discourse_workflows.tags.label"))
         .hasAttribute(
           "placeholder",
@@ -203,8 +203,7 @@ module(
       await click(".workflows-tags-editor__manage");
 
       const tags = dSelect(".workflows-tags-editor .d-select");
-      await tags.open();
-      await click("[role='option'][data-value='ops']");
+      await tags.select("ops");
 
       assert.deepEqual(this.puts, [], "an eleventh tag isn't added");
     });

@@ -2,7 +2,6 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import ModalContainer from "discourse/components/modal-container";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -20,7 +19,6 @@ module("Integration | Component | AiSecretSelector", function (hooks) {
   });
 
   test("picks and empties the secret, and holds one it creates", async function (assert) {
-    const accessibleName = await loadAccessibleName();
     pretender.post("/admin/plugins/discourse-ai/ai-secrets", () =>
       response({ ai_secret: { id: 9, name: "Lantern key" } })
     );
@@ -49,15 +47,13 @@ module("Integration | Component | AiSecretSelector", function (hooks) {
       </template>
     );
 
-    const combobox = `${SECRET} [role='combobox']`;
+    const secret = dSelect(SECRET);
     assert
-      .dom(combobox)
+      .dom(secret.combobox())
       .hasAttribute("placeholder", i18n("discourse_ai.secrets.select_secret"));
-    assert.true(
-      accessibleName(document.querySelector(combobox)).startsWith("API key")
-    );
+    assert.true(secret.accessibleName().startsWith("API key"));
 
-    await dSelect(SECRET).select(2);
+    await secret.select(2);
     await formKit().submit();
     assert.strictEqual(data.secret, 2);
 

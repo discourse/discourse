@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
@@ -16,7 +16,6 @@ import IgnoreDurationModal from "discourse/components/modal/ignore-duration-with
 import ModalContainer from "discourse/components/modal-container";
 import ReviewFilters from "discourse/components/review-filters";
 import SearchAdvancedOptions from "discourse/components/search-advanced-options";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import DiscourseURL from "discourse/lib/url";
 import GroupsNew from "discourse/templates/groups/new";
 import PreferencesUsers from "discourse/templates/preferences/users";
@@ -69,13 +68,6 @@ function stubUserSearch() {
   return requests;
 }
 
-/** The option whose text includes `text`. */
-function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
-}
-
 /** Shows `modal` with `model` the way the app does, in the modal container. */
 async function showModal(owner, modal, model) {
   await render(<template><ModalContainer /></template>);
@@ -83,11 +75,11 @@ async function showModal(owner, modal, model) {
   await settled();
 }
 
-/** Opens `select`, types `term` and picks the row showing `text`. */
-async function pick(select, term, text = term) {
+/** Opens `select`, types `term` and picks the row whose value is `value`. */
+async function pick(select, term, value = term) {
   await select.open();
   await select.search(term);
-  await click(optionNamed(text));
+  await select.select(value);
 }
 
 module(
@@ -122,7 +114,7 @@ module(
         const select = new DSelect();
         await pick(select, "te", "team");
         await select.search("bo");
-        await click(optionNamed("bob"));
+        await select.select("bob");
 
         assert.strictEqual(recipients.value, "team,bob");
         assert.deepEqual(
@@ -141,7 +133,7 @@ module(
           <template><ComposerUserSelector @focusTarget="usernames" /></template>
         );
 
-        assert.dom(".d-select [role='combobox']").isFocused();
+        assert.dom(new DSelect().combobox()).isFocused();
       });
     });
 
@@ -191,8 +183,7 @@ module(
         );
         await pick(new DSelect(".invite-user-input"), "eviltrout@example.com");
         const groups = new DSelect(".group-chooser, .d-select-group");
-        await groups.open();
-        await click(optionNamed("support"));
+        await groups.select(10);
         await click(".send-invite");
 
         assert.deepEqual(data["group_ids[]"], ["10"]);
@@ -224,11 +215,8 @@ module(
           ".form-kit__field[data-name='inviteToGroups'] .d-select"
         );
         await select.open();
-        assert.deepEqual(
-          findAll("[role='option']").map((row) => row.dataset.value),
-          ["10"]
-        );
-        await click(optionNamed("support"));
+        assert.dSelect(select).hasOptions([10]);
+        await select.select(10);
         await click(".save-invite");
 
         assert.deepEqual(data["group_ids[]"], ["10"]);
@@ -236,7 +224,6 @@ module(
 
       test("names the group field after its title", async function (assert) {
         this.currentUser.set("moderator", true);
-        const accessibleName = await loadAccessibleName();
         const model = {};
 
         await render(
@@ -247,11 +234,9 @@ module(
         await click(".edit-link-options");
 
         assert.strictEqual(
-          accessibleName(
-            find(
-              ".form-kit__field[data-name='inviteToGroups'] [role='combobox']"
-            )
-          ),
+          new DSelect(
+            ".form-kit__field[data-name='inviteToGroups'] .d-select"
+          ).accessibleName(),
           i18n("user.invited.invite.add_to_groups")
         );
       });
@@ -282,7 +267,6 @@ module(
     module("new group", function () {
       test("owner and member pickers are named by their labels and write usernames", async function (assert) {
         stubUserSearch();
-        const accessibleName = await loadAccessibleName();
         const controller = {
           siteSettings: this.siteSettings,
           model: { visibility_level: 0 },
@@ -297,11 +281,11 @@ module(
         );
 
         assert.strictEqual(
-          accessibleName(find("#owner-selector")),
+          new DSelect("#owner-selector").accessibleName(),
           i18n("admin.groups.add_owners")
         );
         assert.strictEqual(
-          accessibleName(find("#member-selector")),
+          new DSelect("#member-selector").accessibleName(),
           i18n("groups.members.title")
         );
 
@@ -347,17 +331,16 @@ module(
         const model = { actingUser: this.currentUser };
 
         await showModal(this.owner, IgnoreDurationModal, model);
-        const picker = ".tracking-controls .d-select";
-        const select = new DSelect(picker);
+        const select = new DSelect(".tracking-controls .d-select");
         await pick(select, "bo", "bob");
-        assert.dom(picker).hasAttribute("data-value", "bob");
+        assert.dSelect(select).hasValue("bob");
 
         await select.clear();
-        assert.dom(picker).hasAttribute("data-value", "");
+        assert.dSelect(select).hasNoSelection();
 
         await select.open();
         await select.search("evil");
-        assert.dom("[role='option']").doesNotExist();
+        assert.dSelect(select).hasOptions([]);
       });
     });
 
@@ -365,7 +348,6 @@ module(
       test("each person filter is named by its label and hands its handler an array", async function (assert) {
         this.siteSettings.reviewable_claiming = "optional";
         const requests = stubUserSearch();
-        const accessibleName = await loadAccessibleName();
         const siteSettings = this.siteSettings;
         const claimant = tracked(undefined);
         const filteredUser = tracked(undefined);
@@ -393,9 +375,7 @@ module(
         );
         const pickers = findAll(".reviewable-filter .d-select-user");
         assert.deepEqual(
-          pickers.map((picker) =>
-            accessibleName(picker.querySelector("[role='combobox']") ?? picker)
-          ),
+          pickers.map((picker) => new DSelect(picker).accessibleName()),
           [
             i18n("review.filtered_claimed_by"),
             i18n("review.filtered_flagged_by"),
@@ -428,7 +408,6 @@ module(
     module("advanced search", function () {
       test("a picked author writes the @ filter, and clearing removes it", async function (assert) {
         stubUserSearch();
-        const accessibleName = await loadAccessibleName();
         const searchTerm = tracked("");
         const change = (term) => (searchTerm.value = term);
 
@@ -441,13 +420,12 @@ module(
             />
           </template>
         );
-        const picker = ".advanced-search-posted-by .d-select";
+        const select = new DSelect(".advanced-search-posted-by .d-select");
         assert.strictEqual(
-          accessibleName(find(`${picker} [role='combobox']`) ?? find(picker)),
+          select.accessibleName(),
           i18n("search.advanced.posted_by.aria_label")
         );
 
-        const select = new DSelect(picker);
         await pick(select, "bo", "bob");
         assert.strictEqual(searchTerm.value.trim(), "@bob");
 
@@ -491,7 +469,7 @@ module(
         );
 
         await allowed.search("evil");
-        assert.dom("[role='option']").doesNotExist();
+        assert.dSelect(allowed).hasOptions([]);
       });
 
       test("staff viewing another user's lists leave that user out, not themselves", async function (assert) {
@@ -520,13 +498,16 @@ module(
           await select.open();
           await select.search("al");
           assert
-            .dom("[role='option']")
-            .doesNotExist(`${list} doesn't offer the viewed user`);
+            .dSelect(select)
+            .hasOptions([], `${list} doesn't offer the viewed user`);
 
           await select.search("evil");
           assert
-            .dom("[role='option'][data-value='eviltrout']")
-            .exists(`${list} still offers the staff member viewing it`);
+            .dSelect(select)
+            .hasOption(
+              "eviltrout",
+              `${list} still offers the staff member viewing it`
+            );
           await select.close();
         }
       });
@@ -548,7 +529,7 @@ module(
         );
         const picker =
           ".admin-embedding-posts-and-topics-form__embed_by_username";
-        assert.dom(picker).hasAttribute("data-value", "alice");
+        assert.dSelect(picker).hasValue("alice");
 
         await pick(new DSelect(picker), "bo", "bob");
         await formKit().submit();
@@ -642,8 +623,7 @@ module(
         );
         const [user, group] = findAll(".form-kit__field-custom .d-select");
         await pick(new DSelect(user), "bo", "bob");
-        await new DSelect(group).open();
-        await click(optionNamed("design"));
+        await new DSelect(group).select(11);
         await formKit().submit();
 
         assert.strictEqual(data.contact_information.contact_username, "bob");
@@ -692,9 +672,7 @@ module(
             </template>
           );
           const select = new DSelect(".form-kit__field-custom .d-select");
-          const chips = [
-            ...select.element().querySelectorAll(".d-select__chip"),
-          ].map((chip) => chip.textContent);
+          const chips = select.chips().map((chip) => chip.label);
           // A chip reads as its group's name when its text includes it.
           assert.deepEqual(
             chips.map((text, index) =>
@@ -703,8 +681,7 @@ module(
             variant.chips,
             `${variant.name}: shows a chip for each held group`
           );
-          await select.open();
-          await click(optionNamed("design"));
+          await select.select(11);
           await formKit().submit();
 
           assert.strictEqual(

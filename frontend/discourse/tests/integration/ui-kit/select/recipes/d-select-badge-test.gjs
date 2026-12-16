@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Badge from "discourse/models/badge";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -26,19 +26,16 @@ function badges() {
   ];
 }
 
-/** The listed option for a badge id. */
-function row(id) {
-  return find(`[role='option'][data-value='${id}']`);
-}
-
-/** Renders a badge select that shows descriptions, and opens it. */
+/** Renders a badge select that shows descriptions, and opens it. Returns its driver. */
 async function openWithDescriptions(options) {
   await render(
     <template>
       <DSelectBadge @descriptions={{true}} @options={{options}} />
     </template>
   );
-  await new DSelect().open();
+  const select = new DSelect();
+  await select.open();
+  return select;
 }
 
 module(
@@ -54,40 +51,42 @@ module(
       const options = badges();
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.dom(row(1)).includesText("Spark");
+      assert.dom(select.optionElement(1)).includesText("Spark");
       assert
-        .dom(".d-select__glyph .d-icon-bolt", row(1))
+        .dom(".d-select__glyph .d-icon-bolt", select.optionElement(1))
         .exists("an icon badge draws its icon");
 
-      assert.dom(row(2)).includesText("Gardener");
+      assert.dom(select.optionElement(2)).includesText("Gardener");
       assert
-        .dom(".d-select__glyph img", row(2))
+        .dom(".d-select__glyph img", select.optionElement(2))
         .hasAttribute(
           "src",
           "/images/gardener.png",
           "an image badge draws its image"
         );
       assert
-        .dom(".d-select__glyph img", row(2))
+        .dom(".d-select__glyph img", select.optionElement(2))
         .hasAttribute("alt", "", "the image is decorative beside the name");
 
       assert
-        .dom(".d-select__glyph .d-icon-certificate", row(3))
+        .dom(".d-select__glyph .d-icon-certificate", select.optionElement(3))
         .exists("a class-style icon name is converted");
 
+      const both = select.optionElement(4);
       assert
-        .dom(".d-select__glyph img", row(4))
+        .dom(".d-select__glyph img", both)
         .exists("a badge with an image draws it");
       assert
-        .dom(".d-select__glyph img", row(5))
+        .dom(".d-select__glyph img", select.optionElement(5))
         .hasAttribute(
           "src",
           "/images/archivist.png",
           "a plain badge record from the server draws its image too"
         );
-      assert.dom(".d-icon", row(4)).doesNotExist("and not its icon as well");
+      assert.dom(".d-icon", both).doesNotExist("and not its icon as well");
     });
 
     test("shows the held badge's icon or image in the trigger", async function (assert) {
@@ -133,14 +132,15 @@ module(
         "the held image follows the variable"
       );
 
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
       assert.deepEqual(
-        size(row(1).querySelector(".d-select__glyph .d-icon")),
+        size(select.optionElement(1).querySelector(".d-select__glyph .d-icon")),
         ["30px", "30px"],
         "a listed icon follows the variable"
       );
       assert.deepEqual(
-        size(row(2).querySelector(".d-select__glyph img")),
+        size(select.optionElement(2).querySelector(".d-select__glyph img")),
         ["30px", "30px"],
         "a listed image follows the variable"
       );
@@ -162,9 +162,9 @@ module(
         </template>
       );
 
-      await new DSelect().select(2);
-      await new DSelect().open();
-      await click("[role='option'].--none");
+      const select = new DSelect();
+      await select.select(2);
+      await select.selectNone();
 
       assert.deepEqual(emitted, [2, null]);
     });
@@ -173,12 +173,10 @@ module(
       const options = badges();
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      await new DSelect().search("light");
+      const select = new DSelect();
+      await select.search("light");
 
-      assert.deepEqual(
-        findAll("[role='option']").map((option) => option.dataset.value),
-        ["4"]
-      );
+      assert.dSelect(select).hasOptions(["4"]);
     });
 
     test("@descriptions shows each badge's description as plain text, and nothing without it", async function (assert) {
@@ -193,26 +191,33 @@ module(
         Badge.create({ id: 2, name: "Gardener", icon: "seedling" }),
       ];
 
-      await openWithDescriptions(options);
+      const select = await openWithDescriptions(options);
 
-      assert
-        .dom(".d-select__option-description", row(1))
-        .hasText("Granted for bright ideas", "markup is dropped, spacing kept");
+      assert.strictEqual(
+        select.option(1).description,
+        "Granted for bright ideas",
+        "markup is dropped, spacing kept"
+      );
       assert
         .dom(
           ".d-select__option-description a, .d-select__option-description b",
-          row(1)
+          select.optionElement(1)
         )
         .doesNotExist("no markup is drawn");
-      assert
-        .dom(".d-select__option-description", row(2))
-        .doesNotExist("a badge without a description shows none");
+      assert.strictEqual(
+        select.option(2).description,
+        null,
+        "a badge without a description shows none"
+      );
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      await new DSelect().open();
-      assert
-        .dom(".d-select__option-description", row(1))
-        .doesNotExist("descriptions are hidden unless asked for");
+      const plain = new DSelect();
+      await plain.open();
+      assert.strictEqual(
+        plain.option(1).description,
+        null,
+        "descriptions are hidden unless asked for"
+      );
     });
 
     test("@descriptions cuts a long description short, ending on a word, not a space", async function (assert) {
@@ -232,11 +237,9 @@ module(
       for (const { name, description, expected } of cases) {
         const options = [Badge.create({ id: 1, name: "Spark", description })];
 
-        await openWithDescriptions(options);
+        const select = await openWithDescriptions(options);
 
-        assert
-          .dom(".d-select__option-description", row(1))
-          .hasText(expected, name);
+        assert.strictEqual(select.option(1).description, expected, name);
       }
     });
 
@@ -257,11 +260,11 @@ module(
         Badge.create({ id: 3, name: "Lighthouse", icon: "bolt" }),
       ];
 
-      await openWithDescriptions(options);
+      const select = await openWithDescriptions(options);
 
       const nameStart = (id) => {
-        const label = row(id).querySelector(".d-select__glyph").parentElement;
-        const text = [...label.childNodes].find(
+        const mark = select.optionElement(id).querySelector(".d-select__glyph");
+        const text = [...mark.parentElement.childNodes].find(
           (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
         );
         const range = document.createRange();
@@ -270,7 +273,8 @@ module(
       };
 
       for (const id of [1, 2]) {
-        const descriptionStart = row(id)
+        const descriptionStart = select
+          .optionElement(id)
           .querySelector(".d-select__option-description")
           .getBoundingClientRect().left;
 
@@ -297,7 +301,7 @@ module(
         }),
       ];
 
-      await openWithDescriptions(options);
+      const select = await openWithDescriptions(options);
 
       // An image requested while parsing has finished loading by the time one requested after it has.
       await new Promise((resolve) => {
@@ -307,7 +311,7 @@ module(
         control.src = `/images/badge-description-control-${Date.now()}.png`;
       });
 
-      assert.dom(".d-select__option-description", row(1)).hasText("Bright");
+      assert.strictEqual(select.option(1).description, "Bright");
       assert.strictEqual(
         performance.getEntriesByName(probe).length,
         0,

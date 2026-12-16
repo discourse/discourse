@@ -567,17 +567,16 @@ module("Integration | Component | SiteSetting", function (hooks) {
     });
 
     const control = ".form-kit__field .file-types-list .d-select";
-    assert.dom(control).hasAttribute("data-name", "jpg,png");
+    assert.dSelect(control).hasName("jpg,png");
     assert
-      .dom(`${control} [role='combobox']`)
+      .dom(dSelect(control).combobox())
       .hasAria("label", "test_types", "the picker is named after the setting");
 
     assert
       .dom(".file-types-list > .file-types-list__button")
       .doesNotExist("the add-types buttons aren't drawn under the field");
 
-    await dSelect(control).search("mp3");
-    await click("[role='option'].--create");
+    await dSelect(control).selectCreate("mp3");
 
     const buttons = ".d-select__footer .file-types-list__buttons";
     const labelId = document
@@ -595,9 +594,8 @@ module("Integration | Component | SiteSetting", function (hooks) {
 
     await click(".d-select__footer .file-types-list__button.document");
     assert
-      .dom(control)
-      .hasAttribute(
-        "data-name",
+      .dSelect(control)
+      .hasName(
         "jpg,png,mp3,txt,pdf,doc,docx,csv",
         "a typed type and the default document types join the list"
       );
@@ -687,7 +685,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
         "and the title lists only those"
       );
 
-    await click("[role='option'][data-value='png']");
+    await dSelect(control).select("png");
 
     assert
       .dom(images)
@@ -724,7 +722,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     });
 
     assert
-      .dom(".form-kit__field .file-types-list .d-select [role='combobox']")
+      .dSelect(".form-kit__field .file-types-list .d-select")
       .isDisabled("the picker follows the setting");
     assert
       .dom(".file-types-list__button")

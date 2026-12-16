@@ -201,7 +201,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
 
     assert.dSelect(select).hasLabel(i18n("admin.customize.theme.theme"));
     assert
-      .dom(`${select}[role='combobox']`)
+      .dom(dSelect(select).combobox())
       .hasAria("labelledby", /\binstall-theme-type-label\b/);
     assert
       .dom(name)

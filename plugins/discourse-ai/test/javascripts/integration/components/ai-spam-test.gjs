@@ -41,14 +41,14 @@ module("Integration | Component | AiSpam", function (hooks) {
 
     assert.dom("#ai-spam-llm-label").hasText("Select LLM");
     assert
-      .dom(`${LLM} [role='combobox']`)
+      .dom(dSelect(LLM).combobox())
       .hasAria("labelledby", "ai-spam-llm-label");
     assert
-      .dom(`${DECISION_MODEL} [role='combobox']`)
+      .dom(dSelect(DECISION_MODEL).combobox())
       .hasAria("label", "Select decision model");
     assert.dom("#ai-spam-agent-label").hasText("Select agent");
     assert
-      .dom(`${AGENT} [role='combobox']`)
+      .dom(dSelect(AGENT).combobox())
       .hasAria("labelledby", "ai-spam-agent-label");
     assert.dSelect(LLM).hasLabel("First model");
     assert.dSelect(DECISION_MODEL).hasNoSelection();

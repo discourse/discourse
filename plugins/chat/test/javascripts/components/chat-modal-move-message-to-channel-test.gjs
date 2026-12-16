@@ -139,7 +139,7 @@ module("Component | <Chat::Modal::MoveMessageToChannel />", function (hooks) {
     const chooser = ".chat-modal-move-message-to-channel__channel-chooser";
     assert.dSelect(chooser).hasNoSelection();
     assert
-      .dom(`${chooser} [role='combobox']`)
+      .dom(dSelect(chooser).combobox())
       .hasAria("label", i18n("chat.move_to_channel.destination"));
 
     await dSelect(chooser).open();
@@ -147,7 +147,7 @@ module("Component | <Chat::Modal::MoveMessageToChannel />", function (hooks) {
       .dSelect(chooser)
       .hasNoOption("11", "the messages' own channel isn't offered");
     assert
-      .dom("[role='option'][data-value='22'] .chat-channel-icon")
+      .dom(".chat-channel-icon", dSelect(chooser).optionElement(22))
       .exists("a row draws the channel's icon");
     await dSelect(chooser).select(22);
 

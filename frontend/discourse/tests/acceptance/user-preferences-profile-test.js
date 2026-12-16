@@ -166,13 +166,13 @@ acceptance(
       await visit("/u/eviltrout/preferences/profile");
 
       const select = dSelect(FIELD);
-      assert.dom(FIELD).hasAttribute("data-value", "280", "the topic is held");
+      assert.dSelect(select).hasValue(280, "the topic is held");
 
       await select.clear();
       await click(".save-changes");
 
       assert.strictEqual(saves[0].get("featured_topic_id"), "");
-      assert.dom(FIELD).hasAttribute("data-value", "", "and stays cleared");
+      assert.dSelect(select).hasNoSelection("and stays cleared");
       assert.deepEqual(featureRequests, [], "the profile save carries it");
     });
 
@@ -264,8 +264,7 @@ acceptance(
       await select.open();
 
       assert.strictEqual(
-        document.querySelector(".d-select__panel [role='option']").dataset
-          .value,
+        select.options()[0].value,
         "Europe/Lisbon",
         "the device's zone comes first"
       );

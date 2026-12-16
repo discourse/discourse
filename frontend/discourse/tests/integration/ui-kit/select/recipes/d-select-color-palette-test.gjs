@@ -43,9 +43,9 @@ function fullPalette(id, name, { selected = "e8e6d3" } = {}) {
   };
 }
 
-/** The colors of a strip's squares, as `rgb()` strings in order. */
-function swatchColors(scope) {
-  return findAll(`${scope} .d-select-color-palette__swatch`).map(
+/** The colors of a strip's squares inside `element`, as `rgb()` strings in order. */
+function swatchColors(element) {
+  return [...element.querySelectorAll(".d-select-color-palette__swatch")].map(
     (swatch) => getComputedStyle(swatch).backgroundColor
   );
 }
@@ -57,7 +57,7 @@ function headings() {
 }
 
 function row(id) {
-  return `[role='option'][data-value='${id}']`;
+  return new DSelect().optionElement(id);
 }
 
 module(
@@ -76,7 +76,7 @@ module(
       await new DSelect().open();
 
       assert
-        .dom(`${row(4)} .d-select-color-palette__preview`)
+        .dom(".d-select-color-palette__preview", row(4))
         .hasAttribute("style", /--tertiary--preview: #2a8a4a/);
       assert.dom(row(4)).includesText("Clover");
       assert
@@ -98,7 +98,7 @@ module(
       );
       await new DSelect().open();
 
-      const badge = find(`${row(3)} .d-select__option-description`);
+      const badge = row(3).querySelector(".d-select__option-description");
       assert.dom(badge).hasText("Active");
       assert
         .dom(row(3))
@@ -109,7 +109,7 @@ module(
         );
       assert.dom(row(3)).hasAttribute("data-name", "Solarized Light");
       assert
-        .dom(`${row(2)} .d-select__option-description`)
+        .dom(".d-select__option-description", row(2))
         .doesNotExist("the held palette isn't marked for being held");
     });
 
@@ -133,7 +133,7 @@ module(
           <DSelectColorPalette @palettes={{full}} @value={{7}} />
         </template>
       );
-      assert.strictEqual(swatchColors(".d-select[data-trigger]").length, 4);
+      assert.strictEqual(swatchColors(new DSelect().root()).length, 4);
     });
 
     test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings, as the palettes change", async function (assert) {
@@ -239,7 +239,7 @@ module(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
       );
 
-      assert.dom("[role='combobox']").hasAria("label", "Color palette");
+      assert.dom(new DSelect().combobox()).hasAria("label", "Color palette");
     });
 
     test("color palettes: a held palette leaves the field as tall as an empty one, in any font or size", async function (assert) {
@@ -303,13 +303,13 @@ module(
         "the same four squares for every palette, whatever else it colors"
       );
       assert
-        .dom(`${row(7)} .d-select-color-palette__swatches`)
+        .dom(".d-select-color-palette__swatches", row(7))
         .hasAttribute("aria-hidden", "true");
       assert
-        .dom(`${row(8)} .d-select-color-palette__swatches`)
+        .dom(".d-select-color-palette__swatches", row(8))
         .doesNotExist("a palette missing one color: never a shorter strip");
       assert
-        .dom(`${row(-1)} .d-select-color-palette__swatches`)
+        .dom(".d-select-color-palette__swatches", row(-1))
         .doesNotExist("a palette without colors has no strip");
     });
 
@@ -345,13 +345,13 @@ module(
       );
 
       for (const id of [-1, 6]) {
-        const name = find(`${row(id)} .d-select-color-palette__name`);
+        const name = row(id).querySelector(".d-select-color-palette__name");
         assert.true(
           name.scrollWidth <= name.clientWidth,
           `palette ${id}'s name is shown whole`
         );
       }
-      const long = find(`${row(6)} .d-select-color-palette__name`);
+      const long = row(6).querySelector(".d-select-color-palette__name");
       const lineHeight = parseFloat(getComputedStyle(long).lineHeight);
       assert.true(
         long.offsetHeight > lineHeight * 1.5,

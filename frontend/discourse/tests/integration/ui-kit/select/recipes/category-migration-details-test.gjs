@@ -1,4 +1,4 @@
-import { click, findAll, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ReportCategory from "discourse/admin/components/report-filters/category";
@@ -41,17 +41,12 @@ module(
         ".tracking-controls__watched-categories .d-select"
       );
       await picker.open();
-      const values = findAll("[role='option'][data-value]").map(
-        (row) => row.dataset.value
-      );
-      assert.true(
-        values.includes(String(watched.id)),
-        "the current field retains its category"
-      );
-      assert.false(
-        values.includes(String(tracked.id)),
-        "another field's category is excluded"
-      );
+      assert
+        .dSelect(picker)
+        .hasOption(watched.id, "the current field retains its category");
+      assert
+        .dSelect(picker)
+        .hasNoOption(tracked.id, "another field's category is excluded");
       await picker.select(added.id);
       assert.deepEqual(
         model.watchedCategories,
@@ -76,8 +71,11 @@ module(
       );
       await picker.open();
       assert
-        .dom("[role='option'][data-value='category-none']")
-        .doesNotExist("the all-categories text is a placeholder");
+        .dSelect(picker)
+        .hasNoOption(
+          "category-none",
+          "the all-categories text is a placeholder"
+        );
       await picker.select(2);
       assert.true(
         applyFilter.calledWithExactly("category", 2),
@@ -88,20 +86,16 @@ module(
     test("a disabled report category cannot open", async function (assert) {
       const filter = { id: "category", disabled: true };
       await render(<template><ReportCategory @filter={{filter}} /></template>);
+      const picker = new DSelect();
+      assert.dSelect(picker).isDisabled("the argument locks the control");
       assert
-        .dom(".d-select__input")
-        .isDisabled("the argument locks the control");
-      assert
-        .dom(".d-select__input")
-        .hasAttribute(
-          "placeholder",
+        .dSelect(picker)
+        .hasPlaceholder(
           i18n("category.all"),
           "the translated empty label is preserved"
         );
-      await click(".d-select");
-      assert
-        .dom(".d-select__panel")
-        .doesNotExist("the disabled control stays closed");
+      await picker.open();
+      assert.dSelect(picker).isClosed("the disabled control stays closed");
     });
   }
 );

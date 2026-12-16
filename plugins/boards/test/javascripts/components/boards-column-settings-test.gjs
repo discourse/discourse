@@ -64,12 +64,12 @@ module("Integration | Component | BoardsColumnSettings", function (hooks) {
     await click(".show-advanced");
     const assignee = dSelect(".d-select-user");
     assert
-      .dom(assignee.element())
+      .dom(assignee.root())
       .hasAttribute("data-value", "martin", "the held assignee is shown");
 
     await assignee.search("bo");
     await assignee.selectByName("bob");
-    assert.dom(assignee.element()).hasAttribute("data-value", "bob");
+    assert.dom(assignee.root()).hasAttribute("data-value", "bob");
   });
 
   test("with the new select controls, saves the sort, status and assignment", async function (assert) {
@@ -121,8 +121,7 @@ module("Integration | Component | BoardsColumnSettings", function (hooks) {
     assert.strictEqual(saved.move_to_assigned, "nobody");
 
     for (const select of [status, assigned]) {
-      await dSelect(select).open();
-      await click("[role='option'].--none");
+      await dSelect(select).selectNone();
     }
     await click(".discourse-boards-column-settings-modal__save");
 

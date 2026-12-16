@@ -434,11 +434,8 @@ module("Integration | Component | AskAiReports", function (hooks) {
 
     const select = ".ask-ai-reports .d-select";
     assert
-      .dom(`${select} [role='combobox']`)
-      .hasAttribute(
-        "aria-label",
-        i18n("admin.dashboard.ask_ai.reports.report_period")
-      );
+      .dSelect(select)
+      .hasAccessibleName(i18n("admin.dashboard.ask_ai.reports.report_period"));
 
     await dSelect(select).select(1);
 

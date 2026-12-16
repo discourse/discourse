@@ -545,10 +545,11 @@ acceptance("Blog admin with several blogs", function (needs) {
     });
 
     await visit("/admin/plugins/blog/blogs/2/settings");
-    await dSelect(".blog-settings__category").open();
-    assert.dom("[role='option'].--none").doesNotExist();
+    const category = dSelect(".blog-settings__category");
+    await category.open();
+    assert.dSelect(category).hasNoNoneOption();
 
-    await dSelect(".blog-settings__category").select(2);
+    await category.select(2);
     await formKit(".blog-settings").submit();
 
     assert.strictEqual(saved.get("blog[category_id]"), "2");

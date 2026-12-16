@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import Site from "discourse/models/site";
@@ -229,13 +229,6 @@ function oneValue(recipe) {
   return recipe.value ? recipe.value() : recipe.values()[0];
 }
 
-/** The element a select's ARIA state is read from: its typeahead input, else its root. */
-function comboboxOf(root) {
-  return root.matches("[role='combobox']")
-    ? root
-    : root.querySelector("[role='combobox']");
-}
-
 /**
  * How each form field argument shows that a recipe passed it on: the arguments to render with
  * (beside the recipe's data), and the check.
@@ -254,7 +247,8 @@ const FIELD_PROBES = {
     args: () => ({ ariaLabelledBy: "probe-label" }),
     async check(assert, root) {
       assert.true(
-        comboboxOf(root)
+        dSelect(root)
+          .combobox()
           .getAttribute("aria-labelledby")
           ?.split(/\s+/)
           .includes("probe-label"),
@@ -266,7 +260,7 @@ const FIELD_PROBES = {
     args: () => ({ ariaRequired: true }),
     async check(assert, root) {
       assert
-        .dom(comboboxOf(root))
+        .dom(dSelect(root).combobox())
         .hasAttribute("aria-required", "true", "it is marked required");
     },
   },
@@ -274,15 +268,16 @@ const FIELD_PROBES = {
     args: (recipe) => ({ clearMode: "button", value: oneValue(recipe) }),
     async check(assert, root) {
       assert
-        .dom(".d-select__clear", root)
-        .exists("the field's clear mode shows a clear button");
+        .dSelect(root)
+        .hasClear("the field's clear mode shows a clear button");
     },
   },
   describedBy: {
     args: () => ({ describedBy: "probe-description" }),
     async check(assert, root) {
       assert.true(
-        comboboxOf(root)
+        dSelect(root)
+          .combobox()
           .getAttribute("aria-describedby")
           ?.split(/\s+/)
           .includes("probe-description"),
@@ -293,7 +288,7 @@ const FIELD_PROBES = {
   disabled: {
     args: () => ({ disabled: true }),
     async check(assert, root) {
-      const combobox = comboboxOf(root);
+      const combobox = dSelect(root).combobox();
       assert.true(
         combobox.disabled || combobox.getAttribute("aria-disabled") === "true",
         "it is disabled"
@@ -314,7 +309,7 @@ const FIELD_PROBES = {
     args: () => ({ invalid: true }),
     async check(assert, root) {
       assert
-        .dom(comboboxOf(root))
+        .dom(dSelect(root).combobox())
         .hasAttribute("aria-invalid", "true", "it is marked invalid");
     },
   },
@@ -329,8 +324,8 @@ const FIELD_PROBES = {
     async check(assert, root) {
       await dSelect(root).open();
       assert
-        .dom("[role='option'].--none")
-        .exists("the field's none rule offers a none option");
+        .dSelect(root)
+        .hasNoneOption("the field's none rule offers a none option");
     },
   },
 };
@@ -344,13 +339,6 @@ function fieldArgsOf(recipe) {
         recipe.holdsNone === false &&
         (key === "noneOption" || key === "clearMode")
       )
-  );
-}
-
-/** A chip's remove button, locked or not. */
-function removeButton(locked) {
-  return document.querySelector(
-    `.d-select__chip${locked ? ".--locked" : ":not(.--locked)"} .d-select__chip-remove`
   );
 }
 
@@ -404,9 +392,13 @@ const PROBES = {
     );
   },
   lockedValues(assert) {
-    assert
-      .dom(".d-select__chip.--locked")
-      .exists({ count: 1 }, "the locked held value can't be removed");
+    assert.strictEqual(
+      dSelect()
+        .chips()
+        .filter((chip) => chip.locked).length,
+      1,
+      "the locked held value can't be removed"
+    );
   },
   async selectedIcon(assert) {
     if (!document.querySelector("[role='option']")) {
@@ -575,10 +567,12 @@ module(
           </template>
         );
 
-        await click(removeButton(true));
+        const select = dSelect();
+        const chips = select.chips();
+        await select.remove(chips.find((chip) => chip.locked).value);
         named.deepEqual(emitted, [], "the locked chip removes nothing");
 
-        await click(removeButton(false));
+        await select.remove(chips.find((chip) => !chip.locked).value);
         const keys = emitted.at(-1)?.map(key) ?? [];
         named.deepEqual(
           keys.map(String),

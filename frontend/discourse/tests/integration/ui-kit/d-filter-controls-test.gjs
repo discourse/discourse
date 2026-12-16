@@ -1703,7 +1703,7 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
       );
 
       assert.dom(DROPDOWN).hasClass("--typeahead");
-      assert.dom(`${DROPDOWN} input[role='combobox']`).hasAria("label", "All");
+      assert.dom(dSelect(DROPDOWN).combobox()).hasAria("label", "All");
     });
 
     test("keyed dropdowns default to static and take a variant per key", async function (assert) {

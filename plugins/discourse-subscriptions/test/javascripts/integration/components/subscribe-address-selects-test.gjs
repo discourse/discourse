@@ -58,7 +58,7 @@ module(
       assert.dom(".select-kit").doesNotExist();
       assert.dSelect(COUNTRY).hasNoSelection();
       assert
-        .dom(`${COUNTRY} [role='combobox']`)
+        .dom(dSelect(COUNTRY).combobox())
         .hasAria(
           "label",
           i18n("discourse_subscriptions.subscribe.cardholder_address.country")
@@ -68,7 +68,7 @@ module(
       await dSelect(COUNTRY).select("US");
       assert.strictEqual(controller.cardholderAddress.country, "US");
       assert
-        .dom(`${STATE} [role='combobox']`)
+        .dom(dSelect(STATE).combobox())
         .hasAria(
           "label",
           i18n("discourse_subscriptions.subscribe.cardholder_address.state")
@@ -89,7 +89,7 @@ module(
       await dSelect(COUNTRY).select("CA");
 
       assert
-        .dom(`${STATE} [role='combobox']`)
+        .dom(dSelect(STATE).combobox())
         .hasAria(
           "label",
           i18n("discourse_subscriptions.subscribe.cardholder_address.province")

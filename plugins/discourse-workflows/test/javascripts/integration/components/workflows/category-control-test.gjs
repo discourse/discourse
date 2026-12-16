@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import CategoryControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/category-control";
 
 function regularCategories() {
@@ -132,12 +133,12 @@ module(
         </template>
       );
 
-      assert.dom("[role='combobox']").hasAttribute("id", "workflow-field");
       assert
-        .dom("[role='combobox']")
-        .hasAttribute("aria-describedby", /workflow-field-description/);
-      assert.dom("[role='combobox']").hasAttribute("aria-invalid", "true");
-      assert.dom("[role='combobox']").isDisabled();
+        .dom(dSelect().combobox())
+        .hasAttribute("id", "workflow-field")
+        .hasAttribute("aria-describedby", /workflow-field-description/)
+        .hasAttribute("aria-invalid", "true")
+        .isDisabled();
     });
   }
 );

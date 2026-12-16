@@ -48,16 +48,17 @@ module("Integration | Component | AiExternalAgentConnect", function (hooks) {
     await fillIn("[name='name']", "Night rides");
     await fillIn("[name='description']", "Plans the rides");
 
-    assert.dom(`${BOT} [role='combobox']`).hasAttribute("placeholder", /bot/);
+    assert.true(/bot/.test(dSelect(BOT).placeholder()));
 
     await dSelect(BOT).open();
 
     assert
-      .dom("[role='option'][data-value='21'] img.avatar")
+      .dom("img.avatar", dSelect(BOT).optionElement(21))
       .exists("the row shows the bot's avatar");
-    assert
-      .dom("[role='option'][data-value='22'] .d-select__option-description")
-      .includesText("Gig guide", "the row says which agent uses the bot");
+    assert.true(
+      dSelect(BOT).option(22).description.includes("Gig guide"),
+      "the row says which agent uses the bot"
+    );
     assert.dSelect(BOT).hasDisabledOption(22);
 
     await dSelect(BOT).select(21);

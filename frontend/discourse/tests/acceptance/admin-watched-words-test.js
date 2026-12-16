@@ -304,18 +304,18 @@ acceptance("Admin - Watched Words", function (needs) {
     await words.remove("poutine");
     await words.open();
 
-    assert
-      .dom(".d-select__content [role='option'][aria-selected='false']")
-      .hasText("poutine", "a removed word stays to be picked again");
+    assert.strictEqual(
+      words.options().find((option) => !option.selected)?.label,
+      "poutine",
+      "a removed word stays to be picked again"
+    );
 
     await words.select("poutine");
     await words.close();
     await click(".watched-word-form .btn-primary");
     await words.open();
 
-    assert
-      .dom(".d-select__content [role='option']")
-      .doesNotExist("a save starts the list over");
+    assert.dSelect(words).hasOptions([], "a save starts the list over");
   });
 
   test("the new word field refuses a word the action already has", async function (assert) {
@@ -339,8 +339,8 @@ acceptance("Admin - Watched Words", function (needs) {
     await words.search("Liquorice");
 
     assert
-      .dom(".d-select__content [role='option']")
-      .doesNotExist("a word saved without case sensitivity matches any case");
+      .dSelect(words)
+      .hasOptions([], "a word saved without case sensitivity matches any case");
     assert
       .dom(".d-select__content")
       .includesText(i18n("admin.watched_words.form.exists"));
@@ -348,18 +348,16 @@ acceptance("Admin - Watched Words", function (needs) {
     await words.search("Fennel");
 
     assert
-      .dom(".d-select__content [role='option']")
-      .doesNotExist("a case-sensitive word matches its own spelling");
+      .dSelect(words)
+      .hasOptions([], "a case-sensitive word matches its own spelling");
 
     await words.search("fennel");
 
-    assert
-      .dom(".d-select__content [role='option']")
-      .exists({ count: 1 }, "but not another case");
+    assert.strictEqual(words.options().length, 1, "but not another case");
 
     await words.search("liquorice2");
 
-    assert.dom(".d-select__content [role='option']").exists({ count: 1 });
+    assert.strictEqual(words.options().length, 1);
   });
 
   test("a word the search hides still counts as existing", async function (assert) {
@@ -383,21 +381,18 @@ acceptance("Admin - Watched Words", function (needs) {
     const words = dSelect(NEW_WORDS);
     await words.search("a".repeat(101));
 
-    assert
-      .dom(".d-select__content [role='option']")
-      .doesNotExist("offers no word past the limit");
+    assert.dSelect(words).hasOptions([], "offers no word past the limit");
     assert
       .dom(".d-select__content")
       .includesText(i18n("admin.watched_words.form.too_long", { max: 100 }));
 
     await words.search(`${"a".repeat(98)}***`);
 
-    assert
-      .dom(".d-select__content [role='option']")
-      .exists(
-        { count: 1 },
-        "a run of wildcards counts once, as the server stores it"
-      );
+    assert.strictEqual(
+      words.options().length,
+      1,
+      "a run of wildcards counts once, as the server stores it"
+    );
   });
 
   test("the new word field asks for regular expressions when they're on", async function (assert) {

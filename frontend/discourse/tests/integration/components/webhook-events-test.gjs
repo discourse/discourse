@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import WebhookEvents from "discourse/admin/components/webhook-events";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -35,8 +35,7 @@ module("Integration | Component | WebhookEvents", function (hooks) {
 
     await dSelect(select).select("failed");
 
-    await dSelect(select).open();
-    await click("[role='option'].--none");
+    await dSelect(select).selectNone();
 
     assert.deepEqual(requested, [undefined, "failed", undefined]);
   });

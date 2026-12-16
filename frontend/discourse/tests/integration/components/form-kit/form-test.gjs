@@ -5,6 +5,7 @@ import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | FormKit | Form", function (hooks) {
   setupRenderingTest(hooks);
@@ -625,8 +626,8 @@ module("Integration | Component | FormKit | Form", function (hooks) {
       await click(".form-kit__errors-summary-list a");
 
       assert
-        .dom(document.activeElement)
-        .matchesSelector(".form-kit__field[data-name='foo'] [role='combobox']");
+        .dom(dSelect(".form-kit__field[data-name='foo'] .d-select").combobox())
+        .isFocused();
     });
   }
 

@@ -3,25 +3,23 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import {
-  click,
-  fillIn,
   find,
   findAll,
   render,
   settled,
   setupOnerror,
-  triggerKeyEvent,
   typeIn,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { paste as pasteTags } from "discourse/tests/helpers/qunit-helpers";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect, {
+  DSelect,
+} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -63,11 +61,6 @@ function requestedNames(request) {
   return []
     .concat(request.queryParams["names[]"] ?? request.queryParams.names ?? [])
     .map((name) => name.toLowerCase());
-}
-
-/** The tag field's prompt, or `null` while it shows none. */
-function prompt() {
-  return find(".d-select__input").getAttribute("placeholder");
 }
 
 /**
@@ -186,7 +179,7 @@ module(
           </template>
         );
 
-        await click(".default .d-select__trigger");
+        await dSelect(".default .d-select").open();
         assert.true(optionNamed("bug").classList.contains("x-select-tag"));
       });
 
@@ -217,7 +210,7 @@ module(
         });
 
         await render(<template><SelectTagHost @multiple={{true}} /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         const variants = [
           {
@@ -235,7 +228,7 @@ module(
         ];
 
         for (const variant of variants) {
-          const row = find(`[role='option'][data-value='${variant.value}']`);
+          const row = dSelect().optionElement(variant.value);
           assert.dom(row).hasText("Suggest tags", `${variant.name}: the label`);
           assert
             .dom(".d-icon-discourse-sparkles", row)
@@ -262,8 +255,8 @@ module(
         );
         assert.dom(".d-select__chip").includesText("ui", "a held name renders");
 
-        await click(".d-select__trigger");
-        await click(optionNamed("bug"));
+        await dSelect().open();
+        await dSelect().selectByName("bug");
 
         const emitted = onChange.lastCall.args[0];
         assert.deepEqual(
@@ -300,9 +293,9 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        await click(optionNamed("戦略"));
-        await click(optionNamed("ui"));
+        await dSelect().open();
+        await dSelect().selectByName("戦略");
+        await dSelect().selectByName("ui");
 
         assert.deepEqual(onChange.lastCall.args[0], ["strategy", "ui"]);
       });
@@ -337,44 +330,39 @@ module(
           </template>
         );
 
-        await click(".allowed .d-select__trigger");
+        const allowed = dSelect(".allowed .d-select");
+        const standard = dSelect(".default .d-select");
+
+        await allowed.open();
         assert
           .dom(".d-select__type-hint")
           .hasText(
             i18n("d_select.search_or_add"),
             "the list says it takes more"
           );
-        await fillIn(".allowed [role='combobox']", "newtag");
+        await allowed.search("newtag");
         assert
-          .dom("[role='option'].--create")
-          .exists("allowed by the call site and the site");
-        await triggerKeyEvent(
-          ".allowed [role='combobox']",
-          "keydown",
-          "Escape"
-        );
+          .dSelect(allowed)
+          .hasCreateOption(undefined, "allowed by the call site and the site");
+        await allowed.close();
 
-        await click(".default .d-select__trigger");
+        await standard.open();
         assert.dom(".d-select__type-hint").doesNotExist();
-        await fillIn(".default [role='combobox']", "newtag");
+        await standard.search("newtag");
         assert
-          .dom("[role='option'].--create")
-          .doesNotExist("the site permission alone is not enough");
-        await triggerKeyEvent(
-          ".default [role='combobox']",
-          "keydown",
-          "Escape"
-        );
+          .dSelect(standard)
+          .hasNoCreateOption("the site permission alone is not enough");
+        await standard.close();
 
         site.set("can_create_tag", false);
-        await click(".allowed .d-select__trigger");
+        await allowed.open();
         assert
           .dom(".d-select__type-hint")
           .doesNotExist("this user can't create tags");
-        await fillIn(".allowed [role='combobox']", "othertag");
+        await allowed.search("othertag");
         assert
-          .dom("[role='option'].--create")
-          .doesNotExist("the call site alone is not enough");
+          .dSelect(allowed)
+          .hasNoCreateOption("the call site alone is not enough");
       });
 
       test("the site tag limit caps by default and false lifts it", async function (assert) {
@@ -396,16 +384,20 @@ module(
           </template>
         );
 
-        await click(".capped .d-select__trigger");
-        assert
-          .dom(optionNamed("bug"))
-          .hasAttribute("aria-disabled", "true", "at the site limit");
-        await triggerKeyEvent(".capped [role='combobox']", "keydown", "Escape");
+        const capped = dSelect(".capped .d-select");
+        await capped.open();
+        assert.true(
+          capped.options().find((option) => option.name === "bug").disabled,
+          "at the site limit"
+        );
+        await capped.close();
 
-        await click(".open .d-select__trigger");
-        assert
-          .dom(optionNamed("bug"))
-          .doesNotHaveAttribute("aria-disabled", "no cap with false");
+        const uncapped = dSelect(".open .d-select");
+        await uncapped.open();
+        assert.false(
+          uncapped.options().find((option) => option.name === "bug").disabled,
+          "no cap with false"
+        );
       });
 
       test("a site limit of 0 blocks additions but keeps removal; an explicit 0 does not", async function (assert) {
@@ -430,25 +422,29 @@ module(
           </template>
         );
 
-        await click(".site .d-select__trigger");
-        assert
-          .dom(optionNamed("bug"))
-          .hasAttribute("aria-disabled", "true", "no additions");
-        await fillIn(".site [role='combobox']", "newtag");
-        assert.dom("[role='option'].--create").doesNotExist("no creation");
-        await triggerKeyEvent(".site [role='combobox']", "keydown", "Escape");
+        const site = dSelect(".site .d-select");
+        await site.open();
+        assert.true(
+          site.options().find((option) => option.name === "bug").disabled,
+          "no additions"
+        );
+        await site.search("newtag");
+        assert.dSelect(site).hasNoCreateOption("no creation");
+        await site.close();
 
-        await click(".site .d-select__chip-remove");
+        await site.remove(2);
         assert.deepEqual(
           onChange.lastCall.args[0],
           [],
           "the held tag is removed"
         );
 
-        await click(".explicit .d-select__trigger");
-        assert
-          .dom(optionNamed("bug"))
-          .doesNotHaveAttribute("aria-disabled", "an explicit 0 means no cap");
+        const explicit = dSelect(".explicit .d-select");
+        await explicit.open();
+        assert.false(
+          explicit.options().find((option) => option.name === "bug").disabled,
+          "an explicit 0 means no cap"
+        );
       });
 
       test("single mode holds one tag, matched by name, and does not send it as selected", async function (assert) {
@@ -465,25 +461,19 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert
-          .dom(optionNamed("ui"))
-          .hasAttribute("aria-selected", "true", "the name matches the row");
-        assert.strictEqual(
-          optionNamed("perf"),
-          undefined,
-          "an excluded tag is not offered"
-        );
+        assert.dSelect().hasSelectedOption(2, "the name matches the row");
+        assert.dSelect().hasNoOption(3, "an excluded tag is not offered");
 
-        await click(optionNamed("ui"));
+        await dSelect().selectByName("ui");
         assert.false(
           onChange.called,
           "re-picking the held tag is not a change"
         );
 
-        await click(".d-select__trigger");
-        await click(optionNamed("bug"));
+        await dSelect().open();
+        await dSelect().selectByName("bug");
         assert.strictEqual(onChange.lastCall.args[0].id, 1, "one tag object");
 
         const selected = [].concat(requests.at(-1)?.selected_tag_ids ?? []);
@@ -499,9 +489,9 @@ module(
             <SelectTagHost @exclude={{excluded}} @multiple={{true}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert.strictEqual(optionNamed("perf"), undefined, "not offered");
+        assert.dSelect().hasNoOption(3, "not offered");
         assert.true(
           [].concat(requests.at(-1).selected_tag_ids ?? []).includes("3"),
           "sent as selected so the server fills the page with usable tags"
@@ -524,15 +514,11 @@ module(
           </template>
         );
 
-        await click(".restricted .d-select__trigger");
+        await dSelect(".restricted .d-select").open();
         assert.strictEqual(requests.at(-1).filterForInput, "true");
-        await triggerKeyEvent(
-          ".restricted [role='combobox']",
-          "keydown",
-          "Escape"
-        );
+        await dSelect(".restricted .d-select").close();
 
-        await click(".all .d-select__trigger");
+        await dSelect(".all .d-select").open();
         const last = requests.at(-1);
         assert.strictEqual(last.filterForInput, undefined, "all tags");
         assert.strictEqual(last.excludeHasSynonyms, "true");
@@ -549,7 +535,7 @@ module(
         );
 
         assert.dom(".d-select__trigger").doesNotHaveClass("--typeahead");
-        await click(".d-select__trigger");
+        await dSelect().open();
         assert
           .dom(".d-select__panel input")
           .exists("the search is in the panel");
@@ -564,7 +550,6 @@ module(
       });
 
       test("a picker is named Tag or Tags by how many tags it holds, not by its placeholder", async function (assert) {
-        const accessibleName = await loadAccessibleName();
         const variants = [
           { name: "a single picker", expected: i18n("tagging.tag") },
           {
@@ -599,7 +584,7 @@ module(
           );
 
           assert.strictEqual(
-            accessibleName(find("[role='combobox']")),
+            dSelect().accessibleName(),
             variant.expected,
             `${variant.name}: is named ${variant.expected}`
           );
@@ -607,8 +592,6 @@ module(
       });
 
       test("@ariaLabelledBy names it after a visible caption", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
         await render(
           <template>
             <span id="tag-caption">Topic labels</span>
@@ -616,10 +599,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          "Topic labels"
-        );
+        assert.strictEqual(dSelect().accessibleName(), "Topic labels");
       });
     });
 
@@ -638,8 +618,8 @@ module(
         await render(
           <template><DSelectTag @onChange={{onChange}} /></template>
         );
-        await click(".d-select__trigger");
-        await click(optionNamed("bug"));
+        await dSelect().open();
+        await dSelect().selectByName("bug");
 
         assert.false(
           Array.isArray(onChange.lastCall.args[0]),
@@ -660,7 +640,7 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         const params = requests.at(-1);
         const selected =
@@ -683,8 +663,8 @@ module(
         ]);
 
         await render(<template><TagFieldHost /></template>);
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "rock");
+        await dSelect().open();
+        await dSelect().search("rock");
 
         assert.deepEqual(
           findAll("[role='option'] .discourse-tag").map((tag) =>
@@ -698,7 +678,7 @@ module(
         stubSearch();
 
         await render(<template><TagFieldHost /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         const bug = optionNamed("bug");
         assert
@@ -726,8 +706,8 @@ module(
             <TagFieldHost @onChange={{onChange}} @tags={{array held}} />
           </template>
         );
-        await click(".d-select__trigger");
-        await click(optionNamed("bug"));
+        await dSelect().open();
+        await dSelect().selectByName("bug");
 
         const [tags] = onChange.lastCall.args;
         assert.strictEqual(tags[0], held, "the held object passes through");
@@ -743,11 +723,11 @@ module(
             <TagFieldHost @allowCreate={{true}} @onChange={{onChange}} />
           </template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "newtag");
+        await dSelect().open();
+        await dSelect().search("newtag");
 
         assert.dom("[role='option'].--create").hasText("Add “newtag”");
-        await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+        await dSelect().press("Enter");
 
         assert.deepEqual(onChange.lastCall.args[0], [
           { id: "newtag", name: "newtag", isNew: true },
@@ -763,11 +743,11 @@ module(
             <TagFieldHost @allowCreate={{true}} @onChange={{onChange}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         const clipboardData = new DataTransfer();
         clipboardData.setData("text/plain", "alpha|beta|gamma");
-        const input = find("[role='combobox']");
+        const input = dSelect().searchField();
         input.dispatchEvent(
           new ClipboardEvent("paste", {
             bubbles: true,
@@ -792,10 +772,10 @@ module(
         await render(
           <template><TagFieldHost @allowCreate={{true}} /></template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "evil");
+        await dSelect().open();
+        await dSelect().search("evil");
 
-        assert.dom("[role='option'].--create").doesNotExist();
+        assert.dSelect().hasNoCreateOption();
       });
 
       test("a disabled row shows why", async function (assert) {
@@ -811,9 +791,9 @@ module(
         ]);
 
         await render(<template><TagFieldHost /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert.dom(optionNamed("child")).hasAttribute("aria-disabled", "true");
+        assert.dSelect().hasDisabledOption(5);
         assert.dom(optionNamed("child")).includesText("Requires parent");
       });
 
@@ -828,21 +808,21 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        assert.notStrictEqual(optionNamed("bug"), undefined, "the first list");
+        await dSelect().open();
+        assert.dSelect().hasOptionName("bug", "the first list");
 
-        await typeIn("[role='combobox']", "fresh");
+        await typeIn(dSelect().searchField(), "fresh");
         const createRow = find("[role='option'].--create");
         assert.true(Boolean(createRow?.id), "the create row has an id");
         assert
-          .dom("[role='combobox']")
+          .dom(dSelect().combobox())
           .hasAttribute(
             "aria-activedescendant",
             createRow?.id ?? "",
             "the create row is the active option"
           );
 
-        await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+        await dSelect().press("Enter");
 
         assert.true(onChange.called, "Enter created the tag");
         assert.true(
@@ -863,10 +843,11 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          prompt(),
-          i18n("tagging.choose_for_topic_required", { count: 2 })
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(
+            i18n("tagging.choose_for_topic_required", { count: 2 })
+          );
         assert.dom("p").doesNotExist("no guidance below the field");
       });
     });
@@ -1005,16 +986,16 @@ module(
           find(".d-select__trigger").click();
           await waitUntil(() => searches.length);
           answerSearches();
-          typing = fillIn("[role='combobox']", "available");
+          typing = dSelect().search("available");
           await waitUntil(() =>
             searches.some(({ queryParams }) => queryParams.q === "available")
           );
           answerSearches();
           await waitUntil(() => find("[role='option']"));
           assert
-            .dom("[role='option']")
-            .hasText(
-              "available",
+            .dSelect()
+            .hasOptionLabels(
+              ["available"],
               "search results render while the lookup is still pending"
             );
           assert.deepEqual(
@@ -1060,9 +1041,9 @@ module(
         );
         await new DSelect().search("available");
         assert
-          .dom("[role='option']")
-          .hasText(
-            "available",
+          .dSelect()
+          .hasOptionLabels(
+            ["available"],
             "a failed lookup does not become a search error"
           );
         const selectedIds =
@@ -1084,9 +1065,7 @@ module(
           </template>
         );
 
-        assert
-          .dom(".d-select__chip")
-          .hasAttribute("data-value", "1", "the chip holds the tag's id");
+        assert.dSelect().hasChips([1], "the chip holds the tag's id");
       });
 
       test("a tag held by name takes its id from a search, so its row is the held value", async function (assert) {
@@ -1108,13 +1087,11 @@ module(
           </template>
         );
 
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "ui");
-        await fillIn("[role='combobox']", "");
-        assert
-          .dom(optionNamed("bug"))
-          .hasAttribute("aria-selected", "true", "its row shows as held");
-        await click(optionNamed("bug"));
+        await dSelect().open();
+        await dSelect().search("ui");
+        await dSelect().search("");
+        assert.dSelect().hasSelectedOption(1, "its row shows as held");
+        await dSelect().selectByName("bug");
         assert.deepEqual(
           onChange.lastCall.args[0],
           [],
@@ -1150,8 +1127,8 @@ module(
         for (const term of ["EXISTING!", "HELD!", "..."]) {
           await select.search(term);
           assert
-            .dom("[role='option'].--create")
-            .doesNotExist(`rejects ${term} after cleaning`);
+            .dSelect(select)
+            .hasNoCreateOption(`rejects ${term} after cleaning`);
         }
         await select.search("fresh!");
         assert
@@ -1184,10 +1161,13 @@ module(
             />
           </template>
         );
-        await new DSelect().open();
-        assert
-          .dom("[role='option']")
-          .exists({ count: 1 }, "blocked names are excluded");
+        const select = new DSelect();
+        await select.open();
+        assert.strictEqual(
+          select.options().length,
+          1,
+          "blocked names are excluded"
+        );
         assert
           .dom("[role='option']")
           .includesText("Requires parent", "the source reason is visible");
@@ -1250,8 +1230,7 @@ module(
         );
         const select = new DSelect();
         await select.open();
-        assert.strictEqual(
-          prompt(),
+        assert.dSelect().hasPlaceholder(
           i18n("tagging.choose_for_topic_required_group", {
             count: 2,
             name: "Required",
@@ -1260,11 +1239,12 @@ module(
         );
         category.value = 8;
         await settled();
-        assert.strictEqual(
-          prompt(),
-          i18n("tagging.choose_for_topic_required", { count: 1 }),
-          "the old category's group does not survive"
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(
+            i18n("tagging.choose_for_topic_required", { count: 1 }),
+            "the old category's group does not survive"
+          );
       });
 
       test("forwards item, selection and footer blocks", async function (assert) {
@@ -1320,7 +1300,7 @@ module(
         );
         await new DSelect().open();
 
-        assert.dom(optionNamed("row")).exists("the panel is open");
+        assert.dSelect().hasOptionName("row", "the panel is open");
         assert
           .dom(".d-select__footer")
           .doesNotExist("no empty footer region below the list");
@@ -1343,11 +1323,11 @@ module(
         await render(
           <template><DSelectTag @multiple={{multiple.value}} /></template>
         );
-        assert.strictEqual(prompt(), i18n("d_select.add_placeholder"));
+        assert.dSelect().hasPlaceholder(i18n("d_select.add_placeholder"));
 
         multiple.value = false;
         await settled();
-        assert.strictEqual(prompt(), i18n("d_select.placeholder"));
+        assert.dSelect().hasPlaceholder(i18n("d_select.placeholder"));
       });
 
       test("with tags held, the field counts the tags still needed, then invites more, then stops at the cap", async function (assert) {
@@ -1364,19 +1344,18 @@ module(
             />
           </template>
         );
-        assert.strictEqual(
-          prompt(),
-          i18n("tagging.choose_more_required", { count: 1 })
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(i18n("tagging.choose_more_required", { count: 1 }));
 
         held.value = [...held.value, { id: 2, name: "ui" }];
         await settled();
-        assert.strictEqual(prompt(), i18n("tagging.add_more_tags"));
+        assert.dSelect().hasPlaceholder(i18n("tagging.add_more_tags"));
 
         held.value = [...held.value, { id: 3, name: "perf" }];
         await settled();
         assert
-          .dom(".d-select__input")
+          .dom(dSelect().combobox())
           .doesNotHaveAttribute("placeholder", "nothing at the cap");
       });
 
@@ -1395,15 +1374,15 @@ module(
             />
           </template>
         );
-        assert.strictEqual(
-          prompt(),
-          i18n("tagging.choose_for_topic_required", { count: 1 }),
-          "the group is unknown until a search runs"
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(
+            i18n("tagging.choose_for_topic_required", { count: 1 }),
+            "the group is unknown until a search runs"
+          );
 
         await new DSelect().open();
-        assert.strictEqual(
-          prompt(),
+        assert.dSelect().hasPlaceholder(
           i18n("tagging.choose_for_topic_required_group", {
             count: 2,
             name: "Platform",
@@ -1411,10 +1390,9 @@ module(
           "the search response alone updates the field"
         );
 
-        await click(optionNamed("bug"));
+        await dSelect().selectByName("bug");
 
-        assert.strictEqual(
-          prompt(),
+        assert.dSelect().hasPlaceholder(
           i18n("tagging.choose_more_required_group", {
             count: 1,
             name: "Platform",
@@ -1432,10 +1410,10 @@ module(
           count: 2,
           name: "Platform",
         });
-        assert.strictEqual(prompt(), group);
+        assert.dSelect().hasPlaceholder(group);
 
         await select.search("b");
-        assert.strictEqual(prompt(), group);
+        assert.dSelect().hasPlaceholder(group);
       });
 
       test("a call site's placeholder replaces only the prompt; the requirement stays ahead of it", async function (assert) {
@@ -1452,26 +1430,27 @@ module(
             />
           </template>
         );
-        assert.strictEqual(prompt(), "Topic tags…");
+        assert.dSelect().hasPlaceholder("Topic tags…");
 
         minimum.value = 2;
         await settled();
         const required = i18n("tagging.choose_for_topic_required", {
           count: 2,
         });
-        assert.strictEqual(prompt(), required);
+        assert.dSelect().hasPlaceholder(required);
 
         texts.value = { placeholder: "" };
         await settled();
-        assert.strictEqual(prompt(), required, "an empty prompt keeps it");
+        assert.dSelect().hasPlaceholder(required, "an empty prompt keeps it");
 
         texts.value = { minimumPlaceholder: "" };
         await settled();
-        assert.strictEqual(
-          prompt(),
-          i18n("d_select.add_placeholder"),
-          "an empty step hands over to the next"
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(
+            i18n("d_select.add_placeholder"),
+            "an empty step hands over to the next"
+          );
       });
 
       test("an extension rewords each step of the chain", async function (assert) {
@@ -1497,11 +1476,11 @@ module(
             />
           </template>
         );
-        assert.strictEqual(prompt(), "Pick 2");
+        assert.dSelect().hasPlaceholder("Pick 2");
 
         minimum.value = undefined;
         await settled();
-        assert.strictEqual(prompt(), "Customized…");
+        assert.dSelect().hasPlaceholder("Customized…");
       });
 
       test("the panel's minimum line counts progress, and the maximum speaks of tags", async function (assert) {
@@ -1595,7 +1574,7 @@ module(
           <template><DSelectTag @minimum={{1}} @multiple={{true}} /></template>
         );
 
-        assert.strictEqual(prompt(), i18n("d_select.add_placeholder"));
+        assert.dSelect().hasPlaceholder(i18n("d_select.add_placeholder"));
       });
     });
 
@@ -1635,7 +1614,7 @@ module(
             cancelable: true,
             clipboardData,
           });
-          find("[role='combobox']").dispatchEvent(event);
+          dSelect().searchField().dispatchEvent(event);
           await settled();
           return event;
         };
@@ -1684,7 +1663,7 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", "BUG|ui");
+        await pasteTags(dSelect().searchField(), "BUG|ui");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.id, tag.name, tag.isNew]),
@@ -1725,14 +1704,14 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", "Bug|ui");
+        await pasteTags(dSelect().searchField(), "Bug|ui");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.id),
           [1, 2],
           "the held tag stays once"
         );
-        assert.dom(".d-select__chip").exists({ count: 2 });
+        assert.strictEqual(dSelect().chips().length, 2);
       });
 
       test("a tag held by name shares its key with the server's row", async function (assert) {
@@ -1751,17 +1730,15 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", "BUG|ui");
+        await pasteTags(dSelect().searchField(), "BUG|ui");
         assert.deepEqual(
           onChange.lastCall.args[0],
           ["bug", "ui"],
           "the held name is not added again"
         );
 
-        await click(".d-select__trigger");
-        assert
-          .dom(optionNamed("bug"))
-          .hasAttribute("aria-selected", "true", "its row shows as held");
+        await dSelect().open();
+        assert.dSelect().hasSelectedOption(1, "its row shows as held");
       });
 
       test("a pasted name with no tag is created only where creation is allowed", async function (assert) {
@@ -1778,7 +1755,7 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", "bug|made-up");
+        await pasteTags(dSelect().searchField(), "bug|made-up");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.name),
           ["bug"],
@@ -1787,7 +1764,7 @@ module(
 
         allowCreate.value = true;
         await settled();
-        await pasteTags("[role='combobox']", "bug|made-up");
+        await pasteTags(dSelect().searchField(), "bug|made-up");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.name, tag.isNew]),
           [
@@ -1811,7 +1788,7 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", "bug|locked");
+        await pasteTags(dSelect().searchField(), "bug|locked");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.name),
@@ -1835,7 +1812,7 @@ module(
           </template>
         );
 
-        await pasteTags("[role='combobox']", names.join("|"));
+        await pasteTags(dSelect().searchField(), names.join("|"));
 
         assert.deepEqual(
           onChange.args.map(([tags]) => tags.map((tag) => tag.name)),
@@ -1868,7 +1845,7 @@ module(
             />
           </template>
         );
-        const pasted = pasteTags("[role='combobox']", "fresh|other");
+        const pasted = pasteTags(dSelect().searchField(), "fresh|other");
         try {
           await waitUntil(() => find(".d-select__pending-icon"));
           exclude.value = ["fresh"];
@@ -1900,7 +1877,7 @@ module(
             {{/if}}
           </template>
         );
-        const pasted = pasteTags("[role='combobox']", "ui|perf");
+        const pasted = pasteTags(dSelect().searchField(), "ui|perf");
         try {
           await waitUntil(() => find(".d-select__pending-icon"));
           state.value = false;
@@ -1970,16 +1947,13 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        const row = optionNamed("戦略");
-        assert
-          .dom(row)
-          .hasAttribute(
-            "aria-selected",
-            "true",
-            "stored names match regardless of case"
-          );
-        await click(row);
+        await dSelect().open();
+        const select = dSelect();
+        assert.true(
+          select.options().find((option) => option.name === "戦略").selected,
+          "stored names match regardless of case"
+        );
+        await select.selectByName("戦略");
         assert.false(onChange.called, "re-picking is not a change");
       });
 
@@ -2004,9 +1978,11 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
         assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.name),
+          dSelect()
+            .options()
+            .map((option) => option.name),
           ["held", "other"],
           "the translated excluded row is absent"
         );
@@ -2031,15 +2007,15 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "strategy");
+        await dSelect().open();
+        await dSelect().search("strategy");
         assert
-          .dom("[role='option'].--create")
-          .doesNotExist(
+          .dSelect()
+          .hasNoCreateOption(
             "a translated existing row prevents duplicate creation"
           );
-        await fillIn("[role='combobox']", "");
-        await pasteTags("[role='combobox']", "STRATEGY|newtag");
+        await dSelect().search("");
+        await pasteTags(dSelect().searchField(), "STRATEGY|newtag");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.id, tag.name]),
           [
@@ -2066,15 +2042,16 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        await pasteTags("[role='combobox']", "new-one|new-two");
+        await dSelect().open();
+        await pasteTags(dSelect().searchField(), "new-one|new-two");
         assert.deepEqual(
           value.value.map((tag) => tag.name),
           ["other"],
           "paste cannot create at zero"
         );
-        await triggerKeyEvent("[role='combobox']", "keydown", "Escape");
-        await click(".d-select__chip-remove");
+        const select = dSelect();
+        await select.close();
+        await select.remove(select.chips()[0].value);
         assert.deepEqual(value.value, [], "chips remain removable");
       });
 
@@ -2093,22 +2070,14 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        const translated = optionNamed("戦略");
-        assert
-          .dom(translated)
-          .hasAttribute(
-            "aria-selected",
-            "true",
-            "the name matches the selected row"
-          );
-        assert
-          .dom(translated)
-          .doesNotHaveAttribute(
-            "aria-disabled",
-            "a selected row remains enabled"
-          );
-        await click(translated);
+        await dSelect().open();
+        const select = dSelect();
+        const translated = select
+          .options()
+          .find((option) => option.name === "戦略");
+        assert.true(translated.selected, "the name matches the selected row");
+        assert.false(translated.disabled, "a selected row remains enabled");
+        await select.selectByName("戦略");
         assert.deepEqual(value.value, [], "selected rows can be removed");
       });
 
@@ -2125,16 +2094,16 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "excluded");
+        await dSelect().open();
+        await dSelect().search("excluded");
         assert
-          .dom("[role='option'].--create")
-          .doesNotExist("excluded names cannot be recreated");
-        await fillIn("[role='combobox']", "newtag");
+          .dSelect()
+          .hasNoCreateOption("excluded names cannot be recreated");
+        await dSelect().search("newtag");
         assert
-          .dom("[role='option'].--create")
-          .exists("another name can still be created");
-        await click("[role='option'].--create");
+          .dSelect()
+          .hasCreateOption(undefined, "another name can still be created");
+        await dSelect().selectCreate();
         assert.deepEqual(
           onChange.lastCall.args[0],
           [{ id: "newtag", name: "newtag", isNew: true }],
@@ -2155,12 +2124,15 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "newtag");
+        await dSelect().open();
+        await dSelect().search("newtag");
         assert
-          .dom("[role='option'].--create")
-          .exists("a single choice can replace its held tag");
-        await click("[role='option'].--create");
+          .dSelect()
+          .hasCreateOption(
+            undefined,
+            "a single choice can replace its held tag"
+          );
+        await dSelect().selectCreate();
         assert.deepEqual(
           onChange.lastCall.args[0],
           { id: "newtag", name: "newtag", isNew: true },

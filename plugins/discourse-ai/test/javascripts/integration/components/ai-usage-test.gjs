@@ -1,5 +1,5 @@
 import Service from "@ember/service";
-import { click, render, waitFor } from "@ember/test-helpers";
+import { render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -61,11 +61,11 @@ module("Integration | Component | AiUsage", function (hooks) {
         <AiUsage @model={{report}} @queryParams={{queryParams}} />
       </template>
     );
-    await waitFor(`${model} [role='combobox']`);
+    await waitFor(model);
 
     assert.dSelect(feature).hasLabel("summarize");
     assert
-      .dom(`${model} [role='combobox']`)
+      .dom(dSelect(model).searchField())
       .hasValue("", "waits for the model's name");
 
     everything.resolve(
@@ -83,8 +83,8 @@ module("Integration | Component | AiUsage", function (hooks) {
     );
     await rendered;
 
-    assert.dom(`${feature} [role='combobox']`).hasAria("label", "Feature");
-    assert.dom(`${model} [role='combobox']`).hasAria("label", "Model");
+    assert.dom(dSelect(feature).combobox()).hasAria("label", "Feature");
+    assert.dom(dSelect(model).combobox()).hasAria("label", "Model");
     assert.dSelect(model).hasLabel("First model");
 
     await dSelect(feature).select("translate");
@@ -92,8 +92,7 @@ module("Integration | Component | AiUsage", function (hooks) {
 
     assert.deepEqual(asked.at(-1), ["translate", "4"]);
 
-    await dSelect(feature).open();
-    await click("[role='option'].--none");
+    await dSelect(feature).selectNone();
 
     assert.deepEqual(asked.at(-1), [undefined, "4"]);
   });

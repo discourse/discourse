@@ -421,7 +421,7 @@ module(
       );
 
       assert
-        .dom(".ba-toolbar [role='combobox']")
+        .dom(dSelect(".ba-toolbar .d-select").combobox())
         .hasAttribute("aria-label", "Scope");
 
       await dSelect(".ba-toolbar .d-select").open();

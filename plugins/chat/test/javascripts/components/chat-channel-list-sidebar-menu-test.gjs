@@ -631,7 +631,7 @@ module(
       await dSelect(SORT).open();
 
       assert
-        .dom("[role='option'][data-value='priority']")
+        .dom(dSelect(SORT).optionElement("priority"))
         .doesNotIncludeText(
           i18n("chat.channel_list.sort.priority_description"),
           "describes the priority of channels"

@@ -599,15 +599,11 @@ acceptance("Admin - User Index", function (needs) {
     const groups = dSelect(".admin-user__custom-groups .d-select");
     await groups.selectByName("Macdonald");
     await groups.close();
-    assert
-      .dom(".admin-user__custom-groups .d-select")
-      .hasAttribute("data-value", "42", "group should be set");
+    assert.dSelect(groups).hasValue(42, "group should be set");
     assert.dom(".admin-user__custom-groups .controls .ok").exists();
 
     await visit("/admin/users/1/eviltrout");
-    assert
-      .dom(".admin-user__custom-groups .d-select")
-      .hasAttribute("data-value", "", "group should not be set");
+    assert.dSelect(groups).hasNoSelection("group should not be set");
   });
 
   test("merge user - the chosen target user is carried to the confirmation with the new controls", async function (assert) {
@@ -683,7 +679,7 @@ acceptance("Admin - User Index - new select controls", function (needs) {
       .dom(`${select} .trust-level-option`)
       .hasText("Basic user Level 1", "the field names the level");
     assert
-      .dom(`${select}[role='combobox']`)
+      .dom(dSelect(select).combobox())
       .hasAria("labelledby", /\badmin-user-trust-level-label\b/);
 
     await dSelect(select).open();
@@ -725,13 +721,11 @@ acceptance("Admin - User Index - new select controls", function (needs) {
 
     assert.dSelect(select).hasValue(42);
     assert
-      .dom(`${select} [role='combobox']`)
+      .dom(dSelect(select).combobox())
       .hasAria("labelledby", "admin-user-primary-group-label");
 
     await dSelect(select).open();
-    assert
-      .dom("[role='option'][data-value='10']")
-      .doesNotExist("automatic groups can't be primary");
+    assert.dSelect(select).hasNoOption(10, "automatic groups can't be primary");
     await dSelect(select).select(43);
     await click(".admin-user__primary-group .ok");
     assert.strictEqual(savedPrimaryGroup, "43");
@@ -740,9 +734,7 @@ acceptance("Admin - User Index - new select controls", function (needs) {
       .doesNotExist("nothing left to save");
 
     await dSelect(select).clear();
-    assert
-      .dom(`${select} [role='combobox']`)
-      .hasAttribute("placeholder", i18n("admin.groups.no_primary"));
+    assert.dSelect(select).hasPlaceholder(i18n("admin.groups.no_primary"));
     await click(".admin-user__primary-group .ok");
     assert.strictEqual(savedPrimaryGroup, "", "no primary group is saved");
   });

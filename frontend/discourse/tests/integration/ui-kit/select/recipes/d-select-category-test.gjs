@@ -3,14 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import {
-  click,
   find,
   findAll,
   render,
   rerender,
   settled,
   triggerEvent,
-  triggerKeyEvent,
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -32,11 +30,11 @@ import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import I18n, { i18n } from "discourse-i18n";
 
-/** Values of the mounted options of the open panel, in order. */
-function optionValues() {
-  return findAll("[role='option'][data-value]").map(
-    (option) => option.dataset.value
-  );
+/** Values of the mounted options of the open panel in `scope`, in order. */
+function optionValues(scope) {
+  return select(scope)
+    .options()
+    .map((option) => option.value);
 }
 
 /** Replaces the site's categories with 235 paged top-level ones, in activity order. */
@@ -54,14 +52,9 @@ function setPagedCategories() {
   return categories;
 }
 
-/** The option for a category id. */
-function optionFor(id) {
-  return find(`[role='option'][data-value='${id}']`);
-}
-
 /** The full set size the listbox declares, independent of windowing. */
-function setSize() {
-  return Number(find("[role='option']")?.getAttribute("aria-setsize") ?? 0);
+function setSize(scope) {
+  return select(scope).options()[0]?.setSize ?? 0;
 }
 
 /** The select inside `scope`, or the only one rendered. */
@@ -69,33 +62,13 @@ function select(scope = "") {
   return dSelect(`${scope} .d-select`.trim());
 }
 
-/** The query input, wherever the variant places it. */
-function filterInput() {
-  return find(".d-select__input, .d-select__panel .d-select__filter");
-}
-
-/** The text a closed trigger offers with no value, whichever variant renders it. */
-function placeholderText(scope = "") {
-  const root = select(scope).element();
-  const label = root.querySelector(".d-select__placeholder");
-  if (label) {
-    return label.textContent.trim();
-  }
-  return (
-    root.querySelector("[role='combobox']")?.getAttribute("placeholder") ?? ""
-  );
-}
-
 /** The held selection a closed single trigger shows, whichever variant renders it. */
 function shownValue(scope = "") {
-  const root = select(scope).element();
-  const presented = root.querySelector(
-    ".d-select__value, .d-select__presentation"
-  );
-  return (
-    presented?.textContent.trim() ||
-    root.querySelector("[role='combobox']")?.value
-  );
+  const target = select(scope);
+  const presented = target
+    .root()
+    .querySelector(".d-select__value, .d-select__presentation");
+  return presented?.textContent.trim() || target.searchField().value;
 }
 
 /** Server rows for the categories the client already knows, as the search endpoint returns them. */
@@ -253,7 +226,6 @@ module(
       });
 
       test("the name follows the mode and the cap, not the placeholder, unless @ariaLabel replaces it", async function (assert) {
-        const accessibleName = await loadAccessibleName();
         const variants = [
           {
             name: "a single picker",
@@ -291,7 +263,7 @@ module(
           );
 
           assert.strictEqual(
-            accessibleName(find("[role='combobox']")),
+            select().accessibleName(),
             variant.expected,
             `${variant.name}: is named ${variant.expected}`
           );
@@ -299,8 +271,6 @@ module(
       });
 
       test("a caption on the page names it through @ariaLabelledBy", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
         await render(
           <template>
             <span id="category-caption">Destination</span>
@@ -311,10 +281,10 @@ module(
           </template>
         );
 
-        const control = find("[role='combobox']") ?? find(".d-select");
+        const name = select().accessibleName();
         assert.true(
-          accessibleName(control).startsWith("Destination"),
-          `named by the caption (${accessibleName(control)})`
+          name.startsWith("Destination"),
+          `named by the caption (${name})`
         );
       });
 
@@ -370,7 +340,7 @@ module(
         );
 
         await select().open();
-        await click(optionFor(1));
+        await select().select(1);
 
         assert.strictEqual(
           onChange.lastCall.args[0],
@@ -386,10 +356,7 @@ module(
           <template><Host @multiple={{true}} @value={{held}} /></template>
         );
 
-        assert.deepEqual(
-          findAll(".d-select__chip").map((chip) => chip.dataset.value),
-          ["1", "2", "3"]
-        );
+        assert.dSelect().hasChips([1, 2, 3]);
       });
 
       test("multiple mode emits Category objects, dropping ids that cannot be found", async function (assert) {
@@ -402,7 +369,7 @@ module(
           </template>
         );
         await select().open();
-        await click(optionFor(2));
+        await select().select(2);
 
         assert.deepEqual(onChange.lastCall.args[0], [
           Category.findById(1),
@@ -432,12 +399,12 @@ module(
         );
 
         await select(".multiple").open();
-        await click(optionFor(2));
+        await select(".multiple").select(2);
         assert.deepEqual(multipleChange.lastCall.args[0], [999999, 2]);
         await select(".multiple").close();
 
         await select(".single").open();
-        await click(optionFor(2));
+        await select(".single").select(2);
         assert.strictEqual(singleChange.lastCall.args[0], 2);
       });
     });
@@ -477,13 +444,13 @@ module(
 
         await select(".create").open();
         await select(".create").search("only");
-        assert.deepEqual(optionValues(), [], "neither is postable");
+        assert.deepEqual(optionValues(".create"), [], "neither is postable");
         await select(".create").close();
 
         await select(".see").open();
         await select(".see").search("only");
         assert.deepEqual(
-          optionValues().sort(),
+          optionValues(".see").sort(),
           ["9500", "9501"],
           "seeing is enough by default"
         );
@@ -505,17 +472,21 @@ module(
 
         await select(".single").open();
         await select(".single").search("uncategorized");
-        assert.deepEqual(optionValues(), [], "the setting hides it");
+        assert.deepEqual(optionValues(".single"), [], "the setting hides it");
         await select(".single").close();
 
         await select(".multiple").open();
         await select(".multiple").search("uncategorized");
-        assert.deepEqual(optionValues(), ["17"], "multiple lists it");
+        assert.deepEqual(
+          optionValues(".multiple"),
+          ["17"],
+          "multiple lists it"
+        );
         await select(".multiple").close();
 
         await select(".forced").open();
         await select(".forced").search("uncategorized");
-        assert.deepEqual(optionValues(), ["17"], "the argument wins");
+        assert.deepEqual(optionValues(".forced"), ["17"], "the argument wins");
       });
 
       test("subcategories can be left out", async function (assert) {
@@ -539,9 +510,7 @@ module(
             <Host @exclude={{exclude}} @multiple={{true}} @value={{held}} />
           </template>
         );
-        assert
-          .dom(".d-select__chip[data-value='2']")
-          .exists("the held category stays selected");
+        assert.dSelect().hasChips([2], "the held category stays selected");
         await select().open();
         await select().search("bug");
         assert.deepEqual(optionValues(), [], "excluded");
@@ -564,13 +533,13 @@ module(
 
         await select(".root").open();
         assert.deepEqual(
-          optionValues(),
+          optionValues(".root"),
           ["2", "26"],
           "the scope and its child"
         );
         await select(".root").search("bug");
         assert.deepEqual(
-          optionValues(),
+          optionValues(".root"),
           ["1"],
           "search finds outside the scope"
         );
@@ -578,7 +547,7 @@ module(
 
         await select(".child").open();
         assert.deepEqual(
-          optionValues(),
+          optionValues(".child"),
           ["2", "26"],
           "a subcategory scopes to its parent's family"
         );
@@ -586,7 +555,7 @@ module(
 
         await select(".grandchild").open();
         assert.deepEqual(
-          optionValues(),
+          optionValues(".grandchild"),
           ["1002", "1003"],
           "a grandchild scopes to its parent, not the root"
         );
@@ -677,15 +646,16 @@ module(
         await select().open();
 
         assert.deepEqual(optionValues().sort(), ["2", "26", "9600"]);
-        assert.dom(optionFor(9600)).hasAttribute("aria-disabled", "true");
+        assert.dSelect().hasDisabledOption(9600);
+        assert.strictEqual(
+          select().option(9600).description,
+          i18n("category_row.read_only_description")
+        );
         assert
-          .dom(".d-select__option-description", optionFor(9600))
-          .hasText(i18n("category_row.read_only_description"));
-        assert
-          .dom(".read-only", optionFor(9600))
+          .dom(".read-only", select().optionElement(9600))
           .exists("its badge carries the read-only marker");
 
-        await click(optionFor(9600));
+        await select().select(9600);
         assert.false(onChange.called, "it cannot be picked");
 
         await select().search("bug");
@@ -719,17 +689,17 @@ module(
         );
         await select().open();
 
-        assert.dom(optionFor(2)).hasAttribute("aria-disabled", "true");
+        assert.dSelect().hasDisabledOption(2);
         assert
-          .dom(".read-only", optionFor(2))
+          .dom(".read-only", select().optionElement(2))
           .doesNotExist("a disabled category has no read-only marker");
-        assert
-          .dom(".d-select__option-description", optionFor(2))
-          .doesNotIncludeText(
-            i18n("category_row.read_only_description"),
-            "nor the read-only note"
-          );
-        await click(optionFor(2));
+        assert.false(
+          select()
+            .option(2)
+            .description?.includes(i18n("category_row.read_only_description")),
+          "nor the read-only note"
+        );
+        await select().select(2);
         assert.false(onChange.called, "it still cannot be picked");
       });
     });
@@ -793,8 +763,8 @@ module(
         );
         await select().open();
         await select().search("bug");
-        await triggerKeyEvent(filterInput(), "keydown", "ArrowDown");
-        await triggerKeyEvent(filterInput(), "keydown", "Enter");
+        await select().press("ArrowDown");
+        await select().press("Enter");
 
         assert.strictEqual(onChange.lastCall?.args[0], 1);
       });
@@ -802,8 +772,6 @@ module(
 
     module("texts", function () {
       test("@texts names the control and sets its prompt", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
         await render(
           <template>
             <Host
@@ -813,11 +781,8 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          "Destination"
-        );
-        assert.strictEqual(placeholderText(), "Pick a home");
+        assert.strictEqual(select().accessibleName(), "Destination");
+        assert.dSelect().hasPlaceholder("Pick a home");
       });
 
       test("an extension rewords the read-only note", async function (assert) {
@@ -839,9 +804,7 @@ module(
         );
         await select().open();
 
-        assert
-          .dom(".d-select__option-description", optionFor(9600))
-          .hasText("Locked here");
+        assert.strictEqual(select().option(9600).description, "Locked here");
       });
 
       test("an empty read-only note leaves the description out", async function (assert) {
@@ -860,10 +823,8 @@ module(
         );
         await select().open();
 
-        assert.dom(optionFor(9600)).hasAttribute("aria-disabled", "true");
-        assert
-          .dom(".d-select__option-description", optionFor(9600))
-          .doesNotExist();
+        assert.dSelect().hasDisabledOption(9600);
+        assert.strictEqual(select().option(9600).description, null);
       });
 
       test("an extension rewords the family footer, given the category and its count", async function (assert) {
@@ -913,16 +874,17 @@ module(
         );
         await select().open();
 
-        assert
-          .dom("[role='option']")
-          .exists("the list is open with the categories");
+        assert.true(
+          select().options().length > 0,
+          "the list is open with the categories"
+        );
         assert.false(
-          findAll("[role='option']").some((option) =>
-            option.textContent.includes("No category")
-          ),
+          select()
+            .options()
+            .some((option) => option.label.includes("No category")),
           "no option is labelled with the none text"
         );
-        assert.dom("[role='option'].--none").doesNotExist();
+        assert.dSelect().hasNoNoneOption();
       });
 
       test("@noneOption in single mode clears through the select's own row", async function (assert) {
@@ -941,8 +903,13 @@ module(
         );
         await select().open();
 
-        assert.dom("[role='option'].--none").hasText("No category");
-        await click("[role='option'].--none");
+        assert.strictEqual(
+          select()
+            .options()
+            .find((option) => option.kind === "none").label,
+          "No category"
+        );
+        await select().selectNone();
         assert.strictEqual(onChange.lastCall.args[0], null);
       });
     });
@@ -973,11 +940,12 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            placeholderText(),
-            variant.expected,
-            `${variant.name}: is the call site's placeholder`
-          );
+          assert
+            .dSelect()
+            .hasPlaceholder(
+              variant.expected,
+              `${variant.name}: is the call site's placeholder`
+            );
         }
       });
 
@@ -990,7 +958,7 @@ module(
         try {
           await render(<template><Host @multiple={{false}} /></template>);
 
-          assert.strictEqual(placeholderText(), "R&amp;D &lt;b&gt;");
+          assert.dSelect().hasPlaceholder("R&amp;D &lt;b&gt;");
         } finally {
           I18n.translations[I18n.locale].js.category.choose = original;
         }
@@ -1055,11 +1023,12 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            placeholderText(),
-            variant.expected,
-            `${variant.name}: the trigger is never left blank`
-          );
+          assert
+            .dSelect()
+            .hasPlaceholder(
+              variant.expected,
+              `${variant.name}: the trigger is never left blank`
+            );
         }
       });
     });
@@ -1082,9 +1051,11 @@ module(
         await select().open();
         await select().search("counted");
 
-        assert.dom(".topic-count", optionFor(9802)).hasText("× 17");
+        assert
+          .dom(".topic-count", select().optionElement(9802))
+          .hasText("× 17");
         await select().close();
-        assert.dom(".topic-count", select().element()).doesNotExist();
+        assert.dom(".topic-count", select().root()).doesNotExist();
       });
 
       test("single mode shows decoded descriptions, multiple mode does not by default", async function (assert) {
@@ -1107,16 +1078,15 @@ module(
 
         await select(".single").open();
         await select(".single").search("entities");
-        assert
-          .dom(".d-select__option-description", optionFor(9800))
-          .hasText('baz "bar ‘foo’');
+        assert.strictEqual(
+          select(".single").option(9800).description,
+          'baz "bar ‘foo’'
+        );
         await select(".single").close();
 
         await select(".multiple").open();
         await select(".multiple").search("entities");
-        assert
-          .dom(".d-select__option-description", optionFor(9800))
-          .doesNotExist();
+        assert.strictEqual(select(".multiple").option(9800).description, null);
       });
 
       test("an action row draws its icon before its label", async function (assert) {
@@ -1139,7 +1109,7 @@ module(
         await render(<template><Host @multiple={{false}} /></template>);
         await select().open();
 
-        const row = find("[role='option'][data-value='suggest']");
+        const row = select().optionElement("suggest");
         assert
           .dom(".d-icon-discourse-sparkles", row)
           .exists(
@@ -1174,7 +1144,7 @@ module(
         await render(<template><Host @multiple={{false}} /></template>);
         await select().open();
 
-        const row = find("[role='option'][data-value='suggest']");
+        const row = select().optionElement("suggest");
         assert.dom(row).hasText("Suggest a category");
         assert
           .dom(".d-icon-discourse-sparkles", row)
@@ -1207,13 +1177,17 @@ module(
 
         const gap = (id) => {
           const [parent, own] = [
-            ...optionFor(id).querySelectorAll(".badge-category__wrapper"),
+            ...select()
+              .optionElement(id)
+              .querySelectorAll(".badge-category__wrapper"),
           ].map((badge) => badge.getBoundingClientRect());
           return own.left - parent.right;
         };
-        assert
-          .dom(".d-select__option-description", optionFor(9811))
-          .exists("the row draws its description");
+        assert.notStrictEqual(
+          select().option(9811).description,
+          null,
+          "the row draws its description"
+        );
         assert.true(gap(9812) > 0, "the plain row sets its badges apart");
         assert.true(
           Math.abs(gap(9811) - gap(9812)) < 0.5,
@@ -1221,7 +1195,9 @@ module(
         );
 
         for (const id of [9811, 9812]) {
-          optionFor(id).style.setProperty("--d-select-option-gap", "2em");
+          select()
+            .optionElement(id)
+            .style.setProperty("--d-select-option-gap", "2em");
         }
         assert.true(
           Math.abs(gap(9811) - gap(9812)) < 0.5,
@@ -1244,9 +1220,9 @@ module(
         await select().open();
         await select().search("markup");
 
-        const description = optionFor(9801).querySelector(
-          ".d-select__option-description"
-        );
+        const description = select()
+          .optionElement(9801)
+          .querySelector(".d-select__option-description");
         assert.dom("b", description).doesNotExist("no element is created");
         assert.true(description.textContent.trim().startsWith("<b>bold</b>"));
         assert.strictEqual(
@@ -1271,9 +1247,7 @@ module(
         );
         await select().open();
 
-        assert
-          .dom(".d-select__option-description", optionFor(1))
-          .includesText("transformed-1-");
+        assert.true(select().option(1).description.includes("transformed-1-"));
       });
 
       test("chips show only the category's own badge unless ancestors are asked for", async function (assert) {
@@ -1406,7 +1380,7 @@ module(
             ["1001", "category-descendants-1001"],
             `${variant.name}: the family still gets its descendants row`
           );
-          await click(findAll("[role='option']")[1]);
+          await select().select("category-descendants-1001");
 
           assert.deepEqual(
             onChange.lastCall.args[0],
@@ -1553,14 +1527,18 @@ module(
 
         await select(".plain").open();
         await select(".plain").search("bug");
-        assert.deepEqual(optionValues(), ["1"], "a top-level leaf");
+        assert.deepEqual(optionValues(".plain"), ["1"], "a top-level leaf");
         await select(".plain").search("uncategorized");
-        assert.deepEqual(optionValues(), ["17"], "Uncategorized");
+        assert.deepEqual(optionValues(".plain"), ["17"], "Uncategorized");
         await select(".plain").close();
 
         await select(".excluded").open();
         await select(".excluded").search("Parent Category");
-        assert.deepEqual(optionValues(), ["1001"], "nothing to add below it");
+        assert.deepEqual(
+          optionValues(".excluded"),
+          ["1001"],
+          "nothing to add below it"
+        );
       });
 
       test("a disabled category gets no footer", async function (assert) {
@@ -1572,10 +1550,13 @@ module(
         await select().open();
         await select().search("Parent Category");
 
-        assert.dom(optionFor(1001)).hasAttribute("aria-disabled", "true");
+        assert.dSelect().hasDisabledOption(1001);
         assert
-          .dom("[data-value='category-descendants-1001']")
-          .doesNotExist("the bulk action never runs for it");
+          .dSelect()
+          .hasNoOption(
+            "category-descendants-1001",
+            "the bulk action never runs for it"
+          );
       });
 
       test("the footer draws its category's badge, count and subcategories, all named in its label", async function (assert) {
@@ -1586,7 +1567,7 @@ module(
         await select().search("Category");
 
         for (const id of [1001, 1002]) {
-          const footer = find(`[data-value='category-descendants-${id}']`);
+          const footer = select().optionElement(`category-descendants-${id}`);
           const drawing = footer.querySelector("[aria-hidden='true']");
           assert
             .dom(".badge-category__name", drawing)
@@ -1614,7 +1595,7 @@ module(
         await select().open();
         await select().search("Category");
 
-        const footer = find("[data-value='category-descendants-1001']");
+        const footer = select().optionElement("category-descendants-1001");
         const gapBefore = (selector) =>
           parseFloat(
             getComputedStyle(footer.querySelector(selector)).marginInlineStart
@@ -1633,9 +1614,10 @@ module(
         await select().search("Category");
 
         const badgeLeft = (value) =>
-          find(
-            `[role='option'][data-value='${value}'] .badge-category__wrapper`
-          ).getBoundingClientRect().left;
+          select()
+            .optionElement(value)
+            .querySelector(".badge-category__wrapper")
+            .getBoundingClientRect().left;
         const offset = () =>
           badgeLeft("category-descendants-1001") - badgeLeft("1001");
 
@@ -1661,7 +1643,7 @@ module(
         );
         await select().open();
         await select().search("Category");
-        await click("[data-value='category-descendants-1002']");
+        await select().select("category-descendants-1002");
 
         assert.deepEqual(onChange.lastCall.args[0], [1002, 1003]);
       });
@@ -1689,7 +1671,7 @@ module(
         await select().open();
 
         // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
-        const input = filterInput();
+        const input = select().searchField();
         input.value = "bug";
         input.dispatchEvent(new Event("input", { bubbles: true }));
         await rerender();
@@ -1725,14 +1707,13 @@ module(
             1,
             "one load answers the whole list"
           );
-          assert
-            .dom(optionFor(categories.at(-1).id))
-            .hasAttribute("aria-posinset", String(categories.length))
-            .hasAttribute(
-              "aria-setsize",
-              String(categories.length),
-              "the last category is reached without another load"
-            );
+          const last = select().option(categories.at(-1).id);
+          assert.strictEqual(last.position, categories.length);
+          assert.strictEqual(
+            last.setSize,
+            categories.length,
+            "the last category is reached without another load"
+          );
         } finally {
           search.restore();
           disableVirtualization();
@@ -1822,7 +1803,7 @@ module(
         await settled();
 
         assert.true(optionValues().includes("3"));
-        assert.dom(optionFor(3)).hasAttribute("aria-disabled", "true");
+        assert.dSelect().hasDisabledOption(3);
       });
 
       test("searches ask for families and browsing asks for tree order, exactly when they apply", async function (assert) {
@@ -1987,11 +1968,12 @@ module(
             />
           </template>
         );
-        assert.strictEqual(
-          find(".d-select__input").getAttribute("placeholder"),
-          "Pick one",
-          "the typeahead input has the placeholder"
-        );
+        assert
+          .dSelect()
+          .hasPlaceholder(
+            "Pick one",
+            "the typeahead input has the placeholder"
+          );
       });
 
       test("descriptions preserve literal markup, decode entities, and truncate after transformation", async function (assert) {
@@ -2015,9 +1997,9 @@ module(
         );
         await dSelect().open();
         await dSelect().search("markup");
-        const description = find(
-          "[data-value='9801'] .d-select__option-description"
-        );
+        const description = dSelect()
+          .optionElement(9801)
+          .querySelector(".d-select__option-description");
         assert
           .dom("b", description)
           .doesNotExist("description markup stays text");
@@ -2047,7 +2029,7 @@ module(
           .doesNotExist("chips do not show counts");
         await dSelect().open();
         await dSelect().search("Parent Category");
-        await click(findAll("[role='option']")[1]);
+        await dSelect().select("category-descendants-1001");
         assert.deepEqual(
           held.value,
           [1001, 1002],
@@ -2142,12 +2124,8 @@ module(
           </template>
         );
         assert
-          .dom(".d-select__input")
-          .hasAttribute(
-            "placeholder",
-            "Category…",
-            "empty control asks to choose"
-          );
+          .dSelect()
+          .hasPlaceholder("Category…", "empty control asks to choose");
       });
 
       test("lazy descendants walk every level and skip excluded categories", async function (assert) {
@@ -2210,7 +2188,7 @@ module(
         );
         await dSelect().open();
         await dSelect().search("Branch");
-        await click(findAll("[role='option']")[1]);
+        await dSelect().select("category-descendants-9900");
         assert.deepEqual(
           onChange.lastCall?.args[0],
           [9900, 9902],
@@ -2267,9 +2245,9 @@ module(
         );
         await dSelect().open();
         await dSelect().search("Branch");
-        const bulkPick = click(findAll("[role='option']")[1]);
+        const bulkPick = dSelect().select("category-descendants-9900");
         await waitUntil(() => asked);
-        const handPick = click("[role='option'][data-value='9900']");
+        const handPick = dSelect().select(9900);
         try {
           await waitUntil(() => changes.length > 0);
         } finally {
@@ -2322,17 +2300,9 @@ module(
         );
         await dSelect().open();
         assert
-          .dom("[role='option'][data-value='9900']")
-          .hasAttribute(
-            "aria-disabled",
-            "true",
-            "the read-only row is disabled"
-          );
-        assert.strictEqual(
-          Number(find("[role='option']").getAttribute("aria-setsize")),
-          40,
-          "the read-only row is counted once"
-        );
+          .dSelect()
+          .hasDisabledOption(9900, "the read-only row is disabled");
+        assert.strictEqual(setSize(), 40, "the read-only row is counted once");
       });
 
       test("fixed creation positions browse in tree order by position", async function (assert) {
@@ -2400,15 +2370,12 @@ module(
         );
         await dSelect().open();
         assert
-          .dom("[role='option'][data-value='9900']")
-          .hasAttribute(
-            "aria-disabled",
-            "true",
-            "the unloaded read-only category is listed"
-          );
-        assert
-          .dom("[role='option'][data-value='9900']")
-          .includesText("Remote read only", "the resolved name is visible");
+          .dSelect()
+          .hasDisabledOption(9900, "the unloaded read-only category is listed");
+        assert.true(
+          dSelect().option(9900).label.includes("Remote read only"),
+          "the resolved name is visible"
+        );
       });
 
       test("an ordinary pick does not reload the category source", async function (assert) {
@@ -2437,8 +2404,7 @@ module(
             />
           </template>
         );
-        await dSelect().open();
-        await click("[role='option'][data-value='1']");
+        await dSelect().select(1);
         assert.deepEqual(
           value.value,
           [1],
@@ -2483,8 +2449,7 @@ module(
             />
           </template>
         );
-        await dSelect().open();
-        await click("[role='option'][data-value='2']");
+        await dSelect().select(2);
         await dSelect().remove(1);
         assert.deepEqual(requests, [[]], "picking and removing do not reload");
 
@@ -2496,8 +2461,8 @@ module(
           "a changed exclusion reloads with the id rejected"
         );
         assert
-          .dom("[role='option'][data-value='2']")
-          .doesNotExist("the excluded category is no longer listed");
+          .dSelect()
+          .hasNoOption(2, "the excluded category is no longer listed");
       });
 
       test("local category lists follow a refreshed site collection", async function (assert) {
@@ -2510,8 +2475,8 @@ module(
         ]);
         await settled();
         assert
-          .dom("[role='option'][data-value='99001']")
-          .exists("a new category appears in the open list");
+          .dSelect()
+          .hasOption(99001, "a new category appears in the open list");
         await dSelect().search("Fresh");
         assert.deepEqual(
           optionValues(),
@@ -2552,14 +2517,16 @@ module(
           );
           await dSelect().open();
           await dSelect().search("Paged family");
-          assert.dom("[role='option']").hasAttribute("aria-setsize", "183");
+          assert.strictEqual(setSize(), 183);
           for (let scroll = 0; scroll < 8; scroll++) {
             const list = find(".d-virtual-list");
             list.scrollTop = list.scrollHeight;
             await triggerEvent(list, "scroll");
             await settledAfterFrame();
           }
-          const actionRow = find("[data-value='category-descendants-99118']");
+          const actionRow = dSelect().optionElement(
+            "category-descendants-99118"
+          );
           assert.strictEqual(
             actionRow.previousElementSibling.dataset.value,
             "99118",
@@ -2570,7 +2537,7 @@ module(
             "99119",
             "the rest of the family comes after it"
           );
-          await click(actionRow);
+          await dSelect().select("category-descendants-99118");
           assert.deepEqual(onChange.lastCall.args[0], [99118, 99119]);
         } finally {
           disableVirtualization();
@@ -2589,13 +2556,13 @@ module(
             optionValues().length < categories.length,
             "browsing mounts a window, not the whole list"
           );
-          assert.dom("[role='option']").hasAttribute("aria-setsize", "235");
+          assert.strictEqual(setSize(), 235);
           await dSelect().search("Paged category");
           assert.true(
             optionValues().length < categories.length,
             "search mounts a window, not the whole list"
           );
-          assert.dom("[role='option']").hasAttribute("aria-setsize", "235");
+          assert.strictEqual(setSize(), 235);
           assert.deepEqual(
             optionValues(),
             categories
@@ -2626,11 +2593,10 @@ module(
             await triggerEvent(list, "scroll");
             await settledAfterFrame();
           }
-          assert
-            .dom("[data-value='99234'][role='option']")
-            .hasAttribute("aria-posinset", "235")
-            .hasAttribute("aria-setsize", "235");
-          await click("[data-value='99234'][role='option']");
+          const last = dSelect().option(99234);
+          assert.strictEqual(last.position, 235);
+          assert.strictEqual(last.setSize, 235);
+          await dSelect().select(99234);
           const emitted = onChange.lastCall.args[0];
           assert.strictEqual(
             Array.isArray(emitted) ? emitted[0] : emitted,
@@ -2697,9 +2663,7 @@ module(
           undefined,
           "the disabled category really is unloaded"
         );
-        assert
-          .dom('[role="listbox"]')
-          .doesNotExist("the recipe has never been opened");
+        assert.dSelect().isClosed("the recipe has never been opened");
         assert.deepEqual(
           requests,
           [],
@@ -2729,9 +2693,7 @@ module(
           undefined,
           "refusal never materializes the disabled category"
         );
-        assert
-          .dom('[role="listbox"]')
-          .doesNotExist("the recipe remains closed");
+        assert.dSelect().isClosed("the recipe remains closed");
       });
     }
 
@@ -2795,9 +2757,7 @@ module(
           "data-unresolved",
           "disabled does not make a held category unresolved"
         );
-      assert
-        .dom('[role="listbox"]')
-        .doesNotExist("the named held category stays closed");
+      assert.dSelect().isClosed("the named held category stays closed");
       assert.strictEqual(
         onChange.callCount,
         0,
@@ -2842,9 +2802,7 @@ module(
         [],
         "the caller starts with an empty multi value"
       );
-      assert
-        .dom('[role="listbox"]')
-        .doesNotExist("the recipe has never opened");
+      assert.dSelect().isClosed("the recipe has never opened");
 
       control.selectMany([{ id: 9900 }, { id: enabled.id }]);
       await settled();
@@ -2860,9 +2818,7 @@ module(
         [enabled.id],
         "the caller accepts the enabled id from the batch"
       );
-      assert
-        .dom('[role="listbox"]')
-        .doesNotExist("the batch leaves the recipe closed");
+      assert.dSelect().isClosed("the batch leaves the recipe closed");
     });
   }
 );

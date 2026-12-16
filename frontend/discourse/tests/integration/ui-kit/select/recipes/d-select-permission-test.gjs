@@ -1,4 +1,4 @@
-import { click, find, findAll, render } from "@ember/test-helpers";
+import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -27,11 +27,6 @@ function descriptions(element) {
     .map((id) => document.getElementById(id)?.textContent.trim());
 }
 
-/** The option for a value. */
-function option(value) {
-  return find(`[role='option'][data-value='${value}']`);
-}
-
 module(
   "Integration | ui-kit | select | recipes | DSelectPermission",
   function (hooks) {
@@ -44,15 +39,14 @@ module(
         </template>
       );
 
-      assert.dom("[role='combobox']").includesText("Editor");
+      const select = new DSelect();
+      assert.dom(select.combobox()).includesText("Editor");
 
-      await new DSelect().open();
+      await select.open();
 
       assert.deepEqual(listedRows(), ["view", "edit"]);
-      assert
-        .dom(".d-select__option-description", option("view"))
-        .hasText("Can view content");
-      assert.dom(option("edit")).hasAttribute("aria-selected", "true");
+      assert.strictEqual(select.option("view").description, "Can view content");
+      assert.dSelect(select).hasSelectedOption("edit");
     });
 
     test("emits the picked permission's id", async function (assert) {
@@ -98,23 +92,23 @@ module(
           />
         </template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
       assert.deepEqual(listedRows(), ["view", "edit", "|", "remove"]);
       assert
-        .dom(option("remove"))
+        .dom(select.optionElement("remove"))
         .includesText(i18n("access_control.manage.access_permission_remove"));
-      assert
-        .dom(".d-select__option-description", option("remove"))
-        .hasText(
-          i18n("access_control.manage.access_permission_remove_description")
-        );
+      assert.strictEqual(
+        select.option("remove").description,
+        i18n("access_control.manage.access_permission_remove_description")
+      );
 
-      await click(option("remove"));
+      await select.select("remove");
 
       assert.strictEqual(removed, 1, "removes once");
       assert.deepEqual(emitted, [], "picks nothing");
-      assert.dom("[role='listbox']").doesNotExist("the list closes");
+      assert.dSelect(select).isClosed("the list closes");
     });
 
     test("Remove is named by its label and described once", async function (assert) {
@@ -126,15 +120,17 @@ module(
           <DSelectPermission @onRemove={{onRemove}} @options={{PERMISSIONS}} />
         </template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
+      const remove = select.optionElement("remove");
 
       assert.strictEqual(
-        accessibleName(option("remove")),
+        accessibleName(remove),
         i18n("access_control.manage.access_permission_remove"),
         "the name is the label alone"
       );
       assert.deepEqual(
-        descriptions(option("remove")),
+        descriptions(remove),
         [i18n("access_control.manage.access_permission_remove_description")],
         "the description is read once"
       );
@@ -149,13 +145,12 @@ module(
       await render(
         <template><DSelectPermission @options={{options}} /></template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.dom(option("view")).hasAttribute("aria-disabled", "true");
-      assert
-        .dom(".d-select__option-description", option("view"))
-        .hasText("Can view content");
-      assert.dom(option("edit")).doesNotHaveAttribute("aria-disabled");
+      assert.dSelect(select).hasDisabledOption("view");
+      assert.strictEqual(select.option("view").description, "Can view content");
+      assert.false(select.option("edit").disabled);
     });
 
     test("Remove's wording comes from its texts", async function (assert) {
@@ -173,17 +168,17 @@ module(
           />
         </template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.dom(option("remove")).includesText("Revoke access");
-      assert
-        .dom(".d-select__option-description", option("remove"))
-        .hasText("Takes every permission away");
+      assert.dom(select.optionElement("remove")).includesText("Revoke access");
+      assert.strictEqual(
+        select.option("remove").description,
+        "Takes every permission away"
+      );
     });
 
     test("is named Permission unless the call site names it, and takes an id", async function (assert) {
-      const accessibleName = await loadAccessibleName();
-
       await render(
         <template>
           <DSelectPermission
@@ -198,17 +193,19 @@ module(
           />
         </template>
       );
-      const [named, custom] = findAll("[role='combobox']");
+      const [named, custom] = findAll(".d-select").map(
+        (root) => new DSelect(root)
+      );
 
       assert.true(
-        accessibleName(named).startsWith(i18n("select_permission.permission")),
+        named.accessibleName().startsWith(i18n("select_permission.permission")),
         "the default name"
       );
       assert.true(
-        accessibleName(custom).startsWith("Permission for sam"),
+        custom.accessibleName().startsWith("Permission for sam"),
         "the call site's name"
       );
-      assert.strictEqual(named.id, "row-permission");
+      assert.strictEqual(named.combobox().id, "row-permission");
     });
 
     test("can't be opened when disabled", async function (assert) {
@@ -221,9 +218,10 @@ module(
           />
         </template>
       );
-      await click("[role='combobox']");
+      const select = new DSelect();
+      await select.open();
 
-      assert.dom("[role='listbox']").doesNotExist();
+      assert.dSelect(select).isClosed();
     });
   }
 );

@@ -1,4 +1,4 @@
-import { findAll, focus, render, triggerKeyEvent } from "@ember/test-helpers";
+import { focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -61,7 +61,9 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
 
       assert.dSelect(SORT).hasOptions(["relevance", "latest"]);
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        dSelect(SORT)
+          .options()
+          .map((row) => row.name),
         [i18n("chat.search.sort.relevance"), i18n("chat.search.sort.latest")]
       );
     });

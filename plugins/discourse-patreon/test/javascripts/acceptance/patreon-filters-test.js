@@ -157,27 +157,18 @@ acceptance(
 
       const group = "#patreon .new-filter .group";
       assert.dSelect(group).hasNoSelection();
-      assert
-        .dom(`${group} [role='combobox']`)
-        .hasAria("label", i18n("patreon.group"))
-        .hasAttribute("placeholder", i18n("patreon.select_group"));
+      assert.dSelect(group).hasAccessibleName(i18n("patreon.group"));
+      assert.dSelect(group).hasPlaceholder(i18n("patreon.select_group"));
       await dSelect(group).select(42);
 
       const rewards = dSelect("#patreon .new-filter .rewards");
-      assert
-        .dom("#patreon .new-filter .rewards .d-select__chip")
-        .doesNotExist("a new rule holds no reward");
-      assert
-        .dom("#patreon .new-filter .rewards [role='combobox']")
-        .hasAria("label", i18n("patreon.rewards"));
+      assert.dSelect(rewards).hasChips([], "a new rule holds no reward");
+      assert.dSelect(rewards).hasAccessibleName(i18n("patreon.rewards"));
 
       await rewards.open();
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map((option) =>
-          option.textContent.trim()
-        ),
-        ["$0 - All patrons", "$5 - Bronze", "$10 - Silver"]
-      );
+      assert
+        .dSelect(rewards)
+        .hasOptionLabels(["$0 - All patrons", "$5 - Bronze", "$10 - Silver"]);
       await rewards.select("$5 - Bronze");
       await rewards.select("$10 - Silver");
       await click("#patreon .new-filter .save");

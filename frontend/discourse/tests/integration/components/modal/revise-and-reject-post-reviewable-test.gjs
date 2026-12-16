@@ -1,10 +1,4 @@
-import {
-  click,
-  fillIn,
-  render,
-  settled,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ReviseAndRejectPostReviewable from "discourse/components/modal/revise-and-reject-post-reviewable";
 import ModalContainer from "discourse/components/modal-container";
@@ -78,10 +72,9 @@ module(
         .dom(".revise-and-reject-reviewable__custom-reason")
         .doesNotExist("the custom reason goes away");
 
-      const input = `${REASON} .d-select__input`;
-      await fillIn(input, "");
-      await triggerKeyEvent(input, "keydown", "Backspace");
-      await triggerKeyEvent(input, "keydown", "Delete");
+      await dSelect(REASON).search("");
+      await dSelect(REASON).press("Backspace");
+      await dSelect(REASON).press("Delete");
       await dSelect(REASON).close();
       assert.dSelect(REASON).hasValue("Duplicate", "keys keep it");
 

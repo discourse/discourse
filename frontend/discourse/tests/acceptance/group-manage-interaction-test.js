@@ -175,7 +175,7 @@ acceptance(
 
       assert.dSelect(LEVEL).hasValue("0");
       assert
-        .dom(`${LEVEL} [role='combobox'], ${LEVEL}[role='combobox']`)
+        .dom(dSelect(LEVEL).combobox())
         .hasAria("labelledby", /groups-form-notification-level-label/);
 
       await dSelect(LEVEL).select(3);

@@ -841,9 +841,9 @@ module(
       const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
 
       assert
-        .dom(`${optional} [role='combobox']`)
+        .dom(new DSelect(optional).combobox())
         .hasAria("label", "enum_field");
-      assert.dom(`${required} [role='combobox']`).hasAria("required", "true");
+      assert.dom(new DSelect(required).combobox()).hasAria("required", "true");
 
       await new DSelect(optional).select("cool");
       await new DSelect(optional).clear();
@@ -1471,18 +1471,12 @@ module(
       );
       await groups.open();
 
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map(
-          (row) => row.dataset.value
-        ),
-        ["2", "3"],
-        "everyone and admins are not offered"
-      );
-
-      await click("[role='option'][data-value='2']");
       assert
-        .dom("[role='option'][data-value='3']")
-        .hasAttribute("aria-disabled", "true", "the maximum is respected");
+        .dSelect(groups)
+        .hasOptions(["2", "3"], "everyone and admins are not offered");
+
+      await groups.select(2);
+      assert.dSelect(groups).hasDisabledOption(3, "the maximum is respected");
     });
 
     test("generic identifier is used when identifier is not specified in the schema", async function (assert) {

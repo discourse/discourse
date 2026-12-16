@@ -155,19 +155,12 @@ module("Integration | Component | FileSizeInput", function (hooks) {
       .hasAttribute("data-name", "MB", "a value of 1 MB or more starts in MB");
     assert.dom(".file-size-input").hasValue("2");
     assert
-      .dom(".file-size-picker [role='combobox']")
-      .hasAria("label", "Unit", "named after what it picks");
-    assert
-      .dom(".file-size-picker input[role='combobox']")
-      .doesNotExist("a short fixed list, so nothing to type");
+      .dom(dSelect(unit).combobox())
+      .hasAria("label", "Unit", "named after what it picks")
+      .doesNotHaveTagName("input", "a short fixed list, so nothing to type");
 
     await dSelect(unit).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((row) =>
-        row.textContent.trim()
-      ),
-      ["KB", "MB", "GB"]
-    );
+    assert.dSelect(unit).hasOptionLabels(["KB", "MB", "GB"]);
     await dSelect(unit).close();
 
     await dSelect(unit).select("kb");

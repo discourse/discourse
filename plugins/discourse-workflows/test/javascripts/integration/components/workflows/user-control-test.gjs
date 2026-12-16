@@ -150,11 +150,11 @@ module("Integration | Component | Workflows | UserControl", function (hooks) {
       </template>
     );
 
-    assert.dom("[role='combobox']").hasAttribute("id", "workflow-field");
     assert
-      .dom("[role='combobox']")
-      .hasAttribute("aria-describedby", /workflow-field-description/);
-    assert.dom("[role='combobox']").hasAttribute("aria-invalid", "true");
-    assert.dom("[role='combobox']").isDisabled();
+      .dom(dSelect().combobox())
+      .hasAttribute("id", "workflow-field")
+      .hasAttribute("aria-describedby", /workflow-field-description/)
+      .hasAttribute("aria-invalid", "true")
+      .isDisabled();
   });
 });

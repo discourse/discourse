@@ -1,4 +1,4 @@
-import { click, render, triggerKeyEvent } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import UpcomingChangeItem from "discourse/admin/components/admin-config-areas/upcoming-change-item";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -866,8 +866,8 @@ module(
         .hasClass("--locked", "the staff chip is locked");
 
       await click(remove);
-      await triggerKeyEvent(".d-select__input", "keydown", "Backspace");
-      await triggerKeyEvent(".d-select__input", "keydown", "Backspace");
+      await dSelect().press("Backspace");
+      await dSelect().press("Backspace");
 
       assert.strictEqual(saves, 0, "nothing was saved");
       assert

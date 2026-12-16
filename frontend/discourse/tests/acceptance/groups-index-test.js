@@ -51,16 +51,16 @@ acceptance("Groups with the new select controls", function (needs) {
     await visit("/g");
 
     assert.dom(TYPE).doesNotHaveClass("--typeahead");
-    assert
-      .dom(TYPE)
-      .hasAttribute("aria-label", i18n("groups.index.group_type"));
+    assert.dSelect(TYPE).hasAccessibleName(i18n("groups.index.group_type"));
     assert.dSelect(TYPE).hasLabel(i18n("groups.index.filter"));
 
-    await dSelect(TYPE).open();
-    assert.dSelect(TYPE).hasOptions(["my", "public", "close"]);
-    assert
-      .dom("[role='option'][data-value='public']")
-      .hasText(i18n("groups.index.public_groups"));
+    const type = dSelect(TYPE);
+    await type.open();
+    assert.dSelect(type).hasOptions(["my", "public", "close"]);
+    assert.strictEqual(
+      type.option("public").label,
+      i18n("groups.index.public_groups")
+    );
   });
 
   test("picking a type filters the list, and clearing it removes the filter", async function (assert) {

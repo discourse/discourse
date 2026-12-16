@@ -134,8 +134,10 @@ acceptance("Category assign settings - new select controls", function (needs) {
   test("the globally allowed groups can't be removed", async function (assert) {
     await visit("/c/bug/edit/settings");
 
-    const chip = ".d-select-group .d-select__chip[data-value='3']";
-    assert.dom(chip).hasClass("--locked", "the global group is locked");
+    const chip = dSelect(".d-select-group")
+      .chips()
+      .find((held) => held.value === "3");
+    assert.true(chip.locked, "the global group is locked");
   });
 
   test("saves only the groups the category adds", async function (assert) {

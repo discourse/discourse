@@ -434,33 +434,32 @@ acceptance("User Preferences - Account", function (needs) {
     await visit("/u/eviltrout/preferences/account");
 
     const FLAIR = "[data-identifier='flair-chooser'][data-trigger]";
+    const flair = dSelect(FLAIR);
     assert
-      .dom(`${FLAIR} [role='combobox']`)
+      .dom(flair.combobox())
       .hasAttribute(
         "aria-labelledby",
         document.querySelector(".pref-flair .control-label").id,
         "the field's label names it"
-      );
-    assert
-      .dom(`${FLAIR} [role='combobox']`)
+      )
       .hasAttribute("placeholder", i18n("user.flair.none"));
 
-    const flair = dSelect(FLAIR);
     await flair.open();
 
     assert
       .dom(
-        ".d-select__content [role='option'][data-value='44'] .d-select__glyph .avatar-flair .d-icon-rocket"
+        ".d-select__glyph .avatar-flair .d-icon-rocket",
+        flair.optionElement(44)
       )
       .exists("an icon flair is drawn before its group");
     assert
       .dom(
-        ".d-select__content [role='option'][data-value='47'] .d-select__glyph .avatar-flair"
+        flair.optionElement(47).querySelector(".d-select__glyph .avatar-flair")
       )
       .exists("an image flair is drawn before its group");
     assert
-      .dom(".d-select__content [role='option'][data-value='50']")
-      .doesNotExist("a group without flair isn't offered");
+      .dSelect(flair)
+      .hasNoOption(50, "a group without flair isn't offered");
 
     await flair.select(44);
     // A focused typeahead shows its input in place of the selection.
@@ -566,32 +565,28 @@ acceptance("User Preferences - Account", function (needs) {
 
     await visit("/u/eviltrout/preferences/account");
 
-    const TITLE = ".pref-title .d-select";
-    const PRIMARY_GROUP = ".pref-primary-group .d-select";
+    const title = dSelect(".pref-title .d-select");
+    const primaryGroup = dSelect(".pref-primary-group .d-select");
 
     assert
-      .dom(`${TITLE} [role='combobox']`)
-      .hasAria("labelledby", "user-title-label");
-    assert
-      .dom(`${PRIMARY_GROUP} [role='combobox']`)
-      .hasAria("labelledby", "user-primary-group-label");
-    assert
-      .dom(`${TITLE} [role='combobox']`)
+      .dom(title.combobox())
+      .hasAria("labelledby", "user-title-label")
       .hasAttribute("placeholder", i18n("user.title.none"));
     assert
-      .dom(`${PRIMARY_GROUP} [role='combobox']`)
+      .dom(primaryGroup.combobox())
+      .hasAria("labelledby", "user-primary-group-label")
       .hasAttribute("placeholder", i18n("user.primary_group.none"));
 
-    await dSelect(TITLE).open();
+    await title.open();
     assert
-      .dom("[role='option'][data-value='<b>Ubuntu</b> & friends']")
+      .dom(title.optionElement("<b>Ubuntu</b> & friends"))
       .hasText("<b>Ubuntu</b> & friends", "shows the title as written");
-    await dSelect(TITLE).select("<b>Ubuntu</b> & friends");
-    await dSelect(PRIMARY_GROUP).open();
+    await title.select("<b>Ubuntu</b> & friends");
+    await primaryGroup.open();
     assert
-      .dom("[role='option'][data-value='47'] .d-group-option__name")
+      .dom(".d-group-option__name", primaryGroup.optionElement(47))
       .hasText("discourse", "lists groups as the group picker does");
-    await dSelect(PRIMARY_GROUP).select(47);
+    await primaryGroup.select(47);
     await click(".save-changes");
 
     assert.strictEqual(
@@ -605,8 +600,8 @@ acceptance("User Preferences - Account", function (needs) {
       "saves the primary group"
     );
 
-    await dSelect(TITLE).clear();
-    await dSelect(PRIMARY_GROUP).clear();
+    await title.clear();
+    await primaryGroup.clear();
     await click(".save-changes");
 
     assert.strictEqual(savedUserData.title, "", "clears the title");

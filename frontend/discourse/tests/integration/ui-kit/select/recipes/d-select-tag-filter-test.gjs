@@ -1,19 +1,9 @@
 import { tracked } from "@glimmer/tracking";
 import { action as emberAction } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import {
-  click,
-  fillIn,
-  find,
-  findAll,
-  render,
-  rerender,
-  settled,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { find, findAll, render, rerender, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -56,6 +46,13 @@ function optionNamed(text) {
   );
 }
 
+/** Whether the open select lists a row named `name`. */
+function lists(name) {
+  return dSelect()
+    .options()
+    .some((option) => option.name === name);
+}
+
 const TOP_TAGS = [
   { id: 3, name: "zeta", slug: "zeta", count: 1 },
   { id: 1, name: "alpha", slug: "alpha", count: 5 },
@@ -80,9 +77,9 @@ module(
 
       test("suppressFooter: a single filter with every tag listed has no footer", async function (assert) {
         await render(<template><DSelectTagFilter /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert.dom(optionNamed("zeta")).exists("the panel is open");
+        assert.dSelect().hasOptionName("zeta", "the panel is open");
         assert
           .dom(".d-select__footer")
           .doesNotExist("no empty footer region below the list");
@@ -100,7 +97,7 @@ module(
             </DSelectTagFilter>
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         assert.dom(".custom-row").exists("the item block draws the rows");
         assert
@@ -111,9 +108,9 @@ module(
       test("a single filter lists its first top tags and says to keep typing for more", async function (assert) {
         this.siteSettings.max_tags_in_filter_list = 1;
         await render(<template><DSelectTagFilter /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        const tagRows = TOP_TAGS.filter((tag) => optionNamed(tag.name));
+        const tagRows = TOP_TAGS.filter((tag) => lists(tag.name));
         assert.strictEqual(tagRows.length, 1, "the cap holds the list");
         assert
           .dom(".d-select__narrow")
@@ -133,14 +130,14 @@ module(
             </DSelectTagFilter>
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         assert.dom(".d-select__footer .custom-footer").exists();
       });
 
       test("searchIcon: a single filter shows the search icon in its panel", async function (assert) {
         await render(<template><DSelectTagFilter /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         assert.dom(".d-select__panel .d-icon-magnifying-glass").exists();
       });
@@ -154,11 +151,11 @@ module(
             <DSelectTagFilter @showCounts={{showCounts.value}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
         assert
           .dom(".discourse-tag-count", optionNamed("alpha"))
           .doesNotExist("a top tag shows no count");
-        await fillIn(".d-select__panel input", "bug");
+        await dSelect().search("bug");
         assert
           .dom(".discourse-tag-count", optionNamed("bug"))
           .doesNotExist("a search result shows no count");
@@ -166,7 +163,7 @@ module(
         showCounts.value = true;
         await settled();
         assert.dom(".discourse-tag-count", optionNamed("bug")).hasText("x4");
-        await fillIn(".d-select__panel input", "");
+        await dSelect().search("");
         assert.dom(".discourse-tag-count", optionNamed("alpha")).hasText("x5");
       });
 
@@ -174,21 +171,18 @@ module(
         stubSearch();
         this.site.set("top_tags", TOP_TAGS);
         await render(<template><DSelectTagFilter /></template>);
-        await click(".d-select__trigger");
-        assert.true(Boolean(optionNamed("alpha")), "the top tags are listed");
+        await dSelect().open();
+        assert.dSelect().hasOptionName("alpha", "the top tags are listed");
 
-        const input = find(".d-select__panel input");
+        const input = dSelect().searchField();
         input.value = "u";
         input.dispatchEvent(new Event("input", { bubbles: true }));
         await rerender();
-        assert.dom("[role='option']").doesNotExist("no top tag stays listed");
+        assert.dSelect().hasOptions([], "no top tag stays listed");
         assert.dom(".d-select__skeleton").exists();
 
         await settled();
-        assert.deepEqual(
-          findAll("[role='option']").map((row) => row.textContent.trim()),
-          ["bug", "ui"]
-        );
+        assert.dSelect().hasOptionLabels(["bug", "ui"]);
       });
 
       test("tag drop parity: a long tag keeps its count on its line", async function (assert) {
@@ -205,7 +199,7 @@ module(
         await render(
           <template><DSelectTagFilter @showCounts={{true}} /></template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         const row = optionNamed("differential-equations");
         const tag = row.querySelector(".discourse-tag").getBoundingClientRect();
@@ -373,7 +367,7 @@ module(
 
         for (const { name, host, expected } of variants) {
           await render(host);
-          await click(".d-select__trigger");
+          await dSelect().open();
 
           const trigger = getComputedStyle(find(".d-select-tag-filter"));
           for (const [property, value] of Object.entries(expected())) {
@@ -400,16 +394,16 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{tag}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        const names = findAll("[role='option']").map((row) =>
-          row.textContent.trim()
-        );
+        const names = dSelect()
+          .options()
+          .map((option) => option.label);
         assert.true(names[0].includes(i18n("tagging.selector_remove_filter")));
         assert.true(names[1].includes(i18n("tagging.selector_no_tags")));
         assert.true(names[2].includes("zeta"));
 
-        await click(optionNamed("zeta"));
+        await dSelect().selectByName("zeta");
         assert.deepEqual(
           onChange.lastCall.args[0],
           { id: 3, name: "zeta", slug: "zeta", count: 1 },
@@ -428,12 +422,12 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{tag}} />
           </template>
         );
-        await click(".d-select__trigger");
-        await click(optionNamed(i18n("tagging.selector_remove_filter")));
+        await dSelect().open();
+        await dSelect().selectByText(i18n("tagging.selector_remove_filter"));
         assert.strictEqual(onChange.lastCall.args[0], ALL_TAGS_ID);
 
-        await click(".d-select__trigger");
-        await click(optionNamed(i18n("tagging.selector_no_tags")));
+        await dSelect().open();
+        await dSelect().selectByText(i18n("tagging.selector_no_tags"));
         assert.strictEqual(onChange.lastCall.args[0], NO_TAG_ID);
       });
 
@@ -444,9 +438,7 @@ module(
 
         await render(<template><DSelectTagFilter @value={{tag}} /></template>);
 
-        assert
-          .dom(".d-select")
-          .hasAttribute("data-name", "alpha", "the model's name is read");
+        assert.dSelect().hasName("alpha", "the model's name is read");
       });
 
       test("a tag named none reads as untagged", async function (assert) {
@@ -456,9 +448,7 @@ module(
           <template><DSelectTagFilter @value={{untagged}} /></template>
         );
 
-        assert
-          .dom(".d-select")
-          .hasAttribute("data-name", i18n("tagging.selector_no_tags"));
+        assert.dSelect().hasName(i18n("tagging.selector_no_tags"));
       });
 
       test("@options filters a local list", async function (assert) {
@@ -471,9 +461,9 @@ module(
         await render(
           <template><DSelectTagFilter @options={{items}} /></template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert.notStrictEqual(optionNamed("local-one"), undefined);
+        assert.dSelect().hasOptionName("local-one");
         assert.strictEqual(requests.length, 0, "no search request");
       });
     });
@@ -500,7 +490,7 @@ module(
         );
 
         assert.dom(".d-select").hasAria("label", "Narrow topics");
-        assert.dom(".d-select__placeholder").hasText("any tag");
+        assert.dSelect().hasPlaceholder("any tag");
       });
 
       test("an extension renames the shortcuts, held or listed", async function (assert) {
@@ -523,11 +513,16 @@ module(
         );
 
         assert
-          .dom(".untagged .d-select")
-          .hasAttribute("data-name", "Untagged", "the held shortcut");
-        await click(".tagged .d-select__trigger");
-        assert.dom(optionNamed("Show everything")).exists();
-        assert.dom(optionNamed("Untagged")).exists();
+          .dSelect(".untagged .d-select")
+          .hasName("Untagged", "the held shortcut");
+        const tagged = dSelect(".tagged .d-select");
+        await tagged.open();
+        assert.true(
+          tagged.options().some((option) => option.label === "Show everything")
+        );
+        assert.true(
+          tagged.options().some((option) => option.label === "Untagged")
+        );
       });
 
       test("an extension rewords the hint for more tags", async function (assert) {
@@ -541,7 +536,7 @@ module(
         );
 
         await render(<template><DSelectTagFilter /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         assert.dom(".d-select__narrow").hasText("Type to find more");
       });
@@ -558,7 +553,7 @@ module(
         await render(
           <template><DSelectTagFilter @showCounts={{true}} /></template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
         assert.dom(".sr-only", optionNamed("alpha")).hasText("5 uses");
       });
     });
@@ -572,8 +567,6 @@ module(
       });
 
       test("@ariaLabelledBy names it after a visible caption", async function (assert) {
-        const accessibleName = await loadAccessibleName();
-
         await render(
           <template>
             <span id="filter-caption">Narrow by tag</span>
@@ -581,7 +574,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(accessibleName(find(".d-select")), "Narrow by tag");
+        assert.strictEqual(dSelect().accessibleName(), "Narrow by tag");
       });
 
       test("an empty filter is named for what it filters and shows tags as its placeholder", async function (assert) {
@@ -599,10 +592,13 @@ module(
             i18n("tagging.filter_by_tags_label"),
             scope
           );
-          assert.strictEqual(root.dataset.value, "", `${scope} holds nothing`);
+          assert.dSelect(root).hasNoSelection(`${scope} holds nothing`);
           assert
-            .dom(".d-select__placeholder", root)
-            .hasText(i18n("tagging.selector_tags"), `${scope} shows tags`);
+            .dSelect(root)
+            .hasPlaceholder(
+              i18n("tagging.selector_tags"),
+              `${scope} shows tags`
+            );
         }
       });
 
@@ -629,11 +625,9 @@ module(
               "tagging.selector_no_tags"
             )}`
           );
-        assert.strictEqual(
-          find(".untagged .d-select").dataset.value,
-          NO_TAG_ID,
-          "no tags is a held filter"
-        );
+        assert
+          .dSelect(".untagged .d-select")
+          .hasValue(NO_TAG_ID, "no tags is a held filter");
       });
 
       test("a call site or an extension can replace the empty text", async function (assert) {
@@ -654,8 +648,8 @@ module(
           </template>
         );
 
-        assert.dom(".own .d-select__placeholder").hasText("any tag");
-        assert.dom(".custom .d-select__placeholder").hasText("any label");
+        assert.dSelect(".own .d-select").hasPlaceholder("any tag");
+        assert.dSelect(".custom .d-select").hasPlaceholder("any label");
       });
 
       test("the caret points right while closed and down while open, unless an extension replaces it", async function (assert) {
@@ -687,7 +681,7 @@ module(
           assert
             .dom(".d-select__caret")
             .hasClass(`d-icon-${closed}`, `${name}: closed`);
-          await click(".d-select__trigger");
+          await dSelect().open();
           assert
             .dom(".d-select__caret")
             .hasClass(`d-icon-${closed}`, `${name}: open keeps the glyph`);
@@ -705,37 +699,30 @@ module(
         const tag = { id: 1, name: "alpha", slug: "alpha" };
 
         await render(<template><DSelectTagFilter @value={{tag}} /></template>);
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        const names = findAll("[role='option']").map((row) =>
-          row.textContent.trim()
-        );
+        const names = dSelect()
+          .options()
+          .map((option) => option.label);
         assert.deepEqual(names.slice(0, 2), [
           i18n("tagging.selector_remove_filter"),
           i18n("tagging.selector_no_tags"),
         ]);
 
-        await fillIn(".d-select__panel input", "bu");
-        assert.notStrictEqual(optionNamed("bug"), undefined, "the match");
-        assert.strictEqual(
-          optionNamed(i18n("tagging.selector_remove_filter")),
-          undefined,
-          "no shortcut in a search"
-        );
-        assert.strictEqual(
-          optionNamed(i18n("tagging.selector_no_tags")),
-          undefined,
-          "no shortcut in a search"
-        );
+        await dSelect().search("bu");
+        assert.dSelect().hasOptionName("bug", "the match");
+        assert.dSelect().hasNoOption(ALL_TAGS_ID, "no shortcut in a search");
+        assert.dSelect().hasNoOption(NO_TAG_ID, "no shortcut in a search");
 
         // Dispatched raw: `fillIn` awaits `settled()`, which would hide a frame of old rows.
-        const input = find(".d-select__panel input");
+        const input = dSelect().searchField();
         input.value = "";
         input.dispatchEvent(new Event("input", { bubbles: true }));
         await rerender();
         assert.deepEqual(
-          findAll("[role='option']")
-            .map((row) => row.textContent.trim())
+          dSelect()
+            .options()
+            .map((option) => option.label)
             .slice(0, 3),
           [
             i18n("tagging.selector_remove_filter"),
@@ -744,11 +731,7 @@ module(
           ],
           "the first render after clearing shows the shortcuts above the top tags"
         );
-        assert.strictEqual(
-          optionNamed("bug"),
-          undefined,
-          "no row from the search stays"
-        );
+        assert.false(lists("bug"), "no row from the search stays");
       });
     });
 
@@ -767,20 +750,16 @@ module(
         );
         const select = new SelectDriver();
         await select.open();
-        assert.strictEqual(
-          optionNamed(i18n("tagging.selector_remove_filter")),
-          undefined,
-          "no tag means no filter to remove"
-        );
+        assert
+          .dSelect(select)
+          .hasNoOption(ALL_TAGS_ID, "no tag means no filter to remove");
         await select.close();
         currentTag.value = { id: 1, name: "alpha", slug: "alpha" };
         await settled();
         await select.open();
-        assert.notStrictEqual(
-          optionNamed(i18n("tagging.selector_remove_filter")),
-          undefined,
-          "the changed tag adds the remove shortcut"
-        );
+        assert
+          .dSelect(select)
+          .hasOption(ALL_TAGS_ID, "the changed tag adds the remove shortcut");
       });
 
       test("typing searches all tags", async function (assert) {
@@ -797,11 +776,7 @@ module(
           undefined,
           "search bypasses input restrictions"
         );
-        assert.notStrictEqual(
-          optionNamed("bug"),
-          undefined,
-          "the result renders"
-        );
+        assert.dSelect().hasOptionName("bug", "the result renders");
       });
     });
 
@@ -839,12 +814,12 @@ module(
         await render(
           <template><DSelectTagFilter @options={{items}} /></template>
         );
-        await click(".d-select__trigger");
-        await fillIn(".d-select__panel input", "second");
+        await dSelect().open();
+        await dSelect().search("second");
         assert
-          .dom("[role='option']")
-          .hasText(
-            "second",
+          .dSelect()
+          .hasOptionLabels(
+            ["second"],
             "matching local rows are found even beyond the initial cap"
           );
       });
@@ -857,11 +832,11 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{value}} />
           </template>
         );
-        await triggerKeyEvent(".d-select__trigger", "keydown", "Backspace");
+        await dSelect().press("Backspace");
         assert.false(onChange.called, "not from the closed trigger");
 
-        await click(".d-select__trigger");
-        await triggerKeyEvent(".d-select__panel input", "keydown", "Backspace");
+        await dSelect().open();
+        await dSelect().press("Backspace");
         assert.false(onChange.called, "not from the empty search field");
         assert
           .dom(".d-select__trigger")
@@ -876,8 +851,8 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{value}} />
           </template>
         );
-        await click(".d-select__trigger");
-        await click(optionNamed(i18n("tagging.selector_remove_filter")));
+        await dSelect().open();
+        await dSelect().selectByText(i18n("tagging.selector_remove_filter"));
         assert.strictEqual(onChange.lastCall?.args[0], ALL_TAGS_ID);
       });
     });
@@ -910,13 +885,9 @@ module(
           </template>
         );
 
-        await click(".d-select__trigger");
-        assert.strictEqual(
-          optionNamed(i18n("tagging.selector_no_tags")),
-          undefined,
-          "no shortcuts"
-        );
-        await click(optionNamed("alpha"));
+        await dSelect().open();
+        assert.dSelect().hasNoOption(NO_TAG_ID, "no shortcuts");
+        await dSelect().selectByName("alpha");
 
         const emitted = onChange.lastCall.args[0];
         assert.strictEqual(emitted[0], main, "the held tag keeps its identity");
@@ -937,7 +908,7 @@ module(
           </template>
         );
 
-        assert.dom(".d-select__trigger .d-select__chip").exists({ count: 1 });
+        assert.strictEqual(dSelect().chips().length, 1);
         assert.dom(".d-select__chips-more").hasText("+2");
       });
 
@@ -950,13 +921,13 @@ module(
             <DSelectTagFilter @multiple={{true}} @value={{held}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert.notStrictEqual(optionNamed("alpha"), undefined, "a top tag");
+        assert.dSelect().hasOptionName("alpha", "a top tag");
         assert.strictEqual(requests.length, 0, "browsing sends no search");
 
-        await fillIn("[role='combobox']", "bu");
-        assert.notStrictEqual(optionNamed("bug"), undefined, "the match");
+        await dSelect().search("bu");
+        assert.dSelect().hasOptionName("bug", "the match");
         assert.strictEqual(requests.at(-1).q, "bu");
         assert.strictEqual(
           requests.at(-1).filterForInput,
@@ -983,19 +954,19 @@ module(
           </template>
         );
 
-        assert
-          .dom(".d-select__chip[data-name='zeta']")
-          .exists("a tag model's name is read");
-        assert.dom(".d-select__chip[data-name='alpha']").exists();
+        const select = dSelect();
+        const chipNames = () => select.chips().map((chip) => chip.name);
+        assert.true(chipNames().includes("zeta"), "a tag model's name is read");
+        assert.true(chipNames().includes("alpha"));
 
-        await click(".d-select__trigger");
-        assert
-          .dom(optionNamed("alpha"))
-          .hasAttribute("aria-selected", "true", "the held name's row");
-        assert.dom(optionNamed("zeta")).hasAttribute("aria-selected", "true");
+        await select.open();
+        const rowNamed = (name) =>
+          select.options().find((option) => option.name === name);
+        assert.true(rowNamed("alpha").selected, "the held name's row");
+        assert.true(rowNamed("zeta").selected);
 
-        await fillIn("[role='combobox']", "bu");
-        await click(optionNamed("bug"));
+        await dSelect().search("bu");
+        await dSelect().selectByName("bug");
         assert.deepEqual(
           onChange.lastCall.args[0].map((row) => row.name),
           ["zeta", "alpha", "bug"],
@@ -1015,15 +986,19 @@ module(
             <DSelectTagFilter @multiple={{true}} @value={{held}} />
           </template>
         );
-        await click(".d-select__trigger");
-        await fillIn("[role='combobox']", "bu");
+        await dSelect().open();
+        await dSelect().search("bu");
 
         assert.deepEqual(
           requests.filter((params) => params["names[]"] ?? params.names),
           [],
           "no lookup, signed in"
         );
-        assert.dom(".d-select__chip[data-name='rock']").exists();
+        assert.true(
+          dSelect()
+            .chips()
+            .some((chip) => chip.name === "rock")
+        );
       });
 
       test("local items, no tag cap, and no creation", async function (assert) {
@@ -1045,18 +1020,16 @@ module(
             />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
-        assert
-          .dom(optionNamed("second"))
-          .doesNotHaveAttribute(
-            "aria-disabled",
-            "the topic tag limit is not a filter's"
-          );
-        await fillIn("[role='combobox']", "unknown");
-        assert
-          .dom("[role='option'].--create")
-          .doesNotExist("a filter never creates");
+        assert.false(
+          dSelect()
+            .options()
+            .find((option) => option.name === "second").disabled,
+          "the topic tag limit is not a filter's"
+        );
+        await dSelect().search("unknown");
+        assert.dSelect().hasNoCreateOption("a filter never creates");
         assert.strictEqual(requests.length, 0, "local items never search");
       });
 
@@ -1067,10 +1040,10 @@ module(
             <DSelectTagFilter @multiple={{true}} @value={{held}} />
           </template>
         );
-        await click(".d-select__trigger");
+        await dSelect().open();
 
         assert.dom(".d-select__trigger").hasClass("--multiple");
-        assert.dom(optionNamed("alpha")).exists("the panel is open");
+        assert.dSelect().hasOptionName("alpha", "the panel is open");
         assert.dom(".d-select__footer").doesNotExist();
       });
 
@@ -1092,12 +1065,14 @@ module(
         );
 
         assert
-          .dom(".empty [role='combobox']")
-          .hasAria("label", i18n("tagging.filter_by_tags_label"))
-          .hasAttribute("placeholder", i18n("tagging.selector_tags"));
+          .dom(dSelect(".empty .d-select").combobox())
+          .hasAria("label", i18n("tagging.filter_by_tags_label"));
         assert
-          .dom(".held [role='combobox']")
-          .hasAttribute("placeholder", i18n("tagging.add_more_tags"));
+          .dSelect(".empty .d-select")
+          .hasPlaceholder(i18n("tagging.selector_tags"));
+        assert
+          .dSelect(".held .d-select")
+          .hasPlaceholder(i18n("tagging.add_more_tags"));
       });
 
       test("an unmet required group never reaches its empty text", async function (assert) {
@@ -1121,13 +1096,10 @@ module(
         );
         await new SelectDriver(".d-select").search("bu");
 
-        assert
-          .dom("[role='combobox']")
-          .hasAttribute("placeholder", i18n("tagging.selector_tags"));
+        assert.dSelect().hasPlaceholder(i18n("tagging.selector_tags"));
       });
 
       test("@ariaLabelledBy and @texts name it", async function (assert) {
-        const accessibleName = await loadAccessibleName();
         const held = [];
 
         await render(
@@ -1147,13 +1119,13 @@ module(
         );
 
         assert.strictEqual(
-          accessibleName(find(".captioned [role='combobox']")),
+          dSelect(".captioned .d-select").accessibleName(),
           "Narrow by tags"
         );
         assert
-          .dom(".texts [role='combobox']")
-          .hasAria("label", "Narrow topics")
-          .hasAttribute("placeholder", "any tag");
+          .dom(dSelect(".texts .d-select").combobox())
+          .hasAria("label", "Narrow topics");
+        assert.dSelect(".texts .d-select").hasPlaceholder("any tag");
       });
 
       test("a kind extension reaches it as it reaches the single filter", async function (assert) {
@@ -1178,10 +1150,8 @@ module(
             />
           </template>
         );
-        assert
-          .dom("[role='combobox']")
-          .hasAttribute("placeholder", "more tags", "the field's empty text");
-        await click(".d-select__trigger");
+        assert.dSelect().hasPlaceholder("more tags", "the field's empty text");
+        await dSelect().open();
 
         assert.dom(".sr-only", optionNamed("alpha")).hasText("5 uses");
       });
@@ -1247,7 +1217,6 @@ module(
       const loads = [];
       const changes = [];
       const onChange = (tags) => changes.push(tags);
-      const bugRow = `[role='option'][data-value='${bug.name}']`;
 
       class CountingTagFilter extends DSelectTagFilter {
         @emberAction
@@ -1270,9 +1239,7 @@ module(
         </template>
       );
       await dSelect().open();
-      assert
-        .dom(bugRow)
-        .doesNotHaveAttribute("aria-disabled", "bug starts enabled");
+      assert.false(dSelect().option(bug.name).disabled, "bug starts enabled");
       assert.strictEqual(
         loads.length,
         1,
@@ -1286,17 +1253,18 @@ module(
         1,
         "identical records and settings do not reload"
       );
-      assert
-        .dom("[role='option']")
-        .exists({ count: 2 }, "identical rebuilding retains both tags");
+      assert.strictEqual(
+        dSelect().options().length,
+        2,
+        "identical rebuilding retains both tags"
+      );
 
       options.value = rebuild(true);
       await settled();
       assert
-        .dom(bugRow)
-        .hasAttribute(
-          "aria-disabled",
-          "true",
+        .dSelect()
+        .hasDisabledOption(
+          bug.name,
           "replacing tag options applies changed disabled settings without explicit reload"
         );
       await dSelect().select(bug.name);
@@ -1315,10 +1283,9 @@ module(
         "identically rebuilt disabled options do not reload"
       );
       assert
-        .dom(bugRow)
-        .hasAttribute(
-          "aria-disabled",
-          "true",
+        .dSelect()
+        .hasDisabledOption(
+          bug.name,
           "identical rebuilding retains disabled settings"
         );
       await dSelect().select(bug.name);

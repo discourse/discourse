@@ -1,5 +1,5 @@
 /* eslint-disable qunit/no-conditional-assertions */
-import { click, fillIn, render } from "@ember/test-helpers";
+import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import EmojiUploader from "discourse/admin/components/emoji-uploader";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -192,14 +192,15 @@ module("Integration | Component | EmojiUploader", function (hooks) {
         </template>
       );
 
-      await dSelect(select).search(" night rides ");
-      await click("[role='option'].--create");
+      const groups = dSelect(select);
+      await groups.search(" night rides ");
+      await groups.selectCreate();
 
-      await dSelect(select).open();
+      await groups.open();
       assert
-        .dom("[role='option'][data-value='night rides']")
-        .exists("the new group joins the list");
-      await dSelect(select).close();
+        .dSelect(groups)
+        .hasOption("night rides", "the new group joins the list");
+      await groups.close();
 
       await this.container
         .lookup("service:app-events")

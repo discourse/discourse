@@ -129,9 +129,7 @@ module("Integration | Component | DaGroupsField", function (hooks) {
       await groups.select(1);
 
       assert.deepEqual(this.field.metadata.value, [1]);
-      assert
-        .dom("[role='option'][data-value='2']")
-        .hasAttribute("aria-disabled", "true");
+      assert.dSelect(groups).hasDisabledOption(2);
     });
   });
 });

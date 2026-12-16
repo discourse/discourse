@@ -24,7 +24,7 @@ module(
       );
 
       const [labelId] = dSelect()
-        .element()
+        .root()
         .getAttribute("aria-labelledby")
         .split(" ");
       assert.dom(`#${labelId}`).includesText(i18n("nested_replies.sort.label"));
@@ -71,8 +71,8 @@ module(
           <NestedSortSelector @current="top" @onChange={{this.onChange}} />
         </template>
       );
-      await focus(dSelect().element());
-      await triggerKeyEvent(dSelect().element(), "keydown", "Backspace");
+      await focus(dSelect().root());
+      await triggerKeyEvent(dSelect().root(), "keydown", "Backspace");
 
       assert.deepEqual(this.changes, [], "the sort is never emptied");
     });

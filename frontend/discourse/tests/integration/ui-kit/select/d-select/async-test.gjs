@@ -1702,7 +1702,10 @@ module(
     });
 
     test("Enter with no active row during a reveal says nothing about loading", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       let resolve;
       let requested = false;
       const pending = new Promise((r) => (resolve = r));
@@ -1719,11 +1722,8 @@ module(
           total: 100,
         };
       };
-      const a11y = this.owner.lookup("service:a11y");
       await render(
-        <template>
-          <A11yLiveRegions /><EngineProbe @load={{load}} @variant="button" />
-        </template>
+        <template><EngineProbe @load={{load}} @variant="button" /></template>
       );
       await click(".d-select__trigger");
       assert
@@ -1733,14 +1733,8 @@ module(
       try {
         await waitUntil(() => requested);
         press("Enter", ".d-select__panel .d-select__filter");
-        const delivery = a11y.announce("Reveal Enter check", "polite");
-        await waitUntil(() =>
-          a11y.announcementHistory.some((r) => r.delivered.includes(delivery))
-        );
         assert.false(
-          a11y.announcementHistory.some((r) =>
-            r.text.includes("Still loading")
-          ),
+          announce.calledWithMatch("Still loading"),
           "the rows on screen stay correct while more load, so Enter is not held"
         );
       } finally {
@@ -1750,15 +1744,17 @@ module(
     });
 
     test("a context reload announces even an unchanged result count", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const context = tracked({ categoryId: 1 });
       const load = () => ITEMS;
-      const a11y = this.owner.lookup("service:a11y");
       const counts = () =>
-        a11y.announcementHistory.filter((r) => r.text === "3 results");
+        announce.args.filter(([text]) => text === "3 results");
       await render(
         <template>
-          <A11yLiveRegions /><DSelect
+          <DSelect
             @load={{load}}
             @loadContext={{context.value}}
             @variant="button"
@@ -1821,6 +1817,10 @@ module(
     });
 
     test("below minChars keeps the typing hint instead of announcing loading", async function (assert) {
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       let resolve;
       let requested = false;
       const pending = new Promise((r) => (resolve = r));
@@ -1828,11 +1828,8 @@ module(
         requested = true;
         return pending;
       };
-      const a11y = this.owner.lookup("service:a11y");
       await render(
-        <template>
-          <A11yLiveRegions /><DSelect @load={{load}} @minChars={{2}} />
-        </template>
+        <template><DSelect @load={{load}} @minChars={{2}} /></template>
       );
       await click("[role='combobox']");
       const typing = fillIn("[role='combobox']", "ab");
@@ -1842,14 +1839,8 @@ module(
         clearing = fillIn("[role='combobox']", "a");
         await waitUntil(() => find(".d-select__min-chars"));
         press("Enter");
-        const delivery = a11y.announce("Typing hint check", "polite");
-        await waitUntil(() =>
-          a11y.announcementHistory.some((r) => r.delivered.includes(delivery))
-        );
         assert.false(
-          a11y.announcementHistory.some((r) =>
-            r.text.includes("Still loading")
-          ),
+          announce.calledWithMatch("Still loading"),
           "below the threshold stays silent about loading"
         );
       } finally {

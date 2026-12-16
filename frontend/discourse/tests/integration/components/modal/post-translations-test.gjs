@@ -39,13 +39,10 @@ module("Integration | Component | Modal | post-translations", function (hooks) {
 
     await dSelect(field).clear();
     assert
-      .dom(`${field} [role='combobox']`)
-      .hasAttribute(
-        "placeholder",
-        i18n("post.localizations.post_language_selector.none")
-      );
+      .dSelect(field)
+      .hasPlaceholder(i18n("post.localizations.post_language_selector.none"));
 
     await dSelect(field).open();
-    assert.dom("[role='option'][data-value='fr']").includesText("French (fr)");
+    assert.dom(dSelect(field).optionElement("fr")).includesText("French (fr)");
   });
 });

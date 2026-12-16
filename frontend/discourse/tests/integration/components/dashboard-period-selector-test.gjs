@@ -74,8 +74,7 @@ module(
         </template>
       );
 
-      await dSelect(PERIOD).open();
-      await click("[role='option'][data-value='custom']");
+      await dSelect(PERIOD).select("custom");
 
       assert
         .dom(".d-modal__title-text")

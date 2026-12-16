@@ -1,4 +1,4 @@
-import { findAll, focus, triggerKeyEvent, visit } from "@ember/test-helpers";
+import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -63,18 +63,19 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
 
     assert.dSelect(FIELD).hasValue(2);
     assert
-      .dom(FIELD)
-      .hasAria("label", i18n("admin.badges.badge_grouping"))
-      .hasText("Community");
+      .dSelect(FIELD)
+      .hasAccessibleName(i18n("admin.badges.badge_grouping"));
+    assert.dSelect(FIELD).hasLabel("Community");
   });
 
   test("lists the groupings and checks the badge's one", async function (assert) {
     await visit("/admin/badges/10");
-    await dSelect(FIELD).open();
+    const select = dSelect(FIELD);
+    await select.open();
 
-    assert.dSelect(FIELD).hasOptions([1, 2, 5]);
+    assert.dSelect(select).hasOptions([1, 2, 5]);
     assert.deepEqual(
-      findAll("[role='option']").map((row) => row.dataset.name),
+      select.options().map((option) => option.name),
       ["Getting Started", "Community", "Other"]
     );
   });
@@ -90,8 +91,9 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
 
   test("keeps the grouping when Backspace is pressed on it", async function (assert) {
     await visit("/admin/badges/10");
-    await focus(FIELD);
-    await triggerKeyEvent(FIELD, "keydown", "Backspace");
+    const select = dSelect(FIELD);
+    await select.focus();
+    await select.press("Backspace");
 
     assert.dSelect(FIELD).hasValue(2);
   });

@@ -34,20 +34,22 @@ acceptance(
       await visit("/admin/logs/staff_action_logs");
 
       assert.dom(ACTION).hasClass("--typeahead");
+      const action = dSelect(ACTION);
       assert
-        .dom(`${ACTION} .d-select__input`)
+        .dom(action.combobox())
         .hasAttribute(
           "aria-label",
           i18n("admin.logs.staff_actions.action_filter")
         );
 
-      await dSelect(ACTION).open();
+      await action.open();
       assert
-        .dom("[role='option'].--none")
+        .dom(action.optionElement(""))
         .hasText(i18n("admin.logs.staff_actions.all"));
-      assert
-        .dom("[role='option'][data-value='change_site_setting']")
-        .hasText(i18n("admin.logs.staff_actions.actions.change_site_setting"));
+      assert.strictEqual(
+        action.option("change_site_setting").label,
+        i18n("admin.logs.staff_actions.actions.change_site_setting")
+      );
     });
 
     test("picking an action filters the logs by it", async function (assert) {

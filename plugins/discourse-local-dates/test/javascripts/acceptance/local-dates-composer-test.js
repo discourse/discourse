@@ -6,6 +6,7 @@ import {
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { enableVirtualization } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import { i18n } from "discourse-i18n";
 
 acceptance("composer", function (needs) {
@@ -216,6 +217,10 @@ acceptance(
   "composer - date modal with the new select controls",
   function (needs) {
     needs.user();
+    needs.hooks.beforeEach(() => {
+      // The time zone list has hundreds of rows, so it is windowed here as it is in use.
+      enableVirtualization();
+    });
     needs.settings({
       discourse_local_dates_enabled: true,
       discourse_local_dates_default_formats: "LLL|LTS|LL|LLLL",
@@ -255,7 +260,7 @@ acceptance(
         .dom(".recurrence-input")
         .hasAria("labelledby", /local-dates-recurrence-label/);
       assert
-        .dom(".timezones-input [role='combobox']")
+        .dom(dSelect(".timezones-input").combobox())
         .hasAria("labelledby", /local-dates-timezones-label/);
 
       await dSelect(".recurrence-input").select("2.weeks");

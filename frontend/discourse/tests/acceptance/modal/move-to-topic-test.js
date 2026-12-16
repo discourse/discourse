@@ -239,7 +239,9 @@ acceptance("Modal - move-to-topic", function (needs) {
     await click(".selected-posts .move-to-topic");
     await click(".choose-topic-modal .radios #move-to-existing-message");
     await fillIn(".choose-topic-modal #choose-message-title", "Topic");
-    await click(".choose-topic-modal .choose-message [role='option']");
+    await dSelect(
+      ".choose-topic-modal .choose-message .d-select"
+    ).selectByIndex(0);
 
     assert
       .dom(".choose-topic-modal .select-kit.email-group-user-chooser")

@@ -319,10 +319,7 @@ module("Integration | Component | EmojiPickerContent", function (hooks) {
       await dSelect(TONE).open();
 
       assert.dSelect(TONE).hasOptions([1, 2, 3, 4, 5, 6]);
-      assert.deepEqual(
-        findAll("[role='option']").map((row) => row.textContent.trim()),
-        [1, 2, 3, 4, 5, 6].map(toneName)
-      );
+      assert.dSelect(TONE).hasOptionLabels([1, 2, 3, 4, 5, 6].map(toneName));
       assert.deepEqual(
         findAll("[role='option'] img.emoji").map((img) => [
           img.getAttribute("src"),
@@ -367,7 +364,7 @@ module("Integration | Component | EmojiPickerContent", function (hooks) {
       await render(<template><Content /></template>);
       await dSelect(TONE).select(3);
       await focus(TONE);
-      await triggerKeyEvent(TONE, "keydown", "Backspace");
+      await dSelect(TONE).press("Backspace");
 
       assert.dSelect(TONE).hasValue(3);
       assert.strictEqual(this.emojiStore.diversity, 3);
@@ -377,9 +374,9 @@ module("Integration | Component | EmojiPickerContent", function (hooks) {
       await render(<template><EmojiPicker /></template>);
       await click(".emoji-picker-trigger");
       await dSelect(TONE).open();
-      await triggerKeyEvent(TONE, "keydown", "Escape");
+      await dSelect(TONE).press("Escape");
 
-      assert.dom("[role='listbox']").doesNotExist("the tone list is closed");
+      assert.dSelect(TONE).isClosed("the tone list is closed");
       assert.dom(".emoji-picker").exists("the emoji picker stays open");
       assert.dom(TONE).isFocused();
     });

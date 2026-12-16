@@ -11,7 +11,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Form from "discourse/components/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import emojisFixtures from "discourse/tests/fixtures/emojis-fixtures";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -782,9 +781,11 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     const picker = dSelect('[data-name="mode"] .d-select');
     await picker.open();
-    assert
-      .dom("[role='option'].--none")
-      .hasText(i18n("cancel"), "the none option uses the schema's text");
+    assert.strictEqual(
+      picker.options().find((option) => option.kind === "none")?.label,
+      i18n("cancel"),
+      "the none option uses the schema's text"
+    );
     await picker.close();
 
     await formKit().field("mode").select("or");
@@ -2267,16 +2268,14 @@ module("Integration | Component | workflows property engine", function (hooks) {
       const agent = ".form-kit__field[data-name='agent_id'] .d-select";
 
       const formApi = await renderEngine(this, { withFormApi: true });
-      const accessibleName = await loadAccessibleName();
 
       assert
-        .dom(`${agent} [role='combobox']`)
-        .hasAttribute(
-          "placeholder",
+        .dSelect(agent)
+        .hasPlaceholder(
           i18n("discourse_ai.discourse_workflows.ai_agent.llm_model_default")
         );
       assert.true(
-        accessibleName(find(`${agent} [role='combobox']`)).length > 0,
+        dSelect(agent).accessibleName().length > 0,
         "the field's title names it"
       );
 
@@ -2288,7 +2287,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       await dSelect(agent).open();
 
-      assert.dom("[role='option'].--none").doesNotExist();
+      assert.dSelect(agent).hasNoNoneOption();
       assert.dom(`${agent} .d-select__clear`).doesNotExist();
     });
 
@@ -2318,8 +2317,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       assert.dSelect(model).hasLabel("Override LLM");
 
-      await dSelect(model).open();
-      await click("[role='option'].--none");
+      await dSelect(model).selectNone();
 
       assert.strictEqual(formApi.get("llm_model_id"), null);
       assert.dSelect(model).hasLabel("Use agent default (Workflow LLM)");
@@ -2344,15 +2342,14 @@ module("Integration | Component | workflows property engine", function (hooks) {
       const formApi = await renderEngine(this, { withFormApi: true });
       await dSelect(group).open();
 
-      assert.dom("[role='option'].--none").doesNotExist();
+      assert.dSelect(group).hasNoNoneOption();
 
       await dSelect(group).clear();
 
       assert.strictEqual(formApi.get("tag_group_id"), null);
       assert
-        .dom(`${group} [role='combobox']`)
-        .hasAttribute(
-          "placeholder",
+        .dSelect(group)
+        .hasPlaceholder(
           i18n("discourse_workflows.tag_group.tag_group_id_placeholder")
         );
     });
@@ -2443,9 +2440,12 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       const formApi = await renderEngine(this, { withFormApi: true });
 
-      assert
-        .dom(`${names} [data-value='telescope'] .d-select__chip-label`)
-        .hasText("telescope");
+      assert.strictEqual(
+        dSelect(names)
+          .chips()
+          .find((chip) => chip.value === "telescope")?.label,
+        "telescope"
+      );
 
       await dSelect(names).search("ban");
 
@@ -2509,10 +2509,9 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       const formApi = await renderEngine(this, { withFormApi: true });
 
-      assert.dom(`${ids} .d-select__chip-label`).hasText("12");
+      assert.strictEqual(dSelect(ids).chips()[0].label, "12");
 
-      await dSelect(ids).search("34");
-      await click("[role='option'].--create");
+      await dSelect(ids).selectCreate("34");
 
       assert.deepEqual(formApi.get("upload_ids"), ["12", "34"]);
     });
@@ -2585,9 +2584,8 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       assert.dSelect(group).hasNoSelection();
       assert
-        .dom(`${group} [role='combobox']`)
-        .hasAttribute(
-          "placeholder",
+        .dSelect(group)
+        .hasPlaceholder(
           i18n("discourse_workflows.topic_created.group_inbox_id_placeholder")
         );
 
@@ -2682,12 +2680,11 @@ module(
 
       const attributes = dSelect(ATTRIBUTES);
       await attributes.open();
+      assert.dSelect(attributes).hasSelectedOption("placeholder");
       assert
-        .dom("[role='option'][data-value='placeholder']")
-        .hasAria("selected", "true")
-        .hasAria(
-          "disabled",
-          "true",
+        .dSelect(attributes)
+        .hasDisabledOption(
+          "placeholder",
           "an always-shown attribute can't be removed"
         );
 

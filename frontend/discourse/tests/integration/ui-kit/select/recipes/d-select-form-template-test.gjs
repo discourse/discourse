@@ -121,12 +121,12 @@ module(
         </template>
       );
 
-      assert.dom(".single [role='combobox']").hasAria("label", "Form template");
       assert
-        .dom(".several [role='combobox']")
-        .hasAria("label", "Form templates");
+        .dom(new DSelect(".single .d-select").combobox())
+        .hasAria("label", "Form template");
       assert
-        .dom(".several [role='combobox']")
+        .dom(new DSelect(".several .d-select").combobox())
+        .hasAria("label", "Form templates")
         .hasAttribute("placeholder", "Select form templates");
     });
 

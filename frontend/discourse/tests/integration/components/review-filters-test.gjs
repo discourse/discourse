@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ReviewFilters from "discourse/components/review-filters";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -18,6 +18,13 @@ function namedBy(assert, selector, labelId, text) {
     )
     .exists(`${selector} is named by its label`);
   assert.dom(`#${labelId}`).hasText(text);
+}
+
+/** The text of the none row of an open select. */
+function noneLabel(selector) {
+  return dSelect(selector)
+    .options()
+    .find((option) => option.kind === "none")?.label;
 }
 
 module(
@@ -135,17 +142,16 @@ module(
       assert.strictEqual(controller.filterScoreType, 3, "stores the id");
 
       await dSelect(TYPE).open();
-      assert
-        .dom("[role='option'].--none")
-        .hasText(i18n("review.filters.type.all"));
-      await click("[role='option'].--none");
+      assert.strictEqual(noneLabel(TYPE), i18n("review.filters.type.all"));
+      await dSelect(TYPE).selectNone();
       assert.strictEqual(controller.filterType, null);
 
       await dSelect(SCORE_TYPE).open();
-      assert
-        .dom("[role='option'].--none")
-        .hasText(i18n("review.filters.score_type.all"));
-      await click("[role='option'].--none");
+      assert.strictEqual(
+        noneLabel(SCORE_TYPE),
+        i18n("review.filters.score_type.all")
+      );
+      await dSelect(SCORE_TYPE).selectNone();
       assert.strictEqual(controller.filterScoreType, null);
     });
   }

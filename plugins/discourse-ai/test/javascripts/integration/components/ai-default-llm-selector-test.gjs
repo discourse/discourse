@@ -205,7 +205,7 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
 
     assert.dom("#ai-default-llm-title").hasText("Default language model");
     assert
-      .dom(`${selector} [role='combobox']`)
+      .dom(dSelect(selector).combobox())
       .hasAria("labelledby", "ai-default-llm-title");
     assert.dSelect(selector).hasLabel("GPT-5");
 
@@ -213,9 +213,7 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     await dSelect(selector).clear();
 
     assert.deepEqual(saved, ["2", ""], "none is saved as an empty setting");
-    assert
-      .dom(`${selector} [role='combobox']`)
-      .hasAttribute("placeholder", "None");
+    assert.dSelect(selector).hasPlaceholder("None");
   });
 
   test("doesn't claim there is no model while the setting loads", async function (assert) {
@@ -228,15 +226,11 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     await waitFor(selector);
 
     assert.dSelect(selector).isDisabled();
-    assert
-      .dom(`${selector} [role='combobox']`)
-      .hasAttribute("placeholder", i18n("select_placeholder"));
+    assert.dSelect(selector).hasPlaceholder(i18n("select_placeholder"));
 
     setting.resolve(response({ site_settings: [{ value: "" }] }));
     await rendered;
 
-    assert
-      .dom(`${selector} [role='combobox']`)
-      .hasAttribute("placeholder", "None");
+    assert.dSelect(selector).hasPlaceholder("None");
   });
 });

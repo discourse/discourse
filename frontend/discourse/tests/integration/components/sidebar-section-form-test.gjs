@@ -331,7 +331,7 @@ module(
       const source = ".sidebar-section-form__source-locale-select";
       const label = find(".sidebar-section-form__source-locale label");
       assert
-        .dom(`${source} [role='combobox']`)
+        .dom(dSelect(source).combobox())
         .hasAttribute("aria-labelledby", new RegExp(`\\b${label.id}\\b`));
       assert.dSelect(source).hasValue("en");
 
@@ -358,7 +358,7 @@ module(
       const french =
         ".sidebar-section-translations__language[data-locale='fr'] .sidebar-section-translations__language-select";
       assert
-        .dom(`${french} [role='combobox']`)
+        .dom(dSelect(french).combobox())
         .hasAttribute(
           "aria-label",
           i18n("sidebar.sections.custom.localizations.locale")

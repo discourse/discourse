@@ -32,9 +32,11 @@ module(
       const select = dSelect(".d-select-timezone");
       await select.open();
 
-      assert
-        .dom(".d-select__panel [role='option']")
-        .hasText("Workflow default", "the schema's fallback comes first");
+      assert.strictEqual(
+        select.options()[0].label,
+        "Workflow default",
+        "the schema's fallback comes first"
+      );
 
       await select.search("lisbon");
       await select.select("Europe/Lisbon");

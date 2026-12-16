@@ -107,9 +107,7 @@ acceptance("Category Edit", function (needs) {
     await visit("/c/bug/edit/tags");
 
     assert
-      .dom(
-        "#category-allowed-tag-groups[role='combobox'], #category-allowed-tag-groups [role='combobox']"
-      )
+      .dom(dSelect("#category-allowed-tag-groups").combobox())
       .hasAttribute("placeholder", i18n("category.tag_groups_placeholder"));
   });
 
@@ -369,9 +367,7 @@ acceptance("Category Edit", function (needs) {
     await click("input.form-kit__control-radio[value='group_restricted']");
     const access = dSelect(".d-select-group");
     await access.open();
-    assert
-      .dom("[role='option'][data-value='0']")
-      .doesNotExist("everyone isn't offered");
+    assert.dSelect(access).hasNoOption(0, "everyone isn't offered");
     await access.selectByName("Staff");
     await access.close();
     await click(".d-floating-control-bar .btn-primary");

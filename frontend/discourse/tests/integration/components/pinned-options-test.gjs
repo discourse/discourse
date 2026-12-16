@@ -107,7 +107,7 @@ module(
       await dSelect(PIN).open();
 
       assert
-        .dom("[role='option'][data-value='unpinned']")
+        .dom(dSelect(PIN).optionElement("unpinned"))
         .includesText(i18n("topic_statuses.unpinned.help"));
 
       await dSelect(PIN).select("unpinned");

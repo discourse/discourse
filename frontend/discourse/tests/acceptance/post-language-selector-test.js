@@ -1,15 +1,8 @@
-import {
-  click,
-  find,
-  findAll,
-  focus,
-  triggerEvent,
-  triggerKeyEvent,
-  visit,
-} from "@ember/test-helpers";
+import { find, findAll, focus, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
@@ -46,21 +39,26 @@ acceptance("Post language selector | new select controls", function (needs) {
 
     assert.dSelect(SELECTOR).hasValue("none");
     assert
-      .dom(SELECTOR)
-      .hasAria("label", i18n("post.localizations.post_language_selector.title"))
-      .hasAttribute("tabindex", "-1")
-      .hasText(i18n("post.localizations.post_language_selector.none"));
+      .dSelect(SELECTOR)
+      .hasAccessibleName(
+        i18n("post.localizations.post_language_selector.title")
+      );
+    assert.dom(SELECTOR).hasAttribute("tabindex", "-1");
+    assert
+      .dSelect(SELECTOR)
+      .hasLabel(i18n("post.localizations.post_language_selector.none"));
     assert.dom(`${SELECTOR} .d-icon-language`).exists();
     assert.dom(`${SELECTOR} .d-select__caret`).doesNotExist();
   });
 
   test("lists the languages under its header and checks the post's", async function (assert) {
     await visit("/new-topic");
-    await dSelect(SELECTOR).open();
+    const select = dSelect(SELECTOR);
+    await select.open();
 
-    assert.dSelect(SELECTOR).hasOptions(["en", "fr", "none"]);
+    assert.dSelect(select).hasOptions(["en", "fr", "none"]);
     assert.deepEqual(
-      findAll("[role='option']").map((row) => row.dataset.name),
+      select.options().map((option) => option.name),
       [
         "English",
         "French (Français)",
@@ -68,7 +66,7 @@ acceptance("Post language selector | new select controls", function (needs) {
       ]
     );
     assert
-      .dom(find("[role='listbox']").closest(".d-select__panel"))
+      .dom(new DSelectDOM(SELECTOR).panel)
       .includesText(i18n("post.localizations.post_language_selector.header"));
   });
 
@@ -92,9 +90,10 @@ acceptance("Post language selector | new select controls", function (needs) {
 
   test("keeps the language when Backspace is pressed on it", async function (assert) {
     await visit("/new-topic");
-    await dSelect(SELECTOR).select("fr");
-    await focus(SELECTOR);
-    await triggerKeyEvent(SELECTOR, "keydown", "Backspace");
+    const select = dSelect(SELECTOR);
+    await select.select("fr");
+    await select.focus();
+    await select.press("Backspace");
 
     assert.strictEqual(
       this.owner.lookup("service:composer").model.locale,
@@ -131,7 +130,7 @@ acceptance("Post language selector | new select controls", function (needs) {
       this.owner.lookup("service:app-events"),
       "trigger"
     );
-    await click(SELECTOR);
+    await dSelect(SELECTOR).open();
 
     assert.true(
       trigger.calledWith(

@@ -150,7 +150,7 @@ class Field {
     switch (this.resolvedControlType) {
       case "d-select":
       case "d-select-multiple":
-        return this.dSelectControl.element().dataset.value;
+        return this.dSelectControl.root().dataset.value;
       case "input-number":
         return parseInt(this.inputElement.value, 10);
       case "code":

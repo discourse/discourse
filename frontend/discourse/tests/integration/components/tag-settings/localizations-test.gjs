@@ -76,7 +76,7 @@ module(
         const select = dSelect(`[data-name='${name}'] .d-select`);
         await select.open();
         assert
-          .dom("[role='option'][data-value='fr'] [lang='fr']")
+          .dom("[lang='fr']", select.optionElement("fr"))
           .hasText("Français", name);
         await select.close();
       }

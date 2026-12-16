@@ -240,6 +240,11 @@ acceptance("User Preferences - Tracking", function (needs) {
   });
 });
 
+/** The select inside a preference row. */
+function field(setting) {
+  return dSelect(`[data-setting-name='${setting}'] .d-select`);
+}
+
 acceptance(
   "User Preferences - Tracking | new select controls",
   function (needs) {
@@ -263,30 +268,23 @@ acceptance(
       await visit("/u/eviltrout/preferences/tracking");
 
       assert
-        .dom(
-          "[data-setting-name='user-new-topic-duration'] .d-select.duration[role='combobox']"
-        )
+        .dom(field("user-new-topic-duration").combobox())
+        .hasClass("duration")
         .hasAria("labelledby", "user-new-topic-duration-label")
         .hasText(i18n("user.new_topic_duration.after_1_day"));
       assert
-        .dom("[data-setting-name='user-auto-track-topics'] [role='combobox']")
+        .dom(field("user-auto-track-topics").combobox())
         .hasAria("labelledby", "user-auto-track-topics-label")
         .hasText(i18n("user.auto_track_options.after_1_minute"));
       assert
-        .dom(
-          "[data-setting-name='user-notification-level-when-replying'] [role='combobox']"
-        )
+        .dom(field("user-notification-level-when-replying").combobox())
         .hasAria("labelledby", "user-notification-level-when-replying-label");
     });
 
     test("saves the picked choices", async function (assert) {
       await visit("/u/eviltrout/preferences/tracking");
-      await dSelect(
-        "[data-setting-name='user-auto-track-topics'] .d-select"
-      ).select(-1);
-      await dSelect(
-        "[data-setting-name='user-new-topic-duration'] .d-select"
-      ).select(-1);
+      await field("user-auto-track-topics").select(-1);
+      await field("user-new-topic-duration").select(-1);
       await click(".save-changes");
 
       assert.strictEqual(putRequestData.auto_track_topics_after_msecs, "-1");

@@ -1,21 +1,16 @@
-import {
-  click,
-  fillIn,
-  findAll,
-  render,
-  settled,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import BoardsAddTopicAsCard from "discourse/plugins/boards/discourse/components/modal/boards-add-topic-as-card";
 
 const MODAL = ".discourse-boards-add-topic-as-card-modal";
-const SEARCH = `${MODAL} .d-select [role='combobox']`;
+const SELECT = `${MODAL} .d-select`;
+const SEARCH = `${SELECT} [role='combobox']`;
 const ADD = `${MODAL} .d-modal__footer .btn-primary`;
 
 const TOPICS = [
@@ -70,7 +65,7 @@ module(
     });
 
     test("searches every topic by title, URL or id", async function (assert) {
-      await fillIn(SEARCH, "rocket");
+      await dSelect(SELECT).search("rocket");
 
       assert.deepEqual(this.searches, [
         { term: "rocket ", type_filter: "topic", search_for_id: "true" },
@@ -79,18 +74,15 @@ module(
     });
 
     test("pressing a topic holds it, and the button adds it as a card", async function (assert) {
-      await fillIn(SEARCH, "notes");
-      await click(`${MODAL} [role='option']`);
+      const select = dSelect(SELECT);
+      await select.search("notes");
+      await select.selectByIndex(0);
 
       assert.false(this.onAddTopicAsCard.called, "picking alone adds nothing");
       assert.dom(MODAL).exists("the modal stays open");
       assert
-        .dom(`${MODAL} .d-select`)
-        .hasAttribute(
-          "data-name",
-          "Payload integration notes",
-          "the field holds the topic"
-        );
+        .dSelect(select)
+        .hasName("Payload integration notes", "the field holds the topic");
 
       await click(ADD);
       assert.deepEqual(this.onAddTopicAsCard.firstCall.args[0], {
@@ -103,16 +95,17 @@ module(
     test("the add button waits for a held topic", async function (assert) {
       assert.dom(ADD).isDisabled("nothing is held yet");
 
-      await fillIn(SEARCH, "rocket");
-      await click(`${MODAL} [role='option']`);
+      const select = dSelect(SELECT);
+      await select.search("rocket");
+      await select.selectByIndex(0);
       assert.dom(ADD).isEnabled("a topic is held");
 
-      await click(`${MODAL} .d-select__clear`);
+      await select.clear();
       assert.dom(ADD).isDisabled("the topic was cleared");
     });
 
     test("labels the field, without marking it optional", async function (assert) {
-      const combobox = document.querySelector(SEARCH);
+      const combobox = dSelect(SELECT).combobox();
       assert
         .dom(`${MODAL} label[for='${combobox.id}']`)
         .hasText(i18n("boards.board.topic_search_placeholder"));
@@ -120,13 +113,14 @@ module(
     });
 
     test("Escape closes the results before it closes the modal", async function (assert) {
-      await fillIn(SEARCH, "rocket");
-      await triggerKeyEvent(SEARCH, "keydown", "Escape");
+      const select = dSelect(SELECT);
+      await select.search("rocket");
+      await select.press("Escape");
 
-      assert.dom(`${MODAL} [role='listbox']`).doesNotExist("the results close");
+      assert.dSelect(select).isClosed("the results close");
       assert.dom(MODAL).exists("the modal stays open");
 
-      await triggerKeyEvent(SEARCH, "keydown", "Escape");
+      await select.press("Escape");
       assert
         .dom(MODAL)
         .doesNotExist("closed results leave Escape to the modal");

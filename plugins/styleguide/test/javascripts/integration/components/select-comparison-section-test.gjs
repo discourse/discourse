@@ -6,6 +6,7 @@ import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import SelectComparison from "discourse/plugins/styleguide/discourse/components/sections/molecules/select-comparison";
 
@@ -67,11 +68,12 @@ module("Styleguide | Integration | select comparison", function (hooks) {
     await legacy.expand();
     await legacy.selectRowByValue("no-tags");
 
-    await click(`${side("tag_drop", "current")} .d-select__trigger`);
-    const noTags = findAll("[role='option']").find((row) =>
-      row.textContent.includes(i18n("tagging.selector_no_tags"))
-    );
-    await click(noTags);
+    const tagDrop = dSelect(`${side("tag_drop", "current")} .d-select`);
+    await tagDrop.open();
+    const noTags = tagDrop
+      .options()
+      .find((row) => row.label.includes(i18n("tagging.selector_no_tags")));
+    await tagDrop.select(noTags.value);
 
     assert
       .dom(`${side("tag_drop", "legacy")} .styleguide-select-pair__value`)
@@ -91,8 +93,7 @@ module("Styleguide | Integration | select comparison", function (hooks) {
     await legacy.expand();
     await legacy.selectRowByValue(1);
 
-    await click(`${side("category_drop", "current")} .d-select__trigger`);
-    await click("[role='option'][data-value='1']");
+    await dSelect(`${side("category_drop", "current")} .d-select`).select(1);
 
     assert
       .dom(
@@ -134,8 +135,9 @@ module("Styleguide | Integration | select comparison", function (hooks) {
     await render(<template><SelectComparison /></template>);
     await showFamily("categories");
 
-    await click(`${side("category_selector", "current")} .d-select__trigger`);
-    await click("[role='option'][data-value='2']");
+    await dSelect(`${side("category_selector", "current")} .d-select`).select(
+      2
+    );
 
     assert
       .dom(

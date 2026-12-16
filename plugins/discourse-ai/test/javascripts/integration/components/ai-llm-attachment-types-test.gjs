@@ -5,12 +5,6 @@ import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import AiLlmAttachmentTypes from "discourse/plugins/discourse-ai/discourse/components/ai-llm-attachment-types";
 
-function optionNames() {
-  return [...document.querySelectorAll("[role='option']")].map((option) =>
-    option.textContent.trim()
-  );
-}
-
 module(
   "Integration | Component | ai-llm-attachment-types with the new select controls",
   function (hooks) {
@@ -39,21 +33,23 @@ module(
         .hasAttribute("role", "combobox", "takes the field's id");
 
       await dSelect().open();
-      assert.deepEqual(optionNames(), [
-        "csv",
-        "doc",
-        "docx",
-        "html",
-        "md",
-        "ods",
-        "odt",
-        "pdf",
-        "rtf",
-        "txt",
-        "xls",
-        "xlsx",
-        "zip",
-      ]);
+      assert
+        .dSelect()
+        .hasOptionLabels([
+          "csv",
+          "doc",
+          "docx",
+          "html",
+          "md",
+          "ods",
+          "odt",
+          "pdf",
+          "rtf",
+          "txt",
+          "xls",
+          "xlsx",
+          "zip",
+        ]);
     });
 
     test("adds a typed type in lowercase, trimmed", async function (assert) {
@@ -81,7 +77,7 @@ module(
       );
 
       assert
-        .dom("[role='combobox']")
+        .dom(dSelect().combobox())
         .hasAttribute(
           "placeholder",
           i18n("discourse_ai.llms.attachment_types_placeholder")

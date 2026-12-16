@@ -178,18 +178,19 @@ module("Integration | Component | AiFeatureAgentGroups", function (hooks) {
       );
       await click(".ai-feature-agent-groups__edit");
 
+      const groups = dSelect(".ai-feature-agent-groups .d-select");
       assert
-        .dom(".ai-feature-agent-groups [role='combobox']")
+        .dom(groups.combobox())
         .hasAria(
           "label",
           i18n("discourse_ai.features.who_can_use.edit", { name: "Explain" })
         );
 
-      const groups = dSelect(".ai-feature-agent-groups .d-select");
       await groups.open();
       assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")]
-          .map((row) => row.dataset.value)
+        groups
+          .options()
+          .map((option) => option.value)
           .sort(),
         ["0", "10", "77"],
         "offers the groups the editor looked up, with everyone added"

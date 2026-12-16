@@ -29,11 +29,9 @@ module("Styleguide | Integration | select showcase examples", function (hooks) {
     await bag.selectByIndex(0);
 
     assert
-      .dom(".d-select__chip", bag.element())
+      .dom(".d-select__chip", bag.root())
       .exists({ count: 5 }, "the new item joins the packed ones");
-    assert
-      .dom(".d-select__chip:last-child", bag.element())
-      .includesText("bell");
+    assert.dom(".d-select__chip:last-child", bag.root()).includesText("bell");
   });
 
   test("the pace guide row counts openings without changing the pace", async function (assert) {
@@ -50,7 +48,7 @@ module("Styleguide | Integration | select showcase examples", function (hooks) {
 
     await pace.select("guide");
 
-    assert.dom(pace.element()).includesText("Endurance");
+    assert.dom(pace.root()).includesText("Endurance");
     assert.dom("[data-test-ride-pace-event]").hasText(
       i18n("styleguide.sections.select.showcases.ride_pace.guide_count", {
         count: 1,

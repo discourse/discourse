@@ -246,12 +246,11 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
         />
       </template>
     );
-    const assignee = ".d-select-user";
-    assert.dom(assignee).hasAttribute("data-value", "martin");
+    const assignee = dSelect(".d-select-user");
+    assert.dSelect(assignee).hasValue("martin");
 
-    const select = dSelect(assignee);
-    await select.search("bo");
-    await select.selectByName("bob");
-    assert.dom(assignee).hasAttribute("data-value", "bob");
+    await assignee.search("bo");
+    await assignee.selectByName("bob");
+    assert.dSelect(assignee).hasValue("bob");
   });
 });

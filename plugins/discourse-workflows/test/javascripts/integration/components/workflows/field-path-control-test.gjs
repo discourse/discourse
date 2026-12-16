@@ -1,5 +1,5 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -193,8 +193,7 @@ module(
 
         assert.strictEqual(field.value, "username");
 
-        await dSelect(picker).search(" author.name ");
-        await click("[role='option'].--create");
+        await dSelect(picker).selectCreate(" author.name ");
 
         assert.strictEqual(field.value, "author.name");
 

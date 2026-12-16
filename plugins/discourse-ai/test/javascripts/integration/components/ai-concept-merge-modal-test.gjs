@@ -37,9 +37,7 @@ module("Integration | Component | AiConceptMergeModal", function (hooks) {
     this.owner.lookup("service:modal").show(AiConceptMergeModal, { model });
     await settled();
 
-    assert
-      .dom(`${target} [role='combobox']`)
-      .hasAttribute("placeholder", "Select a concept...");
+    assert.dSelect(target).hasPlaceholder("Select a concept...");
 
     await dSelect(target).open();
 

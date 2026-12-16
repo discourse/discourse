@@ -53,13 +53,13 @@ module(
 
       await render(<template><UserField @field={{field}} /></template>);
 
-      const labelId = document
-        .querySelector(`${SELECT} [role='combobox']`)
+      const labelId = dSelect(SELECT)
+        .combobox()
         .getAttribute("aria-labelledby");
       assert.dom(`#${labelId}`).includesText("Favorite season");
 
       await click(".user-field.dropdown .control-label");
-      assert.dom(`${SELECT} [role='combobox']`).isFocused();
+      assert.dom(dSelect(SELECT).combobox()).isFocused();
     });
 
     test("gives the form the element to focus, lists the options and writes the picked one's text", async function (assert) {
@@ -73,18 +73,18 @@ module(
       );
 
       assert.dSelect(SELECT).hasNoSelection();
-      assert
-        .dom(`${SELECT} .d-select__input`)
-        .hasAttribute("placeholder", i18n("user_fields.none"));
+      assert.dSelect(SELECT).hasPlaceholder(i18n("user_fields.none"));
 
       // The form focuses this element.
       assert.dom(field.element).hasAttribute("role", "combobox");
       await dSelect(SELECT).open();
 
       assert.dSelect(SELECT).hasOptions(["Spring", "Autumn"]);
-      assert
-        .dom("[role='option'][data-value='Spring']")
-        .hasText("Spring", "shows the option's text");
+      assert.strictEqual(
+        dSelect(SELECT).option("Spring").label,
+        "Spring",
+        "shows the option's text"
+      );
 
       await dSelect(SELECT).select("Autumn");
       assert.strictEqual(value.value, "Autumn");

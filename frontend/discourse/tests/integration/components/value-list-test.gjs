@@ -154,22 +154,18 @@ module("Integration | Component | ValueList", function (hooks) {
 
     const add = ".value-list .d-select";
     await dSelect(add).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map(
-        (row) => row.dataset.value
-      ),
-      ["maja", "michael"],
-      "offers the choices the list doesn't hold, never a blank one"
-    );
+    assert
+      .dSelect(add)
+      .hasOptions(
+        ["maja", "michael"],
+        "offers the choices the list doesn't hold, never a blank one"
+      );
 
     await dSelect(add).select("maja");
     assert.strictEqual(this.values, "vinkas\nosama\nmaja", "adds a choice");
-    assert
-      .dom(add)
-      .hasAttribute("data-name", "", "the add field holds nothing afterwards");
+    assert.dSelect(add).hasName("", "the add field holds nothing afterwards");
 
-    await dSelect(add).search("eviltrout");
-    await click("[role='option'].--create");
+    await dSelect(add).selectCreate("eviltrout");
     assert.strictEqual(
       this.values,
       "vinkas\nosama\nmaja\neviltrout",
@@ -178,9 +174,7 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await click(".values .value[data-index='0'] .remove-value-btn");
     await dSelect(add).open();
-    assert
-      .dom("[role='option'][data-value='vinkas']")
-      .exists("offers a removed value again");
+    assert.dSelect(add).hasOption("vinkas", "offers a removed value again");
   });
 
   test("refuses typed values it can't store with the new select controls", async function (assert) {
@@ -207,8 +201,10 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await dSelect(add).search("zed");
     assert
-      .dom("[role='option'].--create")
-      .doesNotExist("a list that allows only its choices takes no typed value");
+      .dSelect(add)
+      .hasNoCreateOption(
+        "a list that allows only its choices takes no typed value"
+      );
     assert
       .dom(".d-select__empty")
       .hasText(
@@ -219,8 +215,8 @@ module("Integration | Component | ValueList", function (hooks) {
     allowAny.value = true;
     await dSelect(add).search("x|y");
     assert
-      .dom("[role='option'].--create")
-      .doesNotExist("a value can't hold the list's separator");
+      .dSelect(add)
+      .hasNoCreateOption("a value can't hold the list's separator");
     assert
       .dom(".d-select__empty")
       .hasText(
@@ -229,7 +225,7 @@ module("Integration | Component | ValueList", function (hooks) {
       );
 
     await dSelect(add).search("zed");
-    assert.dom("[role='option'].--create").exists("any other value is taken");
+    assert.dSelect(add).hasCreateOption(undefined, "any other value is taken");
   });
 
   test("adds typed values from a text field when the list has no choices, with the new select controls", async function (assert) {

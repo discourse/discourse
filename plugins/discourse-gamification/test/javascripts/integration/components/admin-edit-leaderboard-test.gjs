@@ -170,8 +170,8 @@ module(
 
       const field = ".form-kit__field[data-name='default_period'] .d-select";
       assert
-        .dom(`${field} .d-select__value`)
-        .hasText(
+        .dSelect(field)
+        .hasLabel(
           i18n("filters.top.this_week"),
           "named as the leaderboard's own picker names it, without dates"
         );
@@ -199,11 +199,10 @@ module(
         ".leaderboard-scoring .admin-config-area-card-section__header-wrapper"
       );
 
-      const description = find(
-        "[data-name='scorable_category_ids'] .form-kit__container-description"
-      );
+      const field = "[data-name='scorable_category_ids']";
+      const description = find(`${field} .form-kit__container-description`);
       assert
-        .dom("[data-name='scorable_category_ids'] [role='combobox']")
+        .dom(dSelect(`${field} .d-select`).combobox())
         .hasAttribute("aria-describedby", new RegExp(description.id));
     });
   }

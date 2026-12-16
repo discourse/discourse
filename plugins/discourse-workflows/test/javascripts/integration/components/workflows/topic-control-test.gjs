@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, findAll, render, settled, waitFor } from "@ember/test-helpers";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -119,11 +119,10 @@ module(
     /** Searches for `term` and picks the row titled `title`. */
     async function pick(select, term, title) {
       await select.search(term);
-      await click(
-        findAll("[role='option']").find((row) =>
-          row.textContent.includes(title)
-        )
-      );
+      const row = select
+        .options()
+        .find((option) => option.label.includes(title));
+      await select.select(row.value);
     }
 
     test("stores an array of topic ids, searching every archetype", async function (assert) {

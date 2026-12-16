@@ -6,6 +6,7 @@ import PostActionType from "discourse/models/post-action-type";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | AdminFlagsForm", function (hooks) {
   setupRenderingTest(hooks);
@@ -94,12 +95,11 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
 
     await render(<template><AdminFlagsForm /></template>);
 
-    const labelId = find(
-      ".form-kit__field[data-name='appliesTo'] .form-kit__container-title"
-    ).id;
+    const field = ".form-kit__field[data-name='appliesTo']";
+    const labelId = find(`${field} .form-kit__container-title`).id;
 
     assert
-      .dom(".form-kit__field[data-name='appliesTo'] [role='combobox']")
+      .dom(dSelect(`${field} .d-select`).combobox())
       .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
   });
 });

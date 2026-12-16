@@ -50,14 +50,12 @@ module("Integration | Component | UserDateOfBirthInput", function (hooks) {
     const month = dSelect(".date-of-birth-month");
     const day = dSelect(".date-of-birth-day");
     assert.dom(".combo-box").doesNotExist("replaces the old selects");
-    assert.dSelect(".date-of-birth-month").hasLabel("March");
-    assert.dSelect(".date-of-birth-day").hasLabel("5");
+    assert.dSelect(month).hasLabel("March");
+    assert.dSelect(day).hasLabel("5");
     assert
-      .dom(".date-of-birth-month [role='combobox']")
+      .dom(month.combobox())
       .hasAria("label", i18n("user.date_of_birth.month"));
-    assert
-      .dom(".date-of-birth-day [role='combobox']")
-      .hasAria("label", i18n("user.date_of_birth.day"));
+    assert.dom(day.combobox()).hasAria("label", i18n("user.date_of_birth.day"));
 
     await day.select("17");
     assert.strictEqual(model.date_of_birth, "1904-3-17", "records the day");

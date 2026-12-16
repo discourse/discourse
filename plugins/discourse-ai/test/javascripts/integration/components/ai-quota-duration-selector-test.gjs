@@ -1,7 +1,6 @@
 import { fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -17,7 +16,6 @@ module("Integration | Component | AiQuotaDurationSelector", function (hooks) {
   });
 
   test("picks a preset, or takes hours", async function (assert) {
-    const accessibleName = await loadAccessibleName();
     let data = { duration: 86400 };
     const save = (saved) => (data = saved);
 
@@ -43,9 +41,7 @@ module("Integration | Component | AiQuotaDurationSelector", function (hooks) {
     );
 
     assert.dSelect(PRESET).hasValue("86400");
-    assert.true(
-      accessibleName(document.querySelector(PRESET)).startsWith("Duration")
-    );
+    assert.true(dSelect(PRESET).accessibleName().startsWith("Duration"));
 
     await dSelect(PRESET).select("3600");
     await formKit().submit();

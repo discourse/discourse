@@ -29,13 +29,12 @@ module("Integration | Component | AiLlmQuotaModal", function (hooks) {
 
     const group = dSelect(".ai-llm-quota-modal .d-select-group");
     await group.open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map(
-        (row) => row.dataset.value
-      ),
-      ["10"],
-      "everyone and groups that have a quota are not offered"
-    );
+    assert
+      .dSelect(group)
+      .hasOptions(
+        ["10"],
+        "everyone and groups that have a quota are not offered"
+      );
     await group.selectByName("support");
     await formKit().field("max_tokens").fillIn("100");
     await formKit().submit();

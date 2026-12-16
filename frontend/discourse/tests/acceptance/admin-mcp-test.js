@@ -1532,9 +1532,9 @@ acceptance("Admin - MCP", function (needs) {
     const groups = dSelect(".admin-mcp__access-form .d-select-group");
     await groups.open();
     assert
-      .dom("[role='option'][data-value='1']")
-      .doesNotExist("a group that already has access isn't offered");
-    assert.dom("[role='option'][data-value='2']").exists();
+      .dSelect(groups)
+      .hasNoOption(1, "a group that already has access isn't offered");
+    assert.dSelect(groups).hasOption(2);
     await groups.selectByName("Moderators");
     await click(".admin-mcp__access-form .btn-primary");
 

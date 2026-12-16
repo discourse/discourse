@@ -4,6 +4,7 @@ import { forceMobile } from "discourse/lib/mobile";
 import { selectControl } from "discourse/lib/select-control";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 
 const ITEMS = [
@@ -49,7 +50,7 @@ module("Integration | Lib | select-control", function (hooks) {
       </template>
     );
 
-    const input = find(".d-select .d-select__input");
+    const input = dSelect().combobox();
     assert.strictEqual(
       selectControl(find(".d-select")),
       input,

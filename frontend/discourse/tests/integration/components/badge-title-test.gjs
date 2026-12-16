@@ -1,5 +1,5 @@
 import EmberObject from "@ember/object";
-import { click, findAll, render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import BadgeTitle from "discourse/components/badge-title";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -123,13 +123,14 @@ module("Integration | Component | BadgeTitle", function (hooks) {
       );
       await new DSelect().open();
 
-      assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.value),
-        ["102", "103"],
-        "the badges are listed by badge, without the page's none placeholder"
-      );
       assert
-        .dom("[role='option'][data-value='103'] img")
+        .dSelect()
+        .hasOptions(
+          [102, 103],
+          "the badges are listed by badge, without the page's none placeholder"
+        );
+      assert
+        .dom("img", new DSelect().optionElement(103))
         .hasAttribute("src", "/images/pictured.png");
 
       await new DSelect().select(103);

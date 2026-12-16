@@ -1,4 +1,4 @@
-import { findAll, focus, render, triggerKeyEvent } from "@ember/test-helpers";
+import { focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -56,29 +56,29 @@ module("Integration | Component | AiGistToggle", function (hooks) {
 
       assert.dSelect(TOGGLE).hasOptions(["table", "table-ai"]);
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        dSelect(TOGGLE)
+          .options()
+          .map((option) => option.name),
         [
           i18n("discourse_ai.summarization.topic_list_layout.button.compact"),
           i18n("discourse_ai.summarization.topic_list_layout.button.expanded"),
         ]
       );
       assert
-        .dom("[role='option'][data-value='table'] .d-icon-discourse-table")
+        .dom(".d-icon-discourse-table", dSelect(TOGGLE).optionElement("table"))
         .exists();
       assert
         .dom(
-          "[role='option'][data-value='table-ai'] .d-icon-discourse-table-sparkles"
+          ".d-icon-discourse-table-sparkles",
+          dSelect(TOGGLE).optionElement("table-ai")
         )
         .exists();
-      assert
-        .dom(
-          "[role='option'][data-value='table-ai'] .d-select__option-description"
+      assert.strictEqual(
+        dSelect(TOGGLE).option("table-ai").description,
+        i18n(
+          "discourse_ai.summarization.topic_list_layout.button.expanded_description"
         )
-        .hasText(
-          i18n(
-            "discourse_ai.summarization.topic_list_layout.button.expanded_description"
-          )
-        );
+      );
     });
 
     test("stores the picked layout and shows its icon", async function (assert) {

@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 module(
@@ -319,14 +320,12 @@ module(
         ".form-kit__field[data-name='foo'] .form-kit__container-title"
       ).id;
 
+      const combobox = dSelect(".form-kit__control-tag-chooser").combobox();
       assert
-        .dom(".form-kit__control-tag-chooser [role='combobox']")
+        .dom(combobox)
         .hasAttribute("aria-labelledby", new RegExp(`\\b${titleId}\\b`));
 
-      const input = document.querySelector(
-        ".form-kit__control-tag-chooser [role='combobox']"
-      );
-      const described = (input.getAttribute("aria-describedby") ?? "")
+      const described = (combobox.getAttribute("aria-describedby") ?? "")
         .split(/\s+/)
         .map((id) => document.getElementById(id)?.textContent.trim() ?? "")
         .join(" ");
@@ -351,7 +350,7 @@ module(
       );
 
       assert
-        .dom(".form-kit__control-tag-chooser [role='combobox']")
+        .dom(dSelect(".form-kit__control-tag-chooser").combobox())
         .doesNotHaveAttribute("aria-labelledby")
         .hasAttribute("aria-label", "Foo");
     });
@@ -368,7 +367,7 @@ module(
       );
 
       assert
-        .dom(".form-kit__control-tag-chooser [role='combobox']")
+        .dom(dSelect(".form-kit__control-tag-chooser").combobox())
         .hasAttribute("placeholder", i18n("tagging.choose_for_topic"));
     });
 

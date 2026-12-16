@@ -88,31 +88,23 @@ module("Integration | Component | SimpleList", function (hooks) {
     const picker = ".simple-list-input .d-select";
     assert.dom(".simple-list-input .select-kit").doesNotExist();
     assert
-      .dom(`${picker} input[role='combobox']`)
+      .dom(dSelect(picker).combobox())
       .hasAria("label", "Add item…", "named after what it does");
 
     await dSelect(picker).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((row) =>
-        row.textContent.trim()
-      ),
-      ["kris", "jeff"],
-      "offers only the choices the list doesn't hold"
-    );
+    assert
+      .dSelect(picker)
+      .hasOptionLabels(
+        ["kris", "jeff"],
+        "offers only the choices the list doesn't hold"
+      );
 
     await dSelect(picker).select("jeff");
     assert.deepEqual(changes, [["vinkas", "osama", "jeff"]], "adds the pick");
-    assert
-      .dom(`${picker} input[role='combobox']`)
-      .hasValue("", "and holds nothing afterwards");
+    assert.dSelect(picker).hasLabel("", "and holds nothing afterwards");
 
     await dSelect(picker).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((row) =>
-        row.textContent.trim()
-      ),
-      ["kris"]
-    );
+    assert.dSelect(picker).hasOptionLabels(["kris"]);
   });
 
   test("adds a named choice by its id, with the new select controls", async function (assert) {
@@ -137,13 +129,12 @@ module("Integration | Component | SimpleList", function (hooks) {
 
     const picker = ".simple-list-input .d-select";
     await dSelect(picker).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((row) =>
-        row.textContent.trim()
-      ),
-      ["Chat", "Search"],
-      "lists the names of the choices the list doesn't hold"
-    );
+    assert
+      .dSelect(picker)
+      .hasOptionLabels(
+        ["Chat", "Search"],
+        "lists the names of the choices the list doesn't hold"
+      );
 
     await dSelect(picker).select("search");
     assert.deepEqual(changes, [["home", "search"]], "adds the choice's id");

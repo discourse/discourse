@@ -38,18 +38,18 @@ module("Integration | Component | Workflows | Credential", function (hooks) {
       </template>
     );
 
-    const input = `${SELECT} [role='combobox']`;
-    const label = document.querySelector(input).getAttribute("aria-labelledby");
+    const credential = dSelect(SELECT);
+    const label = credential.combobox().getAttribute("aria-labelledby");
     assert.dom(`#${label}`).hasText("Sign in with");
-    assert.dom(input).hasAttribute("placeholder", "Select a credential");
+    assert.dSelect(credential).hasPlaceholder("Select a credential");
     assert.dom(".btn").hasText("Set up credential");
 
-    await dSelect(SELECT).select("6");
+    await credential.select("6");
 
     assert.deepEqual(value.value, { id: "6", credential_type: "bearer_token" });
     assert.dom(".btn").doesNotExist();
 
-    await dSelect(SELECT).clear();
+    await credential.clear();
 
     assert.strictEqual(value.value, null);
   });
@@ -67,7 +67,7 @@ module("Integration | Component | Workflows | Credential", function (hooks) {
     );
     await waitFor(SELECT);
 
-    assert.dom(`${SELECT} [role='combobox']`).hasValue("");
+    assert.dSelect(SELECT).hasLabel("");
 
     credentials.resolve(response({ credentials: CREDENTIALS }));
     await rendered;

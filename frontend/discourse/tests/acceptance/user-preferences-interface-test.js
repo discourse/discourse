@@ -520,7 +520,7 @@ acceptance(
       await visit("/u/eviltrout/preferences/interface");
 
       assert
-        .dom(".interface-color-mode [role='combobox']")
+        .dom(dSelect(".interface-color-mode .d-select").combobox())
         .hasAria("labelledby", "user-interface-color-mode-label");
       assert
         .dom("#user-interface-color-mode-label")
@@ -552,20 +552,22 @@ acceptance(
       await light.select(2);
 
       await light.open();
-      assert
-        .dom("[role='option'][data-value='-1'] .d-select__option-description")
-        .hasText("Active", "the palette in use until the pick is saved");
-      assert
-        .dom("[role='option'][data-value='2'] .d-select__option-description")
-        .doesNotExist();
+      assert.strictEqual(
+        light.option(-1).description,
+        "Active",
+        "the palette in use until the pick is saved"
+      );
+      assert.strictEqual(light.option(2).description, null);
       await light.close();
 
       await click(".save-changes");
 
       await light.open();
-      assert
-        .dom("[role='option'][data-value='2'] .d-select__option-description")
-        .hasText("Active", "saved, the pick is the palette in use");
+      assert.strictEqual(
+        light.option(2).description,
+        "Active",
+        "saved, the pick is the palette in use"
+      );
       await light.close();
 
       const dark = dSelect(DARK);
@@ -684,19 +686,18 @@ acceptance(
       assert
         .dom("#understood-languages-selector")
         .hasAria("labelledby", "understood-languages-selector-label");
-      assert.dSelect(".pref-locale .d-select").hasValue("de");
+      const locale = dSelect(".pref-locale .d-select");
+      assert.dSelect(locale).hasValue("de");
 
-      await dSelect(".pref-locale .d-select").open();
+      await locale.open();
+      assert.dom(locale.optionElement("")).hasText(i18n("user.locale.default"));
       assert
-        .dom(".d-select__option.--none")
-        .hasText(i18n("user.locale.default"));
-      assert
-        .dSelect(".pref-locale .d-select")
+        .dSelect(locale)
         .hasOptions(
           ["", "en", "de", "ja"],
           "the site default, then the allowed, default and saved languages"
         );
-      await dSelect(".pref-locale .d-select").close();
+      await locale.close();
 
       await dSelect(".pref-understood-languages .d-select").select("fr");
       await click(".save-changes");
@@ -713,11 +714,10 @@ acceptance(
 
       await visit("/u/eviltrout/preferences/interface");
 
-      assert
-        .dom("[data-setting-name='user-theme'] [role='combobox']")
-        .hasAria("labelledby", "user-theme-label");
+      const theme = dSelect("[data-setting-name='user-theme'] .d-select");
+      assert.dom(theme.combobox()).hasAria("labelledby", "user-theme-label");
 
-      await dSelect("[data-setting-name='user-theme'] .d-select").select(2);
+      await theme.select(2);
 
       assert
         .dom(".save-theme-alert")

@@ -968,13 +968,15 @@ module(
     });
 
     test("selectMany stops at the cap and says what was left out", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const onChange = sinon.spy();
       const extraOptions = bulkRow([FRUIT[1], FRUIT[2]]);
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect
             @extraOptions={{extraOptions}}
             @maximum={{2}}
@@ -994,9 +996,8 @@ module(
         [1, 2],
         "truncated to the cap"
       );
-      const polite = find("#a11y-announcements-polite").textContent;
-      assert.true(/1 added/.test(polite), `reports the addition: ${polite}`);
-      assert.true(/1 not added/.test(polite), `reports the skip: ${polite}`);
+      assert.true(announce.calledWithMatch(/1 added/), "reports the addition");
+      assert.true(announce.calledWithMatch(/1 not added/), "reports the skip");
     });
 
     test("a batch that adds nothing still cancels an older update", async function (assert) {
@@ -1204,7 +1205,6 @@ class StripHost extends Component {
   }
 
   <template>
-    <A11yLiveRegions />
     <DSelect
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
@@ -1346,7 +1346,10 @@ module(
     });
 
     test("Delete removes a chip, announces it and keeps focus in the field", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const onChange = sinon.spy();
       await render(
         <template>
@@ -1363,9 +1366,10 @@ module(
       await triggerKeyEvent(fieldChipButtons()[1], "keydown", "Delete");
 
       assert.deepEqual(onChange.lastCall?.args[0], [1, 3], "Banana is removed");
-      assert
-        .dom("#a11y-announcements-polite")
-        .includesText("Removed Banana", "the removal is announced");
+      assert.true(
+        announce.calledWithMatch("Removed Banana"),
+        "the removal is announced"
+      );
       assert.true(
         accessibleName(document.activeElement).startsWith("Apple"),
         "focus moves to the previous chip"
@@ -1911,7 +1915,10 @@ module(
       );
 
     test("a footer whose group is all held says so and changes nothing", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const changes = [];
       extendSelects((selects) =>
         selects.forAll((spec) =>
@@ -1925,7 +1932,6 @@ module(
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect
             @groupBy="group"
             @groupFooter={{addGroup}}
@@ -1941,10 +1947,9 @@ module(
       await dSelect().open();
       await click("[role='option'][data-value='all:Fruit']");
 
-      const polite = find("#a11y-announcements-polite").textContent;
       assert.true(
-        polite.includes(i18n("d_select.all_already_selected")),
-        `the reader hears why nothing changed: ${polite}`
+        announce.calledWithMatch(i18n("d_select.all_already_selected")),
+        "the reader hears why nothing changed"
       );
       assert.true(onChange.notCalled, "the value is unchanged");
       assert.deepEqual(changes, [], "no change middleware runs");

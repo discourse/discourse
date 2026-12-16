@@ -61,17 +61,16 @@ module(
       );
 
       assert
-        .dom(".region-input[role='combobox'], .region-input [role='combobox']")
+        .dom(dSelect(".region-input").combobox())
         .hasAria("labelledby", "user-holidays-region-label");
 
       await dSelect(".region-input").open();
 
-      assert
-        .dom(".d-select__content [role='option']")
-        .hasText(
-          i18n("discourse_events.region.names.ar"),
-          "regions are sorted by name"
-        );
+      assert.strictEqual(
+        dSelect(".region-input").options()[0].label,
+        i18n("discourse_events.region.names.ar"),
+        "regions are sorted by name"
+      );
 
       await dSelect(".region-input").select("ca");
 

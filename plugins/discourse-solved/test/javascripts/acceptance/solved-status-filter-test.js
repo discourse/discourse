@@ -20,8 +20,8 @@ acceptance(
 
       assert.dSelect(select).hasLabel(i18n("solved.topic_status_filter.all"));
       assert
-        .dom(select)
-        .hasAria("label", i18n("solved.topic_status_filter.label"));
+        .dSelect(select)
+        .hasAccessibleName(i18n("solved.topic_status_filter.label"));
 
       await dSelect(select).select("solved");
       assert.strictEqual(currentURL(), "/latest?solved=yes");

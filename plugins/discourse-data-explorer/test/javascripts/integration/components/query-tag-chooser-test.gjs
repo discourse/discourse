@@ -5,12 +5,6 @@ import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import QueryTagChooser from "discourse/plugins/discourse-data-explorer/discourse/components/query-tag-chooser";
 
-function optionNames() {
-  return [...document.querySelectorAll("[role='option']")].map(
-    (option) => option.dataset.name
-  );
-}
-
 module(
   "Integration | Component | query-tag-chooser with the new select controls",
   function (hooks) {
@@ -39,9 +33,9 @@ module(
         </template>
       );
 
-      const labelledBy = document
-        .querySelector(".query-tag-chooser [role='combobox']")
-        ?.getAttribute("aria-labelledby");
+      const labelledBy = dSelect(".query-tag-chooser")
+        .combobox()
+        .getAttribute("aria-labelledby");
       assert.true(
         (labelledBy ?? "").split(" ").includes("query-tags-label"),
         `the combobox is labelled by the caption (aria-labelledby="${labelledBy}")`
@@ -60,9 +54,10 @@ module(
         </template>
       );
 
-      await dSelect(".query-tag-chooser").open();
+      const tags = dSelect(".query-tag-chooser");
+      await tags.open();
       assert.deepEqual(
-        optionNames(),
+        tags.options().map((option) => option.name),
         ["custom", "Ops", "staff"],
         "the reserved default tag isn't offered, and ops is offered as held"
       );
@@ -104,8 +99,8 @@ module(
       const tags = dSelect(".query-tag-chooser");
       await tags.search("Default");
       assert
-        .dom("[role='option']")
-        .doesNotExist("the reserved default tag can't be created");
+        .dSelect(tags)
+        .hasOptions([], "the reserved default tag can't be created");
 
       await tags.search("Monthly");
       await tags.select("Monthly");

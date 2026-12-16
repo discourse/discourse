@@ -1,8 +1,7 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -75,11 +74,6 @@ function optionNamed(text) {
   );
 }
 
-/** The labels of the listed options, in order. */
-function optionValues() {
-  return findAll("[role='option']").map((row) => row.dataset.value);
-}
-
 /** Pastes `text` into the field's query input. */
 async function paste(text) {
   const clipboardData = new DataTransfer();
@@ -89,7 +83,7 @@ async function paste(text) {
     cancelable: true,
     clipboardData,
   });
-  find("[role='combobox']").dispatchEvent(event);
+  new DSelect().searchField().dispatchEvent(event);
   await settled();
   return event;
 }
@@ -178,7 +172,7 @@ module(
       assert.deepEqual(requests, [
         { term: "", last_seen_users: "true", limit: "6" },
       ]);
-      assert.true(optionValues().length > 0, "the recent users are listed");
+      assert.true(select.options().length > 0, "the recent users are listed");
       assert
         .dom(".d-select__type-hint")
         .hasText(i18n("select_user.recent_users"), "they aren't everybody");
@@ -195,7 +189,7 @@ module(
       await select.open();
 
       assert.deepEqual(requests[2], { term: "", topic_id: "12", limit: "6" });
-      assert.true(optionValues().length > 0, "the topic's users are listed");
+      assert.true(select.options().length > 0, "the topic's users are listed");
       assert.dom(".d-select__type-hint").doesNotExist();
     });
 
@@ -237,19 +231,17 @@ module(
       );
 
       await render(<template><DSelectUser @value="zoe" /></template>);
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.deepEqual(optionValues(), ["zoe", "alice", "bob"]);
-      assert
-        .dom("[role='option'][data-value='zoe']")
-        .hasAttribute("aria-selected", "true");
+      assert.dSelect(select).hasOptions(["zoe", "alice", "bob"]);
+      assert.dSelect(select).hasSelectedOption("zoe");
       assert
         .dom(".d-user-option__name", optionNamed("zoe"))
         .hasText("Zoe Cooper");
     });
 
     test("names the control by what it offers", async function (assert) {
-      const accessibleName = await loadAccessibleName();
       const groups = tracked(undefined);
       const emails = tracked(false);
       const multiple = tracked(false);
@@ -263,7 +255,8 @@ module(
           />
         </template>
       );
-      const name = () => accessibleName(find("[role='combobox']"));
+      const select = new DSelect();
+      const name = () => select.accessibleName();
 
       assert.strictEqual(name(), i18n("select_user.user"));
       multiple.value = true;
@@ -318,7 +311,7 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("bob");
-      await click(optionNamed("bob"));
+      await select.select("bob");
 
       assert.deepEqual(
         onChange.lastCall.args[0],
@@ -339,7 +332,7 @@ module(
       await select.open();
       await select.search("bo");
 
-      assert.dom(optionNamed("bob")).hasAttribute("aria-selected", "true");
+      assert.dSelect(select).hasSelectedOption("bob");
     });
 
     test("a held user's avatar keeps the trigger as tall as plain text", async function (assert) {
@@ -383,10 +376,10 @@ module(
       await select.search("sam");
 
       assert
-        .dom(optionNamed("Sam Saffron"))
-        .hasAttribute("aria-selected", "true", "a held user's row is selected");
+        .dSelect(select)
+        .hasSelectedOption("sam", "a held user's row is selected");
 
-      await click(optionNamed("Sam Saffron"));
+      await select.select("sam");
       assert.deepEqual(
         onChange.lastCall.args[0],
         ["TEAM"],
@@ -395,12 +388,8 @@ module(
 
       await select.search("team");
       assert
-        .dom(optionNamed("The Team"))
-        .hasAttribute(
-          "aria-selected",
-          "true",
-          "a held group's row is selected"
-        );
+        .dSelect(select)
+        .hasSelectedOption("TEAM", "a held group's row is selected");
     });
 
     test("leaves excluded names and, when asked, the current user out", async function (assert) {
@@ -419,20 +408,19 @@ module(
       await select.open();
       await select.search("a");
 
-      assert.deepEqual(
-        optionValues(),
-        ["Sam"],
-        "Alice and the current user, Robin Ward, are left out"
-      );
+      assert
+        .dSelect(select)
+        .hasOptions(
+          ["Sam"],
+          "Alice and the current user, Robin Ward, are left out"
+        );
 
       exclude.value = ["sam"];
       await settled();
 
-      assert.deepEqual(
-        optionValues(),
-        ["alice"],
-        "a changed exclusion reloads the open list"
-      );
+      assert
+        .dSelect(select)
+        .hasOptions(["alice"], "a changed exclusion reloads the open list");
     });
 
     test("emits the value and typed items, in single and multiple mode", async function (assert) {
@@ -459,7 +447,7 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("team");
-      await click(optionNamed("The Team"));
+      await select.select("team");
 
       assert.strictEqual(onChange.lastCall.args[0], "team");
       assert.strictEqual(onChange.lastCall.args[1].type, "group");
@@ -473,7 +461,7 @@ module(
       await settled();
       await select.open();
       await select.search("sam");
-      await click(optionNamed("Sam"));
+      await select.select("Sam");
 
       assert.deepEqual(onChange.lastCall.args[0], ["Sam"]);
       assert.deepEqual(
@@ -506,8 +494,8 @@ module(
       await select.search("someone@example.com");
 
       assert.dom(".d-email-option").hasText("someone@example.com");
-      assert.dom(".d-select__option.--create").doesNotExist();
-      await click(optionNamed("someone@example.com"));
+      assert.dSelect(select).hasNoCreateOption();
+      await select.select("someone@example.com");
 
       assert.deepEqual(onChange.lastCall.args[0], ["someone@example.com"]);
       assert.strictEqual(onChange.lastCall.args[1][0].type, "email");
@@ -538,9 +526,11 @@ module(
 
       assert.strictEqual(requests.at(-1).include_messageable_groups, "true");
       assert.dom(".d-group-option .d-icon-users").exists();
-      assert
-        .dom(".d-select__option-description", optionNamed("team"))
-        .hasText("The Team", "a different full name is the description");
+      assert.strictEqual(
+        select.option("team").description,
+        "The Team",
+        "a different full name is the description"
+      );
       assert
         .dom(".d-select__option-description", optionNamed("Support_Team"))
         .doesNotExist("a full name equal to the name isn't repeated");
@@ -715,7 +705,10 @@ module(
       await select.open();
       await select.search("bob");
 
-      assert.dom(".d-select__option-description").doesNotExist();
+      assert.true(
+        select.options().every((option) => option.description == null),
+        "no description is drawn"
+      );
 
       await select.close();
       showStatus.value = true;
@@ -723,7 +716,7 @@ module(
       await select.open();
       await select.search("bob");
 
-      assert.dom(".d-select__option-description").hasText("On vacation");
+      assert.strictEqual(select.option("bob").description, "On vacation");
       assert
         .dom(".d-user-option__status img.emoji")
         .hasAttribute("alt", "", "the emoji doesn't add its code to the name");
@@ -769,7 +762,7 @@ module(
           icons: 0,
         },
       ]) {
-        const row = find(`[role='option'][data-value='${id}']`);
+        const row = new DSelect().optionElement(id);
         assert.dom(row).hasText(text, `${name}: the row's text`);
         assert
           .dom(".d-icon-envelope", row)
@@ -837,15 +830,15 @@ module(
       const select = new DSelect();
       await select.open();
 
-      assert.strictEqual(optionValues()[0], "author");
+      assert.strictEqual(select.options()[0].value, "author");
       assert.strictEqual(requests[0].last_seen_users, "true");
-      assert.true(optionValues().length > 1, "then the recent users");
+      assert.true(select.options().length > 1, "then the recent users");
       assert
         .dom(".d-select__type-hint")
         .hasText(i18n("select_user.recent_users_with_groups"));
 
       await select.search("bo");
-      assert.deepEqual(optionValues(), ["author", "bob"]);
+      assert.dSelect(select).hasOptions(["author", "bob"]);
       assert.dom(".d-select__type-hint").doesNotExist();
     });
 
@@ -891,8 +884,7 @@ module(
 
         assert.deepEqual(terms, [""], "the loader answers the empty query");
         assert.deepEqual(requests, [], "the user search is not asked");
-        assert.deepEqual(
-          optionValues(),
+        assert.dSelect(select).hasOptions(
           MANY_GROUPS.map((group) => group.name),
           "every row the loader answers is listed"
         );
@@ -915,11 +907,12 @@ module(
         await select.search("a");
 
         assert.strictEqual(terms.at(-1), "a");
-        assert.deepEqual(
-          optionValues(),
-          ["Sam", "eviltrout"],
-          "Alice is left out, and the rest keep the search's ranking"
-        );
+        assert
+          .dSelect(select)
+          .hasOptions(
+            ["Sam", "eviltrout"],
+            "Alice is left out, and the rest keep the search's ranking"
+          );
         assert
           .dom(".d-user-option__name", optionNamed("Sam"))
           .hasText("Sam Saffron", "a user row is drawn as one");
@@ -952,15 +945,17 @@ module(
         await select.open();
         const row = optionNamed("anonymous_users");
 
-        assert.dom(row).hasAttribute("aria-disabled", "true");
+        assert.dSelect(select).hasDisabledOption("anonymous_users");
         assert
           .dom(".d-group-option__reason", row)
           .hasText("Not allowed", "the reason is drawn in the row");
-        assert
-          .dom(".d-select__option-description", row)
-          .hasText("Anonymous users", "the full name stays");
+        assert.strictEqual(
+          select.option("anonymous_users").description,
+          "Anonymous users",
+          "the full name stays"
+        );
 
-        await click(row);
+        await select.select("anonymous_users");
         assert.false(onChange.called, "the row is not picked");
       });
 
@@ -998,16 +993,16 @@ module(
         await select.open();
 
         assert
-          .dom(optionNamed("Bob Ross"))
-          .hasAttribute("aria-disabled", "true", "the caller's setting holds");
-        assert
-          .dom(optionNamed("Alice"))
-          .doesNotHaveAttribute("aria-disabled", "a bare row keeps none");
-        assert
-          .dom(".d-select__option-description", optionNamed("team"))
-          .hasText("Everyone on call", "the caller's description wins");
+          .dSelect(select)
+          .hasDisabledOption("bob", "the caller's setting holds");
+        assert.false(select.option("alice").disabled, "a bare row keeps none");
+        assert.strictEqual(
+          select.option("team").description,
+          "Everyone on call",
+          "the caller's description wins"
+        );
 
-        await click(optionNamed("team"));
+        await select.select("team");
         assert.deepEqual(
           removed,
           [team],
@@ -1068,11 +1063,11 @@ module(
         );
         const select = new DSelect();
         await select.open();
-        await click(optionNamed("staff"));
+        await select.select("staff");
         const group = onChange.lastCall.args[1];
         await select.open();
         await select.search("bob");
-        await click(optionNamed("bob"));
+        await select.select("bob");
         const user = onChange.lastCall.args[1];
 
         assert.deepEqual(
@@ -1118,12 +1113,12 @@ module(
         );
         const select = new DSelect();
         await select.open();
-        assert.deepEqual(optionValues(), ["a-group"]);
+        assert.dSelect(select).hasOptions(["a-group"]);
 
         scope.value = "b";
         await settled();
 
-        assert.deepEqual(optionValues(), ["b-group"], "the list reloads");
+        assert.dSelect(select).hasOptions(["b-group"], "the list reloads");
         assert.deepEqual(terms, ["a:", "b:"]);
       });
     });

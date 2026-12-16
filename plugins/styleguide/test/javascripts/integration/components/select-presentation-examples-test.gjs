@@ -11,8 +11,6 @@ import markSiteDefault from "discourse/plugins/styleguide/discourse/components/e
 
 const t = (key, options) => i18n(`styleguide.sections.select.${key}`, options);
 
-const row = (value) => `[role='option'][data-value='${value}']`;
-
 module(
   "Styleguide | Integration | select presentation examples",
   function (hooks) {
@@ -20,20 +18,20 @@ module(
 
     test("fields draw each order's name, glyph and summary", async function (assert) {
       await render(<template><FieldsSelectExample /></template>);
-      await dSelect().open();
+      const orders = dSelect();
+      await orders.open();
 
-      assert.dom(row("top")).includesText(t("sort_orders.top"));
+      assert.true(orders.option("top").label.includes(t("sort_orders.top")));
       assert
-        .dom(`${row("top")} .d-select__option-icon`)
+        .dom(".d-select__option-icon", orders.optionElement("top"))
         .hasClass("d-icon-arrow-up", "the icon field draws the glyph");
-      assert
-        .dom(`${row("top")} .d-select__option-description`)
-        .hasText(
-          t("sort_orders.top_summary"),
-          "the description field draws the line"
-        );
+      assert.strictEqual(
+        orders.option("top").description,
+        t("sort_orders.top_summary"),
+        "the description field draws the line"
+      );
 
-      await dSelect().select("replies");
+      await orders.select("replies");
       assert
         .dom(".d-select__trigger .d-icon-far-comment")
         .exists("the trigger draws the held order's glyph");
@@ -41,28 +39,29 @@ module(
 
     test("settings win over the fields for the recommended order only", async function (assert) {
       await render(<template><SettingsOverFieldsSelectExample /></template>);
-      await dSelect().open();
+      const orders = dSelect();
+      await orders.open();
 
       assert
-        .dom(row("top"))
+        .dom(orders.optionElement("top"))
         .includesText(
           t("content.settings_recommended", { name: t("sort_orders.top") })
         );
       assert
-        .dom(`${row("top")} .d-select__option-icon`)
+        .dom(".d-select__option-icon", orders.optionElement("top"))
         .hasClass("d-icon-star", "the icon setting replaces the field's glyph");
+      assert.strictEqual(
+        orders.option("top").description,
+        t("content.settings_recommended_description"),
+        "the description setting replaces the summary"
+      );
       assert
-        .dom(`${row("top")} .d-select__option-description`)
-        .hasText(
-          t("content.settings_recommended_description"),
-          "the description setting replaces the summary"
-        );
-      assert
-        .dom(`${row("latest")} .d-select__option-icon`)
+        .dom(".d-select__option-icon", orders.optionElement("latest"))
         .hasClass("d-icon-far-clock", "other orders keep their fields");
-      assert
-        .dom(`${row("latest")} .d-select__option-description`)
-        .hasText(t("sort_orders.latest_summary"));
+      assert.strictEqual(
+        orders.option("latest").description,
+        t("sort_orders.latest_summary")
+      );
     });
 
     test("a plugin's mark reaches the closed trigger and survives a search", async function (assert) {

@@ -1,4 +1,4 @@
-import { click, fillIn, render, waitFor } from "@ember/test-helpers";
+import { click, fillIn, render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
@@ -314,7 +314,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
 
     enableVirtualization();
     await dSelect(parent).search("e");
-    await waitFor("[role='option'][data-value='300']");
+    await waitUntil(() => dSelect(parent).option(300));
 
     assert.dSelect(parent).hasNoOption(2);
     assert.deepEqual(

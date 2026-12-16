@@ -101,10 +101,10 @@ acceptance(
       await visit("/u/eviltrout/preferences/notifications");
 
       assert
-        .dom(".chat-sound[role='combobox']")
+        .dom(dSelect(".chat-sound").combobox())
         .hasAria("labelledby", "chat-sound-label");
       assert
-        .dom(".chat-header-indicator-preference[role='combobox']")
+        .dom(dSelect(".chat-header-indicator-preference").combobox())
         .hasAria("labelledby", "chat-header-indicator-preference-label");
 
       await dSelect(".chat-header-indicator-preference").select("never");

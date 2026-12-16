@@ -1,11 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import {
-  find,
-  findAll,
-  focus,
-  render,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { find, focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -91,17 +85,18 @@ module(
         await render(
           <template><AiAgentListEditor @agents={{agents}} /></template>
         );
-        await dSelect(LAYOUT).open();
+        const layout = dSelect(LAYOUT);
+        await layout.open();
 
-        assert.dSelect(LAYOUT).hasOptions(["table", "card"]);
+        assert.dSelect(layout).hasOptions(["table", "card"]);
         assert.deepEqual(
-          findAll("[role='option']").map((row) => row.dataset.name),
+          layout.options().map((option) => option.name),
           [i18n("discourse_ai.layout.table"), i18n("discourse_ai.layout.card")]
         );
         assert
-          .dom("[role='option'][data-value='table'] .d-icon-discourse-table")
+          .dom(".d-icon-discourse-table", layout.optionElement("table"))
           .exists();
-        assert.dom("[role='option'][data-value='card'] .d-icon-table").exists();
+        assert.dom(".d-icon-table", layout.optionElement("card")).exists();
       });
 
       test("stores the picked layout and lays the list out with it", async function (assert) {

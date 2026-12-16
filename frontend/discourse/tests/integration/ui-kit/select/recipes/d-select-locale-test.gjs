@@ -1,4 +1,4 @@
-import { findAll, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -21,11 +21,6 @@ const ENGLISH = locale("en", "English");
 const FRENCH = locale("fr", "Français", "French");
 const PORTUGUESE_BR = locale("pt_BR", "Português (Brasil)", "Portuguese");
 
-/** The listed rows' values, in order. */
-function listedValues() {
-  return findAll("[role='option']").map((row) => row.dataset.value);
-}
-
 module(
   "Integration | ui-kit | select | recipes | DSelectLocale",
   function (hooks) {
@@ -38,21 +33,24 @@ module(
     test("lists the site's locales by name, each with its own name below", async function (assert) {
       await render(<template><DSelectLocale @value="fr" /></template>);
 
+      const select = new DSelect();
       assert
-        .dom("[role='combobox']")
-        .hasValue("French", "the held locale shows by its interface name");
+        .dSelect(select)
+        .hasLabel("French", "the held locale shows by its interface name");
 
-      await new DSelect().open();
+      await select.open();
 
-      assert.deepEqual(listedValues(), ["en", "fr", "pt_BR"]);
+      assert.dSelect(select).hasOptions(["en", "fr", "pt_BR"]);
+      assert.strictEqual(
+        select.option("pt_BR").name,
+        "Portuguese",
+        "named in the interface"
+      );
       assert
-        .dom("[role='option'][data-value='pt_BR']")
-        .hasAttribute("data-name", "Portuguese", "named in the interface");
-      assert
-        .dom("[role='option'][data-value='pt_BR'] .d-select-locale__native")
+        .dom(".d-select-locale__native", select.optionElement("pt_BR"))
         .hasText("Português (Brasil)", "its own name below");
       assert
-        .dom("[role='option'][data-value='en'] .d-select-locale__native")
+        .dom(".d-select-locale__native", select.optionElement("en"))
         .doesNotExist("a locale named the same in both has one name");
     });
 
@@ -61,15 +59,15 @@ module(
       await new DSelect().open();
 
       assert
-        .dom("[role='option'][data-value='pt_BR'] [lang]")
+        .dom("[lang]", new DSelect().optionElement("pt_BR"))
         .hasAttribute("lang", "pt-BR")
         .hasText("Português (Brasil)", "the interface name isn't marked");
       assert
-        .dom("[role='option'][data-value='fr'] [lang]")
+        .dom("[lang]", new DSelect().optionElement("fr"))
         .hasAttribute("lang", "fr")
         .hasText("Français");
       assert
-        .dom("[role='option'][data-value=''] [lang]")
+        .dom("[lang]", new DSelect().optionElement(""))
         .doesNotExist("the none option isn't a language");
     });
 
@@ -92,14 +90,12 @@ module(
       const select = new DSelect();
 
       await select.search("francais");
-      assert.deepEqual(listedValues(), ["fr"], "by its own name, unaccented");
+      assert.dSelect(select).hasOptions(["fr"], "by its own name, unaccented");
 
       await select.search("portuguese");
-      assert.deepEqual(
-        listedValues(),
-        ["pt_BR"],
-        "by its name in the interface language"
-      );
+      assert
+        .dSelect(select)
+        .hasOptions(["pt_BR"], "by its name in the interface language");
     });
 
     test("holds an empty locale as no locale", async function (assert) {
@@ -114,8 +110,8 @@ module(
       );
 
       assert
-        .dom("[role='combobox']")
-        .hasValue("(default)", "shows the none option, not an unknown locale");
+        .dSelect()
+        .hasLabel("(default)", "shows the none option, not an unknown locale");
     });
 
     test("lists only the locales a call site passes", async function (assert) {
@@ -124,7 +120,7 @@ module(
       await render(<template><DSelectLocale @locales={{locales}} /></template>);
       await new DSelect().open();
 
-      assert.deepEqual(listedValues(), ["en", "pt_BR"]);
+      assert.dSelect().hasOptions(["en", "pt_BR"]);
     });
 
     test("emits the picked locale's code", async function (assert) {
@@ -154,11 +150,11 @@ module(
     test("is named Language, or Languages when it holds several", async function (assert) {
       await render(<template><DSelectLocale /></template>);
 
-      assert.dom("[role='combobox']").hasAttribute("aria-label", "Language");
+      assert.dom(new DSelect().combobox()).hasAria("label", "Language");
 
       await render(<template><DSelectLocale @multiple={{true}} /></template>);
 
-      assert.dom("[role='combobox']").hasAttribute("aria-label", "Languages");
+      assert.dom(new DSelect().combobox()).hasAria("label", "Languages");
     });
   }
 );

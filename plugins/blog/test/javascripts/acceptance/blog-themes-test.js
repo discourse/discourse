@@ -1337,7 +1337,7 @@ acceptance("Blog themes", function (needs) {
 
     const page = ".blog-theme-preview__page";
     assert
-      .dom(`${page}[role='combobox']`)
+      .dom(dSelect(page).combobox())
       .hasAttribute("aria-label", "Page to preview");
     await dSelect(page).open();
     assert
@@ -1372,7 +1372,7 @@ acceptance("Blog themes", function (needs) {
 
     const article = ".blog-theme-variables__article";
     assert
-      .dom(`${article} [role='combobox']`)
+      .dom(dSelect(article).combobox())
       .hasAttribute("aria-label", "Sample published article");
     assert.dSelect(article).hasValue(1);
     await dSelect(article).open();
@@ -1402,7 +1402,7 @@ acceptance("Blog themes", function (needs) {
     const startFrom = ".blog-theme-editor__start-from .d-select";
     assert.dSelect(startFrom).hasValue("default");
     assert
-      .dom(`${startFrom} [role='combobox']`)
+      .dom(dSelect(startFrom).combobox())
       .hasAttribute(
         "aria-labelledby",
         new RegExp(`\\b${find(".blog-theme-editor__start-from label").id}\\b`)

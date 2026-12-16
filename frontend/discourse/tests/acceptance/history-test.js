@@ -341,17 +341,26 @@ acceptance("History Modal - new select controls", function (needs) {
     await click("article[data-post-id='419'] .edits button");
 
     assert.dSelect(VISIBILITY).hasValue("listed");
-    assert
-      .dom(VISIBILITY)
-      .hasAria("label", new RegExp(i18n("post.revisions.visibility_label")));
+    const visibility = dSelect(VISIBILITY);
+    assert.true(
+      visibility
+        .accessibleName()
+        .includes(i18n("post.revisions.visibility_label")),
+      "the field is named by its label"
+    );
 
-    await dSelect(VISIBILITY).open();
+    await visibility.open();
 
-    assert
-      .dom("[role='option'][data-value='hidden']")
-      .includesText(i18n("post.revisions.visibility.hidden.description"));
+    assert.true(
+      visibility
+        .option("hidden")
+        .description.includes(
+          i18n("post.revisions.visibility.hidden.description")
+        ),
+      "the hidden row describes itself"
+    );
 
-    await dSelect(VISIBILITY).select("unlisted");
+    await visibility.select("unlisted");
 
     assert.dom(".history-modal .revision-details__unlisted").exists();
   });
@@ -369,14 +378,15 @@ acceptance("History Modal - new select controls", function (needs) {
   test("ends with deleting the revisions", async function (assert) {
     await visit("/t/internationalization-localization/280");
     await click("article[data-post-id='419'] .edits button");
-    await dSelect(VISIBILITY).open();
+    const visibility = dSelect(VISIBILITY);
+    await visibility.open();
 
-    const rows = document.querySelectorAll("[role='option']");
-    assert
-      .dom(rows[rows.length - 1])
-      .hasText(i18n("post.revisions.controls.destroy"));
+    assert.strictEqual(
+      visibility.options().at(-1).label,
+      i18n("post.revisions.controls.destroy")
+    );
 
-    await click("[role='option'][data-value='delete']");
+    await visibility.select("delete");
 
     assert.dom(".history-modal").doesNotExist();
     assert.dom(".permanently-delete-confirm-modal__message").exists();

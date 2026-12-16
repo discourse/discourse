@@ -36,12 +36,14 @@ module("Component | <ChatIncomingWebhookEditForm />", function (hooks) {
 
     assert.dSelect(CHANNEL).hasNoSelection();
     assert
-      .dom(`${CHANNEL} [role='combobox']`)
-      .hasAttribute("placeholder", i18n("chat.channel_select.placeholder"))
+      .dSelect(CHANNEL)
+      .hasPlaceholder(i18n("chat.channel_select.placeholder"));
+    assert
+      .dom(dSelect(CHANNEL).combobox())
       .hasAttribute("aria-required", "true");
 
     await dSelect(CHANNEL).open();
-    assert.dom("[role='option'].--none").doesNotExist("none can't be saved");
+    assert.dSelect(CHANNEL).hasNoNoneOption("none can't be saved");
     await dSelect(CHANNEL).close();
 
     await formKit().submit();

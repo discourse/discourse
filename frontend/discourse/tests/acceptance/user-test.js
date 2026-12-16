@@ -446,9 +446,10 @@ acceptance(
 
       await dSelect(LEVEL).open();
 
-      assert
-        .dom("[role='option'][data-value='mute']")
-        .includesText(i18n("user.user_notifications.mute_option_title"));
+      assert.strictEqual(
+        dSelect(LEVEL).option("mute").description,
+        i18n("user.user_notifications.mute_option_title")
+      );
 
       await dSelect(LEVEL).select("mute");
 

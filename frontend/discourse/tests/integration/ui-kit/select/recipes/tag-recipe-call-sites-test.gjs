@@ -1,4 +1,4 @@
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import SchemaSettingField from "discourse/admin/components/schema-setting/field";
@@ -11,7 +11,6 @@ import SearchAdvancedOptions from "discourse/components/search-advanced-options"
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import TagSettings from "discourse/components/tag-settings";
 import UserPreferencesTags from "discourse/components/user-preferences/tags";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import GroupManageTags from "discourse/templates/group/manage/tags";
@@ -120,8 +119,9 @@ module(
             />
           </template>
         );
-        await click(".tracking-controls__watched-tags .d-select__trigger");
-        await click(optionNamed("bug"));
+        await new SelectDriver(
+          ".tracking-controls__watched-tags .d-select"
+        ).selectByName("bug");
 
         assert.true(set.calledWith("watched_tags", [ROWS[0]]));
       });
@@ -209,8 +209,7 @@ module(
               </Form>
             </template>
           );
-          await click(".d-select__trigger");
-          await click(optionNamed("戦略"));
+          await new SelectDriver().selectByName("戦略");
           assert
             .dom(".value-probe")
             .hasAttribute(
@@ -235,8 +234,7 @@ module(
               </Form>
             </template>
           );
-          await click(".d-select__trigger");
-          await click(optionNamed("ui"));
+          await new SelectDriver().selectByName("ui");
           assert
             .dom(".value-probe")
             .hasAttribute(
@@ -258,8 +256,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver("#search-with-tags").open();
-          await click(optionNamed("戦略"));
+          await new SelectDriver("#search-with-tags").selectByName("戦略");
           assert.true(
             change.calledWithExactly("tags:strategy"),
             "the query uses a stored tag name"
@@ -289,8 +286,7 @@ module(
               />
             </template>
           );
-          await click(".d-select-tag-filter");
-          await click(optionNamed("alias"));
+          await new SelectDriver(".d-select-tag-filter").selectByName("alias");
           assert.true(
             this.routeToUrl.calledOnceWithExactly(
               "/tags/c/support/7/all/canonical-slug/9"
@@ -309,7 +305,7 @@ module(
           await render(
             <template><BreadCrumbs @categories={{this.categories}} /></template>
           );
-          await click(".d-select-tag-filter");
+          await new SelectDriver(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .hasText("x5", "outside a category, a tag shows its count");
@@ -324,7 +320,7 @@ module(
               />
             </template>
           );
-          await click(".d-select-tag-filter");
+          await new SelectDriver(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .hasText("x5", "so does the intersection filter");
@@ -337,7 +333,7 @@ module(
               />
             </template>
           );
-          await click(".d-select-tag-filter");
+          await new SelectDriver(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .doesNotExist("in a category, it shows none");
@@ -356,14 +352,13 @@ module(
               />
             </template>
           );
-          await click(".d-select-tag-filter");
-          await click(optionNamed(i18n("tagging.selector_no_tags")));
+          const filter = new SelectDriver(".d-select-tag-filter");
+          await filter.selectByText(i18n("tagging.selector_no_tags"));
           assert.true(
             this.routeToUrl.calledWithExactly("/tags/c/support/7/none/none"),
             "untagged stays in the selected category scope"
           );
-          await click(".d-select-tag-filter");
-          await click(optionNamed(i18n("tagging.selector_remove_filter")));
+          await filter.selectByText(i18n("tagging.selector_remove_filter"));
           assert.true(
             this.routeToUrl.calledWithExactly("/c/support/7/none"),
             "all tags clears only the tag filter"
@@ -398,12 +393,12 @@ module(
           );
 
           assert
-            .dom(".single .d-select-tag-filter .d-select__placeholder")
-            .hasText("tag level");
+            .dSelect(".single .d-select-tag-filter")
+            .hasPlaceholder("tag level");
           assert
             .dom(".single .d-select-category-filter .d-select__placeholder")
             .doesNotHaveTextContaining("tag level", "not the category drop");
-          await click(".intersection .d-select-tag-filter");
+          await new SelectDriver(".intersection .d-select-tag-filter").open();
           assert.dom("[role='option']").exists("the intersection drop is open");
           assert.true(
             findAll("[role='option']").every((row) =>
@@ -437,7 +432,7 @@ module(
             </template>
           );
 
-          await click(".intersection .d-select-tag-filter");
+          await new SelectDriver(".intersection .d-select-tag-filter").open();
           const intersectionRows = findAll("[role='option']");
           assert.true(intersectionRows.length > 0, "the intersection is open");
           assert.true(
@@ -446,7 +441,7 @@ module(
           );
           await new SelectDriver(".intersection .d-select-tag-filter").close();
 
-          await click(".single .d-select-tag-filter");
+          await new SelectDriver(".single .d-select-tag-filter").open();
           const dropRows = findAll("[role='option']");
           assert.true(dropRows.length > 0, "the tag drop is open");
           assert.true(
@@ -466,11 +461,9 @@ module(
               />
             </template>
           );
-          assert
-            .dom(".d-select-tag-filter")
-            .hasAttribute("data-name", "ui,perf");
-          await click(".d-select-tag-filter");
-          await click(optionNamed("alpha"));
+          const filter = new SelectDriver(".d-select-tag-filter");
+          assert.dSelect(filter).hasName("ui,perf");
+          await filter.selectByName("alpha");
           assert.true(
             this.routeTo.calledOnceWithExactly(
               "/tags/intersection/ui/perf/alpha"
@@ -565,23 +558,16 @@ module(
         pretender.get("/tag_groups/filter/search", () =>
           response({ results: [] })
         );
-        this.nameOf = await loadAccessibleName();
       });
 
       /**
        * Asserts the picker in `container` is named by the caption found there.
        * The message is `container`'s class, after `prefix` when one is given.
        */
-      function assertNamedByCaption(
-        assert,
-        nameOf,
-        container,
-        caption,
-        prefix
-      ) {
-        const control = container.querySelector("[role='combobox']");
+      function assertNamedByCaption(assert, container, caption, prefix) {
+        const picker = new SelectDriver(container.querySelector(".d-select"));
         assert.strictEqual(
-          nameOf(control),
+          picker.accessibleName(),
           container.querySelector(caption).textContent.trim(),
           prefix ? `${prefix}: ${container.className}` : container.className
         );
@@ -608,7 +594,7 @@ module(
         const lists = findAll(".tracking-controls");
         assert.strictEqual(lists.length, 4);
         for (const list of lists) {
-          assertNamedByCaption(assert, this.nameOf, list, "label");
+          assertNamedByCaption(assert, list, "label");
         }
       });
 
@@ -635,11 +621,11 @@ module(
         );
 
         assert
-          .dom(".review-field .d-select__input")
-          .hasAttribute("placeholder", i18n("tagging.choose_for_topic"));
+          .dSelect(".review-field .d-select")
+          .hasPlaceholder(i18n("tagging.choose_for_topic"));
         assert
-          .dom(".tracking-controls .d-select__input")
-          .hasAttribute("placeholder", i18n("d_select.add_placeholder"));
+          .dSelect(".tracking-controls__watched-tags .d-select")
+          .hasPlaceholder(i18n("d_select.add_placeholder"));
       });
 
       test("each group tag list is named by its caption", async function (assert) {
@@ -664,7 +650,7 @@ module(
         );
         assert.strictEqual(groups.length, 5);
         for (const group of groups) {
-          assertNamedByCaption(assert, this.nameOf, group, "label");
+          assertNamedByCaption(assert, group, "label");
         }
       });
 
@@ -684,7 +670,6 @@ module(
 
         assertNamedByCaption(
           assert,
-          this.nameOf,
           find(".form-kit__field[data-name='synonyms']"),
           ".form-kit__container-title > span"
         );
@@ -706,7 +691,7 @@ module(
           );
 
           assert.strictEqual(
-            this.nameOf(find(".setting [role='combobox']")),
+            new SelectDriver(".setting .d-select").accessibleName(),
             "Picked here",
             `${type}: is named by its heading`
           );
@@ -729,7 +714,6 @@ module(
 
           assertNamedByCaption(
             assert,
-            this.nameOf,
             find(".form-kit__field"),
             ".form-kit__container-title > span",
             type
@@ -755,7 +739,6 @@ module(
 
         assertNamedByCaption(
           assert,
-          this.nameOf,
           find(".schema-field"),
           ".schema-field__label"
         );

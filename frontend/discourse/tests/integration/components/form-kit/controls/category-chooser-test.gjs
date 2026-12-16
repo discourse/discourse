@@ -12,28 +12,14 @@ import { i18n } from "discourse-i18n";
 
 const CONTROL = ".form-kit__control-category-chooser";
 
-/** Values of the mounted options of the open panel, in order. */
-function optionValues() {
-  return [...document.querySelectorAll("[role='option'][data-value]")].map(
-    (option) => option.dataset.value
-  );
-}
-
-/** The element carrying the combobox role, wherever the variant places it. */
-function combobox() {
-  return (
-    document.querySelector(`${CONTROL} [role='combobox']`) ??
-    document.querySelector(`${CONTROL}[role='combobox']`)
-  );
-}
-
 /** The text the empty control offers, whichever variant renders it. */
 function placeholderText() {
   return (
     dSelect(CONTROL)
-      .element()
+      .root()
       .querySelector(".d-select__placeholder")
-      ?.textContent.trim() ?? combobox().getAttribute("placeholder")
+      ?.textContent.trim() ??
+    dSelect(CONTROL).combobox().getAttribute("placeholder")
   );
 }
 
@@ -192,7 +178,7 @@ module(
         </template>
       );
 
-      const control = combobox();
+      const control = dSelect(CONTROL).combobox();
       const titleId = document.querySelector(
         ".form-kit__field[data-name='foo'] .form-kit__container-title"
       ).id;
@@ -230,7 +216,7 @@ module(
       );
 
       assert
-        .dom(".form-kit__control-category-chooser [role='combobox']")
+        .dom(dSelect(CONTROL).combobox())
         .doesNotHaveAttribute("aria-labelledby")
         .hasAttribute("aria-label", "Foo");
     });
@@ -294,7 +280,7 @@ module(
       );
       await formKit().submit();
 
-      assert.strictEqual(combobox().getAttribute("aria-invalid"), "true");
+      assert.dom(dSelect(CONTROL).combobox()).hasAria("invalid", "true");
     });
 
     test("category rules reach the picker", async function (assert) {
@@ -320,14 +306,15 @@ module(
         </template>
       );
 
-      await dSelect(CONTROL).search("bug");
-      assert.deepEqual(optionValues(), [], "excluded");
-      await dSelect(CONTROL).search("uncategorized");
-      assert.deepEqual(optionValues(), [], "no uncategorized");
-      await dSelect(CONTROL).search("spec");
-      assert.deepEqual(optionValues(), [], "no subcategories");
-      await dSelect(CONTROL).search("meta");
-      assert.deepEqual(optionValues(), ["3"], "other categories are offered");
+      const select = dSelect(CONTROL);
+      await select.search("bug");
+      assert.dSelect(select).hasOptions([], "excluded");
+      await select.search("uncategorized");
+      assert.dSelect(select).hasOptions([], "no uncategorized");
+      await select.search("spec");
+      assert.dSelect(select).hasOptions([], "no subcategories");
+      await select.search("meta");
+      assert.dSelect(select).hasOptions([3], "other categories are offered");
     });
 
     test("@permission create offers only categories the user can post in", async function (assert) {
@@ -358,16 +345,14 @@ module(
         </template>
       );
 
-      await dSelect(`[data-name='see'] ${CONTROL}`).search("readable");
-      assert.deepEqual(
-        optionValues(),
-        ["9901"],
-        "visible categories by default"
-      );
-      await dSelect(`[data-name='see'] ${CONTROL}`).close();
+      const see = dSelect(`[data-name='see'] ${CONTROL}`);
+      await see.search("readable");
+      assert.dSelect(see).hasOptions([9901], "visible categories by default");
+      await see.close();
 
-      await dSelect(`[data-name='create'] ${CONTROL}`).search("readable");
-      assert.deepEqual(optionValues(), [], "hidden when creating");
+      const create = dSelect(`[data-name='create'] ${CONTROL}`);
+      await create.search("readable");
+      assert.dSelect(create).hasOptions([], "hidden when creating");
     });
   }
 );
@@ -525,12 +510,8 @@ for (const newControls of [false, true]) {
         if (newControls) {
           await dSelect(CONTROL).open();
           assert
-            .dom("[role='option'][data-value='3']")
-            .hasAttribute(
-              "aria-disabled",
-              "true",
-              "a third category cannot be picked"
-            );
+            .dSelect(CONTROL)
+            .hasDisabledOption(3, "a third category cannot be picked");
           await dSelect(CONTROL).close();
         } else {
           await selectKit(CONTROL).expand();

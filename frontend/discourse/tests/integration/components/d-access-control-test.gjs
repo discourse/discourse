@@ -59,21 +59,15 @@ function controlledState(initialAcl = []) {
   })();
 }
 
-function permissionOptionSelector(permission) {
-  return `[role='option'][data-value="${permission}"]`;
-}
-
+/** Clicks a row's permission select, the first row's by default, and returns its driver. */
 async function expandPermissionMenu(rowSelector = ".d-access-control__row") {
-  await click(`${rowSelector} .d-access-control__permission`);
+  const trigger = find(`${rowSelector} .d-access-control__permission`);
+  await click(trigger);
+  return dSelect(trigger);
 }
 
 async function selectPermission(permission, rowSelector) {
-  await expandPermissionMenu(rowSelector);
-  await click(permissionOptionSelector(permission));
-}
-
-function permissionOptionDescription(permission) {
-  return `${permissionOptionSelector(permission)} .d-select__option-description`;
+  await (await expandPermissionMenu(rowSelector)).select(permission);
 }
 
 function rowNames() {
@@ -636,20 +630,19 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu();
+    const menu = await expandPermissionMenu();
+
+    assert.strictEqual(
+      menu.option("view").description,
+      "Custom view description",
+      "uses the transformed description for an existing option"
+    );
 
     assert
-      .dom(permissionOptionDescription("view"))
-      .hasText(
-        "Custom view description",
-        "uses the transformed description for an existing option"
-      );
-
+      .dSelect(menu)
+      .hasOption("juggler", "renders the added permission option");
     assert
-      .dom(permissionOptionSelector("juggler"))
-      .exists("renders the added permission option");
-    assert
-      .dom(permissionOptionSelector("juggler"))
+      .dom(menu.optionElement("juggler"))
       .includesText("Juggler", "the added option keeps its name");
   });
 
@@ -1019,16 +1012,16 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu();
+    const menu = await expandPermissionMenu();
 
     assert
-      .dom(permissionOptionSelector("view"))
+      .dom(menu.optionElement("view"))
       .includesText(
         i18n("access_control.manage.access_permission_viewer"),
         "renders the default viewer option"
       );
     assert
-      .dom(permissionOptionSelector("edit"))
+      .dom(menu.optionElement("edit"))
       .includesText(
         i18n("access_control.manage.access_permission_editor"),
         "renders the default editor option"
@@ -1076,20 +1069,18 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu();
+    const menu = await expandPermissionMenu();
 
     assert
-      .dom(permissionOptionSelector("view"))
-      .exists("keeps permissions not banned for this grantee");
+      .dSelect(menu)
+      .hasOption("view", "keeps permissions not banned for this grantee");
     assert
-      .dom(permissionOptionSelector("edit"))
-      .doesNotExist("removes a banned default permission");
+      .dSelect(menu)
+      .hasNoOption("edit", "removes a banned default permission");
     assert
-      .dom(permissionOptionSelector("manage"))
-      .doesNotExist("removes a banned transformed permission");
-    assert
-      .dom(permissionOptionSelector("remove"))
-      .exists("keeps the remove action");
+      .dSelect(menu)
+      .hasNoOption("manage", "removes a banned transformed permission");
+    assert.dSelect(menu).hasOption("remove", "keeps the remove action");
   });
 
   test("puts mandatory permissions at the top of the rows and disables removing the permission", async function (assert) {
@@ -1122,12 +1113,8 @@ module("Integration | Component | DAccessControl", function (hooks) {
     const rows = [...document.querySelectorAll(".d-access-control__row")];
     assert.dom(rows[0]).hasClass("--mandatory", "the mandatory row is first");
     assert
-      .dom(".d-access-control__permission", rows[0])
-      .hasAttribute(
-        "aria-disabled",
-        "true",
-        "the mandatory row's permission select is disabled"
-      );
+      .dSelect(rows[0].querySelector(".d-access-control__permission"))
+      .isDisabled("the mandatory row's permission select is disabled");
   });
 
   test("renders an owner after mandatory rows without a mandatory badge when ownership cannot be managed", async function (assert) {
@@ -1230,26 +1217,23 @@ module("Integration | Component | DAccessControl", function (hooks) {
       .dom(`${ownerRow} .d-access-control__permission`)
       .doesNotHaveAttribute("aria-disabled", "allows ownership management");
 
-    await expandPermissionMenu(ownerRow);
+    const menu = await expandPermissionMenu(ownerRow);
 
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .exists("keeps the current Owner option");
-    assert.dom(permissionOptionDescription("owner")).hasText(
+    assert.dSelect(menu).hasOption("owner", "keeps the current Owner option");
+    assert.strictEqual(
+      menu.option("owner").description,
       i18n("access_control.manage.access_permission_owner_description", {
         target: aclTarget.name,
       }),
       "describes the owner's control over the target"
     );
+    assert.dSelect(menu).hasOption("remove", "offers the Remove action");
     assert
-      .dom(permissionOptionSelector("remove"))
-      .exists("offers the Remove action");
+      .dSelect(menu)
+      .hasNoOption("view", "does not allow downgrading the owner to Viewer");
     assert
-      .dom(permissionOptionSelector("view"))
-      .doesNotExist("does not allow downgrading the owner to Viewer");
-    assert
-      .dom(permissionOptionSelector("edit"))
-      .doesNotExist("does not allow downgrading the owner to Editor");
+      .dSelect(menu)
+      .hasNoOption("edit", "does not allow downgrading the owner to Editor");
   });
 
   test("offers ownership only for user rows when ownership can be managed", async function (assert) {
@@ -1284,18 +1268,16 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu(userRow);
+    const userMenu = await expandPermissionMenu(userRow);
 
-    assert
-      .dom(permissionOptionSelector("owner"))
-      .exists("offers Owner for a user");
+    assert.dSelect(userMenu).hasOption("owner", "offers Owner for a user");
 
     await expandPermissionMenu(userRow);
-    await expandPermissionMenu(groupRow);
+    const groupMenu = await expandPermissionMenu(groupRow);
 
     assert
-      .dom(permissionOptionSelector("owner"))
-      .doesNotExist("does not offer Owner for a group");
+      .dSelect(groupMenu)
+      .hasNoOption("owner", "does not offer Owner for a group");
   });
 
   test("does not offer ownership for user rows on a new target", async function (assert) {
@@ -1323,11 +1305,11 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu(userRow);
+    const menu = await expandPermissionMenu(userRow);
 
     assert
-      .dom(permissionOptionSelector("owner"))
-      .doesNotExist("does not offer Owner during target creation");
+      .dSelect(menu)
+      .hasNoOption("owner", "does not offer Owner during target creation");
   });
 
   test("allows an owner manager to remove their own owner row", async function (assert) {
@@ -1401,11 +1383,14 @@ module("Integration | Component | DAccessControl", function (hooks) {
       </template>
     );
 
-    await expandPermissionMenu();
+    const menu = await expandPermissionMenu();
 
     assert
-      .dom(permissionOptionSelector("owner"))
-      .doesNotExist("keeps the reserved owner permission out of the menu");
+      .dSelect(menu)
+      .hasNoOption(
+        "owner",
+        "keeps the reserved owner permission out of the menu"
+      );
   });
 
   test("sorts rows by mandatory and owner status, then type and name", async function (assert) {
@@ -1569,13 +1554,6 @@ module(
       this.siteSettings.enable_new_select_controls = true;
     });
 
-    /** The add box's listed values, in order. */
-    function listedValues() {
-      return findAll(".d-select__panel [role='option']").map(
-        (row) => row.dataset.value
-      );
-    }
-
     test("lists the groups that can still be added on open", async function (assert) {
       const state = controlledState([
         { type: "group", id: 42, permission: "edit" },
@@ -1592,11 +1570,12 @@ module(
       );
       await dSelect(".d-access-control__chooser").open();
 
-      assert.deepEqual(
-        listedValues(),
-        ["logged_in_users", "trust_level_0"],
-        "a granted group is left out, automatic groups first"
-      );
+      assert
+        .dSelect(".d-access-control__chooser")
+        .hasOptions(
+          ["logged_in_users", "trust_level_0"],
+          "a granted group is left out, automatic groups first"
+        );
     });
 
     test("adds a group with the default permission", async function (assert) {
@@ -1627,10 +1606,9 @@ module(
         .hasText("Team A", "the new row is drawn");
 
       await chooser.open();
-      assert.false(
-        listedValues().includes("team_a"),
-        "the added group is no longer offered"
-      );
+      assert
+        .dSelect(chooser)
+        .hasNoOption("team_a", "the added group is no longer offered");
     });
 
     test("moves focus to the add box when the last grant is removed", async function (assert) {
@@ -1651,7 +1629,7 @@ module(
 
       assert.dom(".d-access-control__row").doesNotExist();
       assert
-        .dom(".d-access-control__chooser input.d-select__input")
+        .dom(dSelect(".d-access-control__chooser").combobox())
         .isFocused("the add box takes focus");
     });
 
@@ -1776,15 +1754,15 @@ module(
           />
         </template>
       );
-      await dSelect(".d-access-control__chooser").open();
-      const row = ".d-select__panel [role='option'][data-value='team_a']";
+      const chooser = dSelect(".d-access-control__chooser");
+      await chooser.open();
 
-      assert.dom(row).hasAttribute("aria-disabled", "true");
+      assert.dSelect(chooser).hasDisabledOption("team_a");
       assert
-        .dom(`${row} .d-group-option__reason`)
+        .dom(".d-group-option__reason", chooser.optionElement("team_a"))
         .hasText(i18n("access_control.manage.disallowed"));
 
-      await click(row);
+      await chooser.select("team_a");
       assert.strictEqual(state.onChangeCalls.length, 0, "it can't be added");
     });
   }

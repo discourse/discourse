@@ -1,4 +1,4 @@
-import { findAll, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Dropdown from "discourse/static/wizard/components/fields/dropdown";
 import WizardField from "discourse/static/wizard/components/wizard-field";
@@ -372,15 +372,14 @@ module(
         await select.open();
 
         assert.deepEqual(
-          findAll("[role='option']").map((row) => row.dataset.name),
+          select.options().map((option) => option.name),
           ["Small", "Large"],
           "the choices keep the server's order"
         );
-        assert
-          .dom(
-            "[role='option'][data-value='large'] .d-select__option-description"
-          )
-          .hasText("Hundreds of members a day");
+        assert.strictEqual(
+          select.option("large").description,
+          "Hundreds of members a day"
+        );
 
         await select.select("large");
 

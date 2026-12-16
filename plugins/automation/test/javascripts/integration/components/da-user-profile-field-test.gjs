@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -28,16 +28,15 @@ module("Integration | Component | DaUserProfileField", function (hooks) {
       </template>
     );
 
-    const fields = ".group-field .d-select";
-    assert
-      .dom(
-        `${fields} .d-select__chip[data-value='card_background'] .d-select__chip-label`
-      )
-      .hasText("card_background", "a typed value is its own name");
+    const fields = dSelect(".group-field .d-select");
+    assert.strictEqual(
+      fields.chips().find((chip) => chip.value === "card_background")?.label,
+      "card_background",
+      "a typed value is its own name"
+    );
 
-    await dSelect(fields).select("location");
-    await dSelect(fields).search("dismissed_banner_key");
-    await click("[role='option'].--create");
+    await fields.select("location");
+    await fields.selectCreate("dismissed_banner_key");
 
     assert.deepEqual(this.field.metadata.value, [
       "website",

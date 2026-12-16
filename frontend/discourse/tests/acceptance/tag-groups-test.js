@@ -106,9 +106,7 @@ acceptance("Tag Groups", function (needs) {
     await tags.close();
     const parent = dSelect(".parent-tag-section .d-select");
     await parent.selectByName("dog");
-    assert
-      .dom(".parent-tag-section .d-select")
-      .hasAttribute("data-name", "dog", "holds one parent tag");
+    assert.dSelect(parent).hasName("dog", "holds one parent tag");
     await parent.close();
     await click(".tag-group-content .btn.btn-primary");
 
@@ -164,9 +162,7 @@ acceptance("Tag Groups", function (needs) {
       "#visible-permission-label + .group-access-control .d-select"
     );
     await groups.open();
-    assert
-      .dom("[role='option'][data-value='0']")
-      .doesNotExist("everyone isn't offered");
+    assert.dSelect(groups).hasNoOption(0, "everyone isn't offered");
     await groups.selectByName("Staff");
     await groups.selectByName("Trust Level 1");
     await groups.close();

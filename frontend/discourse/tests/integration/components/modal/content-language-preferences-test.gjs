@@ -203,7 +203,7 @@ module(
       await dSelect(field).open();
 
       assert
-        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
+        .dom(".d-select-locale__native", dSelect(field).optionElement("ja"))
         .hasText("日本語");
 
       await dSelect(field).select("fr");
@@ -222,19 +222,26 @@ module(
         </template>
       );
 
-      assert.dom(`${field} .d-select__chip[data-value='en']`).exists();
+      assert.true(
+        dSelect(field)
+          .chips()
+          .some((chip) => chip.value === "en")
+      );
 
       await dSelect(field).open();
 
       assert
-        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
+        .dom(".d-select-locale__native", dSelect(field).optionElement("ja"))
         .hasText("日本語");
 
       await dSelect(field).select("fr");
 
-      assert
-        .dom(`${field} .d-select__chip[data-value='fr']`)
-        .includesText("French");
+      assert.true(
+        dSelect(field)
+          .chips()
+          .find((chip) => chip.value === "fr")
+          ?.label.includes("French")
+      );
     });
 
     test("names the understood languages picker by its field title", async function (assert) {
@@ -246,14 +253,11 @@ module(
         </template>
       );
 
-      const labelId = find(
-        ".form-kit__field[data-name='understoodLanguages'] .form-kit__container-title"
-      ).id;
+      const field = ".form-kit__field[data-name='understoodLanguages']";
+      const labelId = find(`${field} .form-kit__container-title`).id;
 
       assert
-        .dom(
-          ".form-kit__field[data-name='understoodLanguages'] [role='combobox']"
-        )
+        .dom(dSelect(`${field} .d-select`).combobox())
         .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
     });
 

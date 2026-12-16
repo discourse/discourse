@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, fillIn, find, findAll, render } from "@ember/test-helpers";
+import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -137,15 +137,11 @@ module(
           `${name}: lists the match`
         );
         assert
-          .dom("[role='combobox']")
+          .dom(select.combobox())
           .hasAria("label", variant.label, `${name}: label`);
         assert
-          .dom("[role='combobox']")
-          .hasAttribute(
-            "placeholder",
-            variant.placeholder,
-            `${name}: placeholder`
-          );
+          .dSelect(select)
+          .hasPlaceholder(variant.placeholder, `${name}: placeholder`);
       }
     });
 
@@ -301,7 +297,7 @@ module(
           <div style="width: 300px"><DSelectTopicList /></div>
         </template>
       );
-      await fillIn(".d-select.--list input[type='search']", "birds");
+      await new DSelect(".d-select.--list").search("birds");
 
       const [open, closed] = findAll("[role='option']");
       const box = (selector, row) =>
@@ -334,11 +330,9 @@ module(
         </template>
       );
 
-      assert.dom(".one [role='combobox']").hasAria("label", "Topic");
-      assert.dom(".many [role='combobox']").hasAria("label", "Topics");
-      assert
-        .dom(".one [role='combobox']")
-        .hasAttribute("placeholder", "Type a topic title, URL or ID");
+      assert.dom(new DSelect(".one").combobox()).hasAria("label", "Topic");
+      assert.dom(new DSelect(".many").combobox()).hasAria("label", "Topics");
+      assert.dSelect(".one").hasPlaceholder("Type a topic title, URL or ID");
     });
 
     test("looks the held topics up together", async function (assert) {
@@ -351,10 +345,7 @@ module(
       );
 
       assert.deepEqual(lookups, [[3, 5]], "one lookup for every held id");
-      assert.deepEqual(
-        new DSelect().element().dataset.name,
-        "Dogs are great,Cats :smile:"
-      );
+      assert.dSelect().hasName("Dogs are great,Cats :smile:");
     });
 
     test("known held topics need no lookup", async function (assert) {
@@ -366,7 +357,7 @@ module(
       );
 
       assert.deepEqual(lookups, [], "nothing is looked up");
-      assert.dom(".d-select").hasAttribute("data-name", "Dogs are great");
+      assert.dSelect().hasName("Dogs are great");
     });
 
     test("names a held topic nothing found by its id", async function (assert) {
@@ -384,8 +375,8 @@ module(
         </template>
       );
 
-      assert.dom(".default").hasAttribute("data-name", "Topic #404");
-      assert.dom(".custom").hasAttribute("data-name", "Gone (405)");
+      assert.dSelect(".default").hasName("Topic #404");
+      assert.dSelect(".custom").hasName("Gone (405)");
     });
 
     test("emits topic ids as numbers, with the topics", async function (assert) {
@@ -438,16 +429,9 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    /** The list's search field. */
-    function search(text) {
-      return fillIn(".d-select.--list input[type='search']", text);
-    }
-
-    /** The listed option whose title includes `text`. */
-    function optionNamed(text) {
-      return findAll("[role='option']").find((row) =>
-        row.textContent.includes(text)
-      );
+    /** The list. */
+    function list() {
+      return new DSelect(".d-select.--list");
     }
 
     test("one held topic is replaced by a pick", async function (assert) {
@@ -469,15 +453,16 @@ module(
           />
         </template>
       );
+      const select = list();
       assert
-        .dom(".d-select.--list")
-        .hasAttribute("data-name", "Dogs are great", "the held topic is named");
+        .dSelect(select)
+        .hasName("Dogs are great", "the held topic is named");
 
-      await search("cats");
-      await click(optionNamed("Cats"));
+      await select.search("cats");
+      await select.select(5);
 
       assert.deepEqual(changes, [[5, "Cats :smile:"]]);
-      assert.dom(".d-select.--list").hasAttribute("data-value", "5");
+      assert.dSelect(select).hasValue(5);
     });
 
     test("shows nothing before a term", async function (assert) {
@@ -499,7 +484,7 @@ module(
       await render(
         <template><DSelectTopicList @exclude={{exclude}} /></template>
       );
-      await search("e");
+      await list().search("e");
 
       assert.deepEqual(optionTitles(), ["Cats", "Closed birds"]);
     });
@@ -524,15 +509,14 @@ module(
           <DSelectTopicList @archetype="private_message" @multiple={{false}} />
         </template>
       );
-      await search("dogs");
+      const select = list();
+      await select.search("dogs");
 
       assert.strictEqual(requests[0].type_filter, "private_messages");
       assert
         .dom(".d-select.--list input[type='search']")
         .hasAria("label", "Message");
-      assert
-        .dom(".d-select.--list input[type='search']")
-        .hasAttribute("placeholder", "Type a message title, URL or ID");
+      assert.dSelect(select).hasPlaceholder("Type a message title, URL or ID");
     });
   }
 );

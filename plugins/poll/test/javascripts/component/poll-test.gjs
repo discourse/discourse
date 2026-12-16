@@ -3,7 +3,6 @@ import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   find,
-  findAll,
   focus,
   render,
   settled,
@@ -1161,7 +1160,7 @@ module(
       );
 
       const [captionId] = dSelect(rankOf(THIS))
-        .element()
+        .root()
         .getAttribute("aria-labelledby")
         .split(" ");
       assert.dom(`#${captionId}`).hasText("this");
@@ -1175,22 +1174,23 @@ module(
       await render(
         <template><Poll @poll={{this.poll}} @post={{this.post}} /></template>
       );
-      await dSelect(rankOf(THIS)).open();
+      const rank = dSelect(rankOf(THIS));
+      await rank.open();
 
-      assert.dSelect(rankOf(THIS)).hasOptions([0, 1, 2, 3]);
+      assert.dSelect(rank).hasOptions([0, 1, 2, 3]);
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        rank.options().map((row) => row.name),
         [i18n("poll.options.ranked_choice.abstain"), "1", "2", "3"]
       );
-      assert
-        .dom("[role='option'][data-value='1'] .d-select__option-description")
-        .hasText(i18n("poll.options.ranked_choice.highest_priority"));
-      assert
-        .dom("[role='option'][data-value='2'] .d-select__option-description")
-        .doesNotExist();
-      assert
-        .dom("[role='option'][data-value='3'] .d-select__option-description")
-        .hasText(i18n("poll.options.ranked_choice.lowest_priority"));
+      assert.strictEqual(
+        rank.option(1).description,
+        i18n("poll.options.ranked_choice.highest_priority")
+      );
+      assert.strictEqual(rank.option(2).description, null);
+      assert.strictEqual(
+        rank.option(3).description,
+        i18n("poll.options.ranked_choice.lowest_priority")
+      );
     });
 
     test("ranks an option, and back to Abstain, deciding whether the vote can be cast", async function (assert) {

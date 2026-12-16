@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -54,18 +54,16 @@ module("Integration | Component | DaTextListField", function (hooks) {
         </template>
       );
 
-      const list = ".text-list-field .d-select";
-      assert
-        .dom(
-          `${list} .d-select__chip[data-value='candles'] .d-select__chip-label`
-        )
-        .hasText("candles");
+      const list = dSelect(".text-list-field .d-select");
+      assert.strictEqual(
+        list.chips().find((chip) => chip.value === "candles")?.label,
+        "candles"
+      );
 
-      await dSelect(list).search(" velvet ");
-      await click("[role='option'].--create");
+      await list.selectCreate(" velvet ");
       assert.deepEqual(this.field.metadata.value, ["candles", "velvet"]);
 
-      await dSelect(list).remove("candles");
+      await list.remove("candles");
       assert.deepEqual(this.field.metadata.value, ["velvet"]);
     });
     test("an empty list asks for a value", async function (assert) {
@@ -81,11 +79,9 @@ module("Integration | Component | DaTextListField", function (hooks) {
         </template>
       );
 
-      const list = ".text-list-field .d-select";
       assert
-        .dom(`${list} [role='combobox']`)
-        .hasAttribute(
-          "placeholder",
+        .dSelect(".text-list-field .d-select")
+        .hasPlaceholder(
           i18n("discourse_automation.fields.text_list.placeholder")
         );
     });

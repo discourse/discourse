@@ -1,4 +1,4 @@
-import { findAll, focus, render, triggerKeyEvent } from "@ember/test-helpers";
+import { focus, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import InterfaceColorSelector from "discourse/components/interface-color-selector";
 import cookie, { removeCookie } from "discourse/lib/cookie";
@@ -67,16 +67,17 @@ module("Integration | Component | InterfaceColorSelector", function (hooks) {
 
       assert.dSelect(SELECTOR).hasOptions(["light", "dark", "auto"]);
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        dSelect(SELECTOR)
+          .options()
+          .map((option) => option.name),
         ["light", "dark", "auto"].map((mode) =>
           i18n(`sidebar.footer.interface_color_selector.${mode}`)
         )
       );
-      assert.dom("[role='option'][data-value='light'] .d-icon-sun").exists();
-      assert.dom("[role='option'][data-value='dark'] .d-icon-moon").exists();
-      assert
-        .dom("[role='option'][data-value='auto'] .d-icon-circle-half-stroke")
-        .exists();
+      const row = (value) => dSelect(SELECTOR).optionElement(value);
+      assert.dom(".d-icon-sun", row("light")).exists();
+      assert.dom(".d-icon-moon", row("dark")).exists();
+      assert.dom(".d-icon-circle-half-stroke", row("auto")).exists();
     });
 
     test("switches to the picked mode and remembers it", async function (assert) {

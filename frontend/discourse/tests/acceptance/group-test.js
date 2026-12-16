@@ -1,4 +1,4 @@
-import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import GroupFixtures from "discourse/tests/fixtures/group-fixtures";
@@ -105,18 +105,6 @@ acceptance(
 
     const SWITCHER = ".group-navigation__switcher";
 
-    /** The switcher's rows, as they read. */
-    function rows() {
-      return findAll("[role='option']").map((row) => row.textContent.trim());
-    }
-
-    /** The switcher's row that reads `text`. */
-    function rowReading(text) {
-      return findAll("[role='option']").find(
-        (row) => row.textContent.trim() === text
-      );
-    }
-
     test("goes to the picked group, or to all groups", async function (assert) {
       await visit("/g/discourse");
 
@@ -130,17 +118,14 @@ acceptance(
       assert
         .dom(".d-select__filter")
         .exists("it can be searched, however short");
-      assert.deepEqual(rows(), [
-        i18n("groups.index.all"),
-        "discourse",
-        "support",
-      ]);
+      assert
+        .dSelect(SWITCHER)
+        .hasOptionLabels([i18n("groups.index.all"), "discourse", "support"]);
 
-      await click(rowReading("support"));
+      await dSelect(SWITCHER).selectByText("support");
       assert.strictEqual(currentURL(), "/g/support");
 
-      await dSelect(SWITCHER).open();
-      await click(rowReading(i18n("groups.index.all")));
+      await dSelect(SWITCHER).selectByText(i18n("groups.index.all"));
       assert.strictEqual(currentURL(), "/g");
     });
 
@@ -149,7 +134,7 @@ acceptance(
       await visit("/g/discourse");
       await dSelect(SWITCHER).open();
 
-      assert.deepEqual(rows(), ["discourse", "support"]);
+      assert.dSelect(SWITCHER).hasOptionLabels(["discourse", "support"]);
     });
   }
 );

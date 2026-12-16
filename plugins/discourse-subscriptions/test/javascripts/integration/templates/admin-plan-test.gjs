@@ -38,7 +38,7 @@ module("Integration | Template | subscription admin plan", function (hooks) {
 
     assert.dom(".select-kit").doesNotExist();
     assert
-      .dom(".plan-group [role='combobox']")
+      .dom(dSelect(".plan-group").combobox())
       .hasAttribute(
         "placeholder",
         i18n("discourse_subscriptions.admin.plans.plan.no_group")
@@ -64,8 +64,8 @@ module("Integration | Template | subscription admin plan", function (hooks) {
     assert.strictEqual(plan.interval, "year");
 
     for (const [select, label] of [
-      [".plan-group [role='combobox']", "plan-group-label"],
-      [".plan-currency-select [role='combobox']", "plan-amount-label"],
+      [dSelect(".plan-group").combobox(), "plan-group-label"],
+      [dSelect(".plan-currency-select").combobox(), "plan-amount-label"],
       [".plan-interval", "plan-interval-label"],
     ]) {
       assert.dom(select).hasAria("labelledby", new RegExp(label));

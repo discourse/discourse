@@ -133,17 +133,13 @@ module(
 
       await dSelect(PICKER).open();
 
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map(
-          (row) => row.dataset.value
-        ),
-        ["3", "2", "1", "0"]
-      );
+      assert.dSelect(PICKER).hasOptions([3, 2, 1, 0]);
+      const watching = dSelect(PICKER).optionElement(3);
       assert
-        .dom("[role='option'][data-value='3']")
+        .dom(watching)
         .includesText(i18n("topic.notifications.watching.title"))
         .includesText(i18n("topic.notifications.watching.description"));
-      assert.dom("[role='option'][data-value='3'] .d-icon-d-watching").exists();
+      assert.dom(".d-icon-d-watching", watching).exists();
     });
 
     test("describes a personal message's levels", async function (assert) {
@@ -158,7 +154,7 @@ module(
       await dSelect(PICKER).open();
 
       assert
-        .dom("[role='option'][data-value='3']")
+        .dom(dSelect(PICKER).optionElement(3))
         .includesText(i18n("topic.notifications.watching_pm.description"));
     });
 
@@ -182,7 +178,7 @@ module(
       );
       await dSelect(PICKER).open();
 
-      assert.dom("[role='option'][data-value='2']").includesText("Solved only");
+      assert.dom(dSelect(PICKER).optionElement(2)).includesText("Solved only");
       assert.strictEqual(contexts[0].topic, topic);
       assert.strictEqual(contexts[0].prefix, "topic.notifications");
     });
@@ -198,7 +194,7 @@ module(
 
       await dSelect(PICKER).open();
 
-      assert.dom("[role='option']").exists({ count: 5 });
+      assert.strictEqual(dSelect(PICKER).options().length, 5);
     });
 
     test("hands back the picked level's id", async function (assert) {
@@ -242,7 +238,7 @@ module(
       assert.dom(`${PICKER} .d-icon-d-watching`).exists();
       assert.dom(PICKER).hasNoText();
       assert
-        .dom(`${PICKER} [role='combobox'], ${PICKER}[role='combobox']`)
+        .dom(dSelect(PICKER).combobox())
         .hasAria(
           "label",
           `${i18n("select_notification_level.level")}, ${i18n("tagging.notifications.watching.title")}`
@@ -268,7 +264,7 @@ module(
       );
 
       assert
-        .dom(`${PICKER} [role='combobox'], ${PICKER}[role='combobox']`)
+        .dom(dSelect(PICKER).combobox())
         .hasAria("labelledby", /level-label/);
     });
 

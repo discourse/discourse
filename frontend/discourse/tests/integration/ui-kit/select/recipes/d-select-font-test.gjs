@@ -1,4 +1,4 @@
-import { findAll, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -40,9 +40,10 @@ module(
           </template>
         );
 
+        const select = new DSelect(".d-select");
         assert
-          .dom(".d-select")
-          .hasAttribute("data-name", "Arial", `${name}: the held font's name`);
+          .dSelect(select)
+          .hasName("Arial", `${name}: the held font's name`);
         assert
           .dom(".d-select")
           .hasClass(
@@ -50,23 +51,22 @@ module(
             `${name}: the held font's typeface is on the field`
           );
 
-        await new DSelect(".d-select").open();
+        await select.open();
 
         assert.deepEqual(
-          findAll("[role='option']").map((row) => row.dataset.name),
+          select.options().map((option) => option.name),
           ["Arial", "Times New Roman"],
           `${name}: sorted by name`
         );
+        const times = select.optionElement("times_new_roman");
         assert
-          .dom(
-            "[role='option'][data-value='times_new_roman'] .body-font-times-new-roman"
-          )
+          .dom(".body-font-times-new-roman", times)
           .hasText(
             "Times New Roman",
             `${name}: each name is drawn in its font`
           );
 
-        await new DSelect(".d-select").select("times_new_roman");
+        await select.select("times_new_roman");
 
         assert.deepEqual(
           changes,
@@ -89,10 +89,11 @@ module(
           />
         </template>
       );
-      await new DSelect(".d-select").open();
+      const select = new DSelect(".d-select");
+      await select.open();
 
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        select.options().map((option) => option.name),
         ["Times New Roman", "Arial"]
       );
     });
@@ -114,10 +115,10 @@ module(
       );
 
       assert
-        .dom(".d-select:not(.named) [role='combobox']")
+        .dom(new DSelect(".d-select:not(.named)").combobox())
         .hasAria("label", "Font");
       assert
-        .dom(".d-select.named [role='combobox']")
+        .dom(new DSelect(".named").combobox())
         .hasAria("label", "Heading font");
     });
   }

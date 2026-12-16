@@ -46,7 +46,7 @@ module("Integration | Component | AI tag suggester", function (hooks) {
         />
       </template>
     );
-    await click("[role='combobox']");
+    await dSelect().open();
     const suggesting = click(
       optionWithText(i18n("discourse_ai.ai_helper.suggest"))
     );
@@ -75,11 +75,12 @@ module("Integration | Component | AI tag suggester", function (hooks) {
         />
       </template>
     );
-    await click("[role='combobox']");
+    await dSelect().open();
 
     assert
       .dom(
-        "[role='option'][data-value='ai-tag-suggest'] .d-icon-discourse-sparkles"
+        ".d-icon-discourse-sparkles",
+        dSelect().optionElement("ai-tag-suggest")
       )
       .exists({ count: 1 });
   });
@@ -123,7 +124,8 @@ module("Integration | Component | AI category suggester", function (hooks) {
 
     assert
       .dom(
-        "[role='option'][data-value='ai-category-suggest'] .d-icon-discourse-sparkles"
+        ".d-icon-discourse-sparkles",
+        dSelect().optionElement("ai-category-suggest")
       )
       .exists({ count: 1 });
   });
@@ -166,10 +168,13 @@ module("Integration | Component | AI category suggester", function (hooks) {
     );
     await dSelect().open();
     assert
-      .dom('[role="option"][data-value="ai-category-suggest"]')
-      .exists("the actual category suggester action is available");
+      .dSelect()
+      .hasOption(
+        "ai-category-suggest",
+        "the actual category suggester action is available"
+      );
 
-    await click('[role="option"][data-value="ai-category-suggest"]');
+    await dSelect().select("ai-category-suggest");
 
     assert.strictEqual(
       requests.length,
@@ -190,9 +195,7 @@ module("Integration | Component | AI category suggester", function (hooks) {
       current.id,
       "the composer keeps its original category"
     );
-    assert
-      .dom('[role="listbox"]')
-      .doesNotExist("the suggester finishes with the chooser closed");
+    assert.dSelect().isClosed("the suggester finishes with the chooser closed");
     assert
       .dom(".d-select__loading-status")
       .doesNotExist("refusing the suggestion still finishes the update");

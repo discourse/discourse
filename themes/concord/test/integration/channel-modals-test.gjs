@@ -54,8 +54,7 @@ module("Integration | Concord | channel modals", function (hooks) {
     assert.dom(".select-kit").doesNotExist();
     assert.dSelect(SECTION).hasLabel("Rides");
 
-    await dSelect(SECTION).search("Gaming");
-    await click("[role='option'].--create");
+    await dSelect(SECTION).selectCreate("Gaming");
 
     await fillIn("input[name='name']", "secret-plans");
     await formKit().field("isPrivate").toggle();
@@ -87,11 +86,8 @@ module("Integration | Concord | channel modals", function (hooks) {
     await dSelect(SECTION).clear();
 
     assert
-      .dom(`${SECTION} [role='combobox']`)
-      .hasAttribute(
-        "placeholder",
-        i18n(themePrefix("create_channel.no_section"))
-      );
+      .dSelect(SECTION)
+      .hasPlaceholder(i18n(themePrefix("create_channel.no_section")));
   });
 
   test("offers only the groups a channel's parent allows", async function (assert) {
@@ -119,7 +115,7 @@ module("Integration | Concord | channel modals", function (hooks) {
     );
 
     assert.dom(".select-kit").doesNotExist();
-    assert.dom(`${GROUP} .d-select__chip`).exists({ count: 1 });
+    assert.strictEqual(dSelect(GROUP).chips().length, 1);
 
     await dSelect(GROUP).open();
     assert.dSelect(GROUP).hasOptions([41, 42]);

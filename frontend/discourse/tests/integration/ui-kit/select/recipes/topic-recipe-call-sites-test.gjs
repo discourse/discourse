@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, findAll, render } from "@ember/test-helpers";
+import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ChooseMessage from "discourse/components/choose-message";
 import ChooseTopic from "discourse/components/choose-topic";
@@ -7,7 +7,6 @@ import CreateInvite from "discourse/components/modal/create-invite";
 import CreateInviteWithRoles from "discourse/components/modal/create-invite-with-roles";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import Form from "discourse/form-kit/components/fk/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
@@ -58,13 +57,6 @@ function stubTopicLookup() {
   return requests;
 }
 
-/** The option whose text includes `text`. */
-function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
-}
-
 /** The titles of the listed options, in order. */
 function optionTitles() {
   return findAll("[role='option'] .d-topic-option__title").map((title) =>
@@ -91,7 +83,6 @@ module(
           type: "topic",
         };
         const data = { welcome_topic: "3" };
-        const accessibleName = await loadAccessibleName();
 
         await render(
           <template>
@@ -109,16 +100,13 @@ module(
         );
 
         assert.deepEqual(lookups, [[3]], "the held topic is looked up");
-        assert.dom(".d-select").hasAttribute("data-name", "Dogs are great");
-        assert.strictEqual(
-          accessibleName(find("[role='combobox']")),
-          "Welcome topic"
-        );
-
         const select = new DSelect();
+        assert.dSelect(select).hasName("Dogs are great");
+        assert.strictEqual(select.accessibleName(), "Welcome topic");
+
         await select.open();
         await select.search("cats");
-        await click(optionNamed("Cats"));
+        await select.select(5);
         assert.dom(".value-probe").hasAttribute("data-value", "5");
 
         await select.clear();
@@ -147,9 +135,8 @@ module(
 
         assert.deepEqual(lookups, [], "nothing is looked up");
         assert
-          .dom("[role='combobox']")
-          .hasAttribute(
-            "placeholder",
+          .dSelect()
+          .hasPlaceholder(
             "Type a topic title, URL or ID",
             "the field is empty"
           );
@@ -167,7 +154,6 @@ module(
           return response({ id: 5, link: "http://example.com/invites/x" });
         });
         const model = {};
-        const accessibleName = await loadAccessibleName();
 
         await render(
           <template>
@@ -176,17 +162,18 @@ module(
         );
         await click(".edit-link-options");
 
-        const field = ".form-kit__field[data-name='inviteToTopic']";
+        const select = new DSelect(
+          ".form-kit__field[data-name='inviteToTopic'] .d-select"
+        );
         assert.strictEqual(
-          accessibleName(find(`${field} [role='combobox']`)),
+          select.accessibleName(),
           i18n("user.invited.invite.invite_to_topic")
         );
 
-        const select = new DSelect(`${field} .d-select`);
         await select.open();
         assert.deepEqual(searches, [{ term: " status:public" }]);
 
-        await click(optionNamed("Birds"));
+        await select.select(8);
         await click(".save-invite");
 
         assert.strictEqual(data.topic_id, "8");
@@ -199,7 +186,6 @@ module(
         this.siteSettings.must_approve_users = false;
         const searches = stubTopicSearch();
         const model = {};
-        const accessibleName = await loadAccessibleName();
 
         await render(
           <template>
@@ -208,12 +194,14 @@ module(
         );
         await click(".advanced-mode-btn");
 
-        const field = ".form-kit__field[data-name='inviteToTopic']";
+        const select = new DSelect(
+          ".form-kit__field[data-name='inviteToTopic'] .d-select"
+        );
         assert.strictEqual(
-          accessibleName(find(`${field} [role='combobox']`)),
+          select.accessibleName(),
           i18n("user.invited.invite.invite_to_topic")
         );
-        await new DSelect(`${field} .d-select`).open();
+        await select.open();
         assert.deepEqual(searches, [{ term: " status:public" }]);
       });
     });
@@ -227,7 +215,6 @@ module(
           picks.push(topic);
           selected.value = topic?.id;
         };
-        const accessibleName = await loadAccessibleName();
 
         await render(
           <template>
@@ -241,23 +228,23 @@ module(
         assert
           .dom(".choose-topic .d-select.--list")
           .doesNotExist("a field, not a list that resizes the modal");
+        const select = new DSelect(".choose-topic .d-select");
         assert.strictEqual(
-          accessibleName(find(".choose-topic [role='combobox']")),
+          select.accessibleName(),
           i18n("choose_topic.title.search")
         );
 
-        const select = new DSelect(".choose-topic .d-select");
         await select.open();
         await select.search("are");
         assert.deepEqual(optionTitles(), ["Cats are fine", "Birds are loud"]);
 
-        await click(optionNamed("Cats"));
+        await select.select(5);
 
         assert.deepEqual(
           picks.map((topic) => [topic.id, topic.title]),
           [[5, "Cats are fine"]]
         );
-        assert.dom(".choose-topic .d-select").hasAttribute("data-value", "5");
+        assert.dSelect(select).hasValue(5);
       });
 
       test("lists filtered topics as it opens", async function (assert) {
@@ -321,7 +308,7 @@ module(
         const select = new DSelect(".choose-message .d-select");
         await select.open();
         await select.search("birds");
-        await click(optionNamed("Birds"));
+        await select.select(8);
 
         assert.strictEqual(searches[0].type_filter, "private_messages");
         assert.strictEqual(

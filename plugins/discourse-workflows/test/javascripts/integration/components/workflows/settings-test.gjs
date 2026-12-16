@@ -1,4 +1,4 @@
-import { render, waitFor } from "@ember/test-helpers";
+import { render, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -31,6 +31,8 @@ module(
     });
 
     test("workflow settings: saves the time zone picked with the new select", async function (assert) {
+      // The time zone list has hundreds of rows, so it is windowed here as it is in use.
+      enableVirtualization();
       const workflow = { id: 1, timezone: "Europe/Paris" };
 
       await render(
@@ -84,7 +86,7 @@ module(
 
       enableVirtualization();
       await dSelect(field).open();
-      await waitFor("[role='option'][data-value='3']");
+      await waitUntil(() => dSelect(field).option(3));
 
       assert.strictEqual(requests[0].trigger_type, "error");
       assert.strictEqual(requests[0].exclude_id, "1");

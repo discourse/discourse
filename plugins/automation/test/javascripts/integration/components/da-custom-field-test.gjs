@@ -110,7 +110,7 @@ module("Integration | Component | DaCustomField", function (hooks) {
       );
       const select = ".group-field .d-select";
       await waitFor(select);
-      assert.dom(`${select} [role='combobox']`).hasNoValue();
+      assert.dSelect(select).hasLabel("");
 
       load.resolve({ content: [{ id: 1, name: "Title" }] });
       await rendered;

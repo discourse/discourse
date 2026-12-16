@@ -1,7 +1,6 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -22,7 +21,6 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
   });
 
   test("an optional model can be left unselected", async function (assert) {
-    const accessibleName = await loadAccessibleName();
     let data = { llm: 1 };
     const save = (saved) => (data = saved);
 
@@ -46,11 +44,7 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
 
     assert.dom(LLM).hasClass("writer");
     assert.dSelect(LLM).hasLabel("Moth");
-    assert.true(
-      accessibleName(
-        document.querySelector(`${LLM} [role='combobox']`)
-      ).startsWith("Writer")
-    );
+    assert.true(dSelect(LLM).accessibleName().startsWith("Writer"));
 
     await dSelect(LLM).select(2);
     await formKit().submit();
@@ -58,11 +52,8 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
 
     await dSelect(LLM).clear();
     assert
-      .dom(`${LLM} [role='combobox']`)
-      .hasAttribute(
-        "placeholder",
-        i18n("discourse_ai.ai_agent.no_llm_selected")
-      );
+      .dSelect(LLM)
+      .hasPlaceholder(i18n("discourse_ai.ai_agent.no_llm_selected"));
     await formKit().submit();
     assert.strictEqual(data.llm, null);
   });
@@ -84,10 +75,13 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
     );
 
     await dSelect(".writer").open();
-    assert
-      .dom("[role='option'].--none")
-      .hasText(i18n("discourse_ai.ai_agent.use_parent_llm"));
-    await click("[role='option'].--none");
+    assert.strictEqual(
+      dSelect(".writer")
+        .options()
+        .find((option) => option.kind === "none").label,
+      i18n("discourse_ai.ai_agent.use_parent_llm")
+    );
+    await dSelect(".writer").selectNone();
     assert.strictEqual(picked, null);
   });
 
@@ -117,10 +111,8 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(`${LLM} [role='combobox']`)
-      .hasAttribute("aria-required", "true");
+    assert.dom(dSelect(LLM).combobox()).hasAttribute("aria-required", "true");
     await dSelect(LLM).open();
-    assert.dom("[role='option'].--none").doesNotExist();
+    assert.dSelect(LLM).hasNoNoneOption();
   });
 });

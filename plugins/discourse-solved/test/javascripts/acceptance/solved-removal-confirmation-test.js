@@ -310,12 +310,12 @@ acceptance(
 
       await click("#topic-title .d-icon-pencil");
 
-      assert
-        .dom(
-          ".title-wrapper .d-select-tag .d-select__chip[data-name='solved-tag']"
-        )
-        .exists("holds the solved tag");
-      await dSelect(".title-wrapper .d-select-tag").remove(1);
+      const tags = dSelect(".title-wrapper .d-select-tag");
+      assert.true(
+        tags.chips().some((chip) => chip.name === "solved-tag"),
+        "holds the solved tag"
+      );
+      await tags.remove(1);
 
       await click("#topic-title .submit-edit");
 

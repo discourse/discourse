@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, fillIn, render, triggerKeyEvent } from "@ember/test-helpers";
+import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminPenaltyPostAction from "discourse/admin/components/admin-penalty-post-action";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -127,7 +127,7 @@ module(
         </template>
       );
 
-      await triggerKeyEvent(SELECT, "keydown", "Backspace");
+      await dSelect(SELECT).press("Backspace");
       assert.strictEqual(postAction.value, "delete", "keys keep it");
 
       await dSelect(SELECT).select("edit");

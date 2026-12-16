@@ -152,8 +152,7 @@ module(
       await this.formApi.submit();
       assert.strictEqual(this.submittedData.reminder, "weekly");
 
-      await reminder.open();
-      await click("[role='option'].--none");
+      await reminder.selectNone();
       await this.formApi.submit();
       assert.strictEqual(this.submittedData.reminder, null);
     });

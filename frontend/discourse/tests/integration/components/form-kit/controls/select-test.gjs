@@ -64,11 +64,6 @@ function selectRoot(name = "foo") {
   return fieldOf(name).querySelector(".d-select");
 }
 
-/** The element that carries the field's combobox role. */
-function comboboxOf(name = "foo") {
-  return fieldOf(name).querySelector("[role='combobox']");
-}
-
 /** The text of the elements an `aria-labelledby`/`aria-describedby` list points at. */
 function referencedText(ids) {
   return (ids ?? "")
@@ -79,15 +74,17 @@ function referencedText(ids) {
     .trim();
 }
 
-/** The none row of an open DSelect. */
-function noneRow() {
-  return document.querySelector("[role='option'].--none");
+/** The text of the none row of the open DSelect. */
+function noneLabel() {
+  return dSelect(selectRoot())
+    .options()
+    .find((option) => option.kind === "none")?.label;
 }
 
 /** What a typeahead trigger shows: its typed value, else its placeholder. */
 function triggerText(name = "foo") {
-  const input = fieldOf(name).querySelector(".d-select__input");
-  return input.value || input.getAttribute("placeholder");
+  const select = dSelect(selectRoot(name));
+  return select.query() || select.placeholder();
 }
 
 /**
@@ -409,7 +406,7 @@ module(
       );
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist("no row stands for nothing");
+      assert.dSelect(selectRoot()).hasNoNoneOption("no row stands for nothing");
 
       await dSelect(selectRoot()).clear();
       await formKit().submit();
@@ -437,7 +434,7 @@ module(
 
       assert.dom(".d-select__clear").doesNotExist();
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist();
+      assert.dSelect(selectRoot()).hasNoNoneOption();
     });
 
     test("@includeNone=false keeps an optional field's value", async function (assert) {
@@ -453,7 +450,7 @@ module(
 
       assert.dom(".d-select__clear").doesNotExist();
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist();
+      assert.dSelect(selectRoot()).hasNoNoneOption();
     });
 
     test("@nonePlaceholder names the none option and a blank field", async function (assert) {
@@ -476,7 +473,7 @@ module(
         .doesNotExist("none is a choice in the list, not an empty field");
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).hasText("Default");
+      assert.strictEqual(noneLabel(), "Default");
     });
 
     test("@clearMode=button makes @nonePlaceholder a placeholder only", async function (assert) {
@@ -495,7 +492,7 @@ module(
       );
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist();
+      assert.dSelect(selectRoot()).hasNoNoneOption();
 
       await dSelect(selectRoot()).clear();
       assert.strictEqual(triggerText(), "Pick a fruit");
@@ -532,7 +529,9 @@ module(
       assert.dSelect(selectRoot()).hasName("Coconut");
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist("a multiple field has no none option");
+      assert
+        .dSelect(selectRoot())
+        .hasNoNoneOption("a multiple field has no none option");
 
       await dSelect(selectRoot()).select(1);
       await formKit().submit();
@@ -592,12 +591,10 @@ module(
         .dSelect(selectRoot())
         .hasLabel("zulu", "a held value outside the list is its own label");
 
-      await dSelect(selectRoot()).search(" yankee ");
-      await click("[role='option'].--create");
+      await dSelect(selectRoot()).selectCreate(" yankee ");
       assert.dSelect(selectRoot()).hasLabel("yankee");
 
-      await dSelect(selectRoot("bar")).search("xray");
-      await click("[role='option'].--create");
+      await dSelect(selectRoot("bar")).selectCreate("xray");
       await dSelect(selectRoot("bar")).close();
       await formKit().submit();
 
@@ -651,7 +648,7 @@ module(
         </template>
       );
 
-      const combobox = comboboxOf();
+      const combobox = dSelect(selectRoot()).combobox();
       const label = fieldOf().querySelector("label.form-kit__container-title");
 
       assert.strictEqual(combobox.id, label.htmlFor, "the label points at it");
@@ -686,11 +683,11 @@ module(
         </template>
       );
 
-      assert.dom(comboboxOf()).hasAria("required", "true");
+      assert.dom(dSelect(selectRoot()).combobox()).hasAria("required", "true");
 
       await formKit().submit();
 
-      assert.dom(comboboxOf()).hasAria("invalid", "true");
+      assert.dom(dSelect(selectRoot()).combobox()).hasAria("invalid", "true");
     });
 
     test("is disabled with its field", async function (assert) {
@@ -730,7 +727,9 @@ module(
         </template>
       );
 
-      const ids = comboboxOf().getAttribute("aria-labelledby");
+      const ids = dSelect(selectRoot())
+        .combobox()
+        .getAttribute("aria-labelledby");
       assert.strictEqual(referencedText(ids), "Fruit");
       assert
         .dom(document.getElementById(ids.split(/\s+/)[0]))
@@ -750,7 +749,7 @@ module(
 
       await click(fieldOf().querySelector("label.form-kit__container-title"));
 
-      assert.strictEqual(document.activeElement, comboboxOf());
+      assert.dom(dSelect(selectRoot()).combobox()).isFocused();
     });
 
     test("clicking the title's tooltip doesn't focus the select", async function (assert) {
@@ -772,7 +771,7 @@ module(
 
       await click(fieldOf().querySelector(".fk-d-tooltip__trigger"));
 
-      assert.notStrictEqual(document.activeElement, comboboxOf());
+      assert.dom(dSelect(selectRoot()).combobox()).isNotFocused();
     });
   }
 );
@@ -1023,7 +1022,7 @@ module(
         </template>
       );
 
-      const combobox = comboboxOf();
+      const combobox = dSelect(selectRoot()).combobox();
       const label = fieldOf().querySelector("label.form-kit__container-title");
 
       assert.dSelect(selectRoot()).hasValue("fr");
@@ -1093,7 +1092,7 @@ module(
       );
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).doesNotExist();
+      assert.dSelect(selectRoot()).hasNoNoneOption();
     });
 
     test("a recipe field offers none when asked, worded by its curried texts", async function (assert) {
@@ -1114,7 +1113,7 @@ module(
       );
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).hasText("Site default");
+      assert.strictEqual(noneLabel(), "Site default");
     });
 
     test("with the flag off, a recipe field with @options draws them natively", async function (assert) {

@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ActivityByCategory from "discourse/admin/components/dashboard/engagement/activity-by-category";
@@ -16,7 +16,6 @@ import SearchAdvancedOptions from "discourse/components/search-advanced-options"
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import UserPreferencesCategories from "discourse/components/user-preferences/categories";
 import Form from "discourse/form-kit/components/fk/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { MIGRATED_SELECT_KIT_MODULES } from "discourse/lib/select-kit-modify-class-deprecation";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
@@ -35,17 +34,14 @@ import { i18n } from "discourse-i18n";
 const TOP = ".category-breadcrumb__category-selector";
 const SUB = ".category-breadcrumb__subcategory-selector";
 
-/** Values of the mounted options of the open panel, in order. */
-function optionValues() {
-  return findAll("[role='option'][data-value]").map(
-    (option) => option.dataset.value
-  );
+/** The breadcrumb drop matching `selector`. */
+function drop(selector) {
+  return new SelectDriver(`${selector}.d-select, ${selector} .d-select`);
 }
 
 /** Opens the breadcrumb drop matching `selector` and picks the row for `value`. */
 async function pick(selector, value) {
-  await click(`${selector}.d-select, ${selector} .d-select`);
-  await click(`[role='option'][data-value='${value}']`);
+  await drop(selector).select(value);
 }
 
 module(
@@ -192,9 +188,16 @@ module(
             />
           </template>
         );
-        await click(`${SUB}.d-select, ${SUB} .d-select`);
+        const sub = drop(SUB);
+        await sub.open();
 
-        assert.deepEqual(optionValues().slice(-2), ["9701", "9702"]);
+        assert.deepEqual(
+          sub
+            .options()
+            .map((option) => option.value)
+            .slice(-2),
+          ["9701", "9702"]
+        );
         assert.strictEqual(requests.length, 1);
       });
 
@@ -250,13 +253,11 @@ module(
             />
           </template>
         );
-        await click(`${SUB}.d-select, ${SUB} .d-select`);
+        const sub = drop(SUB);
+        await sub.open();
 
-        assert.true(
-          optionValues().includes("27"),
-          "an unmuted child is listed"
-        );
-        assert.false(optionValues().includes("28"), "a muted child is not");
+        assert.dSelect(sub).hasOption(27, "an unmuted child is listed");
+        assert.dSelect(sub).hasNoOption(28, "a muted child is not");
       });
 
       test("a lazy subcategory drop asks the server to leave out muted categories", async function (assert) {
@@ -279,7 +280,7 @@ module(
             />
           </template>
         );
-        await click(`${SUB}.d-select, ${SUB} .d-select`);
+        await drop(SUB).open();
 
         assert.strictEqual(requests.at(-1)?.get("parent_category_id"), "7");
         assert.strictEqual(
@@ -310,12 +311,14 @@ module(
             />
           </template>
         );
-        await click(".tracking-controls__watched-categories .d-select");
-        assert.true(optionValues().includes("1"), "its own category is listed");
-        assert.false(
-          optionValues().includes("2"),
-          "the tracked category is not offered"
+        const picker = new SelectDriver(
+          ".tracking-controls__watched-categories .d-select"
         );
+        await picker.open();
+        assert.dSelect(picker).hasOption(1, "its own category is listed");
+        assert
+          .dSelect(picker)
+          .hasNoOption(2, "the tracked category is not offered");
       });
 
       test("picking a searched category on a lazy site fetches nothing again", async function (assert) {
@@ -357,7 +360,7 @@ module(
           );
           await picker.open();
           await picker.search("Searched");
-          await click("[role='option'][data-value='9960']");
+          await picker.select(9960);
 
           assert.deepEqual(user.watched_category_ids, [9960]);
           assert.strictEqual(finds, 0, "the picked category is not fetched");
@@ -385,34 +388,26 @@ module(
             <GroupManageCategories @controller={{controller}} />
           </template>
         );
-        await click(".control-group:nth-of-type(2) .d-select");
-        assert.true(optionValues().includes("1"), "its own category is listed");
-        assert.false(
-          optionValues().includes("2"),
-          "the tracking category is not offered"
+        const picker = new SelectDriver(
+          ".control-group:nth-of-type(2) .d-select"
         );
+        await picker.open();
+        assert.dSelect(picker).hasOption(1, "its own category is listed");
+        assert
+          .dSelect(picker)
+          .hasNoOption(2, "the tracking category is not offered");
       });
     });
 
-    module("names", function (nameHooks) {
-      nameHooks.beforeEach(async function () {
-        this.nameOf = await loadAccessibleName();
-      });
-
+    module("names", function () {
       /**
        * Asserts the picker in `container` is named by the caption found there.
        * The message is `container`'s class, after `prefix` when one is given.
        */
-      function assertNamedByCaption(
-        assert,
-        nameOf,
-        container,
-        caption,
-        prefix
-      ) {
-        const control = container.querySelector("[role='combobox']");
+      function assertNamedByCaption(assert, container, caption, prefix) {
+        const picker = new SelectDriver(container.querySelector(".d-select"));
         assert.strictEqual(
-          nameOf(control),
+          picker.accessibleName(),
           container.querySelector(caption).textContent.trim(),
           prefix ? `${prefix}: ${container.className}` : container.className
         );
@@ -446,13 +441,7 @@ module(
             `mute all ${muteAll}: four lists are drawn`
           );
           for (const list of lists) {
-            assertNamedByCaption(
-              assert,
-              this.nameOf,
-              list,
-              "label",
-              `mute all ${muteAll}`
-            );
+            assertNamedByCaption(assert, list, "label", `mute all ${muteAll}`);
           }
         }
       });
@@ -474,7 +463,7 @@ module(
         );
         assert.strictEqual(groups.length, 5);
         for (const group of groups) {
-          assertNamedByCaption(assert, this.nameOf, group, "label");
+          assertNamedByCaption(assert, group, "label");
         }
       });
 
@@ -492,7 +481,6 @@ module(
 
         assertNamedByCaption(
           assert,
-          this.nameOf,
           find(".advanced-search-category"),
           ".control-label"
         );
@@ -514,7 +502,6 @@ module(
 
           assertNamedByCaption(
             assert,
-            this.nameOf,
             find(".form-kit__field"),
             ".form-kit__container-title > span",
             type
@@ -537,7 +524,7 @@ module(
         );
 
         assert.strictEqual(
-          this.nameOf(find(".setting [role='combobox']")),
+          new SelectDriver(".setting .d-select").accessibleName(),
           "Picked here"
         );
       });
@@ -560,7 +547,6 @@ module(
 
         assertNamedByCaption(
           assert,
-          this.nameOf,
           find(".schema-field"),
           ".schema-field__label"
         );
@@ -580,7 +566,7 @@ module(
           );
 
           assert.strictEqual(
-            this.nameOf(find("[role='combobox']")),
+            new SelectDriver().accessibleName(),
             i18n(name),
             `${kind}: is named ${i18n(name)}`
           );
@@ -602,7 +588,7 @@ module(
         );
 
         assert.strictEqual(
-          this.nameOf(find(".db-activity [role='combobox']")),
+          new SelectDriver(".db-activity .d-select").accessibleName(),
           i18n("d_select.label_with_count", {
             label: i18n("categories.categories"),
             count: 0,
@@ -634,7 +620,7 @@ module(
         assert.dom(".d-select-category").exists({ count: 2 });
         for (const field of findAll(".d-select-category")) {
           assert.strictEqual(
-            field.querySelectorAll(".d-select__chip").length,
+            new SelectDriver(field).chips().length,
             2,
             "two chips are drawn"
           );
@@ -660,7 +646,6 @@ module(
 
         assertNamedByCaption(
           assert,
-          this.nameOf,
           find(".d-modal"),
           ".topic-bulk-actions-modal__description"
         );
@@ -686,8 +671,7 @@ module(
             </Form>
           </template>
         );
-        await click(".d-select__trigger");
-        await click("[role='option'][data-value='3']");
+        await new SelectDriver().select(3);
 
         assert.dom(".value-probe").hasAttribute("data-value", "1|2|3");
       });
@@ -727,9 +711,10 @@ module(
             />
           </template>
         );
-        await new SelectDriver("#search-in-category").search("readable");
+        const picker = new SelectDriver("#search-in-category");
+        await picker.search("readable");
 
-        assert.deepEqual(optionValues(), ["9901"]);
+        assert.dSelect(picker).hasOptions(["9901"]);
       });
     });
 

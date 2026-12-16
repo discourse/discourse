@@ -110,11 +110,10 @@ module("Integration | Component | HouseAdForm", function (hooks) {
       </template>
     );
 
-    const description = find(
-      "[data-name='categories'] .form-kit__container-description"
-    );
+    const field = "[data-name='categories']";
+    const description = find(`${field} .form-kit__container-description`);
     assert
-      .dom("[data-name='categories'] [role='combobox']")
+      .dom(dSelect(`${field} .d-select`).combobox())
       .hasAttribute("aria-describedby", new RegExp(description.id));
   });
 });

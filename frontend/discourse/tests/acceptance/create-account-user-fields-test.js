@@ -224,7 +224,7 @@ acceptance(
       await fillIn("#new-account-username", "goodtuna");
 
       await click(".signup-fullpage .btn-primary");
-      assert.dom(`${season} [role='combobox']`).isFocused();
+      assert.dom(dSelect(`${season} .d-select`).combobox()).isFocused();
       assert.dom(`${season} .tip.bad`).exists();
       assert.dom(`${hobbies} .tip.bad`).exists();
 
@@ -232,7 +232,7 @@ acceptance(
       assert.dom(`${season} .tip.bad`).doesNotExist("the answer is accepted");
 
       await click(".signup-fullpage .btn-primary");
-      assert.dom(`${hobbies} [role='combobox']`).isFocused();
+      assert.dom(dSelect(`${hobbies} .d-select`).combobox()).isFocused();
     });
   }
 );

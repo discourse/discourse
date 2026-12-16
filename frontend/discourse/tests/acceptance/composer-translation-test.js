@@ -74,7 +74,7 @@ acceptance(
       await openTranslationComposer();
 
       assert
-        .dom(dSelect(SELECTOR).element())
+        .dom(dSelect(SELECTOR).root())
         .hasAria("label", i18n("composer.translations.language"));
       assert.dSelect(SELECTOR).hasLabel(i18n("composer.translations.select"));
 
@@ -93,11 +93,7 @@ acceptance(
       await openTranslationComposer();
       await dSelect(SELECTOR).select("ja");
       await fillIn(".d-editor-input", "翻訳された投稿");
-      await triggerKeyEvent(
-        dSelect(SELECTOR).element(),
-        "keydown",
-        "Backspace"
-      );
+      await triggerKeyEvent(dSelect(SELECTOR).root(), "keydown", "Backspace");
 
       assert.dSelect(SELECTOR).hasValue("ja");
       assert.dom(".d-editor-input").hasValue("翻訳された投稿");

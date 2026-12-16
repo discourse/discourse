@@ -187,7 +187,9 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
 
       assert.dom(".d-select__group-header").doesNotExist();
       assert.dom(".d-select__divider").doesNotExist();
-      assert.dom(".d-select__content [role='option']").exists();
+      assert.true(
+        dSelect(".ai-agent-tools-modal__mobile-groups").options().length > 0
+      );
     });
 
     test("the selected tools can be limited to a group and back", async function (assert) {

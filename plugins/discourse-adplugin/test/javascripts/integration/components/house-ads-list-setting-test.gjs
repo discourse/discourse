@@ -80,7 +80,7 @@ module("Integration | Component | HouseAdsListSetting", function (hooks) {
     assert.dom(".select-kit").doesNotExist();
     assert.dom(`${ads} .d-select__chip`).exists({ count: 1 });
     assert
-      .dom(`${ads} [role='combobox']`)
+      .dom(dSelect(ads).combobox())
       .hasAria("labelledby", /house-ads-topic_list_top-label/);
 
     await dSelect(ads).select("second");

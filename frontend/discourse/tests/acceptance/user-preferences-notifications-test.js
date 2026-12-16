@@ -1,10 +1,4 @@
-import {
-  click,
-  fillIn,
-  findAll,
-  triggerKeyEvent,
-  visit,
-} from "@ember/test-helpers";
+import { click, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import {
   acceptance,
@@ -124,15 +118,11 @@ acceptance(
       await visit("/u/eviltrout/preferences/notifications");
       await click(".control-group.notification-schedule input");
 
+      assert.dSelect(MONDAY_START).hasAccessibleName("Monday start time");
+      assert.dSelect(MONDAY_END).hasAccessibleName("Monday end time");
       assert
-        .dom(`${MONDAY_START} [role='combobox']`)
-        .hasAria("label", "Monday start time");
-      assert
-        .dom(`${MONDAY_END} [role='combobox']`)
-        .hasAria("label", "Monday end time");
-      assert
-        .dom(".day.Sunday .ends-at [role='combobox']")
-        .hasAria("label", "Sunday end time");
+        .dSelect(".day.Sunday .ends-at .d-select")
+        .hasAccessibleName("Sunday end time");
 
       assert.dSelect(MONDAY_START).hasValue(480);
       assert.dSelect(MONDAY_START).hasLabel("8:00 AM");
@@ -169,14 +159,13 @@ acceptance(
     });
 
     test("a time can't be emptied", async function (assert) {
-      const input = `${MONDAY_START} .d-select__input`;
-
       await visit("/u/eviltrout/preferences/notifications");
       await click(".control-group.notification-schedule input");
 
-      await fillIn(input, "");
-      await triggerKeyEvent(input, "keydown", "Backspace");
-      assert.dSelect(MONDAY_START).hasValue(480);
+      const start = dSelect(MONDAY_START);
+      await start.search("");
+      await start.press("Backspace");
+      assert.dSelect(start).hasValue(480);
     });
   }
 );
@@ -268,21 +257,19 @@ acceptance(
     });
 
     test("names the like frequency with its caption and saves the pick", async function (assert) {
-      const select =
-        "[data-setting-name='user-like-notification-frequency'] .d-select";
-      const combobox =
-        "[data-setting-name='user-like-notification-frequency'] [role='combobox']";
-
       await visit("/u/eviltrout/preferences/notifications");
 
+      const select = dSelect(
+        "[data-setting-name='user-like-notification-frequency'] .d-select"
+      );
       assert
-        .dom(combobox)
+        .dom(select.combobox())
         .hasAria("labelledby", "user-like-notification-frequency-label");
       assert
         .dom("#user-like-notification-frequency-label")
         .hasText(i18n("user.like_notification_frequency.title"));
 
-      await dSelect(select).select(2);
+      await select.select(2);
       await click(".save-changes");
 
       assert.strictEqual(putRequestData.like_notification_frequency, "2");

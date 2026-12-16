@@ -41,7 +41,7 @@ module("Integration | Component | Modal | bookmark", function (hooks) {
       .dSelect(select)
       .hasLabel(i18n("bookmarks.auto_delete_preference.never"));
     assert
-      .dom(`${select}[role='combobox']`)
+      .dom(dSelect(select).combobox())
       .hasAria("labelledby", /\bbookmark-auto-delete-preference-label\b/);
 
     await dSelect(select).select(AUTO_DELETE_PREFERENCES.ON_OWNER_REPLY);

@@ -1163,8 +1163,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     assert.form().field("default_locale").hasValue("fr");
     assert
-      .dom("[data-name='default_locale'] .d-select")
-      .hasAttribute("data-name", "French", "held by its interface name");
+      .dSelect("[data-name='default_locale'] .d-select")
+      .hasName("French", "held by its interface name");
   });
 
   test("tag_list round-trips names with the new select controls", async function (assert) {
@@ -1183,7 +1183,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_tags'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "dog,cat");
+    assert.dSelect(control).hasName("dog,cat");
 
     await dSelect(control).selectByName("monkey");
 
@@ -1218,18 +1218,19 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_groups'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "Donuts,Muffins");
-    assert
-      .dom(`${control} .d-select__chip[data-value='1']`)
-      .hasClass("--locked", "a mandatory group can't be removed");
-    assert
-      .dom(`${control} .d-select__chip[data-value='3']`)
-      .doesNotHaveClass("--locked", "the other groups can");
+    assert.dSelect(control).hasName("Donuts,Muffins");
+    const chips = dSelect(control).chips();
+    assert.true(
+      chips.find((chip) => chip.value === "1").locked,
+      "a mandatory group can't be removed"
+    );
+    assert.false(
+      chips.find((chip) => chip.value === "3").locked,
+      "the other groups can"
+    );
 
     await dSelect(control).open();
-    assert
-      .dom("[role='option'][data-value='0']")
-      .doesNotExist("a disallowed group is not offered");
+    assert.dSelect(control).hasNoOption(0, "a disallowed group is not offered");
 
     await dSelect(control).select(2);
     assert.dom(".value-probe").hasAttribute("data-value", "1|3|2");
@@ -1264,9 +1265,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_groups'] .d-select";
     assert
-      .dom(control)
-      .hasAttribute(
-        "data-name",
+      .dSelect(control)
+      .hasName(
         "logged_in_users,trust_level_1",
         "shows logged_in_users in place of everyone"
       );
@@ -1276,8 +1276,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).open();
     assert
-      .dom("[role='option'][data-value='0']")
-      .doesNotExist("everyone is not offered beside logged_in_users");
+      .dSelect(control)
+      .hasNoOption(0, "everyone is not offered beside logged_in_users");
 
     await dSelect(control).select(1);
     assert
@@ -1316,15 +1316,15 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_group'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "Donuts");
+    assert.dSelect(control).hasName("Donuts");
 
     await dSelect(control).open();
-    assert
-      .dom("[role='option'][data-value='2']")
-      .doesNotExist("a disallowed group is not offered");
-    assert
-      .dom("[role='option'][data-value='0']")
-      .hasAttribute("data-name", "everyone (legacy)", "everyone is marked");
+    assert.dSelect(control).hasNoOption(2, "a disallowed group is not offered");
+    assert.strictEqual(
+      dSelect(control).option(0).name,
+      "everyone (legacy)",
+      "everyone is marked"
+    );
 
     await dSelect(control).select(0);
     assert
@@ -1365,9 +1365,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     assert
-      .dom("[data-name='my_hosts'] .d-select__input")
-      .hasAttribute(
-        "placeholder",
+      .dSelect("[data-name='my_hosts'] .d-select")
+      .hasPlaceholder(
         i18n("admin.site_settings.host_list.placeholder"),
         "the empty field asks for a host"
       );
@@ -1393,25 +1392,19 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_hosts'] .d-select";
+    assert.dSelect(control).hasName("a.com,b.com", "shows each held host");
     assert
-      .dom(control)
-      .hasAttribute("data-name", "a.com,b.com", "shows each held host");
-    assert
-      .dom(`${control} .d-select__input`)
-      .hasAttribute(
-        "placeholder",
+      .dSelect(control)
+      .hasPlaceholder(
         i18n("admin.site_settings.host_list.add_more_placeholder"),
         "a field holding hosts asks for another"
       );
 
-    await dSelect(control).search("c.com");
-    await click("[role='option'].--create");
+    await dSelect(control).selectCreate("c.com");
     assert.dom(".value-probe").hasAttribute("data-value", "a.com|b.com|c.com");
 
     await dSelect(control).search("*.d.com");
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist("a wildcard host can't be added");
+    assert.dSelect(control).hasNoCreateOption("a wildcard host can't be added");
     assert
       .dom(".d-select__empty")
       .hasText(
@@ -1421,16 +1414,15 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).search("e.com|f.com");
     assert
-      .dom("[role='option'].--create")
-      .doesNotExist("a typed separator can't be added");
+      .dSelect(control)
+      .hasNoCreateOption("a typed separator can't be added");
 
     await dSelect(control).close();
-    await dSelect(control).open();
-    await click("[role='option'][data-value='b.com']");
+    await dSelect(control).select("b.com");
     assert.dom(".value-probe").hasAttribute("data-value", "a.com|c.com");
     await dSelect(control).close();
 
-    await paste(`${control} [role='combobox']`, "x.com|*.y.com");
+    await paste(dSelect(control).searchField(), "x.com|*.y.com");
     assert
       .dom(".value-probe")
       .hasAttribute(
@@ -1461,22 +1453,21 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_list'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "a");
+    assert.dSelect(control).hasName("a");
 
     await dSelect(control).open();
-    assert.dom("[role='option'][data-value='b']").exists("offers the choices");
+    assert.dSelect(control).hasOption("b", "offers the choices");
     assert
       .dom(".d-select__footer")
       .doesNotExist("a list without footer content draws no footer");
 
-    await dSelect(control).search("custom");
-    await click("[role='option'].--create");
+    await dSelect(control).selectCreate("custom");
     assert.dom(".value-probe").hasAttribute("data-value", "a|custom");
 
     await dSelect(control).search("x|y");
     assert
-      .dom("[role='option'].--create")
-      .doesNotExist("a typed separator can't be added");
+      .dSelect(control)
+      .hasNoCreateOption("a typed separator can't be added");
 
     await dSelect(control).close();
     await dSelect(control).remove("custom");
@@ -1484,8 +1475,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).open();
     assert
-      .dom("[role='option'][data-value='custom']")
-      .exists("a removed entry stays on offer");
+      .dSelect(control)
+      .hasOption("custom", "a removed entry stays on offer");
   });
 
   test("compact_list and host_list keep a row in place when it is unticked, with the new select controls", async function (assert) {
@@ -1517,23 +1508,16 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
-    const rowValues = () =>
-      [...document.querySelectorAll("[role='option']")].map(
-        (row) => row.dataset.value
-      );
+    const list = dSelect("[data-name='my_list'] .d-select");
+    await list.select("b");
+    assert.dSelect(list).hasOptions(["a", "b", "c"], "the value keeps its row");
+    await list.close();
 
-    await dSelect("[data-name='my_list'] .d-select").open();
-    await click("[role='option'][data-value='b']");
-    assert.deepEqual(rowValues(), ["a", "b", "c"], "the value keeps its row");
-    await dSelect("[data-name='my_list'] .d-select").close();
-
-    await dSelect("[data-name='my_hosts'] .d-select").open();
-    await click("[role='option'][data-value='b.com']");
-    assert.deepEqual(
-      rowValues(),
-      ["a.com", "b.com", "c.com"],
-      "the host keeps its row"
-    );
+    const hosts = dSelect("[data-name='my_hosts'] .d-select");
+    await hosts.select("b.com");
+    assert
+      .dSelect(hosts)
+      .hasOptions(["a.com", "b.com", "c.com"], "the host keeps its row");
   });
 
   test("compact_list refuses typed entries when allow_any is false, with the new select controls", async function (assert) {
@@ -1556,10 +1540,9 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
-    await dSelect("[data-name='my_list'] .d-select").search("custom");
-    assert
-      .dom("[role='option'].--create")
-      .doesNotExist("no typed entry is offered");
+    const list = dSelect("[data-name='my_list'] .d-select");
+    await list.search("custom");
+    assert.dSelect(list).hasNoCreateOption("no typed entry is offered");
   });
 
   test("compact_list locks held mandatory values with the new select controls", async function (assert) {
@@ -1583,12 +1566,15 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_list'] .d-select";
-    assert
-      .dom(`${control} .d-select__chip[data-value='admin']`)
-      .hasClass("--locked", "a mandatory value can't be removed");
-    assert
-      .dom(`${control} .d-select__chip[data-value='moderator']`)
-      .doesNotHaveClass("--locked", "the others can");
+    const chips = dSelect(control).chips();
+    assert.true(
+      chips.find((chip) => chip.value === "admin").locked,
+      "a mandatory value can't be removed"
+    );
+    assert.false(
+      chips.find((chip) => chip.value === "moderator").locked,
+      "the others can"
+    );
   });
 
   test("compact_list without choices prompts for values with the new select controls", async function (assert) {
@@ -1612,20 +1598,17 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_list'] .d-select";
     assert
-      .dom(`${control} .d-select__input`)
-      .hasAttribute(
-        "placeholder",
+      .dSelect(control)
+      .hasPlaceholder(
         i18n("admin.site_settings.compact_list.placeholder"),
         "the empty field asks for a value"
       );
 
-    await dSelect(control).search("one");
-    await click("[role='option'].--create");
+    await dSelect(control).selectCreate("one");
     assert.dom(".value-probe").hasAttribute("data-value", "one");
     assert
-      .dom(`${control} .d-select__input`)
-      .hasAttribute(
-        "placeholder",
+      .dSelect(control)
+      .hasPlaceholder(
         i18n("admin.site_settings.compact_list.add_more_placeholder"),
         "a field holding values asks for another"
       );
@@ -1663,7 +1646,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_list'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "Claude");
+    assert.dSelect(control).hasName("Claude");
 
     await dSelect(control).select("2");
     assert.dom(".value-probe").hasAttribute("data-value", "1|2");
@@ -1688,9 +1671,13 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const colors = "[data-name='my_colors'] .d-select";
-    assert
-      .dom(`${colors} .d-select__chip[data-value='f00'] .d-select__chip-label`)
-      .hasText("f00", "a held value shows only itself");
+    assert.strictEqual(
+      dSelect(colors)
+        .chips()
+        .find((chip) => chip.value === "f00").label,
+      "f00",
+      "a held value shows only itself"
+    );
     assert
       .dom(`${colors} .d-select__chip [style]`)
       .doesNotExist("with nothing coloured beside it");
@@ -1698,7 +1685,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     await dSelect(colors).remove("0f0");
     await dSelect(colors).open();
     assert
-      .dom("[role='option'][data-value='0f0'] [style]")
+      .dom("[style]", dSelect(colors).optionElement("0f0"))
       .doesNotExist("nor beside a listed value");
   });
 
@@ -1729,8 +1716,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     assert
-      .dom("[data-name='my_locales'] .d-select")
-      .hasAttribute("data-name", "French (Français)");
+      .dSelect("[data-name='my_locales'] .d-select")
+      .hasName("French (Français)");
   });
 
   test("list takes typed values only when the setting allows any, with the new select controls", async function (assert) {
@@ -1758,11 +1745,11 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     const add = "[data-name='my_list'] .value-list .d-select";
     await dSelect(add).search("zed");
     assert
-      .dom("[role='option'].--create")
-      .doesNotExist("the setting allows only its choices");
+      .dSelect(add)
+      .hasNoCreateOption("the setting allows only its choices");
 
     await dSelect(add).search("b");
-    await click("[role='option'][data-value='b']");
+    await dSelect(add).select("b");
     assert.dom(".value-probe").hasText("a|b", "a choice is added");
   });
 
@@ -1791,16 +1778,17 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_enum'] .d-select";
     assert.dom("[data-name='my_enum'] select").doesNotExist("no native select");
-    assert.dom(control).hasAttribute("data-name", "Apple");
+    assert.dSelect(control).hasName("Apple");
     assert
-      .dom(`${control} input[role='combobox']`)
+      .dom(dSelect(control).combobox())
       .hasAria("label", "My enum", "a typeahead named after the setting");
 
     await dSelect(control).open();
     assert.deepEqual(
-      [...document.querySelectorAll("[role='option']:not(.--none)")].map(
-        (row) => row.textContent.trim()
-      ),
+      dSelect(control)
+        .options()
+        .filter((option) => option.kind !== "none")
+        .map((option) => option.label),
       ["Apple", "Banana"],
       "offers the valid values by name"
     );
@@ -1873,9 +1861,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dSelect(select).hasOptions(["a", "b"], "blank isn't an option");
     await dSelect(select).clear();
     assert.dom(".value-probe").hasText("", "clearing stores no value");
-    assert
-      .dom(`${select} [role='combobox']`)
-      .hasAttribute("placeholder", i18n("admin.settings.none"));
+    assert.dSelect(select).hasPlaceholder(i18n("admin.settings.none"));
   });
 
   test("enum holds a named choice stored as a blank value, with the new select controls", async function (assert) {
@@ -1905,9 +1891,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='default_homepage'] .d-select";
     assert
-      .dom(control)
-      .hasAttribute(
-        "data-name",
+      .dSelect(control)
+      .hasName(
         "First item in top menu",
         "the blank value is a choice, shown by its name"
       );
@@ -1916,19 +1901,17 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       .doesNotExist("the blank choice is picked, not cleared to");
 
     await dSelect(control).open();
-    assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((row) =>
-        row.textContent.trim()
-      ),
-      ["First item in top menu", "Latest"],
-      "no extra none row next to it"
-    );
+    assert
+      .dSelect(control)
+      .hasOptionLabels(
+        ["First item in top menu", "Latest"],
+        "no extra none row next to it"
+      );
 
     await dSelect(control).select("latest");
     assert.dom(".value-probe").hasText("latest");
 
-    await dSelect(control).open();
-    await click("[role='option']:first-child");
+    await dSelect(control).selectByIndex(0);
     assert.dom(".value-probe").hasText("", "picking it stores the blank value");
   });
 
@@ -2000,17 +1983,13 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_enum'] .d-select";
     assert
-      .dom(control)
-      .hasAttribute(
-        "data-name",
-        "retired",
-        "the stored value is shown as itself"
-      );
+      .dSelect(control)
+      .hasName("retired", "the stored value is shown as itself");
 
     await dSelect(control).open();
     assert
-      .dom("[role='option'][data-value='retired']")
-      .exists("and listed, so it isn't silently replaced");
+      .dSelect(control)
+      .hasOption("retired", "and listed, so it isn't silently replaced");
   });
 
   test("enum matches values that are not strings, with the new select controls", async function (assert) {
@@ -2034,9 +2013,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
-    assert
-      .dom("[data-name='my_enum'] .d-select")
-      .hasAttribute("data-name", "Five");
+    assert.dSelect("[data-name='my_enum'] .d-select").hasName("Five");
   });
 
   test("enum is disabled with its field under the new select controls", async function (assert) {
@@ -2059,9 +2036,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
-    assert
-      .dom("[data-name='my_enum'] .d-select input[role='combobox']")
-      .isDisabled();
+    assert.dSelect("[data-name='my_enum'] .d-select").isDisabled();
   });
 
   test("font_list shows each font in its own typeface with the new select controls", async function (assert) {
@@ -2090,9 +2065,9 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     const control = "[data-name='my_font'] .d-select";
-    assert.dom(control).hasAttribute("data-name", "Arial");
+    assert.dSelect(control).hasName("Arial");
     assert
-      .dom(`${control} [role='combobox']`)
+      .dom(dSelect(control).combobox())
       .hasAria("label", "My font", "the picker is named after the setting");
 
     await dSelect(control).select("times_new_roman");
@@ -2121,7 +2096,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     assert
-      .dom("[data-name='my_font'] .d-select [role='combobox']")
+      .dSelect("[data-name='my_font'] .d-select")
       .isDisabled("the picker follows its field");
   });
 
@@ -2150,7 +2125,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       );
 
       assert
-        .dom("[data-name='my_setting'] .d-select__input")
+        .dSelect("[data-name='my_setting'] .d-select")
         .isDisabled("the picker follows its field");
     });
   }
@@ -2185,7 +2160,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     const control = "[data-name='my_topic'] .d-select";
     await waitFor(`${control}[data-name='Birds are loud']`);
-    assert.dom(control).hasAttribute("data-name", "Birds are loud");
+    assert.dSelect(control).hasName("Birds are loud");
 
     await dSelect(control).search("cats");
     await dSelect(control).select(5);

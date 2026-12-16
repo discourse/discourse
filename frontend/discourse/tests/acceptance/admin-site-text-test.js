@@ -345,14 +345,14 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
     const select = dSelect(".locale-search");
 
     assert
-      .dom(".locale-search [role='combobox']")
+      .dom(select.combobox())
       .hasAria("labelledby", "site-text-language-label");
     assert.dSelect(".locale-search").hasValue("en");
 
     await select.open();
 
     assert
-      .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+      .dom(".d-select-locale__native", select.optionElement("fr"))
       .hasText("Français");
 
     await select.select("fr");
@@ -383,7 +383,7 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
 
     const select = dSelect(".theme-search");
     assert
-      .dom(".theme-search [role='combobox']")
+      .dom(select.combobox())
       .hasAria("labelledby", "site-text-theme-label");
     assert
       .dSelect(".theme-search")
@@ -391,23 +391,21 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
 
     await select.open();
     assert
-      .dom("[role='option'].--none")
+      .dom(select.optionElement(""))
       .hasText(i18n("admin.site_text.all_themes"), "the none row has no id");
     assert
-      .dom("[role='option'][data-value='7'] .site-text-theme-option__disabled")
+      .dom(".site-text-theme-option__disabled", select.optionElement(7))
       .doesNotExist("an enabled theme has no badge");
     assert
-      .dom("[role='option'][data-value='12'] .site-text-theme-option__disabled")
+      .dom(".site-text-theme-option__disabled", select.optionElement(12))
       .hasText(i18n("admin.site_text.theme_disabled"));
     assert
-      .dom("[role='option'][data-value='12'] .site-text-theme-option__id")
+      .dom(".site-text-theme-option__id", select.optionElement(12))
       .hasText("#12");
 
     const accessibleName = await loadAccessibleName();
     assert.strictEqual(
-      accessibleName(
-        document.querySelector("[role='option'][data-value='12']")
-      ),
+      accessibleName(select.optionElement(12)),
       "Midnight Disabled ID 12",
       "a screen reader hears what the number is"
     );
@@ -419,8 +417,7 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
     );
     assert.strictEqual(requested.at(-1), "12");
 
-    await select.open();
-    await click("[role='option'].--none");
+    await select.selectNone();
     assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
   });
 

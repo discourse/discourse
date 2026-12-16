@@ -339,11 +339,9 @@ module("Integration | Component | RelativeTimePicker", function (hooks) {
       await render(<template><DRelativeTimePicker /></template>);
 
       assert
-        .dom(".relative-time-picker [role='combobox']")
+        .dom(dSelect(".relative-time-intervals.d-select").combobox())
         .hasAria("label", i18n("relative_time_picker.unit"));
-      assert
-        .dom(".relative-time-intervals.d-select")
-        .hasAttribute("data-value", "days");
+      assert.dSelect(".relative-time-intervals.d-select").hasValue("days");
     });
 
     test("holds the unit that fits the start value", async function (assert) {
@@ -352,9 +350,7 @@ module("Integration | Component | RelativeTimePicker", function (hooks) {
       );
 
       assert.dom(".relative-time-duration").hasValue("2");
-      assert
-        .dom(".relative-time-intervals.d-select")
-        .hasAttribute("data-value", "hours");
+      assert.dSelect(".relative-time-intervals.d-select").hasValue("hours");
     });
 
     test("converts the duration when a unit is picked", async function (assert) {
@@ -382,13 +378,11 @@ module("Integration | Component | RelativeTimePicker", function (hooks) {
           />
         </template>
       );
-      await dSelect(".relative-time-intervals").open();
+      const intervals = dSelect(".relative-time-intervals");
+      await intervals.open();
 
       assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map((option) => [
-          option.dataset.value,
-          option.dataset.name,
-        ]),
+        intervals.options().map((option) => [option.value, option.name]),
         [
           ["mins", i18n("relative_time_picker.minutes", { count: 1 })],
           ["hours", i18n("relative_time_picker.hours", { count: 1 })],

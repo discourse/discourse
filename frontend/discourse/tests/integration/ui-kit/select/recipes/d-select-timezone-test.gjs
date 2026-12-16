@@ -5,6 +5,7 @@ import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import { enableVirtualization } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 
@@ -24,19 +25,14 @@ async function scrollToEnd() {
   await triggerEvent(list, "scroll");
 }
 
-/** The open list's row for a zone. */
-function row(zone) {
-  return document.querySelector(
-    `.d-select__panel [role='option'][data-value='${zone}']`
-  );
-}
-
 module(
   "Integration | ui-kit | select | recipes | DSelectTimezone",
   function (hooks) {
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
+      // The list has hundreds of rows, so it is windowed here as it is in use.
+      enableVirtualization();
       this.clock = fakeTime("2026-11-24T18:00:00Z", "UTC", true);
       sinon.stub(moment.tz, "guess").returns("Europe/Lisbon");
     });
@@ -50,17 +46,16 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("sao paulo");
+      const saoPaulo = select.optionElement("America/Sao_Paulo");
 
       assert.dSelect().hasOptions(["America/Sao_Paulo"]);
-      assert.dom(row("America/Sao_Paulo")).includesText("Sao Paulo, Brazil");
+      assert.dom(saoPaulo).includesText("Sao Paulo, Brazil");
       assert
-        .dom(".d-select-timezone__time", row("America/Sao_Paulo"))
+        .dom(".d-select-timezone__time", saoPaulo)
         .hasText("3:00 PM", "the zone's current time");
+      assert.dom(".d-select-timezone__offset", saoPaulo).hasText("GMT-3");
       assert
-        .dom(".d-select-timezone__offset", row("America/Sao_Paulo"))
-        .hasText("GMT-3");
-      assert
-        .dom(".d-select__option-description", row("America/Sao_Paulo"))
+        .dom(".d-select__option-description", saoPaulo)
         .hasText("Brasilia Standard Time", "the zone's common name");
     });
 
@@ -70,22 +65,25 @@ module(
       await select.open();
 
       await select.search("auckland");
+      const auckland = select.optionElement("Pacific/Auckland");
       assert
-        .dom(".d-select-timezone__day", row("Pacific/Auckland"))
+        .dom(".d-select-timezone__day", auckland)
         .hasText("Tomorrow", "7:00 AM the next day, seen from Lisbon");
 
       await select.search("honolulu");
+      let honolulu = select.optionElement("Pacific/Honolulu");
       assert
-        .dom(".d-select-timezone__day", row("Pacific/Honolulu"))
+        .dom(".d-select-timezone__day", honolulu)
         .doesNotExist("8:00 AM the same day");
       await select.close();
 
       this.clock.tick(8 * 60 * 60 * 1000);
       await select.open();
       await select.search("honolulu");
+      honolulu = select.optionElement("Pacific/Honolulu");
 
       assert
-        .dom(".d-select-timezone__day", row("Pacific/Honolulu"))
+        .dom(".d-select-timezone__day", honolulu)
         .hasText("Yesterday", "4:00 PM the day before Lisbon's 2:00 AM");
     });
 
@@ -96,15 +94,16 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("auckland");
+      const auckland = select.optionElement("Pacific/Auckland");
 
       assert
-        .dom(".d-select-timezone__time", row("Pacific/Auckland"))
+        .dom(".d-select-timezone__time", auckland)
         .doesNotExist("no current time");
       assert
-        .dom(".d-select-timezone__day", row("Pacific/Auckland"))
+        .dom(".d-select-timezone__day", auckland)
         .doesNotExist("no day, which is relative to the current time");
       assert
-        .dom(".d-select-timezone__offset", row("Pacific/Auckland"))
+        .dom(".d-select-timezone__offset", auckland)
         .hasText("GMT+13", "the offset stays");
     });
 
@@ -118,7 +117,7 @@ module(
         .dSelect()
         .hasOptions(["Asia/Kolkata"], "not also its old name, Asia/Calcutta");
 
-      await select.search("ist");
+      await select.search("ist +5:30");
       assert
         .dSelect()
         .hasNoOption("IST", "a bare abbreviation names no single zone");
@@ -126,19 +125,27 @@ module(
 
     test("time zones: groups zones by region, starting with the device's", async function (assert) {
       await render(<template><DSelectTimezone /></template>);
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.deepEqual(headings().slice(0, 3), [
+      assert.deepEqual(headings().slice(0, 2), [
         "Your device's time zone",
         "Europe",
-        "Africa",
       ]);
       assert.deepEqual(
-        [...document.querySelectorAll(".d-select__panel [role='option']")]
+        select
+          .options()
           .slice(0, 3)
-          .map((option) => option.dataset.value),
+          .map((option) => option.value),
         ["Europe/Lisbon", "Europe/Amsterdam", "Europe/Andorra"],
         "the device's zone, then the device's region by city"
+      );
+
+      await select.search("spain");
+      assert.deepEqual(
+        headings(),
+        ["Europe", "Africa", "Americas", "Atlantic Ocean"],
+        "the device's region, then the others by name"
       );
     });
 
@@ -149,9 +156,10 @@ module(
       const select = new DSelect();
       await select.open();
 
+      await select.search("spain");
       assert.deepEqual(
-        headings().slice(0, 2),
-        ["Africa", "Americas"],
+        headings(),
+        ["Africa", "Americas", "Atlantic Ocean", "Europe"],
         "neither the device's zone nor its region comes first"
       );
 
@@ -163,16 +171,14 @@ module(
 
     test("time zones: lists UTC last, under its own heading", async function (assert) {
       await render(<template><DSelectTimezone /></template>);
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
       await scrollToEnd();
 
-      const options = [
-        ...document.querySelectorAll(".d-select__panel [role='option']"),
-      ];
-      assert.strictEqual(options.at(-1).dataset.value, "UTC");
+      assert.strictEqual(select.options().at(-1).value, "UTC");
       assert.strictEqual(headings().at(-1), "UTC");
       assert
-        .dom(row("UTC"))
+        .dom(select.optionElement("UTC"))
         .includesText("Coordinated Universal Time", "UTC is named in full");
     });
 
@@ -229,10 +235,10 @@ module(
       await select.search("gmt");
       assert.dSelect().hasOptions(["UTC"], "GMT, as many call UTC");
 
-      await select.search("utc-3");
+      await select.search("utc+5:45");
       assert
         .dSelect()
-        .hasOption("America/Sao_Paulo", "an offset spelt with UTC");
+        .hasOptions(["Asia/Kathmandu"], "an offset spelt with UTC");
     });
 
     test("time zones: narrows by offset while it is still being typed", async function (assert) {
@@ -242,10 +248,12 @@ module(
 
       await select.search("utc+");
       assert.dSelect().hasOption("Europe/Lisbon", "GMT+0 is ahead or level");
+      await select.search("utc+ paulo");
       assert.dSelect().hasNoOption("America/Sao_Paulo", "GMT-3 is behind");
 
       await select.search("utc-");
       assert.dSelect().hasOption("America/Adak", "GMT-10 is behind");
+      await select.search("utc- lisbon");
       assert.dSelect().hasNoOption("Europe/Lisbon");
 
       await select.search("utc +5:30");
@@ -276,6 +284,7 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("antigua");
+      const puertoRico = select.optionElement("America/Puerto_Rico");
 
       assert
         .dSelect()
@@ -284,7 +293,7 @@ module(
           "Puerto Rico's zone also serves Antigua"
         );
       assert
-        .dom(".d-select-timezone__place", row("America/Puerto_Rico"))
+        .dom(".d-select-timezone__place", puertoRico)
         .hasText(
           "Puerto Rico",
           "named for its own country, which is also its city's name"
@@ -298,12 +307,12 @@ module(
 
       await select.search("paris");
       assert
-        .dom(".d-select-timezone__place", row("Europe/Paris"))
+        .dom(".d-select-timezone__place", select.optionElement("Europe/Paris"))
         .hasText("Paris, France", "not left bare because Monaco shares it");
 
       await select.search("tokyo");
       assert
-        .dom(".d-select-timezone__place", row("Asia/Tokyo"))
+        .dom(".d-select-timezone__place", select.optionElement("Asia/Tokyo"))
         .hasText("Tokyo, Japan");
     });
 
@@ -363,9 +372,7 @@ module(
 
       assert.deepEqual(value.value, ["America/Sao_Paulo", "Europe/Lisbon"]);
       assert.deepEqual(
-        [...document.querySelectorAll(".d-select__chip-label")].map((chip) =>
-          chip.textContent.trim()
-        ),
+        select.chips().map((chip) => chip.label),
         ["Sao Paulo, Brazil", "Lisbon, Portugal"],
         "a chip names its zone"
       );
@@ -377,8 +384,8 @@ module(
 
       await select.search("tokyo");
       assert
-        .dom(row("Asia/Tokyo"))
-        .hasAria("disabled", "true", "the limit is reached");
+        .dSelect(select)
+        .hasDisabledOption("Asia/Tokyo", "the limit is reached");
 
       await select.remove("America/Sao_Paulo");
       await select.remove("Europe/Lisbon");
@@ -390,20 +397,22 @@ module(
       const select = new DSelect();
       await select.open();
       await select.search("sao paulo");
-      assert.dom(row("America/Sao_Paulo")).includesText("3:00 PM");
+      let saoPaulo = select.optionElement("America/Sao_Paulo");
+      assert.dom(saoPaulo).includesText("3:00 PM");
       await select.close();
 
       this.clock.tick(60 * 60 * 1000);
       await select.open();
       await select.search("sao paulo");
+      saoPaulo = select.optionElement("America/Sao_Paulo");
 
-      assert.dom(row("America/Sao_Paulo")).includesText("4:00 PM");
+      assert.dom(saoPaulo).includesText("4:00 PM");
     });
 
     test("time zones: names the field", async function (assert) {
       await render(<template><DSelectTimezone /></template>);
 
-      assert.dom("[role='combobox']").hasAria("label", "Time zone");
+      assert.dom(new DSelect().combobox()).hasAria("label", "Time zone");
     });
 
     test("time zones: the closed field shows the held zone's offset", async function (assert) {
@@ -420,7 +429,7 @@ module(
         <template><DSelectTimezone @value="America/Sao_Paulo" /></template>
       );
       // A press flags itself on pointerdown, before the focus it causes.
-      const input = document.querySelector(".d-select__input");
+      const input = new DSelect().searchField();
       await triggerEvent(input, "pointerdown");
       await focus(input);
 

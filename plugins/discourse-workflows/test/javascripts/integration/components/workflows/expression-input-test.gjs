@@ -11,6 +11,7 @@ import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import ExpressionInput from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/expression-input";
 import WorkflowEditorSession from "discourse/plugins/discourse-workflows/admin/lib/workflows/editor-session";
@@ -193,25 +194,26 @@ module(
         await openPicker(this);
 
         assert.dom(`${PICKER} .d-select.--list`).exists();
+        const properties = dSelect(`${PICKER} .d-select`);
         assert.deepEqual(
-          [...document.querySelectorAll(`${PICKER} [role='option']`)].map(
-            (row) => row.dataset.name
-          ),
+          properties.options().map((row) => row.name),
           ["raw", "title"]
         );
         assert
-          .dom(`${PICKER} .d-select__input`)
+          .dom(properties.searchField())
           .isFocused()
           .hasAria(
             "label",
             i18n("discourse_workflows.reference_pill.properties"),
             "the search is named by what it lists, not by its placeholder"
           );
-        assert
-          .dom(`${PICKER} [role='option'].--active`)
-          .hasAttribute("data-name", "raw", "the current property is active");
+        assert.strictEqual(
+          properties.options().find((row) => row.active)?.name,
+          "raw",
+          "the current property is active"
+        );
 
-        await click(`${PICKER} [role='option'][data-name='title']`);
+        await properties.selectByName("title");
 
         assert.dom(PICKER).doesNotExist("the pick closes the picker");
         assert.true(this.field.set.calledWith("={{ $json.post.title }}"));
@@ -219,7 +221,7 @@ module(
 
       test("picking the current property again closes the picker on the pill", async function (assert) {
         await openPicker(this);
-        await triggerKeyEvent(`${PICKER} .d-select__input`, "keydown", "Enter");
+        await dSelect(`${PICKER} .d-select`).press("Enter");
 
         assert.dom(PICKER).doesNotExist();
         assert.dom(".cm-content").isFocused();
@@ -233,11 +235,7 @@ module(
 
       test("Escape closes the picker and returns to the selected pill", async function (assert) {
         await openPicker(this);
-        await triggerKeyEvent(
-          `${PICKER} .d-select__input`,
-          "keydown",
-          "Escape"
-        );
+        await dSelect(`${PICKER} .d-select`).press("Escape");
 
         assert.dom(PICKER).doesNotExist();
         assert.dom(".cm-content").isFocused();

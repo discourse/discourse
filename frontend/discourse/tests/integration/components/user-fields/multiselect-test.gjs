@@ -59,9 +59,7 @@ module(
       );
 
       assert.dSelect(SELECT).hasNoSelection();
-      assert
-        .dom(`${SELECT} .d-select__input`)
-        .hasAttribute("placeholder", i18n("user_fields.none"));
+      assert.dSelect(SELECT).hasPlaceholder(i18n("user_fields.none"));
 
       await dSelect(SELECT).open();
       assert.dSelect(SELECT).hasOptions(["Spring", "Summer", "Autumn"]);
@@ -76,14 +74,14 @@ module(
 
       await render(<template><UserField @field={{field}} /></template>);
 
-      const [labelId] = document
-        .querySelector(`${SELECT} [role='combobox']`)
+      const [labelId] = dSelect(SELECT)
+        .combobox()
         .getAttribute("aria-labelledby")
         .split(" ");
       assert.dom(`#${labelId}`).includesText("Favorite seasons");
 
       await click(".user-field.multiselect .control-label");
-      assert.dom(`${SELECT} [role='combobox']`).isFocused();
+      assert.dom(dSelect(SELECT).combobox()).isFocused();
     });
 
     test("shows a single stored answer, which the server sends as text", async function (assert) {
@@ -96,7 +94,12 @@ module(
         </template>
       );
 
-      assert.dom(`${SELECT} .d-select__chip-label`).hasText("Spring");
+      assert.deepEqual(
+        dSelect(SELECT)
+          .chips()
+          .map((chip) => chip.label),
+        ["Spring"]
+      );
 
       await dSelect(SELECT).select("Summer");
       assert.deepEqual(value.value, ["Spring", "Summer"]);
@@ -112,7 +115,12 @@ module(
         </template>
       );
 
-      assert.dom(`${SELECT} .d-select__chip-label`).hasText("Monsoon");
+      assert.deepEqual(
+        dSelect(SELECT)
+          .chips()
+          .map((chip) => chip.label),
+        ["Monsoon"]
+      );
 
       await dSelect(SELECT).select("Summer");
       assert.deepEqual(value.value, ["Monsoon", "Summer"]);

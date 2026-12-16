@@ -40,18 +40,18 @@ module(
 
       await dSelect(".d-select").open();
 
-      assert.dom("[role='option'][data-value='custom']").exists();
+      assert.dSelect(".d-select").hasOption("custom");
     });
 
     test("the dialog demo's options are picked from their values", async function (assert) {
       await render(<template><ModalSection /></template>);
 
       const flash = ".component-properties__row:last-child .d-select";
-      assert.dom(flash).hasText("success");
+      assert.dSelect(flash).hasLabel("success");
 
       await dSelect(flash).select("warning");
 
-      assert.dom(flash).hasText("warning");
+      assert.dSelect(flash).hasLabel("warning");
     });
   }
 );

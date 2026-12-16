@@ -1,14 +1,6 @@
 import { getOwner } from "@ember/owner";
-import {
-  click,
-  currentURL,
-  fillIn,
-  settled,
-  triggerKeyEvent,
-  visit,
-} from "@ember/test-helpers";
+import { click, currentURL, fillIn, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -213,8 +205,9 @@ acceptance("Composer - Tags (new select controls)", function (needs) {
   test("a created tag is written as a new tag", async function (assert) {
     await visit("/");
     await click("#create-topic");
-    await dSelect(".tags-input .d-select").search("brandnew");
-    await triggerKeyEvent(".tags-input [role='combobox']", "keydown", "Enter");
+    const tagsInput = dSelect(".tags-input .d-select");
+    await tagsInput.search("brandnew");
+    await tagsInput.press("Enter");
 
     const tags = getOwner(this).lookup("service:composer").model.tags;
     assert.deepEqual(tags, [{ id: "brandnew", name: "brandnew", isNew: true }]);
@@ -223,31 +216,25 @@ acceptance("Composer - Tags (new select controls)", function (needs) {
   test("tags from the URL show as held names", async function (assert) {
     await visit("/new-topic?tags=public");
 
-    assert.dom(".tags-input .d-select").hasAttribute("data-name", "public");
+    assert.dSelect(".tags-input .d-select").hasName("public");
   });
 
   test("the tag field is named Tags, and its placeholder carries the requirement", async function (assert) {
-    const nameOf = await loadAccessibleName();
     await visit("/");
     await click("#create-topic");
-    const input = ".tags-input [role='combobox']";
+    const tagsInput = dSelect(".tags-input .d-select");
 
-    assert.strictEqual(nameOf(document.querySelector(input)), "Tags");
-    assert
-      .dom(input)
-      .hasAttribute("placeholder", i18n("tagging.choose_for_topic"));
+    assert.dSelect(tagsInput).hasAccessibleName("Tags");
+    assert.dSelect(tagsInput).hasPlaceholder(i18n("tagging.choose_for_topic"));
 
     Category.findById(2).set("minimum_required_tags", 1);
     getOwner(this).lookup("service:composer").model.set("categoryId", 2);
     await settled();
 
-    assert.strictEqual(nameOf(document.querySelector(input)), "Tags");
+    assert.dSelect(tagsInput).hasAccessibleName("Tags");
     assert
-      .dom(input)
-      .hasAttribute(
-        "placeholder",
-        i18n("tagging.choose_for_topic_required", { count: 1 })
-      );
+      .dSelect(tagsInput)
+      .hasPlaceholder(i18n("tagging.choose_for_topic_required", { count: 1 }));
   });
 });
 
@@ -310,13 +297,10 @@ acceptance(
       await visit("/");
       await click("#create-topic");
 
-      await dSelect(".tags-input .d-select").selectByName("monkey");
-      await dSelect(".tags-input .d-select").search("brandnew");
-      await triggerKeyEvent(
-        ".tags-input [role='combobox']",
-        "keydown",
-        "Enter"
-      );
+      const tagsInput = dSelect(".tags-input .d-select");
+      await tagsInput.selectByName("monkey");
+      await tagsInput.search("brandnew");
+      await tagsInput.press("Enter");
       await dSelect(".category-input .d-select").select(2);
 
       assert.deepEqual(draftTagsAndCategory(getOwner(this)), SAVED);
@@ -350,9 +334,9 @@ acceptance(
       await openDraft(getOwner(this), SAVED);
 
       assert
-        .dom(".tags-input .d-select")
-        .hasAttribute("data-name", "monkey,brandnew", "the held tags show");
-      assert.dom(".category-input .d-select").hasAttribute("data-value", "2");
+        .dSelect(".tags-input .d-select")
+        .hasName("monkey,brandnew", "the held tags show");
+      assert.dSelect(".category-input .d-select").hasValue(2);
 
       await dSelect(".tags-input .d-select").selectByName("gazelle");
 

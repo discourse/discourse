@@ -367,11 +367,13 @@ acceptance(
       assert.strictEqual(requestedGroup, "chess");
 
       await dSelect(GROUP).open();
-      assert
-        .dom("[role='option']")
-        .exists({ count: 3 }, "lists the picked group once");
+      assert.strictEqual(
+        dSelect(GROUP).options().length,
+        3,
+        "lists the picked group once"
+      );
 
-      await click("[role='option'].--none");
+      await dSelect(GROUP).selectNone();
       assert.false(currentURL().includes("group="));
       assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));
     });

@@ -442,8 +442,8 @@ module("Component | PollUiBuilder", function (hooks) {
 
     await dSelect(select).open();
     assert
-      .dom("[role='option'][data-value='staff_only']")
-      .doesNotExist("staff only is not offered to other users");
+      .dSelect(select)
+      .hasNoOption("staff_only", "staff only is not offered to other users");
     await dSelect(select).select("on_vote");
     await click(".insert-poll");
 

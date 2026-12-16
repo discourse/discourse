@@ -94,12 +94,7 @@ module("Integration | Component | DaUserField", function (hooks) {
 
       const user = dSelect(".user-field .d-select");
       await user.open();
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map(
-          (row) => row.dataset.value
-        ),
-        ["post_creator", "updated_user", "sam"]
-      );
+      assert.dSelect(user).hasOptions(["post_creator", "updated_user", "sam"]);
 
       await user.select("updated_user");
       assert.strictEqual(this.field.metadata.value, "updated_user");

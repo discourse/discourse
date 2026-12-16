@@ -1,7 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -22,7 +21,6 @@ module("Integration | Component | AiToolSelector", function (hooks) {
   });
 
   test("holds several tools", async function (assert) {
-    const accessibleName = await loadAccessibleName();
     let data = { tools: ["Search"] };
     const save = (saved) => (data = saved);
 
@@ -43,11 +41,7 @@ module("Integration | Component | AiToolSelector", function (hooks) {
       </template>
     );
 
-    assert.true(
-      accessibleName(
-        document.querySelector(`${TOOLS} [role='combobox']`)
-      ).startsWith("Tools")
-    );
+    assert.true(dSelect(TOOLS).accessibleName().startsWith("Tools"));
 
     await dSelect(TOOLS).select("Time");
     await dSelect(TOOLS).remove("Search");
@@ -79,9 +73,12 @@ module("Integration | Component | AiToolSelector", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(`${TOOLS} [data-value='Google'] .d-select__chip-label`)
-      .hasText("Google");
+    assert.strictEqual(
+      dSelect(TOOLS)
+        .chips()
+        .find((chip) => chip.value === "Google").label,
+      "Google"
+    );
   });
 
   test("a system agent's tools can't be changed", async function (assert) {

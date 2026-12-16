@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DefaultInputControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/default-input-control";
 import ExpressionWrapper from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/expression-wrapper";
@@ -257,7 +258,7 @@ module(
         </template>
       );
 
-      await triggerEvent(".d-select [role='combobox']", "drop", {
+      await triggerEvent(dSelect().searchField(), "drop", {
         dataTransfer: variableTransfer({ id: "result" }),
         clientX: 20,
         clientY: 30,

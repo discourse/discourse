@@ -143,7 +143,7 @@ module("Integration | Component | workflows actor control", function (hooks) {
     );
 
     const select = dSelect(".d-select.workflows-actor-control__user");
-    assert.dom(select.element()).hasAttribute("data-value", "alice");
+    assert.dom(select.root()).hasAttribute("data-value", "alice");
 
     await select.search("bo");
     await select.selectByName("bob");
@@ -169,7 +169,7 @@ module("Integration | Component | workflows actor control", function (hooks) {
       </template>
     );
 
-    assert.dom(kind).hasText("System user");
+    assert.dSelect(kind).hasLabel("System user");
 
     await dSelect(kind).open();
 

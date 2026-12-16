@@ -3,7 +3,6 @@ import {
   currentURL,
   fillIn,
   settled,
-  triggerKeyEvent,
   visit,
   waitUntil,
 } from "@ember/test-helpers";
@@ -1268,7 +1267,7 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     assert.dSelect(FILTERS).hasValue(["likes"], "reads the typed filter");
     assert
-      .dom(`${FILTERS} [role='combobox']`)
+      .dom(dSelect(FILTERS).combobox())
       .hasAria("labelledby", "search-in-options-label");
 
     await dSelect(FILTERS).select("title");
@@ -1285,15 +1284,14 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     assert.dSelect(STATUS).hasLabel(i18n("user.locale.any"));
     assert
-      .dom(`${STATUS}[role='combobox']`)
+      .dom(dSelect(STATUS).combobox())
       .hasAria("labelledby", /\bsearch-status-options-label\b/);
 
     await fillIn(".search-query", "none");
     await dSelect(STATUS).select("closed");
     assert.dom(".search-query").hasValue("none status:closed");
 
-    await dSelect(STATUS).open();
-    await click("[role='option'].--none");
+    await dSelect(STATUS).selectNone();
     assert.dom(".search-query").hasValue("none");
   });
 
@@ -1305,7 +1303,7 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     assert.dom(".search-query").hasValue("none before:2016-10-05");
     assert
-      .dom(`${POST_TIME}[role='combobox']`)
+      .dom(dSelect(POST_TIME).combobox())
       .hasAria("labelledby", /\bsearch-post-time-label\b/);
 
     await dSelect(POST_TIME).select("after");
@@ -1317,13 +1315,13 @@ acceptance("Search - Full Page | new select controls", function (needs) {
 
     assert.dSelect(SORT).hasLabel(i18n("search.most_liked"));
     assert
-      .dom(`${SORT}[role='combobox']`)
+      .dom(dSelect(SORT).combobox())
       .hasAria("labelledby", /\bsearch-sort-by-label\b/);
 
     await dSelect(SORT).select(1);
     assert.strictEqual(searches.at(-1), "consectetur order:latest");
 
-    await triggerKeyEvent(SORT, "keydown", "Backspace");
+    await dSelect(SORT).press("Backspace");
     assert
       .dSelect(SORT)
       .hasLabel(i18n("search.latest_post"), "the keyboard can't empty it");

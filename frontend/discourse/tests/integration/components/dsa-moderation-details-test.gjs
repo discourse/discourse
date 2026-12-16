@@ -63,22 +63,20 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
         <template><DsaModerationDetails @options={{options}} /></template>
       );
 
-      const rule = ".dsa-moderation-details [data-name='community_rule']";
+      const select = dSelect(
+        ".dsa-moderation-details [data-name='community_rule'] .d-select"
+      );
       assert
-        .dom(`${rule} [role='combobox']`)
-        .hasAria("label", i18n("dsa_statements.rule"))
-        .hasAttribute("placeholder", i18n("dsa_statements.rule_prompt"));
+        .dom(select.combobox())
+        .hasAria("label", i18n("dsa_statements.rule"));
+      assert.dSelect(select).hasPlaceholder(i18n("dsa_statements.rule_prompt"));
 
-      await dSelect(`${rule} .d-select`).open();
+      await select.open();
 
       assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map((option) => [
-          option.dataset.value,
-          option.dataset.name,
-          option
-            .querySelector(".d-select__option-description")
-            ?.textContent.trim(),
-        ]),
+        select
+          .options()
+          .map((option) => [option.value, option.name, option.description]),
         [
           [RESPECT.id, RESPECT.ground, RESPECT.explanation],
           [ADVERTISING.id, ADVERTISING.ground, ADVERTISING.explanation],
@@ -112,10 +110,10 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
       );
 
       assert
-        .dom(
-          ".dsa-moderation-details [data-name='community_rule'] [role='combobox']"
+        .dSelect(
+          ".dsa-moderation-details [data-name='community_rule'] .d-select"
         )
-        .hasValue(RESPECT.ground);
+        .hasLabel(RESPECT.ground);
     });
 
     test("is disabled with the form", async function (assert) {
@@ -128,8 +126,8 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
       );
 
       assert
-        .dom(
-          ".dsa-moderation-details [data-name='community_rule'] [role='combobox']"
+        .dSelect(
+          ".dsa-moderation-details [data-name='community_rule'] .d-select"
         )
         .isDisabled();
     });
@@ -142,18 +140,18 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
           <template><DsaModerationDetails @options={{options}} /></template>
         );
 
+        const select = dSelect(`${CATEGORY} .d-select`);
         assert
-          .dom(`${CATEGORY} [role='combobox']`)
-          .hasAria("label", i18n("dsa_statements.category"))
-          .hasAttribute("placeholder", i18n("dsa_statements.category_prompt"));
+          .dom(select.combobox())
+          .hasAria("label", i18n("dsa_statements.category"));
+        assert
+          .dSelect(select)
+          .hasPlaceholder(i18n("dsa_statements.category_prompt"));
 
-        await dSelect(`${CATEGORY} .d-select`).open();
+        await select.open();
 
         assert.deepEqual(
-          [...document.querySelectorAll("[role='option']")].map((option) => [
-            option.dataset.value,
-            option.dataset.name,
-          ]),
+          select.options().map((option) => [option.value, option.name]),
           [
             [OTHER_VIOLATION.id, OTHER_VIOLATION.name],
             [SCAMS.id, SCAMS.name],
@@ -187,7 +185,7 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
           <template><DsaModerationDetails @options={{options}} /></template>
         );
 
-        assert.dom(`${CATEGORY} [role='combobox']`).hasValue(SCAMS.name);
+        assert.dSelect(`${CATEGORY} .d-select`).hasLabel(SCAMS.name);
         assert
           .dom(`${CATEGORY} .dsa-classification-selected-label`)
           .doesNotExist("the field's label doesn't repeat the held category");
@@ -222,7 +220,7 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
           </template>
         );
 
-        assert.dom(`${CATEGORY} [role='combobox']`).isDisabled();
+        assert.dSelect(`${CATEGORY} .d-select`).isDisabled();
       });
     });
   });

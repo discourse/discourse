@@ -367,7 +367,7 @@ module("Integration | Component | AiLogs", function (hooks) {
       </template>
     );
 
-    assert.dom(`${feature} [role='combobox']`).hasAria("label", "Feature");
+    assert.dom(dSelect(feature).combobox()).hasAria("label", "Feature");
     assert.dSelect(feature).hasLabel("All features");
 
     await dSelect(feature).select("translate");
@@ -376,16 +376,18 @@ module("Integration | Component | AiLogs", function (hooks) {
 
     await dSelect(feature).search("retired_feature");
 
-    assert
-      .dom("[role='option'].--create")
-      .hasText("Filter by “retired_feature”");
+    assert.strictEqual(
+      dSelect(feature)
+        .options()
+        .find((option) => option.kind === "create").label,
+      "Filter by “retired_feature”"
+    );
 
-    await click("[role='option'].--create");
+    await dSelect(feature).selectCreate();
 
     assert.strictEqual(asked.at(-1), "retired_feature");
 
-    await dSelect(feature).open();
-    await click("[role='option'].--none");
+    await dSelect(feature).selectNone();
 
     assert.strictEqual(asked.at(-1), undefined);
   });

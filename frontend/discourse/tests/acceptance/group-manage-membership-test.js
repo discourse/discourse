@@ -1,4 +1,4 @@
-import { click, triggerKeyEvent, visit } from "@ember/test-helpers";
+import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import Site from "discourse/models/site";
@@ -517,9 +517,7 @@ acceptance(
       await domains.remove("foo.com");
       await domains.open();
 
-      assert
-        .dom("[role='option'][data-value='foo.com']")
-        .hasAria("selected", "false");
+      assert.false(domains.option("foo.com").selected);
     });
 
     test("refuses an email domain holding the separator", async function (assert) {
@@ -528,7 +526,7 @@ acceptance(
       const domains = dSelect(".group-form-automatic-membership-automatic");
       await domains.search("a.com|b.com");
 
-      assert.dom("[role='option']").doesNotExist("nothing to add");
+      assert.dSelect(domains).hasOptions([], "nothing to add");
       assert
         .dom(".d-select__empty")
         .hasText(
@@ -597,8 +595,8 @@ acceptance(
         ".groups-form-members-visibility-level",
         ".groups-form-grant-trust-level",
       ]) {
-        await triggerKeyEvent(selector, "keydown", "Backspace");
-        await triggerKeyEvent(selector, "keydown", "Delete");
+        await dSelect(selector).press("Backspace");
+        await dSelect(selector).press("Delete");
       }
       await click(".group-manage-save");
 
@@ -622,12 +620,9 @@ acceptance(
         .exists("the label names the control");
 
       await groups.open();
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map((option) =>
-          option.textContent.trim()
-        ),
-        ["google_oauth2:test-group", "github:other-group"]
-      );
+      assert
+        .dSelect(groups)
+        .hasOptionLabels(["google_oauth2:test-group", "github:other-group"]);
 
       await groups.select(456);
       await click(".group-manage-save");

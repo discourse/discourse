@@ -66,7 +66,7 @@ module(
       ).id;
 
       assert
-        .dom("[data-name='localeSelector'] [role='combobox']")
+        .dom(dSelect("[data-name='localeSelector'] .d-select").combobox())
         .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
     });
   }

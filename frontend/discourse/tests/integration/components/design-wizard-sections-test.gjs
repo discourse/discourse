@@ -1,13 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import {
-  click,
-  fillIn,
-  findAll,
-  focus,
-  render,
-  settled,
-  triggerKeyEvent,
-} from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { MAIN_FONTS, MORE_FONTS } from "discourse/admin/lib/constants";
 import ColorsSection from "discourse/components/design-wizard/colors-section";
@@ -419,9 +411,7 @@ module(
       const [body, heading] = findAll(".design-wizard__font-group .d-select");
       const captionOf = (field) =>
         document.getElementById(
-          field
-            .querySelector("[role='combobox']")
-            .getAttribute("aria-labelledby")
+          dSelect(field).combobox().getAttribute("aria-labelledby")
         )?.textContent;
 
       assert.strictEqual(
@@ -450,10 +440,9 @@ module(
       const [body] = findAll(".design-wizard__font-group .d-select");
       await dSelect(body).open();
 
-      assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.value),
-        [...MAIN_FONTS, ...MORE_FONTS].map((font) => font.key)
-      );
+      assert
+        .dSelect(body)
+        .hasOptions([...MAIN_FONTS, ...MORE_FONTS].map((font) => font.key));
       assert
         .dom(".d-select__content")
         .hasClass(
@@ -493,16 +482,16 @@ module(
           />
         </template>
       );
-      const input = ".design-wizard__font-group:first-child [role='combobox']";
+      const select = dSelect(
+        ".design-wizard__font-group:first-child .d-select"
+      );
 
-      await focus(input);
-      await fillIn(input, "");
-      await triggerKeyEvent(input, "keydown", "Backspace");
+      await select.focus();
+      await select.search("");
+      await select.press("Backspace");
 
       assert.deepEqual(this.bodyChanges, []);
-      assert
-        .dSelect(".design-wizard__font-group:first-child .d-select")
-        .hasValue("inter");
+      assert.dSelect(select).hasValue("inter");
     });
   }
 );

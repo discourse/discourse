@@ -305,9 +305,7 @@ acceptance("discourse-templates | new select controls", function (needs) {
     assert
       .dom(".templates-list .template-item")
       .exists({ count: 1 }, "preserves selected tag across composer sessions");
-    assert
-      .dom(".templates-filter-bar .d-select-tag-filter")
-      .hasAttribute("data-name", "cupcakes", "shows the remembered tag");
+    assert.dSelect(tagDrop).hasName("cupcakes", "shows the remembered tag");
   });
 });
 

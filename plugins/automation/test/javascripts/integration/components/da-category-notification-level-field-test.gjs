@@ -3,6 +3,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import notificationsTracking from "discourse/tests/helpers/notifications-tracking-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import AutomationField from "discourse/plugins/automation/admin/components/automation-field";
 import AutomationFabricators from "discourse/plugins/automation/admin/lib/fabricators";
 
@@ -49,7 +50,7 @@ module(
       );
 
       assert
-        .dom(".category-notification-level-field [role='combobox']")
+        .dom(dSelect().combobox())
         .hasAria("label", /^(?!Notification level)/, "is named by its field");
 
       await notificationsTracking().selectLevelId(1);

@@ -913,13 +913,12 @@ acceptance(
       await visit(TOPIC_URL);
       await click(`${PANEL}__settings`);
 
-      assert.deepEqual(
-        [...document.querySelectorAll(`${author} .d-select__chip`)].map(
-          (chip) => chip.dataset.value
-        ),
-        ["writer_ada"],
-        "the article's writer is the author to begin"
-      );
+      assert
+        .dSelect(author)
+        .hasChips(
+          ["writer_ada"],
+          "the article's writer is the author to begin"
+        );
 
       await dSelect(author).remove("writer_ada");
       await dSelect(author).search("tea");
@@ -955,28 +954,24 @@ acceptance(
       await visit(TOPIC_URL);
       await click(`${PANEL}__settings`);
 
+      const coAuthors = dSelect(CO_AUTHORS);
       assert
-        .dom(`${CO_AUTHORS} [role='combobox']`)
-        .hasAria("label", "Co-authors", "the select is named for its field");
-      assert.deepEqual(
-        [...document.querySelectorAll(`${CO_AUTHORS} .d-select__chip`)].map(
-          (chip) => chip.dataset.value
-        ),
-        ["writer_ada"],
-        "the held co-author is shown"
-      );
+        .dSelect(coAuthors)
+        .hasAccessibleName("Co-authors", "the select is named for its field");
+      assert
+        .dSelect(coAuthors)
+        .hasChips(["writer_ada"], "the held co-author is shown");
 
-      await dSelect(CO_AUTHORS).search("_");
-      assert.deepEqual(
-        [...document.querySelectorAll("[role='option']")].map(
-          (option) => option.dataset.value
-        ),
-        ["writer_ada", "writer_bob", "writer_cleo"],
-        "the topic's owner is already credited, so isn't offered"
-      );
+      await coAuthors.search("_");
+      assert
+        .dSelect(coAuthors)
+        .hasOptions(
+          ["writer_ada", "writer_bob", "writer_cleo"],
+          "the topic's owner is already credited, so isn't offered"
+        );
 
-      await dSelect(CO_AUTHORS).select("writer_bob");
-      await dSelect(CO_AUTHORS).close();
+      await coAuthors.select("writer_bob");
+      await coAuthors.close();
       await click(`${SETTINGS}__save`);
     });
 

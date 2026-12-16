@@ -1,5 +1,4 @@
 import {
-  findAll,
   focus,
   render,
   triggerEvent,
@@ -204,7 +203,9 @@ module("Integration | Component | <LanguageSwitcher />", function (hooks) {
 
       assert.dSelect(SELECTOR).hasOptions(["en", "fr", "de"]);
       assert.deepEqual(
-        findAll("[role='option']").map((row) => row.dataset.name),
+        dSelect(SELECTOR)
+          .options()
+          .map((option) => option.name),
         ["English", "Français (French)", "Deutsch (German)"]
       );
     });

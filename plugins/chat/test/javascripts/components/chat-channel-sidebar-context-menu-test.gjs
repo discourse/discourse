@@ -99,10 +99,10 @@ module(
 
       await dSelect(LEVEL).open();
       assert.dom(muteSubmenu).doesNotExist("replaced by the levels");
-      assert.dom("[role='option']").exists({ count: 3 });
+      assert.strictEqual(dSelect(LEVEL).options().length, 3);
 
       await click(mute);
-      assert.dom("[role='option']").doesNotExist("replaced by the durations");
+      assert.dSelect(LEVEL).isClosed("replaced by the durations");
       assert.dom(muteSubmenu).exists();
 
       assert.true(this.close.notCalled, "the channel menu stays open");

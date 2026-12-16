@@ -5,7 +5,6 @@ import {
   find,
   focus,
   settled,
-  triggerKeyEvent,
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
@@ -339,19 +338,18 @@ acceptance("Composer Form Template", function (needs) {
     await visit("/");
     await click("#create-topic");
 
-    await dSelect(FORM_TEMPLATE_SELECT).select(2);
-
-    const input = `${FORM_TEMPLATE_SELECT} [role='combobox']`;
-    await focus(input);
-    await fillIn(input, "");
-    await triggerKeyEvent(input, "keydown", "Backspace");
+    const select = dSelect(FORM_TEMPLATE_SELECT);
+    await select.select(2);
+    await select.focus();
+    await select.search("");
+    await select.press("Backspace");
     await focus("#reply-title");
 
     assert
-      .dSelect(FORM_TEMPLATE_SELECT)
+      .dSelect(select)
       .hasLabel("Another Test", "the picked template stays, not the first");
     assert
-      .dom(input)
+      .dom(select.combobox())
       .hasAria("required", "true", "the field says a template is required");
     assert
       .dom(".form-template-field__input[name='activity-date']")

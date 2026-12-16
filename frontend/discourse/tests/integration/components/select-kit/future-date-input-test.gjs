@@ -23,11 +23,9 @@ function getOptions() {
 }
 
 function tomorrowRowParts() {
-  const row = document.querySelector(
-    "[role='option'][data-value='tomorrow'] .d-select__option-content"
-  );
+  const row = dSelect(".future-date-input .d-select").optionElement("tomorrow");
   return [
-    row.firstElementChild.getBoundingClientRect(),
+    row.querySelector(".d-select__option-content > *").getBoundingClientRect(),
     row.querySelector(".d-select__option-description").getBoundingClientRect(),
   ];
 }
@@ -289,20 +287,16 @@ module(
 
       test("offers the shortcuts with their dates as descriptions", async function (assert) {
         await render(<template><DFutureDateInput /></template>);
-        await dSelect(".future-date-input .d-select").open();
+        const select = dSelect(".future-date-input .d-select");
+        await select.open();
 
+        assert.strictEqual(
+          select.option("tomorrow").description,
+          formatTime(this.shortcuts.tomorrow())
+        );
+        assert.strictEqual(select.option("custom").description, null);
         assert
-          .dom(
-            "[role='option'][data-value='tomorrow'] .d-select__option-description"
-          )
-          .hasText(formatTime(this.shortcuts.tomorrow()));
-        assert
-          .dom(
-            "[role='option'][data-value='custom'] .d-select__option-description"
-          )
-          .doesNotExist();
-        assert
-          .dom("[role='option'][data-value='tomorrow'] .d-icon-calendar-day")
+          .dom(".d-icon-calendar-day", select.optionElement("tomorrow"))
           .exists("rows draw the shortcut's icon");
       });
 
@@ -318,9 +312,7 @@ module(
         assert.deepEqual(emitted, [
           this.shortcuts.tomorrow().time.locale("en").format(FORMAT),
         ]);
-        assert
-          .dom(".future-date-input .d-select")
-          .hasAttribute("data-value", "tomorrow");
+        assert.dSelect(".future-date-input .d-select").hasValue("tomorrow");
       });
 
       test("puts a row's date beside its name when it fits", async function (assert) {
@@ -399,10 +391,9 @@ module(
           formatTime(this.shortcuts.twoWeeks())
         );
 
-        assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.value),
-          ["two_weeks"]
-        );
+        assert
+          .dSelect(".future-date-input .d-select")
+          .hasOptions(["two_weeks"]);
       });
 
       test("date search ignores accents", async function (assert) {
@@ -411,10 +402,9 @@ module(
           formatTime(this.shortcuts.twoWeeks()).replace(/e/i, "é")
         );
 
-        assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.value),
-          ["two_weeks"]
-        );
+        assert
+          .dSelect(".future-date-input .d-select")
+          .hasOptions(["two_weeks"]);
       });
 
       test("picking Custom shows the date and time fields and emits nothing", async function (assert) {
@@ -440,16 +430,12 @@ module(
           <template><DFutureDateInput @input={{incoming.value}} /></template>
         );
 
-        assert
-          .dom(".future-date-input .d-select")
-          .hasAttribute("data-value", "tomorrow");
+        assert.dSelect(".future-date-input .d-select").hasValue("tomorrow");
 
         incoming.value = moment("2101-03-04 10:20");
         await settled();
 
-        assert
-          .dom(".future-date-input .d-select")
-          .hasAttribute("data-value", "custom");
+        assert.dSelect(".future-date-input .d-select").hasValue("custom");
         assert
           .dom(".future-date-input-date-picker input")
           .hasValue("2101-03-04");
@@ -471,7 +457,7 @@ module(
         );
 
         assert.strictEqual(
-          accessibleName(document.querySelector("[role='combobox']")),
+          accessibleName(dSelect(".future-date-input .d-select").combobox()),
           i18n("topic.slow_mode_update.enabled_until")
         );
       });
@@ -486,7 +472,7 @@ module(
         );
 
         assert.strictEqual(
-          accessibleName(document.querySelector("[role='combobox']")),
+          accessibleName(dSelect(".future-date-input .d-select").combobox()),
           i18n("topic.feature_topic.pin_until")
         );
       });
@@ -507,13 +493,11 @@ module(
         );
         await dSelect(".future-date-input .d-select").clear();
 
+        assert.dSelect(".future-date-input .d-select").hasNoSelection();
+        assert.dSelect(".future-date-input .d-select").hasLabel("");
         assert
-          .dom(".future-date-input .d-select")
-          .hasAttribute("data-value", "");
-        assert
-          .dom(".future-date-input [role='combobox']")
-          .hasValue("")
-          .hasAttribute("placeholder", i18n("time_shortcut.select_timeframe"));
+          .dSelect(".future-date-input .d-select")
+          .hasPlaceholder(i18n("time_shortcut.select_timeframe"));
         assert.deepEqual(emitted, [null]);
       });
     });

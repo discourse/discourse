@@ -477,9 +477,10 @@ module(
 
       await dSelect(".agent-llm-selector__agent-dropdown").open();
 
-      assert
-        .dom("[role='option'][data-value='-2'] .d-select__option-description")
-        .hasText("Answers questions");
+      assert.strictEqual(
+        dSelect(".agent-llm-selector__agent-dropdown").option(-2).description,
+        "Answers questions"
+      );
     });
 
     test("names each select for what it picks", async function (assert) {

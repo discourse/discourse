@@ -1,8 +1,7 @@
 import { tracked } from "@glimmer/tracking";
-import { click, find, findAll, render, settled } from "@ember/test-helpers";
+import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
@@ -16,11 +15,6 @@ const SITE_GROUPS = [
   { id: 11, name: "design", full_name: "design", automatic: false },
   { id: 12, name: "sales", full_name: null, automatic: false },
 ];
-
-/** The values of the listed options, in order. */
-function optionValues() {
-  return findAll("[role='option']").map((row) => row.dataset.value);
-}
 
 /** The option whose text includes `text`. */
 function optionNamed(text) {
@@ -40,24 +34,23 @@ module(
 
     test("lists the site's groups by full name, a different name as the description", async function (assert) {
       await render(<template><DSelectGroup /></template>);
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.deepEqual(optionValues(), ["1", "11", "0", "12", "10"]);
+      assert.dSelect(select).hasOptions([1, 11, 0, 12, 10]);
       assert
         .dom(".d-group-option__name", optionNamed("support"))
         .hasText("Support crew");
-      assert
-        .dom(".d-select__option-description", optionNamed("support"))
-        .hasText("support");
-      assert
-        .dom(".d-select__option-description", optionNamed("design"))
-        .doesNotExist("a name that repeats the full name isn't shown");
+      assert.strictEqual(select.option(10).description, "support");
+      assert.strictEqual(
+        select.option(11).description,
+        null,
+        "a name that repeats the full name isn't shown"
+      );
       assert
         .dom(".d-group-option__name", optionNamed("sales"))
         .hasText("sales", "a group without a full name shows its name");
-      assert
-        .dom(".d-select__option-description", optionNamed("sales"))
-        .doesNotExist();
+      assert.strictEqual(select.option(12).description, null);
       assert
         .dom(".d-group-option .d-icon")
         .doesNotExist("a list of only groups has no group icon");
@@ -95,9 +88,10 @@ module(
 
       for (const { name, groups, values, labelled } of cases) {
         await render(<template><DSelectGroup @options={{groups}} /></template>);
-        await new DSelect().open();
+        const select = new DSelect();
+        await select.open();
 
-        assert.deepEqual(optionValues(), values, `${name}: options`);
+        assert.dSelect(select).hasOptions(values, `${name}: options`);
         assert
           .dom(".d-group-option__name", optionNamed(labelled.text))
           .hasText(labelled.label, `${name}: under the labels it gives them`);
@@ -125,23 +119,23 @@ module(
 
       everyone.value = false;
       await settled();
-      assert.deepEqual(optionValues(), ["1", "11", "12", "10"]);
+      assert.dSelect(select).hasOptions([1, 11, 12, 10]);
 
       automatic.value = false;
       await settled();
-      assert.deepEqual(optionValues(), ["11", "12", "10"]);
+      assert.dSelect(select).hasOptions([11, 12, 10]);
 
       exclude.value = [11];
       await settled();
-      assert.deepEqual(optionValues(), ["12", "10"]);
+      assert.dSelect(select).hasOptions([12, 10]);
 
       only.value = [10, 11];
       await settled();
-      assert.deepEqual(optionValues(), ["10"]);
+      assert.dSelect(select).hasOptions([10]);
 
       only.value = [];
       await settled();
-      assert.deepEqual(optionValues(), [], "an empty allowlist offers none");
+      assert.dSelect(select).hasOptions([], "an empty allowlist offers none");
     });
 
     test("finds a group by its full name or its name, in any case and without accents", async function (assert) {
@@ -155,15 +149,15 @@ module(
       await select.open();
 
       await select.search("CREW");
-      assert.deepEqual(optionValues(), ["10"], "by full name");
+      assert.dSelect(select).hasOptions([10], "by full name");
       await select.search("l10");
-      assert.deepEqual(optionValues(), ["13"], "by name");
+      assert.dSelect(select).hasOptions([13], "by name");
       await select.search("equipe");
-      assert.deepEqual(optionValues(), ["13"], "without the accent");
+      assert.dSelect(select).hasOptions([13], "without the accent");
       await select.search("équipe");
-      assert.deepEqual(optionValues(), ["13"], "with the accent");
+      assert.dSelect(select).hasOptions([13], "with the accent");
       await select.search("sal");
-      assert.deepEqual(optionValues(), ["12"], "a group without a full name");
+      assert.dSelect(select).hasOptions([12], "a group without a full name");
     });
 
     test("ids in, ids out, in single and multiple mode", async function (assert) {
@@ -191,7 +185,7 @@ module(
 
       const select = new DSelect();
       await select.open();
-      await click(optionNamed("sales"));
+      await select.selectByText("sales");
       assert.strictEqual(onChange.lastCall.args[0], 12);
 
       await select.clear();
@@ -201,7 +195,7 @@ module(
       held.value = [10];
       await settled();
       await select.open();
-      await click(optionNamed("sales"));
+      await select.selectByText("sales");
 
       assert.deepEqual(onChange.lastCall.args[0], [10, 12]);
     });
@@ -219,13 +213,15 @@ module(
           />
         </template>
       );
-      assert
-        .dom(".d-select__chip-label")
-        .hasText("Support crew", "a chip shows the full name");
-
       const select = new DSelect();
+      assert.strictEqual(
+        select.chips()[0].label,
+        "Support crew",
+        "a chip shows the full name"
+      );
+
       await select.open();
-      await click(optionNamed("sales"));
+      await select.selectByText("sales");
 
       assert.deepEqual(onChange.lastCall.args[0], ["support", "sales"]);
 
@@ -240,16 +236,21 @@ module(
           />
         </template>
       );
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "a held name resolves to its group");
+      const resolved = new DSelect();
+      assert.strictEqual(
+        resolved.chips().length,
+        2,
+        "a held name resolves to its group"
+      );
 
-      await new DSelect().open();
-      assert
-        .dom(optionNamed("Support crew"))
-        .hasAttribute("aria-selected", "true", "the group's row is selected");
+      await resolved.open();
+      assert.true(
+        resolved.options().find((option) => option.label === "Support crew")
+          .selected,
+        "the group's row is selected"
+      );
 
-      await click(optionNamed("Support crew"));
+      await resolved.selectByText("Support crew");
       assert.deepEqual(
         cased.lastCall.args[0],
         ["sales"],
@@ -270,11 +271,14 @@ module(
           />
         </template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
-      assert.dom("[role='option']").hasClass("--none").hasText("(none)");
+      const [first] = select.options();
+      assert.strictEqual(first.kind, "none");
+      assert.strictEqual(first.label, "(none)");
 
-      await click("[role='option'].--none");
+      await select.selectNone();
 
       assert.strictEqual(onChange.lastCall.args[0], null);
     });
@@ -285,15 +289,15 @@ module(
           <DSelectGroup @maximum={{1}} @multiple={{true}} @value={{array 10}} />
         </template>
       );
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
       assert
-        .dom(optionNamed("sales"))
-        .hasAttribute("aria-disabled", "true", "another group can't be added");
+        .dSelect(select)
+        .hasDisabledOption(12, "another group can't be added");
     });
 
     test("is named Group while it holds one, otherwise Groups", async function (assert) {
-      const accessibleName = await loadAccessibleName();
       const multiple = tracked(false);
       const maximum = tracked(undefined);
 
@@ -305,7 +309,8 @@ module(
           />
         </template>
       );
-      const name = () => accessibleName(find("[role='combobox']"));
+      const select = new DSelect();
+      const name = () => select.accessibleName();
 
       assert.strictEqual(name(), i18n("select_group.group"));
       multiple.value = true;
@@ -338,7 +343,8 @@ module(
 
       assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
 
-      await new DSelect().open();
+      const select = new DSelect();
+      await select.open();
 
       assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
       assert.strictEqual(
@@ -347,12 +353,12 @@ module(
         "the caret turns to point down"
       );
       assert.strictEqual(
-        findAll("[role='option']")[0].textContent.trim(),
+        select.options()[0].label,
         "All groups",
         "the extra option leads the list"
       );
 
-      await click(findAll("[role='option']")[0]);
+      await select.selectByIndex(0);
 
       assert.deepEqual(changes, ["*all"]);
     });
