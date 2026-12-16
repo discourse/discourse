@@ -857,8 +857,8 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
     try {
       a11y.announce("1 result", "polite");
       await waitUntil(() => a11y.liveRegionWriteCount("polite") === 1);
-      // The removal that the fill arms is due 10 ms later in tests, which a poll can miss, so the
-      // clock is moved back as soon as the text lands.
+      // The removal that the fill arms is due 10 ms later, which a poll can miss. An observer runs
+      // before any timer can.
       const region = find("#a11y-announcements-polite");
       const observer = new MutationObserver(() => {
         if (region.textContent.includes("1 result")) {
@@ -866,12 +866,7 @@ module("Integration | Component | A11y | LiveRegions", function (hooks) {
           observer.disconnect();
         }
       });
-      observer.observe(region, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-      observers.push(observer);
+      observer.observe(region, { childList: true });
       offset = 60_000;
       await waitUntil(() => offset === 0);
       disableClearA11yAnnouncementsInTests();
