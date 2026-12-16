@@ -1918,6 +1918,9 @@ en:
     concepts:
       activity_report:
         dashboard_label: "Concepts"
+        limit:
+          one: "Top %{count} concept"
+          other: "Top %{count} concepts"
         metrics:
           views: "Views"
           posts: "Posts"

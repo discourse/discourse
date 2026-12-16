@@ -8,6 +8,7 @@ module DiscourseAi
     class ActivityReport
       TYPE = "concept_activity"
       METRICS = %w[views posts].freeze
+      LIMITS = [25, 50, 100, 200].freeze
 
       def self.register!(plugin)
         # The block runs in the context of Report, so names are fully qualified.
@@ -33,6 +34,22 @@ module DiscourseAi
             auto_insert_none_item: false,
           )
 
+          limit = DiscourseAi::InferredConcepts::ActivityReport.limit_from(report.filters[:limit])
+          report.add_filter(
+            "limit",
+            type: "list",
+            default: limit,
+            choices:
+              DiscourseAi::InferredConcepts::ActivityReport::LIMITS.map do |value|
+                {
+                  id: value,
+                  name: I18n.t("discourse_ai.concepts.activity_report.limit", count: value),
+                }
+              end,
+            allow_any: false,
+            auto_insert_none_item: false,
+          )
+
           report.data =
             if DiscourseAi::InferredConcepts::TopicsFilter.enabled?
               DiscourseAi::InferredConcepts::ActivityMap
@@ -46,13 +63,19 @@ module DiscourseAi
                       include_subcategories,
                     ),
                   group_id: group_id,
+                  metric: metric,
+                  limit: limit,
                 )
                 .call
                 .merge(metric: metric)
             else
-              { concepts: [], neighbors: [], group_views: false, metric: metric }
+              { concepts: [], total_concepts: 0, neighbors: [], group_views: false, metric: metric }
             end
         end
+      end
+
+      def self.limit_from(value)
+        LIMITS.include?(value.to_i) ? value.to_i : ActivityMap::DEFAULT_LIMIT
       end
 
       def self.metric_from(value)

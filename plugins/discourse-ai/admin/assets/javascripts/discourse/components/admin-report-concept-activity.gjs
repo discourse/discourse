@@ -8,7 +8,14 @@ import { i18n } from "discourse-i18n";
 import AiConceptsActivityMap from "./ai-concepts-activity-map.gjs";
 
 export const DASHBOARD_SOURCE = "ai_concept_activity";
-const PRESET_KEYS = ["category", "group", "include_subcategories", "metric"];
+const PRESET_KEYS = [
+  "category",
+  "group",
+  "include_subcategories",
+  "limit",
+  "metric",
+];
+const DEFAULT_LIMIT = 50;
 
 // Mirrors ActivityDashboardProvider.identifier_for: only filters that are set,
 // sorted, with the default metric left out.
@@ -21,7 +28,8 @@ export function dashboardIdentifier(filters) {
       value === undefined ||
       value === "" ||
       value === false ||
-      (key === "metric" && value === "views")
+      (key === "metric" && value === "views") ||
+      (key === "limit" && Number(value) === DEFAULT_LIMIT)
     ) {
       return;
     }
@@ -60,6 +68,7 @@ export default class AdminReportConceptActivity extends Component {
           source: DASHBOARD_SOURCE,
           identifier: dashboardIdentifier({
             ...this.filterParams,
+            limit: this.filterValue("limit"),
             metric: this.metric,
           }),
         },

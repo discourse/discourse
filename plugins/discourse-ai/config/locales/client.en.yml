@@ -1863,6 +1863,7 @@ en:
           neutral: "Neutral"
           positive: "Positive"
           unclassified: "Not classified"
+          showing_top: "Showing %{shown} of %{total} concepts"
           children: "Child concepts"
           neighbors: "Neighbor concepts"
           top_topics: "Top topics"

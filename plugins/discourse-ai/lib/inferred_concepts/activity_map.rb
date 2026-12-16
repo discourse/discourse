@@ -16,8 +16,21 @@ module DiscourseAi
       MAX_PARTICIPANTS_PAGE_SIZE = 200
       NEIGHBOR_MIN_SIMILARITY = 0.25
       MAX_NEIGHBORS_PER_CONCEPT = 3
+      DEFAULT_LIMIT = 50
 
-      def initialize(start_date:, end_date:, guardian:, category_ids: [], group_id: nil)
+      # `limit` caps how many of the most active concepts are returned (by
+      # `metric`), plus their ancestors so the map can still nest them.
+      def initialize(
+        start_date:,
+        end_date:,
+        guardian:,
+        category_ids: [],
+        group_id: nil,
+        metric: "views",
+        limit: DEFAULT_LIMIT
+      )
+        @metric = metric.to_s == "posts" ? :posts : :views
+        @limit = limit.to_i.positive? ? limit.to_i : DEFAULT_LIMIT
         @start_date = start_date
         @end_date = end_date
         @guardian = guardian
@@ -45,10 +58,13 @@ module DiscourseAi
               )
             row if row[:views] > 0 || row[:posts] > 0
           end
+        total = rows.size
+        rows = most_active(rows, concepts)
 
         active_ids = rows.map { |row| row[:id] }.to_set
         {
           concepts: rows,
+          total_concepts: total,
           neighbors:
             neighbors(concepts).select do |n|
               active_ids.include?(n[:a]) && active_ids.include?(n[:b])
@@ -194,6 +210,20 @@ module DiscourseAi
       end
 
       private
+
+      # The `limit` most active concepts that have no active children (the
+      # innermost donuts), by the selected metric, plus their ancestors.
+      def most_active(rows, concepts)
+        parent_ids = rows.filter_map { |row| row[:parent_id] }.to_set
+        innermost = rows.reject { |row| parent_ids.include?(row[:id]) }
+        return rows if innermost.size <= @limit
+
+        keep = Set.new
+        innermost
+          .max_by(@limit) { |row| [row[@metric], row[:topic_count], -row[:id]] }
+          .each { |row| keep.merge(ancestry(row[:id], concepts)) }
+        rows.select { |row| keep.include?(row[:id]) }
+      end
 
       def active_concepts
         InferredConcept
