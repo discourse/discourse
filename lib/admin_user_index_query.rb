@@ -92,7 +92,12 @@ class AdminUserIndexQuery
   end
 
   def filter_by_suspension
-    @query.not_suspended if params[:suspended] == "hide"
+    case params[:suspension]
+    when "not_suspended"
+      @query.not_suspended
+    when "suspended"
+      @query.suspended
+    end
   end
 
   def filter_by_account_type

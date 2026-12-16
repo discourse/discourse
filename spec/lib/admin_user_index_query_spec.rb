@@ -117,7 +117,7 @@ RSpec.describe AdminUserIndexQuery do
     end
   end
 
-  describe "hiding suspended users" do
+  describe "filtering by suspension" do
     fab!(:user)
     fab!(:suspended_user) do
       Fabricate(:user, suspended_at: 1.hour.ago, suspended_till: 1.day.from_now)
@@ -130,11 +130,17 @@ RSpec.describe AdminUserIndexQuery do
       expect(described_class.new(query: "active").find_users).to include(suspended_user)
     end
 
-    it "excludes currently suspended users when requested" do
-      users = described_class.new(query: "active", suspended: "hide").find_users
+    it "excludes currently suspended users with not_suspended" do
+      users = described_class.new(query: "active", suspension: "not_suspended").find_users
 
       expect(users).to include(user, formerly_suspended_user)
       expect(users).not_to include(suspended_user)
+    end
+
+    it "only includes currently suspended users with suspended" do
+      users = described_class.new(query: "active", suspension: "suspended").find_users
+
+      expect(users).to contain_exactly(suspended_user)
     end
   end
 

@@ -41,9 +41,16 @@ const ACCOUNT_TYPE_FILTER_OPTIONS = [
   },
 ];
 
-const SUSPENDED_FILTER_OPTIONS = [
-  { value: "all", label: i18n("admin.users.suspended_filter.all") },
-  { value: "hide", label: i18n("admin.users.suspended_filter.hide") },
+const SUSPENSION_FILTER_OPTIONS = [
+  { value: "all", label: i18n("admin.users.suspension_filter.all") },
+  {
+    value: "not_suspended",
+    label: i18n("admin.users.suspension_filter.not_suspended"),
+  },
+  {
+    value: "suspended",
+    label: i18n("admin.users.suspension_filter.suspended"),
+  },
 ];
 
 const MAX_BULK_SELECT_LIMIT = 100;
@@ -64,7 +71,7 @@ export default class AdminUsersListShowController extends Controller {
   @tracked activation = null;
 
   /** @type {string | null | undefined} */
-  @tracked suspended = null;
+  @tracked suspension = null;
   @tracked refreshing = false;
 
   /** @type {string | null | undefined} */
@@ -186,7 +193,7 @@ export default class AdminUsersListShowController extends Controller {
     return this.query === "new";
   }
 
-  get showSuspendedFilter() {
+  get showSuspensionFilter() {
     return this.query === "active";
   }
 
@@ -215,13 +222,13 @@ export default class AdminUsersListShowController extends Controller {
       };
     }
 
-    if (this.showSuspendedFilter) {
+    if (this.showSuspensionFilter) {
       return {
-        queryParam: "suspended",
-        options: SUSPENDED_FILTER_OPTIONS,
-        value: this.suspended || "all",
+        queryParam: "suspension",
+        options: SUSPENSION_FILTER_OPTIONS,
+        value: this.suspension || "all",
         defaultValue: "all",
-        onChange: this.onSuspendedChange,
+        onChange: this.onSuspensionChange,
       };
     }
   }
@@ -232,7 +239,7 @@ export default class AdminUsersListShowController extends Controller {
       this.users.length === 0 &&
       !this.listFilter &&
       !this.activation &&
-      !this.suspended &&
+      !this.suspension &&
       (!this.showAccountTypeFilter ||
         this.accountType === USER_ACCOUNT_TYPES.HUMAN)
     );
@@ -267,14 +274,14 @@ export default class AdminUsersListShowController extends Controller {
   onResetFilters() {
     this.listFilter = null;
     this.activation = null;
-    this.suspended = null;
+    this.suspension = null;
     this.accountType = USER_ACCOUNT_TYPES.HUMAN;
     DiscourseURL.replaceState(
       applyQueryParams(this.router.currentURL, {
         username: null,
         filter: null,
         activation: null,
-        suspended: null,
+        suspension: null,
         account_type: null,
       })
     );
@@ -319,8 +326,8 @@ export default class AdminUsersListShowController extends Controller {
   }
 
   @action
-  onSuspendedChange(value) {
-    this.suspended = value === "all" ? null : value;
+  onSuspensionChange(value) {
+    this.suspension = value === "all" ? null : value;
     this.resetFilters();
   }
 
@@ -474,7 +481,7 @@ export default class AdminUsersListShowController extends Controller {
       order: this.order,
       asc: this.asc,
       activation: this.activation,
-      suspended: this.suspended,
+      suspension: this.suspension,
       account_type: this.showAccountTypeFilter ? this.accountType : undefined,
       page,
     })
