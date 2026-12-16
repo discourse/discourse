@@ -5521,6 +5521,15 @@ en:
           edit_post: "Edit Post"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
+          content: "Content"
+          layout: "Layout"
+          current_layout: "Layout: %{layout}"
+          rendered: "Rendered"
+          raw: "Raw"
+          unified: "Unified"
+          split: "Side by side"
+          before: "Before"
+          after: "After"
           inline:
             title: "Show the rendered output with additions and removals inline"
             button: "HTML"
