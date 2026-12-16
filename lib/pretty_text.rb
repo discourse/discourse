@@ -862,6 +862,7 @@ module PrettyText
       GlobalSetting.s3_cdn_url,
       GlobalSetting.cdn_url,
       SiteSetting.external_emoji_url.presence,
+      SiteSetting.external_system_avatars_url[%r{\Ahttps?://[^/\{]+/[^\{]*}],
       *SiteSetting.block_hotlinked_media_exceptions.split("|"),
     ]
 
