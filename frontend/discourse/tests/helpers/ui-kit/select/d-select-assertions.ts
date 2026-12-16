@@ -1,5 +1,7 @@
 import QUnit from "qunit";
-import DSelectDOM from "discourse/tests/helpers/ui-kit/select/d-select-dom";
+import DSelectDOM, {
+  type DSelectTarget,
+} from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
 /** Checks DSelect's public DOM hooks without opening or otherwise changing it. */
 export class DSelectAssertions {
@@ -7,9 +9,42 @@ export class DSelectAssertions {
   #dom: DSelectDOM;
 
   /** Uses the caller's assertion context so each check records exactly one result. */
-  constructor(selector: string | HTMLElement, context: Assert) {
+  constructor(target: DSelectTarget, context: Assert) {
     this.context = context;
-    this.#dom = new DSelectDOM(selector);
+    this.#dom = new DSelectDOM(target);
+  }
+
+  /** Checks the combobox's accessible name, as assistive technology computes it. */
+  hasAccessibleName(name: string, message?: string): void {
+    this.context.strictEqual(
+      this.#dom.accessibleName,
+      name,
+      this.#message(`has accessible name ${name}`, message)
+    );
+  }
+
+  /** Checks which row keyboard navigation is on, by value. */
+  hasActiveOption(value: unknown, message?: string): void {
+    this.#withPanel(() => {
+      const active = this.#dom
+        .readOptions()
+        .filter((option) => option.active)
+        .map((option) => option.value);
+      this.context.deepEqual(
+        active,
+        [String(value)],
+        this.#message(`has active option ${String(value)}`, message)
+      );
+    }, message);
+  }
+
+  /** Compares the held chips' values, in order, with expected values stringified. */
+  hasChips(values: readonly unknown[], message?: string): void {
+    this.context.deepEqual(
+      this.#dom.readChips().map((chip) => chip.value),
+      values.map(String),
+      this.#message("has chips in order", message)
+    );
   }
 
   /** Checks for a clear button inside this trigger. */
@@ -17,6 +52,11 @@ export class DSelectAssertions {
     this.context
       .dom(this.#dom.root.querySelector(".d-select__clear"))
       .exists(this.#message("has a clear button", message));
+  }
+
+  /** Checks the open panel offers a create row, optionally for exactly `text`. */
+  hasCreateOption(text?: string, message?: string): void {
+    this.#kindCheck("create", true, text, message);
   }
 
   /** Checks an option's disabled state in the linked, open panel. */
@@ -53,6 +93,21 @@ export class DSelectAssertions {
       );
   }
 
+  /** Checks the open panel offers no create row. */
+  hasNoCreateOption(message?: string): void {
+    this.#kindCheck("create", false, undefined, message);
+  }
+
+  /** Checks the open panel offers the none row. */
+  hasNoneOption(message?: string): void {
+    this.#kindCheck("none", true, undefined, message);
+  }
+
+  /** Checks the open panel offers no none row. */
+  hasNoNoneOption(message?: string): void {
+    this.#kindCheck("none", false, undefined, message);
+  }
+
   /** Absence checks still require an open panel. */
   hasNoOption(value: unknown, message?: string): void {
     this.#withPanel((panel) => {
@@ -78,6 +133,17 @@ export class DSelectAssertions {
     this.#option("value", value, message);
   }
 
+  /** Compares the open panel's visible row labels, in order. */
+  hasOptionLabels(labels: readonly string[], message?: string): void {
+    this.#withPanel(() => {
+      this.context.deepEqual(
+        this.#dom.readOptions().map((option) => option.label),
+        [...labels],
+        this.#message("has option labels in order", message)
+      );
+    }, message);
+  }
+
   /** Finds an option by its literal name hook. */
   hasOptionName(name: string, message?: string): void {
     this.#option("name", name, message);
@@ -92,6 +158,15 @@ export class DSelectAssertions {
         this.#message("has options in order", message)
       );
     }, message);
+  }
+
+  /** Checks the search field's placeholder, or the trigger's placeholder text. */
+  hasPlaceholder(text: string, message?: string): void {
+    this.context.strictEqual(
+      this.#dom.placeholder,
+      text,
+      this.#message(`has placeholder ${text}`, message)
+    );
   }
 
   /** Checks an option's selected state in the linked, open panel. */
@@ -159,6 +234,31 @@ export class DSelectAssertions {
     );
   }
 
+  /** Checks whether the open panel has a row of `kind`, and for a create row its text. */
+  #kindCheck(
+    kind: "none" | "create",
+    expected: boolean,
+    text: string | undefined,
+    message?: string
+  ): void {
+    this.#withPanel(() => {
+      const row = this.#dom
+        .readOptions()
+        .find((option) => option.kind === kind);
+      const found = row != null && (text == null || row.value === text);
+      const what = `${kind} option${text == null ? "" : ` ${text}`}`;
+      this.context.pushResult({
+        result: found === expected,
+        actual: row ? row.value : null,
+        expected: expected ? (text ?? kind) : null,
+        message: this.#message(
+          expected ? `has ${what}` : `has no ${what}`,
+          message
+        ),
+      });
+    }, message);
+  }
+
   /** Even caller-supplied messages retain the select's identity. */
   #message(check: string, message?: string): string {
     return `DSelect ${this.#dom.description}: ${message ?? check}`;
@@ -206,16 +306,14 @@ export class DSelectAssertions {
 
 declare global {
   interface Assert {
-    /** Checks a select trigger, or the select containing the matched input. */
-    dSelect(selector?: string | HTMLElement): DSelectAssertions;
+    /** Checks the one select a target leads to: a selector, an element or a `dSelect()` driver. */
+    dSelect(target?: DSelectTarget): DSelectAssertions;
   }
 }
 
 /** Installs the assertions on QUnit's shared assertion context. */
 export function setupDSelectAssertions(): void {
-  QUnit.assert.dSelect = function (
-    selector: string | HTMLElement = ".d-select"
-  ) {
-    return new DSelectAssertions(selector, this);
+  QUnit.assert.dSelect = function (target: DSelectTarget = ".d-select") {
+    return new DSelectAssertions(target, this);
   };
 }

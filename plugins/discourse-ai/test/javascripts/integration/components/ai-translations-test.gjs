@@ -405,7 +405,7 @@ module("Integration | Component | AiTranslations", function (hooks) {
     );
     assert.dSelect(field).hasValue(["en", "fr"]);
 
-    await locales.removeTriggerChip("fr");
+    await locales.remove("fr");
     await locales.select("es");
 
     assert

@@ -593,7 +593,9 @@ acceptance(`Topic pinning with the new select controls`, function (needs) {
       await visit("/t/topic-for-group-moderators/2480");
       await click(".toggle-admin-menu");
       await click(".topic-admin-pin .btn");
-      await dSelect(".pin-until .d-select").select("tomorrow");
+      await dSelect(
+        ".feature-section:first-of-type .pin-until .d-select"
+      ).select("tomorrow");
       await click(".feature-topic .btn-primary");
 
       assert.strictEqual(

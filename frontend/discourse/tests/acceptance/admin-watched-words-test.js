@@ -301,7 +301,7 @@ acceptance("Admin - Watched Words", function (needs) {
     const words = dSelect(NEW_WORDS);
     await words.search("poutine");
     await triggerKeyEvent("#watched-word", "keydown", "Enter");
-    await words.removeTriggerChip("poutine");
+    await words.remove("poutine");
     await words.open();
 
     assert

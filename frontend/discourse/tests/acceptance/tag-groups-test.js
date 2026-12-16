@@ -160,7 +160,9 @@ acceptance("Tag Groups", function (needs) {
     assert
       .dom(".tag-group-content .select-kit.group-chooser")
       .doesNotExist("replaces the legacy group choosers");
-    const groups = dSelect(".group-access-control .d-select");
+    const groups = dSelect(
+      "#visible-permission-label + .group-access-control .d-select"
+    );
     await groups.open();
     assert
       .dom("[role='option'][data-value='0']")
