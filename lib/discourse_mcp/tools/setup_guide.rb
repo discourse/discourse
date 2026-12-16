@@ -33,10 +33,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-
-        guide = File.read(GUIDE_PATH).gsub("{{base_url}}", Discourse.base_url)
-        site = site_snapshot(request_context)
+        # Each part needs the scopes that the tools reading the same data need.
+        result =
+          read!(
+            guardian: request_context.guardian,
+            themes: request_context.has_scopes?(THEME_SCOPES),
+            categories: request_context.has_scopes?(CATEGORY_SCOPES),
+            topics: request_context.has_scopes?(TOPIC_SCOPES),
+          )
+        result[:site][:tools] = Catalog.new(request_context:).list(:tool).map(&:identifier)
         AdminOnboarding.complete_step(
           UserHistory::ADMIN_ONBOARDING_AGENT_STEP,
           request_context.guardian.user,
@@ -44,19 +49,26 @@ module DiscourseMcp
 
         {
           content: [
-            { type: "text", text: guide },
-            { type: "text", text: JSON.generate(guide_version: VERSION, site:) },
+            { type: "text", text: result[:guide] },
+            { type: "text", text: JSON.generate(result.except(:guide)) },
           ],
-          structuredContent: {
-            guide_version: VERSION,
-            guide:,
-            site:,
-          },
+          structuredContent: result,
           isError: false,
         }
       end
 
-      def self.site_snapshot(request_context)
+      # The caller adds the tools it can use to the site snapshot.
+      def self.read!(guardian:, themes:, categories:, topics:)
+        guardian.ensure_is_admin!
+
+        {
+          guide_version: VERSION,
+          guide: File.read(GUIDE_PATH).gsub("{{base_url}}", Discourse.base_url),
+          site: site_snapshot(guardian:, themes:, categories:, topics:),
+        }
+      end
+
+      def self.site_snapshot(guardian:, themes:, categories:, topics:)
         settings = {
           title: bounded(SiteSetting.title),
           site_description: bounded(SiteSetting.site_description),
@@ -78,19 +90,15 @@ module DiscourseMcp
           settings_at_default: at_default.map(&:to_s),
           logo_uploaded:
             SiteSetting.logo.present? && SiteSetting.logo.id != SiteSetting.defaults[:logo].to_i,
-          tools: Catalog.new(request_context:).list(:tool).map(&:identifier),
         }
 
-        # Each part needs the scopes that the tools reading the same data need.
-        if request_context.has_scopes?(THEME_SCOPES)
+        if themes
           theme = Theme.find_by(id: SiteSetting.default_theme_id)
           snapshot[:default_theme] = theme && theme_json(theme)
           snapshot[:color_palettes] = color_palettes(theme)
         end
-        if request_context.has_scopes?(CATEGORY_SCOPES)
-          snapshot[:categories] = categories(request_context.guardian)
-        end
-        snapshot[:seeded_topics] = seeded_topics if request_context.has_scopes?(TOPIC_SCOPES)
+        snapshot[:categories] = category_list(guardian) if categories
+        snapshot[:seeded_topics] = seeded_topics if topics
 
         snapshot
       end
@@ -115,7 +123,7 @@ module DiscourseMcp
       end
       private_class_method :color_palettes
 
-      def self.categories(guardian)
+      def self.category_list(guardian)
         seeded_ids = SEEDED_CATEGORY_SETTINGS.map { |name| SiteSetting.get(name) }.to_set
 
         Category
@@ -137,7 +145,7 @@ module DiscourseMcp
             }
           end
       end
-      private_class_method :categories
+      private_class_method :category_list
 
       def self.seeded_topics
         SEEDED_TOPIC_SETTINGS.each_with_object({}) do |(key, setting_name), topics|
