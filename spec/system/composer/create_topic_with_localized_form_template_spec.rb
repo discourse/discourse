@@ -44,21 +44,44 @@ RSpec.describe "Creating a topic with a localized form template" do
     form_template.localizations.create!(
       locale: "fr",
       translations: {
-        summary: {
-          label: "Résumé",
-          description: "Décrivez le problème.",
-          placeholder: "Saisissez un résumé",
-        },
-        impact: {
-          none_label: "Sélectionnez un impact",
-          choices: {
-            High: "Priorité",
-            Low: "Priorité",
+        fields: {
+          summary: {
+            label: {
+              text: "Résumé",
+              source: "Summary",
+            },
+            description: {
+              text: "Décrivez le problème.",
+              source: "Describe the problem.",
+            },
+            placeholder: {
+              text: "Saisissez un résumé",
+              source: "Enter a summary",
+            },
           },
-        },
-        platforms: {
-          choices: {
-            Desktop: "Ordinateur",
+          impact: {
+            none_label: {
+              text: "Sélectionnez un impact",
+              source: "Select an impact",
+            },
+            choices: {
+              High: {
+                text: "Priorité",
+                source: "High",
+              },
+              Low: {
+                text: "Priorité",
+                source: "Low",
+              },
+            },
+          },
+          platforms: {
+            choices: {
+              Desktop: {
+                text: "Ordinateur",
+                source: "Desktop",
+              },
+            },
           },
         },
       },
