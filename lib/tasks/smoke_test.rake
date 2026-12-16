@@ -5,13 +5,18 @@ task "smoke:test" do
   system("pnpm install", exception: true)
   system("pnpm playwright-install", exception: true)
 
-  require "#{Rails.root.join("config/environment")}"
-  url = ENV["URL"] || Discourse.base_url
+  url = ENV["URL"]
+  if !url
+    require "#{Rails.root.join("config/environment")}"
+    url = Discourse.base_url
+  end
 
   puts "Testing: #{url}"
 
+  require "net/http"
+
   uri = URI(url)
-  request = FinalDestination::HTTP::Get.new(uri)
+  request = Net::HTTP::Get.new(uri) # rubocop:disable Discourse/UseSafeHttpClient
 
   if ENV["AUTH_USER"] && ENV["AUTH_PASSWORD"]
     request.basic_auth(ENV["AUTH_USER"], ENV["AUTH_PASSWORD"])
@@ -28,12 +33,9 @@ task "smoke:test" do
 
   loop do
     response =
-      FinalDestination::HTTP.start(
-        uri.hostname,
-        uri.port,
-        use_ssl: uri.scheme == "https",
-        allow_private_addresses: true,
-      ) { |http| http.request(request) }
+      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https") do |http| # rubocop:disable Discourse/UseSafeHttpClient
+        http.request(request)
+      end
 
     success = response.code == "200"
     code = response.code
