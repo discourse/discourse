@@ -20,6 +20,7 @@ import {
   ITEMS,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
 module(
@@ -537,7 +538,371 @@ module(
       { id: 3, name: "Cherry pie", section: "fruit" },
     ];
 
+    module("targeting", function () {
+      test("a target matching several selects fails and says how many", async function (assert) {
+        await render(
+          <template>
+            <div class="first"><DSelect @options={{ITEMS}} /></div>
+            <div class="second"><DSelect @options={{ITEMS}} /></div>
+          </template>
+        );
+
+        assert.throws(
+          () => dSelect(".d-select"),
+          /matches 2 selects/,
+          "the driver refuses to guess"
+        );
+        assert.throws(
+          () => assert.dSelect(".d-select"),
+          /matches 2 selects/,
+          "so do the checks"
+        );
+        assert.strictEqual(
+          dSelect(".second .d-select").element(),
+          find(".second .d-select"),
+          "a narrower selector picks one"
+        );
+      });
+
+      test("byIdentifier finds a select by its identifier, narrowed by within", async function (assert) {
+        const first = sinon.spy();
+        const second = sinon.spy();
+
+        await render(
+          <template>
+            <div class="first">
+              <DSelect
+                @identifier="fruit"
+                @onChange={{first}}
+                @options={{ITEMS}}
+              />
+            </div>
+            <div class="second">
+              <DSelect
+                @identifier="fruit"
+                @onChange={{second}}
+                @options={{ITEMS}}
+              />
+            </div>
+            <DSelectList @identifier="pantry" @options={{ITEMS}} />
+          </template>
+        );
+
+        assert.throws(
+          () => dSelect.byIdentifier("fruit"),
+          /matches 2 selects/,
+          "a repeated identifier needs a scope"
+        );
+        assert.throws(
+          () => dSelect.byIdentifier("vegetable"),
+          /was not found/,
+          "an unknown identifier fails"
+        );
+
+        await dSelect.byIdentifier("fruit", { within: ".second" }).select(3);
+        assert.true(second.calledOnceWith(3), "the scoped select changed");
+        assert.false(first.called, "the other did not");
+
+        assert.strictEqual(
+          dSelect.byIdentifier("fruit", { within: find(".first") }).element(),
+          find(".first .d-select"),
+          "within also takes an element"
+        );
+        assert.strictEqual(
+          dSelect.byIdentifier("pantry").element(),
+          find(".d-select.--list"),
+          "a list is found by its identifier too"
+        );
+      });
+
+      test("the checks take a driver", async function (assert) {
+        await render(
+          <template>
+            <DSelect @identifier="fruit" @options={{ITEMS}} @value={{2}} />
+          </template>
+        );
+        const fruit = dSelect.byIdentifier("fruit");
+
+        assert.dSelect(fruit).hasValue("2");
+        assert.dSelect(fruit).hasName("Banana");
+
+        const results = captured(assert, () =>
+          assert.dSelect(fruit).hasValue("3")
+        );
+        assert.true(
+          results[0].message.includes("fruit"),
+          "a failure names the identifier"
+        );
+      });
+    });
+
+    module("reads", function () {
+      test("options reads every listed row", async function (assert) {
+        const items = [
+          ...ITEMS,
+          selectOption(
+            { id: 4, name: "Durian" },
+            { description: "Smells strong", disabled: true }
+          ),
+        ];
+
+        await render(
+          <template>
+            <DSelect @iconField="icon" @options={{items}} @value={{2}} />
+          </template>
+        );
+        const select = dSelect();
+
+        assert.throws(
+          () => select.options(),
+          /closed/,
+          "a closed select has no rows to read"
+        );
+
+        await select.open();
+        const rows = select.options();
+
+        assert.deepEqual(
+          rows.map((row) => [row.value, row.name, row.label]),
+          [
+            ["1", "Apple", "Apple"],
+            ["2", "Banana", "Banana"],
+            ["3", "Cherry pie", "Cherry pie"],
+            ["4", "Durian", "Durian"],
+          ],
+          "values, names and visible labels, in order"
+        );
+        assert.strictEqual(rows[3].description, "Smells strong");
+        assert.strictEqual(rows[0].description, null, "no description");
+        assert.deepEqual(
+          rows.map((row) => [row.selected, row.disabled, row.kind]),
+          [
+            [false, false, "option"],
+            [true, false, "option"],
+            [false, false, "option"],
+            [false, true, "option"],
+          ],
+          "selected, disabled and kind"
+        );
+        assert.deepEqual(
+          rows.map((row) => [row.position, row.setSize]),
+          [
+            [1, 4],
+            [2, 4],
+            [3, 4],
+            [4, 4],
+          ],
+          "position in the set"
+        );
+        assert.strictEqual(
+          rows.filter((row) => row.active).length,
+          1,
+          "exactly one row is active"
+        );
+        assert.deepEqual(
+          select.option(3),
+          rows[2],
+          "option reads one row by value"
+        );
+        assert.strictEqual(select.option(9), null, "an unlisted value is null");
+      });
+
+      test("options marks the none and create rows", async function (assert) {
+        await render(
+          <template>
+            <DSelect
+              @allowCreate={{true}}
+              @createOption={{createTyped}}
+              @noneOption={{true}}
+              @options={{ITEMS}}
+              @texts={{hash noneLabel="None"}}
+            />
+          </template>
+        );
+        const select = dSelect();
+
+        await select.open();
+        assert.strictEqual(select.options()[0].kind, "none");
+
+        await select.search("kiwi");
+        assert.deepEqual(
+          select.options().map((row) => [row.kind, row.value]),
+          [["create", "kiwi"]],
+          "the create row carries the typed text"
+        );
+      });
+
+      test("chips reads the held chips", async function (assert) {
+        await render(
+          <template>
+            <div class="trigger">
+              <DSelect
+                @lockedValues={{array 1}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+              />
+            </div>
+            <div class="strip">
+              <DSelect
+                @hideSelected={{true}}
+                @maxVisibleChips={{1}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 2 3}}
+                @variant="static"
+              />
+            </div>
+          </template>
+        );
+        const strip = dSelect(".strip .d-select");
+
+        await strip.open();
+        assert.deepEqual(
+          strip.chips().map((chip) => chip.label),
+          ["Banana", "Cherry pie"],
+          "an open static select reads every chip in its strip, past the trigger's cap"
+        );
+
+        assert.deepEqual(dSelect(".trigger .d-select").chips(), [
+          { value: "1", name: "Apple", label: "Apple", locked: true },
+          {
+            value: "3",
+            name: "Cherry pie",
+            label: "Cherry pie",
+            locked: false,
+          },
+        ]);
+      });
+
+      test("query, placeholder and accessible name", async function (assert) {
+        await render(
+          <template>
+            <DSelect
+              @options={{ITEMS}}
+              @texts={{hash ariaLabel="Fruit" placeholder="Pick a fruit"}}
+            />
+          </template>
+        );
+        const select = dSelect();
+
+        assert.strictEqual(select.placeholder(), "Pick a fruit");
+        assert.strictEqual(select.accessibleName(), "Fruit");
+        assert.strictEqual(select.query(), "", "nothing typed yet");
+
+        await select.search("che");
+        assert.strictEqual(select.query(), "che");
+      });
+    });
+
     module("actions", function () {
+      test("selectNone, selectCreate, selectByText and removeByName", async function (assert) {
+        const onChange = sinon.spy();
+
+        await render(
+          <template>
+            <DSelect
+              @allowCreate={{true}}
+              @createOption={{createTyped}}
+              @noneOption={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @texts={{hash noneLabel="None"}}
+              @value={{2}}
+            />
+          </template>
+        );
+        const select = dSelect();
+
+        await select.selectByText("Cherry pie");
+        assert.true(onChange.lastCall.calledWith(3), "picked by visible text");
+
+        await select.selectNone();
+        assert.true(onChange.lastCall.calledWith(null), "picked the none row");
+
+        await select.selectCreate("kiwi");
+        assert.strictEqual(
+          onChange.lastCall.args[0],
+          "kiwi",
+          "created from the typed text"
+        );
+
+        await assert.rejects(
+          select.selectByText("Kiwi pie"),
+          /text Kiwi pie was not found/,
+          "an unlisted text fails"
+        );
+        await select.close();
+
+        await render(<template><DSelect @options={{ITEMS}} /></template>);
+        await assert.rejects(
+          dSelect().selectNone(),
+          /none row was not found/,
+          "a select without a none row fails"
+        );
+        await assert.rejects(
+          dSelect().selectCreate(),
+          /create row was not found/,
+          "a select that can't create fails"
+        );
+      });
+
+      test("removeByName removes a chip by its label hook", async function (assert) {
+        const onChange = sinon.spy();
+
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @value={{array 1 3}}
+            />
+          </template>
+        );
+
+        await dSelect().removeByName("Cherry pie");
+        assert.deepEqual(onChange.lastCall.args[0], [1]);
+      });
+
+      test("focus moves focus to the select's own input or trigger", async function (assert) {
+        await render(
+          <template>
+            <div class="typeahead"><DSelect @options={{ITEMS}} /></div>
+            <div class="static">
+              <DSelect @options={{ITEMS}} @variant="static" />
+            </div>
+          </template>
+        );
+
+        for (const scope of [".typeahead", ".static"]) {
+          const select = dSelect(`${scope} .d-select`);
+          await select.focus();
+          assert.strictEqual(
+            document.activeElement,
+            select.combobox(),
+            `${scope} focuses its combobox`
+          );
+        }
+      });
+
+      test("press sends a key to the select's own input", async function (assert) {
+        const onChange = sinon.spy();
+
+        await render(
+          <template>
+            <DSelect @onChange={{onChange}} @options={{ITEMS}} />
+          </template>
+        );
+        const select = dSelect();
+
+        await select.open();
+        await select.press("ArrowDown");
+        assert.dSelect(select).hasActiveOption(2);
+        await select.press("Enter");
+        assert.true(onChange.calledOnceWith(2), "Enter picks the active row");
+      });
+
       test("open and close a typeahead, button and static select", async function (assert) {
         for (const variant of ["typeahead", "button", "static"]) {
           await render(
@@ -793,6 +1158,70 @@ module(
         assert.deepEqual(
           results.map((result) => result.result),
           [false, false, false, false],
+          "each wrong expectation fails"
+        );
+      });
+
+      test("checks for labels, chips, text, the active row and the none and create rows", async function (assert) {
+        await render(
+          <template>
+            <div class="multi">
+              <DSelect
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+              />
+            </div>
+            <div class="single">
+              <DSelect
+                @allowCreate={{true}}
+                @createOption={{createTyped}}
+                @noneOption={{true}}
+                @options={{ITEMS}}
+                @texts={{hash noneLabel="None"}}
+              />
+            </div>
+            <div class="plain">
+              <DSelect
+                @options={{ITEMS}}
+                @texts={{hash ariaLabel="Fruit" placeholder="Pick a fruit"}}
+              />
+            </div>
+          </template>
+        );
+        const multi = dSelect(".multi .d-select");
+        const single = dSelect(".single .d-select");
+        const plain = dSelect(".plain .d-select");
+
+        assert.dSelect(multi).hasChips([1, 3]);
+        assert.dSelect(plain).hasPlaceholder("Pick a fruit");
+        assert.dSelect(plain).hasAccessibleName("Fruit");
+
+        await single.open();
+        assert
+          .dSelect(single)
+          .hasOptionLabels(["None", "Apple", "Banana", "Cherry pie"]);
+        assert.dSelect(single).hasNoneOption();
+        assert.dSelect(single).hasNoCreateOption();
+        assert.dSelect(single).hasActiveOption("");
+
+        await single.search("kiwi");
+        assert.dSelect(single).hasCreateOption("kiwi");
+        assert.dSelect(single).hasNoNoneOption();
+
+        const results = captured(assert, () => {
+          assert.dSelect(multi).hasChips([1]);
+          assert.dSelect(plain).hasPlaceholder("Pick a vegetable");
+          assert.dSelect(plain).hasAccessibleName("Vegetable");
+          assert.dSelect(single).hasOptionLabels(["Apple"]);
+          assert.dSelect(single).hasNoneOption();
+          assert.dSelect(single).hasNoCreateOption();
+          assert.dSelect(single).hasCreateOption("lime");
+          assert.dSelect(single).hasActiveOption(1);
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          [false, false, false, false, false, false, false, false],
           "each wrong expectation fails"
         );
       });
