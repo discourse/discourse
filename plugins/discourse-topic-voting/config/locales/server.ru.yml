@@ -9,6 +9,7 @@ ru:
     ideas:
       name: "Идеи"
       title: "идеи"
+      description: "Собирайте идеи и позвольте участникам голосовать за понравившиеся."
   site_settings:
     enable_ideas_category_type_setup: "Включает опцию типа категории «Идеи» при настройке создания категории."
     topic_voting_enabled: 'Разрешить пользователям голосовать по темам?'
@@ -63,6 +64,7 @@ ru:
       description: "Получите голос по своей теме"
       long_description: "Этот значок выдается за получение голоса по одной из ваших тем. :white_check_mark: Отличная идея. :+1:"
     brainstormer:
+      name: "Генератор идей"
       description: "Получите 5 голосов по вашей теме"
       long_description: "Этот значок выдается за получение 5 голосов по одной из ваших тем. :white_check_mark: Ваша тема набирает популярность."
     innovator:
@@ -73,3 +75,7 @@ ru:
       name: "Визионер"
       description: "Получите 25 голосов по вашей теме."
       long_description: "Этот значок выдается за получение 25 голосов по одной из ваших тем. :white_check_mark: Дайте людям то, чего они хотят! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Голосовать за темы"

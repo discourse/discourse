@@ -163,6 +163,7 @@ after_initialize do
   ) { scope.can_call_live_user?(object) }
 
   add_to_serializer(:current_user, :live_can_send_files) { scope.can_send_live_file? }
+  add_to_serializer(:current_user, :live_can_start_call) { scope.can_start_live_call? }
 
   add_to_serializer(:site, :live_file_transfers_available) do
     SiteSetting.live_enabled? && SiteSetting.live_file_transfer_allowed_groups_map.present?

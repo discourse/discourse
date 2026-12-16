@@ -149,6 +149,10 @@ de:
       archive_invalid: "Die ZIP-Datei ist ungültig, enthält zu viele Dateien oder übergroße Theme-Dateien."
       manifest_invalid: Das Theme muss ein gültiges Manifest blog-theme.json (Version 1 oder 2) enthalten.
       file_too_large: "%{file} überschreitet die zulässige Dateigröße."
+      asset_invalid: "%{file} kann nicht als Theme-Medieninhalt verwendet werden. Medieninhalte sind Schriftart- und Bilddateien in Ordnern mit höchstens drei Ebenen, deren Namen aus Buchstaben, Ziffern, Punkten, Bindestrichen und Unterstrichen bestehen."
+      asset_rejected: "%{file} konnte nicht gespeichert werden: %{error}"
+      too_many_assets: Das Theme enthält zu viele Dateien in seinem Medieninhalte-Ordner.
+      assets_too_large: Die Dateien im Medieninhalte-Ordner des Themes sind insgesamt zu groß.
       preview: "Theme-Vorschau: %{name}"
       preview_notice: Diese Vorschau ist nur über diesen temporären Vorschau-Link sichtbar. Der Live-Blog wurde nicht verändert.
       exit_preview: Vorschau beenden

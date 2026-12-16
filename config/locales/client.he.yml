@@ -3922,6 +3922,19 @@ he:
         other: "שתי תגובות"
       collapse: "צמצום"
       collapse_parent: "צמצום שרשור ההורה"
+      minimap:
+        aria_value_op: "פוסט מקורי"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "נעוץ"
+        replies_count:
+          one: "תגובה"
+          two: "שתי תגובות"
+          other: "שתי תגובות"
+        likes_count:
+          one: "לייק %{count}"
+          two: "%{count} לייקים"
+          other: "%{count} לייקים"
       no_replies: "עדיין אין תגובות."
       deleted_post_placeholder: "[נמחק]"
       ignored_post_placeholder: "[זכה להתעלמות]"

@@ -78,6 +78,55 @@ RSpec.describe Blog::ThemeImporter do
       end
     end
 
+    it "reads the fonts and images in the assets folder, skipping hidden files" do
+      files.merge!(
+        "assets/fonts/body.woff2" => "font bytes",
+        "assets/logo.png" => "image bytes",
+        "assets/.DS_Store" => "desktop metadata",
+        "fonts/outside.woff2" => "not in the assets folder",
+      )
+      files.transform_keys! { "design/#{it}" }
+
+      expect(imported_theme.assets).to eq(
+        "fonts/body.woff2" => "font bytes".b,
+        "logo.png" => "image bytes".b,
+      )
+      expect(imported_theme.assets.values.map(&:encoding)).to all(eq(Encoding::BINARY))
+    end
+
+    it "rejects assets of other types, too many of them, and ones that are too large" do
+      [
+        [{ "assets/theme.js" => "alert(1)" }, "asset_invalid", { file: "theme.js" }],
+        [{ "assets/a/b/c/d/logo.png" => "x" }, "asset_invalid", { file: "a/b/c/d/logo.png" }],
+        [
+          (Blog::ThemeAssets::MAX_FILES + 1).times.to_h { ["assets/#{it}.png", "x"] },
+          "too_many_assets",
+          {},
+        ],
+        [
+          { "assets/big.png" => "a" * (Blog::ThemeAssets::MAX_FILE_BYTES + 1) },
+          "file_too_large",
+          { file: "assets/big.png" },
+        ],
+      ].each do |entries, error, arguments|
+        expect { described_class.read_archive(archive_with(files.merge(entries))) }.to raise_error(
+          described_class::InvalidTheme,
+          I18n.t("blog.themes.#{error}", **arguments),
+        )
+      end
+    end
+
+    it "limits the size of all assets together" do
+      stub_const(Blog::ThemeAssets, :MAX_TOTAL_BYTES, 5) do
+        files.merge!("assets/a.png" => "123", "assets/b.png" => "456")
+
+        expect { imported_theme }.to raise_error(
+          described_class::InvalidTheme,
+          I18n.t("blog.themes.assets_too_large"),
+        )
+      end
+    end
+
     it "rejects a file that is not a ZIP archive" do
       File.write(File.join(@directory, "theme.zip"), "not a zip")
 
@@ -136,6 +185,31 @@ RSpec.describe Blog::ThemeImporter do
         "template_index" => "<h1>{{ site.title }}</h1>",
         "template_article" => "",
       )
+    end
+
+    it "reads the fonts and images in the assets folder" do
+      FileUtils.mkdir_p(File.join(@directory, "assets/fonts"))
+      File.binwrite(File.join(@directory, "assets/fonts/body.woff2"), "font bytes")
+      File.binwrite(File.join(@directory, "assets/logo.png"), "image bytes")
+      File.write(File.join(@directory, "assets/.gitkeep"), "")
+
+      expect(imported_theme.assets).to eq(
+        "fonts/body.woff2" => "font bytes".b,
+        "logo.png" => "image bytes".b,
+      )
+    end
+
+    it "rejects an asset that is a symlink out of the checkout" do
+      checkout.stubs(:import!)
+      FileUtils.mkdir_p(File.join(checkout.temp_folder, "assets"))
+      File.write(File.join(checkout.temp_folder, "blog-theme.json"), manifest.to_json)
+      File.symlink("/etc/passwd", File.join(checkout.temp_folder, "assets/logo.png"))
+
+      expect { imported_theme }.to raise_error(
+        described_class::InvalidTheme,
+        I18n.t("blog.themes.asset_invalid", file: "logo.png"),
+      )
+      expect(File.exist?(checkout.temp_folder)).to eq(false)
     end
 
     it "ignores symlinks that leave the checkout" do

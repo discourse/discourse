@@ -3791,6 +3791,18 @@ el:
       collapse: "Σύμπτυξη"
       collapse_parent: "Σύμπτυξη γονικού νήματος"
       all_replies: "Όλες οι απαντήσεις"
+      minimap:
+        aria_value_op: "Πρωτότυπη ανάρτηση"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Καρφιτσωμένο"
+        replies_count:
+          one: "%{count} απάντηση"
+          other: "%{count} απαντήσεις"
+        likes_count:
+          one: "%{count} «μου αρέσει»"
+          other: "%{count} «μου αρέσει»"
       category_settings:
         default_nested_view: "Χρήση ένθετης προβολής ως προεπιλογή για θέματα σε αυτήν την κατηγορία"
       no_replies: "Καμία απάντηση ακόμη."

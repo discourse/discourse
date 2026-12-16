@@ -5,21 +5,166 @@
 # https://translate.discourse.org/
 
 fr:
+  dashboard:
+    problem:
+      blog_not_ready: "Le blog ne peut pas publier d'articles. %{reason} <a href='%{base_path}/admin/site_settings/category/all_results?filter=%{setting}'>Vérifier le paramètre</a>"
+      blog_not_ready_without_setting: "Le blog ne peut pas publier d'articles. %{reason}"
+      blog_not_ready_for_blog: "« %{blog_name} » ne peut pas publier d'articles. %{reason} <a href='%{base_path}/admin/plugins/blog/blogs/%{blog_id}/settings'>Vérifier le blog</a>"
+  site_settings:
+    blog_custom_themes_enabled: Autorise le site à créer, personnaliser et importer des thèmes de blog. Lorsque ce paramètre est désactivé, les blogs utilisent les designs intégrés.
+    blog_max_instances: Nombre maximal de blogs que ce site peut avoir.
+    blog_custom_domains_enabled: Permettre de servir un blog depuis un domaine personnalisé au lieu de l'adresse de la communauté.
+    blog_role_groups_enabled: Autorise le site à choisir les groupes qui détiennent les rôles de contributeur, de réviseur et d'éditeur du blog. Lorsque ce paramètre est désactivé, seuls les responsables les détiennent.
+    blog_contributor_groups: Groupes pouvant rédiger et soumettre leurs propres brouillons de blog. Ces groupes peuvent voir la catégorie privée des brouillons. Cela n'accorde pas les privilèges de responsable du forum.
+    blog_editor_groups: Groupes pouvant modifier et soumettre tout brouillon de blog qu'ils peuvent voir. Ces groupes peuvent voir la catégorie privée des brouillons. La publication nécessite le rôle d'éditeur.
+    blog_publisher_groups: Groupes pouvant approuver, publier, retirer et planifier les révisions de blog qu'ils peuvent voir. Les éditeurs peuvent approuver leur propre travail. Ces groupes peuvent voir la catégorie privée des brouillons et créer des sujets dans la catégorie publique du blog. Les administrateurs conservent toujours l'accès.
+    blog_enabled: "Un blog construit sur votre communauté. Rédigez et révisez des articles avec votre équipe éditoriale, publiez-les sous /blog avec leur propre design et laissez les lecteurs discuter de chaque article dans un sujet associé."
+    blog_drafts_category: Catégorie privée des brouillons éditoriaux. Elle est créée et gérée par le blog, et seuls les groupes ayant un rôle de blog peuvent la voir. Les URL des fichiers téléversés ne sont pas privées lorsque les téléversements sécurisés sont désactivés.
+  activerecord:
+    attributes:
+      blog/publication:
+        canonical_url: L'URL canonique
+        co_author_ids: Les coauteurs
   blog:
     home: Accueil
+    continue_reading: Lire la suite
     posted_by: Auteur
     permalink: Permalien
+    comments: Commentaires
+    twitter_updates: Mises à jour Twitter
+    on_social: Sur les réseaux sociaux
+    community_activity: Activité de la communauté
+    online_content: Contenu en ligne
+    recent_questions: Questions récentes
+    recent_answers: Réponses récentes
+    syndication: Syndication
     time_ago: "il y a %{time}"
+    discussion_load_error: "Impossible de charger la discussion intégrée. Actualisez cette page pour réessayer ou utilisez le lien Ouvrir dans la communauté ci-dessus."
+    lightbox:
+      close: Fermer l'image
+      dialog: Image de l'article agrandie
+      open: Afficher l'image
+      open_with_description: "Afficher l'image : %{description}"
+      original: Ouvrir l'original
+    skip_content: Passer au contenu
+    navigation: Navigation du blog
     archive: Archive
     about: À propos
     community: Communauté
+    rss: RSS
     preview: Aperçu
+    preview_notice: Seuls les éditeurs autorisés peuvent voir cet aperçu. Enregistrez les paramètres de publication avant d'afficher l'aperçu des modifications.
+    back_to_editor: Retour au sujet
+    editor: Écrire dans la communauté
+    footer: Écrit dans Discourse. Ouvert à la conversation.
+    from_the_blog: Nouvelles de la communauté
+    tagged: Classé sous %{tag}
     tags: étiquettes
     author: Auteur
+    author_separator: ", "
+    last_author_separator: " et "
     search: Recherche
     search_placeholder: "Recherche…"
+    featured: À la une
+    reading_time:
+      one: "%{count} min de lecture"
+      other: "%{count} min de lecture"
     replies:
       one: "%{count} réponse"
       other: "%{count} réponses"
+    empty_title: Rien pour l'instant
+    empty_body: Les nouveaux articles apparaîtront ici dès leur publication.
+    pagination: Pages d'articles
+    newer: Articles plus récents
+    older: Articles plus anciens
+    all_articles: Tous les articles
+    blog: Blog
+    updated: Mis à jour le %{date}
+    view_topic: Afficher dans la communauté
+    open_discussion: Ouvrir dans la communauté
+    discussion_closed: Cette conversation n'accepte plus de nouvelles réponses. Vous pouvez toujours lire la discussion ci-dessous.
+    discussion_description: Une idée ou une question ? Rejoignez la discussion ci-dessous avec votre compte de la communauté.
+    join_community: Rejoindre la communauté
+    not_found_title: Cette page n'est pas disponible
+    not_found_body: Elle a peut-être été déplacée, remise en brouillon ou n'a pas encore été publiée.
+    categories:
+      public: Blog
+      public_named: "Blog %{name}"
+      public_description: Discussions sur les articles publiés du blog. Un sujet est créé ici pour chaque article lors de sa publication, et tout le monde peut y répondre.
+      drafts: Brouillons du blog
+      drafts_description: Brouillons des articles du blog, gérés par le blog. Seuls les groupes de contributeurs, d'éditeurs et de publicateurs du blog peuvent voir cette catégorie, et les autres groupes qui y sont ajoutés sont supprimés. Modifiez ces groupes dans les paramètres du blog.
+    errors:
+      private_site: Le blog nécessite un site public avec les téléversements sécurisés désactivés. Le texte des brouillons reste privé, mais l'accès aux fichiers téléversés n'est pas contrôlé sans les téléversements sécurisés.
+      anonymous_uploads: "Le blog nécessite que les fichiers téléversés puissent être téléchargés anonymement. Désactivez prevent_anons_from_downloading_files avant de publier ou de partager des relectures."
+      category: La catégorie du blog doit être publique. Choisissez une catégorie publique dans les paramètres du blog, ou videz le paramètre pour qu'une catégorie soit créée lors de la publication du premier article.
+      category_unavailable: La catégorie publique du blog n'a pas pu être créée. Réessayez, ou choisissez-en une dans les paramètres du blog.
+      drafts_category_unavailable: La catégorie privée des brouillons n'a pas pu être préparée. Réessayez.
+      drafts_category_public: La catégorie des brouillons du blog est ouverte à tous, le travail éditorial est donc suspendu. Supprimez le groupe « everyone » dans les paramètres de sécurité de cette catégorie.
+      blog_category_is_drafts: La catégorie des brouillons est privée et ne peut donc pas accueillir les discussions d'un blog. Choisissez une autre catégorie.
+      blog_fixed: Un article reste sur le blog sur lequel il a été publié.
+      blog_slug_locked: Ce blog contient des articles publiés, son slug ne peut donc pas être modifié.
+      blog_category_locked: Ce blog contient des articles publiés, sa catégorie de discussion ne peut donc pas être modifiée.
+      blog_unpublished: "« %{name} » n'est pas encore publié. Publiez le blog dans l'administration avant d'y publier des articles."
+      blog_has_articles: Annulez la publication des articles de ce blog ou supprimez-les avant de supprimer le blog.
+      blog_limit:
+        one: "Ce site ne peut avoir que %{count} blog."
+        other: "Ce site peut avoir jusqu'à %{count} blogs."
+      default_blog_published: Le blog principal est toujours publié.
+      default_blog_undeletable: Le blog principal ne peut pas être supprimé.
+      path_format_blog_slug: "Chaque adresse d'article commencerait par « %{slug} », qui est l'adresse d'un autre blog. Choisissez un autre format."
+      blog_slug_in_use: Un autre blog utilise déjà ce slug. Choisissez-en un autre.
+      blog_slug_reserved: Cette adresse est utilisée par le blog principal lui-même. Choisissez-en une autre.
+      blog_slug_taken: Un article du blog principal commence déjà par cette adresse. Choisissez-en une autre.
+      blog_url_unavailable: Les domaines personnalisés ne sont pas disponibles sur ce site.
+      blog_url_forum_host: Le domaine personnalisé d'un blog doit être différent de celui de la communauté.
+      category_name_taken: "Une catégorie nommée « %{name} » existe déjà, le blog ne peut donc pas créer la sienne. Choisissez la catégorie publique du blog dans les paramètres du blog."
+      published_page: Annulez la publication de ce sujet en tant que page avant de le publier sur le blog.
+      path_taken: est réservé ou appartient déjà à un autre article
+      co_authors_invalid: "doivent être au plus %{count} utilisateurs actifs distincts, sans inclure l'auteur de l'article"
+      author_invalid: L'auteur doit être un utilisateur ou un groupe créé sur ce site que vous pouvez voir.
+      canonical_url_invalid: doit être une adresse http ou https complète
+      path_format: "Commencez le format par / et incluez {slug} ou {id}. Seuls {year}, {month}, {day}, {slug} et {id} peuvent être utilisés, et le premier segment ne peut pas être une adresse réservée du blog comme /tag."
+      future_date: doit être la date du jour ou une date antérieure. Utilisez les options de planification pour publier un article à une date future.
+      color: "Utilisez exactement six chiffres hexadécimaux, sans préfixe #."
+    latest_stories: Derniers récits
+    explore_archive: Explorer les archives
+    customizations_disabled: Le CSS et le JavaScript personnalisés sont désactivés pour cet affichage de la page.
     themes:
+      custom_unavailable: Les thèmes personnalisés ne sont pas disponibles sur ce site. Choisissez l'un des thèmes intégrés.
+      sample_article: Exemple d'article (aucun article public sélectionné)
+      sample_body: Publiez un article pour voir son contenu réel dans cette référence.
+      preview_diagnostic: "%{template}, ligne %{line} : %{message}"
+      template_invalid: "Fournissez un modèle Liquid valide de 65 536 octets maximum."
+      template_parse_error: "Modèle Liquid non valide : %{error}"
       default: Par défaut
+      descriptions:
+        default: La mise en page de lecture épurée et sobre intégrée au blog.
+        broadsheet: Une mise en page éditoriale façon journal, avec des titres à empattements et une grille d'articles numérotés.
+        discourse-blog: Des cartes arrondies sur un fond lavande doux, avec un article principal mis en avant.
+      invalid: "Fournissez un nom (100 caractères maximum), des couleurs hexadécimales à six chiffres, ainsi que du CSS et du JavaScript de 65 536 octets maximum chacun."
+      limit: Vous pouvez enregistrer jusqu'à 30 thèmes de blog. Supprimez d'abord un thème inutilisé.
+      stale: Ce thème a été modifié. Rechargez-le et examinez le dernier brouillon avant de continuer.
+      active_delete: Activez un autre thème avant de supprimer celui-ci.
+      repository_invalid: Utilisez une URL de dépôt Git HTTPS public, sans identifiants, paramètres de requête ni fragments.
+      archive_invalid: "Le fichier ZIP n'est pas valide, contient trop de fichiers ou contient des fichiers de thème trop volumineux."
+      manifest_invalid: Le thème doit contenir un manifeste blog-theme.json valide (version 1 ou 2).
+      file_too_large: "%{file} dépasse la taille de fichier autorisée."
+      asset_invalid: "%{file} ne peut pas être utilisé comme ressource de thème. Les ressources sont des fichiers de polices et d'images, placés dans des dossiers d'au plus trois niveaux de profondeur, dont les noms ne contiennent que des lettres, des chiffres, des points, des tirets et des tirets bas."
+      asset_rejected: "Impossible d'enregistrer %{file} : %{error}"
+      too_many_assets: Le dossier des ressources du thème contient trop de fichiers.
+      assets_too_large: La taille totale des fichiers du dossier des ressources du thème est trop importante.
+      preview: "Aperçu du thème : %{name}"
+      preview_notice: Cet aperçu est visible uniquement via ce lien d'aperçu temporaire. Le blog en ligne n'a pas été modifié.
+      exit_preview: Quitter l'aperçu
+    review:
+      page_title: Relecture du brouillon
+      javascript_required: Activez JavaScript pour lire ce brouillon partagé et laisser vos commentaires.
+      unavailable: Ce lien de relecture a expiré, a été révoqué ou n'est plus disponible.
+      limit: Ce brouillon possède déjà 20 liens de relecture actifs. Révoquez-en un avant d'en créer un autre.
+      feedback_limit: Cette relecture a atteint sa limite de commentaires. Contactez l'éditeur pour obtenir un nouveau lien de relecture.
+    editorial:
+      access_lost: La publication programmée a été interrompue, car l'accès de l'éditeur ou l'éligibilité de l'article a changé. Vérifiez les autorisations et la source privée, puis programmez à nouveau la publication.
+      private_source: Les sujets éditoriaux doivent rester dans leur catégorie de brouillons privée. Publiez plutôt une révision approuvée.
+      stale: Cette révision n'est plus la révision soumise ou approuvée actuelle. Rechargez la page et examinez-la à nouveau.
+      approval_required: Approuvez une révision soumise avant de la publier ou de la programmer.
+      schedule_time: Choisissez une heure de publication au moins une minute plus tard et dans l'année à venir.

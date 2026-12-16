@@ -3421,6 +3421,16 @@ fi:
         one: "%{count} vastaus"
         other: "%{count} vastausta"
       collapse: "Kutista"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiinnitetty"
+        replies_count:
+          one: "%{count} vastaus"
+          other: "%{count} vastausta"
+        likes_count:
+          one: "%{count} tykkäys"
+          other: "%{count} tykkäystä"
       no_replies: "Ei vielä vastauksia."
       deleted_post_placeholder: "[poistettu]"
       ignored_post_placeholder: "[sivuutettu]"

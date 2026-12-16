@@ -25,6 +25,11 @@ export default class NestedFloatingActions extends Component {
     return !this.currentUser || this.canCreatePost;
   }
 
+  // The minimap drawer hosts tracking whenever its trigger is shown.
+  get showNotificationsButton() {
+    return this.currentUser && !this.args.showMinimapTrigger;
+  }
+
   @action
   openMinimap() {
     return this.args.onOpenMinimap?.();
@@ -97,7 +102,7 @@ export default class NestedFloatingActions extends Component {
         @outletArgs={{lazyHash topic=@topic}}
       />
 
-      {{#if this.currentUser}}
+      {{#if this.showNotificationsButton}}
         <TopicNotificationsButton @expanded={{false}} @topic={{@topic}} />
       {{/if}}
 

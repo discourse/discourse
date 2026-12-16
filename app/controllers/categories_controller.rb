@@ -775,6 +775,8 @@ class CategoriesController < ApplicationController
           :topic_template,
           :topic_title_placeholder,
           :description,
+          :description_mode,
+          :simple_description,
           :sort_order,
           :sort_ascending,
           :topic_featured_link_allowed,

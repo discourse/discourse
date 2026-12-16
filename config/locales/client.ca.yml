@@ -2081,6 +2081,16 @@ ca:
         one: "%{count} resposta"
         other: "%{count} respostes"
       collapse: "Redueix"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Afixat"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostes"
+        likes_count:
+          one: "%{count} 'm'agrada'"
+          other: "%{count} 'm'agrada'"
       no_replies: "Encara sense respostes"
       deleted_post_placeholder: "[suprimit]"
       ignored_post_placeholder: "[ignorat]"

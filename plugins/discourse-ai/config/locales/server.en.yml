@@ -81,7 +81,6 @@ en:
     ai_ask_ai_report_max_asks: "Maximum number of asks analysed per report. Uses all asks in the selected period or the latest asks up to this limit, whichever is fewer. Larger reports need more model context and may cost more."
     ai_ask_ai_report_recipient_groups: "Groups that receive automatic weekly report PMs and can be included in manual report PMs. Reports include users’ questions. Leave empty to keep automatic reports on the dashboard only."
     discourse_ai_enabled: "Enable the discourse AI plugin."
-    enable_ai_bot_starred_conversations: "Allow users to star AI bot conversations and show them in a Starred sidebar section."
     ai_default_llm_model: "The default language model for AI features and agents that don't specify their own"
     ai_artifact_security: "The AI artifact system generates IFRAMEs with runnable code. Strict mode forces an extra click to run code. Lax mode runs code immediately. Hybrid mode allows user to supply data-ai-artifact-autorun to show right away. Disabled mode disables the artifact system."
     ai_artifact_authoring_allowed_groups: "Trusted groups that can create and revise AI artifacts on their own editable posts. With no groups selected, only admins can author directly. Artifact code can identify signed-in viewers and use artifact storage as them. This does not grant standalone sharing rights. Set {{setting:ai_artifact_security}} to strict to require a click for in-post previews."
@@ -216,8 +215,9 @@ en:
 
     ai_translation_enabled: "Enable the AI translation feature"
     ai_reviewable_action_suggestions_enabled: "Generate action suggestions for pending review queue items."
-    ai_reviewable_action_decision_model: "Send pending review items, including flagged private content, to this decision model for action suggestions. Leave blank to disable."
-    ai_reviewable_action_min_confidence: "Minimum confidence required to show a suggested review action, from 0 to 1."
+    ai_reviewable_action_decision_model: "The model receives pending items, including flagged private content. For replies, it may also receive public excerpts from the same topic. AI audit logs can retain these excerpts. Leave blank to disable."
+    ai_reviewable_action_min_confidence: "At 0.90, either verdict needs 90% confidence. A penalty must independently meet the same minimum."
+    ai_reviewable_action_custom_instructions: "For future scans. Example: Members often paste translated drafts. Fast typing alone is not spam."
     ai_dsa_classification_decision_model: "Choose the model used to suggest community rules and categories during DSA classification. Leave blank to disable suggestions."
     ai_translation_locale_detector_decision_model: "Decision model that detects the language of content before it is translated. Content in a language it cannot place confidently is left to the locale detector agent. Leave blank to detect every language with the agent."
     ai_translation_category_scope: "Choose which categories AI translation can use. Include and exclude options use {{setting:ai_translation_categories}}. Personal messages are controlled by {{setting:ai_translation_personal_messages}}."
@@ -275,6 +275,9 @@ en:
       flagged_by_nsfw: The AI plugin flagged this after classifying at least one of the attached images as NSFW.
 
   reports:
+    concept_activity:
+      title: "Concept activity"
+      description: "Which inferred concepts people viewed and posted about in the period, with post sentiment, neighbor concepts and top participants."
     sentiment_analysis:
       title: "Sentiment analysis"
       description: "This report provides sentiment analysis for posts, grouped by category, with positive, negative, and neutral scores for each post and category."
@@ -369,6 +372,25 @@ en:
       description: "Posts classified with the emotion surprise using the selected emotion classification backend."
 
   discourse_ai:
+    review_queue:
+      approve_user: "Approve user"
+      fast_typing_time: "Fast typing (%{seconds}s)"
+      reasons:
+        fast_typer: "Fast typing"
+        suspect_user: "Suspect profile"
+        auto_silence_regex: "First-post pattern"
+        watched_word: "Watched word"
+        email_spam: "Email spam header"
+        email_auth_res_enqueue: "Email authentication"
+        post_count: "First posts"
+        group: "Group approval"
+        new_topics_unless_allowed_groups: "New topic approval"
+        category: "Category approval"
+        staged: "Staged user"
+        must_approve_users: "Account approval"
+        invite_only: "Invite only"
+        contains_media: "Embedded media"
+        queued_by_staff: "Queued by staff"
     ask_ai_reports:
       no_model: "Configure a default AI language model before generating reports."
       no_asks: "There are no questions matching the report settings in this period."
@@ -440,6 +462,9 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_source_version: "Get source version"
+        list_authoring_guides: "List authoring guides"
+        read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
@@ -462,8 +487,6 @@ en:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1125,6 +1148,9 @@ en:
         read_site_setting: "Read site setting"
         list_upcoming_changes: "List upcoming changes"
         list_mcp_activity: "List your AI agent activity"
+        discourse_source_version: "Get source version"
+        discourse_list_authoring_guides: "List authoring guides"
+        discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
         generate_appearance_change: "Building palettes"
         save_appearance_change: "Save appearance change"
@@ -1204,6 +1230,9 @@ en:
         read_site_setting: "Read the current value of a site setting"
         list_upcoming_changes: "List available upcoming changes and their rollout state"
         list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
+        discourse_source_version: "Report this site's Discourse version and Git revision"
+        discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
+        discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
         generate_appearance_change: "Build readable palettes and pick fonts from brand colors or a website"
         save_appearance_change: "Save palettes or a new theme without making them live"
@@ -1302,6 +1331,9 @@ en:
           one: "Found %{count} destination"
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
+        discourse_source_version: "Checked the site's Discourse version"
+        discourse_list_authoring_guides: "Listed the authoring guides"
+        discourse_read_authoring_guide: "Read the authoring guide %{path}"
         list_upcoming_changes: "Listing upcoming changes"
         list_mcp_activity:
           one: "Listing your AI agent activity from the last day"
@@ -1582,6 +1614,12 @@ en:
       list_mcp_activity:
         errors:
           not_allowed: "Only administrators can view AI agent activity."
+      get_source_version:
+        errors:
+          not_allowed: "Only administrators can check the site's source version."
+      authoring_guides:
+        errors:
+          not_allowed: "Only administrators can read the site's authoring guides."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
@@ -1894,6 +1932,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      activity_report:
+        dashboard_label: "Concepts"
+        metrics:
+          views: "Views"
+          posts: "Posts"
       filter:
         description: "Filter topics by inferred concept"
         concepts_any: "Include topics matching any of these concepts"

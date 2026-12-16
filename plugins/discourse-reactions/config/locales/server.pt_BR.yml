@@ -5,20 +5,38 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  discourse_reactions:
+    errors:
+      reaction_unavailable: "A reação não está disponível"
+    discourse_workflows:
+      post_reaction:
+        cannot_react: "%{username} não pode reagir a esta postagem."
   site_settings:
     discourse_reactions_like_icon: "Define o ícone usado para o botão de reação principal. Deve ser um nome de ícone do <a href='https://fontawesome.com/v6/search?o=r&m=free' target='_blank'>Font Awesome</a>, não um nome de emoji."
     discourse_reactions_reaction_for_like: "Define a reação associada à ação Curtir. Os registros do tipo Histórico não mudarão se esta configuração for alterada. É <strong>altamente recomendável</strong> nunca alterar esta configuração."
     discourse_reactions_enabled: "Ative o plugin de reações do Discourse."
+    enable_new_post_reply_count_position: "Mover o resumo de reações da postagem para antes da contagem de respostas nos controles da postagem."
     discourse_reactions_enabled_reactions: "Define uma lista de reações ativadas, qualquer emoji é permitido aqui."
     discourse_reactions_desaturated_reaction_panel: "Reduz a poluição visual das reações exibindo-as sem saturação até pairar."
     discourse_reactions_excluded_from_like: "Reações que não são consideradas Curtidas. As reações que não estiverem nesta lista serão consideradas Curtidas para emblemas, denúncias e outras finalidades."
+    discourse_reactions_like_sync_enabled: "Se esta opção estiver ativada, serão criados registros de curtida correspondentes para as reações históricas, exceto as reações definidas em {{setting:discourse_reactions_excluded_from_like}}. A sincronização acontecerá diariamente em segundo plano e também quando você alterar {{setting:discourse_reactions_excluded_from_like}} ou ativar esta configuração."
+    discourse_reactions_allow_any_emoji: "Se esta opção estiver ativada, será adicionado um botão que permite aos usuários(as) selecionar qualquer emoji no seletor de reações. Os membros poderão escolher qualquer emoji, incluindo emojis personalizados, para as reações. Para limitar as reações disponíveis, use a configuração do site {{setting:emoji_deny_list}}."
+    enable_discourse_reactions_by_default: "Altera o valor padrão da configuração {{setting:discourse_reactions_enabled}} de desativado para ativado quando esta alteração prevista for ativada."
+    errors:
+      invalid_excluded_emoji: "Não é possível excluir emojis que não estejam em \"discourse reactions enabled reactions\" (exceto as exclusões padrão integradas) nem excluir o emoji usado para \"discourse reactions reaction for like\"."
   badges:
     first_reaction:
       name: Primeira Reação
       description: Reagiu à postagem
+      long_description: |
+        Este emblema é concedido na primeira vez que você usa o seletor de reações com emoji para reagir a uma postagem. Isso é diferente de uma curtida comum: é uma ótima maneira de mostrar aos outros membros da comunidade que o que postaram era interessante, útil, legal ou divertido!”
   reports:
     reactions:
       title: "Reações"
       description: "Liste as reações mais recentes."
       labels:
         day: "Dia"
+  mcp:
+    oauth:
+      scopes:
+        discourse_reactions_write: "Reagir às postagens"

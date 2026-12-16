@@ -7,7 +7,10 @@
 fr:
   site_settings:
     chat_separate_sidebar_mode: "Afficher des modes de barre latérale distincts pour le forum et la discussion."
+    chat_thread_improvements: "Activer les réponses directes à des messages précis dans les fils de discussion du chat, et permettre de diffuser les réponses des fils dans le canal."
     chat_pinned_messages: "Active les messages épinglés dans les canaux de chat."
+    chat_allowed_groups: "Les utilisateurs de ces groupes peuvent utiliser le chat, à l'exception des utilisateurs anonymes, qui peuvent uniquement le consulter lorsqu'ils sont ajoutés à ce paramètre. L'ajout des utilisateurs anonymes permet également aux moteurs de recherche d'indexer les canaux publics. Notez que les administrateurs et les modérateurs peuvent toujours accéder au chat."
+    chat_channel_retention_days: "Les messages de chat des canaux normaux seront conservés pendant ce nombre de jours. Définissez la valeur sur « 0 » pour conserver les messages indéfiniment. Lorsque les utilisateurs anonymes peuvent consulter le chat, les messages supprimés disparaissent aussi progressivement des résultats des moteurs de recherche ; une conservation courte limite donc la part de l'historique du chat accessible par la recherche."
     chat_dm_retention_days: "Les messages de discussion dans les discussions privées seront conservés pendant ce nombre de jours. Fixez cette valeur sur « 0 » pour conserver les messages indéfiniment."
     chat_auto_silence_duration: "Nombre de minutes pendant lesquelles les utilisateurs seront mis en sourdine lorsqu'ils dépasseront la limite de création de messages de discussion. Réglez cette valeur sur « 0 » pour désactiver la mise en sourdine automatique."
     chat_allowed_messages_for_trust_level_0: "Nombre de messages que les utilisateurs de niveau 0 sont autorisés à envoyer en 30 secondes. Réglez cette valeur sur « 0 » pour désactiver la limite."
@@ -22,17 +25,37 @@ fr:
     chat_pinning_messages_allowed_groups: "Les utilisateurs de ces groupes sont autorisés à épingler des messages de chat dans les canaux auxquels ils ont accès. Notez que les administrateurs et les modérateurs peuvent toujours épingler des messages de chat. Tout membre d'un chat de groupe ou d'un message direct peut y épingler des messages."
     max_mentions_per_chat_message: "Nombre maximum de notifications @name qu'un utilisateur peut utiliser dans un message de discussion."
     chat_max_direct_message_users: "Les utilisateurs ne peuvent pas ajouter plus que ce nombre d'autres utilisateurs lors de la création d'un nouveau message direct. Fixez cette valeur à 0 pour n'autoriser les messages que pour vous-même. Les responsables ne sont pas soumis à ce paramètre."
+    chat_homepage_channel: "Le canal sur lequel arrivent les visiteurs lorsque {{setting:default_homepage}} est défini sur un canal de chat. Les personnes qui ne peuvent pas accéder au canal voient à la place le premier élément de {{setting:top_menu}}, y compris les visiteurs anonymes, sauf si {{setting:chat_allowed_groups}} inclut les utilisateurs anonymes."
     chat_allow_archiving_channels: "Autoriser les responsables à archiver les messages dans un sujet lors de la fermeture d'un canal."
     chat_editing_grace_period: "Pendant (n) secondes après l'envoi d'une discussion, la modification n'affichera pas l'étiquette (modifiée) à côté du message de discussion."
     chat_editing_grace_period_max_diff_low_trust: "Nombre maximal de modifications de caractères autorisées pendant la période de grâce de modification de la discussion. Si d'autres modifications sont apportées, l'étiquette (modifiée) est affichée à côté du message de discussion (niveaux de confiance 0 et 1)."
     chat_editing_grace_period_max_diff_high_trust: "Nombre maximal de modifications de caractères autorisées pendant la période de grâce de modification de la discussion. Si d'autres modifications sont apportées, l'étiquette (modifiée) est affichée à côté du message de discussion (niveaux de confiance 2 et supérieurs)."
     chat_preferred_index: "Onglet préféré lors du chargement de /chat."
+    allow_chat_in_anonymous_mode: "Autoriser les utilisateurs qui naviguent anonymement sur votre site à utiliser le chat."
     errors:
       chat_default_channel: "Le canal de discussion par défaut doit être un canal public."
       direct_message_enabled_groups_invalid: "Vous devez spécifier au moins un groupe pour ce paramètre. Si vous ne souhaitez pas que quiconque, à l'exception des responsables, envoie des messages directs, choisissez le groupe des responsables."
       chat_upload_not_allowed_secure_uploads: "Les téléversements de discussion ne sont pas autorisés lorsque le paramètre du site de téléversement sécurisé est activé."
       allow_chat_in_anonymous_mode_invalid: "Ce paramètre nécessite que le paramètre « Autoriser le mode anonyme » soit activé au préalable."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Message de chat signalé supprimé par les responsables"
+      subject_template: "Message de chat signalé supprimé par les responsables"
+      message_reference: "votre message de chat"
+      text_body_template: |
+        Bonjour,
+
+        Ce message vous est envoyé de manière automatisée par %{site_name} pour vous informer que %{message_reference} a été supprimé.
+
+        %{flag_reason}
+
+        Ce message de chat a été signalé par la communauté et un responsable a décidé de le supprimer.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Pour plus d'informations, nous vous invitons à consulter les [règles de la communauté](%{base_url}/guidelines).
     private_channel_title: "Canal %{id}"
     chat_channel_archive_complete:
       title: "Archivage du canal de discussion terminé"
@@ -55,13 +78,23 @@ fr:
         Visitez le canal à l'adresse %{channel_url} pour réessayer.
   chat:
     design_wizard_homepage_name: "Discussion"
+    design_wizard_homepage_description: "Ouvrir le canal %{channel} lorsque les membres consultent votre page d'accueil."
     deleted_chat_username: supprimé
     crawler:
       directory_title: "Canaux de discussion"
       nav_title: "Discussion"
+      last_activity: "Dernière activité"
+      retention_notice:
+        one: "Les messages datant de plus de %{count} jour sont supprimés, à l'exception des messages épinglés."
+        other: "Les messages datant de plus de %{count} jours sont supprimés, à l'exception des messages épinglés."
+      messages_count:
+        one: "%{count} message"
+        other: "%{count} messages"
       members_count:
         one: "%{count} membre"
         other: "%{count} membres"
+      thread_title: "Fil de discussion dans %{channel}"
+      channel_day_title: "%{channel} – %{date}"
       thread_replies:
         one: "%{count} réponse"
         other: "%{count} réponses"
@@ -110,6 +143,7 @@ fr:
       original_message_not_found: "L'ancêtre du message auquel vous répondez est introuvable ou a été supprimé."
       thread_invalid_for_channel: "Le fil ne fait pas partie du canal fourni."
       thread_does_not_match_parent: "Le fil ne correspond pas au message parent."
+      broadcast_not_allowed: "Ce message ne peut pas être affiché dans le canal."
       invalid_direct_message: "Vous n'avez pas l'autorisation de créer ce message direct."
       pin_limit_reached: "Ce canal a atteint le nombre maximal de messages épinglés (%{limit})."
       message_already_pinned: "Ce message est déjà épinglé."
@@ -160,6 +194,10 @@ fr:
         ignore:
           title: "Ignorer le signalement"
           description: "Retirer l'élément de la file d'attente sans intervenir."
+        unsilence_user:
+          title: "Annuler la mise en sourdine de l'auteur"
+          description: "Lever la mise en sourdine de l'auteur. Ce signalement reste dans la file d'attente."
+          complete: "Mise en sourdine de l'auteur annulée."
       direct_messages:
         transcript_title: "Transcription des messages précédents dans le canal %{channel_name}"
         transcript_body: "Pour vous donner plus de contexte, nous avons inclus une transcription des messages précédents de cette conversation (jusqu'à dix) :\n\n%{transcript}"
@@ -211,6 +249,8 @@ fr:
       notification_title_direct_message: "message avec %{channel_name}"
     personal_chat: "discussion privée"
     onebox:
+      inline_to_message: "%{username} dans #%{chat_channel}"
+      inline_to_direct_message: "%{username} dans un message direct"
       inline_to_channel: "Discussion #%{chat_channel}"
       inline_to_topic_channel: "Discussion pour le sujet %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"
@@ -249,11 +289,49 @@ fr:
       default_deny_label: "Refuser"
     errors:
       send_chat_message:
+        invalid_params: "Le message n'est pas valide : %{errors}"
         channel_not_found: "Canal introuvable : %{channel_id}"
+        channel_blocked: "Impossible de publier dans le canal %{channel_id} : %{reason}"
+        failed: "Impossible d'envoyer le message de chat (étape en échec : %{step})."
+        recipient_blank: "Aucun nom d'utilisateur de destinataire n'a été fourni."
+        recipient_staged: "« %{username} » est un compte provisoire et ne peut pas utiliser le chat."
+        recipient_suspended: "« %{username} » est suspendu et ne peut pas recevoir de messages directs."
+        recipient_inactive: "« %{username} » n'a pas encore activé son compte."
+        recipient_chat_disabled: "« %{username} » a désactivé le chat dans ses préférences."
+        recipient_cannot_chat: "« %{username} » ne peut pas utiliser le chat, car ce compte n'appartient à aucun groupe autorisé par le paramètre « chat allowed groups »."
+        sender_anonymous: "Les messages de chat ne peuvent pas être envoyés de manière anonyme. Choisissez un utilisateur comme expéditeur."
+        sender_chat_disabled: "L'expéditeur « %{sender} » a désactivé le chat dans ses préférences."
+        sender_cannot_chat: "L'expéditeur « %{sender} » ne peut pas utiliser le chat, car ce compte n'appartient à aucun groupe autorisé par le paramètre « chat allowed groups »."
+        sender_cannot_create_dm: "L'expéditeur « %{sender} » n'est pas autorisé à envoyer des messages directs (consultez le paramètre « direct message enabled groups »)."
+        sender_dms_disabled: "L'expéditeur « %{sender} » a désactivé les messages personnels dans ses préférences."
+        sender_cannot_post: "L'expéditeur « %{sender} » n'est pas autorisé à publier dans le canal %{channel_id}."
+        sender_not_member: "L'expéditeur « %{sender} » n'est pas membre du canal %{channel_id}. Rejoignez d'abord le canal avec cet utilisateur."
+        user_blocked: "« %{sender} » ne peut pas envoyer de message direct à « %{username} » : %{reason}"
+        group_blocked: "« %{sender} » ne peut pas envoyer de message direct de groupe à %{usernames} : %{reason}"
       chat_approval:
         channel_not_found: "Échec de l'envoi du message de chat : canal %{channel_id} introuvable."
         invalid_params: "Échec de l'envoi du message de chat : %{errors}"
+        channel_blocked: "Échec de l'envoi du message de chat : impossible de publier dans le canal %{channel_id} : %{reason}"
+        failed_step: "Échec de l'envoi du message de chat (étape en échec : %{step})."
         timeout_must_be_positive: "Le délai d'expiration, en minutes, doit être supérieur à 0."
+        invalid_timeout_action: "Action d'expiration non valide : %{action}."
+        buttons_required: "Au moins un bouton d'approbation par chat est requis."
+        too_many_buttons: "L'approbation par chat prend en charge %{max} boutons au maximum."
+        button_label_required: "Le bouton d'approbation par chat %{position} nécessite un libellé."
+        button_label_too_long: "Le libellé du bouton d'approbation par chat %{position} ne doit pas dépasser %{max} caractères."
+        button_value_required: "Le bouton d'approbation par chat %{position} nécessite une valeur."
+        button_value_too_long: "La valeur du bouton d'approbation par chat %{position} ne doit pas dépasser %{max} caractères."
+        button_style_invalid: "Le style du bouton d'approbation par chat %{position} doit être l'un des suivants : %{styles}."
+        button_icon_too_long: "L'icône du bouton d'approbation par chat %{position} ne doit pas dépasser %{max} caractères."
+    hints:
+      send_chat_message:
+        self_message: "L'expéditeur et le destinataire sont tous deux « %{username} », le message a donc été publié dans son chat personnel."
+        preferences_bypassed: "« %{username} » n'accepte pas les messages directs de « %{sender} », mais le message a été distribué, car l'expéditeur fait partie des responsables."
+    logs:
+      send_chat_message:
+        sent_to_channel: "Élément %{item_index} : « %{sender} » a envoyé le message %{message_id} au canal %{channel_id}."
+        sent_to_user: "Élément %{item_index} : « %{sender} » a envoyé le message %{message_id} à « %{username} »."
+        sent_to_group: "Élément %{item_index} : « %{sender} » a envoyé le message %{message_id} au message direct de groupe avec %{usernames}."
   reviewable_score_types:
     needs_review:
       title: "Nécessite un examen"
@@ -331,3 +409,8 @@ fr:
   category:
     cannot_delete:
       has_chat_channels: "Impossible de supprimer cette catégorie, car elle contient des canaux de discussion."
+  mcp:
+    oauth:
+      scopes:
+        chat_read: "Lire les messages de chat dans les canaux que vous pouvez voir"
+        chat_write: "Envoyer des messages de chat"

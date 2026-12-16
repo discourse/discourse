@@ -2485,6 +2485,20 @@ sl:
         few: "%{count} odgovori"
         other: "%{count} odgovorov"
       collapse: "Skrči"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Pripeto"
+        replies_count:
+          one: "%{count} odgovor"
+          two: "%{count} odgovora"
+          few: "%{count} odgovori"
+          other: "%{count} odgovorov"
+        likes_count:
+          one: "%{count} všeček"
+          two: "%{count} všečka"
+          few: "%{count} všečke"
+          other: "%{count} všečkov"
       no_replies: "Ni odgovorov."
       deleted_post_placeholder: "[izbrisano]"
       ignored_post_placeholder: "[prezrti]"

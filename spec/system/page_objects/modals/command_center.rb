@@ -65,11 +65,21 @@ module PageObjects
       end
 
       def item_ids
-        all("#{MODAL_SELECTOR} .command-center__item").map { |el| el["data-command-id"] }
+        page.evaluate_script(<<~JS)
+          Array.from(
+            document.querySelectorAll("#{MODAL_SELECTOR} .command-center__item"),
+            (el) => el.dataset.commandId
+          )
+        JS
       end
 
       def group_keys
-        all("#{MODAL_SELECTOR} .command-center__group").map { |el| el["data-group"] }
+        page.evaluate_script(<<~JS)
+          Array.from(
+            document.querySelectorAll("#{MODAL_SELECTOR} .command-center__group"),
+            (el) => el.dataset.group
+          )
+        JS
       end
 
       def item_top(command_id)

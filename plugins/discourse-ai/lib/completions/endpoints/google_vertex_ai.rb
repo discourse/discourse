@@ -50,13 +50,16 @@ module DiscourseAi
 
           def fetch_adc_token_payload
             uri = URI(METADATA_TOKEN_URL)
-            request = Net::HTTP::Get.new(uri)
+            request = FinalDestination::HTTP::Get.new(uri)
             request["Metadata-Flavor"] = "Google"
 
             response =
-              Net::HTTP.start(uri.hostname, uri.port, read_timeout: 2, open_timeout: 2) do |http|
-                http.request(request)
-              end
+              FinalDestination::HTTP.start(
+                uri.hostname,
+                uri.port,
+                allow_private_addresses: true,
+                total_timeout: 2,
+              ) { |http| http.request(request) }
 
             if response.is_a?(Net::HTTPSuccess)
               JSON.parse(response.body)
@@ -114,7 +117,7 @@ module DiscourseAi
             "Authorization" => "Bearer #{access_token}",
           }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def access_token

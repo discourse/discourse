@@ -4690,6 +4690,23 @@ lt:
       focused_path: "Sutelktas atsakymo kelias"
       return_to_branch: "Grįžti į %{username} šaką"
       all_replies: "Visi atsakymai"
+      minimap:
+        aria_value_op: "Originalus įrašas"
+        op: "OP"
+        bottom: "Pabaigos mygtukas"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Prisegta"
+        replies_count:
+          one: "%{count} atsakymas"
+          few: "%{count} atsakymai"
+          many: "%{count} atsakymai"
+          other: "%{count} atsakymai"
+        likes_count:
+          one: "%{count} patinka"
+          few: "%{count} patinka"
+          many: "%{count} patinka"
+          other: "%{count} patinka"
       category_settings:
         default_nested_view: "Šios kategorijos temoms kaip numatytąjį nustatymą naudoti įterptąjį vaizdą"
         convert_existing: "Konvertuoti esamas temas"

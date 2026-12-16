@@ -1,8 +1,6 @@
-/* eslint-disable ember/no-classic-components */
 import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
 import { cached } from "@glimmer/tracking";
-import ClassicComponent from "@ember/component";
 import { concat } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -15,9 +13,6 @@ import {
   connectorsExist,
   renderedConnectorsFor,
 } from "discourse/lib/plugin-connectors";
-
-const ARGS_DEPRECATION_MSG =
-  "PluginOutlet arguments should now be passed using `@outletArgs=` instead of `@args=`";
 
 const DEPRECATION_ONLY_KEYS = ["since", "message", "id", "url", "raiseError"];
 const VALID_POSITIONS = ["before", "after"];
@@ -287,7 +282,6 @@ export function normalizeAlias(alias) {
  *   in this outlet.
  * @property {object} [Args.deprecatedArgs] Args with per-access deprecation
  *   warnings. Build entries with `deprecatedOutletArgument()`.
- * @property {object} [Args.args] Deprecated legacy alias for `outletArgs`.
  *
  * // Aliases & deprecation
  * @property {Array<string|PluginOutletAlias>} [Args.aliases] Alternative outlet
@@ -310,18 +304,6 @@ export default class PluginOutlet extends Component {
   context = {
     ...helperContext(),
   };
-
-  constructor() {
-    const result = super(...arguments);
-
-    if (this.args.args) {
-      deprecated(`${ARGS_DEPRECATION_MSG} (outlet: ${this.args.name})`, {
-        id: "discourse.plugin-outlet-args",
-      });
-    }
-
-    return result;
-  }
 
   /**
    * Normalized alias entries from @aliases arg.
@@ -385,11 +367,9 @@ export default class PluginOutlet extends Component {
     return result;
   }
 
-  // Traditionally, pluginOutlets had an argument named 'args'. However, that name is reserved
-  // in recent versions of ember so we need to migrate to outletArgs
   @cached
   get outletArgs() {
-    return this.args.outletArgs || this.args.args || {};
+    return this.args.outletArgs || {};
   }
 
   @cached
@@ -485,25 +465,7 @@ export default class PluginOutlet extends Component {
   }
 
   @bind
-  safeCurryComponent(component, args) {
-    if (component.prototype instanceof ClassicComponent) {
-      for (const arg of Object.keys(args)) {
-        if (component.prototype.hasOwnProperty(arg)) {
-          deprecated(
-            `Unable to set @${arg} on connector for ${this.args.name}, because a property on the component class clashes with the argument name. Resolve the clash, or convert to a glimmer component.`,
-            {
-              id: "discourse.plugin-outlet-classic-args-clash",
-            }
-          );
-
-          // Build a clone of `args`, without the offending key, while preserving getters
-          const descriptors = Object.getOwnPropertyDescriptors(args);
-          delete descriptors[arg];
-          args = Object.defineProperties({}, descriptors);
-        }
-      }
-    }
-
+  curryConnector(component, args) {
     return curryComponent(component, args, getOwner(this));
   }
 
@@ -560,9 +522,7 @@ export default class PluginOutlet extends Component {
 
       {{~#each (this.getConnectors hasBlock=(has-block)) as |c|~}}
         {{~#let
-          (this.safeCurryComponent
-            c.componentClass this.outletArgsWithDeprecations
-          )
+          (this.curryConnector c.componentClass this.outletArgsWithDeprecations)
           as |CurriedComponent|
         ~}}
           <CurriedComponent

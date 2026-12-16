@@ -5,6 +5,25 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  system_messages:
+    flagged_voting_comment_removed:
+      title: "Comentário sinalizado removido pela equipe"
+      subject_template: "Comentário sinalizado removido pela equipe"
+      comment_reference: "seu comentário"
+      text_body_template: |
+        Olá,
+
+        Esta é uma mensagem automática de %{site_name} para informar que %{comment_reference} foi removido.
+
+        %{flag_reason}
+
+        Este comentário foi sinalizado pela comunidade e um membro da equipe optou por removê-lo.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Leia nossas [diretrizes da comunidade](%{base_url}/guidelines) para obter mais detalhes.
   post:
     post_voting:
       errors:
@@ -85,6 +104,7 @@ pt_BR:
     comment:
       errors:
         post_voting_not_enabled: "Não é permitido comentar em uma postagem que não esteja em um tópico de \"Votação em postagem\"."
+        requires_approval: "Este comentário requer aprovação de moderadores e não foi enviado."
         not_permitted: "Não é permitido comentar na postagem associada."
         limit_exceeded: "O limite de %{limit} comentários por postagem foi atingido."
         perform: "Comentário de votação em postagem sinalizado com pontuação alta o suficiente para silenciar o(a) usuário(a)."

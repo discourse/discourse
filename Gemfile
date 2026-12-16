@@ -68,7 +68,6 @@ gem "aws-sdk-sns", require: false
 gem "aws-sdk-sts", require: false
 gem "aws-sdk-mediaconvert", require: false
 gem "aws-sdk-bedrockruntime", require: false
-gem "excon"
 gem "unf", require: false
 
 gem "email_reply_trimmer"

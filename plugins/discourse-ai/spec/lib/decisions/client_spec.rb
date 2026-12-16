@@ -558,7 +558,7 @@ RSpec.describe DiscourseAi::Decisions::Client do
     it "uses a single attempt when configured" do
       request = stub_request(:post, decision_model.url).to_return(status: 529)
       expect {
-        described_class.new(decision_model, timeout: 10, max_attempts: 1).decide(
+        described_class.new(decision_model, max_attempts: 1).decide(
           "Hello",
           questions:,
           feature_name: "test",

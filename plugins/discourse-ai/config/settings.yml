@@ -472,14 +472,6 @@ discourse_ai:
     default: true
     client: true
     area: "ai-features/bot"
-  enable_ai_bot_starred_conversations:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/403285"
   ai_bot_enabled_llms:
     default: ""
     client: true
@@ -738,6 +730,11 @@ discourse_ai:
     default: 0.9
     min: 0
     max: 1
+  ai_reviewable_action_custom_instructions:
+    area: "ai-features/review_queue"
+    default: ""
+    textarea: true
+    max: 2000
   ai_dsa_classification_decision_model:
     type: enum
     default: ""

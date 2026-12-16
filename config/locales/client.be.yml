@@ -1555,6 +1555,8 @@ be:
         label: "сартаваць па"
         top: "Топ тэм"
         new: "Новы"
+      minimap:
+        pinned: "Замацаваныя"
       pinned_reply: "Замацаваныя"
     share_target:
       new_message: "Новае паведамленне"

@@ -8,57 +8,112 @@ module Jobs
 
     BATCH_SIZE = 25
     MAX_CONSECUTIVE_FAILURES = 3
+    PAUSED_KEY = "ai_reviewable_suggestions_backfill_paused"
+    ACTIVE_KEY = "ai_reviewable_suggestions_scanning"
+    BACKOFF_KEY = "ai_reviewable_suggestions_backoff"
 
-    def execute(_args)
-      unless SiteSetting.discourse_ai_enabled &&
-               SiteSetting.ai_reviewable_action_suggestions_enabled
-        return
+    def self.scanning?
+      Discourse.redis.exists?(ACTIVE_KEY)
+    end
+
+    def self.paused?
+      Discourse.redis.get(PAUSED_KEY) == "1"
+    end
+
+    def self.paused=(value)
+      if value
+        Discourse.redis.set(PAUSED_KEY, "1")
+        Discourse.redis.del(ACTIVE_KEY)
+      else
+        Discourse.redis.del(PAUSED_KEY)
       end
+    end
 
-      model = DecisionModel.find_by(id: SiteSetting.ai_reviewable_action_decision_model.presence)
-      return unless model
-      unless DecisionModelCreditAllocation.credits_available?(
-               model,
-               Jobs::SuggestReviewableAction::FEATURE_NAME,
-             )
-        return
+    def self.request_scan!(rescan_by: nil)
+      return unless Jobs::SuggestReviewableAction.enabled?
+
+      if rescan_by
+        # Replacements have new IDs, even when the model remains uncertain.
+        Jobs.enqueue(self, rescan_by: rescan_by.id, through: AiReviewableSuggestion.maximum(:id))
+      else
+        self.paused = false
+        Discourse.redis.setex(ACTIVE_KEY, 300, "1")
+        Jobs.enqueue(self)
       end
+    end
 
-      reviewable_ids =
-        Reviewable
-          .pending
-          .where
-          .missing(:ai_reviewable_suggestion)
-          .order(created_at: :desc, id: :desc)
+    def execute(args)
+      return unless Jobs::SuggestReviewableAction.enabled?
+      return if !args[:rescan_by] && self.class.paused?
+
+      return if DiscourseAi::AiModeration::ReviewQueue.scan_blocker
+
+      Discourse.redis.setex(ACTIVE_KEY, 300, "1") unless args[:rescan_by]
+      scope = pending_scope(args)
+      Discourse.redis.zremrangebyscore(BACKOFF_KEY, "-inf", Time.now.to_i)
+      ids =
+        scope
+          .where.not(id: Discourse.redis.zrange(BACKOFF_KEY, 0, -1))
           .limit(BATCH_SIZE)
-          .pluck(:id)
+          .pluck("reviewables.id", "ai_reviewable_suggestions.id")
+      if process_batch(ids, rescan: args[:rescan_by]) && ids.size == BATCH_SIZE
+        Jobs.enqueue_in(2.seconds, self.class, args.slice(:rescan_by, :through))
+        continuing = true
+      end
+    ensure
+      Discourse.redis.del(ACTIVE_KEY) unless continuing || args[:rescan_by]
+    end
 
-      return if reviewable_ids.empty?
+    private
 
-      suggest_job = Jobs::SuggestReviewableAction.new
-      consecutive_failures = 0
-
-      reviewable_ids.each do |reviewable_id|
-        unless DecisionModelCreditAllocation.credits_available?(
-                 model,
-                 Jobs::SuggestReviewableAction::FEATURE_NAME,
-               )
-          break
-        end
-
+    def process_batch(ids, rescan:)
+      suggest = Jobs::SuggestReviewableAction.new
+      failures = 0
+      ids.each do |id, suggestion_id|
+        return false if !rescan && self.class.paused?
         begin
-          suggest_job.execute(reviewable_id:)
-          consecutive_failures = 0
+          options = { reviewable_id: id }
+          options[:rescan_id] = suggestion_id if rescan
+          unless suggest.execute(**options)
+            return false if DiscourseAi::AiModeration::ReviewQueue.scan_blocker
+            defer(id)
+          end
+          failures = 0
         rescue DiscourseAi::Decisions::CreditLimitExceeded
-          break
+          return false
         rescue StandardError => e
-          consecutive_failures += 1
+          defer(id)
           Discourse.warn_exception(
             e,
-            message: "Failed to backfill reviewable suggestion for reviewable #{reviewable_id}",
+            message: "Failed to backfill reviewable suggestion for reviewable #{id}",
           )
-          break if consecutive_failures >= MAX_CONSECUTIVE_FAILURES
+          failures += 1
+          return false if failures >= MAX_CONSECUTIVE_FAILURES
         end
+      end
+      true
+    end
+
+    def defer(id)
+      Discourse.redis.zadd(BACKOFF_KEY, 10.minutes.from_now.to_i, id.to_s)
+      Discourse.redis.expire(BACKOFF_KEY, 15.minutes.to_i)
+    end
+
+    def pending_scope(args)
+      if args[:rescan_by]
+        admin = User.find_by(id: args[:rescan_by], admin: true)
+        return Reviewable.none unless admin && args[:through]
+        DiscourseAi::AiModeration::ReviewQueue.filter(
+          Reviewable.list_for(admin, preload: false),
+          "uncertain",
+          user: admin,
+        ).where("ai_reviewable_suggestions.id <= ?", args[:through])
+      else
+        Reviewable
+          .pending
+          .left_joins(:ai_reviewable_suggestion)
+          .where(AiReviewableSuggestion::WAITING_SQL)
+          .order(created_at: :desc, id: :desc)
       end
     end
   end

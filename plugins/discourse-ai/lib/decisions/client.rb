@@ -136,9 +136,8 @@ module DiscourseAi
                 uri.host,
                 uri.port,
                 use_ssl: uri.scheme == "https",
-                open_timeout: @timeout,
                 read_timeout: @timeout,
-                write_timeout: @timeout,
+                total_timeout: @timeout,
               ) { |http| http.request(request) }
             log.response_status = response.code.to_i
             log.raw_response_payload =

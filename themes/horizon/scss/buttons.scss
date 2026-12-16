@@ -61,7 +61,8 @@
     }
   }
 
-  &:active {
+  &:active,
+  .discourse-no-touch .d-combo-button.--has-menu &:enabled:hover {
     background: light-dark(
       oklch(from var(--accent-color) 40% c h),
       oklch(from var(--accent-color) 50% c h)
@@ -106,6 +107,11 @@
         );
       }
     }
+  }
+
+  // Keep the focused half's ring above the adjoining button.
+  button:focus-visible {
+    z-index: 1;
   }
 }
 

@@ -1816,6 +1816,13 @@ et:
         one: "%{count} vastus"
         other: "%{count} vastust"
       collapse: "Ahenda"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Esiletõstetud"
+        replies_count:
+          one: "%{count} vastus"
+          other: "%{count} vastust"
       no_replies: "Veel ei ole vastuseid."
       ignored_post_placeholder: "[ignoreeritud]"
       pinned_reply: "Esiletõstetud"

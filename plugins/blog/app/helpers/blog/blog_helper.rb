@@ -14,6 +14,10 @@ module ::Blog
       @blog_theme ||= BlogTheme.active_for(current_blog)
     end
 
+    def blog_theme_assets
+      @blog_theme_assets ||= ThemeAssets.urls(blog_theme)
+    end
+
     def blog_customizations_disabled?
       params[:blog_safe_mode] == "1"
     end
@@ -28,7 +32,7 @@ module ::Blog
     end
 
     def blog_render_template(page, content: nil)
-      variables = @template_variables.to_h
+      variables = @template_variables.to_h.merge("assets" => blog_theme_assets)
       if content
         variables = variables.merge("content_html" => TemplateRenderer::Html.new(content.to_s))
       end

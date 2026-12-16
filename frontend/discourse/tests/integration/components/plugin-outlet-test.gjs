@@ -14,9 +14,7 @@ import PluginOutlet, {
 } from "discourse/components/plugin-outlet";
 import deprecatedOutletArgument from "discourse/helpers/deprecated-outlet-argument";
 import lazyHash from "discourse/helpers/lazy-hash";
-import deprecated, {
-  withSilencedDeprecationsAsync,
-} from "discourse/lib/deprecated";
+import deprecated from "discourse/lib/deprecated";
 import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
@@ -899,36 +897,6 @@ module(
         </template>
       );
       assert.dom(".classic-test").hasText("Hello world from classic");
-    });
-
-    test("guards against name clashes in classic components", async function (assert) {
-      extraConnectorComponent(
-        "test-name",
-        class extends ClassicComponent {
-          get arg1() {
-            return "overridden";
-          }
-
-          <template>
-            <span class="classic-test">{{this.arg1}} from classic</span>
-          </template>
-        }
-      );
-
-      await withSilencedDeprecationsAsync(
-        "discourse.plugin-outlet-classic-args-clash",
-        async () => {
-          await render(
-            <template>
-              <PluginOutlet
-                @name="test-name"
-                @outletArgs={{lazyHash arg1="Hello world"}}
-              />
-            </template>
-          );
-        }
-      );
-      assert.dom(".classic-test").hasText("overridden from classic");
     });
   }
 );

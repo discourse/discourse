@@ -32,6 +32,21 @@ RSpec.describe Email::Sender do
     end
   end
 
+  it "preserves the original text when branding is disabled or empty" do
+    original = "Café &lt;example&gt; and &amp;"
+    [false, true].each do |enabled|
+      SiteSetting.enable_email_theme_header_and_footer = enabled
+      message = Mail::Message.new(to: "recipient@example.com", body: original)
+      stub_deliver_response(message)
+
+      Email::Sender.new(message, :test_message).send
+
+      expect(message.text_part.body.decoded).to eq(original)
+      expect(message.html_part.body.decoded).to end_with("\n")
+      expect(message.html_part.encoded).to end_with("</body></html>\r\n")
+    end
+  end
+
   context "when disable_emails is enabled" do
     fab!(:user)
     fab!(:moderator)
@@ -774,6 +789,13 @@ RSpec.describe Email::Sender do
           expect(summary.to_s.scan("Content-Type: text/plain;").length).to eq(1)
           expect(summary.to_s.scan(/cid:[\w\-@.]+/).length).to eq(2)
           expect(summary.to_s.scan(/cid:[\w\-@.]+/).uniq.length).to eq(2)
+
+          preview = Email::Preview.new(user: post.user, since: 24.hours.ago)
+          preview.deliver_to(post.user.email)
+
+          expect(preview.message.attachments.map(&:filename)).to match_array(
+            summary.attachments.map(&:filename),
+          )
         end
 
         it "does not attach images that are not marked as secure, in the case of a non-secure upload copied to a PM" do

@@ -392,6 +392,16 @@ RSpec.describe DiscourseUpdates do
         expect(DiscourseUpdates.has_unseen_features?(admin.id)).to eq(false)
       end
     end
+
+    it "keeps the cached features when the endpoint does not return 200" do
+      stub_request(:get, DiscourseUpdates.new_features_full_endpoint_url).to_return(
+        status: 302,
+        body: "<html>Moved</html>",
+      )
+
+      expect { DiscourseUpdates.update_new_features }.to raise_error(FinalDestination::HTTPError)
+      expect(DiscourseUpdates.new_features.map { |f| f["title"] }).to include("Super Fruits")
+    end
   end
 
   describe ".latest_new_feature_created_at" do

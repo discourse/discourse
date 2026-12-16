@@ -1451,31 +1451,37 @@ export default class Nested extends Component {
           />
 
           {{#if this.currentUser}}
-            <NestedTopicActions @topic={{@topic}} />
-          {{/if}}
-
-          {{#if (or (not this.showDesktopMinimap) @topic.has_activity_log)}}
-            <div class="nested-view__controls">
-              {{#unless this.showDesktopMinimap}}
-                <div class="nested-view__controls-left">
-                  <NestedSortSelector
-                    @current={{@sort}}
-                    @onChange={{@changeSort}}
-                  />
-                </div>
-              {{/unless}}
-
-              <div class="nested-view__controls-right">
-                {{#if @topic.has_activity_log}}
-                  <DButton
-                    class="btn-flat nested-view__activity-link"
-                    @action={{@showActivityLog}}
-                    @label="nested_replies.activity_log.link"
-                  />
-                {{/if}}
+            <NestedTopicActions
+              @showActivityLog={{@showActivityLog}}
+              @topic={{@topic}}
+            />
+          {{else if @topic.has_activity_log}}
+            {{! Anonymous footer buttons include a login reply button the nested view already has }}
+            <div class="nested-view__topic-actions" id="topic-footer-buttons">
+              <div class="topic-footer-main-buttons">
+                <DButton
+                  class="btn-default topic-footer-button activity-log"
+                  id="topic-footer-button-activity-log"
+                  @action={{@showActivityLog}}
+                  @icon="clock-rotate-left"
+                  @label="nested_replies.activity_log.link"
+                  @title="nested_replies.activity_log.title"
+                />
               </div>
             </div>
           {{/if}}
+
+          {{! With a minimap, the desktop rail or the mobile drawer hosts sorting }}
+          {{#unless this.hasMinimap}}
+            <div class="nested-view__controls">
+              <div class="nested-view__controls-left">
+                <NestedSortSelector
+                  @current={{@sort}}
+                  @onChange={{@changeSort}}
+                />
+              </div>
+            </div>
+          {{/unless}}
 
           {{#if this.showContextBanner}}
             <div class="nested-context-view__banner">

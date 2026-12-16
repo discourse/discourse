@@ -37,8 +37,8 @@ export default class CommandCenter extends Service {
 
   async open({ scope = null, initialQuery = "" } = {}) {
     if (
-      !this.currentUser ||
       !this.siteSettings.enable_command_center ||
+      (!this.currentUser && this.siteSettings.login_required) ||
       this.#opening
     ) {
       return null;

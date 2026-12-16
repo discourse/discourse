@@ -274,9 +274,21 @@ class Plugin::Instance
   end
 
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?
-  def add_report(name, exclude_from_dashboard: false, admin_only_related_items: false, &block)
+  def add_report(
+    name,
+    exclude_from_dashboard: false,
+    admin_only: false,
+    admin_only_related_items: false,
+    &block
+  )
     reloadable_patch do |plugin|
-      Report.add_report(name, exclude_from_dashboard:, admin_only_related_items:, &block)
+      Report.add_report(
+        name,
+        exclude_from_dashboard:,
+        admin_only:,
+        admin_only_related_items:,
+        &block
+      )
     end
   end
 
@@ -892,6 +904,18 @@ class Plugin::Instance
   # When using this, make sure to consider the effect on AnonymousCache
   def register_asset_filter(&blk)
     asset_filters << blk
+  end
+
+  # Initializers run on matching requests even when the plugin is disabled.
+  def load_assets_when_disabled(&condition)
+    @load_assets_when_disabled = condition
+  end
+
+  def assets_enabled?(request)
+    return true if enabled?
+    return false unless request && @load_assets_when_disabled && configurable?
+
+    @load_assets_when_disabled.call(request)
   end
 
   # @option opts [String] :name

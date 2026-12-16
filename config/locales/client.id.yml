@@ -1872,6 +1872,11 @@ id:
       collapsed_replies:
         other: "%{count} balasan"
       collapse: "Persempit"
+      minimap:
+        replies_count:
+          other: "%{count} balasan"
+        likes_count:
+          other: "%{count} suka"
       no_replies: "Belum ada balasan"
       deleted_post_placeholder: "[dihapus]"
       ignored_post_placeholder: "[diabaikan]"

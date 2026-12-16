@@ -982,6 +982,22 @@ export default class NestedTreeMinimap extends Component {
               />
             </div>
 
+            <div class="nested-minimap-drawer__controls">
+              {{#if this.showSortControl}}
+                <NestedSortSelector
+                  @current={{@sort}}
+                  @onChange={{@onChangeSort}}
+                />
+              {{/if}}
+
+              {{#if this.currentUser}}
+                <TopicNotificationsButton
+                  @expanded={{false}}
+                  @topic={{@topic}}
+                />
+              {{/if}}
+            </div>
+
             <div class="nested-minimap-drawer__body">
               <div class="nested-minimap-drawer__preview">
                 <div class="nested-minimap-drawer__quick-actions">
@@ -1088,6 +1104,11 @@ export default class NestedTreeMinimap extends Component {
                 </div>
               </div>
             </div>
+            {{! Menus opened from the drawer render here so they stack above its backdrop. }}
+            <div
+              class="nested-minimap-drawer__float-outlet"
+              data-float-outlet
+            ></div>
           </div>
         </div>
       {{/if}}

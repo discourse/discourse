@@ -529,41 +529,6 @@ class AiTool < ActiveRecord::Base
         strength: "complex compositions and accurate text in images",
       ),
       {
-        preset_id: "image_generation_flux",
-        name: "FLUX 1.1 Pro",
-        provider: "Together.ai",
-        model_name: "FLUX 1.1 Pro",
-        tool_name: "image_generation",
-        description:
-          "Generate images using the FLUX 1.1 Pro model from Black Forest Labs via Together.ai",
-        parameters: [
-          {
-            name: "prompt",
-            type: "string",
-            required: true,
-            description: "The text prompt for image generation",
-          },
-          {
-            name: "seed",
-            type: "number",
-            required: false,
-            description: "Optional seed for random number generation",
-          },
-          {
-            name: "image_urls",
-            type: "array",
-            item_type: "string",
-            required: false,
-            description:
-              "Optional array of image upload short URLs for image editing mode (e.g. upload://abc123def456.jpeg)",
-          },
-        ],
-        secret_contracts: [{ alias: "together_api_key" }],
-        script: "#{preamble}\n#{load_script("presets/image_generation/flux_together.js")}",
-        summary: "Generate images with FLUX 1.1 Pro",
-        category: "image_generation",
-      },
-      {
         preset_id: "image_generation_flux2",
         name: "FLUX 2 Pro",
         provider: "Black Forest Labs",

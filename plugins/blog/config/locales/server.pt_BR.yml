@@ -5,21 +5,166 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  dashboard:
+    problem:
+      blog_not_ready: "O blog não pode publicar artigos. %{reason} <a href='%{base_path}/admin/site_settings/category/all_results?filter=%{setting}'>Revisar a configuração</a>"
+      blog_not_ready_without_setting: "O blog não pode publicar artigos. %{reason}"
+      blog_not_ready_for_blog: "“%{blog_name}” não pode publicar artigos. %{reason} <a href='%{base_path}/admin/plugins/blog/blogs/%{blog_id}/settings'>Revisar o blog</a>"
+  site_settings:
+    blog_custom_themes_enabled: Permitir que o site crie, personalize e importe temas de blog. Quando desativado, os blogs usam os designs integrados.
+    blog_max_instances: A quantidade máxima de blogs que este site pode ter.
+    blog_custom_domains_enabled: Permitir que um blog seja disponibilizado a partir de um domínio personalizado em vez do endereço da comunidade.
+    blog_role_groups_enabled: Permitir que o site escolha quais grupos têm as funções de colaborador(a), editor(a) e publicador(a) do blog. Quando desativado, somente a equipe tem essas funções.
+    blog_contributor_groups: Grupos que podem escrever e enviar os próprios rascunhos do blog. Estes grupos podem ver a categoria privada de rascunhos. Isso não concede privilégios de equipe do fórum.
+    blog_editor_groups: Grupos que podem editar e enviar qualquer rascunho do blog que consigam ver. Esses grupos podem ver a categoria privada de rascunhos. A publicação requer a função de publicador(a).
+    blog_publisher_groups: Grupos que podem aprovar, publicar, retirar e agendar revisões do blog que consigam ver. Publicadores(as) podem aprovar o próprio trabalho. Esses grupos podem ver a categoria privada de rascunhos e criar tópicos na categoria pública do blog. Administradores(as) sempre mantêm o acesso.
+    blog_enabled: "Um blog construído sobre sua comunidade. Escreva e revise artigos com sua equipe editorial, publique-os em /blog com um design próprio e permita que os leitores discutam cada artigo em um tópico vinculado."
+    blog_drafts_category: A categoria privada para rascunhos editoriais. Ela é criada e gerenciada pelo blog, e somente os grupos com funções no blog podem vê-la. As URLs de envios não são privadas quando os envios seguros estão desativados.
+  activerecord:
+    attributes:
+      blog/publication:
+        canonical_url: A URL canônica
+        co_author_ids: Coautores(as)
   blog:
     home: Início
+    continue_reading: Continuar lendo
     posted_by: Postado por
     permalink: Permalink
+    comments: Comentários
+    twitter_updates: Atualizações do Twitter
+    on_social: Nas redes sociais
+    community_activity: Atividade da comunidade
+    online_content: Conteúdo on-line
+    recent_questions: Perguntas recentes
+    recent_answers: Respostas recentes
+    syndication: Distribuição de conteúdo
     time_ago: "%{time} atrás"
+    discussion_load_error: "Não foi possível carregar a discussão incorporada. Atualize esta página para tentar novamente ou use \"Abrir na comunidade\" acima."
+    lightbox:
+      close: Fechar imagem
+      dialog: Imagem ampliada do artigo
+      open: Visualizar imagem
+      open_with_description: "Visualizar imagem: %{description}"
+      original: Abrir original
+    skip_content: Pular para o conteúdo
+    navigation: Navegação do blog
     archive: Arquivo
     about: Sobre
     community: Comunidade
+    rss: RSS
     preview: Pré-visualizar
+    preview_notice: Somente pessoas editoras autorizadas podem ver esta pré-visualização. Salve as configurações de publicação antes de pré-visualizar as alterações.
+    back_to_editor: Voltar ao tópico
+    editor: Escreva na comunidade
+    footer: Escrito no Discourse. Aberto à conversa.
+    from_the_blog: Notas da comunidade
+    tagged: Publicado em %{tag}
     tags: etiquetas
     author: Autor(a)
+    author_separator: ", "
+    last_author_separator: " e "
     search: Pesquisar
     search_placeholder: "Pesquisar…"
+    featured: Destaque
+    reading_time:
+      one: "%{count} min de leitura"
+      other: "%{count} min de leitura"
     replies:
       one: "%{count} resposta"
       other: "%{count} respostas"
+    empty_title: Nada aqui ainda
+    empty_body: Novas histórias aparecerão aqui quando forem publicadas.
+    pagination: Páginas de artigos
+    newer: Artigos mais recentes
+    older: Artigos mais antigos
+    all_articles: Todos os artigos
+    blog: Blog
+    updated: Atualizado em %{date}
+    view_topic: Visualizar na comunidade
+    open_discussion: Abrir na comunidade
+    discussion_closed: Esta conversa está fechada para novas respostas. Você ainda pode ler a discussão abaixo.
+    discussion_description: Tem uma ideia ou uma pergunta? Participe da discussão abaixo com sua conta da comunidade.
+    join_community: Participar da comunidade
+    not_found_title: Esta página não está disponível
+    not_found_body: Ela pode ter sido movida, voltado para os rascunhos ou ainda não ter sido publicada.
+    categories:
+      public: Blog
+      public_named: "Blog %{name}"
+      public_description: Discussões dos artigos publicados no blog. Cada artigo ganha um tópico aqui quando é publicado, e qualquer pessoa pode responder.
+      drafts: Rascunhos do blog
+      drafts_description: Rascunhos de artigos do blog, gerenciados pelo blog. Somente os grupos de colaboração, edição e publicação do blog podem ver esta categoria, e outros grupos adicionados a ela são removidos. Altere esses grupos nas configurações do blog.
+    errors:
+      private_site: O blog requer um site público com envios seguros desativados. O texto dos rascunhos permanece privado, mas os arquivos enviados não têm controle de acesso sem os envios seguros.
+      anonymous_uploads: "O blog requer que downloads anônimos de arquivos enviados sejam permitidos. Desative \"prevent_anons_from_downloading_files\" antes de publicar ou compartilhar revisões."
+      category: A categoria do blog deve ser pública. Escolha uma categoria pública nas configurações do blog ou limpe a configuração para que uma seja criada quando o primeiro artigo for publicado.
+      category_unavailable: Não foi possível criar a categoria pública do blog. Tente novamente ou escolha uma nas configurações do blog.
+      drafts_category_unavailable: Não foi possível preparar a categoria privada de rascunhos. Tente novamente.
+      drafts_category_public: A categoria de rascunhos do blog está aberta a todos, por isso o trabalho editorial está pausado. Remova o grupo "todos" nas configurações de segurança dessa categoria.
+      blog_category_is_drafts: A categoria de rascunhos é privada, por isso não pode conter as discussões de um blog. Escolha outra categoria.
+      blog_fixed: Um artigo permanece no blog em que foi publicado.
+      blog_slug_locked: Este blog tem artigos publicados, por isso seu slug não pode ser alterado.
+      blog_category_locked: Este blog tem artigos publicados, por isso sua categoria de discussão não pode ser alterada.
+      blog_unpublished: "\"%{name}\" ainda não foi publicado. Publique o blog no painel de administração antes de publicar artigos nele."
+      blog_has_articles: Cancele a publicação ou remova os artigos deste blog antes de excluí-lo.
+      blog_limit:
+        one: "Este site pode ter apenas %{count} blog."
+        other: "Este site pode ter até %{count} blogs."
+      default_blog_published: O blog principal está sempre publicado.
+      default_blog_undeletable: Não é possível excluir o blog principal.
+      path_format_blog_slug: "Todos os endereços de artigos começariam com \"%{slug}\", que é o endereço de outro blog. Escolha um formato diferente."
+      blog_slug_in_use: Outro blog já usa esse slug. Escolha outro.
+      blog_slug_reserved: Esse endereço é usado pelo próprio blog. Escolha outro.
+      blog_slug_taken: Um artigo do blog principal já começa com esse endereço. Escolha outro.
+      blog_url_unavailable: Domínios personalizados não estão disponíveis neste site.
+      blog_url_forum_host: O domínio personalizado de um blog deve ser diferente do domínio da comunidade.
+      category_name_taken: "Já existe uma categoria chamada \"%{name}\", então o blog não pode criar a sua. Escolha a categoria pública do blog nas configurações do blog."
+      published_page: Cancele a publicação deste tópico como página antes de publicá-lo no blog.
+      path_taken: está reservado ou já pertence a outro artigo
+      co_authors_invalid: "devem ser até %{count} usuários(as) ativos(as) diferentes, sem incluir o(a) autor(a) do artigo"
+      author_invalid: O autor deve ser um usuário ou um grupo criado neste site que você possa ver.
+      canonical_url_invalid: deve ser um endereço http ou https completo
+      path_format: "Comece o formato com / e inclua {slug} ou {id}. Apenas {year}, {month}, {day}, {slug} e {id} podem ser usados, e o primeiro segmento não pode ser um endereço reservado do blog, como /tag."
+      future_date: deve ser hoje ou uma data anterior. Use as opções de agendamento para lançar um artigo no futuro.
+      color: "Use exatamente seis dígitos hexadecimais, sem o prefixo #."
+    latest_stories: Últimas histórias
+    explore_archive: Explorar o arquivo
+    customizations_disabled: CSS e JavaScript personalizados estão desativados nesta visualização da página.
     themes:
+      custom_unavailable: Temas personalizados não estão disponíveis neste site. Escolha um dos designs incluídos.
+      sample_article: Artigo de exemplo (nenhum artigo público selecionado)
+      sample_body: Publique um artigo para ver o conteúdo real dele nesta referência.
+      preview_diagnostic: "%{template}, linha %{line}: %{message}"
+      template_invalid: "Forneça um template Liquid válido de no máximo 65.536 bytes."
+      template_parse_error: "Template Liquid inválido: %{error}"
       default: Padrão
+      descriptions:
+        default: O layout de leitura limpo e discreto integrado ao blog.
+        broadsheet: Um layout editorial de jornal com manchetes em fonte serifada e uma grade numerada de matérias.
+        discourse-blog: Cartões arredondados sobre um fundo lavanda suave, com uma matéria principal em destaque.
+      invalid: "Forneça um nome (até 100 caracteres), cores hexadecimais de seis dígitos e CSS/JavaScript de no máximo 65.536 bytes cada."
+      limit: Você pode salvar até 30 temas de blog. Exclua primeiro um tema não utilizado.
+      stale: Este tema foi alterado. Recarregue-o e revise o rascunho mais recente antes de continuar.
+      active_delete: Ative outro tema antes de excluir este.
+      repository_invalid: Use uma URL de repositório Git público com HTTPS, sem credenciais, parâmetros de consulta ou fragmentos.
+      archive_invalid: "O arquivo ZIP é inválido, tem arquivos demais ou contém arquivos de tema grandes demais."
+      manifest_invalid: O tema deve conter um manifesto blog-theme.json válido (versão 1 ou 2).
+      file_too_large: "%{file} excede o tamanho de arquivo permitido."
+      asset_invalid: "%{file} não pode ser usado como ativo do tema. Ativos são arquivos de fonte e de imagem, em pastas com até três níveis de profundidade, com nomes compostos por letras, números, pontos, hifens e sublinhados."
+      asset_rejected: "Não foi possível armazenar %{file}: %{error}"
+      too_many_assets: O tema tem arquivos demais na pasta de ativos.
+      assets_too_large: O tamanho total dos arquivos na pasta de ativos do tema é grande demais.
+      preview: "Pré-visualização do tema: %{name}"
+      preview_notice: Esta pré-visualização só está visível por meio deste link temporário de pré-visualização. O blog publicado não foi alterado.
+      exit_preview: Sair da pré-visualização
+    review:
+      page_title: Revisão de rascunho
+      javascript_required: Ative o JavaScript para ler este rascunho compartilhado e deixar seu feedback.
+      unavailable: Este link de revisão expirou, foi revogado ou não está mais disponível.
+      limit: Este rascunho já tem 20 links de revisão ativos. Revogue um antes de criar outro.
+      feedback_limit: Esta revisão atingiu o limite de feedbacks. Entre em contato com a pessoa responsável pela edição para obter um novo link de revisão.
+    editorial:
+      access_lost: A publicação agendada foi interrompida porque o acesso de publicação ou a elegibilidade do artigo mudou. Verifique as permissões e o tópico privado de origem e agende novamente.
+      private_source: Tópicos editoriais devem permanecer na categoria privada de rascunhos. Publique uma revisão aprovada em vez disso.
+      stale: Esta revisão não é mais a revisão atual enviada ou aprovada. Recarregue e revise-a novamente.
+      approval_required: Aprove uma revisão enviada antes de publicá-la ou agendá-la.
+      schedule_time: Escolha um horário de publicação com pelo menos um minuto de antecedência e dentro do próximo ano.

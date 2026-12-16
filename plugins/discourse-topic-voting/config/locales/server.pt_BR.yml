@@ -5,8 +5,15 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  category_types:
+    ideas:
+      name: "Ideias"
+      title: "ideias"
+      description: "Reúna ideias e deixe os membros votarem nas favoritas."
   site_settings:
+    enable_ideas_category_type_setup: "Ativa a opção de tipo de categoria Ideias durante a configuração de criação de categoria."
     topic_voting_enabled: 'Permitir que usuários(as) votem nos tópicos?'
+    topic_voting_enable_vote_limits: 'Limitar o número de votos por usuário(a) com base no nível de confiança'
     topic_voting_tl0_vote_limit: 'Quantos votos ativos de usuários(as) NC0 são permitidos?'
     topic_voting_tl1_vote_limit: 'Quantos votos ativos de usuários(as) NC1 são permitidos?'
     topic_voting_tl2_vote_limit: 'Quantos votos ativos de usuários(as) NC2 são permitidos?'
@@ -19,6 +26,22 @@ pt_BR:
     category_type:
       show_who_voted:
         label: "Exibir quem votou"
+      show_votes_on_profile:
+        label: "Exibir votos no perfil"
+      enable_vote_limits:
+        label: "Limitar votos dos membros"
+      tl0_vote_limit:
+        label: "Limite de votos do NC0"
+      tl1_vote_limit:
+        label: "Limite de votos do NC1"
+      tl2_vote_limit:
+        label: "Limite de votos do NC2"
+      tl3_vote_limit:
+        label: "Limite de votos do NC3"
+      tl4_vote_limit:
+        label: "Limite de votos do NC4"
+      alert_votes_left:
+        label: "Alertar quando restarem quantos votos"
     votes_moved:
       one: "Um voto foi movido."
       other: "%{count} votos foram movidos."
@@ -31,3 +54,24 @@ pt_BR:
         topic_votes_max: "Número máximo de votos no tópico"
         order_topic_votes: "Ordenar tópicos por maior número de votos"
         order_topic_votes_asc: "Ordenar tópicos por menor número de votos"
+  badges:
+    daydreamer:
+      name: "Sonhador(a)"
+      description: "Receber um voto no seu tópico"
+      long_description: "Este emblema é concedido por receber um voto em um dos seus tópicos. :white_check_mark: Boa ideia. :+1:"
+    brainstormer:
+      name: "Criativo(a)"
+      description: "Receber 5 votos no seu tópico"
+      long_description: "Este emblema é concedido por receber 5 votos em um dos seus tópicos. :white_check_mark: Seu tópico está ganhando força."
+    innovator:
+      name: "Inovador(a)"
+      description: "Receber 15 votos no seu tópico"
+      long_description: "Este emblema é concedido por receber 15 votos em um dos seus tópicos. :white_check_mark: Tão bom que não dá para ignorar."
+    visionary:
+      name: "Visionário(a)"
+      description: "Receber 25 votos no seu tópico"
+      long_description: "Este emblema é concedido por receber 25 votos em um dos seus tópicos. :white_check_mark: O povo pediu, o povo vai ter! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Votar em tópicos"

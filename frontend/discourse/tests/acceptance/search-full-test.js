@@ -11,8 +11,13 @@ import {
   SEARCH_TYPE_DEFAULT,
   SEARCH_TYPE_USERS,
 } from "discourse/controllers/full-page-search";
+import { cloneJSON } from "discourse/lib/object";
+import { resetUserSearchCache } from "discourse/lib/user-search";
 import Site from "discourse/models/site";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -957,6 +962,51 @@ acceptance("Search - Full Page", function (needs) {
     assert.dom(".fps-user-item").doesNotExist("has no user results");
   });
 
+  test("search for users with a category filter", async function (assert) {
+    let lookupTerm;
+    pretender.get("/u/search/users", (request) => {
+      lookupTerm = request.queryParams.term;
+      return response({
+        users: [{ username: "admin", avatar_template: "/images/avatar.png" }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20admin&search_type=users");
+
+    assert.strictEqual(lookupTerm, "admin", "looks up only the name");
+    assert.dom(".fps-user-item").exists({ count: 1 }, "shows the user");
+    assert.dom(".search-container").doesNotIncludeText("No results found");
+  });
+
+  test("search for users with a category filter and @name", async function (assert) {
+    let lookupTerm;
+    pretender.get("/u/search/users", (request) => {
+      lookupTerm = request.queryParams.term;
+      return response({
+        users: [{ username: "admin", avatar_template: "/images/avatar.png" }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20%40admin&search_type=users");
+
+    assert.strictEqual(lookupTerm, "admin", "looks up the named user");
+    assert.dom(".fps-user-item").exists({ count: 1 }, "shows the user");
+  });
+
+  test("search for users with only a filter", async function (assert) {
+    let requests = 0;
+    pretender.get("/u/search/users", () => {
+      requests++;
+      return response({ users: [] });
+    });
+
+    await visit("/search?q=l%20r%20t&search_type=users");
+
+    assert.strictEqual(requests, 0, "does not request users without a name");
+    assert.dom(".fps-user-item").doesNotExist("shows no users");
+    assert.dom(".search-container").includesText("No results found");
+  });
+
   test("hides the previous result count while switching search types", async function (assert) {
     let userRequest;
     pretender.get(
@@ -1219,5 +1269,298 @@ acceptance("Search - Full Page", function (needs) {
 
     assert.strictEqual(currentURL(), "/t/lorem-ipsum-dolor-sit-amet/130");
     assert.true(searchResultClickTracked);
+  });
+
+  test("a failed search clears stale results and reports the error", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    await click(".search-cta");
+
+    assert.dom(".fps-topic").exists("results are on screen before the failure");
+
+    pretender.get("/search", () =>
+      response(500, { errors: ["Search is temporarily unavailable"] })
+    );
+    await fillIn(".search-query", "consectetur before:2025-01-15");
+    await click(".search-cta");
+
+    assert
+      .dom(".search-container .warning")
+      .hasText(
+        "Search is temporarily unavailable",
+        "the request error is shown"
+      );
+    assert
+      .dom(".fps-topic")
+      .doesNotExist("results from the earlier query are cleared");
+    assert
+      .dom("#search-result-count")
+      .doesNotExist("the heading from the earlier query is cleared");
+    assert
+      .dom(".no-results-container")
+      .doesNotExist("a failed request is not reported as no results");
+
+    pretender.get("/search", () => response(504, "Gateway Timeout"));
+    await click(".search-cta");
+
+    assert
+      .dom(".search-container .warning")
+      .hasText(
+        i18n("search.request_failed"),
+        "a response without a message gets the generic one"
+      );
+
+    await visit("/search");
+
+    assert
+      .dom(".search-container .warning")
+      .doesNotExist("leaving the failed search clears its error");
+  });
+
+  test("the term echoed back by the server does not re-trigger a search", async function (assert) {
+    let searches = 0;
+    pretender.get("/search", () => {
+      searches++;
+      const body = cloneJSON(fixturesByUrl["/search.json"]);
+      body.grouped_search_result.term = "consectetur @eviltrout";
+      return response(body);
+    });
+
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    await click(".search-cta");
+
+    assert.strictEqual(
+      searches,
+      1,
+      "the normalized term is not searched again"
+    );
+    assert.dom(".fps-topic").exists("results are shown");
+  });
+});
+
+acceptance("Search - Full Page | concurrent requests", function (needs) {
+  needs.user();
+
+  let searches;
+  let userSearches;
+
+  needs.hooks.beforeEach(() => {
+    searches = [];
+    userSearches = [];
+    // the user-search cache lives at module scope and outlives the app reset
+    resetUserSearchCache();
+  });
+
+  // Every response is held until the test releases it with
+  // `pretender.resolve`, mimicking a slow connection.
+  needs.pretender((server, helper) => {
+    server.get(
+      "/search",
+      (request) => {
+        searches.push(request);
+        const body = cloneJSON(fixturesByUrl["/search.json"]);
+        body.grouped_search_result.term = request.queryParams.q;
+        body.grouped_search_result.more_full_page_results = true;
+        return helper.response(body);
+      },
+      true
+    );
+
+    server.get(
+      "/u/search/users",
+      (request) => {
+        userSearches.push(request);
+        return helper.response({
+          users: [
+            {
+              id: 1,
+              username: "battery_hen",
+              name: "Battery Hen",
+              avatar_template: "/images/avatar.png",
+            },
+          ],
+        });
+      },
+      true
+    );
+  });
+
+  // Submits a search through the field while a request is in flight. The
+  // settled-dependent helpers (`fillIn`, `triggerKeyEvent`) would deadlock
+  // against the held response, so the events are dispatched directly, with
+  // the value binding given a chance to reach the controller in between.
+  async function submitSearchWhileInFlight(owner, term) {
+    const controller = owner.lookup("controller:full-page-search");
+    const input = document.querySelector(".search-query");
+    input.value = term;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await waitUntil(() => controller.searchTerm === term, {
+      timeout: 2000,
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Enter", keyCode: 13, bubbles: true })
+    );
+  }
+
+  // Likewise for switching search tabs while a request is in flight.
+  async function selectSearchTypeWhileInFlight(owner, searchType) {
+    const controller = owner.lookup("controller:full-page-search");
+    document
+      .querySelector(`.search-types__type[data-search-type="${searchType}"]`)
+      .click();
+    await waitUntil(() => controller.search_type === searchType, {
+      timeout: 2000,
+    });
+  }
+
+  test("replaces an in-flight search with the one submitted last", async function (assert) {
+    await visit("/search");
+
+    await fillIn(".search-query", "consectetur before:2024-06-01");
+
+    // not awaited yet: the held response keeps the app unsettled
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+
+    await submitSearchWhileInFlight(
+      this.owner,
+      "consectetur before:2025-01-15"
+    );
+    await waitUntil(() => searches.length === 2);
+
+    assert.strictEqual(
+      searches[1].queryParams.q,
+      "consectetur before:2025-01-15",
+      "the newest submission runs without waiting for the one it replaces"
+    );
+    assert.true(searches[0].aborted, "the replaced request is cancelled");
+
+    pretender.resolve(searches[1]);
+    await firstSearch;
+
+    assert.dom(".fps-topic").exists("the newest search paints its results");
+    assert
+      .dom(".search-query")
+      .hasValue(
+        "consectetur before:2025-01-15",
+        "the search box shows the submitted term"
+      );
+    assert
+      .dom("#search-result-count")
+      .includesText(
+        "before:2025-01-15",
+        "the results heading names the latest filter"
+      );
+  });
+
+  test("a term change in the URL replaces a page load in flight", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const firstPage = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+    pretender.resolve(searches[0]);
+    await firstPage;
+
+    this.owner.lookup("controller:full-page-search").loadMore();
+    await waitUntil(() => searches.length === 2);
+
+    // what Back does when the previous history entry holds another term
+    const navigation = visit("/search?q=lorem");
+    await waitUntil(() => searches.length === 3);
+
+    assert.true(searches[1].aborted, "the page load is cancelled");
+
+    pretender.resolve(searches[2]);
+    await navigation;
+
+    assert
+      .dom(".search-query")
+      .hasValue("lorem", "the search box shows the term from the URL");
+    assert
+      .dom("#search-result-count")
+      .includesText("lorem", "the results are for the term from the URL");
+  });
+
+  test("a replaced users lookup cannot clear the spinner", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const postsSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+
+    await selectSearchTypeWhileInFlight(this.owner, SEARCH_TYPE_USERS);
+    await waitUntil(() => userSearches.length === 1);
+
+    await selectSearchTypeWhileInFlight(this.owner, SEARCH_TYPE_DEFAULT);
+    await waitUntil(() => searches.length === 2);
+
+    // the controller cannot abort the Users lookup, so its response arrives
+    pretender.resolve(userSearches[0]);
+    // a macrotask, not `settled()`: the posts request is still in flight
+    await new Promise((resolve) => setTimeout(resolve));
+
+    assert
+      .dom(".search-results")
+      .doesNotExist("the spinner survives the replaced response");
+
+    pretender.resolve(searches[1]);
+    await postsSearch;
+
+    assert
+      .dom(".fps-topic")
+      .exists("the posts search that replaced it completes normally");
+  });
+
+  test("a term restored by Back replaces the in-flight search", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    const firstSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 1);
+    pretender.resolve(searches[0]);
+    await firstSearch;
+
+    // the second query answers with a failure, held until released
+    pretender.get(
+      "/search",
+      (request) => {
+        searches.push(request);
+        if (request.queryParams.q === "lorem ipsum") {
+          return [504, { "Content-Type": "text/plain" }, "Gateway Timeout"];
+        }
+        const body = cloneJSON(fixturesByUrl["/search.json"]);
+        body.grouped_search_result.term = request.queryParams.q;
+        return [200, { "Content-Type": "application/json" }, body];
+      },
+      true
+    );
+
+    await fillIn(".search-query", "lorem ipsum");
+    const secondSearch = click(".search-cta");
+    await waitUntil(() => searches.length === 2);
+
+    // Back to the first term while its replacement is still in flight
+    const backNavigation = visit("/search?q=consectetur");
+    await waitUntil(() => searches.length === 3, { timeout: 2000 });
+
+    assert.true(
+      searches[1].aborted,
+      "the restored term supersedes the in-flight search"
+    );
+
+    pretender.resolve(searches[2]);
+    await secondSearch;
+    await backNavigation;
+
+    assert
+      .dom(".search-query")
+      .hasValue("consectetur", "the field shows the restored term");
+    assert
+      .dom(".fps-topic")
+      .exists(
+        "the restored term's results are shown, not erased by the failure"
+      );
+    assert
+      .dom(".search-container .warning")
+      .doesNotExist("the superseded search's failure is not reported");
   });
 });

@@ -5,3 +5,69 @@
 # https://translate.discourse.org/
 
 fr:
+  discourse_workflows:
+    errors:
+      create_board_column:
+        board_not_found: "Impossible de trouver le tableau de cette colonne."
+        forbidden: "L'utilisateur d'exécution du workflow n'a pas la permission de gérer ce tableau."
+        invalid_params: "Impossible de créer la colonne du tableau : %{errors}"
+        failed: "Impossible de créer la colonne du tableau."
+      create_board:
+        forbidden: "Impossible de créer le tableau : %{policy_reason}"
+        invalid_params: "Impossible de créer le tableau : %{errors}"
+        acl_failed: "Impossible de créer les permissions d'accès du tableau. Vérifiez les groupes et les permissions sélectionnés."
+        failed: "Impossible de créer le tableau."
+  site_settings:
+    boards_enabled: "Organisez les sujets et des cartes autonomes légères, appelées « flottantes », en tableaux et colonnes de style kanban, configurables et manipulables par glisser-déposer, avec une interface de gestion dédiée et un contrôle d'accès propre à chaque tableau. Rendez-vous sur <a href='%{base_path}/boards'>/boards</a> pour commencer."
+    boards_manage_board_allowed_groups: "Groupes autorisés à créer et à configurer des tableaux."
+  access_control_list:
+    errors:
+      "Boards::Board_user_will_lose_permission": "Si vous effectuez cette modification, vous perdrez la permission de gérer ce tableau. Continuer ?"
+      "Boards::Board_user_will_lose_permission_on_create": "Si vous créez ce tableau avec ces permissions, vous ne pourrez pas le gérer. Continuer ?"
+  boards:
+    board:
+      errors:
+        acl_update_failed: "Échec de la mise à jour des permissions du tableau."
+        acl_create_failed: "Échec de la création des permissions du tableau."
+    errors:
+      too_many_acl: "Vous pouvez définir jusqu'à %{max} autorisations de tableau à la fois."
+      too_many_owner_user_ids: "Vous pouvez définir jusqu'à %{max} propriétaires de tableau à la fois."
+      slug_unavailable: "Ce slug de tableau est déjà utilisé. Veuillez choisir un autre slug."
+      board_not_found: "Tableau introuvable"
+      board_read_forbidden: "Vous n'avez pas la permission d'afficher ce tableau"
+      board_create_forbidden: "Vous n'avez pas la permission de créer des tableaux"
+      board_write_forbidden: "Vous n'avez pas la permission de modifier ce tableau"
+      board_manage_forbidden: "Vous n'avez pas la permission de gérer ce tableau"
+      column_not_found: "Colonne introuvable"
+      column_move_out_of_bounds: "Impossible de déplacer la colonne plus loin dans cette direction"
+      card_not_found: "Carte introuvable"
+      notes_too_long:
+        one: "Les notes ne peuvent pas comporter plus de %{count} caractère."
+        other: "Les notes ne peuvent pas comporter plus de %{count} caractères."
+      invalid_card_type: "Type de carte non valide"
+      unknown_group_ids: "ID de groupe inconnus : %{group_ids}"
+      unknown_category_ids: "ID de catégorie inconnus : %{category_ids}"
+      unknown_tag_ids: "ID d'étiquette inconnus : %{tag_ids}"
+      topic_covered_by_filter: "Il s'agit de la seule carte de ce sujet sur le tableau et elle correspond aux filtres du tableau : elle ne peut donc pas être supprimée."
+      category_definition_topic: "Les sujets de définition de catégorie ne peuvent pas être ajoutés à un tableau."
+      topic_already_in_column: "Ce sujet a déjà une carte dans cette colonne."
+      invalid_assignee: "Impossible de trouver un utilisateur ou un groupe nommé « %{name} »."
+      topic_does_not_match_constraints: "Ce sujet ne respecte pas les contraintes de catégorie et d'étiquette du tableau."
+      unknown_tag_name: "Nom d'étiquette inconnu : « %{tag_name} »"
+      unknown_tag_names: "Noms d'étiquettes inconnus : %{tag_names}"
+      cannot_assign: "Vous n'avez pas la permission d'assigner."
+      assignment_carry_over_failed: "Impossible de transférer l'assignation de la carte au sujet."
+      cannot_use_same_tag_multiple_times: "Vous ne pouvez pas utiliser la même étiquette (%{tag_name}) plusieurs fois pour des colonnes d'un même tableau."
+      cannot_reorder_recency_column: "Les cartes des colonnes triées par activité récente ne peuvent pas être réordonnées."
+      invalid_column_sort: "Tri de colonne non valide : %{sort}"
+    onebox:
+      archived: "Tableau archivé"
+      inline_to_card: "Carte « %{card_name} » du tableau « %{board_name} »"
+      inline_to_board: "Tableau « %{board_name} »"
+      created_by: "Créé par %{username}"
+      column_count:
+        one: "%{count} colonne"
+        other: "%{count} colonnes"
+      board: "Tableau"
+      card: "Carte de tableau"
+      updated_by: "Mis à jour par %{username}"

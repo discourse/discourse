@@ -2577,6 +2577,11 @@ bg:
         one: "%{count} отговор"
         other: "%{count} отговора"
       collapse: "Намали"
+      minimap:
+        pinned: "Закована"
+        replies_count:
+          one: "%{count} отговор"
+          other: "%{count} отговора"
       no_replies: "Все още няма отговори."
       deleted_post_placeholder: "[изтрита]"
       ignored_post_placeholder: "[игнориран]"

@@ -45,7 +45,10 @@ class Blog::BlogTheme::ImportRepository
   policy :can_manage_themes
   policy :custom_themes_allowed, class_name: Blog::BlogTheme::Policy::CustomThemesAllowed
   policy :can_import_repository
-  try(Blog::ThemeImporter::InvalidTheme, RemoteTheme::ImportError) { step :read_repository }
+  try(Blog::ThemeImporter::InvalidTheme, RemoteTheme::ImportError) do
+    step :read_repository
+    step :store_assets
+  end
   step :create_theme
 
   private
@@ -66,11 +69,17 @@ class Blog::BlogTheme::ImportRepository
     )
   end
 
-  def create_theme(imported_theme:, guardian:)
+  # Uploads left behind by a failed import have no references and get cleaned up.
+  def store_assets(imported_theme:, guardian:)
+    context[:assets] = Blog::ThemeAssets.store(imported_theme.assets, user: guardian.user)
+  end
+
+  def create_theme(imported_theme:, assets:, guardian:)
     Blog::BlogTheme::Create.call(
       params: imported_theme.attributes,
       options: {
         source: imported_theme.source,
+        assets:,
       },
       guardian:,
     ) do

@@ -3651,6 +3651,17 @@ hu:
         one: "%{count} válasz"
         other: "%{count} válasz"
       collapse: "Összecsukás"
+      minimap:
+        aria_value_op: "Eredeti bejegyzés"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiemelt"
+        replies_count:
+          one: "%{count} válasz"
+          other: "%{count} válasz"
+        likes_count:
+          one: "%{count} kedvelés"
+          other: "%{count} kedvelés"
       no_replies: "Még nincsenek hozzászólások."
       deleted_post_placeholder: "[törölve]"
       ignored_post_placeholder: "[figyelmen kívül hagyott]"

@@ -68,6 +68,7 @@ export default class NestedSortSelector extends Component {
       <DMenu
         @ariaLabel={{this.triggerTitle}}
         @identifier="nested-sort-selector"
+        @modalForMobile={{true}}
         @onRegisterApi={{this.onRegisterApi}}
         @placement={{this.placement}}
         @title={{this.triggerTitle}}

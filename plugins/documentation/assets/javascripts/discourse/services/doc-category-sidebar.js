@@ -12,6 +12,7 @@ export default class DocCategorySidebarService extends Service {
   @service router;
   @service messageBus;
   @service sidebarState;
+  @service siteSettings;
 
   @tracked editorPreview = null;
   @tracked _indexCategoryId = null;
@@ -20,15 +21,16 @@ export default class DocCategorySidebarService extends Service {
   constructor() {
     super(...arguments);
 
+    if (!this.siteSettings.documentation_enabled) {
+      return;
+    }
+
     this.router.on("routeDidChange", this, this.currentRouteChanged);
     this.messageBus.subscribe("/categories", this.maybeUpdateIndexContent);
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-
-    this.router.off("routeDidChange", this, this.currentRouteChanged);
-    this.messageBus.unsubscribe("/categories", this.maybeUpdateIndexContent);
+    registerDestructor(this, () => {
+      this.router.off("routeDidChange", this, this.currentRouteChanged);
+      this.messageBus.unsubscribe("/categories", this.maybeUpdateIndexContent);
+    });
   }
 
   get activeCategory() {

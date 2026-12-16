@@ -249,4 +249,131 @@ describe "Admin Customize Form Templates" do
       end
     end
   end
+
+  describe "when editing translations" do
+    fab!(:legacy_template) { Fabricate(:form_template, name: "Bug report", template: <<~YAML) }
+          - type: input
+            id: summary
+            attributes:
+              label: Summary
+          - type: textarea
+            id: details
+            attributes:
+              label: Details
+        YAML
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|fr"
+    end
+
+    it "lets the admin set a legacy form’s source language and add, edit, and remove translations" do
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_unknown_source_locale
+      expect(structure_editor).to have_value(legacy_template.template)
+
+      form_template_page.select_source_locale("de")
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("en")
+      form_template_page.fill_in_localization(
+        "en",
+        {
+          summary: {
+            label: "Localized summary",
+          },
+          details: {
+            label: "Localized details",
+          },
+        }.to_json,
+      )
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("fr")
+      form_template_page.fill_in_localization("fr", { summary: { label: "Résumé" } }.to_json)
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.click_view_form_template(name: legacy_template.name)
+      form_template_page.click_toggle_preview
+      expect(form_template_page).to have_preview_label("Summary")
+      expect(form_template_page).to have_no_preview_label("Localized summary")
+      form_template_page.click_edit_from_view_modal
+
+      expect(form_template_page).to have_source_locale("de")
+      expect(form_template_page).to have_localization_text("en", "Localized summary")
+      expect(form_template_page).to have_localization_text("fr", "Résumé")
+      expect(structure_editor).to have_value(legacy_template.template)
+
+      form_template_page.fill_in_localization("fr", "")
+      form_template_page.click_save_button
+      expect(form_template_page).to have_localization_error("fr")
+      expect(page).to have_current_path("/admin/customize/form-templates/#{legacy_template.id}")
+
+      form_template_page.fill_in_localization("fr", { summary: { label: "Synthèse" } }.to_json)
+      form_template_page.type_in_localization("fr", " ")
+      expect(form_template_page).to have_focused_localization_text("fr")
+      structure_editor.set_input(<<~YAML)
+        - type: input
+          id: summary
+          attributes:
+            label: Summary
+      YAML
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_localization_text("en", "Localized details")
+      expect(form_template_page).to have_localization_text("fr", "Synthèse")
+      form_template_page.click_remove_localization_for_locale("en")
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_localization_text("fr", "Synthèse")
+      expect(form_template_page).to have_no_localization_row("en")
+    end
+
+    it "starts a new translation with only the text from the current YAML" do
+      form_template_page.visit_edit(legacy_template)
+      form_template_page.select_source_locale("en")
+      structure_editor.set_input(<<~YAML)
+        - type: dropdown
+          id: 1
+          attributes:
+            label: Severity
+            none_label: Select a severity
+          choices: [High, Low, 0.0000001]
+          validations:
+            required: true
+      YAML
+
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("fr")
+
+      expect(form_template_page).to have_localization_text(
+        "fr",
+        JSON.pretty_generate(
+          "1": {
+            label: "Severity",
+            none_label: "Select a severity",
+            choices: {
+              High: "High",
+              Low: "Low",
+              "1e-7": "1e-7",
+            },
+          },
+        ),
+      )
+
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+    end
+
+    it "hides the translations section when content localization is disabled" do
+      SiteSetting.content_localization_enabled = false
+
+      form_template_page.visit_edit(legacy_template)
+
+      expect(form_template_page).to have_no_localizations_section
+    end
+  end
 end

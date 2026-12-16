@@ -3003,6 +3003,13 @@ nb_NO:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastsatt"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
       no_replies: "Ingen svar ennå."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorert]"

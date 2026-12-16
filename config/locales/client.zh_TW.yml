@@ -3904,6 +3904,17 @@ zh_TW:
       focused_path: "已聚焦的回覆路徑"
       return_to_branch: "返回 %{username} 的分支"
       all_replies: "所有回覆"
+      minimap:
+        aria_value_op: "原始貼文"
+        op: "原發文者"
+        bottom: "End"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "已置頂"
+        replies_count:
+          other: "%{count} 則回覆"
+        likes_count:
+          other: "%{count} 個讚"
       category_settings:
         default_nested_view: "將巢狀檢視設為此分類主題的預設檢視"
         convert_existing: "轉換現有主題"

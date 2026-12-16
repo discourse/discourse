@@ -177,7 +177,6 @@ GEM
     email_reply_trimmer (0.4.0)
     erb (6.0.7)
     erubi (1.13.1)
-    excon (1.12.0)
     fabrication (3.0.0)
     faker (3.5.3)
       i18n (>= 1.8.11, < 2)
@@ -592,7 +591,7 @@ GEM
     rubocop-capybara (3.1.0)
       lint_roller (~> 1.1)
       rubocop (~> 1.89)
-    rubocop-discourse (4.1.0)
+    rubocop-discourse (4.3.0)
       activesupport (>= 6.1)
       lint_roller (>= 1.1.0)
       rubocop (>= 1.82.0)
@@ -818,7 +817,6 @@ DEPENDENCIES
   dry-initializer (~> 3.1)
   ed25519
   email_reply_trimmer
-  excon
   fabrication
   faker
   faraday
@@ -1013,7 +1011,6 @@ CHECKSUMS
   email_reply_trimmer (0.4.0) sha256=cdb8e90649f0d3972c17392063af052e337d13902f5a33a04fac900d544f8f57
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  excon (1.12.0) sha256=ce2f4f12a44278479d132a94db544e42cb0683230a467ce80529b4ac805c579e
   fabrication (3.0.0) sha256=a6a0bfad9071348ad3cb1701df788524b888c0cdd044b988893e7509f7463be3
   faker (3.5.3) sha256=b961482dc0bb15ccb9a98ea7878b925669e9ae8f5e59b607da540b768137d765
   faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
@@ -1196,7 +1193,7 @@ CHECKSUMS
   rubocop (1.93.0) sha256=cb675628d17fe21dfab42f84848040ca2785c22ee4df41c888bfc404f3e74684
   rubocop-ast (1.54.0) sha256=11f7cadec54e593e905b1bb78f2b28bdd4b8e13b34cb82fe49c876e3dd5008c1
   rubocop-capybara (3.1.0) sha256=1712900b04178272b643f7bffa385f7b1d157c4f83a0ad502ae10690e18f5096
-  rubocop-discourse (4.1.0) sha256=6ee059bf6a6d082ce10d216d5d50840ced4152ff741f9b2d8fb4a546b257c552
+  rubocop-discourse (4.3.0) sha256=ffc87b43c325f73104a1e84dc542fadc6aaf66ea96f77a09dca9ac53f463d43f
   rubocop-discourse-base (1.0.0) sha256=a4121f0f2a8e32c3259fee22106af9fd35372cbeac14b0c69673bdee79b472b7
   rubocop-factory_bot (2.28.0) sha256=4b17fc02124444173317e131759d195b0d762844a71a29fe8139c1105d92f0cb
   rubocop-rails (2.38.0) sha256=6e2b7c532efa95e3050371bec20b8f5b025662acead8bc70ee31f0e3e6fa2f06

@@ -21,6 +21,7 @@ end
 require_relative "lib/discourse_assign/engine"
 require_relative "lib/discourse_assign/assignee_resolver"
 require_relative "lib/discourse_assign/assignment_permissions"
+require_relative "lib/discourse_assign/assignment_publisher"
 require_relative "lib/discourse_assign/guardian_extensions"
 require_relative "lib/validators/assign_statuses_validator"
 
@@ -866,34 +867,28 @@ after_initialize do
   on(:post_edited) { |post, topic_changed| ::Assigner.auto_assign(post, force: true) }
 
   on(:topic_status_updated) do |topic, status, enabled|
-    if SiteSetting.unassign_on_close && (status == "closed" || status == "autoclosed") && enabled &&
-         Assignment.active.exists?(topic: topic)
+    next if %w[closed autoclosed].exclude?(status)
+
+    if enabled
+      next unless SiteSetting.unassign_on_close && Assignment.active.exists?(topic:)
+
       assigner = ::Assigner.new(topic, Discourse.system_user)
-      assigner.unassign(silent: true, deactivate: true)
+      assigner.unassign(silent: true, deactivate: true, reload_topic: false)
 
       topic
         .posts
         .joins(:assignment)
         .find_each do |post|
           assigner = ::Assigner.new(post, Discourse.system_user)
-          assigner.unassign(silent: true, deactivate: true)
+          assigner.unassign(silent: true, deactivate: true, reload_topic: false)
         end
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
-      )
+    else
+      next unless SiteSetting.reassign_on_open && Assignment.inactive.exists?(topic:)
+
+      Assignment.reactivate!(topic:)
     end
 
-    if SiteSetting.reassign_on_open && (status == "closed" || status == "autoclosed") && !enabled &&
-         Assignment.inactive.exists?(topic: topic)
-      Assignment.reactivate!(topic: topic)
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
-      )
-    end
+    DiscourseAssign::AssignmentPublisher.refresh_topic(topic.id, refresh_stream: true)
   end
 
   on(:post_destroyed) do |post|

@@ -117,14 +117,24 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
         .fetch("openid-connect-discovery-#{document_url}", expires_in: 10.minutes) do
           from_cache = false
           oidc_log("Fetching discovery document from #{document_url}")
-          connection =
-            Faraday.new(request: { timeout: request_timeout_seconds }) do |c|
-              c.use Faraday::Response::RaiseError
-              c.adapter FinalDestination::FaradayAdapter
-            end
-          JSON.parse(connection.get(document_url).body)
-        rescue Faraday::Error, JSON::ParserError => e
-          oidc_log("Fetching discovery document raised error #{e.class} #{e.message}", error: true)
+          uri = URI(document_url)
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+              total_timeout: request_timeout_seconds,
+              read_timeout: request_timeout_seconds,
+            ) { |http| http.get(uri.request_uri, {}) }
+          unless (200..399).cover?(response.code.to_i)
+            raise FinalDestination::HTTPError.new(
+                    "HTTP #{response.code}",
+                    status: response.code.to_i,
+                  )
+          end
+          JSON.parse(response.body)
+        rescue FinalDestination::HTTPError, JSON::ParserError, FinalDestination::RequestError => e
+          oidc_log("Fetching discovery document raised error #{e.class}", error: true)
           nil
         end
 

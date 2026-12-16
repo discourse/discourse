@@ -187,7 +187,13 @@ export default <template>
                 <td class="col value created-at">{{dAgeWithTooltip
                     item.created_at
                   }}</td>
-                <td class="col value details">
+                <td
+                  class="col value details
+                    {{if
+                      (eq item.action_name 'api_key_update')
+                      '--api-key-update'
+                    }}"
+                >
                   <div>
                     {{trustHTML item.formattedDetails}}
                     {{#if item.useCustomModalForDetails}}
