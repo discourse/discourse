@@ -27,29 +27,108 @@ describe "UiKit | DSelect page object by value" do
 
     visit "/styleguide/molecules/select?group=start"
 
+    expect(default_select).to have_placeholder("Choose a status")
+    expect(default_select).to have_no_placeholder("Choose a mountain")
+    expect(default_select.placeholder).to eq("Choose a status")
+    expect(default_select).to have_accessible_name("Options")
+    expect(default_select).to have_no_accessible_name("Status")
+    expect(default_select.accessible_name).to eq("Options")
+    expect(default_select).to be_enabled
+    expect(default_select).to have_no_clear
+    expect { multi.has_label?("Voyager 1") }.to raise_error(ArgumentError, /have_chips/)
+    # Each check also says no when it should, read once without the wait.
+    using_wait_time(0) do
+      expect(default_select.has_placeholder?("Choose a mountain")).to eq(false)
+      expect(default_select.has_no_placeholder?("Choose a status")).to eq(false)
+      expect(default_select.has_accessible_name?("Status")).to eq(false)
+      expect(default_select.has_no_accessible_name?("Options")).to eq(false)
+      expect(default_select.disabled?).to eq(false)
+      expect(default_select.has_clear?).to eq(false)
+    end
+
     opened = PageObjects::Components::UiKit::DSelect.by_identifier("sg-multi")
     other = PageObjects::Components::UiKit::DSelect.by_identifier("sg-default")
+    other.focus
+    expect(other.input_focused?).to eq(true)
     opened.open
     expect(opened.options.size).to be > 0
-    expect(other.options.size).to eq(0)
+    # Reads and checks of rows need an open select, like the QUnit ones; none opens it.
+    using_wait_time(0) do
+      [
+        [:options],
+        [:option_values],
+        [:option_element, "draft"],
+        [:has_option?, "draft"],
+        [:has_no_option?, "draft"],
+        [:has_options?, "draft"],
+        [:has_no_options?, "draft"],
+        [:has_option_labels?, "Draft"],
+        [:has_no_option_labels?, "Draft"],
+        [:has_no_create_option?],
+        [:has_no_selected_option?],
+      ].each do |name, *args|
+        expect { other.public_send(name, *args) }.to raise_error(
+          Capybara::ExpectationNotMet,
+          /closed/,
+        ),
+        name.to_s
+      end
+    end
     expect(opened.input_focused?).to eq(true)
     expect(other.input_blurred?).to eq(true)
     opened.close
 
-    default_select.select("published")
+    default_select.open
+    expect(default_select).to have_active_option("draft")
+    expect(default_select).to have_no_active_option("published")
+    expect(default_select).to have_options("draft", "published", "archived", "scheduled")
+    expect(default_select).to have_no_options("draft", "published")
+    expect(default_select).to have_option_labels("Draft", "Published", "Archived", "Scheduled")
+    expect(default_select).to have_no_option_labels("Draft")
+    expect(default_select).to have_no_none_option
+    expect(default_select).to have_no_create_option
+    using_wait_time(0) do
+      expect(default_select.has_active_option?("published")).to eq(false)
+      expect(default_select.has_no_active_option?("draft")).to eq(false)
+      expect(default_select.has_options?("draft")).to eq(false)
+      expect(default_select.has_no_options?(%w[draft published archived scheduled])).to eq(false)
+      expect(default_select.has_option_labels?("Draft")).to eq(false)
+      expect(default_select.has_no_option_labels?(%w[Draft Published Archived Scheduled])).to eq(
+        false,
+      )
+      expect(default_select.has_none_option?).to eq(false)
+      expect(default_select.has_create_option?).to eq(false)
+    end
+    default_select.select_by_index(1)
     expect(default_select).to have_value("published")
+    expect(default_select).to have_label("Published")
+    expect(default_select).to have_no_label("Draft")
+    using_wait_time(0) do
+      expect(default_select.has_label?("Draft")).to eq(false)
+      expect(default_select.has_no_label?("Published")).to eq(false)
+    end
     expect(default_select).to have_name("Published")
     expect(default_select.value).to eq("published")
+    expect(default_select.name).to eq("Published")
     inner.select_by_name("Archived")
     expect(default_select).to have_value("archived")
     expect(default_select).to have_no_name("Published")
+    default_select.open
     expect(default_select).to have_option("draft")
     expect(default_select).to have_no_option("missing")
     expect(default_select).to have_option_name("Scheduled")
     expect(default_select).to have_no_option_name("Missing")
     expect(default_select.option_values).to eq(%w[draft published archived scheduled])
+    default_select.close
+    # A typeahead opens from typing, like the QUnit `search`, without a click first.
+    page.execute_script(
+      "window.dSelectClicks = 0; arguments[0].addEventListener('click', () => window.dSelectClicks++)",
+      default_select.root,
+    )
     default_select.search("pub")
-    expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='true']")
+    expect(default_select.query).to eq("pub")
+    expect(default_select).to be_open
+    expect(page.evaluate_script("window.dSelectClicks")).to eq(0)
     default_select.close
     expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
@@ -65,17 +144,19 @@ describe "UiKit | DSelect page object by value" do
 
     static = select_at("sg-static")
     static.close
-    expect(static.trigger).to match_css("[aria-expanded='false']")
+    expect(static.query).to eq("")
+    expect(static.root).to match_css("[aria-expanded='false']")
     static.select("mentions")
     expect(static).to have_value("mentions")
 
     # Hooks with punctuation compare literally rather than as selector syntax.
     literal = "both'\"quotes\\and[brackets],"
     multi.remove("305")
+    multi.open
     expect(multi).to have_option("302")
     page.execute_script(
       "arguments[0].setAttribute('data-value', arguments[1]); arguments[0].setAttribute('data-name', arguments[1]);",
-      find("#{multi.option_selector}[data-value='302']"),
+      multi.option_element("302"),
       literal,
     )
     expect(multi).to have_option_name(literal)
@@ -85,15 +166,25 @@ describe "UiKit | DSelect page object by value" do
     # Negative matchers wait for a value that is still going away.
     page.execute_script(
       "setTimeout(() => arguments[0].setAttribute('data-value', ''), 200);",
-      static.trigger,
+      static.root,
     )
     expect(static).to have_no_value("mentions")
 
     visit "/styleguide/molecules/select?group=selection"
     clearable = select_at("sg-clearable")
     expect(clearable).to have_value("303")
+    expect(clearable).to have_clear
+    using_wait_time(0) { expect(clearable.has_no_clear?).to eq(false) }
     clearable.clear
     expect(clearable).to have_value("")
+    expect(clearable).to have_no_clear
+    expect(select_at("sg-disabled")).to be_disabled
+    using_wait_time(0) { expect(select_at("sg-disabled").enabled?).to eq(false) }
+    none = select_at("sg-none")
+    none.open
+    expect(none).to have_none_option
+    using_wait_time(0) { expect(none.has_no_none_option?).to eq(false) }
+    none.close
     toggle = select_at("sg-toggle")
     toggle.search("Matter")
     expect(toggle).to have_option("matterhorn")
@@ -102,6 +193,25 @@ describe "UiKit | DSelect page object by value" do
     maximum = select_at("sg-maximum")
     maximum.open
     expect(maximum).to have_disabled_option("12")
+    maximum.close
+
+    visit "/styleguide/molecules/select?group=showcases"
+    bag = select_at("sg-ride-bag")
+    bag.search("bell")
+    expect(bag).to have_create_option("bell")
+    expect(bag).to have_no_create_option("horn")
+    using_wait_time(0) do
+      expect(bag.has_create_option?("horn")).to eq(false)
+      expect(bag.has_no_create_option?("bell")).to eq(false)
+    end
+    bag.close
+    # 118 elements under family headings, 11 mounted at a time: the walk reads them all, and
+    # an index counts options only, not headings.
+    elements = select_at("sg-elements")
+    elements.open
+    expect(elements.option_values.size).to eq(118)
+    elements.select_by_index(2)
+    expect(elements).to have_value("N")
 
     visit "/styleguide/molecules/select?group=data"
     # Row 60 of 5,000 is not mounted when the list opens.

@@ -508,6 +508,7 @@ describe "Tags" do
         sign_in(user_tl1)
 
         tag_page.visit_tag(ditto)
+        discovery.tag_drop.open
         expect(discovery.tag_drop).to have_selected_option_name("ditto")
 
         discovery.tag_drop.search(ditto.name)
@@ -519,16 +520,19 @@ describe "Tags" do
 
         discovery.tag_drop.select_by_name("bulbasaur")
         expect(page).to have_current_path("/tag/#{bulbasaur.slug}/#{bulbasaur.id}")
+        discovery.tag_drop.open
         expect(discovery.tag_drop).to have_selected_option_name("bulbasaur")
 
         discovery.tag_drop.select("all-tags")
         expect(page).to have_current_path("/")
+        discovery.tag_drop.open
         expect(discovery.tag_drop).to have_option("no-tags")
         expect(discovery.tag_drop).to have_no_selected_option
         discovery.tag_drop.close
 
         discovery.tag_drop.select("no-tags")
         expect(page).to have_current_path("/tag/none")
+        discovery.tag_drop.open
         expect(discovery.tag_drop).to have_option("all-tags")
         expect(discovery.tag_drop).to have_selected_option_name("No tags")
       end

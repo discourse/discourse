@@ -354,7 +354,7 @@ describe "Topic bulk select" do
           TagGroupMembership.create!(tag: restricted_to_replace, tag_group: restricted_tag_group)
 
           modal = open_manage_tags_modal([topic, topic_2])
-          add_tag_selector = modal.add_tag_selector
+          add_tag_selector = modal.add_tag_selector.open
 
           expect(add_tag_selector).to have_option_name(restricted_tag.name)
           expect(add_tag_selector).to have_option_name(restricted_to_replace.name)

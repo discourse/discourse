@@ -62,7 +62,7 @@ describe "Composer tags with the new select controls" do
 
   def paste_into_tag_input(text)
     tag_chooser.open
-    page.execute_script(<<~JS, tag_chooser.input, text)
+    page.execute_script(<<~JS, tag_chooser.search_field, text)
       const [input, text] = arguments;
       const data = new DataTransfer();
       data.setData("text/plain", text);

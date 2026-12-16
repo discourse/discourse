@@ -313,7 +313,7 @@ module PageObjects
 
       # Options exist only while the panel is open, so the check opens it and closes it after.
       def in_d_select(selector)
-        select = d_select(selector)
+        select = d_select(selector).open
         result = yield select
         select.close
         result

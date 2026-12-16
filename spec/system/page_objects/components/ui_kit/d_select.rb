@@ -43,10 +43,10 @@ module PageObjects
             raise ArgumentError, "unsafe DSelect identifier: #{identifier.inspect}"
           end
 
-          trigger = "[data-identifier='#{identifier}'][data-trigger]"
-          return new("#{within} #{trigger}", root_mode: true) if within
+          selector = "[data-identifier='#{identifier}'][data-trigger]"
+          return new("#{within} #{selector}", root_mode: true) if within
 
-          new(trigger, panel: "[data-identifier='#{identifier}'][data-content]")
+          new(selector, panel: "[data-identifier='#{identifier}'][data-content]")
         end
 
         # One listed row, as `options` and `option` read it.
@@ -69,29 +69,41 @@ module PageObjects
         # One held chip, as `chips` reads it.
         Chip = Struct.new(:value, :name, :label, :locked, keyword_init: true)
 
-        def trigger
+        # Reads one row into an `Option`'s fields. Shared by `options` and the walk over a windowed
+        # list, so both read a row the same way.
+        READ_ROW_JS = <<~'JS'
+          (row) => {
+            const copy = row.cloneNode(true);
+            copy
+              .querySelectorAll('.d-select__option-description, .d-select__option-locked-hint, [aria-hidden="true"], svg')
+              .forEach((part) => part.remove());
+            const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+            const number = (name) => (row.hasAttribute(name) ? Number(row.getAttribute(name)) : null);
+            const kind = ["none", "create"].find((name) => row.classList.contains(`--${name}`)) ??
+              (row.matches(".--action-header, .--action-footer") ? "action" : "option");
+            const description = row.querySelector(".d-select__option-description");
+            return {
+              value: row.dataset.value ?? "",
+              name: row.dataset.name ?? "",
+              label: text(copy),
+              description: description ? text(description) : null,
+              kind,
+              selected: row.getAttribute("aria-selected") === "true",
+              disabled: row.getAttribute("aria-disabled") === "true",
+              active: row.classList.contains("--active"),
+              locked: row.classList.contains("--locked"),
+              position: number("aria-posinset"),
+              set_size: number("aria-setsize"),
+            };
+          }
+        JS
+
+        # The select's root element: the trigger, or a `DSelectList` itself.
+        def root
           element = find(@root)
           return element unless @root_mode
 
           element.matches_css?(".d-select", wait: 0) ? element : element.ancestor(".d-select")
-        end
-
-        # Persistent lists have no trigger to open.
-        def list?
-          trigger.matches_css?(".d-select.--list", wait: 0)
-        end
-
-        # `wait: 0` for the same reason as `press_in_controller`: a predicate on an
-        # already-resolved node, where waiting would only delay a legitimate `false`.
-        def multiple?
-          # A list is multi unless its listbox allows one selection.
-          if list?
-            return(
-              trigger.has_no_css?("[role='listbox']:not([aria-multiselectable='true'])", wait: 0)
-            )
-          end
-
-          trigger.matches_css?(".--multiple", wait: 0)
         end
 
         # Opens through the trigger itself rather than the query input — the `button` and
@@ -99,19 +111,29 @@ module PageObjects
         def open_trigger
           return self if list?
 
-          return self if @root_mode && trigger["aria-expanded"] == "true"
+          return self if @root_mode && root["aria-expanded"] == "true"
 
-          trigger.click
+          root.click
           self
         end
 
-        def input
-          trigger.find(list? ? ".d-select__filter" : ".d-select__input")
+        # The element with the combobox role: a typeahead's input, or the root of a static
+        # select. Raises when no element has the role, like the QUnit `combobox()`.
+        def combobox
+          return root if root.matches_css?("[role='combobox']", wait: 0)
+
+          root.find("[role='combobox']")
+        end
+
+        # The field a search types into: a typeahead's input, a button select's panel search or a
+        # list's filter. Raises when there is none, like the QUnit `searchField()`.
+        def search_field
+          field || find("#{linked_panel_selector} .d-select__filter")
         end
 
         def open
-          if trigger.matches_css?(".--typeahead", wait: 0)
-            input.click
+          if root.matches_css?(".--typeahead", wait: 0)
+            controller.click
           else
             open_trigger
           end
@@ -144,6 +166,11 @@ module PageObjects
           select_hook("name", name)
         end
 
+        # Picks the row at a position in the list, counting from 0.
+        def select_by_index(index)
+          select_hook("logical-index", index)
+        end
+
         # Types `text` and picks the row that shows it. A multi-select stays open, so several calls
         # chain without reopening.
         def select_by_text(text)
@@ -165,22 +192,30 @@ module PageObjects
           self
         end
 
+        # Types into the search field. A typeahead opens from the typing, like the QUnit
+        # `search`; a select whose search field lives in its panel is opened first.
         def search(text)
-          open_for_value
-          filter.fill_in(with: text.to_s)
+          open_for_value unless root.has_css?(".d-select__input", wait: 0)
+          search_field.fill_in(with: text.to_s)
+          self
+        end
+
+        # Moves focus to the select's own input, or to its trigger when it has none.
+        def focus
+          controller.execute_script("this.focus()")
           self
         end
 
         def close
           return self if list?
 
-          controller.send_keys(:escape) if trigger["aria-expanded"] == "true"
+          controller.send_keys(:escape) if root["aria-expanded"] == "true"
           page.assert_selector("#{root_selector}[aria-expanded='false']")
           self
         end
 
         def clear
-          trigger.find(".d-select__clear").click
+          root.find(".d-select__clear").click
           self
         end
 
@@ -194,63 +229,42 @@ module PageObjects
         end
 
         def value
-          trigger["data-value"]
+          root["data-value"]
         end
 
-        def option_values
-          open_for_value
-          panel = find(linked_panel_selector)
-          # Walks every window in the browser: a round trip per window is too slow for long lists.
-          values = page.evaluate_async_script(<<~JS, panel)
-            const [panel, done] = arguments;
-            const viewport = panel.querySelector(".d-virtual-list");
-            const values = new Map();
-            const finish = () => done([...values].sort(([a], [b]) => a - b).map(([, value]) => value));
-            // Returns how far to scroll so the last row of the run that starts in view comes to
-            // the top, which skips no row. The list also keeps the held row mounted wherever it
-            // scrolls, so a mounted row past a gap in the indexes is not part of that run.
-            const collect = () => {
-              const options = [...panel.querySelectorAll('[role="option"][data-value]')].sort(
-                (a, b) => a.dataset.index - b.dataset.index
-              );
-              for (const option of options) {
-                values.set(Number(option.dataset.index), option.dataset.value);
-              }
-              const bottom = viewport?.getBoundingClientRect().bottom ?? Infinity;
-              let at = options.findLastIndex((option) => option.getBoundingClientRect().top < bottom);
-              while (
-                at >= 0 &&
-                at + 1 < options.length &&
-                Number(options[at + 1].dataset.index) === Number(options[at].dataset.index) + 1
-              ) {
-                at++;
-              }
-              const last = options[at];
-              const offset = last
-                ? last.getBoundingClientRect().top - viewport?.getBoundingClientRect().top
-                : 0;
-              return Math.max(offset, 1);
-            };
-            const settle = () =>
-              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            (async () => {
-              if (!viewport) {
-                collect();
-                return finish();
-              }
-              viewport.scrollTop = 0;
-              await settle();
-              for (;;) {
-                const before = viewport.scrollTop;
-                viewport.scrollTop = before + collect();
-                await settle();
-                if (viewport.scrollTop === before) {
-                  return finish();
-                }
-              }
-            })();
+        # The held name; a multi-select's names joined with commas.
+        def name
+          root["data-name"]
+        end
+
+        # The text in the search field, "" when there is none. A read, like `options`.
+        def query
+          field&.value.to_s
+        end
+
+        # The search field's placeholder, or the trigger's placeholder text. A read.
+        def placeholder
+          input = root.first(".d-select__input, .d-select__filter", minimum: 0, wait: 0)
+          return input["placeholder"].to_s if input
+
+          shown = root.first(".d-select__placeholder", minimum: 0, wait: 0)
+          shown ? shown.text.strip : ""
+        end
+
+        # The combobox's accessible name, as assistive technology computes it, with the app's
+        # corrections, like the QUnit `accessibleName()`. A read.
+        def accessible_name
+          page.evaluate_async_script(<<~JS, named_control)
+            const [element, done] = arguments;
+            require("discourse/lib/load-accessible-name")
+              .default()
+              .then((name) => done(name(element)));
           JS
-          values
+        end
+
+        # Every listed row's value, walking a windowed list from top to bottom.
+        def option_values
+          walk_options.map(&:value)
         end
 
         # The held value, joined with commas when there are several. An array is matched in
@@ -276,6 +290,51 @@ module PageObjects
           page.has_no_css?(root_selector) { |element| names_match?(element, names) }
         end
 
+        # The held label: a typeahead's input value, or the trigger's shown text. A multi-select
+        # holds chips instead, so this raises there; check them with `have_chips`.
+        def has_label?(text)
+          refuse_label_on_multiple
+          page.has_css?(root_selector) { label == text.to_s }
+        end
+
+        def has_no_label?(text)
+          refuse_label_on_multiple
+          page.has_no_css?(root_selector) { label == text.to_s }
+        end
+
+        def has_placeholder?(text)
+          page.has_css?(root_selector) { placeholder == text.to_s }
+        end
+
+        def has_no_placeholder?(text)
+          page.has_no_css?(root_selector) { placeholder == text.to_s }
+        end
+
+        def has_accessible_name?(name)
+          page.has_css?(root_selector) { accessible_name == name.to_s }
+        end
+
+        def has_no_accessible_name?(name)
+          page.has_no_css?(root_selector) { accessible_name == name.to_s }
+        end
+
+        def has_clear?
+          page.has_css?("#{root_selector} .d-select__clear")
+        end
+
+        def has_no_clear?
+          page.has_no_css?("#{root_selector} .d-select__clear")
+        end
+
+        # Waits for the select to be disabled. Use `enabled?` for the negative.
+        def disabled?
+          page.has_css?(disabled_selector(true))
+        end
+
+        def enabled?
+          page.has_css?(disabled_selector(false))
+        end
+
         # Whether a held value shows as one that can't be removed, as a chip or strip item.
         def has_locked_value?(value)
           page.has_css?(locked_selector(value))
@@ -292,6 +351,56 @@ module PageObjects
 
         def has_no_chips?(*values)
           page.has_no_css?(root_selector) { chip_values == values.flatten.map(&:to_s) }
+        end
+
+        # Every listed row's value, in order, walking a windowed list from top to bottom.
+        def has_options?(*values)
+          require_open
+          page.has_css?(root_selector) { option_values == values.flatten.map(&:to_s) }
+        end
+
+        def has_no_options?(*values)
+          require_open
+          page.has_no_css?(root_selector) { option_values == values.flatten.map(&:to_s) }
+        end
+
+        # Every listed row's label, in order, walking a windowed list from top to bottom.
+        def has_option_labels?(*labels)
+          require_open
+          page.has_css?(root_selector) { walk_options.map(&:label) == labels.flatten.map(&:to_s) }
+        end
+
+        def has_no_option_labels?(*labels)
+          require_open
+          page.has_no_css?(root_selector) do
+            walk_options.map(&:label) == labels.flatten.map(&:to_s)
+          end
+        end
+
+        # Whether keyboard navigation is on the row with this value.
+        def has_active_option?(value)
+          option_match?("value", value, active: true)
+        end
+
+        def has_no_active_option?(value)
+          option_match?("value", value, active: true, negative: true)
+        end
+
+        # Whether the open panel offers a create row, optionally for exactly `text`.
+        def has_create_option?(text = nil)
+          kind_match?("create", text)
+        end
+
+        def has_no_create_option?(text = nil)
+          kind_match?("create", text, negative: true)
+        end
+
+        def has_none_option?
+          kind_match?("none", nil)
+        end
+
+        def has_no_none_option?
+          kind_match?("none", nil, negative: true)
         end
 
         def has_option?(value)
@@ -327,9 +436,15 @@ module PageObjects
           option_match?("name", name, selected: true, negative: true)
         end
 
-        # Whether the open panel marks no option as the current selection.
-        def has_no_selected_option?
-          open_for_value
+        def has_selected_option?(value)
+          option_match?("value", value, selected: true)
+        end
+
+        # Without a value, whether the open panel marks no option as the current selection.
+        def has_no_selected_option?(value = nil)
+          return option_match?("value", value, selected: true, negative: true) unless value.nil?
+
+          require_open
           page.has_no_css?("#{linked_panel_selector} [role='option'][aria-selected='true']")
         end
 
@@ -338,39 +453,16 @@ module PageObjects
           in_panel("[role='listbox'] [role='option']")
         end
 
-        # The mounted rows of the open panel, in order; none when it is closed. A read, not a
-        # check: it doesn't wait, so assert with the `has_` methods.
+        # The mounted rows of the open panel, in order. A read, not a check: it doesn't wait for
+        # rows, so assert with the `has_` methods.
         def options
-          panel = first(linked_panel_selector, minimum: 0, wait: 0)
-          return [] unless panel
-
+          require_open
+          panel = find(linked_panel_selector)
           page
-            .evaluate_script(<<~JS, panel)
-            [...arguments[0].querySelectorAll('[role="listbox"] [role="option"][data-value]')].map((row) => {
-              const copy = row.cloneNode(true);
-              copy
-                .querySelectorAll('.d-select__option-description, .d-select__option-locked-hint, [aria-hidden="true"], svg')
-                .forEach((part) => part.remove());
-              const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
-              const number = (name) => (row.hasAttribute(name) ? Number(row.getAttribute(name)) : null);
-              const kind = ["none", "create"].find((name) => row.classList.contains(`--${name}`)) ??
-                (row.matches(".--action-header, .--action-footer") ? "action" : "option");
-              const description = row.querySelector(".d-select__option-description");
-              return {
-                value: row.dataset.value ?? "",
-                name: row.dataset.name ?? "",
-                label: text(copy),
-                description: description ? text(description) : null,
-                kind,
-                selected: row.getAttribute("aria-selected") === "true",
-                disabled: row.getAttribute("aria-disabled") === "true",
-                active: row.classList.contains("--active"),
-                locked: row.classList.contains("--locked"),
-                position: number("aria-posinset"),
-                set_size: number("aria-setsize"),
-              };
-            })
-          JS
+            .evaluate_script(
+              "[...arguments[0].querySelectorAll('[role=\"listbox\"] [role=\"option\"][data-value]')].map(#{READ_ROW_JS})",
+              panel,
+            )
             .map { |row| Option.new(**row.transform_keys(&:to_sym)) }
         end
 
@@ -379,11 +471,19 @@ module PageObjects
           options.find { |row| row.value == value.to_s }
         end
 
+        # The mounted row for `value`, as an element, for checks on the row itself (its own
+        # markup, full text or classes). Waits for it, like `find`. Compares the value
+        # literally, so punctuation never becomes selector syntax.
+        def option_element(value)
+          require_open
+          find(option_selector) { |row| row["data-value"] == value.to_s }
+        end
+
         # The held chips, in the order they are shown: the open panel's field or strip when the
         # select keeps them there, otherwise the trigger's own. A read, like `options`.
         def chips
           surface =
-            case open_panel && trigger["data-selection-removal"]
+            case open_panel && root["data-selection-removal"]
             when "strip"
               "#{linked_panel_selector} .d-select__strip-item"
             when "panel-chips"
@@ -437,11 +537,6 @@ module PageObjects
 
         def has_no_listbox?
           page.has_no_css?(in_panel("[role='listbox']"))
-        end
-
-        def option_count
-          page.assert_selector(in_panel("[role='listbox'], .d-select__empty"))
-          options.size
         end
 
         # The listbox is windowed by `DVirtualList`: only a slice of rows is mounted, so
@@ -521,6 +616,131 @@ module PageObjects
 
         private
 
+        # Every listed row, walking a windowed list from top to bottom: slower than `options`,
+        # which reads only the mounted rows.
+        def walk_options
+          require_open
+          panel = find(linked_panel_selector)
+          # Walks every window in the browser: a round trip per window is too slow for long lists.
+          rows = page.evaluate_async_script(<<~JS, panel)
+            const [panel, done] = arguments;
+            const viewport = panel.querySelector(".d-virtual-list");
+            const readRow = #{READ_ROW_JS};
+            const rows = new Map();
+            const finish = () => done([...rows].sort(([a], [b]) => a - b).map(([, row]) => row));
+            // Returns how far to scroll so the last row of the run that starts in view comes to
+            // the top, which skips no row. The list also keeps the held row mounted wherever it
+            // scrolls, so a mounted row past a gap in the indexes is not part of that run.
+            const collect = () => {
+              const options = [...panel.querySelectorAll('[role="option"][data-value]')].sort(
+                (a, b) => a.dataset.index - b.dataset.index
+              );
+              for (const option of options) {
+                rows.set(Number(option.dataset.index), readRow(option));
+              }
+              const bottom = viewport?.getBoundingClientRect().bottom ?? Infinity;
+              let at = options.findLastIndex((option) => option.getBoundingClientRect().top < bottom);
+              while (
+                at >= 0 &&
+                at + 1 < options.length &&
+                Number(options[at + 1].dataset.index) === Number(options[at].dataset.index) + 1
+              ) {
+                at++;
+              }
+              const last = options[at];
+              const offset = last
+                ? last.getBoundingClientRect().top - viewport?.getBoundingClientRect().top
+                : 0;
+              return Math.max(offset, 1);
+            };
+            const settle = () =>
+              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            (async () => {
+              if (!viewport) {
+                collect();
+                return finish();
+              }
+              viewport.scrollTop = 0;
+              await settle();
+              for (;;) {
+                const before = viewport.scrollTop;
+                viewport.scrollTop = before + collect();
+                await settle();
+                if (viewport.scrollTop === before) {
+                  return finish();
+                }
+              }
+            })();
+          JS
+          rows.map { |row| Option.new(**row.transform_keys(&:to_sym)) }
+        end
+
+        # Persistent lists have no trigger to open.
+        def list?
+          root.matches_css?(".d-select.--list", wait: 0)
+        end
+
+        # `wait: 0` because it reads an already-resolved node, where waiting would only delay a
+        # legitimate `false`. A list is multi unless its listbox allows one selection.
+        def multiple?
+          if list?
+            return(root.has_no_css?("[role='listbox']:not([aria-multiselectable='true'])", wait: 0))
+          end
+
+          root.matches_css?(".--multiple", wait: 0)
+        end
+
+        # The field a search types into, or nil: `search_field` without the wait.
+        def field
+          root.first(list? ? ".d-select__filter" : ".d-select__input", minimum: 0, wait: 0) ||
+            first("#{linked_panel_selector} .d-select__filter", minimum: 0, wait: 0)
+        end
+
+        # The element that carries the select's role and accessible name, like the QUnit one.
+        def named_control
+          return root if root.matches_css?("[role='combobox']", wait: 0)
+
+          root.first("[role='combobox']", minimum: 0, wait: 0) || field || root
+        end
+
+        # The held label: a typeahead's input value, or the trigger's shown text.
+        def label
+          input = root.first(".d-select__input", minimum: 0, wait: 0)
+          return input.value.to_s if input
+
+          shown =
+            root.first(
+              ".d-select__value, .d-select__presentation, .d-select__placeholder",
+              minimum: 0,
+              wait: 0,
+            )
+          (shown || root).text.strip
+        end
+
+        def refuse_label_on_multiple
+          return unless multiple?
+
+          raise ArgumentError,
+                "a multi-select holds chips, not one label; check them with have_chips"
+        end
+
+        # Whether the control a user would reach is disabled: a typeahead's input, or the root.
+        def disabled_selector(disabled)
+          input = disabled ? ":disabled" : ":enabled"
+          root_state = disabled ? "[aria-disabled='true']" : ":not([aria-disabled='true'])"
+          "#{root_selector} .d-select__input#{input}, " \
+            "#{root_selector}:not(:has(.d-select__input))#{root_state}"
+        end
+
+        def kind_selector(kind, text)
+          "#{linked_panel_selector} [role='option'].--#{kind}#{text.nil? ? "" : hook_selector("value", text)}"
+        end
+
+        def kind_match?(kind, text, negative: false)
+          require_open
+          page.public_send(negative ? :has_no_css? : :has_css?, kind_selector(kind, text))
+        end
+
         # The elements this instance owns live in two disjoint subtrees: the host trigger, and
         # the portaled overlay. A focus predicate has to accept either, because the typeahead
         # input sits in the trigger on desktop and inside the modal on mobile.
@@ -591,32 +811,35 @@ module PageObjects
         end
 
         def root_selector
-          ".d-select#{hook_selector("select-id", trigger["data-select-id"])}"
+          ".d-select#{hook_selector("select-id", root["data-select-id"])}"
         end
 
         def linked_panel_selector
           return root_selector if list?
 
-          ".d-select__panel#{hook_selector("select-id", trigger["data-select-id"])}"
+          ".d-select__panel#{hook_selector("select-id", root["data-select-id"])}"
         end
 
         def open_for_value
-          open_trigger unless trigger["aria-expanded"] == "true"
+          open_trigger unless root["aria-expanded"] == "true"
           page.assert_selector(linked_panel_selector)
         end
 
-        def filter
-          trigger.first(list? ? ".d-select__filter" : ".d-select__input", minimum: 0, wait: 0) ||
-            find("#{linked_panel_selector} .d-select__filter")
+        # Row reads and checks need an open select, like the QUnit ones, so a check never
+        # opens one and a negative check can't pass on a closed one.
+        def require_open
+          return if page.has_css?(linked_panel_selector)
+
+          raise Capybara::ExpectationNotMet,
+                "DSelect #{root_selector} is closed; open it before reading or checking its options"
         end
 
         def controller
-          trigger.first(list? ? ".d-select__filter" : ".d-select__input", minimum: 0, wait: 0) ||
-            first("#{linked_panel_selector} .d-select__filter", minimum: 0, wait: 0) || trigger
+          field || root
         end
 
         def remove_by(hook, value)
-          case trigger["data-selection-removal"]
+          case root["data-selection-removal"]
           when "trigger-chips"
             remove_trigger_chip_by(hook, value)
           when "panel-chips"
@@ -632,7 +855,7 @@ module PageObjects
         end
 
         def remove_trigger_chip_by(hook, value)
-          trigger.find(".d-select__chip#{hook_selector(hook, value)} .d-select__chip-remove").click
+          root.find(".d-select__chip#{hook_selector(hook, value)} .d-select__chip-remove").click
         end
 
         def remove_panel_chip_by(hook, value)
@@ -653,7 +876,7 @@ module PageObjects
 
         def remove_selected_row_by(hook, value)
           open_for_value
-          if trigger["data-selection-removal"] != "selected-rows"
+          if root["data-selection-removal"] != "selected-rows"
             raise "selected-row removal requires a panel that lists held items only as selected rows"
           end
           panel = linked_panel_selector
@@ -673,12 +896,20 @@ module PageObjects
           self
         end
 
-        def option_match?(hook, value, negative: false, disabled: false, selected: false)
-          open_for_value
+        def option_match?(
+          hook,
+          value,
+          negative: false,
+          disabled: false,
+          selected: false,
+          active: false
+        )
+          require_open
           panel = linked_panel_selector
           selector = "#{panel} [role='option'][data-value]#{hook_selector(hook, value)}"
           selector += "[aria-disabled='true']" if disabled
           selector += "[aria-selected='true']" if selected
+          selector += ".--active" if active
           matcher = negative ? :has_no_css? : :has_css?
           page.public_send(matcher, panel) { option_in_windows?(panel, selector) }
         end

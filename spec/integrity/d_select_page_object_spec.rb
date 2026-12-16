@@ -19,7 +19,7 @@ RSpec.describe "DSelect system spec page object" do
     expect(missing).to eq([])
   end
 
-  it "pairs open? with closed?" do
-    expect(public_methods).to include("open?", "closed?")
+  it "pairs the waiting state checks with their opposites" do
+    expect(public_methods).to include("open?", "closed?", "disabled?", "enabled?")
   end
 end
