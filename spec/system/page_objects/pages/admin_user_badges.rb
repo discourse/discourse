@@ -26,12 +26,9 @@ module PageObjects
         )
       end
 
-      def has_badge_description?(name, description)
+      def has_badge_description?(badge, description)
         badge_select.open
-        has_css?(
-          "#{badge_select.option_selector}[data-name='#{name}'] .d-select__option-description",
-          exact_text: description,
-        )
+        badge_select.has_option_description?(badge.id, description)
       end
 
       def has_grantable_badge?(name)

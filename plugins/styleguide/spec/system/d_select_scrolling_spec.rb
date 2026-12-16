@@ -17,7 +17,7 @@ describe "UiKit | DSelect scrolling" do
 
     large = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
     large.open
-    expect(page).to have_css(large.option_selector)
+    expect(large).to have_option("1")
     expect(large.max_loaded_index).to be < 50
     expect(large.options.first.set_size).to eq(5000)
 
@@ -31,19 +31,19 @@ describe "UiKit | DSelect scrolling" do
     expect(large.reveal_to_index(299)).to be >= 299
     expect(page.evaluate_script("window.scrollY")).to eq(page_offset)
 
-    deep_option = page.all(large.option_selector).last
-    chosen = deep_option.text
-    deep_option.click
-    expect(page).to have_no_css(large.in_panel("[role='listbox']"))
+    deep_option = large.options.last
+    large.select(deep_option.value)
+    expect(large).to have_no_listbox
     large.open
-    expect(page).to have_css("#{large.option_selector}[aria-selected='true']", text: chosen)
+    # The reopened list mounts the held row without a walk through its windows.
+    expect(large.option_element(deep_option.value)["aria-selected"]).to eq("true")
     expect(large.list_scroll_top).to be > 0
     large.close
 
     # A reveal appends rows below the viewport; it must not jump back to the top.
     paged = PageObjects::Components::UiKit::DSelect.by_identifier("sg-paged")
     paged.open
-    expect(page).to have_css(paged.option_selector, wait: 10)
+    using_wait_time(10) { expect(paged).to have_option("1") }
     paged.scroll_listbox_to_bottom
     offsets =
       Array.new(8) do

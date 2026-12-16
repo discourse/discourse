@@ -63,14 +63,9 @@ module PageObjects
 
       def has_rule_option?(ground, explanation:)
         if SiteSetting.enable_new_select_controls
-          return(
-            has_css?(
-              rule_select.in_panel("[role='option'][data-name='#{ground}']"),
-              text: "#{ground} #{explanation}",
-              exact_text: true,
-              normalize_ws: true,
-            )
-          )
+          return false unless rule_select.has_option_name?(ground)
+          rule = rule_select.options.find { |row| row.name == ground }
+          return rule&.label == ground && rule.description == explanation
         end
 
         has_button?("#{ground} #{explanation}", exact: true, normalize_ws: true)

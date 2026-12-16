@@ -75,8 +75,7 @@ describe "Tags intersection" do
 
     it "navigates when adding and removing tags, and to the canonical tag URL at one tag" do
       visit("/tags/intersection/sour/tangy")
-      expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-      expect(chooser.chips.map(&:label)).to eq(%w[sour tangy])
+      expect(chooser).to have_chip_names("sour", "tangy")
 
       chooser.search("sweet")
       chooser.select_by_name("sweet")
@@ -108,23 +107,20 @@ describe "Tags intersection" do
       it "keeps tag names when adding and removing tags with the new select controls" do
         visit("/tags/intersection/#{cap_tag.slug}/#{cap_tag2.slug}")
 
-        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Bitter])
+        expect(chooser).to have_chip_names("Spicy", "Bitter")
         expect(discovery.topic_list).to have_topics(count: 2)
 
         chooser.search("Savory")
         chooser.select_by_name("Savory")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Bitter/Savory")
-        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 3)
-        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Bitter Savory])
+        expect(chooser).to have_chip_names("Spicy", "Bitter", "Savory")
         expect(discovery.topic_list).to have_topics(count: 2)
 
         chooser.remove_by_name("Bitter")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Savory")
-        expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Savory])
+        expect(chooser).to have_chip_names("Spicy", "Savory")
       end
     end
   end

@@ -283,26 +283,29 @@ RSpec.describe "Styleguide Smoke Test" do
     visit "/styleguide/molecules/select?group=data"
     large_list = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
     large_list.open
-    expect(page).to have_css(large_list.option_selector)
+    expect(large_list).to have_option("1")
     screenshot_marker(label: "styleguide-select-large-window", only: :desktop)
     large_list.close
     error = PageObjects::Components::UiKit::DSelect.by_identifier("sg-error")
     error.open_trigger
-    expect(page).to have_css(error.in_panel(".d-select__error"), wait: 5)
+    expect(page).to have_css("[data-identifier='sg-error'][data-content] .d-select__error", wait: 5)
     screenshot_marker(label: "styleguide-select-error", only: :desktop)
 
     visit "/styleguide/molecules/select?group=content"
     screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
-    expect(page).to have_css(grouped.in_panel(".d-select__group-header"), minimum: 2)
+    expect(page).to have_css(
+      "[data-identifier='sg-grouped'][data-content] .d-select__group-header",
+      minimum: 2,
+    )
     screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
     grouped.close
 
     visit "/styleguide/molecules/select?group=selection"
     maximum = PageObjects::Components::UiKit::DSelect.by_identifier("sg-maximum")
     maximum.open
-    expect(page).to have_css(maximum.in_panel("[role='option'][aria-disabled='true']"))
+    expect(maximum).to have_disabled_option("2")
     screenshot_marker(label: "styleguide-select-maximum", only: :desktop)
     maximum.close
 

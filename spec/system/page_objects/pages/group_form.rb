@@ -9,9 +9,7 @@ module PageObjects
         # TODO (select-kit-replacement-cleanup): Drop the old control after rollout.
         if SiteSetting.enable_new_select_controls
           select = PageObjects::Components::UiKit::DSelect.at(selector)
-          select.open
-          select.search(domain)
-          page.find(select.in_panel("[role='option'].--create")).click
+          select.select_create(domain)
           select.close
         else
           select_kit = PageObjects::Components::SelectKit.new(selector)

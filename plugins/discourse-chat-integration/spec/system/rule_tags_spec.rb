@@ -80,14 +80,14 @@ RSpec.describe "Chat Integration Rule Tags" do
       end
 
       expect(rule_modal).to be_open
-      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")
+      expect(d_tag_chooser).to have_chip_name("support")
 
       d_tag_chooser.search("bug")
       d_tag_chooser.select_by_name("bug")
       d_tag_chooser.close
 
-      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")
-      expect(page).to have_css(".d-select-tag .d-select__chip[data-name='bug']")
+      expect(d_tag_chooser).to have_chip_name("support")
+      expect(d_tag_chooser).to have_chip_name("bug")
 
       find("#save-rule").click
 

@@ -23,7 +23,7 @@ module PageObjects
 
       def has_channel_option?(channel)
         if SiteSetting.enable_new_select_controls
-          has_css?(channel_select.in_panel("[role='option'][data-value='#{channel.id}']"))
+          channel_select.has_option?(channel.id)
         else
           channel_select.has_option_value?(channel.id)
         end
@@ -31,7 +31,7 @@ module PageObjects
 
       def has_no_channel_option?(channel)
         if SiteSetting.enable_new_select_controls
-          has_no_css?(channel_select.in_panel("[role='option'][data-value='#{channel.id}']"))
+          channel_select.has_no_option?(channel.id)
         else
           channel_select.has_no_option_value?(channel.id)
         end

@@ -68,7 +68,7 @@ describe "Category pickers with the new select controls" do
       visit "/latest"
 
       top_breadcrumb.open
-      size = page.find(top_breadcrumb.option_selector, match: :first)["aria-setsize"].to_i
+      size = top_breadcrumb.listbox.find("[role='option']", match: :first)["aria-setsize"].to_i
       expect(size).to be > 30
       try_until_success do
         top_breadcrumb.scroll_listbox_to_bottom

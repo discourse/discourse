@@ -465,10 +465,7 @@ RSpec.describe "AI Composer helper" do
 
       edit_tag_chooser.select_by_name(cloud.name)
 
-      expect(page).to have_css(
-        ".edit-tags__wrapper .d-select-tag .d-select__chip",
-        text: cloud.name,
-      )
+      expect(edit_tag_chooser).to have_chip_name(cloud.name)
       expect(edit_tag_chooser).to have_no_option_name(cloud.name)
       expect(edit_tag_chooser).to have_option_name(feedback.name)
     end

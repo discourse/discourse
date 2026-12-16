@@ -150,14 +150,6 @@ module PageObjects
           page.has_css?(expanded_selector("false"))
         end
 
-        def in_panel(selector)
-          return "#{root_selector} #{selector}" if list?
-
-          return "#{linked_panel_selector} #{selector}" if @root_mode
-
-          @panel ? "#{@panel} #{selector}" : selector
-        end
-
         def select(value)
           select_hook("value", value)
         end
@@ -368,6 +360,33 @@ module PageObjects
           page.has_no_css?(root_selector) { chip_values == values.flatten.map(&:to_s) }
         end
 
+        # A held chip with this value.
+        def has_chip?(value)
+          chip_match?(:value, value)
+        end
+
+        def has_no_chip?(value)
+          chip_match?(:value, value, negative: true)
+        end
+
+        # A held chip carrying this name, the label hook each chip carries.
+        def has_chip_name?(name)
+          chip_match?(:name, name)
+        end
+
+        def has_no_chip_name?(name)
+          chip_match?(:name, name, negative: true)
+        end
+
+        # The held chips' names, in order.
+        def has_chip_names?(*names)
+          page.has_css?(root_selector) { chips.map(&:name) == names.flatten.map(&:to_s) }
+        end
+
+        def has_no_chip_names?(*names)
+          page.has_no_css?(root_selector) { chips.map(&:name) == names.flatten.map(&:to_s) }
+        end
+
         # Every listed row's value, in order, walking a windowed list from top to bottom.
         def has_options?(*values)
           require_open
@@ -499,11 +518,6 @@ module PageObjects
 
           require_open
           page.has_no_css?("#{linked_panel_selector} [role='option'][aria-selected='true']")
-        end
-
-        # Scoped to the listbox: markup in a :footer or :empty block may carry its own option role.
-        def option_selector
-          in_panel("[role='listbox'] [role='option']")
         end
 
         # The mounted rows of the open panel, in order. A read, not a check: it doesn't wait for
@@ -668,6 +682,19 @@ module PageObjects
         end
 
         private
+
+        def in_panel(selector)
+          return "#{root_selector} #{selector}" if list?
+
+          return "#{linked_panel_selector} #{selector}" if @root_mode
+
+          @panel ? "#{@panel} #{selector}" : selector
+        end
+
+        # Scoped to the listbox: markup in a :footer or :empty block may carry its own option role.
+        def option_selector
+          in_panel("[role='listbox'] [role='option']")
+        end
 
         # Every listed row, walking a windowed list from top to bottom: slower than `options`,
         # which reads only the mounted rows.
@@ -851,6 +878,11 @@ module PageObjects
 
         def chip_values
           chips.map(&:value)
+        end
+
+        def chip_match?(field, key, negative: false)
+          matcher = negative ? :has_no_css? : :has_css?
+          page.public_send(matcher, root_selector) { chips.any? { |chip| chip[field] == key.to_s } }
         end
 
         def open_panel

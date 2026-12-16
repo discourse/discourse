@@ -227,10 +227,9 @@ describe "Tag Groups" do
 
       tag_groups_page.visit_tag_group(ats)
 
-      expect(page).to have_css(".group-tags-list .d-select-tag .d-select__chip", count: 2)
-      expect(tag_groups_page.tags_chooser.chips.map(&:label)).to contain_exactly("cats", "bats")
-      expect(page).to have_css(".parent-tag-section .d-select-tag[data-name='parent-tag']")
-      expect(page).to have_no_css(".parent-tag-section .d-select-tag .d-select__chip")
+      expect(tag_groups_page.tags_chooser).to have_chip_names("bats", "cats")
+      expect(tag_groups_page.parent_tag_chooser).to have_name("parent-tag")
+      expect(tag_groups_page.parent_tag_chooser).to have_no_chip_name("parent-tag")
 
       tag_groups_page.visit
       tag_groups_page.click_new_tag_group

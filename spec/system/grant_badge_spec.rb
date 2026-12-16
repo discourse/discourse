@@ -46,7 +46,7 @@ describe "Granting Badges" do
         badge_to_grant.update!(description: "Thanks for <strong>helping</strong> out")
         visit_topic_and_open_badge_modal(post)
 
-        expect(badge_modal).to have_badge_description(badge_to_grant.name, "Thanks for helping out")
+        expect(badge_modal).to have_badge_description(badge_to_grant, "Thanks for helping out")
         expect(badge_modal).to have_no_none_option
 
         badge_modal.select_badge(badge_to_grant.name)

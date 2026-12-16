@@ -62,11 +62,12 @@ describe "UiKit | DSelect page layout" do
     visit "/styleguide/molecules/select?group=content"
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
-    expect(page).to have_css(grouped.option_selector)
+    expect(grouped).to have_option("mont-blanc")
     trigger = measure("[data-identifier='sg-grouped'][data-trigger]").to_f
     content = measure("[data-identifier='sg-grouped'][data-content]").to_f
-    option = measure(grouped.option_selector).to_f
-    listbox = measure(grouped.in_panel("[role=listbox]")).to_f
+    width = "this.getBoundingClientRect().width"
+    option = grouped.option_element("mont-blanc").evaluate_script(width).to_f
+    listbox = grouped.listbox.evaluate_script(width).to_f
     expect((content - trigger).abs).to be < 1.0, "content #{content} vs trigger #{trigger}"
     expect((option - listbox).abs).to be < 1.0, "option #{option} vs listbox #{listbox}"
 

@@ -649,7 +649,7 @@ describe "Tags" do
         find("#post_1 .post-controls .edit").click
         expect(composer).to be_opened
 
-        expect(page).to have_css(".tags-input .d-select-tag .d-select__chip", text: "tag-one")
+        expect(composer_tag_chooser).to have_chip_name("tag-one")
 
         composer.fill_content("Updated content for draft test")
 
@@ -697,7 +697,7 @@ describe "Tags" do
         find("#post_1 .post-controls .edit").click
         expect(composer).to be_opened
 
-        expect(page).to have_css(".tags-input .d-select-tag .d-select__chip", text: "cap")
+        expect(composer_tag_chooser).to have_chip_name("cap")
 
         composer_tag_chooser.open
         composer_tag_chooser.search("cap-")

@@ -152,8 +152,24 @@ describe "UiKit | DSelect page object by value" do
     # A paste goes through the select's parser, as a user's paste does.
     multi.paste("Hubble Space Telescope|James Webb Space Telescope")
     expect(multi).to have_value("305,301,302")
+    names = ["Voyager 1", "Hubble Space Telescope", "James Webb Space Telescope"]
+    expect(multi).to have_chip_names(*names)
+    expect(multi).to have_no_chip_names(*names.reverse)
+    using_wait_time(0) { expect(multi.has_chip_names?(*names.reverse)).to eq(false) }
+    expect(multi).to have_chip("301")
+    expect(multi).to have_chip_name("James Webb Space Telescope")
     multi.remove("301")
     multi.remove("302")
+    expect(multi).to have_no_chip("301")
+    expect(multi).to have_no_chip_name("James Webb Space Telescope")
+    using_wait_time(0) do
+      expect(multi.has_chip?("301")).to eq(false)
+      expect(multi.has_no_chip?("305")).to eq(false)
+      expect(multi.has_chip_name?("Voyager")).to eq(false)
+      expect(multi.has_no_chip_name?("Voyager 1")).to eq(false)
+      expect(multi.has_chip_names?("Voyager 1", "Hubble Space Telescope")).to eq(false)
+      expect(multi.has_no_chip_names?("Voyager 1")).to eq(false)
+    end
     multi.close
     default_select.select("scheduled")
     expect(multi).to have_value("305")

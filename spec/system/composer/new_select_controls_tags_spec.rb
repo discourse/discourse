@@ -39,10 +39,6 @@ describe "Composer tags with the new select controls" do
     composer.switch_category(category.name)
   end
 
-  def have_chip(name)
-    have_css("#{chooser_selector} .d-select__chip", text: name)
-  end
-
   def have_legacy_selection(*names)
     have_css("#{legacy_chooser_selector} .formatted-selection", exact_text: names.join(", "))
   end
@@ -51,13 +47,13 @@ describe "Composer tags with the new select controls" do
     tag_chooser.search(name)
     expect(tag_chooser).to have_option("tag-name:#{name}")
     tag_chooser.press(:enter)
-    expect(page).to have_chip(name)
+    expect(tag_chooser).to have_chip_name(name)
   end
 
   def pick_create_row(name)
     tag_chooser.search(name)
     tag_chooser.select("tag-name:#{name}")
-    expect(page).to have_chip(name)
+    expect(tag_chooser).to have_chip_name(name)
   end
 
   def save_draft_and_close
@@ -86,16 +82,16 @@ describe "Composer tags with the new select controls" do
     expect(composer).to be_opened
 
     tag_chooser.select_by_name(tag.name)
-    expect(page).to have_chip(tag.name)
+    expect(tag_chooser).to have_chip_name(tag.name)
     tag_chooser.close
 
     type_new_tag("brand-new-tag")
     tag_chooser.close
 
     tag_chooser.open.paste("alpha|beta|gamma")
-    expect(page).to have_chip("alpha")
-    expect(page).to have_chip("beta")
-    expect(page).to have_chip("gamma")
+    expect(tag_chooser).to have_chip_name("alpha")
+    expect(tag_chooser).to have_chip_name("beta")
+    expect(tag_chooser).to have_chip_name("gamma")
     tag_chooser.close
 
     composer.create
@@ -119,7 +115,7 @@ describe "Composer tags with the new select controls" do
 
     tag_chooser.search(numeric_tag.name)
     tag_chooser.select(numeric_tag.id)
-    expect(page).to have_chip(numeric_tag.name)
+    expect(tag_chooser).to have_chip_name(numeric_tag.name)
     tag_chooser.close
 
     composer.create
@@ -184,10 +180,10 @@ describe "Composer tags with the new select controls" do
     SiteSetting.enable_new_select_controls = true
     resume_draft
 
-    expect(page).to have_chip(tag.name)
-    expect(page).to have_chip(other_tag.name)
-    expect(page).to have_chip("draft-new-one")
-    expect(page).to have_chip("draft-new-two")
+    expect(tag_chooser).to have_chip_name(tag.name)
+    expect(tag_chooser).to have_chip_name(other_tag.name)
+    expect(tag_chooser).to have_chip_name("draft-new-one")
+    expect(tag_chooser).to have_chip_name("draft-new-two")
 
     composer.create
 
@@ -238,7 +234,7 @@ describe "Composer tags with the new select controls" do
     topic_page.click_topic_edit_title
 
     edit_tag_chooser.select_by_name(other_tag.name)
-    expect(page).to have_css("#topic-title .d-select-tag .d-select__chip", text: other_tag.name)
+    expect(edit_tag_chooser).to have_chip_name(other_tag.name)
     edit_tag_chooser.close
     topic_page.click_topic_title_submit_edit
 

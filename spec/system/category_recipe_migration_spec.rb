@@ -28,7 +28,7 @@ describe "Category recipe migration details" do
     picker =
       PageObjects::Components::UiKit::DSelect.at(".category-breadcrumb__subcategory-selector")
     picker.open
-    size = page.find(picker.option_selector, match: :first)["aria-setsize"].to_i
+    size = picker.listbox.find("[role='option']", match: :first)["aria-setsize"].to_i
     expect(size).to be >= children.size
     try_until_success do
       picker.scroll_listbox_to_bottom

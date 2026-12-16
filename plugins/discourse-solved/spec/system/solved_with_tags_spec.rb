@@ -85,13 +85,9 @@ describe "Solved with tags" do
         topic_page.click_topic_edit_title
 
         tag_chooser = PageObjects::Components::UiKit::DSelect.at("#topic-title .d-select-tag")
-        expect(page).to have_css(
-          "#topic-title .d-select-tag .d-select__chip[data-name='#{tag.name}']",
-        )
+        expect(tag_chooser).to have_chip_name(tag.name)
         tag_chooser.remove(tag.id)
-        expect(page).to have_no_css(
-          "#topic-title .d-select-tag .d-select__chip[data-name='#{tag.name}']",
-        )
+        expect(tag_chooser).to have_no_chip_name(tag.name)
 
         topic_page.click_topic_title_submit_edit
 
