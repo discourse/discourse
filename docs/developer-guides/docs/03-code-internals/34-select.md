@@ -964,20 +964,20 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                             |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`        |
 
-| Check                    | `assert.dSelect()`                                                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                        |
-| Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                      |
-| Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                            |
-| The clear button         | `hasClear`, `hasNoClear`                                                                                                   |
-| The held chips           | `hasChips(values)`, `hasLockedValue`, `hasNoLockedValue`                                                                   |
-| The listbox              | `hasListbox`, `hasNoListbox`                                                                                               |
-| A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                             |
-| A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three |
-| A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                       |
-| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                   |
-| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                           |
-| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                               |
+| Check                    | `assert.dSelect()`                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     |
+| Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
+| Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
+| The clear button         | `hasClear`, `hasNoClear`                                                                                                                |
+| The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
+| The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            |
+| A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
+| A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
+| A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
+| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
+| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                        |
+| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                                            |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
 form. A check that states a whole value, such as the held value, the label or the whole list, has
