@@ -126,6 +126,10 @@ module DiscourseAi
 
         private
 
+        def max_response_bytes
+          UploadEncoder::MAX_IMAGE_RESPONSE_BYTES if gemini_model_id.match?(/\bimage\b/)
+        end
+
         def model_uri
           url = llm_model.url
           key = llm_model.api_key
@@ -317,7 +321,7 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json" }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def retry_delay_from_response_body(body)

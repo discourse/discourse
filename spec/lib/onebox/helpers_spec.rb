@@ -136,16 +136,18 @@ RSpec.describe Onebox::Helpers do
       end
 
       it "does not follow canonical link pointing at localhost" do
+        WebMock.enable!(except: [:final_destination])
+        html = "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>"
+        described_class.expects(:fetch_response).with(uri, anything).returns(html)
         FinalDestination::SSRFDetector
-          .stubs(:lookup_ips)
-          .with { |h| h == "localhost" }
+          .expects(:lookup_ips)
+          .with("localhost", anything)
           .returns(["127.0.0.1"])
-        stub_request(:get, uri).to_return(
-          status: 200,
-          body: "<!DOCTYPE html><link rel='canonical' href='http://localhost/test'/><p>success</p>",
-        )
+        TCPSocket.expects(:open).never
 
         expect(described_class.fetch_html_doc(uri).to_s).to match("success")
+      ensure
+        WebMock.enable!
       end
 
       context "when canonical link contains non-ASCII characters" do
@@ -226,6 +228,63 @@ RSpec.describe Onebox::Helpers do
           /redirect too deep/,
         )
       end
+    end
+
+    it "resolves relative redirects against the current URL" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 302,
+        headers: {
+          location: "next.json",
+        },
+      )
+      stub_request(:get, "https://xkcd.com/123/next.json").to_return(
+        status: 302,
+        headers: {
+          location: "?page=2",
+        },
+      )
+      stub_request(:get, "https://xkcd.com/123/next.json?page=2").to_return(
+        status: 200,
+        body: "comic",
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("comic")
+    end
+
+    it "resolves scheme relative redirects against the current URL" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 302,
+        headers: {
+          location: "//cdn.xkcd.com/123/info.0.json",
+        },
+      )
+      stub_request(:get, "https://cdn.xkcd.com/123/info.0.json").to_return(
+        status: 200,
+        body: "comic",
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("comic")
+    end
+
+    it "raises an HTTP error for a redirect without a location" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(status: 302)
+
+      expect { described_class.fetch_response("https://xkcd.com/123/info.0.json") }.to raise_error(
+        Net::HTTPRetriableError,
+      )
+    end
+
+    it "ignores the location of a successful response that sets cookies" do
+      stub_request(:get, "https://xkcd.com/123/info.0.json").to_return(
+        status: 200,
+        body: "ok",
+        headers: {
+          "set-cookie": "a=b",
+          location: "http://[::1",
+        },
+      )
+
+      expect(described_class.fetch_response("https://xkcd.com/123/info.0.json")).to eq("ok")
     end
 
     describe "cookie handling" do

@@ -233,7 +233,7 @@ module DiscourseAi
             headers["OpenAI-Organization"] = org_id if org_id.present?
           end
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def final_log_update(log)

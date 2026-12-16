@@ -64,8 +64,7 @@ module Onebox
 
       def gist_api
         @raw ||= raw.clone
-      rescue OpenURI::HTTPError
-        # The Gist API rate limit of 60 requests per hour was reached.
+      rescue FinalDestination::HTTPError
         nil
       end
 

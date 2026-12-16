@@ -159,7 +159,9 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json", "x-goog-api-key" => llm_model.api_key }
           headers.merge!(extra_request_headers)
-          Net::HTTP::Post.new(model_uri, headers).tap { |request| request.body = payload }
+          FinalDestination::HTTP::Post
+            .new(model_uri, headers)
+            .tap { |request| request.body = payload }
         end
 
         def decode(response_raw)

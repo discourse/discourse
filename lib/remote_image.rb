@@ -5,7 +5,6 @@
 module RemoteImage
   ANIMATABLE_TYPES = %i[gif png webp avif]
   MIN_BYTES_FOR_TYPE = 1.kilobyte
-  READ_TIMEOUT = 2
 
   # FinalDestination#get already handles timeouts and TLS errors
   FETCH_ERRORS = [
@@ -24,8 +23,6 @@ module RemoteImage
   # can't be animated, and both are nil when the image can't be read.
   def self.size_and_animated(url)
     max_bytes = SiteSetting.max_image_size_kb.kilobytes
-    deadline =
-      Process.clock_gettime(Process::CLOCK_MONOTONIC) + FinalDestination::MAX_REQUEST_TIME_SECONDS
     buffer = +"".b
     parse_at = 0
     result = nil
@@ -34,12 +31,11 @@ module RemoteImage
       # validation is skipped to keep fetching images on non-standard ports,
       # FinalDestination::HTTP still guards against SSRF
       FinalDestination
-        .new(url, validate_uri: false, timeout: READ_TIMEOUT)
+        .new(url, validate_uri: false, open_timeout: 2, read_timeout: 2, max_body_bytes: max_bytes)
         .get do |_response, chunk, _uri|
           next if chunk.nil?
           buffer << chunk
           throw :done if buffer.bytesize >= max_bytes
-          throw :done if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
           # parsing restarts from the first byte, so only retry once the buffer has
           # doubled to keep large GIFs (read past their first frame) linear

@@ -105,6 +105,28 @@ RSpec.describe DiscourseHub do
     end
   end
 
+  describe ".get" do
+    it "reaches a Hub on a private address" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+          client.close
+        end
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_ips).returns(%w[127.0.0.1])
+      DiscourseHub.stubs(:hub_base_url).returns("http://hub.test:#{server.addr[1]}/api")
+
+      expect(DiscourseHub.get("/test")).to eq({})
+    ensure
+      WebMock.enable!
+      responder&.kill
+      server&.close
+    end
+  end
+
   describe ".collection_action" do
     let(:fake_logger) { FakeLogger.new }
 
@@ -124,7 +146,7 @@ RSpec.describe DiscourseHub do
 
       expect(fake_logger.warnings).to eq([DiscourseHub.response_status_log_message("/test", 500)])
 
-      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message("")])
+      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message])
     end
 
     context "when raise_on_error is true" do

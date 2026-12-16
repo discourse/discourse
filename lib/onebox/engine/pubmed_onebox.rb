@@ -16,7 +16,10 @@ module Onebox
 
       def xml
         return @xml if defined?(@xml)
-        doc = Nokogiri.XML(URI.join(@url, "?report=xml&format=text").open)
+        doc =
+          Nokogiri.XML(
+            Onebox::Helpers.fetch_response(URI.join(@url, "?report=xml&format=text").to_s),
+          )
         pre = doc.xpath("//pre")
         @xml = Nokogiri.XML("<root>" + pre.text + "</root>")
       end
