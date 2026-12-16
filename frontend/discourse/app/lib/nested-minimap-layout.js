@@ -1,3 +1,5 @@
+export const NESTED_READING_OFFSET = 16;
+
 const MAX_VISUAL_DEPTH = 4;
 const TRACK_PADDING_X = 4;
 const TRACK_PADDING_Y = 8;

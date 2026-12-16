@@ -1733,6 +1733,15 @@ html.footer-nav-visible {
     }
   }
 
+  .nested-view-toggle {
+    max-width: 100%;
+    font-size: var(--font-down-1);
+    padding: 0.35em 0.45em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+
   &__sort {
     width: 100%;
     box-sizing: border-box;

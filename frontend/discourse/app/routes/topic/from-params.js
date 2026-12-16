@@ -18,6 +18,7 @@ import {
   isValidNestedViewCacheSnapshot,
   NESTED_VIEW_CACHE_FORMAT_VERSION,
 } from "discourse/lib/nested-view-cache-snapshot";
+import { prefersFlatReplies } from "discourse/lib/nested-view-preference";
 import resolvePermalink from "discourse/lib/permalink-check";
 import PreloadStore from "discourse/lib/preload-store";
 import { registerPostInTopicPostStream } from "discourse/lib/process-node";
@@ -51,8 +52,10 @@ function originalTopicPath(topic, params) {
 export default class TopicFromParams extends DiscourseRoute {
   @service appEvents;
   @service composer;
+  @service currentUser;
   @service header;
   @service historyStore;
+  @service keyValueStore;
   @service nestedViewCache;
   @service router;
   @service screenTrack;
@@ -74,10 +77,15 @@ export default class TopicFromParams extends DiscourseRoute {
     const topic = this.modelFor("topic");
     const queryParams = transition?.to?.queryParams || {};
 
+    const preferFlat = prefersFlatReplies(this.currentUser, this.keyValueStore);
+    const allowNested = this.siteSettings.nested_replies_enabled && !preferFlat;
+    const preloadKey = `nested_topic_${topic.id}`;
+    if (preferFlat) {
+      PreloadStore.remove(preloadKey);
+    }
     if (
-      topic.is_nested_view ||
-      (this.siteSettings.nested_replies_enabled &&
-        PreloadStore.get(`nested_topic_${topic.id}`))
+      (!preferFlat && topic.is_nested_view) ||
+      (allowNested && PreloadStore.get(preloadKey))
     ) {
       return this.#loadNestedModel(topic, params, queryParams).catch((e) => {
         if (!isTesting()) {
@@ -89,7 +97,7 @@ export default class TopicFromParams extends DiscourseRoute {
       });
     }
 
-    if (this.siteSettings.nested_replies_enabled) {
+    if (allowNested) {
       const cachedParams = this.#tryRestoreNestedParamsFromCache(
         topic,
         params,
@@ -108,7 +116,7 @@ export default class TopicFromParams extends DiscourseRoute {
       refreshParams.nearPost = 999999999;
     }
 
-    if (this.siteSettings.nested_replies_enabled) {
+    if (allowNested) {
       refreshParams.nested_view = true;
       if (queryParams.sort) {
         refreshParams.sort = queryParams.sort;
@@ -136,7 +144,7 @@ export default class TopicFromParams extends DiscourseRoute {
             response
           );
         }
-        if (topic.is_nested_view) {
+        if (!preferFlat && topic.is_nested_view) {
           return this.#loadNestedModel(topic, params, queryParams);
         }
         return params;
@@ -193,6 +201,11 @@ export default class TopicFromParams extends DiscourseRoute {
   }
 
   setupController(controller, params, { _discourse_anchor, data }) {
+    const topicController = this.controllerFor("topic");
+    topicController.shouldRenderNestedView = params._loading_error
+      ? this.modelFor("topic").rendersNested
+      : Boolean(params._nested);
+
     // Don't do anything else if we couldn't load
     // TODO: Tests require this but it seems bad
     if (params._loading_error) {
@@ -205,7 +218,6 @@ export default class TopicFromParams extends DiscourseRoute {
       return;
     }
 
-    const topicController = this.controllerFor("topic");
     const nestedController = this.controllerFor("nested");
     const wasNestedView = Boolean(nestedController.topic);
     if (wasNestedView) {
