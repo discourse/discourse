@@ -264,6 +264,236 @@ describe FinalDestination::HTTP do
     end
   end
 
+<<<<<<< refs/backport/target
+=======
+  describe "FinalDestination#get" do
+    before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
+
+    it "lets a caller stop a redirected download before the body limit" do
+      respond =
+        lambda do |req, res|
+          if req.path == "/"
+            res.status = 302
+            res["Location"] = "http://test.invalid:#{req.addr[1]}/file"
+          else
+            res.body = "0123456789"
+          end
+        end
+
+      with_http_server(respond:) do |port|
+        url = "http://test.invalid:#{port}/"
+        fd = FinalDestination.new(url, validate_uri: false, max_body_bytes: 4)
+        body = +""
+        result =
+          fd.get do |_, chunk|
+            next unless chunk
+            body << chunk
+            throw :done if body.bytesize == 4
+          end
+
+        expect(result).to eq("#{url}file")
+        expect(body).to eq("0123")
+      end
+    end
+
+    it "gets nothing once the body exceeds max_body_bytes" do
+      received = 0
+
+      with_http_server(respond: ->(_req, res) { res.body = "0" * 200.kilobytes }) do |port|
+        fd =
+          FinalDestination.new(
+            "http://test.invalid:#{port}/",
+            validate_uri: false,
+            max_body_bytes: 100.kilobytes,
+          )
+
+        expect(fd.get { |_response, chunk, _uri| received += chunk.to_s.bytesize }).to be_nil
+      end
+
+      expect(received).to eq(100.kilobytes)
+    end
+
+    it "gets nothing when the body ends before its Content-Length" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\nhello")
+          client.close
+        end
+      fd = FinalDestination.new("http://test.invalid:#{server.addr[1]}/", validate_uri: false)
+
+      expect(fd.get {}).to be_nil
+    ensure
+      responder&.kill
+      server&.close
+    end
+  end
+
+  describe "limits" do
+    def limits_of(http)
+      {
+        read_timeout: http.read_timeout,
+        total_timeout: http.total_timeout,
+        max_body_bytes: http.max_body_bytes,
+      }
+    end
+
+    def raise_limits(http)
+      http.read_timeout = 300
+      http.total_timeout = 300
+      http.max_body_bytes = 1.gigabyte
+      http
+    end
+
+    context "when outside a web request" do
+      it "applies the background limits" do
+        http = FinalDestination::HTTP.new("example.com")
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 5,
+          total_timeout: 10,
+          max_body_bytes: 5.megabytes,
+        )
+        expect(http.max_retries).to eq(0)
+      end
+
+      it "lets the caller raise them" do
+        http = raise_limits(FinalDestination::HTTP.new("example.com"))
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 300,
+          total_timeout: 300,
+          max_body_bytes: 1.gigabyte,
+        )
+      end
+    end
+
+    it "caps connect, write and continue timeouts at the defaults" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.open_timeout = 300
+      http.write_timeout = 300
+      http.continue_timeout = 300
+
+      expect([http.open_timeout, http.write_timeout, http.continue_timeout]).to eq(
+        [
+          FinalDestination::HTTP::OPEN_TIMEOUT,
+          FinalDestination::HTTP::WRITE_TIMEOUT,
+          FinalDestination::HTTP::WRITE_TIMEOUT,
+        ],
+      )
+    end
+
+    it "keeps sending the body without waiting for a continue response by default" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.continue_timeout = 2
+      http.continue_timeout = nil
+
+      expect(http.continue_timeout).to be_nil
+    end
+
+    it "never retries" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.max_retries = 3
+
+      expect(http.max_retries).to eq(0)
+    end
+
+    context "when inside a web request" do
+      around do |example|
+        Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY] = true
+        example.run
+      ensure
+        Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY] = nil
+      end
+
+      it "applies the request limits" do
+        expect(limits_of(FinalDestination::HTTP.new("example.com"))).to eq(
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
+        )
+      end
+
+      it "does not let the caller raise them" do
+        http = raise_limits(FinalDestination::HTTP.new("example.com"))
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
+        )
+      end
+    end
+  end
+
+  describe "#max_body_bytes" do
+    before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
+
+    it "caps the decompressed body by default, however the caller reads it" do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
+        with_http_server(respond: gzip_bomb) do |port|
+          http = FinalDestination::HTTP.new("test.invalid", port)
+
+          expect { http.start { |h| h.request(Net::HTTP::Get.new("/")) } }.to raise_error(
+            FinalDestination::ResponseTooLarge,
+          )
+          expect { http.start { |h| h.get("/") { |_chunk| } } }.to raise_error(
+            FinalDestination::ResponseTooLarge,
+          )
+        end
+      end
+    end
+
+    it "never hands a streaming caller bytes past the cap" do
+      with_http_server(respond: ->(_req, res) { res.body = "0123456789" }) do |port|
+        http = FinalDestination::HTTP.new("test.invalid", port)
+        http.max_body_bytes = 4
+        received = +""
+
+        expect { http.start { |h| h.get("/") { |chunk| received << chunk } } }.to raise_error(
+          FinalDestination::ResponseTooLarge,
+        )
+        expect(received).to eq("0123")
+      end
+    end
+
+    it "stops reading a response whose chunk framing runs past the cap" do
+      server = TCPServer.new("127.0.0.1", 0)
+      flooder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n")
+          trailer = "X-Junk: #{"a" * 64.kilobytes}\r\n"
+          loop { client.write(trailer) }
+        rescue IOError, SystemCallError
+        ensure
+          client&.close
+        end
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.max_body_bytes = 1.kilobyte
+
+      expect { http.start { |h| h.get("/") } }.to raise_error(FinalDestination::ResponseTooLarge)
+    ensure
+      flooder&.kill
+      server&.close
+    end
+
+    it "reads a larger body when the caller raises the cap" do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
+        with_http_server(respond: gzip_bomb) do |port|
+          http = FinalDestination::HTTP.new("test.invalid", port)
+          http.max_body_bytes = 2.megabytes
+
+          expect(http.start { |h| h.get("/").body.bytesize }).to eq(1.megabyte)
+        end
+      end
+    end
+  end
+
+>>>>>>> refs/backport/source
   describe "#total_timeout" do
     it "stops reading a response that trickles in past the deadline" do
       server = TCPServer.new("127.0.0.1", 0)
