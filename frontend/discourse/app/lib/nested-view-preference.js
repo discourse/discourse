@@ -6,6 +6,12 @@ import { headerOffset } from "discourse/lib/offset-calculator";
 import { userPath } from "discourse/lib/url";
 
 const ANON_KEY = "prefer_flat_replies";
+const temporaryFlatPreferences = new WeakSet();
+
+export function clearAnonymousFlatRepliesPreference(keyValueStore) {
+  temporaryFlatPreferences.delete(keyValueStore);
+  keyValueStore.remove(ANON_KEY);
+}
 
 /**
  * Whether the viewer prefers flat replies in nested topics. Anonymous viewers
@@ -15,7 +21,10 @@ export function prefersFlatReplies(currentUser, keyValueStore) {
   if (currentUser) {
     return !!get(currentUser, "user_option.prefer_flat_replies");
   }
-  return keyValueStore.get(ANON_KEY) === "true";
+  return (
+    temporaryFlatPreferences.has(keyValueStore) ||
+    keyValueStore.get(ANON_KEY) === "true"
+  );
 }
 
 function saveFlatRepliesPreference(user, preferFlat) {
@@ -33,7 +42,7 @@ export async function adoptAnonymousFlatRepliesPreference(
   currentUser,
   keyValueStore
 ) {
-  if (!currentUser || keyValueStore.get(ANON_KEY) !== "true") {
+  if (!currentUser || !prefersFlatReplies(null, keyValueStore)) {
     return;
   }
 
@@ -42,7 +51,7 @@ export async function adoptAnonymousFlatRepliesPreference(
     await saveFlatRepliesPreference(currentUser, true);
   }
 
-  keyValueStore.remove(ANON_KEY);
+  clearAnonymousFlatRepliesPreference(keyValueStore);
 }
 
 function currentPostNumber(router, topic) {
@@ -99,6 +108,13 @@ export async function switchTopicView(router, topic, applyChange) {
   await applyChange();
 
   if (router.currentRoute !== current) {
+    const parent = router.currentRoute?.parent;
+    if (
+      parent?.name === "topic" &&
+      Number(parent.params.id) === Number(topic.id)
+    ) {
+      router.refresh();
+    }
     return;
   }
 
@@ -107,18 +123,18 @@ export async function switchTopicView(router, topic, applyChange) {
       Number(current.params.nearPost) === postNumber
     : current?.name === "topic.fromParams";
 
-  // Not returned: a superseding query param change aborts this transition,
-  // which isn't a failure.
-  if (isCurrentRoute) {
-    router.refresh();
-    return;
-  }
-
   let path = `/t/${topic.slug}/${topic.id}`;
   if (targetsPost) {
     path += `/${postNumber}`;
   }
-  router.replaceWith(path);
+
+  // A superseding query param change can abort this transition.
+  const transition = isCurrentRoute
+    ? router.refresh()
+    : router.replaceWith(path);
+  if (topic.rendersNested && !targetsPost && transition?.data) {
+    transition.data.showNestedOp = true;
+  }
 }
 
 export async function toggleFlatRepliesPreference({
@@ -133,9 +149,11 @@ export async function toggleFlatRepliesPreference({
     await switchTopicView(router, topic, async () => {
       if (!currentUser) {
         if (preferFlat) {
-          keyValueStore.set({ key: ANON_KEY, value: "true" });
+          if (keyValueStore.set({ key: ANON_KEY, value: "true" }) === false) {
+            temporaryFlatPreferences.add(keyValueStore);
+          }
         } else {
-          keyValueStore.remove(ANON_KEY);
+          clearAnonymousFlatRepliesPreference(keyValueStore);
         }
         // Local storage isn't tracked.
         topic.notifyPropertyChange("rendersNested");
@@ -145,6 +163,7 @@ export async function toggleFlatRepliesPreference({
       // Saved first so the view doesn't switch while the request is in flight.
       await saveFlatRepliesPreference(currentUser, preferFlat);
       currentUser.set("user_option.prefer_flat_replies", preferFlat);
+      clearAnonymousFlatRepliesPreference(keyValueStore);
     });
   } catch (e) {
     popupAjaxError(e);

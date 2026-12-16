@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import {
   adoptAnonymousFlatRepliesPreference,
+  prefersFlatReplies,
   switchTopicView,
   toggleFlatRepliesPreference,
 } from "discourse/lib/nested-view-preference";
@@ -102,6 +103,60 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
         "--header-offset",
         this.headerOffset
       );
+    });
+
+    test("an explicit account choice supersedes a failed anonymous transfer", async function (assert) {
+      const user = logIn(this.owner);
+      this.keyValueStore.set({ key: "prefer_flat_replies", value: "true" });
+      pretender.put("/u/eviltrout.json", () => response(500, {}));
+      await assert.rejects(
+        adoptAnonymousFlatRepliesPreference(user, this.keyValueStore)
+      );
+      assert.strictEqual(this.keyValueStore.get("prefer_flat_replies"), "true");
+
+      this.topic.rendersNested = false;
+      pretender.put("/u/eviltrout.json", () => response(200, { user: {} }));
+      await toggleFlatRepliesPreference({
+        currentUser: user,
+        keyValueStore: this.keyValueStore,
+        router: this.router,
+        topic: this.topic,
+      });
+      await adoptAnonymousFlatRepliesPreference(user, this.keyValueStore);
+      assert.false(user.user_option.prefer_flat_replies);
+    });
+
+    test("anonymous readers can toggle both ways with storage disabled", async function (assert) {
+      const keyValueStore = this.keyValueStore;
+      sinon.stub(keyValueStore, "set").returns(false);
+      const topic = this.owner.lookup("service:store").createRecord("topic", {
+        id: 123,
+        slug: "example",
+        is_nested_view: true,
+      });
+      const toggle = () =>
+        toggleFlatRepliesPreference({
+          keyValueStore,
+          router: this.router,
+          topic,
+        });
+      await toggle();
+      assert.true(prefersFlatReplies(null, keyValueStore));
+      assert.false(topic.rendersNested);
+      await toggle();
+      assert.false(prefersFlatReplies(null, keyValueStore));
+    });
+
+    test("a sort change while saving refreshes the new location on the same topic", async function (assert) {
+      await switchTopicView(this.router, this.topic, () => {
+        this.router.currentRoute = {
+          name: "topic.fromParams",
+          parent: { name: "topic", params: { id: "123" } },
+          queryParams: { sort: "new" },
+        };
+      });
+      assert.true(this.refreshed);
+      assert.strictEqual(this.path, undefined);
     });
 
     test("nested context uses the visible reply instead of the URL", async function (assert) {

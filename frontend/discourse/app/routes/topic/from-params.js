@@ -213,7 +213,7 @@ export default class TopicFromParams extends DiscourseRoute {
     }
 
     if (params._nested) {
-      this.#setupNestedController(params._nested);
+      this.#setupNestedController(params._nested, data.showNestedOp);
       this.#setupComposer(params._nested.topic, data.editFirstPost);
       return;
     }
@@ -481,11 +481,14 @@ export default class TopicFromParams extends DiscourseRoute {
     };
   }
 
-  #setupNestedController(model) {
+  #setupNestedController(model, showNestedOp) {
     const topicController = this.controllerFor("topic");
     const nestedController = this.controllerFor("nested");
 
     const restoringFromCache = this._restoringFromCache;
+    const scrollAnchor = showNestedOp
+      ? { scrollY: 0 }
+      : restoringFromCache?.scrollAnchor;
 
     if (!this.#teardownCurrentNestedTopic(nestedController, model.topic.id)) {
       nestedController.unsubscribe();
@@ -506,18 +509,21 @@ export default class TopicFromParams extends DiscourseRoute {
       nestedController.expansionState = restoringFromCache.expansionState;
       nestedController.fetchedChildrenCache =
         restoringFromCache.fetchedChildrenCache;
-      nestedController.scrollAnchor = restoringFromCache.scrollAnchor;
       nestedController.cachedRootHeights =
         restoringFromCache.rootHeights || null;
       this._restoringFromCache = null;
     } else {
       nestedController.expansionState = new Map();
       nestedController.fetchedChildrenCache = new Map();
-      nestedController.scrollAnchor = null;
       nestedController.cachedRootHeights = null;
     }
 
+    nestedController.scrollAnchor = scrollAnchor ?? null;
     nestedController.setProperties(model);
+    if (showNestedOp) {
+      // A follow-up sort transition reads the session anchor again.
+      nestedController.saveScrollAnchor(scrollAnchor);
+    }
 
     // Set the topic route's currentModel so route actions that call
     // this.modelFor("topic") (e.g. showFeatureTopic, showTopicTimerModal)
@@ -541,10 +547,8 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.subscribe();
     this.screenTrack.start(model.topic.id, nestedController);
 
-    if (restoringFromCache?.scrollAnchor) {
-      schedule("afterRender", () =>
-        this.#restoreScrollAnchor(restoringFromCache.scrollAnchor)
-      );
+    if (scrollAnchor) {
+      schedule("afterRender", () => this.#restoreScrollAnchor(scrollAnchor));
     } else if (!model.contextMode) {
       schedule("afterRender", () => window.scrollTo(0, 0));
     }

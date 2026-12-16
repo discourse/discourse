@@ -19,6 +19,7 @@ import {
   interfaceLanguageOptions,
   normalizeUnderstoodLanguages,
 } from "discourse/lib/content-localization";
+import { clearAnonymousFlatRepliesPreference } from "discourse/lib/nested-view-preference";
 import { formatShortcut } from "discourse/lib/shortcut-format";
 import {
   currentThemeId,
@@ -50,6 +51,7 @@ const TITLE_COUNT_MODES = ["notifications", "contextual"];
 
 export default class InterfaceController extends Controller {
   @service interfaceColor;
+  @service keyValueStore;
   @service session;
   @controller("preferences") preferencesController;
 
@@ -512,6 +514,7 @@ export default class InterfaceController extends Controller {
         this.set("saved", true);
 
         if (this.model.isCurrent) {
+          clearAnonymousFlatRepliesPreference(this.keyValueStore);
           if (makeThemeDefault) {
             setLocalTheme([]);
           } else {

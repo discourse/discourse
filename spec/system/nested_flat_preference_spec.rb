@@ -88,6 +88,20 @@ RSpec.describe "Nested replies flat view preference" do
     end
   end
 
+  it "returns to the opening post after switching back from the top of the flat stream" do
+    sign_in(user)
+    nested_view.visit_nested(topic)
+    expect(nested_view).to have_nested_view
+    nested_view.scroll_to_position(650)
+    find(".nested-view-toggle.--to-flat").click
+    expect(topic_page).to have_post_number(2)
+
+    nested_view.scroll_to_position(0)
+    find(".post__topic-map .nested-view-toggle.--to-nested").click
+    expect(nested_view).to have_nested_view
+    expect(nested_view.scroll_position_after_restore_window).to be < 100
+  end
+
   it "keeps the linked post when switching from a single thread" do
     sign_in(user)
     nested_view.visit_nested_context(topic, post_number: 3)
