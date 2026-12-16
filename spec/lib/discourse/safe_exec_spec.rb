@@ -377,6 +377,26 @@ RSpec.describe Discourse::SafeExec do
       )
     end
 
+    it "does not run parent at_exit hooks when a forked child times out" do
+      Tempfile.create("safe-exec-at-exit") do |marker|
+        marker_path = marker.path
+        File.delete(marker_path)
+        parent_pid = Process.pid
+
+        at_exit { File.write(marker_path, "ran") if Process.pid != parent_pid }
+
+        expect {
+          described_class.fork(
+            write: [File.dirname(marker_path)],
+            file_size_bytes: 1024,
+            timeout: 0.2,
+            cpu_seconds: 5,
+          ) { sleep 5 }
+        }.to raise_error(described_class::TimeoutError)
+        expect(File.exist?(marker_path)).to eq(false)
+      end
+    end
+
     it "raises OutputTooLargeError when serialized output exceeds max_output_bytes" do
       expect {
         described_class.fork(timeout: 5, max_output_bytes: 1024) { "x" * 4096 }
