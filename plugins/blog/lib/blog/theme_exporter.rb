@@ -18,6 +18,7 @@ module ::Blog
       TemplateRenderer::PAGES.each do |page|
         files["templates/#{page}.liquid"] = theme["template_#{page}"]
       end
+      ThemeAssets.read(theme).each { |path, bytes| files["#{ThemeAssets::FOLDER}/#{path}"] = bytes }
 
       Zip::OutputStream
         .write_buffer do |archive|

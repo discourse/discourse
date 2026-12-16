@@ -296,6 +296,8 @@ ro:
         name: "Nume"
         description: "Descriere"
         summary: "Rezumat"
+        select_credential: "alege"
+        done: "Gata"
         save: "Salvează"
         remove_parameter: "Elimină"
         parameter_required: "Necesare"

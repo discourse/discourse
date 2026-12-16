@@ -5,12 +5,58 @@
 # https://translate.discourse.org/
 
 es:
+  category_types:
+    documentation:
+      name: "Documentación"
+      description: "Organizar la documentación con un índice personalizado en la barra lateral."
   reports:
     doc_categories_missing_topics:
+      title: "Documentación - Temas no indexados"
+      description: "Enumerar los temas de las categorías de documentación que no están indexados en la barra lateral"
       labels:
+        index_category: "Categoría del índice"
         topic: "Tema"
     doc_categories_extraneous_items:
+      title: "Documentación - Elementos ajenos"
+      description: "Enumerar los elementos indexados en las categorías de documentación que no corresponden a ningún tema de la categoría"
       labels:
+        index_category: "Categoría del índice"
+        item: "Elemento"
         reason: "Motivo"
   documentation:
+    initial_sections: "Secciones iniciales de la barra lateral"
+    include_topics: "Incluir temas existentes"
     all_topics: "Todos los temas"
+    numbered_section: "%{title} (%{number})"
+    errors:
+      sidebar_changed: "La barra lateral ha cambiado mientras la editabas. Vuelve a cargar la categoría para ver la barra lateral más reciente y, después, aplica de nuevo tus cambios."
+      private_topic: "Los temas de otras categorías privadas no se pueden incluir en este índice."
+      only_one_auto_index_section: "Solo se permite una sección de indexación automática por índice."
+      index_topic_managed: "Este índice se gestiona mediante un tema. Quita primero el tema del índice para editarlo directamente."
+      section_depth_limit: "Las secciones se pueden anidar hasta %{max} niveles de profundidad."
+      too_many_sections: "Demasiadas secciones. Máximo: %{max}."
+      too_many_links: "Demasiados enlaces en una sección. Máximo: %{max}."
+      invalid_sections: "Las secciones deben ser una matriz."
+      index_admin_required: "Solo los administradores del sitio pueden editar el índice de la documentación."
+      index_editor_unavailable: "El editor del índice de la documentación no está disponible para esta categoría."
+      index_section_not_found: "Sección no encontrada en este índice de documentación."
+      index_section_title_required: "Solo la primera sección de nivel superior puede no tener título, y no puede tener subsecciones."
+      index_topic_unavailable: "No se ha podido encontrar un tema o no está disponible para enlazarlo."
+      index_topic_link_not_found: "La sección especificada no enlaza a este tema."
+      invalid_section_move: "Una sección no se puede mover respecto a sí misma ni dentro de una de sus subsecciones."
+      auto_index_section_must_be_at_root: "La sección de índice automático debe permanecer en el nivel superior."
+      auto_index_section_cannot_have_subsections: "La sección de índice automático no puede tener subsecciones."
+      index_patch_conflict: "El índice de la documentación ha cambiado durante la edición. Vuelve a leerlo antes de intentarlo de nuevo."
+      index_patch_failed: "No se ha podido actualizar el índice de la documentación."
+      unindexed_topics_unavailable: "No se han podido enumerar los temas no indexados."
+  site_settings:
+    documentation_enabled: "Activar el plugin Documentation."
+    documentation_simple_mode: "Activar el modo simple para las categorías de documentación. Simplifica las listas de temas y oculta los comentarios tras un interruptor en las páginas de los temas."
+    documentation_index_editor: "Activar el editor visual de índices para las categorías de documentación. Permite crear los índices de la barra lateral directamente en lugar de usar un tema."
+    documentation_docs_legacy_enabled: "Activar las redirecciones de las URL antiguas del plugin Docs. Este ajuste no tiene efecto si el plugin Docs está instalado y activado"
+    documentation_homepage: "Cuando {{setting:documentation_docs_legacy_enabled}} está activado, la antigua página de inicio de Docs redirige a esta dirección."
+  mcp_tools:
+    index_page_structured: "La página del índice de la documentación está en el resultado estructurado."
+    errors:
+      category_not_found: "Categoría no encontrada o no tienes permiso para verla."
+      index_entry_too_large: "Una entrada del índice de la documentación es demasiado grande para devolverla."

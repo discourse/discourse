@@ -238,6 +238,8 @@ bs_BA:
         name: "Ime"
         description: "Opis"
         summary: "Sažetak"
+        select_credential: "označi"
+        done: "Urađeno"
         save: "Sačuvaj"
         remove_parameter: "Ukloni"
         parameter_required: "Required"

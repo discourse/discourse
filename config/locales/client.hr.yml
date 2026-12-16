@@ -3592,6 +3592,18 @@ hr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Sakrij"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajka"
+          other: "%{count} lajkova"
       no_replies: "Još nema odgovora."
       deleted_post_placeholder: "[izbrisao]"
       ignored_post_placeholder: "[ignorirano]"
@@ -5413,6 +5425,8 @@ hr:
       scopes:
         admin: "Administrator"
       actions:
+        insert_link: "Umetnite poveznicu"
+        upload_file: "Učitaj datoteku"
         create_topic: "Nova tema"
         log_out: "Odjava"
         reply_to_topic: "Odgovori na temu"
@@ -5421,12 +5435,10 @@ hr:
         tracking_regular: "Stalni član"
         tracking_muted: "Utišano"
       subtitles:
-        discovery: "Otkriće"
         category: "Kategorija"
         tag: "Označiti"
         user: "Korisnik"
         group: "Grupa"
-        topic: "Tema"
         admin_page: "Administrator"
         admin_theme: "Tema"
         active: "Aktivno"

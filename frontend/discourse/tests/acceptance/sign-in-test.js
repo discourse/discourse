@@ -5,6 +5,7 @@ import {
   settled,
   triggerKeyEvent,
   visit,
+  waitUntil,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
@@ -15,6 +16,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 function sessionRequests() {
   return pretender.handledRequests.filter(
@@ -303,6 +305,67 @@ acceptance("Signing In", function (needs) {
 acceptance("Signing In with code", function (needs) {
   needs.settings({ enable_local_logins_via_code: true });
 
+  test("passkey authentication blocks password and code login until failure", async function (assert) {
+    this.siteSettings.enable_passkeys = true;
+    const buffer = new ArrayBuffer(1);
+    sinon
+      .stub(navigator.credentials, "get")
+      .resolves({
+        rawId: buffer,
+        response: {
+          signature: buffer,
+          clientDataJSON: buffer,
+          authenticatorData: buffer,
+          userHandle: buffer,
+        },
+      })
+      .withArgs(sinon.match({ mediation: "conditional" }))
+      .rejects(new DOMException("Cancelled", "AbortError"));
+
+    let finishAuthentication;
+    pretender.post("/session/passkey/auth.json", async () => {
+      await new Promise((resolve) => (finishAuthentication = resolve));
+      return response({ error: "Passkey rejected" });
+    });
+
+    await visit("/login");
+    const login = click(".passkey-login-button");
+    await waitUntil(() => finishAuthentication);
+    assert.dom("#login-button").isDisabled("blocks password login");
+    assert
+      .dom("#one-time-code-link")
+      .hasAttribute("aria-disabled", "true", "blocks code login");
+
+    finishAuthentication();
+    await login;
+    assert.dom("#login-button").isEnabled("allows password login again");
+    assert
+      .dom("#one-time-code-link")
+      .doesNotHaveAttribute("aria-disabled", "allows code login again");
+  });
+
+  test("successful code verification keeps sign-ins disabled during redirect", async function (assert) {
+    const redirect = sinon.stub(DiscourseURL, "redirectTo");
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    pretender.post("/session/login-code/verify", () =>
+      response({ user: { id: 1 }, redirect_url: "/latest" })
+    );
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await fillIn(".d-otp-input", "123456");
+
+    assert.true(
+      redirect.calledOnceWithExactly("/latest"),
+      "starts redirecting"
+    );
+    assert.dom(".code-login-form__verify").isDisabled("blocks another code");
+    assert
+      .dom("#login-buttons .btn-social")
+      .isDisabled("blocks other sign-ins");
+  });
+
   test("defaults to password login and offers code login", async function (assert) {
     await visit("/login");
 
@@ -315,6 +378,9 @@ acceptance("Signing In with code", function (needs) {
 
     assert.dom(".code-login-form").exists("opens code login explicitly");
     assert
+      .dom(".login-title")
+      .hasText(i18n("code_login.login_title"), "identifies code login");
+    assert
       .dom(".code-login-form__email-step input")
       .hasValue("person@example.com", "preserves the entered email");
     assert
@@ -326,9 +392,178 @@ acceptance("Signing In with code", function (needs) {
 
     assert.dom("#login-form").exists("returns to password login");
     assert
+      .dom(".login-title")
+      .hasText(i18n("login.header_title"), "restores the welcome heading");
+    assert
       .dom("#login-account-name")
       .hasValue("updated@example.com", "preserves the updated email");
     assert.strictEqual(sessionRequests().length, 0, "does not submit a login");
+  });
+
+  test("keeps a username on the password form only", async function (assert) {
+    await visit("/login");
+    await fillIn("#login-account-name", "eviltrout");
+    await click("#one-time-code-link");
+
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("", "leaves the email field blank for a username");
+
+    await click(".code-login-form__password-toggle");
+
+    assert
+      .dom("#login-account-name")
+      .hasValue("eviltrout", "preserves the username when switching back");
+  });
+
+  test("keeps a password challenge bound to the submitted account after visiting code login", async function (assert) {
+    await visit("/login");
+    await click("#one-time-code-link");
+    await visit("/login");
+    await fillIn("#login-account-name", "eviltrout");
+    await fillIn("#login-account-password", "need-second-factor");
+    await click("#login-button");
+    assert.dom("#second-factor").isVisible("asks for the second factor");
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "other@example.com");
+    await click(".code-login-form__password-toggle");
+    assert.dom("#second-factor").isVisible("resumes the password challenge");
+    await fillIn("#login-second-factor", "123456");
+
+    const requests = sessionRequests();
+    assert.strictEqual(
+      requests.length,
+      2,
+      "submits the password and the second factor"
+    );
+    const challenge = parsePostData(requests[1].requestBody);
+    assert.strictEqual(
+      challenge.login,
+      "eviltrout",
+      "keeps the original login name"
+    );
+    assert.strictEqual(
+      challenge.second_factor_token,
+      "123456",
+      "submits the entered token"
+    );
+  });
+
+  test("resumes a pending code only during the current login visit", async function (assert) {
+    let requests = 0;
+    pretender.post("/session/login-code", () => {
+      requests++;
+      return response({ success: "OK" });
+    });
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await visit("/login");
+    await visit("/login?mode=code");
+
+    assert
+      .dom(".code-login-form__instructions")
+      .includesText(
+        "person@example.com",
+        "resumes the address that received the code"
+      );
+    assert.strictEqual(requests, 1, "does not request a second code");
+
+    await visit("/latest");
+    await visit("/login?mode=code");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("", "a new visit starts without the previous attempt");
+  });
+
+  test("an explicit switch with a different email starts a new code login", async function (assert) {
+    const recipients = [];
+    pretender.post("/session/login-code", (request) => {
+      recipients.push(parsePostData(request.requestBody).email);
+      return response({ success: "OK" });
+    });
+
+    await visit("/login");
+    await fillIn("#login-account-name", "first@example.com");
+    await click("#one-time-code-link");
+    await click(".code-login-form__continue");
+
+    await visit("/login");
+    await fillIn("#login-account-name", "second@example.com");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue(
+        "second@example.com",
+        "offers the new address for confirmation"
+      );
+
+    await click(".code-login-form__continue");
+    await click(".code-login-form__resend");
+    assert.deepEqual(
+      recipients,
+      ["first@example.com", "second@example.com", "second@example.com"],
+      "both the new code and its resend go to the new address"
+    );
+  });
+
+  test("an explicit switch with the same email keeps the pending code", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+
+    await visit("/login");
+    await fillIn("#login-account-name", " Person@example.com ");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__instructions")
+      .includesText(
+        "person@example.com",
+        "ignores case and surrounding whitespace"
+      );
+  });
+
+  test("a new code login can start after an approval confirmation", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    pretender.post("/session/login-code/verify", () =>
+      response({ pending_approval: true })
+    );
+
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await fillIn(".d-otp-input", "123456");
+    assert
+      .dom(".code-login-form__pending-approval-step")
+      .exists("shows the approval confirmation");
+
+    await visit("/login");
+    await fillIn("#login-account-name", "other@example.com");
+    await click("#one-time-code-link");
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue("other@example.com", "the explicit link starts a fresh login");
+  });
+
+  test("changing the email discards the pending code when switching modes", async function (assert) {
+    pretender.post("/session/login-code", () => response({ success: "OK" }));
+    await visit("/login?mode=code");
+    await fillIn(".code-login-form__email-step input", "person@example.com");
+    await click(".code-login-form__continue");
+    await click(".code-login-form__change-email");
+    await fillIn(".code-login-form__email-step input", "updated@example.com");
+    await click(".code-login-form__password-toggle");
+    await click("#one-time-code-link");
+
+    assert
+      .dom(".code-login-form__email-step input")
+      .hasValue(
+        "updated@example.com",
+        "offers the new address for a fresh request"
+      );
   });
 
   test("only an available explicit code mode opens code login", async function (assert) {

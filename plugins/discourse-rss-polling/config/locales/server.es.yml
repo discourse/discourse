@@ -5,3 +5,15 @@
 # https://translate.discourse.org/
 
 es:
+  site_settings:
+    rss_polling_enabled: "Activar la importación de publicaciones incrustadas desde varias fuentes RSS"
+    rss_polling_frequency: "Frecuencia de consulta de las fuentes, en minutos"
+    rss_polling_feed_request_timeout: "Tiempo máximo, en segundos, que se espera a que una fuente responda al obtenerla."
+    rss_polling_verbose_logging: "Registrar información detallada de cada intento de consulta, incluidos los elementos que se importaron u omitieron y el motivo."
+    rss_polling_use_pubdate: "Establecer como fecha de creación del tema el pubDate que figura en la fuente RSS"
+    rss_polling_update_tags: "Actualizar las etiquetas del tema cuando se actualice el tema. Si se desactiva, se obtienen las etiquetas iniciales, pero se desactivan los cambios posteriores de etiquetas."
+  rss_polling:
+    errors:
+      feed_url_must_be_http: "La URL de la fuente debe empezar por http:// o https://."
+      unknown_author_username: "No se ha encontrado ningún usuario con el nombre de usuario «%{username}»."
+      required_tag_group: "Los temas de «%{category}» requieren al menos %{count} etiqueta(s) del grupo «%{tag_group}» (%{tags}). Añade una de esas etiquetas para que no se rechacen los elementos importados."

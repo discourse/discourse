@@ -2,7 +2,9 @@
 
 module Chat
   class OneboxHandler
-    def self.handle(url, route)
+    def self.handle(_url, route)
+      return if MessageOneboxes.viewer_permissions?
+
       if route[:message_id].present?
         message = Chat::Message.find_by(id: route[:message_id])
         return if !message
@@ -23,11 +25,10 @@ module Chat
       return if !guardian.can_preview_anonymous_public_chat_channel?(chat_channel)
       return if thread.present? && !guardian.can_see_chat_thread?(thread)
 
-      args = build_args(url, chat_channel)
-
       if message.present?
-        render_message_onebox(args, message, thread)
+        message_onebox(message, thread)
       else
+        args = build_args(chat_channel)
         if thread.present?
           render_thread_onebox(args, thread)
         else
@@ -36,15 +37,20 @@ module Chat
       end
     end
 
+    def self.message_onebox(message, thread, include_media: true)
+      thread = nil if thread && !thread.effective?
+      render_message_onebox(build_args(message.chat_channel), message, thread, include_media:)
+    end
+
     private
 
-    def self.build_args(url, chat_channel)
+    def self.build_args(chat_channel)
       {
         channel_id: chat_channel.id,
-        channel_name: chat_channel.name,
+        channel_name: chat_channel.name.presence || I18n.t("chat.personal_chat"),
         base_path: Discourse.base_path,
-        color: chat_channel.chatable.color,
-        channel_badge: build_channel_badge(chat_channel),
+        color: chat_channel.category_channel? ? chat_channel.chatable.color : nil,
+        channel_badge: chat_channel.category_channel? ? build_channel_badge(chat_channel) : nil,
       }
     end
 
@@ -67,20 +73,29 @@ module Chat
       Mustache.render(Chat.thread_onebox_template, args)
     end
 
-    def self.render_message_onebox(args, message, thread)
+    def self.render_message_onebox(args, message, thread, include_media:)
       args.merge!(
         message_id: message.id,
         username: message.user.username,
         avatar_url: message.user.avatar_template_url.gsub("{size}", "20"),
-        cooked: message.cooked,
+        cooked: include_media ? message.cooked : without_embedded_media(message.cooked),
         created_at: message.created_at,
         created_at_str: message.created_at.iso8601,
-        thread_id: message.thread_id,
+        thread_id: thread&.id,
         thread_title: thread&.title,
-        images: get_image_uploads(message),
+        images: include_media ? get_image_uploads(message) : [],
       )
 
       Mustache.render(Chat.message_onebox_template, args)
+    end
+
+    def self.without_embedded_media(cooked)
+      fragment = Loofah.html5_fragment(cooked)
+      fragment.css(
+        "img:not(.emoji), picture, video, audio, iframe, object, embed, " \
+          ".lightbox-wrapper, .lazy-video-container, .video-placeholder-container",
+      ).remove
+      fragment.to_html
     end
 
     def self.render_channel_onebox(args, chat_channel)

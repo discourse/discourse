@@ -3922,6 +3922,19 @@ he:
         other: "שתי תגובות"
       collapse: "צמצום"
       collapse_parent: "צמצום שרשור ההורה"
+      minimap:
+        aria_value_op: "פוסט מקורי"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "נעוץ"
+        replies_count:
+          one: "תגובה"
+          two: "שתי תגובות"
+          other: "שתי תגובות"
+        likes_count:
+          one: "לייק %{count}"
+          two: "%{count} לייקים"
+          other: "%{count} לייקים"
       no_replies: "עדיין אין תגובות."
       deleted_post_placeholder: "[נמחק]"
       ignored_post_placeholder: "[זכה להתעלמות]"
@@ -5915,6 +5928,8 @@ he:
       scopes:
         admin: "הנהלה"
       actions:
+        insert_link: "הוספת קישור"
+        upload_file: "העלאת קובץ"
         create_topic: "נושא חדש"
         edit_category: "עריכת קטגוריה"
         color_mode: "מצב צבע"
@@ -5928,12 +5943,10 @@ he:
         tracking_regular: "רגילה"
         tracking_muted: "בהשתקה"
       subtitles:
-        discovery: "חשיפה"
         category: "קטגוריה"
         tag: "תגית"
         user: "משתמש"
         group: "קבוצה"
-        topic: "נושא"
         admin_page: "הנהלה"
         admin_theme: "תמה"
         admin_report: "דוח"

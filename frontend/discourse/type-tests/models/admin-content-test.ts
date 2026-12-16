@@ -298,23 +298,46 @@ emailTemplate.save({ subject: null, body: "Updated" });
 declare const preview: EmailPreview;
 expectTypeOf(preview).toExtend<EmberObject>();
 expectTypeOf(preview).not.toExtend<RestModel>();
-EmailPreview.create({ html_content: "<p>Hello</p>", text_content: "Hello" });
+EmailPreview.create({
+  subject: "Hello",
+  html_content: "<p>Hello</p>",
+  text_content: "Hello",
+  missing_translations: ["footer_note"],
+});
+expectTypeOf(preview.subject).toEqualTypeOf<string | null>();
 expectTypeOf(preview.html_content).toEqualTypeOf<string>();
 expectTypeOf(preview.text_content).toEqualTypeOf<string>();
+expectTypeOf(preview.missing_translations).toEqualTypeOf<
+  string[] | undefined
+>();
 expectTypeOf(oneWeekAgo()).toEqualTypeOf<string>();
+const previewParams = {
+  username: "anne",
+  lastSeen: "2026-10-20",
+  emailType: "password_reset",
+  locale: "fr",
+  themeId: 42,
+};
 expectTypeOf(
-  EmailPreview.findDigest("anne")
+  EmailPreview.findPreview(previewParams)
 ).resolves.toEqualTypeOf<EmailPreview>();
-EmailPreview.findDigest("anne", null);
-EmailPreview.findDigest("anne", "2026-10-20");
+EmailPreview.findPreview({
+  username: "anne",
+  emailType: "template:test_mailer",
+  themeId: "42",
+});
+expectTypeOf(EmailPreview.findTypes()).resolves.toMatchObjectType<{
+  message_types: { id: string; title: string }[];
+  email_templates: { id: string; title: string }[];
+  branding_themes: { id: number; title: string }[];
+}>();
 expectTypeOf(
-  EmailPreview.sendDigest("anne", "2026-10-20", "anne@example.com")
-).resolves.toExtend<{ success?: string; errors?: string | string[] | null }>();
-expectTypeOf(
-  EmailPreview.sendDigest("anne", null, "anne@example.com")
-).resolves.not.toBeAny();
-EmailPreview.sendDigest(null, null, null);
-EmailPreview.sendDigest(undefined, null, "anne@example.com");
+  EmailPreview.sendPreview({ ...previewParams, email: "anne@example.com" })
+).resolves.toEqualTypeOf<{
+  success?: string;
+  errors?: string | string[] | null;
+}>();
+EmailPreview.sendPreview({ username: null, lastSeen: null, email: null });
 
 declare const emailSettings: EmailSettings;
 expectTypeOf(emailSettings).toExtend<EmberObject>();

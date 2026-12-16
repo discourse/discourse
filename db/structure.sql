@@ -1064,7 +1064,14 @@ CREATE TABLE public.ai_reviewable_suggestions (
     action_name character varying,
     confidence double precision,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    evaluation_mode character varying DEFAULT 'action'::character varying NOT NULL,
+    spam_probability double precision,
+    other_concern_probability double precision,
+    negative_action_name character varying,
+    outcome_detail character varying,
+    custom_instructions_used boolean DEFAULT false NOT NULL,
+    reviewable_version integer
 );
 
 
@@ -1458,7 +1465,8 @@ CREATE TABLE public.api_keys (
     key_hash character varying NOT NULL,
     truncated_key character varying NOT NULL,
     scope_mode integer,
-    expires_at timestamp(6) without time zone
+    expires_at timestamp(6) without time zone,
+    allowed_ips_include_default boolean DEFAULT true NOT NULL
 );
 
 
@@ -27324,8 +27332,10 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261215055845'),
+('20261215015105'),
 ('20261215012353'),
 ('20261214073423'),
+('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),
@@ -27334,6 +27344,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261208041215'),
 ('20261207185209'),
 ('20261207180000'),
+('20261204172449'),
 ('20261203194424'),
 ('20261203171737'),
 ('20261203073329'),

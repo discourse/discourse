@@ -116,9 +116,9 @@ RSpec.describe Admin::Config::SiteSettingsController do
       it "returns only admin API key settings for the api_keys area" do
         get "/admin/config/site_settings.json", params: { filter_area: "api_keys" }
         expect(response.status).to eq(200)
-        expect(response.parsed_body["site_settings"].map { |s| s["setting"] }).to match_array(
-          %w[revoke_api_keys_unused_days],
-        )
+        expect(
+          response.parsed_body["site_settings"].map { |setting| setting["setting"] },
+        ).to match_array(%w[revoke_api_keys_unused_days api_key_default_allowed_ips])
       end
 
       it "returns the value and default of a filtered secret setting to an admin browser session" do

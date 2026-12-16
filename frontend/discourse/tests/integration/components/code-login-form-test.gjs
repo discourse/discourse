@@ -1,9 +1,11 @@
+import { tracked } from "@glimmer/tracking";
 import {
   clearRender,
   click,
   fillIn,
   find,
   render,
+  rerender,
   settled,
   triggerEvent,
   waitFor,
@@ -13,6 +15,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import CodeLoginForm from "discourse/components/code-login-form";
 import ModalContainer from "discourse/components/modal-container";
+import LoginCodeAttempt from "discourse/lib/login-code-attempt";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -27,8 +30,12 @@ function stubCodeRequest() {
   pretender.post("/session/login-code", () => response({ success: "OK" }));
 }
 
-async function goToCodeStep() {
-  await render(<template><CodeLoginForm /><ModalContainer /></template>);
+async function goToCodeStep(attempt) {
+  await render(
+    <template>
+      <CodeLoginForm @attempt={{attempt}} /><ModalContainer />
+    </template>
+  );
   await fillIn(
     ".code-login-form__email-step .form-kit__control-input",
     "user@example.com"
@@ -88,6 +95,43 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
     assert
       .dom(".code-login-form__change-email")
       .exists("the email can still be corrected before verification");
+  });
+
+  test("a remounted code form shows the rate limit from the pending verification", async function (assert) {
+    const attempt = new LoginCodeAttempt("code");
+    const visible = tracked(true);
+    const message = "Please wait 42 seconds before trying again.";
+    let finishVerification;
+    pretender.post("/session/login-code/verify", async () => {
+      await new Promise((resolve) => (finishVerification = resolve));
+      return response(429, { errors: [message], error_type: "rate_limit" });
+    });
+
+    await render(
+      <template>
+        {{#if visible.value}}
+          <CodeLoginForm
+            @attempt={{attempt}}
+            @initialEmail="user@example.com"
+          />
+        {{/if}}
+      </template>
+    );
+    const verification = fillIn(".d-otp-input", "123456");
+    await waitUntil(() => finishVerification);
+    visible.value = false;
+    await rerender();
+    visible.value = true;
+    await rerender();
+    finishVerification();
+    await verification;
+
+    assert
+      .dom(".code-login-form__error")
+      .includesText(message, "the wait time survives remounting");
+    assert
+      .dom(".code-login-form__verify")
+      .isEnabled("verification is no longer pending");
   });
 
   test("signup requests declare their intent and context", async function (assert) {
@@ -1380,7 +1424,7 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
           : response({ success: "OK" });
       });
 
-      await goToCodeStep();
+      await goToCodeStep(new LoginCodeAttempt());
       await fillIn(".d-otp-input", "123456");
       const file = await selectLocalAvatar();
       await fillIn("#code-login-username", "jane");

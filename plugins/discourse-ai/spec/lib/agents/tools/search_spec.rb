@@ -40,6 +40,19 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
   include_context "with AI bot enabled"
 
   describe "#invoke" do
+    it "omits tags restricted to inaccessible categories from otherwise visible results" do
+      SiteSetting.tagging_enabled = true
+      Fabricate(:post, topic: topic_with_tags)
+      CategoryTag.create!(category: private_category, tag: tag_sad)
+      context = DiscourseAi::Agents::BotContext.new(user:)
+      options = { "search_private" => true }
+      search =
+        described_class.new({ order: "latest" }, bot_user:, llm:, context:, agent_options: options)
+
+      results = search.invoke(&progress_blk)
+      expect(results[:rows].first[results[:column_names].index("tags")]).to eq(tag_funny.name)
+    end
+
     it "can retrieve options from agent correctly" do
       agent_options = {
         "base_query" => "#funny",

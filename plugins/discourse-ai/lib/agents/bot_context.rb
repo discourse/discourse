@@ -28,6 +28,7 @@ module DiscourseAi
                     :bypass_response_format,
                     :mcp_state,
                     :guardian,
+                    :forum_read_guardian,
                     :reviewable_id,
                     :server_owned_tools,
                     :runtime_tools,
@@ -48,6 +49,7 @@ module DiscourseAi
                     :user_turn_count,
                     :protected_message_count,
                     :history_snapshot,
+                    :parent_history_snapshot,
                     :partial_raw_context,
                     :whisper_reply,
                     # Called with (tool, progress) whenever a tool reports progress, even when
@@ -79,6 +81,7 @@ module DiscourseAi
         format_dates: false,
         bypass_response_format: false,
         guardian: nil,
+        forum_read_guardian: nil,
         server_owned_tools: true,
         allow_tool_discovery: false,
         execution_context: nil,
@@ -116,6 +119,7 @@ module DiscourseAi
         @mcp_state = {}
 
         @guardian = guardian
+        @forum_read_guardian = forum_read_guardian
         @server_owned_tools = server_owned_tools
         @allow_tool_discovery = allow_tool_discovery
         @execution_context = execution_context

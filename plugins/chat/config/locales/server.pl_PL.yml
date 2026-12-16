@@ -279,7 +279,8 @@ pl_PL:
       notification_title_direct_message: "wiadomość z %{channel_name}"
     personal_chat: "czat osobisty"
     onebox:
-      inline_to_message: "Wiadomość #%{message_id} od %{username} - #%{chat_channel}"
+      inline_to_message: "%{username} w #%{chat_channel}"
+      inline_to_direct_message: "%{username} w prywatnej wiadomości"
       inline_to_channel: "Czat #%{chat_channel}"
       inline_to_topic_channel: "Czat dla tematu %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

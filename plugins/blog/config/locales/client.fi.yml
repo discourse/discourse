@@ -46,6 +46,7 @@ fi:
         change:
           title: otsikko
           body: leipäteksti
+          author: käyttäjä
           tags: tunnisteet
         settings_button: Asetukset
       review:
@@ -72,5 +73,6 @@ fi:
       preview: Esikatselu
       article_settings:
         kind_page: Sivu
+      author: Käyttäjä
       unpublish: Peru julkaisu
       appearance_link: Ulkoasu

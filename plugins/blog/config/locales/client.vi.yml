@@ -46,6 +46,7 @@ vi:
         change:
           title: tiêu đề
           body: thân
+          author: tác giả
           tags: Thẻ
         settings_button: Cài đặt
       review:
@@ -69,5 +70,6 @@ vi:
       drafts: Nháp
       pages: Trang
       preview: Xem trước
+      author: Tác giả
       unpublish: Hủy xuất bản
       appearance_link: Ngoại hình

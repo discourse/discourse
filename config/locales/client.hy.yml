@@ -2677,6 +2677,13 @@ hy:
         one: "%{count} պատասխան"
         other: "%{count} պատասխան"
       collapse: "Կրճատել"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Ամրակցված"
+        replies_count:
+          one: "%{count} պատասխան"
+          other: "%{count} պատասխան"
       no_replies: "Պատասխաններ դեռևս չկան:"
       deleted_post_placeholder: "[ջնջված է]"
       ignored_post_placeholder: "[անտեսված]"
@@ -3865,7 +3872,6 @@ hy:
         category: "Կատեգորիա"
         user: "Օգտատեր"
         group: "Խմբավորել"
-        topic: "Թեմա"
         admin_page: "Ադմին"
         admin_theme: "Թեմա"
         active: "Ակտիվ"

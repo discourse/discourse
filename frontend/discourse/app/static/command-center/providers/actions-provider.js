@@ -223,19 +223,21 @@ function buildTopicActions(context) {
     }
   }
 
-  items.push({
-    id: "topic:search-in-topic",
-    label: i18n("command_center.actions.search_this_topic"),
-    icon: "magnifying-glass",
-    url: getURL(`/search?q=${encodeURIComponent(`topic:${topic.id}`)}`),
-    group: "contextual",
-    modes: ["default", "commands"],
-    keywords: ["search", "topic", "find"],
-    perform: () =>
-      router.transitionTo("full-page-search", {
-        queryParams: { q: `topic:${topic.id}` },
-      }),
-  });
+  if (context.site?.can_search !== false) {
+    items.push({
+      id: "topic:search-in-topic",
+      label: i18n("command_center.actions.search_this_topic"),
+      icon: "magnifying-glass",
+      url: getURL(`/search?q=${encodeURIComponent(`topic:${topic.id}`)}`),
+      group: "contextual",
+      modes: ["default", "commands"],
+      keywords: ["search", "topic", "find"],
+      perform: () =>
+        router.transitionTo("full-page-search", {
+          queryParams: { q: `topic:${topic.id}` },
+        }),
+    });
+  }
 
   if (currentUser?.canManageTopic && topicController) {
     if (details?.can_pin_unpin_topic && !topic.isPrivateMessage) {

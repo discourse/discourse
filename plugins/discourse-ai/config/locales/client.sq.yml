@@ -234,6 +234,8 @@ sq:
         name: "Emri"
         description: "Përshkrimi"
         summary: "Përmbledhja"
+        select_credential: "zgjidh"
+        done: "Përfundo"
         save: "Ruani"
         remove_parameter: "Hiq"
         parameter_required: "E nevojshme"

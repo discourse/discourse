@@ -14,8 +14,10 @@ nl:
     about: Over
     community: Community
     preview: Voorbeeld
+    tags: tags
     author: Auteur
     search: Zoeken
+    search_placeholder: "Zoeken…"
     replies:
       one: "%{count} antwoord"
       other: "%{count} antwoorden"

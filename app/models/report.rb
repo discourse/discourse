@@ -52,7 +52,7 @@ class Report
   IP_ADDRESS_REPORTS = %w[suspicious_logins]
 
   def self.hidden?(type, guardian:)
-    return true if !guardian.is_admin? && ADMIN_ONLY_REPORTS.include?(type)
+    return true if !guardian.is_admin? && admin_only_report_types.include?(type)
 
     hidden_reports =
       SiteSetting.use_legacy_pageviews ? HIDDEN_PAGEVIEW_REPORTS : HIDDEN_LEGACY_PAGEVIEW_REPORTS
@@ -331,11 +331,13 @@ class Report
   def Report.add_report(
     name,
     exclude_from_dashboard: false,
+    admin_only: false,
     admin_only_related_items: false,
     &block
   )
     singleton_class.instance_eval { define_method("report_#{name}", &block) }
     dashboard_excluded_report_types << name.to_s if exclude_from_dashboard
+    registered_admin_only_report_types << name.to_s if admin_only
     registered_admin_only_related_items_report_types << name.to_s if admin_only_related_items
   end
 
@@ -343,6 +345,7 @@ class Report
   def Report.remove_report(name)
     singleton_class.instance_eval { remove_method("report_#{name}") }
     dashboard_excluded_report_types.delete(name.to_s)
+    registered_admin_only_report_types.delete(name.to_s)
     registered_admin_only_related_items_report_types.delete(name.to_s)
   end
 
@@ -350,6 +353,15 @@ class Report
   # admin dashboard. They remain available on the regular reports page.
   def Report.dashboard_excluded_report_types
     @dashboard_excluded_report_types ||= Set.new
+  end
+
+  # Reports only admins can list or open (see Report.hidden?).
+  def Report.admin_only_report_types
+    ADMIN_ONLY_REPORTS.to_set | registered_admin_only_report_types
+  end
+
+  def Report.registered_admin_only_report_types
+    @registered_admin_only_report_types ||= Set.new
   end
 
   def Report.admin_only_related_items_report_types

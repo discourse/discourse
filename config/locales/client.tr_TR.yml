@@ -3799,6 +3799,18 @@ tr_TR:
         other: "%{count} yanıt"
       collapse: "Daralt"
       collapse_parent: "Üst düzeydeki iş parçacığını daralt"
+      minimap:
+        aria_value_op: "Orijinal gönderi"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Sabitlendi"
+        replies_count:
+          one: "%{count} yanıt"
+          other: "%{count} yanıt"
+        likes_count:
+          one: "%{count} beğeni"
+          other: "%{count} beğeni"
       category_settings:
         default_nested_view: "Bu kategorideki başlıklar için varsayılan olarak iç içe geçmiş görünümü kullan"
       no_replies: "Henüz yanıt yok."
@@ -5737,6 +5749,8 @@ tr_TR:
       scopes:
         admin: "Yönetici"
       actions:
+        insert_link: "Bağlantı ekle"
+        upload_file: "Dosya yükle"
         create_topic: "Yeni Konu"
         edit_category: "Kategoriyi düzenle"
         color_mode: "Renk modu"
@@ -5750,12 +5764,10 @@ tr_TR:
         tracking_muted: "Sessize alındı"
         close_topic: "Konuyu kapat"
       subtitles:
-        discovery: "Keşif"
         category: "Kategori"
         tag: "Etiket"
         user: "Kullanıcı"
         group: "Grup"
-        topic: "Konu"
         admin_page: "Yönetici"
         admin_theme: "Tema"
         admin_report: "Rapor"

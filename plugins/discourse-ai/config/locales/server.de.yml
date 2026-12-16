@@ -12,6 +12,10 @@ de:
         max_prompt_tokens: "Kontextfenster"
     errors:
       models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "ist für ein integriertes Tool reserviert. Gib einen anderen Tool-Namen ein."
         ai_agent:
           attributes:
             tools:
@@ -985,21 +989,29 @@ de:
           base_query:
             name: "Basissuchanfrage"
             description: "Basisanfrage, die bei der Suche verwendet werden soll. Beispiele: „site:example.com“ enthält nur Ergebnisse von example.com, „before:2022-01-01“ enthält nur Ergebnisse aus dem Jahr 2021 und früher. Dieser Text wird der Suchanfrage vorangestellt."
+        categories:
+          read_private:
+            name: "Privat lesen"
+            description: "Kategorien einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
+        tags:
+          read_private:
+            name: "Private lesen"
+            description: "Schlagwörter und Anzahl der Themen aus Kategorien einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
         read:
           read_private:
             name: "Privat lesen"
-            description: "Erlaube den Zugriff auf alle Themen, auf die der Nutzer Zugriff hat (standardmäßig sind nur öffentliche Themen verfügbar)"
+            description: "Themen einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
         read_post:
           read_private:
             name: "Privat lesen"
-            description: "Zugriff auf Beiträge erlauben, die der anfragende Benutzer sehen kann (standardmäßig sind nur öffentliche Beiträge enthalten)"
+            description: "Beiträge einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
           max_invocations:
             name: "Maximale Aufrufe"
             description: "Maximale Anzahl, wie oft dieses Tool während eines Agent-Durchgangs ausgeführt werden kann; leer lassen für unbegrenzt"
         search:
           search_private:
             name: "Privat suchen"
-            description: "Alle Themen, auf die der Nutzer Zugriff hat, in die Suchergebnisse einbeziehen (standardmäßig werden nur öffentliche Themen einbezogen)"
+            description: "Themen durchsuchen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
           max_results:
             name: "Maximale Anzahl von Ergebnissen"
             description: "Maximale Anzahl der Ergebnisse, die in die Suche einbezogen werden sollen – wenn leer, werden die Standardregeln verwendet und die Anzahl wird je nach verwendetem Modell skaliert. Der höchste Wert ist 100."

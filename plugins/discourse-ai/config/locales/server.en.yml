@@ -81,7 +81,6 @@ en:
     ai_ask_ai_report_max_asks: "Maximum number of asks analysed per report. Uses all asks in the selected period or the latest asks up to this limit, whichever is fewer. Larger reports need more model context and may cost more."
     ai_ask_ai_report_recipient_groups: "Groups that receive automatic weekly report PMs and can be included in manual report PMs. Reports include users’ questions. Leave empty to keep automatic reports on the dashboard only."
     discourse_ai_enabled: "Enable the discourse AI plugin."
-    enable_ai_bot_starred_conversations: "Allow users to star AI bot conversations and show them in a Starred sidebar section."
     ai_default_llm_model: "The default language model for AI features and agents that don't specify their own"
     ai_artifact_security: "The AI artifact system generates IFRAMEs with runnable code. Strict mode forces an extra click to run code. Lax mode runs code immediately. Hybrid mode allows user to supply data-ai-artifact-autorun to show right away. Disabled mode disables the artifact system."
     ai_artifact_authoring_allowed_groups: "Trusted groups that can create and revise AI artifacts on their own editable posts. With no groups selected, only admins can author directly. Artifact code can identify signed-in viewers and use artifact storage as them. This does not grant standalone sharing rights. Set {{setting:ai_artifact_security}} to strict to require a click for in-post previews."
@@ -216,8 +215,9 @@ en:
 
     ai_translation_enabled: "Enable the AI translation feature"
     ai_reviewable_action_suggestions_enabled: "Generate action suggestions for pending review queue items."
-    ai_reviewable_action_decision_model: "Send pending review items, including flagged private content, to this decision model for action suggestions. Leave blank to disable."
-    ai_reviewable_action_min_confidence: "Minimum confidence required to show a suggested review action, from 0 to 1."
+    ai_reviewable_action_decision_model: "The model receives pending items, including flagged private content. For replies, it may also receive public excerpts from the same topic. AI audit logs can retain these excerpts. Leave blank to disable."
+    ai_reviewable_action_min_confidence: "At 0.90, either verdict needs 90% confidence. A penalty must independently meet the same minimum."
+    ai_reviewable_action_custom_instructions: "For future scans. Example: Members often paste translated drafts. Fast typing alone is not spam."
     ai_dsa_classification_decision_model: "Choose the model used to suggest community rules and categories during DSA classification. Leave blank to disable suggestions."
     ai_translation_locale_detector_decision_model: "Decision model that detects the language of content before it is translated. Content in a language it cannot place confidently is left to the locale detector agent. Leave blank to detect every language with the agent."
     ai_translation_category_scope: "Choose which categories AI translation can use. Include and exclude options use {{setting:ai_translation_categories}}. Personal messages are controlled by {{setting:ai_translation_personal_messages}}."
@@ -275,6 +275,9 @@ en:
       flagged_by_nsfw: The AI plugin flagged this after classifying at least one of the attached images as NSFW.
 
   reports:
+    concept_activity:
+      title: "Concept activity"
+      description: "Which inferred concepts people viewed and posted about in the period, with post sentiment, neighbor concepts and top participants."
     sentiment_analysis:
       title: "Sentiment analysis"
       description: "This report provides sentiment analysis for posts, grouped by category, with positive, negative, and neutral scores for each post and category."
@@ -369,6 +372,25 @@ en:
       description: "Posts classified with the emotion surprise using the selected emotion classification backend."
 
   discourse_ai:
+    review_queue:
+      approve_user: "Approve user"
+      fast_typing_time: "Fast typing (%{seconds}s)"
+      reasons:
+        fast_typer: "Fast typing"
+        suspect_user: "Suspect profile"
+        auto_silence_regex: "First-post pattern"
+        watched_word: "Watched word"
+        email_spam: "Email spam header"
+        email_auth_res_enqueue: "Email authentication"
+        post_count: "First posts"
+        group: "Group approval"
+        new_topics_unless_allowed_groups: "New topic approval"
+        category: "Category approval"
+        staged: "Staged user"
+        must_approve_users: "Account approval"
+        invite_only: "Invite only"
+        contains_media: "Embedded media"
+        queued_by_staff: "Queued by staff"
     ask_ai_reports:
       no_model: "Configure a default AI language model before generating reports."
       no_asks: "There are no questions matching the report settings in this period."
@@ -1006,21 +1028,29 @@ en:
           base_query:
             name: "Base Search Query"
             description: "Base query to use when searching. Examples: 'site:example.com' will only include results from example.com, before:2022-01-01 will only includes results from 2021 and earlier. This text is prepended to the search query."
+        categories:
+          read_private:
+            name: "Read private"
+            description: "Include categories the requester can see. The agent can use private results in shared conversations."
+        tags:
+          read_private:
+            name: "Read private"
+            description: "Include tags and topic counts from categories the requester can see. The agent can use private results in shared conversations."
         read:
           read_private:
             name: "Read Private"
-            description: "Allow access to all topics user has access to (by default only public topics are included)"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         read_post:
           read_private:
             name: "Read private"
-            description: "Allow access to posts the requesting user can see (by default only public posts are included)"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
         search:
           search_private:
             name: "Search Private"
-            description: "Include all topics user has access to in search results (by default only public topics are included)"
+            description: "Search topics the requester can see. The agent can use private results in shared conversations."
           max_results:
             name: "Maximum number of results"
             description: "Maximum number of results to include in the search - if empty default rules will be used and count will be scaled depending on model used. Highest value is 100."
@@ -1886,6 +1916,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      activity_report:
+        dashboard_label: "Concepts"
+        metrics:
+          views: "Views"
+          posts: "Posts"
       filter:
         description: "Filter topics by inferred concept"
         concepts_any: "Include topics matching any of these concepts"

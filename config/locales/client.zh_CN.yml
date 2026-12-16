@@ -4128,6 +4128,17 @@ zh_CN:
       focused_path: "重点回复路径"
       return_to_branch: "返回到 %{username} 的分支"
       all_replies: "所有回复"
+      minimap:
+        aria_value_op: "原帖"
+        op: "OP"
+        bottom: "结束"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "已置顶"
+        replies_count:
+          other: "%{count} 条回复"
+        likes_count:
+          other: "%{count} 个赞"
       category_settings:
         default_nested_view: "为此类别中的话题默认使用嵌套视图。"
         convert_existing: "转换现有话题"
@@ -6217,6 +6228,8 @@ zh_CN:
       scopes:
         admin: "管理员"
       actions:
+        insert_link: "插入链接"
+        upload_file: "上传文件"
         create_topic: "新话题"
         edit_category: "编辑类别"
         new_message: "新个人消息"
@@ -6234,12 +6247,10 @@ zh_CN:
         tracking_muted: "免打扰"
         close_topic: "关闭话题"
       subtitles:
-        discovery: "发现"
         category: "类别"
         tag: "标签"
         user: "用户"
         group: "群组"
-        topic: "话题"
         command: "命令"
         admin_page: "管理员"
         admin_theme: "主题"

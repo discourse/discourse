@@ -3696,6 +3696,17 @@ ug:
         one: "%{count} جاۋاب"
         other: "%{count} جاۋاب"
       collapse: "يىغ"
+      minimap:
+        aria_value_op: "ئەسلى يازما"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "چوققىلاندى"
+        replies_count:
+          one: "%{count} جاۋاب"
+          other: "%{count} جاۋاب"
+        likes_count:
+          one: "%{count} ياقتۇرۇش"
+          other: "%{count} ياقتۇرۇش"
       no_replies: "تېخى جاۋاب يوق."
       ignored_post_placeholder: "[پەرۋا قىلمايدىغان]"
       pinned_reply: "چوققىلاندى"
@@ -5537,6 +5548,8 @@ ug:
       scopes:
         admin: "باشقۇرغۇچى"
       actions:
+        insert_link: "ئۇلانما قىستۇر"
+        upload_file: "ھۆججەت يۈكلە"
         create_topic: "يېڭى تېما"
         color_mode: "رەڭ ھالىتى"
         log_out: "تىزىمدىن چىق"
@@ -5546,12 +5559,10 @@ ug:
         tracking_regular: "ئادەتتىكى"
         tracking_muted: "ئۈنسىزلەندى"
       subtitles:
-        discovery: "بايقاش"
         category: "سەھىپە"
         tag: "بەلگە"
         user: "ئىشلەتكۈچى"
         group: "گۇرۇپپا"
-        topic: "تېما"
         admin_page: "باشقۇرغۇچى"
         admin_theme: "ئۆرنەك"
         admin_report: "دوكلات"

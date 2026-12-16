@@ -75,7 +75,6 @@ export default class BreadCrumbs extends Component {
       ...attributes
     >
       <PluginOutlet
-        @connectorTagName="li"
         @deprecatedArgs={{lazyHash
           tagId=(deprecatedOutletArgument
             value=@tag.name
@@ -148,7 +147,6 @@ export default class BreadCrumbs extends Component {
       {{/if}}
 
       <PluginOutlet
-        @connectorTagName="li"
         @deprecatedArgs={{lazyHash
           tagId=(deprecatedOutletArgument
             value=@tag.name

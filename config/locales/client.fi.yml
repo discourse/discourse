@@ -3421,6 +3421,16 @@ fi:
         one: "%{count} vastaus"
         other: "%{count} vastausta"
       collapse: "Kutista"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiinnitetty"
+        replies_count:
+          one: "%{count} vastaus"
+          other: "%{count} vastausta"
+        likes_count:
+          one: "%{count} tykkäys"
+          other: "%{count} tykkäystä"
       no_replies: "Ei vielä vastauksia."
       deleted_post_placeholder: "[poistettu]"
       ignored_post_placeholder: "[sivuutettu]"
@@ -5171,6 +5181,8 @@ fi:
       scopes:
         admin: "Ylläpitäjä"
       actions:
+        insert_link: "Lisää linkki"
+        upload_file: "Lataa tiedosto"
         create_topic: "Uusi ketju"
         log_out: "Kirjaudu ulos"
         reply_to_topic: "Vastaa ketjuun"
@@ -5179,12 +5191,10 @@ fi:
         tracking_regular: "Normaali"
         tracking_muted: "Vaimennetut"
       subtitles:
-        discovery: "Löytäminen"
         category: "Luokka"
         tag: "Tunniste"
         user: "Käyttäjä"
         group: "Ryhmä"
-        topic: "Ketju"
         admin_page: "Ylläpitäjä"
         admin_theme: "Värimaailma"
         admin_report: "Raportti"

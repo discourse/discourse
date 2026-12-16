@@ -6,8 +6,6 @@ import DEditor from "discourse/ui-kit/d-editor";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 export default class FKControlComposer extends FKBaseControl {
-  static controlType = "composer";
-
   get style() {
     if (!this.args.height) {
       return;

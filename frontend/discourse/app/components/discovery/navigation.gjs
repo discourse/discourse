@@ -146,7 +146,6 @@ export default class DiscoveryNavigation extends Component {
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="category-heading"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -193,7 +192,6 @@ export default class DiscoveryNavigation extends Component {
 
       {{#if @category}}
         <PluginOutlet
-          @connectorTagName="div"
           @name="category-navigation"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -201,7 +199,6 @@ export default class DiscoveryNavigation extends Component {
 
       {{#if @tag}}
         <PluginOutlet
-          @connectorTagName="div"
           @name="tag-navigation"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />

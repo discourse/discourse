@@ -84,7 +84,6 @@ export default class RedesignedAdminDashboard extends Component {
     </DPageHeader>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="admin-dashboard-after-header"
       @outletArgs={{lazyHash isNewDashboard=true}}
     />

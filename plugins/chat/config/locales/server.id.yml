@@ -157,7 +157,6 @@ id:
       notification_title_channel: "pesan di %{channel_name}"
     personal_chat: "obrolan pribadi"
     onebox:
-      inline_to_message: "Pesan #%{message_id} oleh %{username} – #%{chat_channel}"
       inline_to_channel: "Obrolan #%{chat_channel}"
       inline_to_topic_channel: "Obrolan untuk Topik %{topic_title}"
       x_members:

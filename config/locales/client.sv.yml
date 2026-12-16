@@ -4331,6 +4331,19 @@ sv:
       focused_path: "Sökväg till det valda svaret"
       return_to_branch: "Gå tillbaka till tråden med %{username}"
       all_replies: "Alla svar"
+      minimap:
+        aria_value_op: "Ursprungligt inlägg"
+        op: "OP"
+        bottom: "End"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fäst"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} gilla-markering"
+          other: "%{count} gilla-markeringar"
       category_settings:
         default_nested_view: "Använd trådad vy som standard för ämnen i den här kategorin"
         convert_existing: "Konvertera befintliga ämnen"
@@ -6516,6 +6529,8 @@ sv:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Infoga länk"
+        upload_file: "Ladda upp fil"
         create_topic: "Nytt ämne"
         edit_category: "Redigera kategori"
         new_message: "Nytt privat meddelande"
@@ -6532,12 +6547,10 @@ sv:
         tracking_muted: "Tystat"
         close_topic: "Stäng ämne"
       subtitles:
-        discovery: "Upptäck"
         category: "Kategori"
         tag: "Tagg"
         user: "Användare"
         group: "Grupp"
-        topic: "Ämne"
         command: "Kommando"
         admin_page: "Admin"
         admin_theme: "Tema"

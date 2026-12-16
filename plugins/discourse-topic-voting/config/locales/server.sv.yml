@@ -9,7 +9,6 @@ sv:
     ideas:
       name: "Idéer"
       title: "idéer"
-      description: "Här kan medlemmar lämna in idéer och rösta på de idéer de helst vill se."
   site_settings:
     enable_ideas_category_type_setup: "Aktiverar kategoritypen Idéer i guiden för att skapa en kategori."
     topic_voting_enabled: 'Vill du tillåta användaromröstning på ämnen?'

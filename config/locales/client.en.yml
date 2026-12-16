@@ -3277,6 +3277,7 @@ en:
       confirm_button: Finish Login
 
     code_login:
+      login_title: "Log in with a code"
       email_label: "Email"
       continue_button: "Continue"
       check_your_email: "Check your email"
@@ -3286,7 +3287,7 @@ en:
       resend_countdown: "Resend code (%{count}s)"
       code_resent: "We sent a new code."
       use_different_email: "Use a different email address"
-      use_password_instead: "Log in with your password instead"
+      use_password_instead: "Use password instead"
       email_me_code: "Email me a one-time login code"
       signup_title: "Create your account"
       signup_email_instructions: "Enter your email address to join this community."
@@ -3417,6 +3418,7 @@ en:
       invited_by: "You were invited by:"
       social_login_available: "You'll also be able to sign in with any social login using that email."
       your_email: "Your account email address is <b>%{email}</b>."
+      your_email_authenticated: "<b>%{email}</b> has been authenticated by %{provider}. Pick a username to finish signing up."
       accept_invite: "Accept Invitation"
       send_code: "Send code"
       code_instructions: "We'll send a one-time code to %{email} to confirm your email address."
@@ -4183,6 +4185,7 @@ en:
       select_all: "Select All"
       clear_all: "Clear All"
       too_short: "Your search term is too short."
+      request_failed: "There was a problem loading your search results. Please try again."
       open_advanced: "Open advanced search"
       clear_search: "Clear search"
       sort_or_bulk_actions: "Sort or bulk select results"
@@ -4610,6 +4613,7 @@ en:
       flat_view: "Flat view"
       sort:
         label: "Sort by"
+        title: "Sort replies: %{sort}"
         top: "Top"
         hot: "Hot"
         new: "New"
@@ -4631,6 +4635,36 @@ en:
       focused_path: "Focused reply path"
       return_to_branch: "Return to %{username}'s branch"
       all_replies: "All replies"
+      minimap:
+        aria_label: "Topic tree minimap"
+        aria_value: "Thread %{current} of %{total}, %{username}"
+        aria_value_depth: "Thread %{current} of %{total}, %{username}, depth %{depth}"
+        aria_value_op: "Original post"
+        op: "OP"
+        top: "Jump to original post"
+        bottom: "End"
+        bottom_title: "Jump to bottom"
+        prev_thread: "Previous thread"
+        next_thread: "Next thread"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        thread_label: "Thread %{index}"
+        depth_label: "Depth %{depth}"
+        pinned: "Pinned"
+        collapsed: "Collapsed"
+        hidden_replies:
+          one: "+%{count} hidden"
+          other: "+%{count} hidden"
+        replies_count:
+          one: "%{count} reply"
+          other: "%{count} replies"
+        likes_count:
+          one: "%{count} like"
+          other: "%{count} likes"
+        open_drawer: "Open topic tree minimap"
+        close_drawer: "Close topic tree minimap"
+        drawer_title: "Thread map"
+        context_branch: "Branch view"
       category_settings:
         default_nested_view: "Use nested view as default for topics in this category"
         convert_existing: "Convert existing topics"
@@ -6957,6 +6991,8 @@ en:
         other: "%{count} results available"
       search_all: "Search all for \"%{query}\""
       copied_link: "Topic link copied to clipboard"
+      anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
+      anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
       groups:
         composer: "Composer"
         recent: "Recent"
@@ -7826,8 +7862,8 @@ en:
               title: "Server settings"
               header_description: "Configure settings for emails that are sent to your members"
             preview_summary:
-              title: "Preview summary"
-              header_description: "Preview the content of the summary emails sent to inactive users"
+              title: "Preview email"
+              header_description: "Preview outgoing emails using a selected user and language"
             advanced_test:
               title: "Advanced test"
               header_description: "See how Discourse processes received emails"
@@ -7879,7 +7915,7 @@ en:
           header_description: "Plugins enhance your community with additional features. Both preinstalled and custom plugins are listed below."
         api_keys:
           title: "API keys"
-          header_description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+          header_description: "Manage keys for external API access."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -8543,7 +8579,7 @@ en:
 
       api_keys:
         title: "API keys"
-        description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+        description: "Manage keys for external API access."
         add: "Add API key"
         edit: "Edit"
         save: "Save"
@@ -8559,9 +8595,16 @@ en:
         delete: Permanently delete
         no_api_keys: "You don't have any API keys yet."
         filtered_by_username: "Showing API keys for %{username}"
+        filtered_by_uses_default: "Active keys using the default IP list"
         show_all: "Show all keys"
         no_keys_for_user: "No API keys for this account."
+        no_keys_using_default: "No active keys use the default IP list."
         load_more: "Load more keys"
+        ip_access:
+          title: "IP access"
+          any: "Any"
+          restricted: "Restricted"
+          blocked: "Blocked"
 
       api:
         generate_master: "Generate Master API Key"
@@ -8591,6 +8634,39 @@ en:
         single_user: "Single user"
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
+        allowed_ips: Allowed IPs
+        ip:
+          title: "IP access"
+          site: "Site default"
+          only: "Specific IPs only"
+          extend: "Site default + specific IPs"
+          block: "Block all requests"
+          default_label: "Site default:"
+          edit_default: "Edit default"
+          required: "Add an IP address or CIDR range."
+          any: "Any IP address"
+          blocked: "All requests blocked."
+          confirm_site: "Replace this key’s IPs with the site default?"
+          save_site: "Use site default"
+          confirm_create_blocked: "The site default blocks all requests. Create this key anyway?"
+          create_blocked: "Create blocked key"
+          invalid: "Invalid list. All requests blocked."
+          repair: "Blocked by an invalid entry. Edit the list or choose the site default."
+          default_empty_blocked: "Site default is empty. All requests blocked."
+          default_invalid_blocked: "Site default is invalid. All requests blocked."
+          default_empty_own_only: "Site default is empty. Only this key’s IPs apply."
+          default_invalid_own_only: "Site default is invalid. Only this key’s IPs apply."
+          unrestricted_default: "The default allows any IP. Choose “Specific IPs only” to restrict access."
+          unrestricted_entries: "These ranges allow all IPs."
+          combined_any: "Together, these ranges allow any IP."
+          entries:
+            one: "%{count} entry"
+            other: "%{count} entries"
+          confirm_blocked: "This will stop all requests using this key."
+          confirm_any: "This will allow requests from any IP address."
+          save_blocked: "Block all requests"
+          save_any: "Allow all IPs"
+          saved: "IP access updated"
         save: Save
         new_key: New key
         revoked: Revoked
@@ -8609,14 +8685,12 @@ en:
           expires_at: Expires at
           timezone: "Times are in your local time zone (%{zone})"
           future: Choose a date and time in the future.
-          never_warning: This key will keep working until it is revoked. Set an expiry so a leaked or forgotten key stops working on its own.
+          never_warning: This key stays active until revoked.
         delete: Permanently delete
-        not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
+        not_shown_again: Copy this key now. You won’t see it again.
         continue: Continue
         scopes:
-          description: |
-            When using scopes, you can restrict an API key to a specific set of endpoints.
-            You can also define which parameters will be allowed. Use commas to separate multiple values.
+          description: "Select endpoints and optional parameters. Separate values with commas."
           title: Scopes
           one_or_more: At least one scope must be selected.
           granular: Granular
@@ -9459,6 +9533,19 @@ en:
           footer:
             text: "Footer"
             title: "Basic HTML to be rendered at the bottom of the page"
+          email: "Email"
+          email_header_text:
+            text: "Header text"
+            title: "Optional plain-text email header. Leave blank to derive text from the HTML header. Translation keys are substituted automatically."
+          email_footer_text:
+            text: "Footer text"
+            title: "Optional plain-text email footer. Leave blank to derive text from the HTML footer. Translation keys and the unsubscribe URL are substituted automatically."
+          email_header:
+            text: "Email header"
+            title: "Basic HTML to be rendered at the top of all outgoing emails. An unsubscribe link and any theme translation keys are substituted automatically"
+          email_footer:
+            text: "Email footer"
+            title: "Basic HTML to be rendered at the bottom of all outgoing emails. An unsubscribe link and any theme translation keys are substituted automatically"
           embedded_scss:
             text: "Embedded CSS"
             title: "CSS to be included when Discourse comments are embedded in another site"
@@ -9630,6 +9717,9 @@ en:
           reset_confirm: "Are you sure you want to reset to the default %{fieldName} and lose all your changes?"
           save_error_with_reason: "Your changes were not saved. %{error}"
           instructions: "Customize the template in which all html emails are rendered, and style using CSS."
+          theme_fields_git_guidance: "For a theme installed from Git, edit email/header.html and email/footer.html in its repository. Optional email/header.txt and email/footer.txt files override the plain-text versions."
+          theme_fields_description: "The email header and footer are supplied by the site's default theme and inserted using placeholders in this HTML template."
+          theme_fields_edit: "Edit the email header and footer in %{themeName}"
 
       email:
         title: "Emails"
@@ -9637,7 +9727,7 @@ en:
         settings: "Settings"
         templates: "Templates"
         templates_title: "Email templates"
-        preview_digest: "Preview summary"
+        preview_digest: "Preview email"
         advanced_test:
           title: "Advanced test"
           desc: "See how Discourse processes received emails. To be able to correctly process the email, please paste below the whole original email message."
@@ -9663,7 +9753,32 @@ en:
         send_test: "Send test email"
         sent_test: "sent!"
         delivery_method: "Delivery method"
-        preview_digest_desc: "Preview the content of the summary emails sent to inactive users."
+        preview_digest_desc: "Preview outgoing emails using a selected user and language."
+        preview_type: "Message type"
+        preview_types:
+          digest: "Summary"
+          password_reset: "Password reset link"
+          password_reset_code: "Password reset code"
+          email_login_code: "Email login code"
+          signup: "Account activation"
+          activation_reminder: "Account activation reminder"
+          email_login: "Email login link"
+          admin_login: "Admin login link"
+          account_created: "Account created"
+          confirm_new_email: "Confirm new email address"
+          test_email: "Test email"
+          template: "Template: %{name}"
+        preview_saved_template: "Preview saved template"
+        preview_user_locale: "Selected user’s language"
+        preview_theme: "Branding theme"
+        preview_default_theme: "Site default"
+        preview_stale: "The selections have changed. Refresh the preview before sending."
+        preview_missing_translations:
+          one: "Missing theme translation key: %{keys}"
+          other: "Missing theme translation keys: %{keys}"
+        preview_locale: "Preview language"
+        template_preview_notice: "Template previews leave substitution tokens unresolved. Links, dynamic content, and specialized HTML may differ from sent messages."
+        preview_subject: "Subject"
         refresh: "Refresh"
         send_digest_label: "Send this result to:"
         send_digest: "Send"
@@ -9671,9 +9786,9 @@ en:
         format: "Format"
         html: "html"
         text: "text"
-        html_preview: "Email Content Preview"
+        html_preview: "Email content preview"
         last_seen_user: "Last seen user:"
-        no_result: "No results found for summary."
+        no_result: "No preview is available."
         reply_key: "Reply key"
         post_link_with_smtp: "Post & SMTP details"
         skipped_reason: "Skip reason"
@@ -9761,6 +9876,9 @@ en:
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
           filter_date_time: "Filter date and time"
+          api_key_allowed_ips: "Allowed IPs"
+          api_key_allowed_ips_default: "Site default"
+          api_key_allowed_ips_none: "None"
           actions:
             permanently_delete_post_revisions: "permanently delete post revisions"
             mcp_client_updated: "update MCP OAuth client"
@@ -10879,6 +10997,14 @@ en:
           already_listed: "Already in the list"
           color: "Color %{position}"
           new_color: "New color"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "IP address cannot be blank."
+          invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
+          list_label: "Allowed IP addresses"
+          placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
+          remove_entry: "Remove %{entry}"
+          too_many: "Limit: %{max} entries. Group addresses with CIDR."
         json_schema:
           edit: Launch Editor
           modal_title: "Edit %{name}"
@@ -10898,6 +11024,20 @@ en:
           allowed_user_locales:
             prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
             confirm: "Yes, update interface languages"
+          api_key_default_allowed_ips:
+            prompt: "Change the default for API keys? Key-specific IPs still apply."
+            prompt_with_count:
+              one: "Change the default for %{count} active key? Key-specific IPs still apply."
+              other: "Change the default for %{count} active keys? Key-specific IPs still apply."
+            clear: "Clear the default? Only IPs set on individual keys will still work."
+            clear_with_count:
+              one: "Clear the default for %{count} active key? Only IPs set on the key will still work."
+              other: "Clear the default for %{count} active keys? Only IPs set on individual keys will still work."
+            open: "Allow API keys using the default from any IP address?"
+            open_with_count:
+              one: "Allow %{count} active key from any IP address?"
+              other: "Allow %{count} active keys from any IP address?"
+            confirm: "Update default"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

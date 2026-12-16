@@ -306,6 +306,7 @@ module DiscourseAi
           silent_mode: silent_mode,
           feature_name: feature_name,
           attributed_user: attributed_user,
+          forum_read_guardian: route.authorization_user&.guardian,
           feature_context: feature_context,
           authorization_user_id: route.authorization_user&.id,
         )
@@ -653,6 +654,7 @@ module DiscourseAi
         feature_context: nil,
         authorization_user_id: nil,
         visibility_user: post.user,
+        forum_read_guardian: nil,
         &blk
       )
         # this is a multithreading issue
@@ -689,6 +691,7 @@ module DiscourseAi
           DiscourseAi::Agents::BotContext.new(
             post: post,
             user: attributed_user || visibility_user,
+            forum_read_guardian:,
             guardian: visibility_guardian,
             custom_instructions: custom_instructions,
             feature_name: feature_name.presence || "bot",

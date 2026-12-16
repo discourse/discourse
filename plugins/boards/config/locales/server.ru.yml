@@ -7,20 +7,71 @@
 ru:
   discourse_workflows:
     errors:
+      create_board_column:
+        board_not_found: "Не удалось найти доску для этого столбца."
+        forbidden: "У пользователя, от имени которого выполняется рабочий процесс, нет разрешения на управление этой доской."
+        invalid_params: "Не удалось создать столбец доски: %{errors}"
+        failed: "Не удалось создать столбец доски."
       create_board:
         forbidden: "Не удалось создать доску: %{policy_reason}"
+        invalid_params: "Не удалось создать доску: %{errors}"
+        acl_failed: "Не удалось создать разрешения доступа к доске. Проверьте выбранные группы и разрешения."
+        failed: "Не удалось создать доску."
   site_settings:
     boards_enabled: "Организуйте темы и легковесные автономные «плавающие» карточки в настраиваемые доски и столбцы в стиле канбан, используя функцию перетаскивания. Для этого предусмотрен специально разработанный пользовательский интерфейс управления и контроль доступа к каждой доске. Для начала посетите <a href='%{base_path}/boards'>/boards</a> ."
+    boards_manage_board_allowed_groups: "Группы, которым разрешено создавать и настраивать доски."
   access_control_list:
     errors:
       "Boards::Board_user_will_lose_permission": "В случае внесения этих изменений вы потеряете права на управление этой доской. Продолжить?"
       "Boards::Board_user_will_lose_permission_on_create": "Если вы создадите эту доску с такими правами доступа, вы не сможете ею управлять. Продолжить?"
   boards:
+    board:
+      errors:
+        acl_update_failed: "Не удалось обновить разрешения доски."
+        acl_create_failed: "Не удалось создать разрешения доски."
     errors:
+      too_many_acl: "За одно сохранение можно задать не более %{max} прав доступа к доске."
+      too_many_owner_user_ids: "За одно сохранение можно назначить не более %{max} владельцев доски."
+      slug_unavailable: "Этот слаг доски уже используется. Выберите другой слаг."
+      board_not_found: "Доска не найдена"
+      board_read_forbidden: "У вас нет разрешения на просмотр этой доски"
       board_create_forbidden: "У вас нет разрешения на создание досок."
+      board_write_forbidden: "У вас нет разрешения на изменение этой доски"
+      board_manage_forbidden: "У вас нет разрешения на управление этой доской"
+      column_not_found: "Столбец не найден"
+      column_move_out_of_bounds: "Столбец нельзя переместить дальше в этом направлении"
+      card_not_found: "Карточка не найдена"
+      notes_too_long:
+        one: "Заметки не могут быть длиннее %{count} символа."
+        few: "Заметки не могут быть длиннее %{count} символов."
+        many: "Заметки не могут быть длиннее %{count} символов."
+        other: "Заметки не могут быть длиннее %{count} символа."
+      invalid_card_type: "Недопустимый тип карточки"
+      unknown_group_ids: "Неизвестные ID групп: %{group_ids}"
+      unknown_category_ids: "Неизвестные ID категорий: %{category_ids}"
+      unknown_tag_ids: "Неизвестные ID тегов: %{tag_ids}"
       topic_covered_by_filter: "Это единственная карточка по данной теме на форуме, и она соответствует фильтрам форума, поэтому её нельзя удалить."
+      category_definition_topic: "Темы с описанием категорий нельзя добавлять на доску."
+      topic_already_in_column: "У этой темы уже есть карточка в этом столбце."
+      invalid_assignee: "Не удалось найти пользователя или группу с именем «%{name}»."
+      topic_does_not_match_constraints: "Эта тема не соответствует ограничениям доски по категориям и тегам."
+      unknown_tag_name: "Неизвестный тег: '%{tag_name}'"
+      unknown_tag_names: "Неизвестные теги: %{tag_names}"
+      cannot_assign: "У вас нет разрешения на назначение."
+      assignment_carry_over_failed: "Не удалось перенести назначение карточки на тему."
       cannot_use_same_tag_multiple_times: "Нельзя использовать один и тот же тег (%{tag_name}) несколько раз для столбцов на одной доске."
+      cannot_reorder_recency_column: "Карточки в столбцах, отсортированных по последней активности, нельзя переупорядочить."
+      invalid_column_sort: "Недопустимая сортировка столбца: %{sort}"
     onebox:
+      archived: "Архивная доска"
+      inline_to_card: "Карточка «%{card_name}» на доске «%{board_name}»"
       inline_to_board: "Доска '%{board_name}'"
+      created_by: "Автор: %{username}"
+      column_count:
+        one: "%{count} столбец"
+        few: "%{count} столбца"
+        many: "%{count} столбцов"
+        other: "%{count} столбца"
       board: "Доска"
+      card: "Карточка доски"
       updated_by: "Обновлено %{username}"

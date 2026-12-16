@@ -254,7 +254,6 @@ export default class UpsertCategorySecurity extends Component {
           {{/unless}}
           {{#if (or this.hasAvailableGroups this.canRemoveAllPermissions)}}
             <PluginOutlet
-              @defaultGlimmer={{true}}
               @name="category-security-permissions-add-group"
               @outletArgs={{lazyHash
                 category=@category

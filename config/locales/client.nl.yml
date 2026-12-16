@@ -3773,6 +3773,18 @@ nl:
         other: "%{count} antwoorden"
       collapse: "Samenvouwen"
       collapse_parent: "Bovenliggende thread samenvouwen"
+      minimap:
+        aria_value_op: "Oorspronkelijk bericht"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Vastgemaakt"
+        replies_count:
+          one: "%{count} antwoord"
+          other: "%{count} antwoorden"
+        likes_count:
+          one: "%{count} like"
+          other: "%{count} likes"
       category_settings:
         default_nested_view: "Gebruik geneste weergave als standaard voor topics in deze categorie"
       no_replies: "Nog geen antwoorden."
@@ -5711,6 +5723,8 @@ nl:
       scopes:
         admin: "Beheerder"
       actions:
+        insert_link: "Link invoegen"
+        upload_file: "Bestand uploaden"
         create_topic: "Nieuw topic"
         edit_category: "Categorie bewerken"
         color_mode: "Kleurmodus"
@@ -5724,12 +5738,10 @@ nl:
         tracking_muted: "Gedempt"
         close_topic: "Topic sluiten"
       subtitles:
-        discovery: "Ontdekking"
         category: "Categorie"
         tag: "Taggen"
         user: "Gebruiker"
         group: "Groep"
-        topic: "Topic"
         admin_page: "Beheerder"
         admin_theme: "Thema"
         admin_report: "Rapport"

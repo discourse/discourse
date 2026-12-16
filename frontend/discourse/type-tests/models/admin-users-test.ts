@@ -384,6 +384,21 @@ expectTypeOf(AdminUser.find(1, { raw: true }))
   .toEqualTypeOf<User["associated_accounts"]>();
 expectTypeOf<"canViewProfile">().not.toExtend<keyof AdminUserFields>();
 expectTypeOf<"user">().not.toExtend<keyof ApiKeyFields>();
+expectTypeOf<ApiKeyFields["ip_access"]>().toEqualTypeOf<
+  "any" | "restricted" | "blocked" | undefined
+>();
+expectTypeOf<ApiKeyFields["allowed_ips"]>().toEqualTypeOf<
+  string[] | undefined
+>();
+expectTypeOf<ApiKeyFields["default_allowed_ips"]>().toEqualTypeOf<
+  string[] | undefined
+>();
+expectTypeOf<ApiKeyFields["allowed_ips_invalid"]>().toEqualTypeOf<
+  boolean | undefined
+>();
+expectTypeOf<ApiKeyFields["default_allowed_ips_invalid"]>().toEqualTypeOf<
+  boolean | undefined
+>();
 
 class PluginAdminUser extends AdminUser {
   declare pluginValue?: string;

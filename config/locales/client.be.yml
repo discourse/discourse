@@ -1555,6 +1555,8 @@ be:
         label: "сартаваць па"
         top: "Топ тэм"
         new: "Новы"
+      minimap:
+        pinned: "Замацаваныя"
       pinned_reply: "Замацаваныя"
     share_target:
       new_message: "Новае паведамленне"
@@ -2113,7 +2115,6 @@ be:
         category: "Катэгорыя"
         user: "Карыстальнік"
         group: "Група"
-        topic: "Тэма"
         admin_page: "адміністратар"
         admin_theme: "Тэма"
         active: "Актыўныя"

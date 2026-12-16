@@ -9,7 +9,7 @@ de:
     events:
       name: "Ereignisse"
       title: "Ereignisse"
-      description: "Hier können Mitglieder bevorstehende Veranstaltungen in einem gemeinsamen Kalender finden und besprechen."
+      description: "Plane und veranstalte Events mit einem gemeinsamen Kalender."
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "Feed mit Kalenderereignissen lesen"

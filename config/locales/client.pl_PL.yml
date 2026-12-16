@@ -3491,6 +3491,7 @@ pl_PL:
       invited_by: "Zostałeś/łaś zaproszony przez:"
       social_login_available: "Będziesz mógł zalogować się za pomocą dowolnej platformy społecznościowej używając tego adresu e-mail."
       your_email: "Adres e-mail przypisany do twojego konta to <b>%{email}</b>."
+      your_email_authenticated: "<b>%{email}</b> został uwierzytelniony przez %{provider}. Wybierz nazwę użytkownika, aby dokończyć rejestrację."
       accept_invite: "Akceptuj zaproszenie"
       send_code: "Wyślij kod"
       code_instructions: "Wyślemy jednorazowy kod na adres %{email} w celu potwierdzenia Twojego adresu e-mail."
@@ -4783,6 +4784,7 @@ pl_PL:
       flat_view: "Widok płaski"
       sort:
         label: "Sortuj po"
+        title: "Sortuj odpowiedzi: %{sort}"
         top: "Popularne"
         hot: "Gorące"
         new: "Nowe"
@@ -4810,6 +4812,42 @@ pl_PL:
       focused_path: "Skoncentrowana ścieżka odpowiedzi"
       return_to_branch: "Powrót do gałęzi %{username}"
       all_replies: "Wszystkie odpowiedzi"
+      minimap:
+        aria_label: "Minimapa drzewa tematów"
+        aria_value: "Wątek %{current} z %{total}, %{username}"
+        aria_value_depth: "Wątek %{current} z %{total}, %{username}, głębokość %{depth}"
+        aria_value_op: "Oryginalny wpis"
+        op: "OW"
+        top: "Przejdź do oryginalnego wpisu"
+        bottom: "Koniec"
+        bottom_title: "Przejdź na dół"
+        prev_thread: "Poprzedni wątek"
+        next_thread: "Następny wątek"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        thread_label: "Wątek %{index}"
+        depth_label: "Głębokość %{depth}"
+        pinned: "Przypięta"
+        collapsed: "Zwinięty"
+        hidden_replies:
+          one: "+%{count} ukryty"
+          few: "+%{count} ukryte"
+          many: "+%{count} ukrytych"
+          other: "+%{count} ukrytych"
+        replies_count:
+          one: "%{count} odpowiedź"
+          few: "%{count} odpowiedzi"
+          many: "%{count} odpowiedzi"
+          other: "%{count} odpowiedzi"
+        likes_count:
+          one: "%{count} polubienie"
+          few: "%{count} polubienia"
+          many: "%{count} polubień"
+          other: "%{count} polubień"
+        open_drawer: "Otwórz minimapę drzewa tematów"
+        close_drawer: "Zamknij minimapę drzewa tematów"
+        drawer_title: "Mapa wątków"
+        context_branch: "Widok gałęzi"
       category_settings:
         default_nested_view: "Użyj widoku zagnieżdżonego jako domyślnego dla tematów w tej kategorii"
         convert_existing: "Konwertuj istniejące tematy"
@@ -7196,7 +7234,10 @@ pl_PL:
         other: "%{count} dostępnych wyników"
       search_all: "Wyszukaj we wszystkich frazach „%{query}”"
       copied_link: "Link do tematu skopiowany do schowka"
+      anon_signup_cta: "Zarejestruj się, aby odblokować bardziej zaawansowane centrum dowodzenia z wyszukiwaniem tematów i szybkimi działaniami."
+      anon_login_cta: "Zaloguj się, aby odblokować bardziej rozbudowane centrum dowodzenia z wyszukiwaniem tematów i szybkimi działaniami."
       groups:
+        composer: "Kompozytor"
         recent: "Ostatnie"
         contextual: "Bieżąca strona"
         actions: "Polecenia"
@@ -7214,6 +7255,10 @@ pl_PL:
       scopes:
         admin: "Administratorzy"
       actions:
+        insert_link: "Wstaw link"
+        toggle_preview: "Przełącz podgląd"
+        toggle_fullscreen: "Przełącz pełny ekran"
+        upload_file: "Prześlij plik"
         create_topic: "Nowy temat"
         new_topic_in_category: "Nowy temat w %{category}"
         edit_category: "Edytuj kategorię"
@@ -7256,12 +7301,10 @@ pl_PL:
         make_unlisted: "Usuń temat z listy"
         make_listed: "Dodaj temat do listy"
       subtitles:
-        discovery: "Odkrycie"
         category: "Kategoria"
         tag: "Tag"
         user: "Użytkownik"
         group: "Grupa"
-        topic: "Temat"
         command: "Command"
         admin_page: "Administratorzy"
         admin_setting: "Ustawienia witryny"
@@ -8889,7 +8932,7 @@ pl_PL:
         never_expires: Nigdy
         expiry:
           title: Wygasa
-          one_month: Za 1 miesiąc
+          one_month: Za miesiąc
           three_months: Za 3 miesiące
           six_months: Za 6 miesięcy
           one_year: Za rok
@@ -10441,7 +10484,28 @@ pl_PL:
         copy_key_warning: "Najpierw skopiuj klucz API z tej strony. Potwierdzenie za pomocą uwierzytelniania dwuskładnikowego spowoduje opuszczenie tej strony, a klucza nie będzie można ponownie wyświetlić."
         key_saved: "Zapisałem klucz API"
         save_key_first: "Potwierdź zapisanie klucza przed kontynuowaniem."
+        email_sent: "Wysłaliśmy Ci wiadomość e-mail z prośbą o potwierdzenie dostępu administratora dla konta @%{username}. Otwórz ją i kliknij link w ciągu 3 godzin lub przed wybraną godziną zakończenia, w zależności od tego, co nastąpi wcześniej. Nic się nie zmieni, dopóki nie potwierdzisz."
+        pending: "Czekam na potwierdzenie e-mailem"
+        pending_detail: "@%{username} poprosił o administratora dla %{timeframe}. Link potwierdzający wygasa o %{date}. Złożenie nowego wniosku spowoduje zastąpienie tego."
         until: "Do %{date}"
+        expired: "Wygasło %{date}, oczekiwanie na usunięcie"
+        no_expiry: "Brak terminu wygaśnięcia"
+        custom_timeframe: "niestandardowy przedział czasowy kończący się %{date}"
+        granted_by: "Przyznano przez @%{username} dnia %{date}."
+        granted_on: "Przyznano dnia %{date}."
+        created_keys:
+          one: "%{count} klucz API utworzony podczas pracy jako administrator"
+          few: "%{count} klucze API utworzone podczas pracy jako administrator"
+          many: "%{count} kluczy API utworzonych podczas pracy jako administrator"
+          other: "%{count} kluczy API utworzonych podczas pracy jako administrator"
+        view_audited_keys: "Zobacz te klucze"
+        key_filter: "Klucze API utworzone przez bota podczas przyznawania uprawnień administratora"
+        no_created_keys: "Podczas tego przyznania nie utworzono żadnych kluczy API"
+        unmanaged: "Ustawione poza tą stroną (zasiane lub przez wtyczkę). Nie zarządzane tutaj."
+        unmanaged_blocked: "Role czasowe nie są dostępne dla botów z niezarządzanymi rolami."
+        revoke_before_delete: "Przed usunięciem tego bota należy cofnąć dostęp administratora."
+        new_bot_hint: "@%{username} nie ma roli administratora ani moderatora. Możesz nadać mu rolę na stronie administratora bota."
+        manage_after_key: "Zapisałem klucz, zarządzaj rolami"
       users:
         title: "Użytkownicy"
         description: "Przeglądaj i zarządzaj użytkownikami."

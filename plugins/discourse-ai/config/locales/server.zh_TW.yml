@@ -622,21 +622,24 @@ zh_TW:
           base_query:
             name: "基本搜尋查詢"
             description: "搜尋時使用的基本查詢。例如：「site:example.com」只會包含 example.com 的結果；before:2022-01-01 只會包含 2021 年及更早的結果。此文字會加到搜尋查詢前面。"
+        categories:
+          read_private:
+            name: "讀取私人內容"
+        tags:
+          read_private:
+            name: "讀取私人內容"
         read:
           read_private:
             name: "讀取私人內容"
-            description: "允許存取使用者可存取的所有主題（預設只包含公開主題）"
         read_post:
           read_private:
             name: "讀取私人內容"
-            description: "允許存取提出請求的使用者可見的貼文（預設只包含公開貼文）"
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
         search:
           search_private:
             name: "搜尋私人內容"
-            description: "在搜尋結果中包含使用者可存取的所有主題（預設只包含公開主題）"
           max_results:
             name: "結果數量上限"
             description: "搜尋中可包含的結果數量上限。留白時會使用預設規則，並依所用模型調整數量。最高值為 100。"
