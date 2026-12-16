@@ -113,6 +113,9 @@ class SecurityBackports
   end
 
   def skip_backports
+    if !@source["merged"] && @check&.fetch("conclusion") == "success"
+      report(title: "Closing backports", summary: "Closing drafts for the `skip-backport` label.")
+    end
     published = Array(@recovery).filter_map { |entry| verify_published(entry) }
     pulls = api("pulls?state=open&per_page=100", paginate: true)
     pulls.each do |pr|
@@ -133,6 +136,14 @@ class SecurityBackports
         bot: true,
         state: "closed",
         body: "#{pr["body"]}\n\n#{CLOSED_BY_SKIP}",
+      )
+    end
+    unless @source["merged"] || skip?(api("pulls/#{@number}"))
+      return(
+        report(
+          title: "Backports need verification",
+          summary: "The `skip-backport` label was removed. Wait for the next readiness check.",
+        )
       )
     end
     summary = "The `skip-backport` label disables automatic backports."
