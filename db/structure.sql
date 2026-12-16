@@ -1071,7 +1071,9 @@ CREATE TABLE public.ai_reviewable_suggestions (
     negative_action_name character varying,
     outcome_detail character varying,
     custom_instructions_used boolean DEFAULT false NOT NULL,
-    reviewable_version integer
+    reviewable_version integer,
+    action_probabilities jsonb,
+    issue_probability double precision
 );
 
 
@@ -27387,6 +27389,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216225114'),
 ('20261215055845'),
 ('20261215015105'),
 ('20261215012353'),

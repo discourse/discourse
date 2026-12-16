@@ -31,13 +31,17 @@ module DiscourseAi
         Jobs::SuggestReviewableAction.enqueue_for(item)
       end
 
-      def self.enabled_for?(user)
-        user&.staff? && SiteSetting.discourse_ai_enabled &&
-          SiteSetting.ai_reviewable_action_suggestions_enabled
+      def self.enabled?
+        SiteSetting.discourse_ai_enabled && SiteSetting.ai_reviewable_action_suggestions_enabled
       end
 
-      def self.reason_options(user)
-        return [] unless enabled_for?(user)
+      def self.enabled_for_item?(guardian, item)
+        enabled? &&
+          (guardian.is_staff? || guardian.moderated_category_ids.include?(item.category_id))
+      end
+
+      def self.reason_options
+        return [] unless enabled?
 
         REASONS.map do |reason|
           {
@@ -48,8 +52,8 @@ module DiscourseAi
         end
       end
 
-      def self.filter(items, outcome, user:, status: :pending)
-        return items unless status == :pending && enabled_for?(user) && OUTCOMES.include?(outcome)
+      def self.filter(items, outcome, status: :pending)
+        return items unless status == :pending && enabled? && OUTCOMES.include?(outcome)
 
         items.left_joins(:ai_reviewable_suggestion).where(
           "(#{AiReviewableSuggestion.outcome_sql}) = ?",
@@ -70,15 +74,18 @@ module DiscourseAi
         overall = counts(user)
         filtered = score_type ? counts(user, score_type) : overall
         total = overall.values.sum
-        {
+        waiting = overall.fetch("waiting", 0)
+        summary = {
           total:,
-          scanned: total - overall.fetch("waiting", 0),
+          scanned: total - waiting,
           counts: OUTCOMES.index_with { |outcome| filtered.fetch(outcome, 0) },
           score_types: Reviewable.reason_filter_options(user),
-          paused: Jobs::ReviewableSuggestionsBackfill.paused?,
-          scanning: Jobs::ReviewableSuggestionsBackfill.scanning?,
-          blocker: scan_blocker,
+          scanning:
+            (user.staff? || waiting.positive?) && Jobs::ReviewableSuggestionsBackfill.scanning?,
         }
+        return summary unless user.staff?
+
+        summary.merge(paused: Jobs::ReviewableSuggestionsBackfill.paused?, blocker: scan_blocker)
       end
 
       def self.scan_blocker

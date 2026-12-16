@@ -6,6 +6,8 @@ module DiscourseAi
       SAFE_NEGATIVE_ACTIONS = {
         "ReviewableQueuedPost" => %w[approve_post approve_post_closed],
         "ReviewableUser" => %w[user-approve_user],
+        "ReviewablePost" => %w[post-approve post-approve_and_restore post-approve_and_unhide],
+        "ReviewableLiveUser" => %w[live/session-disagree],
         "ReviewableFlaggedPost" => %w[post-disagree_and_restore post-disagree],
         "ReviewableFlaggedProfile" => %w[user_profile-dismiss_profile_flag],
         "ReviewableChatMessage" => %w[chat_message-disagree_and_restore chat_message-disagree],
@@ -17,7 +19,7 @@ module DiscourseAi
         ],
       }.freeze
 
-      SUPPORTED_TYPES = (SAFE_NEGATIVE_ACTIONS.keys + %w[ReviewablePost ReviewableLiveUser]).freeze
+      SUPPORTED_TYPES = SAFE_NEGATIVE_ACTIONS.keys.freeze
       SCORE_REQUIRED_TYPES =
         (SUPPORTED_TYPES - %w[ReviewableQueuedPost ReviewableAiChatMessage ReviewableAiPost]).freeze
 
@@ -43,25 +45,43 @@ module DiscourseAi
         agree_and_delete
       ].freeze
 
+      NON_SPAM_INTERVENTIONS = %w[
+        agree_and_edit
+        agree_and_keep
+        agree_and_keep_comment
+        agree_and_keep_message
+        agree_profile_flag
+        revise_and_reject_post
+      ].freeze
+
       QUEUED_SPAM_REASONS = %w[fast_typer email_spam].freeze
 
-      attr_reader :action, :assessment, :suggestion_id
+      attr_reader :action, :assessment, :suggestion_id, :ranked_action, :action_probabilities
 
       def initialize(item, guardian, actions: nil)
         @item = item
         @guardian = guardian
         suggestion = item.ai_reviewable_suggestion
         @assessment = suggestion&.assessment || { outcome: "waiting" }
-        name = assessment[:action_name]
-        return if !name || self.class.missing_message?(item)
+        name = assessment[:action_name] || suggestion&.action_name
+        return if !name || assessment[:outcome] == "waiting"
 
-        actions ||= item.actions_for(guardian).to_a
-        @action = actions.find { |candidate| candidate.action_name == name }
-        @suggestion_id = suggestion.id if action
+        available = (actions || item.actions_for(guardian).to_a).index_by(&:action_name)
+        candidate = available[name]
+        if !candidate || self.class.missing_message?(item)
+          assessment.delete(:action_confidence)
+          assessment.delete(:confidence) if suggestion.evaluation_mode == "action"
+        elsif assessment[:action_name]
+          @action = candidate
+          @suggestion_id = suggestion.id
+        elsif assessment[:detail] == "action_uncertain" && suggestion.action_probabilities.present?
+          @ranked_action = candidate
+          @action_probabilities = suggestion.action_probabilities.slice(*available.keys)
+        end
       end
 
       def can_apply?(id, server_action, bulk:, lifts_silence:)
-        @item.pending? && ReviewQueue.enabled_for?(@guardian.user) && action &&
+        @item.pending? && ReviewQueue.enabled_for_item?(@guardian, @item) && action &&
           suggestion_id == Integer(id, exception: false) && action.server_action == server_action &&
           !blocked_reason(bulk:) && lifts_silence? == lifts_silence
       end
@@ -75,8 +95,9 @@ module DiscourseAi
              @item.target.try(:chat_channel)&.direct_message_channel?
           return "private"
         end
-        if action.server_action == "approve_post_closed" || action.client_action.present? ||
-             action.require_reject_reason.present? || action.custom_modal.present? ||
+        if %w[approve_post_closed revise_and_reject_post].include?(action.server_action) ||
+             action.client_action.present? || action.require_reject_reason.present? ||
+             action.custom_modal.present? ||
              (action.dsa_classification_required && DsaStatementOfRecord.classification_enabled?)
           "needs_input"
         end
@@ -103,11 +124,10 @@ module DiscourseAi
       def self.evaluation_mode_for(reviewable, actions)
         return "manual" if actions.empty? || !SUPPORTED_TYPES.include?(reviewable.type)
         scores = reviewable.scores_for_decision.select(&:pending?)
-        illegal = ReviewableScore.types[:illegal]
-        if reviewable.potentially_illegal? || scores.any? { |s| s.reviewable_score_type == illegal }
-          return "manual"
-        end
-        return "action" if scores.empty?
+        score_types = ReviewableScore.types
+        types = scores.map(&:reviewable_score_type).uniq
+        return "manual" if reviewable.potentially_illegal? || types.include?(score_types[:illegal])
+        return "issue" if scores.empty?
 
         case reviewable.type
         when "ReviewableUser"
@@ -115,13 +135,14 @@ module DiscourseAi
         when "ReviewableQueuedPost"
           return "manual" if scores.any? { |score| score.reason == "email_auth_res_enqueue" }
           return "spam" if approval_reasons?(scores, QUEUED_SPAM_REASONS)
-        else
-          if SAFE_NEGATIVE_ACTIONS.key?(reviewable.type) &&
-               scores.all? { |s| s.reviewable_score_type == ReviewableScore.types[:spam] }
-            return "spam"
-          end
         end
-        "action"
+
+        if scores.all? { |score| %w[watched_word auto_silence_regex].include?(score.reason) }
+          return "watched_word"
+        end
+
+        type = score_types.key(types.first) if types.one?
+        %i[spam inappropriate off_topic].include?(type) ? type.to_s : "issue"
       end
 
       def self.approval_reasons?(scores, reasons)
@@ -131,12 +152,19 @@ module DiscourseAi
         end
       end
 
-      def self.safe_negative_action(reviewable, actions)
-        SAFE_NEGATIVE_ACTIONS.fetch(reviewable.type, []).find { |name| actions.key?(name) }
-      end
-
       def self.intervention?(action)
         ALLOWED_INTERVENTION_SERVER_ACTIONS.include?(action.server_action)
+      end
+
+      def self.consistent_action_names(reviewable, actions, mode, negative:)
+        return SAFE_NEGATIVE_ACTIONS.fetch(reviewable.type) & actions.keys if negative
+
+        actions.filter_map do |name, action|
+          if intervention?(action) ||
+               (mode != "spam" && NON_SPAM_INTERVENTIONS.include?(action.server_action))
+            name
+          end
+        end
       end
 
       def self.missing_target?(reviewable, post)
