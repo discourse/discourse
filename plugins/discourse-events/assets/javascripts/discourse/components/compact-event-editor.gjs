@@ -642,8 +642,7 @@ export default class CompactEventEditor extends Component {
     this.chatEnabled = s.chatEnabled;
     this.livestream = s.livestream;
     this.allowAnonymousLivestream =
-      s.allowAnonymousLivestream &&
-      !zoomRequiresRegistration(s, this.siteSettings);
+      s.allowAnonymousLivestream && !zoomRequiresRegistration(s);
     this.minimal = s.minimal;
     this.url = s.url;
     this.recording = s.recording;
@@ -664,10 +663,7 @@ export default class CompactEventEditor extends Component {
   }
 
   #emitChange() {
-    if (
-      this.allowAnonymousLivestream &&
-      zoomRequiresRegistration(this, this.siteSettings)
-    ) {
+    if (this.allowAnonymousLivestream && zoomRequiresRegistration(this)) {
       this.allowAnonymousLivestream = false;
     }
     this.args.onChange?.(this.currentState);

@@ -14,6 +14,14 @@ export function eventHasLivestream(event) {
   return !isEmpty(event.livestreamUrl);
 }
 
+export function usesExternalZoom(event) {
+  // Only form-protected Zoom events carry a registration flag. False means registered.
+  return (
+    event?.isZoomLivestream === false &&
+    event.zoomRegistrationRequired === false
+  );
+}
+
 export function shouldIgnoreZoomTimeframe(currentUser, event) {
   return (
     isDevelopment() &&

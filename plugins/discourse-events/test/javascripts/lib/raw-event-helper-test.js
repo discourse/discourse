@@ -864,15 +864,13 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
 
   test("a protected Zoom link keeps the livestream and registration controls when editing", function (assert) {
     const siteSettings = getOwner(this).lookup("service:site-settings");
-    siteSettings.livestream_zoom_enabled = true;
+    siteSettings.livestream_zoom_enabled = false;
     const location = getAbsoluteURL("/t/-/42/zoom");
 
     assert.true(isLivestreamUrl(location, siteSettings));
     assert.true(
-      zoomRequiresRegistration(
-        { location, registrationFormId: 1 },
-        siteSettings
-      )
+      zoomRequiresRegistration({ location, registrationFormId: 1 }),
+      "registration is required even without the Zoom SDK"
     );
     assert.false(
       isLivestreamUrl("https://other.example/t/-/42/zoom", siteSettings)

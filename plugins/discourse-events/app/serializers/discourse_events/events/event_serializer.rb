@@ -79,7 +79,7 @@ module DiscourseEvents
       end
 
       def include_livestream_onebox?
-        livestream_enabled && !is_zoom_livestream && !hide_zoom_url?
+        livestream_enabled && !is_zoom_livestream && !include_zoom_registration_required?
       end
 
       def include_livestream_chat_channel_id?
@@ -96,7 +96,7 @@ module DiscourseEvents
       end
 
       def include_zoom_registration_required?
-        object.requires_registration? && is_zoom_livestream
+        object.requires_registration? && object.livestream? && object.zoom_link?
       end
 
       def zoom_registration_required
@@ -105,8 +105,7 @@ module DiscourseEvents
       end
 
       def hide_zoom_url?
-        object.requires_registration? && object.livestream? && object.zoom_link? &&
-          (!is_zoom_livestream || zoom_registration_required)
+        include_zoom_registration_required? && zoom_registration_required
       end
 
       # Only ever reads the cache. Fetching here would put a blocking outbound

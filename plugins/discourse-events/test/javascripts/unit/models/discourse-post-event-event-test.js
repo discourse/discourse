@@ -83,7 +83,8 @@ module("Unit | Model | DiscoursePostEventEvent", function () {
     const event = DiscoursePostEventEvent.create({ id: 1 });
     const updated = DiscoursePostEventEvent.create({
       id: 1,
-      location: "https://us06web.zoom.us/j/123456789",
+      location: "/t/-/42/zoom",
+      livestream_url: "https://us06web.zoom.us/j/123456789",
       livestream: true,
       livestream_chat_channel_id: 9,
       is_zoom_livestream: true,
@@ -94,7 +95,8 @@ module("Unit | Model | DiscoursePostEventEvent", function () {
     assert.true(event.livestream);
     assert.strictEqual(
       event.livestreamUrl,
-      "https://us06web.zoom.us/j/123456789"
+      "https://us06web.zoom.us/j/123456789",
+      "keeps the attendee's invitation separate from the public location"
     );
     assert.strictEqual(
       event.livestreamChatChannelId,

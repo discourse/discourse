@@ -11,6 +11,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
@@ -513,6 +514,9 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     await form.select("3");
     assert.false(guests.value(), "choosing a form unchecks guest access");
     assert.true(guests.isDisabled(), "registration prevents opting in");
+
+    // A pending modal scroll would dismiss the tooltip as soon as it opens.
+    await settledAfterFrame();
     await triggerKeyEvent(hint, "keydown", "Enter");
     assert
       .dom(".fk-d-tooltip__inner-content")

@@ -14,7 +14,10 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import DiscoursePostEvent from "discourse/plugins/discourse-events/discourse/components/discourse-post-event";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
-import { shouldIgnoreZoomTimeframe } from "../../lib/livestream-utils.js";
+import {
+  shouldIgnoreZoomTimeframe,
+  usesExternalZoom,
+} from "../../lib/livestream-utils.js";
 import zoomFrameUrl from "../../lib/zoom-frame-url.js";
 import { isWithinEventTimeframe } from "../../models/discourse-post-event-event.js";
 import dismissKeyboardOnChatSend from "../../modifiers/dismiss-keyboard-on-chat-send.js";
@@ -81,6 +84,10 @@ export default class LivestreamZoomPage extends Component {
 
   get zoomUrl() {
     return this.event?.livestreamUrl;
+  }
+
+  get useExternalZoom() {
+    return usesExternalZoom(this.event);
   }
 
   get topicUrl() {
@@ -241,6 +248,16 @@ export default class LivestreamZoomPage extends Component {
         </div>
       {{else if this.requiresAccount}}
         <DButton class="btn-primary" @action={{this.signUp}} @label="sign_up" />
+      {{else if (and this.canJoinNow this.useExternalZoom)}}
+        <div class="discourse-calendar-livestream-zoom-page__waiting">
+          <DButton
+            class="btn-primary"
+            @disabled={{not this.zoomUrl}}
+            @href={{this.zoomUrl}}
+            @icon="up-right-from-square"
+            @label="discourse_events.livestream.zoom.open_in_zoom"
+          />
+        </div>
       {{else if this.canJoinNow}}
         {{#if this.errorMessage}}
           <div class="discourse-calendar-livestream-zoom-page__fallback">

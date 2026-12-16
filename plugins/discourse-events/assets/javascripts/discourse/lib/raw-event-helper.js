@@ -86,14 +86,9 @@ export function livestreamSource(location, url) {
 // Match ZoomUrlParser before the event has been saved and classified by the server.
 export function zoomRequiresRegistration(
   event,
-  siteSettings,
   formId = event.registrationFormId
 ) {
-  if (
-    !formId ||
-    event.status === "standalone" ||
-    !siteSettings.livestream_zoom_enabled
-  ) {
+  if (!formId || event.status === "standalone") {
     return false;
   }
 

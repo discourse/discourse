@@ -152,11 +152,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get zoomRegistrationRequired() {
-    return zoomRequiresRegistration(
-      this.event,
-      this.siteSettings,
-      this.registrationFormId
-    );
+    return zoomRequiresRegistration(this.event, this.registrationFormId);
   }
 
   get showRecording() {

@@ -307,7 +307,7 @@ export default class DiscoursePostEventEvent {
     this.allowAnonymousLivestream = event.allowAnonymousLivestream;
     this.zoomRegistrationRequired = event.zoomRegistrationRequired;
     this.livestreamOnebox = event.livestreamOnebox;
-    this.livestreamUrl = this.location || this.url;
+    this.livestreamUrl = event.livestreamUrl;
     this.livestreamChatChannelId = event.livestreamChatChannelId;
     this.isZoomLivestream = event.isZoomLivestream;
     this.recordingUrl = event.recordingUrl;

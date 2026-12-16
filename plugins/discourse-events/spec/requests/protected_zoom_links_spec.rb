@@ -30,6 +30,24 @@ RSpec.describe "Protected Zoom links" do
     expect(content).not_to include(passcode)
   end
 
+  def register_for_event
+    registration = {
+      key: SecureRandom.uuid,
+      revision: event_post.event.registration_revision,
+      answers: {
+        team: "Design",
+      },
+    }
+    post "#{event_path}/invitees.json",
+         params: {
+           invitee: {
+             status: "going",
+             registration: registration.to_json,
+           },
+         }
+    expect(response).to have_http_status(:ok)
+  end
+
   it "keeps credentials out of the post, public topic and event" do
     topic_id = event_post.topic_id
     expect(event_post.raw).to include("/t/-/#{topic_id}/zoom")
@@ -81,12 +99,35 @@ RSpec.describe "Protected Zoom links" do
     expect_no_credentials(event_post.post_revisions.sole.modifications.to_json)
   end
 
-  it "does not expose the invite through the onebox fallback when Zoom is disabled" do
+  it "only gives registered attendees the external invitation when the Zoom SDK is disabled" do
     SiteSetting.livestream_zoom_enabled = false
+    expect_no_credentials(event_post.raw)
     get "#{event_path}.json"
     expect(response).to have_http_status(:ok)
     expect_no_credentials(response.body)
     expect(response.parsed_body.fetch("event")).not_to have_key("livestream_onebox")
+
+    sign_in(member)
+    get "#{event_path}.json"
+    expect(response.parsed_body.dig("event", "zoom_registration_required")).to be(true)
+    expect_no_credentials(response.body)
+
+    register_for_event
+    get "#{event_path}.json"
+    expect(response).to have_http_status(:ok)
+    event = response.parsed_body.fetch("event")
+    expect(event).to include(
+      "is_zoom_livestream" => false,
+      "zoom_registration_required" => false,
+      "livestream_url" => zoom_url,
+    )
+    expect(event).not_to have_key("livestream_onebox")
+
+    delete "#{event_path}/invitees/#{event_post.event.invitees.sole.id}.json"
+    expect(response).to have_http_status(:ok)
+    get "#{event_path}.json"
+    expect(response.parsed_body.dig("event", "zoom_registration_required")).to be(true)
+    expect_no_credentials(response.body)
   end
 
   it "releases the link and Zoom join payload only while the attendee is registered" do
@@ -97,21 +138,7 @@ RSpec.describe "Protected Zoom links" do
     get signature_path, params: { topic_id: event_post.topic_id }
     expect(response).to have_http_status(:forbidden)
 
-    registration = {
-      key: SecureRandom.uuid,
-      revision: event_post.event.registration_revision,
-      answers: {
-        team: "Design",
-      },
-    }
-    post "#{event_path}/invitees.json",
-         params: {
-           invitee: {
-             status: "going",
-             registration: registration.to_json,
-           },
-         }
-    expect(response).to have_http_status(:ok)
+    register_for_event
     get "#{event_path}.json"
     expect(response.parsed_body.dig("event", "livestream_url")).to eq(zoom_url)
     get signature_path, params: { topic_id: event_post.topic_id }

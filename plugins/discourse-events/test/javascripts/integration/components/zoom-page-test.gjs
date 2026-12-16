@@ -170,6 +170,43 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
       .hasText("Log in to register");
   });
 
+  test("registration unlocks an external join link when the Zoom SDK is disabled", async function (assert) {
+    this.siteSettings.livestream_zoom_enabled = false;
+    const event = this.topic.postStream.posts[0].event;
+    const invitation = event.livestream_url;
+    delete event.livestream_url;
+    event.can_update_attendance = true;
+    event.is_zoom_livestream = false;
+    event.zoom_registration_required = true;
+    this.eventApi.event = sinon.fake.resolves(
+      DiscoursePostEventEvent.create({
+        ...event,
+        location: "/t/-/1/zoom",
+        livestream_url: invitation,
+        zoom_registration_required: false,
+        watching_invitee: { id: 5, status: "going" },
+      })
+    );
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+    assert.dom(FRAME_SELECTOR).doesNotExist("no frame before registration");
+    assert
+      .dom(`a[href="${invitation}"]`)
+      .doesNotExist("the invitation is private");
+
+    await click(`${FALLBACK_SELECTOR} .btn-primary`);
+    assert.dom(FRAME_SELECTOR).doesNotExist("the disabled SDK is never loaded");
+    assert
+      .dom("a.btn-primary")
+      .hasAttribute(
+        "href",
+        invitation,
+        "the registered attendee can join externally"
+      );
+  });
+
   test("hands the meeting a frame of its own to run in", async function (assert) {
     await render(
       <template><LivestreamZoomPage @topic={{this.topic}} /></template>
