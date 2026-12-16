@@ -78,9 +78,14 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     private
 
     def rbuf_fill
+      raise_if_over_limit
       buffered = rbuf_size
       super
       @bytes_left -= rbuf_size - buffered
+      raise_if_over_limit
+    end
+
+    def raise_if_over_limit
       if @bytes_left < 0
         raise FinalDestination::ResponseTooLarge.new("response exceeded its byte limit")
       end
