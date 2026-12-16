@@ -522,8 +522,11 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
       this.#focusedComboboxClaimsEnter() ||
-      // A select's search field handles Enter itself.
-      !!this.#focusedListField()
+      // A select's search field handles Enter itself, even with no list to pick from. A
+      // combobox is left to the open or closed check above.
+      !!document.activeElement?.closest(
+        ".d-select__input:not([role='combobox'])"
+      )
     ) {
       return false;
     }

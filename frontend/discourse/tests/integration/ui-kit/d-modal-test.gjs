@@ -952,16 +952,22 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
 
     test("a closed text-entry combobox still submits the modal, like any text field", async function (assert) {
+      // ARIA 1.2 keeps `aria-controls` on a closed combobox, so its hidden listbox can stay mounted.
       await render(
         <template>
           <DModal @inline={{true}}>
             <:body>
               <input
+                aria-autocomplete="list"
+                aria-controls="body-combobox-listbox"
                 aria-expanded="false"
                 class="body-combobox"
                 role="combobox"
                 type="text"
               />
+              <ul hidden id="body-combobox-listbox" role="listbox">
+                <li role="option">One</li>
+              </ul>
             </:body>
             <:footer>
               <DButton
