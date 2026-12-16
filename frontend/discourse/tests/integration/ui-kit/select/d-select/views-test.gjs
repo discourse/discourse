@@ -552,16 +552,7 @@ module("Integration | ui-kit | select | DSelect | list view", function (hooks) {
       .dom('[role="listbox"]')
       .doesNotExist("the source changes while closed");
 
-    const data = new DataTransfer();
-    data.setData("text/plain", "Apple | Kiwi");
-    find('[role="combobox"]').dispatchEvent(
-      new ClipboardEvent("paste", {
-        clipboardData: data,
-        bubbles: true,
-        cancelable: true,
-      })
-    );
-    await settled();
+    await dSelect().paste("Apple | Kiwi");
 
     assert.deepEqual(
       onChange.lastCall?.args[0],
@@ -2055,15 +2046,9 @@ module(
         assert
           .dom("input.d-select__input")
           .exists("the typeahead has a native paste target");
-        const data = new DataTransfer();
-        data.setData("text/plain", "Blocked | Blocked | A | A | B | C");
-        const event = new ClipboardEvent("paste", {
-          clipboardData: data,
-          bubbles: true,
-          cancelable: true,
-        });
-        find("input.d-select__input").dispatchEvent(event);
-        await settled();
+        const event = await dSelect().paste(
+          "Blocked | Blocked | A | A | B | C"
+        );
 
         assert.deepEqual(
           state.value,
@@ -2135,16 +2120,7 @@ module(
       assert
         .dom("input.d-select__input")
         .exists("the typeahead supplies the paste target");
-      const data = new DataTransfer();
-      data.setData("text/plain", "Blocked | Blocked");
-      find("input.d-select__input").dispatchEvent(
-        new ClipboardEvent("paste", {
-          clipboardData: data,
-          bubbles: true,
-          cancelable: true,
-        })
-      );
-      await settled();
+      await dSelect().paste("Blocked | Blocked");
 
       assert.strictEqual(
         onChange.callCount,

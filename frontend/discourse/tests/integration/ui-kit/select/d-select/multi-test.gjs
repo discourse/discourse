@@ -885,20 +885,6 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-/** Dispatches a paste carrying `text` on the element. */
-function paste(selector, text) {
-  const data = new DataTransfer();
-  data.setData("text", text);
-  data.setData("text/plain", text);
-  const event = new ClipboardEvent("paste", {
-    clipboardData: data,
-    bubbles: true,
-    cancelable: true,
-  });
-  find(selector).dispatchEvent(event);
-  return event;
-}
-
 const FRUIT = [
   { id: 1, name: "Apple" },
   { id: 2, name: "Banana" },
@@ -1048,8 +1034,7 @@ module(
 
       await renderFruit({ onChange, parsePaste, variant: "button" });
       await dSelect().open();
-      paste(".d-select__filter", "Apple|Banana");
-      await settled();
+      await dSelect().paste("Apple|Banana");
 
       assert.deepEqual(onChange.lastCall?.args[0], [1, 2]);
     });
@@ -1105,8 +1090,7 @@ module(
           </template>
         );
         await click("[role='combobox']");
-        const event = paste("[role='combobox']", text);
-        await settled();
+        const event = await dSelect().paste(text);
 
         assert.false(event.defaultPrevented, `${name}: ${declined}`);
         assert.true(onChange.notCalled, `${name}: nothing is selected`);
@@ -1118,8 +1102,7 @@ module(
 
       await renderFruit({ onChange });
       await click("[role='combobox']");
-      const event = paste("[role='combobox']", "Apple|Cherry");
-      await settled();
+      const event = await dSelect().paste("Apple|Cherry");
 
       assert.true(event.defaultPrevented, "the paste is consumed");
       assert.deepEqual(onChange.lastCall.args[0], [1, 3]);
@@ -1127,8 +1110,7 @@ module(
       const matched = sinon.spy();
       await renderFruit({ onChange: matched });
       await click("[role='combobox']");
-      paste("[role='combobox']", "apple|3");
-      await settled();
+      await dSelect().paste("apple|3");
       assert.deepEqual(
         matched.lastCall.args[0],
         [1, 3],
@@ -1154,14 +1136,12 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      paste("[role='combobox']", "Apple|Kiwi");
-      await settled();
+      await dSelect().paste("Apple|Kiwi");
       assert.deepEqual(onChange.lastCall.args[0], [1], "Kiwi is skipped");
 
       allowCreate.value = true;
       await settled();
-      paste("[role='combobox']", "Cherry|Kiwi");
-      await settled();
+      await dSelect().paste("Cherry|Kiwi");
       assert.deepEqual(
         onChange.lastCall.args[0],
         [3, "new:Kiwi"],
@@ -1184,8 +1164,7 @@ module(
         </template>
       );
       await click("[role='combobox']");
-      paste("[role='combobox']", "Banana|Cherry");
-      await settled();
+      await dSelect().paste("Banana|Cherry");
 
       assert.deepEqual(onChange.lastCall.args[0], [2, 3]);
     });
@@ -2646,10 +2625,8 @@ module(
       await fillIn("[role='combobox']", "bl");
       this.announce.resetHistory();
 
-      const input = find("[role='combobox']");
       for (const query of ["b", "bi"]) {
-        input.value = query;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        dSelect().search(query, { settle: false });
         await rerender();
       }
       assert

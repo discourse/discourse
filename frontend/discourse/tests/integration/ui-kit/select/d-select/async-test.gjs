@@ -22,6 +22,7 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   ITEMS,
@@ -1545,9 +1546,7 @@ module(
       await click("[role='combobox']");
       assert.deepEqual(names(), ["Apple", "Banana"]);
 
-      const input = find("[role='combobox']");
-      input.value = "b";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      dSelect().search("b", { settle: false });
       assert.true(Boolean(answers.b), "the query is asked at once");
       await rerender();
       assert.deepEqual(names(), [], "the earlier rows are gone");
@@ -1555,8 +1554,7 @@ module(
         .dom(".d-select__skeleton")
         .exists("the skeleton shows in the keystroke's render");
 
-      input.value = "bi";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      dSelect().search("bi", { settle: false });
       await rerender();
       assert.deepEqual(
         names(),
@@ -1782,11 +1780,6 @@ module(
         new Promise((resolve) => loads.push({ filter, resolve }));
       const latest = (filter) => loads.findLast((l) => l.filter === filter);
       const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
-      const typeNow = (value) => {
-        const input = find(".d-select__filter");
-        input.value = value;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      };
       await render(
         <template>
           <DSelect @debounce={{false}} @load={{load}} @variant="button" />
@@ -1797,12 +1790,12 @@ module(
       latest("").resolve(ITEMS);
       await opening;
 
-      typeNow("a");
+      dSelect().search("a", { settle: false });
       await waitUntil(() => latest("a"));
       latest("a").resolve([ITEMS[0]]);
       await rerender();
       announce.resetHistory();
-      typeNow("ab");
+      dSelect().search("ab", { settle: false });
       await waitUntil(() => latest("ab"));
       try {
         await new Promise((resolve) => setTimeout(resolve, 100));
