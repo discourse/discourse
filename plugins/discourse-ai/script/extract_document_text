@@ -17,7 +17,7 @@ if format == "pdf"
   exit 0
 end
 
-CONVERTERS = {
+converters = {
   "docx" => ["completions/docx_to_text", "DiscourseAi::Completions::DocxToText"],
   "xlsx" => ["completions/xlsx_to_text", "DiscourseAi::Completions::XlsxToText"],
   "odt" => ["completions/odt_to_text", "DiscourseAi::Completions::OdtToText"],
@@ -26,7 +26,7 @@ CONVERTERS = {
   "html" => ["completions/html_to_text", "DiscourseAi::Completions::HtmlToText"],
 }.freeze
 
-entry = CONVERTERS[format]
+entry = converters[format]
 if entry.nil?
   warn "Unsupported document format: #{format}"
   exit 2
