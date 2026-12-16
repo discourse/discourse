@@ -18,7 +18,11 @@ RSpec.describe DiscourseAssign::CreateNotification do
       let(:user) { assigned_to }
 
       it "publishes topic tracking state" do
-        Assigner.expects(:publish_topic_tracking_state).with(assignment.topic, user.id)
+        Assigner.expects(:publish_topic_tracking_state).with(
+          assignment.topic,
+          user.id,
+          target: assignment.target,
+        )
         create_notification
       end
 
@@ -94,7 +98,11 @@ RSpec.describe DiscourseAssign::CreateNotification do
       before { assigned_to.users << user }
 
       it "publishes topic tracking state" do
-        Assigner.expects(:publish_topic_tracking_state).with(assignment.topic, user.id)
+        Assigner.expects(:publish_topic_tracking_state).with(
+          assignment.topic,
+          user.id,
+          target: assignment.target,
+        )
         create_notification
       end
 

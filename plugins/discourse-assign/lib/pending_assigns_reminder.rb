@@ -62,7 +62,7 @@ class PendingAssignsReminder
   end
 
   def visible_topics(user)
-    Topic.listable_topics.secured(Guardian.new(user)).or(Topic.private_messages_for_user(user))
+    DiscourseAssign::Visibility.visible_topics(Guardian.new(user))
   end
 
   def assigned_count_for(user)

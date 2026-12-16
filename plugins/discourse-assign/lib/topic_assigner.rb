@@ -26,9 +26,9 @@ class ::TopicAssigner
     Assigner.mentioned_staff(post)
   end
 
-  def self.publish_topic_tracking_state(topic, user_id)
+  def self.publish_topic_tracking_state(topic, user_id, target: nil)
     deprecation_note
-    Assigner.publish_topic_tracking_state(topic, user_id)
+    Assigner.publish_topic_tracking_state(topic, user_id, target:)
   end
 
   def initialize(target, user)

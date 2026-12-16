@@ -22,14 +22,20 @@ module DiscourseAssign
       end
 
       def assignment_audience(target, topic:)
-        assignable_users = assignable_user_ids(target)
         public_topic =
           topic.regular? && topic.visible? && !topic.shared_draft? && !topic.trashed? &&
             topic.category.present? && !topic.category.read_restricted?
         public_target =
           target.is_a?(Topic) ||
             (target.post_type == Post.types[:regular] && !target.hidden? && !target.trashed?)
-        return assignable_users.pluck(:id) if public_topic && public_target
+        return assignable_user_ids(target).pluck(:id) if public_topic && public_target
+
+        # Narrow the audience in SQL, then enforce discovery rules as well as visibility.
+        assignable_users = assignable_user_ids(target)
+        if !DiscourseAssign::Visibility.visible_to_all_users?(target)
+          assignable_users =
+            assignable_users.where(id: DiscourseAssign::Visibility.visible_users(target))
+        end
 
         User
           .where(id: assignable_users)
