@@ -17,7 +17,7 @@ abort "build_map: no recordings in #{dir}" if recordings.empty?
 # Keep the job-specific checkout in the combined map, including external plugins.
 metadata = File.join(dir, "recording-plugins.jsonl.gz")
 Zlib::GzipWriter.open(metadata) do |gz|
-  gz.puts(JSON.generate(plugin_consumers: TestImpact::PluginDependencies.scan(".")))
+  gz.puts(JSON.generate(TestImpact::PluginDependencies.scan(".")))
 end
 recordings |= [metadata]
 

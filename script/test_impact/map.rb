@@ -54,6 +54,7 @@ module TestImpact
       boot = Hash.new { |h, path| h[path] = Set.new }
       gems = Hash.new { |h, kind| h[kind] = Set.new }
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      browser_references = Hash.new { |hash, name| hash[name] = Set.new }
       seconds = Hash.new(0.0)
       indexes = INDEXES.to_h { |kind| [kind, Hash.new { |h, name| h[name] = Set.new }] }
 
@@ -63,6 +64,13 @@ module TestImpact
             entry = JSON.parse(line)
             if entry["plugin_consumers"]
               entry["plugin_consumers"].each { |name, list| consumers[name].merge(list) }
+              if browser_references && entry["browser_references"]
+                entry["browser_references"].each do |name, paths|
+                  browser_references[name].merge(paths)
+                end
+              else
+                browser_references = nil
+              end
               next
             end
             if entry["methods"]
@@ -90,6 +98,7 @@ module TestImpact
       new(
         "commit" => commit,
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "browser_references" => browser_references&.transform_values { |paths| paths.to_a.sort },
         "specs" => specs,
         "seconds" => specs.each_index.map { |id| seconds[id].round(2) },
         "files" => files,
@@ -105,6 +114,7 @@ module TestImpact
     def initialize(data)
       @data = data
       @specs = data["specs"]
+      @browser_references = data["browser_references"]
       @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
       @indexes = INDEXES.to_h { |kind| [kind, data[kind] || {}] }
@@ -186,7 +196,13 @@ module TestImpact
           next if NOT_RUN.match?(name)
           next unless (plugin = name[PLUGIN, 1])
           browser = STYLE.match?(name) || JS_SOURCE.match?(name)
-          dependent_plugins(plugin).each { |consumer| ids.merge(plugin_tests(consumer, browser:)) }
+          if browser && @browser_references
+            add_browser_consumers(plugin, ids, specs)
+          else
+            dependent_plugins(plugin).each do |consumer|
+              ids.merge(plugin_tests(consumer, browser:))
+            end
+          end
         end
 
         if DEPENDENCIES.match?(path)
@@ -296,6 +312,39 @@ module TestImpact
       return false if LOADED_BY_CONVENTION.match?(path)
       recorded = file || @files[path]
       !recorded || recorded["ranges"].empty?
+    end
+
+    # Test references end at the test. Only production imports propagate.
+    def add_browser_consumers(plugin, ids, specs)
+      seen = Set[plugin]
+      pending = [plugin]
+      while (name = pending.pop)
+        @browser_references
+          .fetch(name, [])
+          .each do |path, kind|
+            if QUNIT_TEST.match?(path) || path.end_with?("_spec.rb")
+              specs << path
+              next
+            end
+            consumer = path[PLUGIN, 1]
+            ranges = @files.dig(path, "ranges") || []
+            ranges.each { |_, _, callers| ids.merge(callers) }
+            next if seen.include?(consumer)
+            ids.merge(owned_browser_tests.fetch(consumer, [])) if kind == "import" || ranges.empty?
+            if kind == "import"
+              seen << consumer
+              pending << consumer
+            end
+          end
+      end
+    end
+
+    def owned_browser_tests
+      @owned_browser_tests ||=
+        @specs.each_index.group_by do |id|
+          spec = @specs[id]
+          spec[PLUGIN, 1] if QUNIT_TEST.match?(spec) || spec.include?("/spec/system/")
+        end
     end
 
     def dependent_plugins(plugin)
@@ -504,10 +553,23 @@ module TestImpact
       end
       files = selection.specs.select { |path| exists.call(path) && runs?(path, bundled) }
       return "none", "nothing selected for #{@name}", [] if files.empty?
-      if @build_type == "frontend" && files.sum { |file| file.size + 1 } > QUNIT_FILTER_LIMIT
+      count = files.size
+      if @name == "frontend/plugins"
+        # The workflow launches bin/qunit separately for each plugin.
+        files =
+          files
+            .group_by { |file| file.split("/")[1] }
+            .flat_map do |plugin, paths|
+              if paths.sum { |file| file.bytesize + 1 } > QUNIT_FILTER_LIMIT
+                ["plugins/#{plugin}/test"]
+              else
+                paths
+              end
+            end
+      elsif @build_type == "frontend" && files.sum { |file| file.size + 1 } > QUNIT_FILTER_LIMIT
         return "full", "#{files.size} test files are too many to filter by path", []
       end
-      ["list", "#{files.size} of the job's files", files]
+      ["list", "#{count} of the job's files", files]
     end
 
     private
