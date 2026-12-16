@@ -68,12 +68,11 @@ module AclTarget
       permissions = Array.wrap(permissions)
       return {} if permissions.empty?
 
-      owner_permission = Acl::Permissions::OWNER
       grants =
         AccessControlList.where(
           target_type: polymorphic_name,
           target_id: all.reselect(arel_table[primary_key]),
-          permission: (permissions + [owner_permission]).uniq,
+          permission: (permissions + [Acl::Permissions::OWNER]).uniq,
         ).pluck(:target_id, :permission, :allowed_group_ids, :allowed_user_ids)
 
       grants
@@ -82,7 +81,7 @@ module AclTarget
           group_ids =
             entries
               .flat_map do |_, permission, allowed_group_ids, _|
-                permission == owner_permission ? [] : allowed_group_ids
+                permission == Acl::Permissions::OWNER ? [] : allowed_group_ids
               end
               .uniq
           user_ids = entries.flat_map(&:last).uniq
