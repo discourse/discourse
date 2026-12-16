@@ -31,6 +31,7 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables["labels"]).to include("archive" => I18n.t("blog.archive"))
       expect(variables["articles"].map { |article| article["url"] }).to eq([publication.url])
       expect(variables["article"]).to be_nil
+      expect(variables["related_articles"]).to eq([])
     end
 
     it "lists the tags of the blog's public articles, by name" do
@@ -132,6 +133,27 @@ RSpec.describe Blog::TemplateVariables do
       expect(described_class.new(article:).to_h["article"]).to include(
         "url" => publication.url,
         "body_html" => be_present,
+      )
+    end
+
+    it "lists the articles related to an article as cards" do
+      other =
+        publish_blog_article(
+          Fabricate(:topic, category: blog_category, tags: [tag]),
+          path: "/other",
+        )
+      article = Blog::ArticleVariables.new(publication)
+
+      related = described_class.new(article:, related: [other]).to_h["related_articles"]
+
+      expect(related).to contain_exactly(
+        include(
+          "title" => other.article.title,
+          "url" => other.url,
+          "tags" => [
+            { "name" => "field-notes", "url" => "https://blog.example.com/tag/field-notes" },
+          ],
+        ),
       )
     end
   end

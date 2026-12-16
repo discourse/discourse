@@ -13,6 +13,7 @@ class Blog::Article::Find
   model :stored_path
   model :publication
   policy :requested_path_is_current
+  model :related_publications, optional: true
 
   private
 
@@ -21,13 +22,14 @@ class Blog::Article::Find
   end
 
   def fetch_publication(stored_path:)
-    Blog::Publication
-      .publicly_visible
-      .includes(:published_revision, discussion_topic: %i[first_post user image_upload tags])
-      .find_by(id: stored_path.publication_id)
+    Blog::Publication.publicly_visible.with_article_details.find_by(id: stored_path.publication_id)
   end
 
   def requested_path_is_current(params:, publication:)
     publication.path == params.path
+  end
+
+  def fetch_related_publications(publication:)
+    Blog::Publication.publicly_visible.related_to(publication).with_article_details
   end
 end

@@ -367,6 +367,7 @@ acceptance("Blog themes", function (needs) {
           site: { title: "Example blog" },
           article: { title: "Published sample", body_html: "<p>Body</p>" },
           articles: [{ title: "Published sample" }],
+          related_articles: [{ title: "Related sample" }],
           labels: { read_more: "Read more", posted: "Posted %{date}" },
         },
         tags: ["for", "if", "raw"],
@@ -402,6 +403,12 @@ acceptance("Blog themes", function (needs) {
       await typeAndComplete(view, "{{ articles.first.", "title"),
       ["title"],
       "list elements resolve through first"
+    );
+    assert.true(
+      (await typeAndComplete(view, "{{ rel", "related_articles")).includes(
+        "related_articles"
+      ),
+      "the articles related to the one on the page"
     );
 
     assert.deepEqual(

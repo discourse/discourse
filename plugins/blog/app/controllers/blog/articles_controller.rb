@@ -67,7 +67,7 @@ module ::Blog
       Article::Find.call(
         service_params.deep_merge(params: { blog_id: @blog.id, path: blog_path }),
       ) do
-        on_success do |publication:|
+        on_success do |publication:, related_publications:|
           @topic = publication.discussion_topic
           @page_title = publication.article.title
           @description = publication.display_description
@@ -76,6 +76,7 @@ module ::Blog
           @template_variables =
             template_variables(
               article: ArticleVariables.new(publication, preview_token: @theme_preview_token),
+              related: related_publications,
             )
         end
         on_failed_policy(:requested_path_is_current) do |publication:|

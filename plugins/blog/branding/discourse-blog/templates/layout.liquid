@@ -11,6 +11,22 @@
     <a class="discourse-journal__join" href="{{ site.community_url }}">{{ labels.join_community }}</a>
   </header>
   <main id="main" class="discourse-journal__main">{{ content_html }}</main>
+  {% if related_articles != empty %}
+  <aside class="discourse-journal__related" aria-label="{{ labels.more_articles }}">
+    {% for related in related_articles %}
+    <article class="discourse-journal__card">
+      <div class="discourse-journal__card-content">
+        <h2><a href="{{ related.url }}">{{ related.title }}</a></h2>
+        <p class="discourse-journal__excerpt">{{ related.excerpt }}</p>
+        <div class="discourse-journal__byline">
+          {% if related.author %}<img class="discourse-journal__avatar" src="{{ related.author_avatar_url }}" alt="" width="36" height="36" loading="lazy">{% endif %}
+          <div>{% if related.author %}<strong>{% for author in related.authors %}<a href="{{ author.url }}">{{ author.name }}</a>{{ author.separator }}{% endfor %}</strong>{% endif %}<div><time datetime="{{ related.published_at }}">{{ related.date }}</time> · {{ related.reading_time }}</div></div>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </aside>
+  {% endif %}
   <footer class="discourse-journal__footer">
     <div class="discourse-journal__footer-columns">
       <div class="discourse-journal__footer-about">
