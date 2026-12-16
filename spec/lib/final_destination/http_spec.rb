@@ -157,12 +157,110 @@ describe FinalDestination::HTTP do
     end
   end
 
+  describe "URI validation" do
+    it "rejects custom HTTP ports by default" do
+      expect { FinalDestination::HTTP.get(URI("http://example.com:9100/metrics")) }.to raise_error(
+        FinalDestination::SSRFDetector::DisallowedUriError,
+      )
+    end
+
+    it "rejects custom HTTPS ports by default" do
+      expect { FinalDestination::HTTP.get(URI("https://example.com:8443/api")) }.to raise_error(
+        FinalDestination::SSRFDetector::DisallowedUriError,
+      )
+    end
+
+    it "allows custom HTTP ports matching SiteSetting.s3_endpoint on allowed internal hosts" do
+      SiteSetting.s3_endpoint = "http://minio.local:9000"
+      SiteSetting.allowed_internal_hosts = "minio.local|discoursetest.minio.local"
+      stub_ip_lookup("discoursetest.minio.local", %w[10.0.0.5])
+
+      offered =
+        addresses_offered_to_socket do
+          FinalDestination::HTTP.get(URI("http://discoursetest.minio.local:9000/bucket"))
+        end
+
+      expect(offered).to eq(%w[10.0.0.5])
+    end
+
+    it "allows custom ports when allow_custom_ports is true" do
+      stub_ip_lookup("example.com", %w[93.184.216.34])
+
+      offered =
+        addresses_offered_to_socket do
+          FinalDestination::HTTP.start(
+            "example.com",
+            8443,
+            use_ssl: true,
+            allow_custom_ports: true,
+          ) {}
+        end
+
+      expect(offered).to eq(%w[93.184.216.34])
+    end
+
+    it "rejects literal IPv4 and IPv6 addresses by default" do
+      expect { FinalDestination::HTTP.get(URI("https://93.184.216.34/")) }.to raise_error(
+        FinalDestination::SSRFDetector::DisallowedUriError,
+      )
+      expect do
+        FinalDestination::HTTP.get(URI("https://[2606:2800:220:1:248:1893:25c8:1946]/"))
+      end.to raise_error(FinalDestination::SSRFDetector::DisallowedUriError)
+    end
+
+    it "allows public literal IPs when allow_ip_addresses is true while still blocking private IPs" do
+      stub_ip_lookup("93.184.216.34", %w[93.184.216.34])
+      stub_ip_lookup("127.0.0.1", %w[127.0.0.1])
+
+      offered =
+        addresses_offered_to_socket do
+          FinalDestination::HTTP.start(
+            "93.184.216.34",
+            443,
+            use_ssl: true,
+            allow_ip_addresses: true,
+          ) {}
+        end
+
+      expect(offered).to eq(%w[93.184.216.34])
+
+      expect do
+        FinalDestination::HTTP.start("127.0.0.1", 80, allow_ip_addresses: true) {}
+      end.to raise_error(FinalDestination::SSRFDetector::DisallowedIpError)
+    end
+
+    it "enforces Thread.current[:final_destination_url_policy] even with port and IP opt-outs" do
+      stub_ip_lookup("93.184.216.34", %w[93.184.216.34])
+      seen_uri = nil
+      policy =
+        lambda do |uri|
+          seen_uri = uri
+          uri.path.start_with?("/allowed")
+        end
+
+      FinalDestination.with_url_policy(policy) do
+        expect do
+          http = FinalDestination::HTTP.new("93.184.216.34", 8443)
+          http.use_ssl = true
+          http.allow_custom_ports = true
+          http.allow_ip_addresses = true
+          http.request(FinalDestination::HTTP::Get.new("/blocked?a=1"))
+        end.to raise_error(FinalDestination::SSRFDetector::DisallowedUriError)
+      end
+
+      expect(seen_uri.to_s).to eq("https://93.184.216.34:8443/blocked?a=1")
+    end
+  end
+
   describe "connecting" do
     it "fetches over a real connection" do
       with_http_server do |port|
         FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
-        body = FinalDestination::HTTP.start("test.invalid", port) { |http| http.get("/").body }
+        body =
+          FinalDestination::HTTP.start("test.invalid", port, allow_custom_ports: true) do |http|
+            http.get("/").body
+          end
 
         expect(body).to eq("hi")
       end
@@ -180,7 +278,9 @@ describe FinalDestination::HTTP do
         body = nil
         duration =
           elapsed do
-            FinalDestination::HTTP.start("test.invalid", port) { |http| body = http.get("/").body }
+            FinalDestination::HTTP.start("test.invalid", port, allow_custom_ports: true) do |http|
+              body = http.get("/").body
+            end
           end
 
         expect(body).to eq("hi")
@@ -196,7 +296,11 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
       expect do
-        FinalDestination::HTTP.start("test.invalid", closed_port) { |http| http.get("/") }
+        FinalDestination::HTTP.start(
+          "test.invalid",
+          closed_port,
+          allow_custom_ports: true,
+        ) { |http| http.get("/") }
       end.to raise_error(SystemCallError)
     end
 
@@ -228,6 +332,7 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
       http.use_ssl = true
+      http.allow_custom_ports = true
       http.open_timeout = 1.2
 
       duration = elapsed { expect { http.start {} }.to raise_error(Net::OpenTimeout) }
@@ -466,6 +571,7 @@ describe FinalDestination::HTTP do
       stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|
           http = FinalDestination::HTTP.new("test.invalid", port)
+          http.allow_custom_ports = true
 
           expect { http.start { |h| h.request(Net::HTTP::Get.new("/")) } }.to raise_error(
             FinalDestination::ResponseTooLarge,
@@ -480,6 +586,7 @@ describe FinalDestination::HTTP do
     it "never hands a streaming caller bytes past the cap" do
       with_http_server(respond: ->(_req, res) { res.body = "0123456789" }) do |port|
         http = FinalDestination::HTTP.new("test.invalid", port)
+        http.allow_custom_ports = true
         http.max_body_bytes = 4
         received = +""
 
@@ -494,6 +601,7 @@ describe FinalDestination::HTTP do
       stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|
           http = FinalDestination::HTTP.new("test.invalid", port)
+          http.allow_custom_ports = true
           http.max_body_bytes = 2.megabytes
 
           expect(http.start { |h| h.get("/").body.bytesize }).to eq(1.megabyte)
@@ -521,6 +629,7 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       # The fixture serves only one connection; a retry would wait on an unanswered socket.
       http.max_retries = 0
       yield http
@@ -551,6 +660,7 @@ describe FinalDestination::HTTP do
         end
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.total_timeout = 0.5
       http.start
       sleep 0.6
@@ -574,6 +684,7 @@ describe FinalDestination::HTTP do
         end
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.total_timeout = 0.5
       http.start {}
       sleep 0.6
@@ -637,6 +748,7 @@ describe FinalDestination::HTTP do
       acceptor = Thread.new { server.accept.tap { |client| client.readpartial(4096) } }
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.read_timeout = 0.5
 
       duration =
@@ -696,6 +808,7 @@ describe FinalDestination::HTTP do
 
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
       http.use_ssl = true
+      http.allow_custom_ports = true
       http.allow_unverified_tls = true
       http.verify_mode = OpenSSL::SSL::VERIFY_NONE
       http.total_timeout = 1
@@ -722,6 +835,7 @@ describe FinalDestination::HTTP do
         end
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.total_timeout = 0.5
       request = Net::HTTP::Post.new("/")
       request.body = "X" * 20.megabytes
@@ -742,6 +856,7 @@ describe FinalDestination::HTTP do
       acceptor = Thread.new { server.accept }
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.write_timeout = 0.5
       request = Net::HTTP::Post.new("/")
       request.body = "X" * 50.megabytes
@@ -762,6 +877,7 @@ describe FinalDestination::HTTP do
       acceptor = Thread.new { server.accept }
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.allow_custom_ports = true
       http.total_timeout = 0.5
       http.continue_timeout = 5
       request = Net::HTTP::Post.new("/", "Expect" => "100-continue")
@@ -850,6 +966,7 @@ describe FinalDestination::HTTP do
     it "can be disabled with an explicit opt-in set before or after the mode" do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
       http = FinalDestination::HTTP.new("example.com", 1)
+      http.allow_custom_ports = true
       http.verify_mode = OpenSSL::SSL::VERIFY_NONE
       http.verify_hostname = false
       http.allow_unverified_tls = true

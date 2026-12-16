@@ -108,8 +108,9 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
 
   attr_writer :total_timeout, :max_body_bytes
   attr_accessor :allow_unverified_tls
-
   attr_accessor :allow_private_addresses
+  attr_accessor :allow_custom_ports
+  attr_accessor :allow_ip_addresses
 
   def initialize(*args, &block)
     super
@@ -168,6 +169,8 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
       raise ArgumentError.new("certificate verification cannot be overridden") if verify_callback
     end
 
+    validate_connection_uri!
+
     @deadline ||= new_deadline
 
     if !@ipaddr
@@ -201,6 +204,7 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   end
 
   def request(req, body = nil, &block)
+    validate_url_policy!(req)
     return super if !started?
 
     @deadline ||= new_deadline
@@ -257,5 +261,47 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
   def capped_addresses(ips)
     ipv6, ipv4 = ips.partition { |ip| ip.include?(":") }
     ipv6.first(MAX_ADDRESSES_PER_FAMILY) + ipv4.first(MAX_ADDRESSES_PER_FAMILY)
+  end
+
+  def validate_connection_uri!
+    hostname = @address.delete_prefix("[").delete_suffix("]")
+
+    if !allow_ip_addresses && FinalDestination.literal_ip?(hostname)
+      raise FinalDestination::SSRFDetector::DisallowedUriError,
+            "FinalDestination: literal IP addresses are disallowed"
+    end
+
+    if !allow_custom_ports && !port_allowed?(hostname)
+      raise FinalDestination::SSRFDetector::DisallowedUriError,
+            "FinalDestination: port #{@port} is disallowed"
+    end
+  end
+
+  def port_allowed?(hostname)
+    if use_ssl?
+      @port == 443
+    else
+      @port == 80 || FinalDestination.s3_endpoint_http_port_allowed?(hostname, @port)
+    end
+  end
+
+  def validate_url_policy!(req)
+    policy = Thread.current[:final_destination_url_policy]
+    return if !policy
+
+    uri = request_uri_for_policy(req)
+    if !uri || !policy.call(uri)
+      raise FinalDestination::SSRFDetector::DisallowedUriError,
+            "FinalDestination: URL blocked by policy"
+    end
+  end
+
+  def request_uri_for_policy(req)
+    hostname = @address.to_s.delete_prefix("[").delete_suffix("]")
+    uri_host = hostname.include?(":") ? "[#{hostname}]" : hostname
+    scheme = use_ssl? ? "https" : "http"
+    URI.parse("#{scheme}://#{uri_host}:#{@port}#{req.path}")
+  rescue URI::Error
+    nil
   end
 end

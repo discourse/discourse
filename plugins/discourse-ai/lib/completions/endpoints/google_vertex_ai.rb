@@ -58,6 +58,7 @@ module DiscourseAi
                 uri.hostname,
                 uri.port,
                 allow_private_addresses: true,
+                allow_ip_addresses: true,
                 total_timeout: 2,
               ) { |http| http.request(request) }
 

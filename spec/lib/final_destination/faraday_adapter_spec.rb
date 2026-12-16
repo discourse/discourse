@@ -50,4 +50,13 @@ RSpec.describe FinalDestination::FaradayAdapter do
     expect(http.verify_hostname).to eq(false)
     expect(http.allow_unverified_tls).to eq(true)
   end
+
+  it "forwards allow_custom_ports and allow_ip_addresses options to FinalDestination::HTTP" do
+    http = FinalDestination::HTTP.new("example.com", 8443)
+    adapter = described_class.new(nil, allow_custom_ports: true, allow_ip_addresses: true)
+    adapter.send(:configure_request, http, Faraday::RequestOptions.new)
+
+    expect(http.allow_custom_ports).to eq(true)
+    expect(http.allow_ip_addresses).to eq(true)
+  end
 end

@@ -45,6 +45,44 @@ class FinalDestination
     end
   end
 
+  def self.literal_ip?(hostname)
+    return false if hostname.blank?
+
+    IPAddr.new(hostname.delete_prefix("[").delete_suffix("]"))
+    true
+  rescue IPAddr::InvalidAddressError
+    false
+  end
+
+  def self.s3_endpoint_http_port_allowed?(hostname, port)
+    return false if hostname.blank? || SiteSetting.s3_endpoint.blank?
+
+    allowed_internal_hosts =
+      SiteSetting.allowed_internal_hosts&.split(/[|\n]/)&.filter_map { |aih| aih.strip.presence }
+    return false if allowed_internal_hosts.blank?
+
+    s3_endpoint_uri = URI(SiteSetting.s3_endpoint)
+    return false if port != s3_endpoint_uri.port || !hostname.end_with?(s3_endpoint_uri.hostname)
+
+    allowed_internal_hosts.any? { |aih| hostname_matches_pattern?(hostname, aih) }
+  rescue URI::Error
+    false
+  end
+
+  def self.hostname_matches_pattern?(hostname, pattern)
+    url = URI.parse("http://#{pattern}")
+    return false if url&.hostname.blank?
+
+    hostname_parts = url.hostname.split(".")
+    if hostname_parts.first == "*"
+      hostname.end_with?(hostname_parts[1..-1].join("."))
+    else
+      hostname == url.hostname
+    end
+  rescue URI::Error
+    false
+  end
+
   def self.clear_https_cache!(domain)
     key = redis_https_key(domain)
     Discourse.redis.without_namespace.del(key)
@@ -418,30 +456,13 @@ class FinalDestination
     return false if @uri.scheme == "https" && @uri.port != 443
 
     # Disallow IP based crawling
-    (
-      begin
-        IPAddr.new(@uri.hostname)
-      rescue StandardError
-        nil
-      end
-    ).nil?
+    !FinalDestination.literal_ip?(@uri.hostname)
   end
 
   def http_port_ok?
     return true if @uri.port == 80
 
-    allowed_internal_hosts =
-      SiteSetting.allowed_internal_hosts&.split(/[|\n]/)&.filter_map { |aih| aih.strip.presence }
-    return false if allowed_internal_hosts.empty? || SiteSetting.s3_endpoint.blank?
-    return false if allowed_internal_hosts.none? { |aih| hostname_matches_s3_endpoint?(aih) }
-
-    true
-  end
-
-  def hostname_matches_s3_endpoint?(allowed_internal_host)
-    s3_endpoint_uri = URI(SiteSetting.s3_endpoint)
-    hostname_matches?("http://#{allowed_internal_host}") && @uri.port == s3_endpoint_uri.port &&
-      @uri.hostname.end_with?(s3_endpoint_uri.hostname)
+    FinalDestination.s3_endpoint_http_port_allowed?(@uri.hostname, @uri.port)
   end
 
   def hostname
@@ -539,6 +560,8 @@ class FinalDestination
       read_timeout: @opts[:read_timeout],
       total_timeout: @opts[:total_timeout],
       max_body_bytes: @opts[:max_body_bytes],
+      allow_custom_ports: skip_validations?,
+      allow_ip_addresses: skip_validations?,
     ) { |http| yield http }
   end
 

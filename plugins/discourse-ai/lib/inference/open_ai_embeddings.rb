@@ -24,12 +24,20 @@ module DiscourseAi
         payload = { model: model, input: content }
         payload[:dimensions] = dimensions if dimensions.present?
 
+        uri = URI(endpoint)
         response =
-          FinalDestination::HTTP.post(
-            URI(endpoint),
-            JSON.generate(payload),
-            headers.merge({ "Content-Type" => "application/json" }),
-          )
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.is_a?(URI::HTTPS),
+            allow_custom_ports: true,
+          ) do |http|
+            http.post(
+              uri.request_uri,
+              JSON.generate(payload),
+              headers.merge({ "Content-Type" => "application/json" }),
+            )
+          end
 
         if response.code.to_i == 200
           JSON.parse(response.body, symbolize_names: true).dig(:data, 0, :embedding)

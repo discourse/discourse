@@ -12,11 +12,15 @@ module DiscourseChatIntegration
       def self.send_via_webhook(message)
         uri = URI(SiteSetting.chat_integration_mattermost_webhook_url)
 
-        http = FinalDestination::HTTP.new(uri.host, uri.port)
-        http.use_ssl = (uri.scheme == "https")
         req = FinalDestination::HTTP::Post.new(uri, "Content-Type" => "application/json")
         req.body = message.to_json
-        response = http.request(req)
+        response =
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.scheme == "https",
+            allow_custom_ports: true,
+          ) { |http| http.request(req) }
 
         unless response.kind_of? Net::HTTPSuccess
           if response.body.include? "Couldn't find the channel"

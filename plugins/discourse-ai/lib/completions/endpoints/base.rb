@@ -518,6 +518,7 @@ module DiscourseAi
                 model_uri.host,
                 model_uri.port,
                 use_ssl: use_ssl?,
+                allow_custom_ports: true,
                 read_timeout: transport_timeout,
                 max_body_bytes: max_response_bytes,
                 total_timeout:

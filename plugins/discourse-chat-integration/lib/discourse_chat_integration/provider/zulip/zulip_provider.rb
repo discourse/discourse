@@ -15,9 +15,6 @@ module DiscourseChatIntegration
       def self.send_message(message)
         uri = URI("#{SiteSetting.chat_integration_zulip_server}/api/v1/messages")
 
-        http = FinalDestination::HTTP.new(uri.host, uri.port)
-        http.use_ssl = (uri.scheme == "https")
-
         req = FinalDestination::HTTP::Post.new(uri)
         req.basic_auth(
           SiteSetting.chat_integration_zulip_bot_email_address,
@@ -25,9 +22,12 @@ module DiscourseChatIntegration
         )
         req.set_form_data(message)
 
-        response = http.request(req)
-
-        response
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.scheme == "https",
+          allow_custom_ports: true,
+        ) { |http| http.request(req) }
       end
 
       def self.generate_zulip_message(post, stream, subject)

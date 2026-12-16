@@ -33,6 +33,8 @@ task "smoke:test" do
         uri.port,
         use_ssl: uri.scheme == "https",
         allow_private_addresses: true,
+        allow_custom_ports: true,
+        allow_ip_addresses: true,
       ) { |http| http.request(request) }
 
     success = response.code == "200"

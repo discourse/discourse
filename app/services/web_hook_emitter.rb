@@ -34,6 +34,7 @@ class WebHookEmitter
           uri.hostname,
           uri.port,
           use_ssl: uri.is_a?(URI::HTTPS),
+          allow_custom_ports: true,
           read_timeout: REQUEST_TIMEOUT,
           total_timeout: REQUEST_TIMEOUT,
           **connection_opts,
@@ -50,7 +51,7 @@ class WebHookEmitter
     else
       event_update_args[:status] = -1
       message =
-        if error.is_a?(FinalDestination::SSRFDetector::DisallowedIpError)
+        if error.is_a?(FinalDestination::SSRFError)
           I18n.t("webhooks.payload_url.blocked_or_internal")
         else
           error.class.name

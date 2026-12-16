@@ -36,7 +36,14 @@ module DiscourseAi
             headers["Authorization"] = "Bearer #{SiteSetting.ai_hugging_face_tei_reranker_api_key}"
           end
 
-          response = FinalDestination::HTTP.post(URI("#{api_endpoint}/rerank"), body, headers)
+          uri = URI("#{api_endpoint}/rerank")
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+              allow_custom_ports: true,
+            ) { |http| http.post(uri.request_uri, body, headers) }
 
           raise Net::HTTPBadResponse.new("HTTP #{response.code}") if response.code.to_i != 200
 
@@ -80,7 +87,13 @@ module DiscourseAi
           headers["Authorization"] = "Bearer #{key}"
         end
 
-        FinalDestination::HTTP.post(URI(endpoint), body, headers)
+        uri = URI(endpoint)
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.is_a?(URI::HTTPS),
+          allow_custom_ports: true,
+        ) { |http| http.post(uri.request_uri, body, headers) }
       end
     end
   end

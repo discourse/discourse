@@ -5,6 +5,9 @@ class FinalDestination
     class DisallowedIpError < SSRFError
     end
 
+    class DisallowedUriError < SSRFError
+    end
+
     class LookupFailedError < SSRFError
     end
 

@@ -123,6 +123,7 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
               uri.hostname,
               uri.port,
               use_ssl: uri.is_a?(URI::HTTPS),
+              allow_custom_ports: true,
               total_timeout: request_timeout_seconds,
               read_timeout: request_timeout_seconds,
             ) { |http| http.get(uri.request_uri, {}) }
@@ -214,7 +215,8 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
                             end
 
                             builder.request :url_encoded # form-encode POST params
-                            builder.adapter FinalDestination::FaradayAdapter # make requests with FinalDestination::HTTP
+                            builder.adapter FinalDestination::FaradayAdapter,
+                                            allow_custom_ports: true # make requests with FinalDestination::HTTP
                           end
                         }
   end

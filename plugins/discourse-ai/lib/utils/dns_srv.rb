@@ -40,7 +40,12 @@ module DiscourseAi
 
       def self.server_available?(server)
         response =
-          FinalDestination::HTTP.get_response(URI("https://#{server.target}:#{server.port}/health"))
+          FinalDestination::HTTP.start(
+            server.target.to_s,
+            server.port,
+            use_ssl: true,
+            allow_custom_ports: true,
+          ) { |http| http.get("/health") }
         response.is_a?(Net::HTTPSuccess)
       rescue StandardError
         false

@@ -115,6 +115,8 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: true,
+            allow_custom_ports: true,
+            allow_ip_addresses: true,
             read_timeout: server.timeout_seconds,
             total_timeout: server.timeout_seconds,
           ) do |http|

@@ -223,6 +223,8 @@ module DiscourseAi
               uri.hostname,
               uri.port,
               use_ssl: uri.is_a?(URI::HTTPS),
+              allow_custom_ports: true,
+              allow_ip_addresses: true,
               total_timeout: server.timeout_seconds,
               read_timeout: server.timeout_seconds,
             ) do |http|
@@ -294,6 +296,8 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: uri.is_a?(URI::HTTPS),
+            allow_custom_ports: true,
+            allow_ip_addresses: true,
             total_timeout: server.timeout_seconds,
             read_timeout: server.timeout_seconds,
           ) do |http|

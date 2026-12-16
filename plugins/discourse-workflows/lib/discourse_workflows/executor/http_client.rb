@@ -100,6 +100,7 @@ module DiscourseWorkflows
           uri.hostname,
           uri.port,
           use_ssl: uri.is_a?(URI::HTTPS),
+          allow_custom_ports: true,
           read_timeout: REQUEST_TIMEOUT,
           total_timeout: REQUEST_TIMEOUT,
           max_body_bytes: max_bytes + 1,

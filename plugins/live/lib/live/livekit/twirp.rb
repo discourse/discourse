@@ -33,6 +33,7 @@ module Live
             uri.host,
             uri.port,
             use_ssl: uri.scheme == "https",
+            allow_custom_ports: true,
             total_timeout: timeout,
             read_timeout: timeout,
           ) do |http|

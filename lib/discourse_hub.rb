@@ -76,6 +76,8 @@ module DiscourseHub
         uri.port,
         use_ssl: uri.is_a?(URI::HTTPS),
         allow_private_addresses: true,
+        allow_custom_ports: true,
+        allow_ip_addresses: true,
       ) do |http|
         http.send_request(
           action.to_s.upcase,
@@ -100,6 +102,8 @@ module DiscourseHub
         uri.port,
         use_ssl: uri.is_a?(URI::HTTPS),
         allow_private_addresses: true,
+        allow_custom_ports: true,
+        allow_ip_addresses: true,
       ) do |http|
         http.send_request(
           action.to_s.upcase,
