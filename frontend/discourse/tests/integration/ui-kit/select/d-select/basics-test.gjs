@@ -292,16 +292,8 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
       }
     });
 
-    test("a row just past the ceiling never scrolls the popup sideways", async function (assert) {
-      const sideways = () =>
-        [find(".d-select__content"), ...findAll(".d-select__content *")].filter(
-          (element) =>
-            ["auto", "scroll"].includes(getComputedStyle(element).overflowX) &&
-            element.scrollWidth > element.clientWidth
-        ).length;
-      const scrolled = [];
-      // Row widths around the 400px ceiling, so one lands within a pixel of it.
-      for (let width = 360; width <= 392; width++) {
+    test("a row just past the ceiling is capped to the popup's width", async function (assert) {
+      const open = async (width) => {
         const style = trustHTML(`display: inline-block; width: ${width}px`);
         await render(
           <template>
@@ -316,11 +308,27 @@ module("Integration | ui-kit | select | DSelect | layout", function (hooks) {
         );
         await click(".d-select__trigger");
         await settledAfterFrame();
-        if (sideways()) {
-          scrolled.push(width);
+      };
+      // Counts scrolled and clipped content alike: the list hides sideways overflow.
+      const tooWide = () =>
+        [find(".d-select__content"), ...findAll(".d-select__content *")].some(
+          (element) => element.scrollWidth > element.clientWidth
+        );
+
+      await open(300);
+      // The content width that brings the popup to its 400px ceiling.
+      const edge =
+        400 -
+        (find(".d-select__content").offsetWidth -
+          find(".d-select__option span[style]").offsetWidth);
+      const overflowing = tooWide() ? [300] : [];
+      for (let width = edge - 1; width <= edge + 1; width++) {
+        await open(width);
+        if (tooWide()) {
+          overflowing.push(width);
         }
       }
-      assert.deepEqual(scrolled, [], "no row width scrolls the popup sideways");
+      assert.deepEqual(overflowing, [], "no row is wider than the popup");
     });
 
     test("rows wrap at their final width from the first frame", async function (assert) {
