@@ -331,6 +331,10 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
       .isNotDisabled();
 
     const viewport = document.querySelector(".nested-minimap__viewport");
+    assert.dom(viewport).hasAttribute("aria-valuenow", "0");
+    const opValueText = viewport.getAttribute("aria-valuetext");
+    assert.true(Boolean(opValueText), "sets aria-valuetext on render");
+
     const rect = viewport.getBoundingClientRect();
     await triggerEvent(viewport, "pointermove", { clientY: rect.top + 10 });
 
@@ -366,5 +370,10 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
     assert
       .dom('.nested-minimap__step-btn[title="Previous thread"]')
       .isNotDisabled();
+    assert.notStrictEqual(
+      viewport.getAttribute("aria-valuetext"),
+      opValueText,
+      "updates aria-valuetext when the active post moves"
+    );
   });
 });

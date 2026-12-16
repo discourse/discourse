@@ -95,10 +95,6 @@ export default class NestedTreeMinimap extends Component {
 
   setupViewport = modifier((element) => {
     this.#viewportEl = element;
-    this.#appliedFadeTop = null;
-    this.#appliedFadeBottom = null;
-    this.#appliedAriaValueNow = null;
-    this.#appliedAriaValueText = null;
     this.#observeRootsResize();
     this.#scheduleViewportSync();
     return () => {
@@ -111,36 +107,16 @@ export default class NestedTreeMinimap extends Component {
     };
   });
 
+  // Syncing here autotracks the layout and args the controls read, so this re-runs when
+  // they change; scroll-driven position changes are written by #syncActiveControls directly.
   setupRailControl = modifier((element, [slot]) => {
-    if (slot === "endpoint") {
-      this.#endpointEl = element;
-      this.#appliedLabel = null;
-      this.#appliedAtOp = null;
-    } else if (slot === "prev") {
-      this.#prevStepEl = element;
-      this.#appliedCanStepPrev = null;
-    } else if (slot === "next") {
-      this.#nextStepEl = element;
-      this.#appliedCanStepNext = null;
-    }
+    this.#railControls[slot] = element;
+    this.#syncActiveControls();
     return () => {
-      if (slot === "endpoint" && this.#endpointEl === element) {
-        this.#endpointEl = null;
-      } else if (slot === "prev" && this.#prevStepEl === element) {
-        this.#prevStepEl = null;
-      } else if (slot === "next" && this.#nextStepEl === element) {
-        this.#nextStepEl = null;
+      if (this.#railControls[slot] === element) {
+        delete this.#railControls[slot];
       }
     };
-  });
-
-  syncRailState = modifier(() => {
-    // Re-sync imperative rail controls when layout or root metadata changes.
-    void this.layout;
-    void this.args.hasMoreRoots;
-    void this.args.totalRootCount;
-    void this.args.contextMode;
-    this.#syncActiveControls();
   });
 
   // Captures the trigger before the trap moves focus into the drawer.
@@ -155,7 +131,6 @@ export default class NestedTreeMinimap extends Component {
 
   setupMapGroup = modifier((element) => {
     this.#mapGroupEl = element;
-    this.#appliedContentOffsetY = null;
     this.#applyPanOffset();
     return () => {
       if (this.#mapGroupEl === element) {
@@ -216,9 +191,9 @@ export default class NestedTreeMinimap extends Component {
   #viewportEl = null;
   #mapGroupEl = null;
   #svgEl = null;
-  #endpointEl = null;
-  #prevStepEl = null;
-  #nextStepEl = null;
+  #railControls = {};
+  // Last value written per element, so scroll ticks skip no-op DOM writes.
+  #appliedValues = new WeakMap();
   #barElements = [];
   #barLayout = null;
   #barStateKeys = null;
@@ -234,15 +209,6 @@ export default class NestedTreeMinimap extends Component {
   #rootsResizeObserver = null;
   #treeChangeFrame = null;
   #contentOffsetY = 0;
-  #appliedContentOffsetY = null;
-  #appliedFadeTop = null;
-  #appliedFadeBottom = null;
-  #appliedLabel = null;
-  #appliedAtOp = null;
-  #appliedAriaValueNow = null;
-  #appliedAriaValueText = null;
-  #appliedCanStepPrev = null;
-  #appliedCanStepNext = null;
   #tooltipY = 0;
   #lastReportedLabel = null;
 
@@ -773,46 +739,56 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
 
-    if (this.#endpointEl) {
-      const label = this.positionLabel;
-      if (this.#appliedLabel !== label) {
-        this.#appliedLabel = label;
-        this.#endpointEl.textContent = label;
-      }
-      if (this.#appliedAtOp !== this.#atOp) {
-        this.#appliedAtOp = this.#atOp;
-        this.#endpointEl.classList.toggle("--at-endpoint", this.#atOp);
-      }
+    const { endpoint, viewport, prev, next } = this.#railControls;
+
+    if (endpoint) {
+      this.#applyIfChanged(endpoint, "label", this.positionLabel, (label) => {
+        endpoint.textContent = label;
+      });
+      this.#applyIfChanged(endpoint, "atOp", this.#atOp, (atOp) => {
+        endpoint.classList.toggle("--at-endpoint", atOp);
+      });
     }
 
-    if (this.#viewportEl) {
-      const valueNow = String(this.currentRootIndex);
-      if (this.#appliedAriaValueNow !== valueNow) {
-        this.#appliedAriaValueNow = valueNow;
-        this.#viewportEl.setAttribute("aria-valuenow", valueNow);
-      }
-      const valueText = this.ariaValueText;
-      if (this.#appliedAriaValueText !== valueText) {
-        this.#appliedAriaValueText = valueText;
-        this.#viewportEl.setAttribute("aria-valuetext", valueText);
-      }
+    if (viewport) {
+      this.#applyIfChanged(
+        viewport,
+        "valueNow",
+        String(this.currentRootIndex),
+        (valueNow) => viewport.setAttribute("aria-valuenow", valueNow)
+      );
+      this.#applyIfChanged(
+        viewport,
+        "valueText",
+        this.ariaValueText,
+        (valueText) => viewport.setAttribute("aria-valuetext", valueText)
+      );
     }
 
-    if (this.#prevStepEl) {
-      const canPrev = this.canStepPrev;
-      if (this.#appliedCanStepPrev !== canPrev) {
-        this.#appliedCanStepPrev = canPrev;
-        this.#prevStepEl.disabled = !canPrev;
-      }
+    if (prev) {
+      this.#applyIfChanged(prev, "enabled", this.canStepPrev, (enabled) => {
+        prev.disabled = !enabled;
+      });
     }
 
-    if (this.#nextStepEl) {
-      const canNext = this.canStepNext;
-      if (this.#appliedCanStepNext !== canNext) {
-        this.#appliedCanStepNext = canNext;
-        this.#nextStepEl.disabled = !canNext;
-      }
+    if (next) {
+      this.#applyIfChanged(next, "enabled", this.canStepNext, (enabled) => {
+        next.disabled = !enabled;
+      });
     }
+  }
+
+  #applyIfChanged(element, key, value, apply) {
+    let applied = this.#appliedValues.get(element);
+    if (!applied) {
+      applied = new Map();
+      this.#appliedValues.set(element, applied);
+    }
+    if (applied.has(key) && applied.get(key) === value) {
+      return;
+    }
+    applied.set(key, value);
+    apply(value);
   }
 
   #setHoveredItem(item) {
@@ -831,23 +807,6 @@ export default class NestedTreeMinimap extends Component {
       this.#rootsEl = document.querySelector(".nested-view__roots");
     }
     return this.#rootsEl;
-  }
-
-  #getControlsEl(rootsEl) {
-    const viewEl = rootsEl?.parentElement;
-    if (!viewEl || viewEl.classList.contains("nested-context-view")) {
-      return null;
-    }
-    for (
-      let child = viewEl.firstElementChild;
-      child;
-      child = child.nextElementSibling
-    ) {
-      if (child.classList.contains("nested-view__controls")) {
-        return child;
-      }
-    }
-    return null;
   }
 
   #applyBarStates(layout = this.#barLayout) {
@@ -1013,28 +972,31 @@ export default class NestedTreeMinimap extends Component {
   }
 
   #applyPanOffset() {
-    if (
-      this.#mapGroupEl &&
-      this.#appliedContentOffsetY !== this.#contentOffsetY
-    ) {
-      this.#appliedContentOffsetY = this.#contentOffsetY;
-      this.#mapGroupEl.style.transform = `translateY(${-this.#contentOffsetY}px)`;
+    const mapGroup = this.#mapGroupEl;
+    if (mapGroup) {
+      this.#applyIfChanged(
+        mapGroup,
+        "offset",
+        this.#contentOffsetY,
+        (offset) => {
+          mapGroup.style.transform = `translateY(${-offset}px)`;
+        }
+      );
     }
-    if (this.#viewportEl) {
+    const viewport = this.#viewportEl;
+    if (viewport) {
       const maxOffset = Math.max(
         0,
         this.layout.contentHeight - this.trackHeight
       );
       const fadeTop = maxOffset > 0 && this.#contentOffsetY > 2;
       const fadeBottom = maxOffset > 0 && this.#contentOffsetY < maxOffset - 2;
-      if (this.#appliedFadeTop !== fadeTop) {
-        this.#appliedFadeTop = fadeTop;
-        this.#viewportEl.classList.toggle("--fade-top", fadeTop);
-      }
-      if (this.#appliedFadeBottom !== fadeBottom) {
-        this.#appliedFadeBottom = fadeBottom;
-        this.#viewportEl.classList.toggle("--fade-bottom", fadeBottom);
-      }
+      this.#applyIfChanged(viewport, "fadeTop", fadeTop, (fade) => {
+        viewport.classList.toggle("--fade-top", fade);
+      });
+      this.#applyIfChanged(viewport, "fadeBottom", fadeBottom, (fade) => {
+        viewport.classList.toggle("--fade-bottom", fade);
+      });
     }
   }
 
@@ -1077,9 +1039,7 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
 
-    const controls = this.#getControlsEl(rootsEl);
-    const anchorOffset =
-      (this.header.headerOffset || 0) + (controls?.offsetHeight || 0) + 12;
+    const anchorOffset = (this.header.headerOffset || 0) + 12;
 
     const exact = rootsEl.querySelector(
       `[data-post-number="${item.postNumber}"]`
@@ -1125,9 +1085,7 @@ export default class NestedTreeMinimap extends Component {
 
     const trackHeight = this.trackHeight;
     const rootsEl = this.#getRootsEl();
-    const controls = this.#getControlsEl(rootsEl);
-    const viewportTop =
-      (this.header.headerOffset || 0) + (controls?.offsetHeight || 0);
+    const viewportTop = this.header.headerOffset || 0;
     const viewportBottom = window.innerHeight;
     const anchorY = viewportTop + 16;
 
@@ -1209,43 +1167,27 @@ export default class NestedTreeMinimap extends Component {
       }
     }
 
-    let barsDirty = false;
-    if (!setsEqual(this.#inViewportPostNumbers, nextVisible)) {
+    const inViewportChanged = !setsEqual(
+      this.#inViewportPostNumbers,
+      nextVisible
+    );
+    if (inViewportChanged) {
       this.#inViewportPostNumbers = nextVisible;
-      barsDirty = true;
     }
 
     let activeChanged = false;
     if (viewingOp) {
-      if (this.#atOp !== true) {
-        this.#atOp = true;
-        activeChanged = true;
-      }
-      if (this.#activePostNumber !== null) {
-        this.#activePostNumber = null;
-        activeChanged = true;
-      }
+      activeChanged = this.#setActiveState({ atOp: true, postNumber: null });
     } else if (anchorItem) {
-      if (this.#atOp !== false) {
-        this.#atOp = false;
-        activeChanged = true;
-      }
-      if (this.#activePostNumber !== anchorItem.postNumber) {
-        this.#activePostNumber = anchorItem.postNumber;
-        activeChanged = true;
-      }
+      activeChanged = this.#setActiveState({
+        atOp: false,
+        postNumber: anchorItem.postNumber,
+      });
     }
 
-    if (barsDirty || activeChanged) {
+    // #setActiveState already re-applied bar states when the active post moved.
+    if (inViewportChanged && !activeChanged) {
       this.#applyBarStates();
-    }
-
-    if (activeChanged) {
-      if (this.isDrawer && this.args.drawerOpen) {
-        this.drawerActiveVersion++;
-      } else {
-        this.#syncActiveControls();
-      }
     }
 
     this.#reportPositionLabelIfNeeded();
@@ -1494,6 +1436,7 @@ export default class NestedTreeMinimap extends Component {
             style={{this.viewportStyle}}
             tabindex="0"
             {{this.setupViewport}}
+            {{this.setupRailControl "viewport"}}
             {{on "pointermove" this.handlePointerMove}}
             {{on "pointerleave" this.handlePointerLeave}}
             {{on "keydown" this.handleTrackKeyDown}}
@@ -1615,7 +1558,6 @@ export default class NestedTreeMinimap extends Component {
             "nested-minimap-rail__footer-controls"
             (if this.composer.visible "--hidden")
           }}
-          {{this.syncRailState}}
         >
           <PluginOutlet
             @name="nested-view-floating-actions"
