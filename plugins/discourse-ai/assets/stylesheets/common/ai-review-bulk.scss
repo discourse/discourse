@@ -15,27 +15,23 @@
     border-radius: var(--d-border-radius);
     font-weight: 600;
     background: var(--primary-low);
-    color: var(--primary-high);
+    color: var(--primary);
   }
 
   &.--not-spam &__badge {
     background: var(--success-low);
-    color: var(--success-hover);
   }
 
   &.--spam &__badge {
     background: var(--danger-low);
-    color: var(--danger-hover);
   }
 
   &.--other &__badge {
     background: var(--tertiary-low);
-    color: var(--tertiary-hover);
   }
 
   &.--uncertain &__badge {
-    background: var(--highlight-low);
-    color: var(--primary);
+    background: var(--highlight-bg);
   }
 
   &__meta {
