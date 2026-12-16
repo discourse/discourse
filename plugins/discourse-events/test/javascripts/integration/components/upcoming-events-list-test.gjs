@@ -43,8 +43,7 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
 
     this.appEvents = this.owner.lookup("service:app-events");
 
-    // Like the fixture times, `today` is in the browser zone
-    this.clock = fakeTime(today, moment.tz.guess(), true);
+    this.clock = fakeTime(today, null, true);
   });
 
   hooks.afterEach(function () {
