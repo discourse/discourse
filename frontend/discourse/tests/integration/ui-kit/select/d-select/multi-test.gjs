@@ -1789,13 +1789,13 @@ module(
       );
       const select = dSelect(".d-select");
       await assert.rejects(
-        select.removeSelectedRow(2),
+        select.remove(2),
         /selected row for 2 was not found/,
         "an unheld row is not a removal target"
       );
       assert.false(onChange.called, "the unheld row was not selected");
 
-      await select.removeSelectedRow(1);
+      await select.remove(1);
       assert.true(onChange.calledOnceWith([]), "the held row is deselected");
     });
 
