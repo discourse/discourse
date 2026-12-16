@@ -210,7 +210,6 @@ export default class Revisions extends Component {
 
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="post-revisions"
           @outletArgs={{lazyHash model=@model}}
         />

@@ -2278,6 +2278,15 @@ email:
   apply_custom_styles_to_digest:
     default: true
     area: "email"
+  enable_email_theme_header_and_footer:
+    default: false
+    client: true
+    hidden: true
+    area: "email"
+  restrict_admin_email_test_sends_to_self:
+    default: false
+    hidden: true
+    area: "email"
   email_accent_bg_color:
     type: color
     default: "#2F70AC"
@@ -4624,6 +4633,13 @@ api:
     default: 0
     max: 36500
     hidden: true
+  api_key_default_allowed_ips:
+    default: "0.0.0.0/0|::/0"
+    type: list
+    list_type: ip_address
+    area: "api_keys"
+    requires_confirmation: "simple"
+    validator: "IpListSettingValidator"
 
 user_api:
   allow_user_api_key_scopes:
@@ -4834,36 +4850,17 @@ experimental:
       allow_enabled_for:
         - everyone
       learn_more_url: "https://meta.discourse.org/t/-/411435"
-  reporting_improvements:
-    default: false
-    client: true
-    hidden: true
-    area: "experimental"
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/395768"
   enable_auto_grid_images:
     default: true
     client: true
     area: "experimental"
-  enable_new_checkbox_style:
-    default: false
-    client: true
-    hidden: true
-    area: "experimental"
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/403284"
-      body_class: true
   enable_new_reordering_controls:
     default: false
     client: true
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:
@@ -5010,15 +5007,6 @@ experimental:
     default: true
     hidden: true
     client: true
-  floating_dismiss_topics_on_mobile:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/387322"
-      body_class: true
   enable_simplified_category_creation:
     default: false
     hidden: true
@@ -5027,17 +5015,6 @@ experimental:
       status: "permanent"
       impact: "feature,staff"
       learn_more_url: "https://meta.discourse.org/t/-/394971"
-  enable_new_defaults_for_trust_level_3_requirements:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "site_setting_default,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/397098"
-      permanent_warning: false
-      allow_enabled_for:
-        - everyone
   experimental_topic_category_change_notification:
     default: false
     hidden: true

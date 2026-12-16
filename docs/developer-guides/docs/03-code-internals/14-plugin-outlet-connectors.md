@@ -47,14 +47,6 @@ For our hypothetical "brand official topics" connector, the file might look like
 </template>
 ```
 
-[quote]
-[details=ℹ️ Legacy wrapper elements]
-In the past, connectors were authored using `.hbs` files. When these files are used, the plugin outlet may automatically introduce a wrapper element. The element type is defined by `@connectorTagName` on the `<PluginOutlet />`.
-
-Modern `.gjs`-based connectors have full control of their DOM. No automatic wrapper element will be introduced.
-[/details]
-[/quote]
-
 # Using outlet arguments
 
 Plugin Outlets provide information about the surrounding context via `@outletArgs`. The arguments passed to each outlet vary. An easy way to view the arguments is to add this to your template:
@@ -77,14 +69,6 @@ In our `topic-above-posts` example, the rendered topic is available under `@outl
   </div>
 </template>
 ```
-
-[quote]
-[details=ℹ️ Legacy ways to access arguments]
-In many Plugin Outlets, by default it is possible to access arguments using `{{argName}}` or `{{this.argName}}`. For now, this still works in existing outlets.
-
-New plugin outlets (with `@defaultGlimmer={{true}}`) render connectors as 'template only glimmer components', which do not have a `this` context. Eventually, existing Plugin Outlets will also be migrated to this pattern. The `@outletArgs` technique is best because it will work consistently in both classic and glimmer plugin outlets.
-[/details]
-[/quote]
 
 # Adding more complex logic
 
@@ -121,12 +105,6 @@ export default class BrandOfficialTopics extends Component {
 }
 ```
 
-[quote]
-[details=ℹ️ Legacy ways to define complex logic]
-In older versions of Discourse, connectors were defined as a `.hbs` template plus an adjacent `.js` file, and it wasn't possible to export a custom component definition. Instead, you could export an object with `setupComponent(args, component)` and `teardownComponent(component)` functions. These older techniques are not officially deprecated yet, but we recommend switching to a single `.gjs` file with a class-based component going forwards.
-[/details]
-[/quote]
-
 # Conditional rendering
 
 If you only want your content to be rendered under certain conditions, it's often enough to wrap your template with a handlebars `{{#if}}` block. If that's not enough, you may want to use the `shouldRender` hook to control whether your connector template is rendered at all.
@@ -152,14 +130,6 @@ export default class BrandOfficialTopics extends Component {
 Now the connector will only be rendered when the first post of the topic was created by a team member.
 
 `shouldRender` is evaluated in a Glimmer autotracking context. Future changes to any referenced properties (e.g. `outletArgs`) will cause the function to be re-evaluated.
-
-[quote]
-[details=ℹ️ Legacy shouldRender implementations]
-**Autotracking:** Before Discourse 3.1, `shouldRender` would only be evaluated during initial render. Changes to referenced properties would not cause the function to be re-evaluated.
-
-**Non-class syntax:** For now, defining a `shouldRender` function in a plain (non-class) javascript object is still supported, but we recommend moving towards a class-based or templateOnly-based syntax going forward.
-[/details]
-[/quote]
 
 # Introducing new outlets
 

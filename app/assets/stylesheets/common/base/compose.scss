@@ -95,7 +95,10 @@ html.composer-open:not(.has-full-page-chat) {
     padding: 0.5em;
 
     @include viewport.until(sm) {
-      padding-bottom: max(env(safe-area-inset-bottom), 6px);
+      padding-bottom: var(
+        --composer-keyboard-padding,
+        max(env(safe-area-inset-bottom), 6px)
+      );
       flex-grow: 1;
       min-height: 0;
     }
@@ -103,6 +106,7 @@ html.composer-open:not(.has-full-page-chat) {
     @include viewport.from(sm) {
       margin: 0 auto;
       height: calc(100% - 11px);
+      padding-bottom: var(--composer-keyboard-padding, 0.5em);
       width: 100%;
     }
   }
@@ -803,14 +807,31 @@ html.chromeos-device.keyboard-visible #reply-control.open {
     }
 
     &.keyboard-visible #reply-control.open {
+      --composer-keyboard-padding: 0.375em;
       height: calc(var(--composer-vh, 1vh) * 100);
 
       .grippie {
         display: none;
       }
+    }
 
-      .reply-area {
-        padding-bottom: 0.375em;
+    @include viewport.until(sm) {
+      // iOS reports the new viewport after dismissal. Restore the resting
+      // height and safe area together as soon as focus clears.
+      &:where(.ios-device:not(.ipados-device, :focus-within)) {
+        &.keyboard-visible #reply-control.open {
+          height: 100dvh;
+
+          .reply-area {
+            --composer-keyboard-padding: initial;
+          }
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+          #reply-control.open .reply-area {
+            transition: padding-bottom 0.2s;
+          }
+        }
       }
     }
 

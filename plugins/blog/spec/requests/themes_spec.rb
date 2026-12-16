@@ -185,6 +185,31 @@ RSpec.describe "Blog themes", type: :request do
 
   describe "Discourse Blog preset" do
     it_behaves_like "a bundled theme", "discourse-blog", "discourse-journal"
+
+    it "swaps the listing's archive link for a menu of the blog's tags" do
+      blog = Blog::Instance.default_blog
+      token = Blog::ThemePreview.token_for(Blog::ThemePresets.find("discourse-blog"), blog:)
+      toolbar = -> do
+        get "https://blog.example.com/", params: { blog_theme_preview: token }
+        Nokogiri.HTML5(response.body).at_css(".discourse-journal__toolbar")
+      end
+      expect(toolbar.call.at_css("> a").text).to include(I18n.t("blog.all_articles"))
+
+      topic.tags << Fabricate(:tag, name: "field-notes")
+      publication =
+        Blog::Publication.create!(
+          topic:,
+          discussion_topic: topic,
+          published: true,
+          published_at: 1.day.ago,
+          path: "/reference-story",
+        )
+      Blog::Path.create!(publication:, path: publication.path)
+
+      menu = toolbar.call.at_css("details")
+      expect(menu.at_css("summary").text).to eq(I18n.t("blog.tags"))
+      expect(menu.css("a").map(&:text)).to eq(["field-notes"])
+    end
   end
 
   describe "Broadsheet preset" do
@@ -557,6 +582,59 @@ RSpec.describe "Blog themes", type: :request do
       expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(
         Blog::ThemePresets::DEFAULT_ID,
       )
+    end
+
+    it "imports a theme's fonts and images and serves them to its stylesheet and templates" do
+      get "https://test.localhost/session/#{admin.encoded_username}/become"
+      files = {
+        "blog-theme.json" =>
+          attributes
+            .slice(:name, :accent_color, :paper_color, :ink_color)
+            .merge(version: 2)
+            .to_json,
+        "blog.css" => '@font-face { font-family: Body; src: url("assets/fonts/body.woff2"); }',
+        "templates/layout.liquid" => '<img src="{{ assets["logo.png"] }}">{{ content_html }}',
+        "assets/fonts/body.woff2" => "font bytes",
+        "assets/logo.png" => "image bytes",
+      }
+      archive =
+        Zip::OutputStream.write_buffer do |zip|
+          files.each do |name, content|
+            zip.put_next_entry(name)
+            zip.write(content)
+          end
+        end
+
+      Tempfile.create(%w[blog-theme .zip]) do |file|
+        file.binmode
+        file.write(archive.string)
+        file.flush
+        post "https://test.localhost/admin/plugins/blog/themes/import.json",
+             params: {
+               file: Rack::Test::UploadedFile.new(file.path, "application/zip"),
+             }
+      end
+
+      expect(response.status).to eq(201)
+      theme = response.parsed_body
+      expect(theme["assets"]).to eq(%w[fonts/body.woff2 logo.png])
+      urls = Blog::ThemeAssets.urls(Blog::BlogTheme.find(theme["id"]))
+
+      post "https://test.localhost/admin/plugins/blog/themes/#{theme["id"]}/activate.json",
+           params: {
+             revision: theme["revision"],
+           }
+      get "https://blog.example.com/"
+      html = Nokogiri.HTML5(response.body)
+      expect(html.at_css("img")["src"]).to eq(urls["logo.png"])
+      get html.at_css('link[href*="blog-theme.css"]')["href"]
+      expect(response.body).to include(%(src: url("#{urls["fonts/body.woff2"]}")))
+
+      get "https://test.localhost/admin/plugins/blog/themes/#{theme["id"]}/export"
+      Zip::File.open_buffer(response.body) do |zip|
+        expect(zip.read("assets/fonts/body.woff2")).to eq("font bytes".b)
+        expect(zip.read("assets/logo.png")).to eq("image bytes".b)
+      end
     end
 
     it "restricts imports and exports to admins on the discussion host" do

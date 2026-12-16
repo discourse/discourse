@@ -108,6 +108,7 @@ lt:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -555,6 +556,10 @@ lt:
               too_many: "Per daug žodžių šiam veiksmui"
             base:
               invalid_url: "Pakeitimo URL neteisingas"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "turi būti ateityje."
       <<: *errors
   uncategorized_category_name: "Neklasifikuota"
   general_category_name: "Bendrieji"
@@ -1707,6 +1712,16 @@ lt:
       Jei susidomėjote, spustelėkite žemiau esančią nuorodą:
 
       %{invite_link}
+  bot_roles:
+    timeframes:
+      forever: "amžinai"
+    confirm:
+      grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
+    audit:
+      active: "aktyvus"
+      revoked: "atšauktas"
+      expired: "baigėsi galiojimo laikas"
   admin_confirmation_mailer:
     title: "Admino patvirtinimas"
     subject_template: "[%{email_prefix}] Patvirtinti naują administratorių"
@@ -1725,6 +1740,9 @@ lt:
   flag_reasons:
     spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."
     notify_moderators: "Jūsų įrašas buvo pažymėtas **moderatoriaus dėmesiui**: bendruomenė mano, kad dėl įrašo reikia rankinio darbuotojo įsikišimo."
+    removal:
+      chat_message: "pokalbio žinutė"
+      comment: "komentaras"
     responder:
       off_topic: "Įrašas buvo pažymėtas kaip **ne į temą**: bendruomenė mano, kad jis nėra tinkamas temai, kaip šiuo metu apibrėžia pavadinimas ir pirmasis įrašas."
       spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."

@@ -171,6 +171,11 @@ th:
           list_status:
             disabled: "ปิดใช้งานแล้ว"
             active: "ใช้งานอยู่"
+          setup:
+            roles:
+              title:
+                admin: "ผู้ดูแลระบบ"
+                moderator: "ผู้ดูแล"
         tool_groups:
           users: "ผู้ใช้"
         tool_summary:
@@ -207,6 +212,8 @@ th:
         name: "ชื่อ"
         description: "รายละเอียด"
         summary: "สรุป"
+        select_credential: "เลือก"
+        done: "เสร็จ"
         save: "บันทึก"
         remove_parameter: "ลบ"
         parameter_required: "ต้องการ"

@@ -23,7 +23,7 @@ bg:
           add_menu:
             topic: "Тема"
           save: "Запазване"
-          batch_select_all: "избери всички "
+          batch_select_all: "Изберете всички"
           batch_delete: "изтрий избраните "
           unindexed_topics:
             numbered_section: "%{title} (%{count})"

@@ -40,6 +40,7 @@ ca:
         change:
           title: títol
           body: cos
+          author: autor
           tags: etiquetes
         settings_button: Configuració
       review:
@@ -59,4 +60,5 @@ ca:
       all: Tots
       drafts: Esborranys
       preview: Previsualitza
+      author: Autor
       appearance_link: Aparença

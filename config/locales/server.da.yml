@@ -47,6 +47,7 @@ da:
       date_only: "%-d. %B, %Y"
       long: "%-d. %B %Y, %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -562,6 +563,10 @@ da:
           attributes:
             linkable_type:
               invalid: "er ikke gyldig"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "skal være i fremtiden."
       <<: *errors
   uncategorized_category_name: "Ukategoriseret"
   general_category_name: "Overordnet"
@@ -1888,6 +1893,18 @@ da:
       (Hvis du *ikke* har bedt om denne download, bør du være alvorligt bekymret -- så er der nogen, der har admin-adgang til dit site.)
     no_token: |
       Beklager, dette link til download af backup er allerede blevet brugt eller er udløbet.
+  bot_roles:
+    timeframes:
+      day: "1 dag"
+      week: "1 uge"
+      forever: "forevigt"
+    confirm:
+      grant: "Tildel Admin Adgang"
+      cancel: "Annuller"
+    audit:
+      active: "aktiv"
+      revoked: "tilbagekaldt"
+      expired: "udløbet"
   admin_confirmation_mailer:
     title: "Bekræftelse af admin"
     subject_template: "[%{email_prefix}] Bekræft ny admin-konto"
@@ -1905,6 +1922,8 @@ da:
     off_topic: "Dit indlæg blev anmeldt som **undenfor-emnet**: Fællesskabet synes ikke, at det passer godt ind i emnet, som er blevet defineret af titlen og det første indlæg."
     spam: "Dit indlæg blev anmeldt som **spam**: Fællesskabet synes, at det er en reklame, noget der er overdrevent salgsfremmende i stedet for at være brugbart eller relevant for emnet."
     notify_moderators: "Dit indlæg var anmeldt **til moderation**: Fællesskabet synes, at noget ved indlægget kræver ingriben af et medlem af hjælperteamet."
+    removal:
+      chat_message: "chatbesked"
   flags_dispositions:
     agreed: "Tak for din henvendelse. Vi er enige i, at der er et problem, og vi kigger på det."
     agreed_and_deleted: "Tak for din henvendelse. Vi er enige i, at der er et problem, og vi har fjernet indlægget."

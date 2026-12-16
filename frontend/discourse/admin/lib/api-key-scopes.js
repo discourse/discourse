@@ -24,14 +24,22 @@ import { i18n } from "discourse-i18n";
  * back the read-only scope mode rather than the granular table.
  *
  * @returns {Promise<{
+ *   defaultAllowedIps: string[],
+ *   defaultAllowedIpsInvalid: boolean,
  *   globalScopes: ApiKeyScopeDefinition[],
  *   scopes: Record<string, ApiKeyScopeDefinition[]>
  * }>}
  */
 export async function loadApiKeyScopes() {
-  const { scopes } = await ajax("/admin/api/keys/scopes.json");
+  const { scopes, default_allowed_ips, default_allowed_ips_invalid } =
+    await ajax("/admin/api/keys/scopes.json");
   const { global: globalScopes, ...resourceScopes } = scopes;
-  return { globalScopes, scopes: resourceScopes };
+  return {
+    globalScopes,
+    scopes: resourceScopes,
+    defaultAllowedIps: default_allowed_ips ?? [],
+    defaultAllowedIpsInvalid: default_allowed_ips_invalid ?? false,
+  };
 }
 
 /**

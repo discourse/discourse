@@ -352,26 +352,10 @@ const workflows = [
   // To keep warnings meaningful and prevent overflowing users with them,
   // we should only add values here after fixing core and official plugins
   ...[
-    "discourse.bound-date",
-    "discourse.component-template-resolving",
-    "discourse.deprecated-resolver-normalization",
-    "discourse.ember-computed-decorators",
-    "discourse.form-kit.legacy-field-yield",
-    "discourse.format-age",
-    "discourse.hbs-extension",
-    "discourse.es6-extension",
-    "discourse.html-safe-helper",
     "discourse.modify-class-model",
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
-    "discourse.plugin-outlet-args",
-    "discourse.plugin-outlet-classic-args-clash",
-    "discourse.plugin-outlet-classic-hooks",
     "discourse.post-stream.first-post-id",
-    "discourse.register-connector-class-legacy",
-    "discourse.resolver-resolutions",
-    "discourse.static-viewport-initialization",
-    "discourse.template-action", // removed in Ember 6.0, but we have a polyfill
   ].map((matchId) => ({ handler: "notify-admin", matchId })),
 
   // used in system specs

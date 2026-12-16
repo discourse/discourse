@@ -660,7 +660,7 @@ class Middleware::RequestTracker
     env["rack.input"]&.rewind
     return if body.blank?
 
-    JSON.parse(body)
+    JSON.parse(body.force_encoding(Encoding::UTF_8).scrub)
   rescue JSON::ParserError
     nil
   end

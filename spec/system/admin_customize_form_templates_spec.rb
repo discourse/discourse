@@ -2,7 +2,10 @@
 
 describe "Admin Customize Form Templates" do
   let(:form_template_page) { PageObjects::Pages::FormTemplate.new }
-  let(:code_editor) { PageObjects::Components::CodeEditor.new }
+  let(:structure_editor) do
+    PageObjects::Components::CodeEditor.new(".form-templates__structure-editor")
+  end
+  let(:output_editor) { PageObjects::Components::CodeEditor.new(".form-templates__output-editor") }
 
   fab!(:admin)
   fab!(:form_template)
@@ -51,20 +54,28 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to edit a form template" do
+    it "omits partial tags from output template autocomplete" do
+      visit("/admin/customize/form-templates/#{form_template.id}")
+
+      suggestions = output_editor.completions_for("{% ")
+      expect(suggestions).to include("assign")
+      expect(suggestions).not_to include("include", "render")
+    end
+
     it "saves and reloads an output template" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"
-      find("textarea[name='outputTemplate']").fill_in(with: output)
+      output_editor.set_input(output)
       form_template_page.click_save_button
       expect(form_template_page).to have_form_template(form_template.name)
       visit("/admin/customize/form-templates/#{form_template.id}")
-      expect(page).to have_field("outputTemplate", with: output)
+      expect(output_editor).to have_value(output)
     end
 
     it "prefills the form data" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(form_template_page).to have_name_value(form_template.name)
-      expect(code_editor).to have_value(form_template.template)
+      expect(structure_editor).to have_value(form_template.template)
     end
   end
 
@@ -80,11 +91,11 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_save_button_with_state(disabled: true)
       expect(form_template_page).to have_preview_button_with_state(disabled: true)
 
-      code_editor.type_input("- type: input")
+      structure_editor.type_input("- type: input")
       expect(form_template_page).to have_save_button_with_state(disabled: false)
       expect(form_template_page).to have_preview_button_with_state(disabled: false)
 
-      code_editor.type_input("\n  id: name")
+      structure_editor.type_input("\n  id: name")
 
       form_template_page.click_preview_button
       expect(form_template_page).to have_preview_modal
@@ -108,7 +119,7 @@ describe "Admin Customize Form Templates" do
 
       sample_name = "My First Template"
       form_template_page.type_in_template_name(sample_name)
-      code_editor.type_input("- type: input\n  id: name")
+      structure_editor.type_input("- type: input\n  id: name")
       form_template_page.click_save_button
       expect(page).to have_current_path("/admin/customize/form-templates")
       expect(form_template_page).to have_form_template_table
@@ -140,7 +151,7 @@ describe "Admin Customize Form Templates" do
           tag_group: "#{tag_group.name}"
       YAML
 
-      code_editor.type_input(template)
+      structure_editor.type_input(template)
       form_template_page.click_preview_button
 
       YAML
@@ -184,9 +195,9 @@ describe "Admin Customize Form Templates" do
               # enter validations here
         YAML
       }.each do |field_type, snippet|
-        code_editor.set_input("")
+        structure_editor.set_input("")
         form_template_page.click_quick_insert(field_type)
-        expect(code_editor).to have_value_including(snippet)
+        expect(structure_editor).to have_value_including(snippet)
       end
     end
 
@@ -232,10 +243,137 @@ describe "Admin Customize Form Templates" do
               # enter validations here
         YAML
       }.each do |field_type, snippet|
-        code_editor.set_input("")
+        structure_editor.set_input("")
         form_template_page.click_quick_insert(field_type)
-        expect(code_editor).to have_value_including(snippet)
+        expect(structure_editor).to have_value_including(snippet)
       end
+    end
+  end
+
+  describe "when editing translations" do
+    fab!(:legacy_template) { Fabricate(:form_template, name: "Bug report", template: <<~YAML) }
+          - type: input
+            id: summary
+            attributes:
+              label: Summary
+          - type: textarea
+            id: details
+            attributes:
+              label: Details
+        YAML
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|fr"
+    end
+
+    it "lets the admin set a legacy form’s source language and add, edit, and remove translations" do
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_unknown_source_locale
+      expect(structure_editor).to have_value(legacy_template.template)
+
+      form_template_page.select_source_locale("de")
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("en")
+      form_template_page.fill_in_localization(
+        "en",
+        {
+          summary: {
+            label: "Localized summary",
+          },
+          details: {
+            label: "Localized details",
+          },
+        }.to_json,
+      )
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("fr")
+      form_template_page.fill_in_localization("fr", { summary: { label: "Résumé" } }.to_json)
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.click_view_form_template(name: legacy_template.name)
+      form_template_page.click_toggle_preview
+      expect(form_template_page).to have_preview_label("Summary")
+      expect(form_template_page).to have_no_preview_label("Localized summary")
+      form_template_page.click_edit_from_view_modal
+
+      expect(form_template_page).to have_source_locale("de")
+      expect(form_template_page).to have_localization_text("en", "Localized summary")
+      expect(form_template_page).to have_localization_text("fr", "Résumé")
+      expect(structure_editor).to have_value(legacy_template.template)
+
+      form_template_page.fill_in_localization("fr", "")
+      form_template_page.click_save_button
+      expect(form_template_page).to have_localization_error("fr")
+      expect(page).to have_current_path("/admin/customize/form-templates/#{legacy_template.id}")
+
+      form_template_page.fill_in_localization("fr", { summary: { label: "Synthèse" } }.to_json)
+      form_template_page.type_in_localization("fr", " ")
+      expect(form_template_page).to have_focused_localization_text("fr")
+      structure_editor.set_input(<<~YAML)
+        - type: input
+          id: summary
+          attributes:
+            label: Summary
+      YAML
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_localization_text("en", "Localized details")
+      expect(form_template_page).to have_localization_text("fr", "Synthèse")
+      form_template_page.click_remove_localization_for_locale("en")
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+
+      form_template_page.visit_edit(legacy_template)
+      expect(form_template_page).to have_localization_text("fr", "Synthèse")
+      expect(form_template_page).to have_no_localization_row("en")
+    end
+
+    it "starts a new translation with only the text from the current YAML" do
+      form_template_page.visit_edit(legacy_template)
+      form_template_page.select_source_locale("en")
+      structure_editor.set_input(<<~YAML)
+        - type: dropdown
+          id: 1
+          attributes:
+            label: Severity
+            none_label: Select a severity
+          choices: [High, Low, 0.0000001]
+          validations:
+            required: true
+      YAML
+
+      form_template_page.click_add_localization
+      form_template_page.select_new_localization_locale("fr")
+
+      expect(form_template_page).to have_localization_text(
+        "fr",
+        JSON.pretty_generate(
+          "1": {
+            label: "Severity",
+            none_label: "Select a severity",
+            choices: {
+              High: "High",
+              Low: "Low",
+              "1e-7": "1e-7",
+            },
+          },
+        ),
+      )
+
+      form_template_page.click_save_button
+      expect(page).to have_current_path("/admin/customize/form-templates")
+    end
+
+    it "hides the translations section when content localization is disabled" do
+      SiteSetting.content_localization_enabled = false
+
+      form_template_page.visit_edit(legacy_template)
+
+      expect(form_template_page).to have_no_localizations_section
     end
   end
 end

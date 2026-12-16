@@ -7,7 +7,6 @@ module DiscourseAi
         GEMINI_PROVIDER_KEY = :gemini
         GROUNDING_METADATA_KEYS = %i[webSearchQueries groundingChunks groundingSupports]
         THOUGHT_SIGNATURE_PROVIDER_KEY = :thought_signature_parts
-        THINKING_LEVELS = %w[minimal low medium high].freeze
         THINKING_LEVEL_BY_EFFORT = {
           "minimal" => "minimal",
           "low" => "low",
@@ -20,15 +19,21 @@ module DiscourseAi
           THINKING_LEVEL_BY_EFFORT.merge("minimal" => "low").freeze
         LOW_HIGH_THINKING_LEVEL_BY_EFFORT =
           THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT.merge("medium" => "high").freeze
-        GEMINI_3_8_UNSUPPORTED_MODEL_PARAMS = %i[
-          temperature
-          top_p
-          topP
-          top_k
-          topK
-          thinking_budget
-          thinkingBudget
+        LOW_XHIGH_THINKING_LEVEL_BY_EFFORT =
+          THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT.merge(
+            "xhigh" => "xhigh",
+            "max" => "xhigh",
+          ).freeze
+        THINKING_CONFIG_KEYS = [
+          :thinkingConfig,
+          :thinking_config,
+          "thinkingConfig",
+          "thinking_config",
         ].freeze
+        SAMPLING_AND_BUDGET_PARAMS =
+          %i[temperature top_p topP top_k topK thinking_budget thinkingBudget]
+            .flat_map { |key| [key, key.to_s] }
+            .freeze
 
         def self.can_contact?(llm_model)
           llm_model.provider == "google"
@@ -71,7 +76,7 @@ module DiscourseAi
           end
 
           model_params.delete(:topP) if llm_model.lookup_custom_param("disable_top_p")
-          strip_unsupported_gemini_3_8_params!(model_params)
+          strip_sampling_and_budget_params!(model_params)
 
           model_params
         end
@@ -93,7 +98,7 @@ module DiscourseAi
           end
 
           if effort == "none"
-            if gemini_3_8_flash?
+            if requires_thinking_level?
               return(
                 DiscourseAi::Completions::ThinkingConfig.new(
                   canonical_effort: effort,
@@ -125,6 +130,10 @@ module DiscourseAi
         end
 
         private
+
+        def max_response_bytes
+          UploadEncoder::MAX_IMAGE_RESPONSE_BYTES if gemini_model_id.match?(/\bimage\b/)
+        end
 
         def model_uri
           url = llm_model.url
@@ -202,14 +211,27 @@ module DiscourseAi
           payload
         end
 
+        def apply_thinking_config_to_model_params(model_params)
+          result = super
+          # Gemini 4 shares its context window between input, thinking, and output.
+          if gemini_4_model?
+            result[:reserved_output_tokens] = enforce_max_output_tokens(
+              model_params[:max_tokens],
+            ) || 65_536
+          end
+          result
+        end
+
         def thinking_level_for_effort(effort)
           return if !THINKING_LEVEL_BY_EFFORT.key?(effort)
 
-          if gemini_3_pro_preview_model?
+          if gemini_model_id.match?(/gemini-4-(?:hydrogen|neon)\b/)
+            LOW_XHIGH_THINKING_LEVEL_BY_EFFORT[effort]
+          elsif gemini_3_pro_preview_model?
             LOW_HIGH_THINKING_LEVEL_BY_EFFORT[effort]
           elsif supports_minimal_thinking_level?
             THINKING_LEVEL_BY_EFFORT[effort]
-          elsif gemini_3_model?
+          elsif gemini_4_model? || gemini_3_model?
             THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT[effort]
           end
         end
@@ -239,25 +261,29 @@ module DiscourseAi
           gemini_model_id.include?("gemini-3.8-flash")
         end
 
-        def strip_unsupported_gemini_3_8_params!(model_params)
-          return if !gemini_3_8_flash?
+        def gemini_4_model?
+          gemini_model_id.include?("gemini-4-")
+        end
 
-          model_params.except!(*GEMINI_3_8_UNSUPPORTED_MODEL_PARAMS)
+        def requires_thinking_level?
+          gemini_4_model? || gemini_3_8_flash?
+        end
 
-          thinking_config = model_params[:thinkingConfig]
-          return if !thinking_config.is_a?(Hash)
+        def strip_sampling_and_budget_params!(model_params)
+          return unless requires_thinking_level?
 
-          thinking_config =
-            thinking_config.except(
-              :thinkingBudget,
-              :thinking_budget,
-              "thinkingBudget",
-              "thinking_budget",
-            )
-          if thinking_config.empty?
-            model_params.delete(:thinkingConfig)
-          else
-            model_params[:thinkingConfig] = thinking_config
+          model_params.except!(*SAMPLING_AND_BUDGET_PARAMS)
+          THINKING_CONFIG_KEYS.each do |key|
+            config = model_params[key]
+            next unless config.is_a?(Hash)
+
+            config =
+              config.except(:thinkingBudget, :thinking_budget, "thinkingBudget", "thinking_budget")
+            if config.empty?
+              model_params.delete(key)
+            else
+              model_params[key] = config
+            end
           end
         end
 
@@ -276,7 +302,7 @@ module DiscourseAi
           end
 
           if llm_model.lookup_custom_param("enable_thinking")
-            return DiscourseAi::Completions::ThinkingConfig.disabled if gemini_3_8_flash?
+            return DiscourseAi::Completions::ThinkingConfig.disabled if requires_thinking_level?
 
             thinking_tokens = llm_model.lookup_custom_param("thinking_tokens").to_i.clamp(0, 24_576)
             return DiscourseAi::Completions::ThinkingConfig.explicit_none if thinking_tokens.zero?
@@ -296,8 +322,9 @@ module DiscourseAi
           if thinking_config.explicit_none?
             payload[:generationConfig][:thinkingConfig] = { thinkingBudget: 0 }
           elsif thinking_config.provider_effort.present?
+            level = thinking_config.provider_effort
             payload[:generationConfig][:thinkingConfig] = {
-              thinkingLevel: thinking_config.provider_effort,
+              thinkingLevel: gemini_4_model? ? level.upcase : level,
             }
           elsif thinking_config.thinking_token_budget
             payload[:generationConfig][:thinkingConfig] = {
@@ -317,7 +344,7 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json" }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def retry_delay_from_response_body(body)

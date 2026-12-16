@@ -10,7 +10,6 @@ tr_TR:
     support:
       name: "Destek"
       title: "destek"
-      description: "Üyelerin soru sorabildiği ve yanıtları çözüm olarak işaretleyebildiği yer."
   discourse_solved:
     category_type:
       allow_accepted_answers:

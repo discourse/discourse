@@ -39,7 +39,8 @@ a deferred, interactive Discourse discussion below each article.
   dates, and an optional cover image with alt text, shown above the article and
   used for cards and social previews (otherwise the topic's first image upload).
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
-  Markdown About page.
+  Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
+  readers can see on the blog's public articles, by name, for a tag menu.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`
@@ -56,13 +57,29 @@ a deferred, interactive Discourse discussion below each article.
   can't be used to check which usernames exist. Imported author URLs with a different
   slug can be redirected with permalinks. Articles owned by the system user or a bot,
   as imports with no known author are, show no byline and have no author page.
-  Templates get `article.authors` (`name`, `url`, `separator`) for bylines, plus
-  `article.author` (the names joined) and `article.author_url` (the first author's page),
-  and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
+  Templates get `article.authors` (`name`, `url`, `avatar_url`, `separator`) for bylines,
+  plus `article.author` (the names joined), `article.author_url` (the first author's
+  page) and `article.author_avatar_url` (the first author's avatar), and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
 - Co-authors, set in the article settings: up to 10 active users credited after the
   topic's owner in the byline and the structured data, staged until the next publish like
   other settings. Their author pages list the article too. Credit only: co-authors get no
   extra editing rights. Names are kept as they were when the article was published.
+- A chosen author, set in the article settings: the Author field starts on the topic's
+  owner, and searching it credits another person or a group made on the site, such as
+  `team`, in the owner's place, ahead of any co-authors, staged until the next publish
+  like other settings. The article moves from the owner's author page to the chosen
+  author's. Credit only: the discussion topic still belongs to its owner, and a chosen
+  author gets no extra editing rights. Neither the owner nor a chosen person can also be
+  a co-author. Imports set `author`, a username or a group name, through the same
+  metadata as other settings.
+  - A person keeps the name they were published under, like the owner does. If their
+    account is deleted, the article credits the topic's owner again.
+  - A group shows its current full name, so renaming the group renames it on every
+    article, and links to its author page at `/author/<group name>`, which lists its
+    articles under the group's flair image and, when the group is public, its bio.
+    Structured data describes the group as an organization. An editor can only choose
+    a group they can see, and automatic groups, such as trust levels, can't be
+    credited. If the group is deleted, its articles credit the topic's owner again.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
   `BlogPosting` structured data. Item identifiers come from the article's topic, not
   its path, so after a migration, feed readers subscribed to the old blog's feed see
@@ -274,7 +291,8 @@ Included designs show light and dark screenshots from
 `public/images/themes/<id>/`. After changing an included design, or adding one,
 retake them with `node plugins/blog/script/capture-theme-screenshots.mjs` from
 the repository root while the development server runs; the images show that
-site's articles. Saved drafts have no screenshot.
+site's articles. A custom theme shows its own screenshots when it brings them among
+its assets (see Theme assets); otherwise it has none.
 
 Draft cards use a shared typographic specimen and the saved draft's paper, ink,
 and accent colors. These covers are palette samples, not screenshots: they do not
@@ -580,7 +598,7 @@ booting Ember/FormKit there would defeat the no-application-required reader page
 ### Theme import and export
 
 The Themes page supports importing a public HTTPS Git repository or a blog theme ZIP
-(up to 2 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
+(up to 10 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
 the theme editor downloads the **last saved draft**, not unsaved edits or the active
 snapshot. Save changes before exporting.
 
@@ -589,6 +607,7 @@ Exports use the same version-2 source layout as Git imports:
 - `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`
 - `blog.css` and `blog.js`
 - `templates/{layout,index,article,page,about,not_found}.liquid`
+- `assets/`: the theme's own fonts and images (see below)
 
 Empty template files retain the built-in fallback. Archives may contain these files
 at the root or inside one enclosing directory. Import applies the same per-file size
@@ -596,3 +615,49 @@ and template validation as Git imports; archive contents are never extracted to 
 Theme IDs, revisions, Git source metadata, activation state, and site identity settings
 are not exported. An imported ZIP is an independent draft with no Git connection.
 Core Discourse forum theme ZIPs use a different format and cannot be imported here.
+
+### Theme assets
+
+A theme can bring its own fonts and images in an `assets/` folder, in a ZIP or a Git
+repository. Each file is stored on the site as a theme upload when the theme is
+imported or pulled, so the theme needs nothing hosted elsewhere.
+
+Refer to a file by its path:
+
+```css
+@font-face {
+  font-family: "Brand";
+  src: url("assets/fonts/brand.woff2");
+}
+```
+
+```liquid
+<img src="{{ assets["logo.svg"] }}" alt="">
+```
+
+In `blog.css`, every `url(assets/...)` is swapped for the stored file's address when
+the stylesheet is served. In templates, `assets` maps each path under the folder to
+that address. A path that matches no file is left as written in CSS and is empty in a
+template, where the theme preview flags it.
+
+- Allowed types: `woff2`, `woff`, `ttf`, `otf`, `png`, `jpg`, `jpeg`, `gif`, `webp`,
+  `avif` and `svg`. The site's `theme_authorized_extensions` and upload size settings
+  apply too.
+- Screenshots: `assets/screenshots/light.*` and `assets/screenshots/dark.*` (`png`,
+  `jpg`, `webp` or `avif`) are shown on the theme's card on the admin Themes page, in
+  place of the palette sample. Either one alone works. Included designs use 800×600
+  images.
+- SVG files are cleaned as they are stored: scripts, event handlers and references
+  to other files are removed, and only basic drawing elements (shapes, paths, text,
+  gradients, clip paths, `style`, `use`) are kept. Masks, patterns and embedded
+  images are dropped, so check such a file after importing it.
+- Limits: 50 files, 4 MB each and 10 MB together, in folders up to three deep. Names
+  use letters, numbers, dots, dashes and underscores. Hidden files are skipped.
+- Files travel with the theme: an export includes them, an activated copy keeps the
+  ones it was activated with, and a draft started from another draft keeps using that
+  draft's files.
+- Files change only through an import or a Git pull. The theme editor lists them but
+  does not add or remove them, and included designs do not use this folder.
+- Files are served from the site's upload storage, through its CDN when one is set.
+  A blog on its own hostname loads fonts from another origin, which the standard
+  Discourse web server configuration allows for font files.

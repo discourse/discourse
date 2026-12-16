@@ -2943,7 +2943,8 @@ RSpec.describe Search do
       today = Date.today
       yesterday = 1.day.ago
       two_days_ago = 2.days.ago
-      category = Fabricate(:category_with_definition)
+      category =
+        Fabricate(:category_with_definition, description: "Use this category for related topics.")
 
       old_topic =
         Fabricate(

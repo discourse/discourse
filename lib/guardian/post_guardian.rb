@@ -310,7 +310,7 @@ module PostGuardian
   end
 
   def can_recover_post?(post)
-    return false unless post
+    return false if !can_see_post?(post)
 
     # PERF, vast majority of the time topic will not be deleted
     topic = post.topic || Topic.with_deleted.find(post.topic_id) if post.topic_id

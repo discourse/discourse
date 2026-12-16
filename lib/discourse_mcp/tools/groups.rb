@@ -259,7 +259,7 @@ module DiscourseMcp
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
 
-        users = group.listed_users.includes(:user_option, :user_stat)
+        users = group.listed_users(guardian).includes(:user_option, :user_stat)
         users = GroupSupport.filter_users(users, arguments["filter"], guardian)
         direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
         order =

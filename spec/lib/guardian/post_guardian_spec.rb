@@ -368,6 +368,35 @@ RSpec.describe PostGuardian do
       expect(Guardian.new(user).can_recover_post?(post)).to be_falsey
     end
 
+    context "when the caller cannot see the post" do
+      fab!(:tl4_user, :trust_level_4)
+      fab!(:own_topic) { Fabricate(:topic, category: category) }
+
+      before { Fabricate(:post, topic: own_topic, user: tl4_user, post_number: 1) }
+
+      it "returns false for a post staff deleted" do
+        own_post = Fabricate(:post, topic: own_topic, user: tl4_user, post_number: 2)
+        PostDestroyer.new(moderator, own_post).destroy
+
+        expect(Guardian.new(tl4_user).can_recover_post?(own_post.reload)).to be_falsey
+      end
+
+      it "returns true for a post the caller deleted themselves" do
+        own_post = Fabricate(:post, topic: own_topic, user: tl4_user, post_number: 2)
+        PostDestroyer.new(tl4_user, own_post).destroy
+
+        expect(Guardian.new(tl4_user).can_recover_post?(own_post.reload)).to be_truthy
+      end
+
+      it "returns false for an own self-deleted post in a topic the caller cannot see" do
+        own_post =
+          Fabricate(:post, topic: own_topic, user: user, post_number: 2, user_deleted: true)
+        own_topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+        expect(Guardian.new(user).can_recover_post?(own_post.reload)).to be_falsey
+      end
+    end
+
     context "as a moderator" do
       fab!(:topic) { Fabricate(:topic, user: user) }
       fab!(:post) { Fabricate(:post, user: user, topic: topic) }

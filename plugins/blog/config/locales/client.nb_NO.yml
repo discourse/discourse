@@ -41,6 +41,7 @@ nb_NO:
         change:
           title: tittel
           body: body
+          author: forfatter
           tags: stikkord
         settings_button: Innstillinger
       review:
@@ -61,5 +62,6 @@ nb_NO:
       all: Alle
       drafts: Utkast
       preview: Forhåndsvis
+      author: Forfatter
       unpublish: Avpubliser
       appearance_link: Utseende

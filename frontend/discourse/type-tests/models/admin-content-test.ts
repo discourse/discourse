@@ -36,8 +36,23 @@ type TextStatus =
 type TemplateData = {
   id: number;
   name: string;
+  locale: string | null;
   template: string;
   output_template: string | null;
+  localizations?: {
+    id: number;
+    locale: string;
+    translations: Record<
+      string,
+      {
+        label?: string;
+        description?: string;
+        placeholder?: string;
+        none_label?: string;
+        choices?: Record<string, string>;
+      }
+    >;
+  }[];
 };
 type PaletteData = {
   id: number;
@@ -298,23 +313,46 @@ emailTemplate.save({ subject: null, body: "Updated" });
 declare const preview: EmailPreview;
 expectTypeOf(preview).toExtend<EmberObject>();
 expectTypeOf(preview).not.toExtend<RestModel>();
-EmailPreview.create({ html_content: "<p>Hello</p>", text_content: "Hello" });
+EmailPreview.create({
+  subject: "Hello",
+  html_content: "<p>Hello</p>",
+  text_content: "Hello",
+  missing_translations: ["footer_note"],
+});
+expectTypeOf(preview.subject).toEqualTypeOf<string | null>();
 expectTypeOf(preview.html_content).toEqualTypeOf<string>();
 expectTypeOf(preview.text_content).toEqualTypeOf<string>();
+expectTypeOf(preview.missing_translations).toEqualTypeOf<
+  string[] | undefined
+>();
 expectTypeOf(oneWeekAgo()).toEqualTypeOf<string>();
+const previewParams = {
+  username: "anne",
+  lastSeen: "2026-10-20",
+  emailType: "password_reset",
+  locale: "fr",
+  themeId: 42,
+};
 expectTypeOf(
-  EmailPreview.findDigest("anne")
+  EmailPreview.findPreview(previewParams)
 ).resolves.toEqualTypeOf<EmailPreview>();
-EmailPreview.findDigest("anne", null);
-EmailPreview.findDigest("anne", "2026-10-20");
+EmailPreview.findPreview({
+  username: "anne",
+  emailType: "template:test_mailer",
+  themeId: "42",
+});
+expectTypeOf(EmailPreview.findTypes()).resolves.toMatchObjectType<{
+  message_types: { id: string; title: string }[];
+  email_templates: { id: string; title: string }[];
+  branding_themes: { id: number; title: string }[];
+}>();
 expectTypeOf(
-  EmailPreview.sendDigest("anne", "2026-10-20", "anne@example.com")
-).resolves.toExtend<{ success?: string; errors?: string | string[] | null }>();
-expectTypeOf(
-  EmailPreview.sendDigest("anne", null, "anne@example.com")
-).resolves.not.toBeAny();
-EmailPreview.sendDigest(null, null, null);
-EmailPreview.sendDigest(undefined, null, "anne@example.com");
+  EmailPreview.sendPreview({ ...previewParams, email: "anne@example.com" })
+).resolves.toEqualTypeOf<{
+  success?: string;
+  errors?: string | string[] | null;
+}>();
+EmailPreview.sendPreview({ username: null, lastSeen: null, email: null });
 
 declare const emailSettings: EmailSettings;
 expectTypeOf(emailSettings).toExtend<EmberObject>();
@@ -458,8 +496,15 @@ expectTypeOf(template).toExtend<RestModel>();
 FormTemplate.create({ id: 84, name: "Bug report", template: "- type: input" });
 expectTypeOf(template.id).toEqualTypeOf<number>();
 expectTypeOf(template.name).toEqualTypeOf<string>();
+expectTypeOf(template.locale).toEqualTypeOf<string | null>();
 expectTypeOf(template.template).toEqualTypeOf<string>();
-expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<TemplateData[]>();
+expectTypeOf(template.output_template).toEqualTypeOf<string | null>();
+expectTypeOf(template.localizations).toEqualTypeOf<
+  TemplateData["localizations"]
+>();
+expectTypeOf(FormTemplate.findAll()).resolves.toEqualTypeOf<
+  Omit<TemplateData, "localizations">[]
+>();
 expectTypeOf(
   FormTemplate.findById("84")
 ).resolves.toEqualTypeOf<TemplateData>();
@@ -488,12 +533,22 @@ FormTemplate.createOrUpdateTemplate({
   id: 84,
   name: "Bug report",
   template: "- type: input",
+  locale: "en",
+  output_template: "{{ answers.priority }}",
+  localizations: [
+    {
+      locale: "fr",
+      translations: { priority: { choices: { high: "Élevée" } } },
+    },
+    { id: 42, _destroy: true },
+  ],
 });
 expectTypeOf(
   FormTemplate.validateTemplate({
     id: 84,
     name: "Bug report",
     template: "- type: input",
+    output_template: "{{ answers.priority }}",
   })
 ).resolves.toEqualTypeOf<{
   form_template: { id: number | null; name: string; template: string };

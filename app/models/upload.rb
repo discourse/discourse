@@ -556,7 +556,7 @@ class Upload < ActiveRecord::Base
                   tmp_file_name: "discourse",
                   follow_redirect: true,
                 )
-            rescue OpenURI::HTTPError
+            rescue FinalDestination::HTTPError
               retry if (retries += 1) < 1
               next
             end

@@ -13,8 +13,37 @@ class FinalDestination
   class UrlEncodingError < ArgumentError
   end
 
-  MAX_REQUEST_TIME_SECONDS = 10
-  MAX_REQUEST_SIZE_BYTES = 5_242_880 # 1024 * 1024 * 5
+  class ResponseTooLarge < Net::ProtocolError
+  end
+
+  class HTTPError < StandardError
+    attr_reader :status, :headers
+
+    def initialize(message, status: nil, headers: {})
+      super(message)
+      @status = status
+      @headers = headers
+    end
+  end
+
+  module RequestError
+    TYPES = [
+      SocketError,
+      SystemCallError,
+      IOError,
+      Timeout::Error,
+      OpenSSL::SSL::SSLError,
+      Net::HTTPBadResponse,
+      Net::ProtocolError,
+      Net::HTTPHeaderSyntaxError,
+      Zlib::Error,
+    ].freeze
+    private_constant :TYPES
+
+    def self.===(error)
+      TYPES.any? { |type| error.is_a?(type) }
+    end
+  end
 
   def self.clear_https_cache!(domain)
     key = redis_https_key(domain)
@@ -76,7 +105,6 @@ class FinalDestination
     @cookie = nil
     @limited_ips = []
     @verbose = @opts[:verbose] || false
-    @timeout = @opts[:timeout] || nil
     @preserve_fragment_url = @preserve_fragment_url_hosts.any? { |host| hostname_matches?(host) }
     @validate_uri = @opts.fetch(:validate_uri) { true }
     @user_agent =
@@ -89,10 +117,6 @@ class FinalDestination
       )
     @stop_at_blocked_pages = @opts[:stop_at_blocked_pages]
     @extra_headers = @opts[:headers]
-  end
-
-  def self.connection_timeout
-    20
   end
 
   def self.resolve(url, opts = nil)
@@ -113,10 +137,6 @@ class FinalDestination
     else
       :head
     end
-  end
-
-  def timeout
-    @timeout || FinalDestination.connection_timeout
   end
 
   def redirected?
@@ -142,29 +162,12 @@ class FinalDestination
   end
 
   def small_get(request_headers)
-    status_code, response_headers = nil
-
-    catch(:done) do
-      FinalDestination::HTTP.start(
-        @uri.host,
-        @uri.port,
-        use_ssl: @uri.is_a?(URI::HTTPS),
-        open_timeout: timeout,
-      ) do |http|
-        http.read_timeout = timeout
-        http.request_get(@uri.request_uri, request_headers) do |resp|
-          status_code = resp.code.to_i
-          response_headers = resp.to_hash
-
-          # see: https://bugs.ruby-lang.org/issues/15624
-          # if we allow response to return then body will be read
-          # got to abort without reading body
-          throw :done
-        end
+    safe_session(@uri) do |http|
+      http.request_get(@uri.request_uri, request_headers) do |response|
+        # Return before Net::HTTP reads the body.
+        return response.code.to_i, response.to_hash
       end
     end
-
-    [status_code, response_headers]
   end
 
   # this is a new interface for simply getting
@@ -187,10 +190,10 @@ class FinalDestination
     location = headers_subset.location
 
     if result == :redirect
-      return if !location
+      return if location.blank?
 
       old_uri = @uri
-      location = "#{@uri.scheme}://#{@uri.host}#{location}" if location[0] == "/"
+      location = absolute_location(location)
       @uri = uri(location)
 
       if @uri && redirects == @max_redirects && @https_redirect_ignore_limit &&
@@ -255,48 +258,17 @@ class FinalDestination
       end
     end
 
-    headers = request_headers
-    middlewares = Excon.defaults[:middlewares].dup
-    middlewares << Excon::Middleware::Decompress if @http_verb == :get
-
-    request_start_time = Time.now
-    response_body = +""
-    request_validator =
-      lambda do |chunk, _remaining_bytes, _total_bytes|
-        response_body << chunk
-        if response_body.bytesize > MAX_REQUEST_SIZE_BYTES
-          raise Excon::Errors::ExpectationFailed.new("response size too big: #{@uri}")
-        end
-        if Time.now - request_start_time > MAX_REQUEST_TIME_SECONDS
-          raise Excon::Errors::ExpectationFailed.new("connect timeout reached: #{@uri}")
+    response =
+      safe_session(@uri) do |http|
+        if @http_verb == :head
+          http.request_head(@uri.request_uri, request_headers)
+        else
+          http.request_get(@uri.request_uri, request_headers)
         end
       end
 
-    # This technique will only use the first resolved IP
-    # TODO: Can we standardise this by using FinalDestination::HTTP?
-    begin
-      resolved_ip = SSRFDetector.lookup_and_filter_ips(@uri.hostname).first
-    rescue SSRFDetector::DisallowedIpError, SocketError, Timeout::Error
-      @status = :invalid_address
-      return
-    end
-    request_uri = @uri.dup
-    request_uri.hostname = resolved_ip unless Rails.env.test? # WebMock doesn't understand the IP-based requests
-
-    response =
-      Excon.public_send(
-        @http_verb,
-        request_uri.to_s,
-        read_timeout: timeout,
-        connect_timeout: timeout,
-        headers: { "Host" => @uri.hostname }.merge(headers),
-        middlewares: middlewares,
-        response_block: request_validator,
-        ssl_verify_peer_host: @uri.hostname,
-      )
-
     if @stop_at_blocked_pages
-      if blocked_domain?(@uri) || response.headers["Discourse-No-Onebox"] == "1"
+      if blocked_domain?(@uri) || response["discourse-no-onebox"] == "1"
         @status = :blocked_page
         return
       end
@@ -304,12 +276,12 @@ class FinalDestination
 
     location = nil
     response_headers = nil
-    response_status = response.status.to_i
+    response_status = response.code.to_i
 
-    case response.status
+    case response_status
     when 200
       if @follow_canonical
-        next_url = fetch_canonical_url(response_body)
+        next_url = fetch_canonical_url(response.body)
 
         if next_url.to_s.present? && next_url != @uri
           @follow_canonical = false
@@ -320,7 +292,7 @@ class FinalDestination
         end
       end
 
-      @content_type = response.headers["Content-Type"] if response.headers.has_key?("Content-Type")
+      @content_type = response["content-type"] if response.key?("content-type")
       @status = :resolved
       return @uri
     when 103, 400, 405, 406, 409, 500, 501
@@ -355,8 +327,8 @@ class FinalDestination
 
     unless response_headers
       response_headers = {
-        cookies: response.data[:cookies] || response.headers[:"set-cookie"],
-        location: response.headers[:location],
+        cookies: response.get_fields("set-cookie"),
+        location: response["location"],
       }
     end
 
@@ -366,9 +338,9 @@ class FinalDestination
       @cookie = Array.wrap(cookies).map { |c| c.split(";").first.strip }.join("; ")
     end
 
-    if location
+    if location.present?
       redirect_uri = uri(location)
-      if @uri.host == redirect_uri.host &&
+      if redirect_uri && @uri.host == redirect_uri.host &&
            (redirect_uri.path =~ %r{/login} || redirect_uri.path =~ %r{/session})
         @status = :resolved
         return @uri
@@ -376,7 +348,7 @@ class FinalDestination
 
       old_uri = @uri
       location = "#{location}##{@uri.fragment}" if @preserve_fragment_url && @uri.fragment.present?
-      location = "#{@uri.scheme}://#{@uri.host}#{location}" if location[0] == "/"
+      location = absolute_location(location)
       @uri = uri(location)
 
       if @uri && @limit == @max_redirects && @https_redirect_ignore_limit &&
@@ -395,15 +367,27 @@ class FinalDestination
 
     # this is weird an exception seems better
     @status = :failure
-    @status_code = response.status
+    @status_code = response.code.to_i
     @bot_challenge =
-      response.headers["x-amzn-waf-action"].present? ||
-        response.headers["cf-mitigated"] == "challenge"
+      response["x-amzn-waf-action"].present? || response["cf-mitigated"] == "challenge"
 
-    log(:warn, "FinalDestination could not resolve URL (status #{response.status}): #{@uri}")
+    log(:warn, "FinalDestination could not resolve URL (status #{response.code}): #{@uri}")
     nil
-  rescue Excon::Errors::Timeout
+  rescue SocketError
+    @status = :invalid_address
+    nil
+  rescue Timeout::Error => e
+    # The DNS resolver raises Timeout::Error. Net::HTTP raises its own subclasses.
+    @status = :invalid_address if e.instance_of?(Timeout::Error)
     log(:warn, "FinalDestination could not resolve URL (timeout): #{@uri}")
+    nil
+  rescue ResponseTooLarge
+    @status = :failure
+    log(:warn, "FinalDestination could not resolve URL (response too large): #{@uri}")
+    nil
+  rescue EOFError
+    @status = :failure
+    log(:warn, "FinalDestination could not resolve URL (response ended early): #{@uri}")
     nil
   end
 
@@ -412,6 +396,7 @@ class FinalDestination
   end
 
   def validate_uri
+    return false if !@uri
     policy = Thread.current[:final_destination_url_policy]
     return false if policy && !policy.call(@uri)
 
@@ -419,7 +404,7 @@ class FinalDestination
   end
 
   def validate_uri_format
-    return false unless @uri && @uri.host
+    return false if @uri&.host.blank?
     return false if %w[https http].exclude?(@uri.scheme)
 
     # In some cases (like local/test environments) we may want to allow http URLs
@@ -460,7 +445,7 @@ class FinalDestination
   end
 
   def hostname
-    @uri.hostname
+    @uri&.hostname
   end
 
   def hostname_matches?(url)
@@ -498,87 +483,72 @@ class FinalDestination
 
   def safe_get(uri, except_headers: [])
     result = nil
-    unsafe_close = false
     headers_subset = Struct.new(:location, :set_cookie).new
+    headers =
+      request_headers.merge(
+        "Accept-Encoding" => "gzip",
+        "Host" => uri.hostname + (@include_port_in_host_header ? ":#{uri.port}" : ""),
+      ).except(*except_headers)
 
-    safe_session(uri) do |http|
-      headers =
-        request_headers.merge(
-          "Accept-Encoding" => "gzip",
-          "Host" => uri.hostname + (@include_port_in_host_header ? ":#{uri.port}" : ""),
-        ).except(*except_headers)
+    catch(:done) do
+      safe_session(uri) do |http|
+        http.request_get(uri.request_uri, headers) do |resp|
+          @status_code = resp.code.to_i
+          headers_subset.set_cookie = resp["Set-Cookie"]
 
-      req = FinalDestination::HTTP::Get.new(uri.request_uri, headers)
-
-      http.request(req) do |resp|
-        headers_subset.set_cookie = resp["Set-Cookie"]
-
-        if @stop_at_blocked_pages
-          dont_onebox = resp["Discourse-No-Onebox"] == "1"
-          if dont_onebox
-            result = :blocked, headers_subset
-            next
+          if @stop_at_blocked_pages && resp["Discourse-No-Onebox"] == "1"
+            return :blocked, headers_subset
           end
-        end
 
-        if Net::HTTPRedirection === resp
-          headers_subset.location = resp["location"]
-          result = :redirect, headers_subset
-        end
-
-        if Net::HTTPSuccess === resp
-          resp.decode_content = true
-          resp.read_body do |chunk|
-            read_next = true
-
-            catch(:done) do
-              if read_next
-                read_next = false
-                yield resp, chunk, uri
-                read_next = true
-              end
+          if Net::HTTPSuccess === resp
+            result = :ok
+            resp.decode_content = true
+            resp.read_body { |chunk| yield resp, chunk, uri }
+          else
+            if Net::HTTPRedirection === resp && !(Net::HTTPNotModified === resp)
+              headers_subset.location = resp["location"]
+              result = :redirect
             end
-
-            # no clean way of finishing abruptly cause
-            # response likes reading till the end
-            if !read_next
-              unsafe_close = true
-              http.finish
-              raise StandardError
-            end
+            yield resp, nil, nil
           end
-          result = :ok, headers_subset
-        else
-          catch(:done) { yield resp, nil, nil }
         end
       end
     end
 
-    result
+    [result, headers_subset]
   rescue Timeout::Error
     log(:warn, "FinalDestination could not resolve URL (timeout): #{@uri}")
     nil
   rescue OpenSSL::SSL::SSLError => exception
     log(:warn, "An error with SSL occurred: #{@uri} #{exception.message}")
     nil
-  rescue StandardError
-    unsafe_close ? [:ok, headers_subset] : raise
+  rescue ResponseTooLarge
+    log(:warn, "FinalDestination could not get URL (response too large): #{@uri}")
+    nil
+  rescue EOFError
+    log(:warn, "FinalDestination could not get URL (response ended early): #{@uri}")
+    nil
   end
 
   def safe_session(uri)
     FinalDestination::HTTP.start(
-      uri.host,
+      uri.hostname,
       uri.port,
       use_ssl: (uri.scheme == "https"),
-      open_timeout: timeout,
+      open_timeout: @opts[:open_timeout],
+      read_timeout: @opts[:read_timeout],
       total_timeout: @opts[:total_timeout],
-    ) do |http|
-      http.read_timeout = timeout
-      yield http
-    end
+      max_body_bytes: @opts[:max_body_bytes],
+    ) { |http| yield http }
   end
 
   private
+
+  def absolute_location(location)
+    Addressable::URI.join(@uri.to_s, location).to_s
+  rescue Addressable::URI::InvalidURIError
+    location
+  end
 
   def uri(location)
     URI.parse(location)

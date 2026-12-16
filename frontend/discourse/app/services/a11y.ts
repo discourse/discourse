@@ -124,6 +124,16 @@ export default class A11y extends Service {
     #writes = trackedMap<AnnouncementType, number>();
 
     /**
+     * How many times each region has been emptied by an empty announcement
+     */
+    #empties = trackedMap<AnnouncementType, number>();
+
+    /**
+     * The clear delay of each region's latest write
+     */
+    #clearDelays = trackedMap<AnnouncementType, number>();
+
+    /**
      * Map of announcement clear timers by type
      */
     #timers = trackedMap<AnnouncementType, Timer>();
@@ -140,6 +150,7 @@ export default class A11y extends Service {
       clearDelay: number
     ): void {
       if (message === "") {
+        this.#empties.set(type, (this.#empties.get(type) ?? 0) + 1);
         this.#messages.delete(type);
         this.#scheduleClear(type, 0);
         return;
@@ -167,6 +178,24 @@ export default class A11y extends Service {
     }
 
     /**
+     * Gets how many times a region has been emptied by an empty announcement
+     * @param type - Type of announcement
+     * @returns The number of empty announcements
+     */
+    getEmptyCount(type: AnnouncementType): number {
+      return this.#empties.get(type) ?? 0;
+    }
+
+    /**
+     * Gets the clear delay of a region's latest write
+     * @param type - Type of announcement
+     * @returns The delay in ms, or `undefined` before the first write
+     */
+    getClearDelay(type: AnnouncementType): number | undefined {
+      return this.#clearDelays.get(type);
+    }
+
+    /**
      * Clears all pending announcement timers
      */
     clearTimers(): void {
@@ -185,6 +214,7 @@ export default class A11y extends Service {
      * @param clearDelay - Delay in ms before clearing
      */
     #write(type: AnnouncementType, message: string, clearDelay: number): void {
+      this.#clearDelays.set(type, clearDelay);
       this.#messages.set(type, message);
       this.#writes.set(type, (this.#writes.get(type) ?? 0) + 1);
 
@@ -397,6 +427,27 @@ export default class A11y extends Service {
    */
   liveRegionWriteCount(type: AnnouncementType): number {
     return this.#state.getWriteCount(type);
+  }
+
+  /**
+   * How many times a live region has been emptied by an empty announcement. The live regions
+   * tell such an explicit clear, which drops a message still waiting to be shown, from the
+   * timed clear that follows every message.
+   * @param type - Type of announcement
+   * @returns The number of empty announcements
+   */
+  liveRegionEmptyCount(type: AnnouncementType): number {
+    return this.#state.getEmptyCount(type);
+  }
+
+  /**
+   * The clear delay of a live region's latest write. The live regions keep a message in the
+   * page for at least that long after they show it, which can be later than it was written.
+   * @param type - Type of announcement
+   * @returns The delay in ms, or `undefined` before the first write
+   */
+  liveRegionClearDelay(type: AnnouncementType): number | undefined {
+    return this.#state.getClearDelay(type);
   }
 
   /**

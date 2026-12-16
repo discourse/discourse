@@ -93,6 +93,10 @@ DiscourseEvent.on(:site_setting_changed) do |name, old_value, new_value|
     end
   end
 
+  if name == :api_key_default_allowed_ips
+    DB.after_commit { ProblemCheck::ApiKeyDefaultAllowedIpsEmpty.new.run }
+  end
+
   # Update Discourse ID metadata
   if SiteSetting.discourse_id_client_id.present? && SiteSetting.discourse_id_client_secret.present?
     if %i[title logo logo_small site_description].include?(name)

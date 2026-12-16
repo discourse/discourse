@@ -12,8 +12,6 @@ function formatForInput(date) {
 }
 
 export default class FKControlCalendar extends FKBaseControl {
-  static controlType = "calendar";
-
   @service site;
 
   get containerId() {

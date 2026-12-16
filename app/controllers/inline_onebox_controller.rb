@@ -15,6 +15,7 @@ class InlineOneboxController < ApplicationController
     end
 
     current_user_id = current_user.id
+    preview_guardian = guardian
 
     if InlineOneboxer.is_previewing?(current_user_id)
       response.headers["Retry-After"] = "60"
@@ -26,15 +27,22 @@ class InlineOneboxController < ApplicationController
     hijack do
       InlineOneboxer.preview!(current_user_id)
 
+      previews =
+        DiscoursePluginRegistry.apply_modifier(:onebox_previews, {}, urls, preview_guardian, false)
+      response.headers["Cache-Control"] = "no-store" if previews.present?
       oneboxes =
         InlineOneboxer.new(
-          params[:urls] || [],
+          urls.reject { |url| previews.key?(url) },
           user_id: current_user.id,
           category_id: params[:category_id].to_i,
           topic_id: params[:topic_id].to_i,
         ).process
 
       InlineOneboxer.finish_preview!(current_user_id)
+      if previews.present?
+        previews = oneboxes.index_by { |onebox| onebox[:url] }.merge(previews)
+        oneboxes = urls.filter_map { |url| previews[url] }
+      end
       render json: { "inline-oneboxes" => oneboxes }
     end
   end

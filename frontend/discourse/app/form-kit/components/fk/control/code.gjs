@@ -5,8 +5,6 @@ import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import { escapeExpression } from "discourse/lib/utilities";
 
 export default class FKControlCode extends FKBaseControl {
-  static controlType = "code";
-
   get style() {
     if (!this.args.height) {
       return;

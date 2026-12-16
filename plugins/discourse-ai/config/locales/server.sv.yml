@@ -969,21 +969,24 @@ sv:
           base_query:
             name: "Sökfråga att lägga till"
             description: "Sökfråga som används som tillägg. Exempel: 'site:example.com' tar bara med resultat från example.com, och before:2022-01-01 tar bara med resultat från 2021 och tidigare. Den här texten läggs till före sökfrågan."
+        categories:
+          read_private:
+            name: "Läs privata inlägg"
+        tags:
+          read_private:
+            name: "Läs privata inlägg"
         read:
           read_private:
             name: "Läs privata ämnen"
-            description: "Tillåt åtkomst till alla ämnen som användaren kan se (som standard tas bara offentliga ämnen med)"
         read_post:
           read_private:
             name: "Läs privata inlägg"
-            description: "Ge åtkomst till inlägg som användaren kan se (som standard ingår bara offentliga inlägg)"
           max_invocations:
             name: "Högsta antal anrop"
             description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
         search:
           search_private:
             name: "Sök i privata ämnen"
-            description: "Ta med alla ämnen som användaren har åtkomst till i sökresultaten (som standard tas bara offentliga ämnen med)"
           max_results:
             name: "Maximalt antal resultat"
             description: "Maximalt antal resultat som ska ingå i sökningen – om fältet lämnas tomt används standardreglerna och antalet anpassas efter modellen. Högsta värdet är 100."

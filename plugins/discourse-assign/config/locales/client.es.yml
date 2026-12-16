@@ -7,6 +7,11 @@
 es:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Asignar o anular la asignación de temas o publicaciones."
       site_settings:
         categories:
           discourse_assign: "Asignación de Discourse"
@@ -31,6 +36,8 @@ es:
       status_change: "Estado de asignación cambiado para %{who} el %{when}"
     discourse_assign:
       add_unassigned_filter: "Añadir filtro «sin asignar» a la categoría"
+      additional_assign_allowed_groups: "Grupos adicionales con permiso de asignación"
+      additional_assign_allowed_groups_description: "Los miembros de estos grupos pueden asignar temas en esta categoría. Los grupos que ya tienen permiso a nivel global se muestran y no se pueden eliminar aquí. Los ajustes de la categoría principal no se aplican a las subcategorías."
       cant_act: "No puedes actuar sobre denuncias que han sido asignadas a otros usuarios"
       cant_act_unclaimed: "Debes reclamar este tema antes de actuar sobre las denuncias."
       topic_search_placeholder: "Buscar temas por título o contenido"
@@ -201,24 +208,42 @@ es:
       topic: "Tema"
       post: "Publicación"
     discourse_workflows:
+      node_unavailable:
+        requires_assign: "Requiere que el plugin Assign esté activado"
       nodes:
+        "action:assign_topic": "Asignar tema o publicación"
+        "action:check_assignment": "Comprobar asignación"
         "trigger:assigned": "Asignada"
         "trigger:unassigned": "Sin asignar"
+      node_descriptions:
+        "action:assign_topic": "Asignar o anular la asignación de un tema o una publicación"
+        "action:check_assignment": "Comprobar si un usuario o grupo está asignado a un tema o una publicación"
+        "trigger:assigned": "Se activa cuando se asigna un tema o una publicación"
+        "trigger:unassigned": "Se activa cuando se anula la asignación de un tema o una publicación"
       assign_topic:
         resource: "Recurso"
         resources:
           topic: "Tema"
           post: "Publicación"
+        operation: "Operación"
         operations:
           assign: "Asignar"
           unassign: "Anular asignación"
         topic_id: "ID del tema"
         post_id: "ID de la publicación"
         assignee: "Asignado"
+        replace_existing: "Reemplazar la asignación existente"
       check_assignment:
+        target_type: "Tipo de objeto"
         target_types:
           topic: "Tema"
           post: "Publicación"
         topic_id: "ID del tema"
         post_id: "ID de la publicación"
         assignee: "Asignado"
+      assigned:
+        topic_assignments_only: "Activar solo cuando el objeto de la asignación sea el tema, no una publicación concreta"
+        topic_assignments_only_description: "Solo asignaciones de temas"
+      unassigned:
+        topic_assignments_only: "Activar solo cuando el objeto de la asignación sea el tema, no una publicación concreta"
+        topic_assignments_only_description: "Solo asignaciones de temas"

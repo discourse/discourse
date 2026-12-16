@@ -31,3 +31,9 @@ es:
       recalculate_scores_remaining: "Ha alcanzado el número máximo de puntuaciones recalculables. Espere %{time_left} antes de intentarlo de nuevo."
   errors:
     leaderboard_positions_not_ready: "Estamos generando tu tabla de clasificación. Inténtalo de nuevo en unos minutos."
+  discourse_gamification:
+    discourse_workflows:
+      gamification_score:
+        invalid_points: "Los puntos deben ser un número entero distinto de cero; se ha recibido: %{points}"
+        invalid_date: "Fecha no válida: %{date}"
+        invalid_category: "Categoría no encontrada: %{category_id}"

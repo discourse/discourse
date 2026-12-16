@@ -5,3 +5,69 @@
 # https://translate.discourse.org/
 
 es:
+  discourse_workflows:
+    errors:
+      create_board_column:
+        board_not_found: "No se ha encontrado el tablero de esta columna."
+        forbidden: "El usuario de ejecución del flujo de trabajo no tiene permiso para gestionar este tablero."
+        invalid_params: "No se ha podido crear la columna del tablero: %{errors}"
+        failed: "No se ha podido crear la columna del tablero."
+      create_board:
+        forbidden: "No se ha podido crear el tablero: %{policy_reason}"
+        invalid_params: "No se ha podido crear el tablero: %{errors}"
+        acl_failed: "No se han podido crear los permisos de acceso del tablero. Revisa los grupos y permisos seleccionados."
+        failed: "No se ha podido crear el tablero."
+  site_settings:
+    boards_enabled: "Organiza temas y tarjetas independientes ligeras, las «flotantes», en tableros y columnas configurables de estilo kanban con función de arrastrar y soltar, todo ello con una interfaz de gestión diseñada para este fin y control de acceso por tablero. Visita <a href='%{base_path}/boards'>/boards</a> para empezar."
+    boards_manage_board_allowed_groups: "Grupos autorizados a crear y configurar tableros."
+  access_control_list:
+    errors:
+      "Boards::Board_user_will_lose_permission": "Si haces este cambio, perderás los permisos para gestionar este tablero. ¿Quieres continuar?"
+      "Boards::Board_user_will_lose_permission_on_create": "Si creas este tablero con estos permisos, no podrás gestionarlo. ¿Quieres continuar?"
+  boards:
+    board:
+      errors:
+        acl_update_failed: "Error al actualizar los permisos del tablero."
+        acl_create_failed: "Error al crear los permisos del tablero."
+    errors:
+      too_many_acl: "Puedes establecer hasta %{max} permisos del tablero a la vez."
+      too_many_owner_user_ids: "Puedes establecer hasta %{max} propietarios del tablero a la vez."
+      slug_unavailable: "Ese slug de tablero ya está en uso. Elige otro slug."
+      board_not_found: "Tablero no encontrado"
+      board_read_forbidden: "No tienes permiso para ver este tablero"
+      board_create_forbidden: "No tienes permiso para crear tableros"
+      board_write_forbidden: "No tienes permiso para modificar este tablero"
+      board_manage_forbidden: "No tienes permiso para gestionar este tablero"
+      column_not_found: "Columna no encontrada"
+      column_move_out_of_bounds: "La columna no se puede mover más en esa dirección"
+      card_not_found: "Tarjeta no encontrada"
+      notes_too_long:
+        one: "Las notas no pueden tener más de %{count} carácter."
+        other: "Las notas no pueden tener más de %{count} caracteres."
+      invalid_card_type: "Tipo de tarjeta no válido"
+      unknown_group_ids: "ID de grupo desconocidos: %{group_ids}"
+      unknown_category_ids: "ID de categoría desconocidos: %{category_ids}"
+      unknown_tag_ids: "ID de etiqueta desconocidos: %{tag_ids}"
+      topic_covered_by_filter: "Esta es la única tarjeta de este tema en el tablero y cumple los filtros del tablero, así que no se puede eliminar."
+      category_definition_topic: "Los temas de definición de categoría no se pueden añadir a un tablero."
+      topic_already_in_column: "Este tema ya tiene una tarjeta en esa columna."
+      invalid_assignee: "No se ha encontrado ningún usuario ni grupo con el nombre «%{name}»."
+      topic_does_not_match_constraints: "Este tema no cumple las restricciones de categoría y etiquetas del tablero."
+      unknown_tag_name: "Nombre de etiqueta desconocido: «%{tag_name}»"
+      unknown_tag_names: "Nombres de etiqueta desconocidos: %{tag_names}"
+      cannot_assign: "No tienes permiso para asignar."
+      assignment_carry_over_failed: "No se ha podido transferir la asignación de la tarjeta al tema."
+      cannot_use_same_tag_multiple_times: "No puedes usar la misma etiqueta (%{tag_name}) varias veces en columnas del mismo tablero."
+      cannot_reorder_recency_column: "Las tarjetas de las columnas ordenadas por actividad reciente no se pueden reordenar."
+      invalid_column_sort: "Orden de columna no válido: %{sort}"
+    onebox:
+      archived: "Tablero archivado"
+      inline_to_card: "Tarjeta «%{card_name}» del tablero «%{board_name}»"
+      inline_to_board: "Tablero «%{board_name}»"
+      created_by: "Creado por %{username}"
+      column_count:
+        one: "%{count} columna"
+        other: "%{count} columnas"
+      board: "Tablero"
+      card: "Tarjeta de tablero"
+      updated_by: "Actualizado por %{username}"

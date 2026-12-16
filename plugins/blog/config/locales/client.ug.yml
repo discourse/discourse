@@ -44,6 +44,7 @@ ug:
         change:
           title: ئاتاق
           body: مەزمۇن
+          author: يازغۇچى
           tags: بەلگە
         settings_button: تەڭشەك
       review:
@@ -70,5 +71,6 @@ ug:
       preview: ئالدىن كۆزەت
       article_settings:
         kind_page: بەت
+      author: يازغۇچى
       unpublish: تارقاتما
       appearance_link: كۆرۈنۈش

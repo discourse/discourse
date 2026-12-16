@@ -146,6 +146,7 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "preferences-save-attributes",
   "quote-params",
   "reviewable-component",
+  "reviewable-primary-bundles",
   "route-to-url",
   "search-advanced-icon-enabled",
   "search-menu-advanced-button-enabled",

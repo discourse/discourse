@@ -12,6 +12,7 @@ class AiCustomToolListSerializer < ApplicationSerializer
       ai_secrets: AiSecret.order(:name).pluck(:id, :name).map { |id, name| { id: id, name: name } },
       settings: {
         rag_images_enabled: SiteSetting.ai_rag_images_enabled,
+        reserved_tool_names: AiTool.reserved_tool_names,
       },
     }
   end

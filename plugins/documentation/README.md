@@ -4,8 +4,7 @@ Documentation is bundled with Discourse. Enable it with the `documentation_enabl
 
 For more information, see https://meta.discourse.org/t/322376
 
-
-When the plugin and visual index editor are enabled, admins can build sections, subsections, and manual links on the **Documentation** tab before creating a category. If the plugin is disabled, saving the first Documentation category enables it. Admins can then reopen the category to build its sidebar.
+When the visual index editor is available, admins can draft sections, subsections, and manual links on the **Documentation** tab while creating their first documentation category. Saving the category enables the plugin and publishes the sidebar. Canceling or removing the Documentation type before saving leaves the plugin disabled.
 
 When converting a category, admins can add its eligible topics on save. In the sidebar editor, **Add all topics** previews the missing topics in an existing section of your choice or suggests a new “All topics” section. Use **Review topics** to pick individual topics. When only subcategories have missing topics, **Review subcategory topics** opens with **Include subcategories** checked.
 

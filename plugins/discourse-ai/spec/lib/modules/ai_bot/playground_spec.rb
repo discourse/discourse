@@ -2022,6 +2022,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
 
   describe "#reply_to" do
+    it "reads a restricted category as the requester in a PM with the selected agent" do
+      group = Fabricate(:group)
+      group.add(user)
+      category = Fabricate(:private_category, group:)
+      agent = Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
+      agent_bot =
+        DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+      call = DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Found it"]) do
+        reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)
+        entry = reply.post_custom_prompt.custom_prompt.find { |item| item[2] == "tool" }
+        expect(entry.first).to include(category.name)
+      end
+    end
+
     it "preserves thinking context between replies and correctly renders" do
       thinking_progress =
         DiscourseAi::Completions::Thinking.new(message: "I should say hello", partial: true)

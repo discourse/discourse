@@ -12,6 +12,8 @@ allowBuilds:
   "@zoom/meetingsdk": false
   core-js: false
   rete: false
+# Verified in CI by the linting job's `pnpm install --no-trust-lockfile`
+trustLockfile: true
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
 - "@discourse/*"
@@ -80,6 +82,8 @@ packages:
 - "themes/concord"
 - "themes/horizon"
 patchedDependencies:
+  # Clear stale diagnostics when a source is removed and ignore superseded lint runs.
+  "@codemirror/lint@6.9.8": "patches/@codemirror__lint@6.9.8.patch"
   "babel-plugin-debug-macros@0.3.4": "patches/babel-plugin-debug-macros@0.3.4.patch"
   "licensee": "patches/licensee.patch"
   # https://github.com/warp-drive-data/warp-drive/pull/11037

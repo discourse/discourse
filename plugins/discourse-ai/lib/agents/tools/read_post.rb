@@ -4,6 +4,8 @@ module DiscourseAi
   module Agents
     module Tools
       class ReadPost < Tool
+        include ForumRead
+
         CONTENT_TOKEN_LIMITS = [500, 2_000, 5_000].freeze
         DEFAULT_CONTENT_TOKENS = 2_000
         MAX_EXCERPT_QUERY_LENGTH = 500
@@ -72,7 +74,7 @@ module DiscourseAi
           @url = "#{Discourse.base_path}/t/#{topic_id}/#{post_number}"
           post = Post.includes(:topic, :user).find_by(topic_id: topic_id, post_number: post_number)
           topic = post&.topic
-          return not_found unless post && topic && post_guardian.can_see_post?(post)
+          return not_found unless post && topic && forum_guardian.can_see_post?(post)
 
           @title = topic.title
           @url = post.full_url
@@ -135,14 +137,6 @@ module DiscourseAi
         def content_token_budget
           requested = parameters[:max_content_tokens].to_i
           CONTENT_TOKEN_LIMITS.include?(requested) ? requested : DEFAULT_CONTENT_TOKENS
-        end
-
-        def post_guardian
-          if options[:read_private] && context.user
-            Guardian.new(context.user)
-          else
-            Guardian.new
-          end
         end
 
         def not_found

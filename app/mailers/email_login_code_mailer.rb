@@ -11,7 +11,15 @@ class EmailLoginCodeMailer < ActionMailer::Base
     session_confirmation: "session_confirmation_code_mailer",
   }.freeze
 
-  def send_code(email, code, password_reset: false, purpose: nil, user: nil)
+  def send_code(
+    email,
+    code,
+    password_reset: false,
+    purpose: nil,
+    user: nil,
+    locale: nil,
+    preview_theme_id: nil
+  )
     resolved_purpose =
       if purpose
         purpose.to_sym
@@ -21,15 +29,18 @@ class EmailLoginCodeMailer < ActionMailer::Base
         :login
       end
 
+    resolved_locale = locale.presence || user&.effective_locale
     opts = {
       template: TEMPLATES.fetch(resolved_purpose),
       code: code,
       minutes: EmailLoginCode::VALID_FOR.in_minutes.to_i,
+      locale: resolved_locale || I18n.locale,
+      preview_theme_id:,
     }
-    if user
-      opts[:locale] = user.effective_locale
-      opts[:recipient_user] = user
-      I18n.with_locale(user.effective_locale) { build_email(email, opts) }
+    opts[:recipient_user] = user if user
+
+    if resolved_locale
+      I18n.with_locale(resolved_locale) { build_email(email, opts) }
     else
       build_email(email, opts)
     end

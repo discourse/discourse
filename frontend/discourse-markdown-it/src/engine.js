@@ -128,35 +128,29 @@ function renderHoisted(tokens, idx, options) {
  */
 export function unhoistForCooked(hoisted, cooked) {
   const keys = Object.keys(hoisted);
-  if (keys.length) {
-    let found = true;
-
-    // guids are hexadecimal digits and dashes, so they need no escaping here
-    const keysRegExp = new RegExp(keys.join("|"), "g");
-
-    const unhoist = function (key) {
-      // A key is only safe to substitute where text may stand. The sanitizer
-      // escapes "<" and ">" in attribute values, so anything between a "<" and
-      // a ">" here is a tag, and raw HTML restored inside one would become
-      // attributes the allow-lister never saw. Earlier substitutions move the
-      // markup around the remaining keys, so where a key lands has to be
-      // re-checked before every substitution rather than once for the pass.
-      cooked = cooked.replace(/<[^>]*>/g, (tag) => tag.replace(keysRegExp, ""));
-
-      cooked = cooked.replace(new RegExp(key, "g"), function () {
-        found = true;
-        return hoisted[key];
-      });
-      delete hoisted[key];
-    };
-
-    while (found) {
-      found = false;
-      keys.forEach(unhoist);
-    }
+  if (!keys.length) {
+    return cooked;
   }
 
-  return cooked;
+  // guids are hexadecimal digits and dashes, so they need no escaping here
+  const keysRegExp = new RegExp(keys.join("|"), "g");
+
+  // A key inside a tag is dropped, not substituted: the raw HTML would become
+  // attributes the allow-lister never saw.
+  const tagOrKeyRegExp = new RegExp(`<[^>]*>|${keys.join("|")}`, "g");
+
+  const restore = (html) =>
+    html.replace(tagOrKeyRegExp, (match) =>
+      match.startsWith("<")
+        ? match.replace(keysRegExp, "")
+        : restore(hoisted[match])
+    );
+
+  const restored = restore(cooked);
+
+  keys.forEach((key) => delete hoisted[key]);
+
+  return restored;
 }
 
 // html_raw tokens, funnily enough, render raw HTML via renderHoisted and

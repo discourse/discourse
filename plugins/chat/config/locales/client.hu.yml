@@ -636,6 +636,10 @@ hu:
         options:
           frequent: "Leggyakrabban használt csevegési reakciók"
           custom: "Egyéni reakciók"
+      command_center:
+        group: "Csevegés"
+        new_message: "Új csevegőüzenet"
+        chat_with_group: "Csevegés velük: %{group}"
     notifications:
       chat_invitation: "meghívta Önt, hogy csatlakozzon egy csevegőcsatornához"
       chat_invitation_html: "<span>%{username}</span> <span>meghvta Önt, hogy csatlakozzon egy csevegőcsatornához</span>"
