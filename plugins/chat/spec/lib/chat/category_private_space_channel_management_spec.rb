@@ -21,13 +21,13 @@ RSpec.describe Chat::Channel do
     SiteSetting.max_category_nesting = 3
   end
 
-  def grant(target, permission, cascade: false)
+  def grant(target, permission, cascade: false, to: user)
     AccessControlList::Apply.call(
       guardian: admin.guardian,
       params: {
         acl_target_type: "Category",
         acl_target_id: target.id,
-        acl_entries: [{ type: :user, id: user.id, permission:, apply_to_children: cascade }],
+        acl_entries: [{ type: :user, id: to.id, permission:, apply_to_children: cascade }],
         source: "core",
         initial_owner_user_id: Discourse::SYSTEM_USER_ID,
       },
@@ -320,6 +320,50 @@ RSpec.describe Chat::Channel do
       it "keeps member removal and pins to their own rules" do
         expect(guardian.can_remove_members?(channel)).to eq(false)
         expect(guardian.can_manage_chat_channel_pins?(channel)).to eq(false)
+      end
+    end
+  end
+
+  describe "moderation sources on a private category", type: :request do
+    fab!(:members, :group)
+    fab!(:legacy_moderator, :user)
+    fab!(:acl_moderator, :user)
+    fab!(:moderator_group, :group)
+
+    before do
+      SiteSetting.enable_category_group_moderation = true
+      members.add(legacy_moderator)
+      members.add(acl_moderator)
+      moderator_group.add(legacy_moderator)
+      Fabricate(:category_moderation_group, category:, group: moderator_group)
+      category.set_permissions(members => :readonly)
+      category.save!
+      grant(category, moderate, to: acl_moderator)
+    end
+
+    def channel_status(actor)
+      sign_in(actor)
+      get "/chat/api/channels/#{channel.id}.json"
+      response.status
+    end
+
+    it "lets legacy and ACL moderators moderate but only join once the category allows replies" do
+      actors = [legacy_moderator, acl_moderator]
+
+      actors.each do |actor|
+        expect(actor.reload.guardian.can_moderate_chat?(category)).to eq(true)
+        expect(actor.guardian.can_preview_chat_channel?(channel)).to eq(true)
+        expect(actor.guardian.can_join_chat_channel?(channel)).to eq(false)
+        expect(channel_status(actor)).to eq(403)
+      end
+
+      category.set_permissions(members => :create_post)
+      category.save!
+
+      actors.each do |actor|
+        expect(actor.reload.guardian.can_moderate_chat?(category)).to eq(true)
+        expect(actor.guardian.can_join_chat_channel?(channel)).to eq(true)
+        expect(channel_status(actor)).to eq(200)
       end
     end
   end
