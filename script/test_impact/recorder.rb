@@ -28,7 +28,6 @@ require "json"
 require "open3"
 require "socket"
 require "tmpdir"
-require "zlib"
 
 module TestImpact
   class Recorder
@@ -286,6 +285,7 @@ module TestImpact
       }
       @out.puts(JSON.generate(methods:, js_functions:, boot: @boot || {}, gems:))
       @out.close
+      raise "test impact: gzip failed (#{$?})" unless $?.success?
     end
 
     private
@@ -298,7 +298,7 @@ module TestImpact
           dir = File.join(ROOT, "tmp", "test_impact")
           FileUtils.mkdir_p(dir)
           name = "recording-#{ENV["TEST_ENV_NUMBER"] || "0"}-#{Process.pid}.jsonl.gz"
-          Zlib::GzipWriter.open(File.join(dir, name))
+          IO.popen(%w[gzip -c], "w", out: File.join(dir, name))
         end
     end
 
