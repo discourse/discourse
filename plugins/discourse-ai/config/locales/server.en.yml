@@ -469,6 +469,7 @@ en:
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
+        get_topic_view_stats: "Get topic view stats"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1051,6 +1052,10 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Read private"
+            description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1144,6 +1149,7 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_get_topic_view_stats: "Get topic view stats"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1229,6 +1235,7 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_get_topic_view_stats: "Get daily view counts for a topic"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1296,6 +1303,7 @@ en:
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
