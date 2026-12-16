@@ -6,29 +6,25 @@ module Boards
 
     def self.publish_board_updates_after_commit(board_ids)
       DB.after_commit do
-        acls =
-          AccessControlList.where(
-            target_type: Board.polymorphic_name,
-            target_id: Board.open.where(id: board_ids.to_a).select(:id),
-            permission: %w[view edit manage owner],
-          ).select(:target_id, :allowed_group_ids, :allowed_user_ids)
-
-        acls
-          .group_by(&:target_id)
-          .each do |board_id, entries|
-            group_ids = entries.flat_map(&:allowed_group_ids).uniq
-            user_ids = entries.flat_map(&:allowed_user_ids).uniq
-            next if group_ids.empty? && user_ids.empty?
-
-            publish_to_audience!(
-              board_id,
-              { type: "board_updated", client_id: nil },
-              group_ids,
-              user_ids,
+        permissions = Board::ACL_PERMISSIONS
+        audiences =
+          Board
+            .open
+            .where(id: board_ids.to_a)
+            .acl_audiences_by_target_id(
+              permissions: [permissions.view, permissions.edit, permissions.manage],
             )
-          rescue StandardError => error
-            Discourse.warn_exception(error, message: "Boards: failed to publish board #{board_id}")
-          end
+
+        audiences.each do |board_id, audience|
+          publish_to_audience!(
+            board_id,
+            { type: "board_updated", client_id: nil },
+            audience[:group_ids],
+            audience[:user_ids],
+          )
+        rescue StandardError => error
+          Discourse.warn_exception(error, message: "Boards: failed to publish board #{board_id}")
+        end
       rescue StandardError => error
         Discourse.warn_exception(
           error,
