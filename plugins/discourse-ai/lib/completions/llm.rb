@@ -653,7 +653,6 @@ module DiscourseAi
         if upload[:mime_type] != "application/pdf"
           raise ContextPreparation::Error.new("unsupported_document_type")
         end
-        require "pdf/reader"
         bytes = Base64.decode64(upload[:base64])
         if bytes.bytesize > DocumentEncoder::MAX_RAW_DOCUMENT_BYTES
           raise ContextPreparation::Error.new("document_size_limit")
@@ -662,22 +661,22 @@ module DiscourseAi
         @document_capacity ||= {}
         return @document_capacity[key] if @document_capacity.key?(key)
         pages =
-          Discourse::SafeExec.fork(
-            read: [Gem.loaded_specs["pdf-reader"]&.full_gem_path].compact,
-            timeout: 10,
-            cpu_seconds: 10,
-            memory_headroom_bytes: 256 * 1024 * 1024,
-            max_output_bytes: 10 * 1024 * 1024,
-          ) { PDF::Reader.new(StringIO.new(bytes)).pages.map(&:text) }
+          Tempfile.create(%w[discourse-ai-pdf- .pdf], binmode: true) do |tempfile|
+            tempfile.write(bytes)
+            tempfile.flush
+            SandboxedDocumentExtractor.extract_pdf_pages(
+              tempfile.path,
+              timeout: 10,
+              cpu_seconds: 10,
+              max_output_bytes: 10 * 1024 * 1024,
+            )
+          end
         # Native PDF processing includes rendered pages as well as extracted text.
         # This is a conservative admission estimate, not a provider token counter.
         tokens = pages.sum { |text| tokenizer.size(text) + 4096 }
         @document_capacity.clear if @document_capacity.size >= 32
         @document_capacity[key] = tokens
-      rescue PDF::Reader::MalformedPDFError,
-             PDF::Reader::UnsupportedFeatureError,
-             Discourse::SafeExec::Error,
-             ArgumentError
+      rescue Discourse::Utils::CommandError, JSON::ParserError, ArgumentError
         raise ContextPreparation::Error.new("invalid_document")
       end
 

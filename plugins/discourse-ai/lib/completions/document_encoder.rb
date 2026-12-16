@@ -42,11 +42,6 @@ module DiscourseAi
 
       IN_PROCESS_TEXT_CONVERTERS = %w[docx xlsx odt ods rtf html].freeze
 
-      CONVERSION_TIMEOUT_SECONDS = 10
-      CONVERSION_CPU_SECONDS = 10
-      CONVERSION_MEMORY_HEADROOM_BYTES = 256 * 1024 * 1024
-      CONVERSION_MAX_OUTPUT_BYTES = 5 * 1024 * 1024
-
       MAX_TEXT_FILE_BYTES = 1 * 1024 * 1024
       MAX_RAW_DOCUMENT_BYTES = 10 * 1024 * 1024
 
@@ -86,13 +81,7 @@ module DiscourseAi
 
           raw =
             if converter && IN_PROCESS_TEXT_CONVERTERS.include?(attachment_type)
-              Discourse::SafeExec.fork(
-                read: [path],
-                timeout: CONVERSION_TIMEOUT_SECONDS,
-                cpu_seconds: CONVERSION_CPU_SECONDS,
-                memory_headroom_bytes: CONVERSION_MEMORY_HEADROOM_BYTES,
-                max_output_bytes: CONVERSION_MAX_OUTPUT_BYTES,
-              ) { converter.convert(path) }
+              SandboxedDocumentExtractor.extract_text(attachment_type, path)
             elsif converter
               converter.convert(path)
             else
