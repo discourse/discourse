@@ -932,5 +932,46 @@ The panel renders outside the root, so styles on the root never reach it. Its ov
 that needs its own panel style passes `@contentClass`, which lands on the overlay and the mobile
 modal.
 
-In QUnit tests, drive a select with `dSelect()` and check it with `assert.dSelect()`, from
-`discourse/tests/helpers/ui-kit/select/d-select-helper`. Both accept a `DSelectList` root too.
+## Testing
+
+Tests drive a select through its helpers, not through its markup. QUnit tests and system specs
+use the same names, so a test reads the same in both.
+
+In QUnit, import the driver, `dSelect`, from `discourse/tests/helpers/ui-kit/select/d-select-helper`.
+The checks, `assert.dSelect()`, need no import. Pass the driver to the checks, so the target is
+written once:
+
+```js
+const select = dSelect.byIdentifier("my-select");
+await select.selectByName("Bug");
+assert.dSelect(select).hasValue("bug");
+```
+
+In system specs, build the page object with `PageObjects::Components::UiKit::DSelect.at(selector)`
+or `.by_identifier(identifier)`.
+
+A target can be a selector, an element or an identifier, and both helpers work on a
+`DSelectList` too. A target that matches more than one select fails, so narrow it to the one the
+test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
+`dSelect.byIdentifier("my-select", { within: ".my-form" })`, `by_identifier("my-select", within: ".my-form")`.
+
+| Task                               | QUnit driver                                                | System spec                                                     |
+| ---------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| Open, close, clear                 | `open()`, `close()`, `clear()`                              | `open`, `close`, `clear`                                        |
+| Type in the search                 | `search(text)`                                              | `search(text)`                                                  |
+| Pick by value, label or shown text | `select(value)`, `selectByName(name)`, `selectByText(text)` | `select(value)`, `select_by_name(name)`, `select_by_text(text)` |
+| Pick the none or create row        | `selectNone()`, `selectCreate(text)`                        | `select_none`, `select_create(text)`                            |
+| Remove a held value                | `remove(value)`, `removeByName(name)`                       | `remove(value)`, `remove_by_name(name)`                         |
+| Press keys in the select           | `press(key)`                                                | `press(*keys)`                                                  |
+| Read the listed rows and the chips | `options()`, `option(value)`, `chips()`                     | `options`, `option(value)`, `chips`                             |
+
+| Check                   | `assert.dSelect()`                          | System spec                                         |
+| ----------------------- | ------------------------------------------- | --------------------------------------------------- |
+| The held value or label | `hasValue`, `hasName`, `hasNoSelection`     | `have_value`, `have_name`, `have_no_selection`      |
+| Open or closed          | `isOpen`, `isClosed`                        | `be_open`, `be_closed`                              |
+| A listed row            | `hasOption`, `hasNoOption`, `hasOptionName` | `have_option`, `have_no_option`, `have_option_name` |
+| The held chips          | `hasChips(values)`                          | `have_chips(*values)`                               |
+
+Reads return what is on the page now, without waiting, so check through the assertions and
+matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
+`not_to have_option`: the negated form waits the whole Capybara timeout before it passes.

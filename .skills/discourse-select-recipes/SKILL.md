@@ -92,6 +92,9 @@ code.
 - A server stub answers like the endpoint does: by the ids or parameters it was sent, not with a
   fixed body that ignores the request.
 - A test that pins removed behaviour is changed openly, and its new name says what it now pins.
+- Drive and check the recipe with `dSelect()` and `assert.dSelect()` in QUnit, and the
+  `UiKit::DSelect` page object in system specs ("Testing" in
+  `docs/developer-guides/docs/03-code-internals/34-select.md`), not with raw selectors.
 
 ## 5. Review gate
 

@@ -46,6 +46,9 @@ When behaviour changes, existing tests usually already cover it.
    that now repeats another one.
 3. Add a new test only for behaviour no existing test covers.
 4. Pin behaviour a user or call site can observe, not the implementation.
+5. Drive and check selects with the test helpers ("Testing" in
+   `docs/developer-guides/docs/03-code-internals/34-select.md`). When a test has to read the
+   markup because no helper covers it, say so, and add the helper when more than one test needs it.
 
 ## 4. Test first
 
