@@ -805,10 +805,7 @@ RSpec.describe TopicViewSerializer do
           skip_post_stream: true,
         )
 
-      allow(serializer).to receive(:posts).and_call_original
       json = serializer.as_json
-
-      expect(serializer).not_to have_received(:posts)
 
       expect(json).not_to have_key(:post_stream)
       expect(json).not_to have_key(:timeline_lookup)

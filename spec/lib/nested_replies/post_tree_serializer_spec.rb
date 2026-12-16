@@ -166,34 +166,38 @@ RSpec.describe NestedReplies::PostTreeSerializer do
   end
 
   describe "#serialize_topic" do
-    fab!(:reply) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
+    fab!(:replies) { Fabricate.times(3, :post, topic: topic, user: user, reply_to_post_number: 1) }
 
-    it "does not serialize post_stream posts when topic_view has preloaded posts" do
-      topic_view.reset_post_collection(posts: [op, reply])
-      allow(PostSerializer).to receive(:new).and_call_original
+    it "does not load per-post data for the posts the topic view holds" do
+      topic_view.reset_post_collection(posts: [op, *replies])
 
-      json = serializer_for(user).serialize_topic
+      json = nil
+      queries = track_sql_queries { json = serializer_for(user).serialize_topic }
 
-      expect(PostSerializer).not_to have_received(:new)
-      expect(json).not_to have_key(:post_stream)
-      expect(json).not_to have_key(:timeline_lookup)
-      expect(json).not_to have_key(:user_badges)
+      expect(queries.grep(/FROM "(post_actions|user_badges)"/)).to be_empty
+      expect(json).not_to include(:post_stream, :timeline_lookup, :user_badges)
       expect(json[:id]).to eq(topic.id)
     end
   end
 
-  describe "#serialize_post base_can_act_opts memoization" do
-    fab!(:reply_1) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
-    fab!(:reply_2) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
+  describe "#serialize_post actions_summary" do
+    fab!(:other_user, :user)
+    fab!(:reply) { Fabricate(:post, topic: topic, user: other_user, reply_to_post_number: 1) }
 
-    it "builds base_can_act_opts once and reuses it across posts" do
-      allow(PostStreamSerializerMixin).to receive(:build_base_can_act_opts).and_call_original
+    it "matches the actions_summary of the topic post stream" do
+      viewer = Fabricate(:user, refresh_auto_groups: true)
+      flat_view = TopicView.new(topic.id, viewer)
+      flat_post =
+        TopicViewSerializer.new(flat_view, scope: Guardian.new(viewer), root: false).as_json[
+          :post_stream
+        ][
+          :posts
+        ].find { |post| post[:id] == reply.id }
 
-      serializer = serializer_for(user)
-      serializer.serialize_post(reply_1, {})
-      serializer.serialize_post(reply_2, {})
+      nested_post = serializer_for(viewer).serialize_post(reply, {})
 
-      expect(PostStreamSerializerMixin).to have_received(:build_base_can_act_opts).once
+      expect(nested_post[:actions_summary]).to be_present
+      expect(nested_post[:actions_summary]).to eq(flat_post[:actions_summary])
     end
   end
 end
