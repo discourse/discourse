@@ -322,7 +322,7 @@ export default class ChatChannel {
   }
 
   canModifyMessages(user) {
-    if (user.staff) {
+    if (user.staff || this.canManageCategoryChannel) {
       return !STAFF_READONLY_STATUSES.includes(this.status);
     }
 
