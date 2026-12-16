@@ -453,6 +453,14 @@ export default function () {
       }
     );
 
+    this.route(
+      "adminFeatures",
+      { path: "/features", resetNamespace: true },
+      function () {
+        this.route("section", { path: "/:section_id" });
+      }
+    );
+
     this.route("admin.whatsNew", {
       path: "/whats-new",
       resetNamespace: true,

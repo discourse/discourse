@@ -1,5 +1,6 @@
 import { cached } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
+import { ADMIN_IA_SECTIONS } from "discourse/lib/admin-ia";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
@@ -213,6 +214,9 @@ function defineAdminSection(
     }
 
     get collapsedByDefault() {
+      if (this.adminNavSectionData.collapsedByDefault !== undefined) {
+        return this.adminNavSectionData.collapsedByDefault;
+      }
       return this.adminNavSectionData.name !== "root";
     }
 
@@ -377,6 +381,78 @@ function installedPluginsLinkKeywords() {
   );
 }
 
+// Spike: the sidebar for the `admin_new_navigation` upcoming change. A pinned
+// section of everyday destinations, then one flat Features section driven by
+// the admin IA registry.
+function newNavigationSections() {
+  return [
+    {
+      name: "root",
+      text: "Pinned",
+      collapsedByDefault: false,
+      links: [
+        {
+          name: "admin_ia_home",
+          route: "admin.dashboard",
+          text: "Home",
+          icon: "house",
+        },
+        {
+          name: "admin_ia_dashboard",
+          href: "/admin/dashboard/general",
+          text: "Dashboard",
+          icon: "gauge-high",
+        },
+        {
+          name: "admin_ia_recent_changes",
+          href: "/admin/logs/staff_action_logs?filters=%7B%22action_name%22%3A%22change_site_setting%22%7D",
+          text: "Recent changes",
+          icon: "clock-rotate-left",
+        },
+        { name: "admin_review", route: "review", text: "Review", icon: "flag" },
+        {
+          name: "admin_ia_account",
+          route: "adminSection.account",
+          text: "Manage account",
+          icon: "id-card",
+        },
+        {
+          name: "admin_ia_logs",
+          href: "/admin/logs/staff_action_logs",
+          text: "Logs & screening",
+          icon: "scroll",
+        },
+        {
+          name: "admin_ia_reports",
+          route: "adminReports.index",
+          text: "Reports",
+          icon: "chart-bar",
+        },
+      ],
+    },
+    {
+      name: "features",
+      text: "Features",
+      collapsedByDefault: false,
+      links: [
+        {
+          name: "admin_ia_all_features",
+          route: "adminFeatures.index",
+          text: "All features",
+          icon: "table-cells",
+        },
+        ...ADMIN_IA_SECTIONS.map((section) => ({
+          name: `admin_ia_section_${section.id}`,
+          route: "adminFeatures.section",
+          routeModels: [section.id],
+          text: section.name,
+          icon: section.icon,
+        })),
+      ],
+    },
+  ];
+}
+
 export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   key = ADMIN_PANEL;
   hidden = true;
@@ -424,6 +500,18 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     this.adminNavManager = getOwnerWithFallback(this).lookup(
       "service:admin-nav-manager"
     );
+
+    if (siteSettings.admin_new_navigation && currentUser?.admin) {
+      return newNavigationSections().map((section) =>
+        defineAdminSection(
+          section,
+          this.adminSidebarStateManager,
+          router,
+          currentUser,
+          { currentUser, designWizard, router }
+        )
+      );
+    }
 
     this.adminNavManager.resetNavMap();
 

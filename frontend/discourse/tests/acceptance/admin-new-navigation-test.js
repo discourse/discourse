@@ -1,0 +1,45 @@
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { test } from "qunit";
+import { AUTO_GROUPS } from "discourse/lib/constants";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+acceptance("Admin - new navigation (spike)", function (needs) {
+  needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
+  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+
+  test("sidebar shows pinned links and a flat Features section", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(".sidebar-section[data-section-name='admin-features']").exists();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      )
+      .exists();
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_all_features']")
+      .exists();
+  });
+
+  test("section page lists that section's features", async function (assert) {
+    await visit("/admin");
+    await click(
+      ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+    );
+
+    assert.strictEqual(currentURL(), "/admin/features/appearance");
+    assert.dom(".d-page-header__title").hasText("Appearance");
+    assert
+      .dom(".admin-feature-card[data-feature-id='branding']")
+      .exists("shows the Branding tile");
+  });
+
+  test("All features can be filtered", async function (assert) {
+    await visit("/admin/features");
+    assert.dom(".admin-features__section").exists({ count: 17 });
+
+    await fillIn(".admin-features__filter", "watched words");
+    assert.dom(".admin-feature-card").exists({ count: 1 });
+    assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();
+  });
+});

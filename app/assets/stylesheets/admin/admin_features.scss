@@ -1,0 +1,115 @@
+// Spike: All features and section pages for the `admin_new_navigation` upcoming change.
+.admin-features {
+  display: flex;
+  flex-direction: column;
+  gap: 2em;
+  margin-top: 1em;
+
+  &__filter {
+    max-width: 24em;
+    margin: 0;
+  }
+
+  &__section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: var(--font-up-1);
+    margin: 0 0 0.75em;
+
+    a {
+      color: var(--primary);
+    }
+  }
+}
+
+.admin-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 1em;
+}
+
+.admin-feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1em;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius-large);
+  background: var(--secondary);
+  color: var(--primary);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tertiary);
+    color: var(--primary);
+  }
+
+  &.--shortcut {
+    border-style: dashed;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2em;
+    height: 2em;
+    border-radius: var(--d-border-radius);
+    background: var(--tertiary-very-low);
+    color: var(--tertiary);
+    flex-shrink: 0;
+  }
+
+  &__title {
+    font-size: var(--font-0);
+    margin: 0;
+    flex: 1;
+  }
+
+  &__badge {
+    font-size: var(--font-down-2);
+    padding: 0.1em 0.5em;
+    border-radius: 1em;
+    background: var(--success-low);
+    color: var(--success);
+
+    &.--ai {
+      background: var(--tertiary-low);
+      color: var(--tertiary);
+    }
+  }
+
+  &__shortcut {
+    color: var(--primary-medium);
+  }
+
+  &__description {
+    margin: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__tab {
+    font-size: var(--font-down-2);
+    padding: 0.15em 0.5em;
+    border-radius: var(--d-border-radius);
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+  }
+}

@@ -168,6 +168,8 @@ Discourse::Application.routes.draw do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
+      get "features" => "admin#index", :constraints => AdminConstraint.new
+      get "features/:section_id" => "admin#index", :constraints => AdminConstraint.new
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"

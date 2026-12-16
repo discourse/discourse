@@ -4937,6 +4937,15 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/410419"
+  admin_new_navigation:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "experimental"
+      impact: "feature,admins"
+      learn_more_url: "https://meta.discourse.org/t/-/420271"
   rename_faq_to_guidelines:
     default: false
     hidden: true
