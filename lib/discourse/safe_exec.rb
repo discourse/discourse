@@ -139,6 +139,8 @@ module Discourse
               }
             end
           stdout.write(MessagePack.pack(payload))
+        rescue SignalException => e
+          exit!(128 + e.signo)
         end
 
       raise TimeoutError, "Sandboxed execution timed out" if result.timed_out?
