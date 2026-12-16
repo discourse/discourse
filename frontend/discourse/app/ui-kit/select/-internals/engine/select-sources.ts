@@ -118,6 +118,9 @@ export class PagedQuery {
    */
   @tracked settledReveal: number | null = null;
 
+  /** The reveal whose request failed, so it is answered with an error rather than owed. */
+  @tracked rejectedReveal: number | null = null;
+
   /** The deduped options received so far. */
   options: SelectOption[] = [];
 
@@ -183,16 +186,6 @@ export class PagedQuery {
   latestRequest?: Promise<SelectLoadResult>;
 }
 
-/** The load a paged source last finished, by the query and reveal it answered. */
-interface CompletedLoad {
-  /** A filter change or reload starts a new query, so a reverted filter is still new. */
-  query: PagedQuery;
-  /** The filter the load answered. */
-  filter: string;
-  /** The reveal the load answered. */
-  reveal: number;
-}
-
 /** The engine's tracked state. The value is not here: the parent controls it. */
 export class SelectState {
   /** Mirrors only asynchronous updates so synchronous work never invalidates a render. */
@@ -206,14 +199,6 @@ export class SelectState {
 
   /** The paged source's current query. */
   @tracked query = new PagedQuery();
-
-  /**
-   * The load that last **finished**, successfully or not. It outlives its query: until the
-   * new query's first page lands, the difference is what makes it read as pending. A
-   * rejection must stop reading as in flight (or `aria-busy` pins on and reveal dies), but
-   * never implies there is data to show; that is {@link PagedQuery#settledReveal}.
-   */
-  @tracked completed: CompletedLoad | null = null;
 }
 
 /**
@@ -338,33 +323,18 @@ export class PagedSource {
     );
   }
 
-  /** Whether a load is in flight that the last finished load did not answer. */
+  /**
+   * Whether the current query's latest page is still owed: neither answered nor failed. A
+   * request that was aborted leaves it owed, so reopening the list reads as loading.
+   */
   pending(): boolean {
-    const { completed } = this.#state;
-    return (
-      completed != null &&
-      !(
-        this.#sameQuery(completed) &&
-        completed.reveal === this.#state.query.reveal
-      )
-    );
+    const { reveal, settledReveal, rejectedReveal } = this.#state.query;
+    return settledReveal !== reveal && rejectedReveal !== reveal;
   }
 
-  /** Whether no load has finished yet, so the first page is still on its way. */
-  awaitingFirstPage(): boolean {
-    return this.#state.completed == null;
-  }
-
-  /** Whether the load in flight reveals more of the query the last finished load answered. */
+  /** Whether the owed page adds to rows the query already has. */
   revealPending(): boolean {
-    return this.pending() && this.#sameQuery(this.#state.completed!);
-  }
-
-  /** Whether the load in flight is for a new query rather than a reveal. */
-  queryPending(): boolean {
-    return (
-      this.pending() && this.#state.completed!.filter !== this.#state.filter
-    );
+    return this.pending() && this.#state.query.settledReveal != null;
   }
 
   /**
@@ -415,10 +385,7 @@ export class PagedSource {
     query.visibleMeasured = true;
   }
 
-  /**
-   * Starts a new query. The last finished load stays recorded, which is what makes the new
-   * query read as pending until its first page lands.
-   */
+  /** Starts a new query, which reads as pending until its first page lands. */
   reset(opts: { contextChanged?: boolean } = {}): void {
     const previous = this.#state.query;
     previous.startedAbort?.abort();
@@ -468,7 +435,6 @@ export class PagedSource {
       return;
     }
     this.#acceptPage(query, answer as SelectLoadResult);
-    this.#state.completed = { query, filter, reveal: query.reveal };
     query.settledReveal = query.reveal;
   }
 
@@ -483,14 +449,17 @@ export class PagedSource {
   ): SelectOption[] | Promise<SelectOption[]> {
     const query = this.#state.query;
     if (
-      query.request ||
+      // A list brings its own signal and always gets its own request: the request in flight may
+      // belong to a list that is about to go, as when the menu moves into a modal. During a
+      // reveal, that list shows the full skeleton until the page lands (accepted, see README).
+      (query.request && !opts.signal) ||
       query.exhausted ||
       query.settledReveal === query.reveal
     ) {
       return query.options.slice();
     }
 
-    const key: CompletedLoad = { query, filter, reveal: query.reveal };
+    const reveal = query.reveal;
     const { started, startedAbort } = query;
     query.started = undefined;
     query.startedAbort = undefined;
@@ -502,12 +471,16 @@ export class PagedSource {
         startedAbort?.abort();
         return [];
       }
+      if (query.rejectedReveal === reveal) {
+        // Asked again after a failure: the page is owed until this request answers.
+        query.rejectedReveal = null;
+      }
       return started ? started() : this.#callLoad(query, filter, opts);
     });
     query.request = request;
     query.latestRequest = request;
-    // Release the handle on abort: a panel reopened before the abort settles would otherwise
-    // hit the in-flight short-circuit and get the empty buffer as its answer.
+    // Release the handle on abort, so a reveal or a call without a signal doesn't wait on a
+    // request nobody will answer.
     opts.signal?.addEventListener(
       "abort",
       () => {
@@ -518,39 +491,51 @@ export class PagedSource {
       },
       { once: true }
     );
-    return this.#settleServerPage(query, request, key, opts.signal);
+    return this.#settleServerPage(query, request, reveal, opts.signal);
   }
 
   async #settleServerPage(
     query: PagedQuery,
     request: Promise<SelectLoadResult>,
-    key: CompletedLoad,
+    reveal: number,
     signal?: AbortSignal
   ): Promise<SelectOption[]> {
-    let settled = false;
+    let outcome: "settled" | "rejected" | undefined;
     try {
       const response = await request;
-      if (signal?.aborted || query !== this.#state.query) {
-        // A superseded settle answers with the current query's rows, never its own.
+      if (
+        signal?.aborted ||
+        query !== this.#state.query ||
+        query.latestRequest !== request
+      ) {
+        // A superseded settle answers with the current query's rows, never its own, so two
+        // requests for one page can't both add it.
         return this.#state.query.options.slice();
       }
 
       this.#acceptPage(query, response);
-      settled = true;
+      outcome = "settled";
 
       return query.options.slice();
+    } catch (error) {
+      outcome = "rejected";
+      throw error;
     } finally {
       if (query.request === request) {
         query.request = undefined;
       }
-      if (query === this.#state.query && query.latestRequest === request) {
-        // Rejection and abort finish the load too, or `aria-busy` stays on and reveal stops.
-        // Only the latest request stamps, so a late abandoned one can't move the record back.
-        this.#state.completed = key;
-        if (settled) {
-          // Only a success lets the next `loadOptions` answer from the buffer; a failed reveal
-          // must be asked again.
-          query.settledReveal = key.reveal;
+      // Only the latest request records an outcome, so a late abandoned one can't. An aborted
+      // request records none: its page is still owed.
+      if (
+        query === this.#state.query &&
+        query.latestRequest === request &&
+        !signal?.aborted
+      ) {
+        if (outcome === "settled") {
+          query.settledReveal = reveal;
+        } else if (outcome === "rejected") {
+          // A failure ends the wait without data; a later `loadOptions` asks again.
+          query.rejectedReveal = reveal;
         }
       }
     }
@@ -634,11 +619,6 @@ export class PagedSource {
   #capped(count: number): number {
     const maxLoaded = this.#getMaxLoaded();
     return maxLoaded == null ? count : Math.min(count, maxLoaded);
-  }
-
-  /** Whether a finished load answered the current query. */
-  #sameQuery(load: CompletedLoad): boolean {
-    return load.query === this.#state.query;
   }
 
   #unwrapLoadResult(response: SelectLoadResult): SelectLoadedPage {

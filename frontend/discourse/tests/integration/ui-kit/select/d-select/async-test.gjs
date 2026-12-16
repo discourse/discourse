@@ -2050,3 +2050,67 @@ module(
     });
   }
 );
+
+module(
+  "Integration | ui-kit | select | DSelect | async across a breakpoint",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    let calls;
+    hooks.beforeEach(function (assert) {
+      assert.timeout(5000);
+      calls = [];
+    });
+    hooks.afterEach(function () {
+      calls.forEach((call) => call.resolve([]));
+    });
+
+    test("a first page loading while the menu moves into a modal is asked for again and shows", async function (assert) {
+      const narrow = tracked(false);
+      sinon
+        .stub(this.owner.lookup("service:site"), "mobileView")
+        .get(() => narrow.value);
+      // Rejects on abort, as fetch does.
+      const load = (filter, { signal }) =>
+        new Promise((resolve, reject) => {
+          calls.push({ resolve, signal });
+          signal.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        });
+      let probe;
+      class FeedbackProbe extends DSelect {
+        constructor() {
+          super(...arguments);
+          probe = this;
+        }
+      }
+      await render(
+        <template>
+          <FeedbackProbe @identifier="breakpoint" @load={{load}} />
+        </template>
+      );
+
+      click(".d-select__trigger");
+      await waitUntil(() => calls.length === 1);
+      narrow.value = true;
+      await waitUntil(() => find(".fk-d-menu-modal"));
+      await rerender();
+      assert.strictEqual(calls.length, 2, "the modal's list asks again");
+
+      assert.true(calls[0].signal.aborted, "the popover's request goes");
+      assert.dom(".d-select__empty").doesNotExist("no false empty result");
+      await waitUntil(() => probe.feedback.showingSkeleton);
+      assert.true(
+        probe.feedback.showingSkeleton,
+        "the popover leaving doesn't stop the modal's loading feedback"
+      );
+      calls[1].resolve([{ id: 1, name: "Row 1" }]);
+      await settled();
+      assert
+        .dom(".fk-d-menu-modal [role='option']")
+        .exists("the modal shows it");
+      assert.false(probe.engine.serverPending);
+    });
+  }
+);

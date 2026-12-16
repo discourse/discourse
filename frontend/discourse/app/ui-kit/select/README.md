@@ -196,6 +196,23 @@ The create option, its `@allowCreate` check and its duplicate checks use the que
 are on screen. While a new query is pending, retained options keep the previous query's create
 proposal.
 
+### Accepted loading behaviour
+
+These were reviewed and kept on purpose. Don't report or fix them without a new reason.
+
+- **Reaching `@minChars` sends the first search without the debounce.** Below the minimum the
+  panel shows only the hint and no list, so the search that reaches it mounts a new list, and
+  `DAsyncContent` never debounces its first evaluation. Waiting there would need a second place
+  that debounces, for one request per crossing.
+- **An announcement can outlive the list it describes.** A result count, "More results loaded"
+  or the hint can still be spoken after typing drops below the minimum, a new search starts or the
+  list closes. Once a report reaches the a11y service it can't be recalled, and the screen reader
+  can delay it further on its own, so tracking every queued report would add a lot and still
+  guarantee nothing.
+- **A list remounted during a reveal shows the full skeleton until the page lands.** This only
+  happens when the menu moves between popover and modal while the next page loads. The new list
+  asks for the page again and recovers by itself.
+
 ## Grouping and the flat listbox
 
 `aria-posinset` and `aria-setsize` stay global across groups. Per-group numbering means nothing

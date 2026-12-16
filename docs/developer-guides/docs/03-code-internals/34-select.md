@@ -904,10 +904,13 @@ state:
 
 - `state.filter` is the text in the search field now.
 - `state.appliedFilter` is the search the visible results are for. While a new search loads, the
-  previous results stay on screen and `appliedFilter` still names their search.
-- `state.pending` is true while results load.
-- `state.showingSkeleton` is true once a load runs past the loading delay and placeholder rows
-  replace the results.
+  previous results stay on screen and `appliedFilter` still names their search. Below `@minChars`
+  it is empty, and `state.total` and `state.loadedCount` are 0.
+- `state.pending` is true while results load, including the first page and the wait before a
+  typed search is sent.
+- `state.showingSkeleton` is true while placeholder rows stand in for the results: at once for the
+  first page, or while every loaded row is hidden and more load, and once a new search runs past
+  the loading delay.
 
 `DSelect` yields the same state, with a `close` action. `@texts` (`ariaLabel`,
 `searchPlaceholder`), `@searchIcon`, `@id`, `@describedBy`, `@invalid` and `@disabled` apply to

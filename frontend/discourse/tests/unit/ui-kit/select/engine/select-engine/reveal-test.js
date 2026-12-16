@@ -1,5 +1,6 @@
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { trackedObject } from "@ember/reactive/collections";
+import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
@@ -508,17 +509,13 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       const ids = result.map((i) => i.record.id);
       assert.deepEqual(ids, [...new Set(ids)], "no duplicated rows");
 
-      // The assertions above are satisfied by simply returning the first page, so they say
-      // nothing about recoverability. An abort must leave the engine usable: if it stays
-      // pending, aria-busy pins on and the list can never be revealed again.
-      assert.false(
-        engine.serverPending,
-        "an aborted request is finished, not still in flight"
-      );
       assert.true(
-        engine.canRevealMore,
-        "the list is still revealable after an abort"
+        engine.serverPending,
+        "an aborted reveal is still owed, not finished"
       );
+      await engine.loadOptions(engine.loadContext);
+      assert.false(engine.serverPending, "the next request answers it");
+      assert.true(engine.canRevealMore, "and paging goes on");
     });
 
     test("revealMore refuses while a page is already in flight", async function (assert) {
@@ -543,12 +540,13 @@ module("Unit | ui-kit | select | SelectEngine | reveal", function (hooks) {
       assert.strictEqual(calls.length, 1, "only one page was ever requested");
     });
 
-    test("a fresh engine is settled, not pending", function (assert) {
-      // The initial load renders DAsyncContent's :loading block, so the listbox `<ul>` that
-      // carries aria-busy does not exist yet. Pending is about *reloads* of a mounted list.
+    test("a fresh engine is pending until its first page lands", async function (assert) {
       const engine = new SelectEngine({ load: () => Promise.resolve([]) });
 
-      assert.false(engine.serverPending, "nothing requested yet");
+      assert.true(engine.serverPending, "the first page is owed");
+      assert.true(engine.awaitingQueryResults, "so Enter waits for it");
+      await engine.loadOptions(engine.loadContext);
+      assert.false(engine.serverPending, "it landed");
     });
 
     test("a filter change marks the list as reloading", async function (assert) {
@@ -1560,7 +1558,40 @@ module(
       assert.true(engine.canRevealMore, "the retried first page counts");
     });
 
-    test("an abandoned request that was never retried still finishes its load", async function (assert) {
+    test("two requests for the same page accept it once", async function (assert) {
+      const offsets = [];
+      const answers = [];
+      const engine = new SelectEngine({
+        load: (filter, { offset = 0 }) => {
+          offsets.push(offset);
+          return new Promise((resolve) =>
+            answers.push(() =>
+              resolve({ options: pageOf(offset, 10), hasMore: true })
+            )
+          );
+        },
+      });
+
+      const headless = engine.loadOptions(engine.loadContext);
+      const listed = engine.loadOptions(engine.loadContext, {
+        signal: new AbortController().signal,
+      });
+      await waitUntil(() => answers.length === 2);
+      answers.forEach((answer) => answer());
+      await Promise.all([headless, listed]);
+      assert.strictEqual(engine.loadedCount, 10, "one page is loaded");
+
+      engine.revealMore();
+      const next = engine.loadOptions(engine.loadContext, {
+        signal: new AbortController().signal,
+      });
+      await waitUntil(() => answers.length === 3);
+      assert.deepEqual(offsets, [0, 0, 10], "the next page follows the first");
+      answers[2]();
+      await next;
+    });
+
+    test("an abandoned reveal stays owed until the list asks for it again", async function (assert) {
       const { load, pages, gate } = heldLoad(2);
       const engine = new SelectEngine({ load });
 
@@ -1570,13 +1601,11 @@ module(
       gate.release();
       await abandoned;
 
-      assert.true(
-        engine.canRevealMore,
-        "the abandoned request ends its load instead of leaving it pending"
-      );
-      engine.revealMore();
+      assert.true(engine.serverPending, "the abandoned page is still owed");
+      assert.false(engine.canRevealMore, "so no further reveal starts");
       await engine.loadOptions(engine.loadContext);
-      assert.deepEqual(pages, [1, 2, 2], "the reveal asks again for its page");
+      assert.deepEqual(pages, [1, 2, 2], "the next request asks for it again");
+      assert.false(engine.serverPending);
     });
 
     test("de-duplicates each row once, not once per later page", async function (assert) {

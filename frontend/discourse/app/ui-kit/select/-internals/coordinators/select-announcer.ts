@@ -761,7 +761,8 @@ export default class SelectAnnouncer {
 
   /**
    * Speaks a held count unless the cursor moved (the row says "N of M"), or a new search left the
-   * cursor in place (re-read the row instead). Held-row lists always speak it.
+   * cursor in place (re-read the row instead). Held-row lists always speak it. A report already
+   * handed to the a11y service can outlive its list; that is accepted, see the README.
    */
   #resolvePendingCount(): void {
     const pending = this.#pendingCount;

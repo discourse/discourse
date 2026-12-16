@@ -87,6 +87,8 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
     class="d-select__listbox --loading"
     tabindex="-1"
     ...attributes
+    {{didInsert @host.feedback.loadingListShown}}
+    {{willDestroy @host.feedback.loadingListGone}}
   >
     {{#if @host.engine.config.loadingStatus}}
       {{! Spoken through the announcer: a live region mounted with its text speaks
@@ -123,14 +125,14 @@ export interface SelectPanelState {
    */
   appliedFilter: string;
   /**
-   * Whether results are loading: a new search, a reload or the next page. True from the moment
-   * it starts (for a search, the keystroke), before any skeleton shows.
+   * Whether results are loading: the first page, a new search, a reload or the next page. True
+   * from the moment it starts (for a search, the keystroke), before any skeleton shows.
    */
   pending: boolean;
   /**
-   * Whether skeleton rows stand in for the results, which happens once a search or the first
-   * load runs past a short delay. While true, no results are on screen and `appliedFilter` names
-   * the last search that finished.
+   * Whether skeleton rows stand in for the results: at once while the first page loads or every
+   * loaded row is hidden, and once a new search runs past a short delay. While true, no results
+   * are on screen and `appliedFilter` names the last search that finished.
    */
   showingSkeleton: boolean;
   /** Held values in selection order, or the single held value. */
@@ -366,7 +368,8 @@ export default class SelectPanel<State> extends Component<
       {{! Below the minimum query length: no source call (no request, no skeleton flash), and
         the truthy-empty-array routing and stray create-row are sidestepped by not rendering the
         list at all. Not a live region: its count changes as the reader types, and the a11y
-        service announces it once typing settles. }}
+        service announces it once typing settles. The search that reaches the minimum mounts a
+        new list, whose first request skips the debounce; accepted, see the README. }}
       {{#let
         (@host.engine.text
           "minChars" (hash count=@host.engine.remainingMinChars)

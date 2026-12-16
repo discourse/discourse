@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
+import { trackedSet } from "@ember/reactive/collections";
 import { cancel } from "@ember/runloop";
 import discourseLater from "discourse/lib/later";
 import { engineKey } from "discourse/ui-kit/select/-internals/engine/row-keys";
@@ -31,11 +32,6 @@ export interface SkeletonRow {
 interface LoadFeedbackTrackerInit {
   /** The select's engine. */
   engine: SelectEngine;
-  /**
-   * The filter's debounce delay. A new query's placeholder waits this long on top of the usual
-   * delay.
-   */
-  getFilterDebounceDelay: () => number;
   /** The `@skeletonCount` argument, if given. */
   getSkeletonCountArg: () => number | undefined;
 }
@@ -50,9 +46,18 @@ export default class LoadFeedbackTracker {
     { length: FRONTIER_SKELETON_COUNT },
     (_, i) => ({ key: engineKey(`skeleton:${i}`), isSkeleton: true })
   );
-  #getFilterDebounceDelay: () => number;
   #getSkeletonCountArg: () => number | undefined;
   #loadFeedbackTimer?: ReturnType<typeof discourseLater>;
+
+  /** The load the panel last reported, and the panel that reported it. */
+  #trackedLoad?: {
+    panel: HTMLElement;
+    pending: boolean;
+    revealPending: boolean;
+  };
+
+  /** The loading lists on screen. A popover swapping into a modal briefly mounts two. */
+  #loadingLists = trackedSet<HTMLElement>();
 
   /** Whether a server load has run long enough to deserve a visible placeholder. */
   #loadFeedbackDue = tracked(false);
@@ -63,14 +68,9 @@ export default class LoadFeedbackTracker {
    */
   #lastRenderedRowCount = tracked<number | null>(null);
 
-  /** @param init - The engine, and readers for the debounce delay and `@skeletonCount`. */
-  constructor({
-    engine,
-    getFilterDebounceDelay,
-    getSkeletonCountArg,
-  }: LoadFeedbackTrackerInit) {
+  /** @param init - The engine, and a reader for `@skeletonCount`. */
+  constructor({ engine, getSkeletonCountArg }: LoadFeedbackTrackerInit) {
     this.#engine = engine;
-    this.#getFilterDebounceDelay = getFilterDebounceDelay;
     this.#getSkeletonCountArg = getSkeletonCountArg;
     registerDestructor(this, () => cancel(this.#loadFeedbackTimer));
   }
@@ -105,12 +105,12 @@ export default class LoadFeedbackTracker {
   }
 
   /**
-   * Whether skeleton rows stand in for the results: a first load or a re-query has run past the
-   * delay. Skeletons appended below a page that is still correct do not count; results are on
-   * screen then.
+   * Whether skeleton rows stand in for the results: the loading list is on screen, as for a first
+   * page or behind rows that are all hidden, or a re-query has run past the delay. Skeletons
+   * appended below a page that is still correct do not count; results are on screen then.
    */
   get showingSkeleton(): boolean {
-    return this.#replaceRowsWhileReloading || this.#showInitialPlaceholder;
+    return this.#replaceRowsWhileReloading || this.#loadingLists.size > 0;
   }
 
   /**
@@ -119,16 +119,6 @@ export default class LoadFeedbackTracker {
    */
   get retainRowsWhileReloading(): boolean {
     return !this.#replaceRowsWhileReloading;
-  }
-
-  /**
-   * The wait before feedback shows. A re-query adds the filter debounce, which runs before its
-   * request starts.
-   */
-  get _loadFeedbackDelay(): number {
-    return this.#engine.serverQueryPending
-      ? LOADING_FEEDBACK_DELAY + this.#getFilterDebounceDelay()
-      : LOADING_FEEDBACK_DELAY;
   }
 
   /**
@@ -142,11 +132,6 @@ export default class LoadFeedbackTracker {
       this.#engine.serverPending &&
       !this.#engine.serverRevealPending
     );
-  }
-
-  /** Whether the first page has waited long enough for in-flow placeholder rows. */
-  get #showInitialPlaceholder(): boolean {
-    return this.#feedbackDue && this.#engine.serverAwaitingFirstPage;
   }
 
   /**
@@ -173,50 +158,71 @@ export default class LoadFeedbackTracker {
   }
 
   /**
-   * Arms the placeholder only once a load has been pending past the threshold, so a source
-   * that answers quickly shows nothing at all.
+   * Lowers the placeholder when the load changes: it starts, settles, or turns between a search
+   * and a reveal. The timer starts in {@link loadStarted}, when the request actually goes out.
    *
    * Tracked from the panel rather than the listbox because the flag decides whether the listbox
    * exists at all ({@link retainRowsWhileReloading}). Armed from the listbox, raising it would
    * unmount the element carrying the timer, whose teardown lowers the flag again and remounts
    * it — a strobe rather than a load state. The panel spans both.
-   *
-   * The second positional is whether the load is a re-query. It re-arms the timer when typing
-   * turns an in-flight reveal or reload into one, which earns the longer threshold.
    */
   @action
   trackLoadFeedback(
-    _element: HTMLElement,
-    [pending]: [boolean, boolean]
+    element: HTMLElement,
+    [pending, revealPending]: [boolean, boolean]
   ): void {
-    cancel(this.#loadFeedbackTimer);
-    this.#loadFeedbackDue.value = false;
-    // The first load isn't `serverPending`, but its wait earns feedback the same way.
-    const firstLoad =
-      this.#engine.serverAwaitingFirstPage && !this.#engine.belowMinChars;
-    if (!pending && !firstLoad) {
+    const last = this.#trackedLoad;
+    // A recompute that leaves the load as it was keeps the request's feedback.
+    if (
+      last?.panel === element &&
+      last.pending === pending &&
+      last.revealPending === revealPending
+    ) {
       return;
     }
-    const debounce = this._loadFeedbackDelay - LOADING_FEEDBACK_DELAY;
-    // Keep debounce and source feedback as separate phases so shortened timers still leave
-    // a retention window after the request starts.
-    if (debounce) {
-      this.#loadFeedbackTimer = discourseLater(
-        this,
-        () => this.#scheduleFeedback(),
-        debounce
-      );
-    } else {
-      this.#scheduleFeedback();
+    this.#trackedLoad = { panel: element, pending, revealPending };
+    this.#loadFeedbackDue.value = false;
+    if (!pending) {
+      cancel(this.#loadFeedbackTimer);
     }
   }
 
   /**
+   * Starts the placeholder's delay when the list's request goes out, after any debounce, so a
+   * source that answers quickly shows nothing at all. Aborting the request stops its delay.
+   *
+   * @param signal - The request's abort signal.
+   */
+  loadStarted(signal?: AbortSignal): void {
+    cancel(this.#loadFeedbackTimer);
+    const timer = discourseLater(
+      this,
+      () => (this.#loadFeedbackDue.value = true),
+      LOADING_FEEDBACK_DELAY
+    );
+    this.#loadFeedbackTimer = timer;
+    signal?.addEventListener(
+      "abort",
+      () => {
+        if (this.#loadFeedbackTimer === timer) {
+          cancel(timer);
+        }
+      },
+      { once: true }
+    );
+  }
+
+  /**
    * Cancels the load-feedback timer when the panel closes, so a torn-down instance cannot have
-   * the flag flipped under it.
+   * the flag flipped under it. A panel already replaced by a newer one, as when the menu moves
+   * into a modal, leaves the newer panel's feedback alone.
    */
   @action
-  releaseLoadFeedback(): void {
+  releaseLoadFeedback(element: HTMLElement): void {
+    if (this.#trackedLoad?.panel !== element) {
+      return;
+    }
+    this.#trackedLoad = undefined;
     cancel(this.#loadFeedbackTimer);
     this.#loadFeedbackDue.value = false;
     // Reset here rather than in `releaseListbox`: the listbox also unmounts mid-session when a
@@ -224,17 +230,21 @@ export default class LoadFeedbackTracker {
     this.#lastRenderedRowCount.value = null;
   }
 
+  /** Notes that the loading list is on screen. Runs after render. */
+  @action
+  loadingListShown(element: HTMLElement): void {
+    this.#loadingLists.add(element);
+  }
+
+  /** Notes that a loading list left the screen. */
+  @action
+  loadingListGone(element: HTMLElement): void {
+    this.#loadingLists.delete(element);
+  }
+
   /** Records how many rows the list shows, so a reload's skeleton matches. Runs after render. */
   @action
   recordRowCount(_element: HTMLElement, [count]: [number]): void {
     this.#lastRenderedRowCount.value = count;
-  }
-
-  #scheduleFeedback(): void {
-    this.#loadFeedbackTimer = discourseLater(
-      this,
-      () => (this.#loadFeedbackDue.value = true),
-      LOADING_FEEDBACK_DELAY
-    );
   }
 }

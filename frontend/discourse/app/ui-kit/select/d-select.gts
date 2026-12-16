@@ -1026,12 +1026,12 @@ export default class DSelect extends Component<DSelectSignature> {
           {{didInsert
             this.feedback.trackLoadFeedback
             this.engine.serverPending
-            this.engine.serverQueryPending
+            this.engine.serverRevealPending
           }}
           {{didUpdate
             this.feedback.trackLoadFeedback
             this.engine.serverPending
-            this.engine.serverQueryPending
+            this.engine.serverRevealPending
           }}
           {{willDestroy this.feedback.releaseLoadFeedback}}
         >
