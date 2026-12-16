@@ -144,7 +144,7 @@ RSpec.describe Blog::TemplateVariables do
         )
       article = Blog::ArticleVariables.new(publication)
 
-      related = described_class.new(article:, related: [other]).to_h["related_articles"]
+      related = described_class.new(article:, related: -> { [other] }).to_h["related_articles"]
 
       expect(related).to contain_exactly(
         include(
@@ -155,6 +155,32 @@ RSpec.describe Blog::TemplateVariables do
           ],
         ),
       )
+    end
+  end
+
+  describe "#assigns" do
+    fab!(:other) { publish_blog_article(path: "/other") }
+
+    let(:related) { Blog::Publication.where(id: other.id) }
+    let(:assigns) do
+      described_class.new(
+        article: Blog::ArticleVariables.new(publication),
+        related: -> { related },
+      ).assigns
+    end
+
+    def render_layout(source)
+      Blog::TemplateRenderer.render("layout", assigns, theme: { "template_layout" => source })
+    end
+
+    it "leaves related articles unloaded for a template that doesn't show them" do
+      render_layout("{{ article.title }}")
+
+      expect(related).not_to be_loaded
+    end
+
+    it "loads related articles for a template that shows them" do
+      expect(render_layout("{{ related_articles.first.title }}")).to eq(other.article.title)
     end
   end
 end

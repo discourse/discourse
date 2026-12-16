@@ -16,7 +16,7 @@ module ::Blog
       tag: nil,
       author: nil,
       article: nil,
-      related: [],
+      related: -> { [] },
       blog: Instance.default_blog
     )
       @blog = blog
@@ -35,13 +35,19 @@ module ::Blog
     end
 
     def to_h
-      @to_h ||= {
+      assigns.merge("related_articles" => related_articles)
+    end
+
+    # What templates render with. Liquid calls a lambda the first time a template
+    # reads its variable, so `related` is only called for themes that show it.
+    def assigns
+      @assigns ||= {
         "site" => site,
         "page" => page,
         "labels" => I18n.t("blog").select { |_, value| value.is_a?(String) }.stringify_keys,
         "articles" => summaries(@publications),
         "article" => @article&.to_h,
-        "related_articles" => summaries(@related),
+        "related_articles" => -> { related_articles },
       }
     end
 
@@ -51,6 +57,14 @@ module ::Blog
     end
 
     private
+
+    def related_articles
+      @related_articles ||= summaries(related_publications)
+    end
+
+    def related_publications
+      @related_publications ||= @related.call
+    end
 
     def summaries(publications)
       publications.each_with_index.map do |publication, index|
@@ -65,7 +79,7 @@ module ::Blog
     end
 
     def cards
-      @publications + @related
+      @publications + related_publications
     end
 
     def site

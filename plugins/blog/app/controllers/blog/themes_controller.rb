@@ -20,7 +20,7 @@ module ::Blog
               publications: listing,
               article:
                 publication ? ArticleVariables.new(publication) : ArticleVariables.placeholder,
-              related: listing.first(Publication::RELATED_LIMIT),
+              related: -> { listing.first(Publication::RELATED_LIMIT) },
             )
           render json:
                    ThemeAuthoringSerializer.new(

@@ -57,59 +57,5 @@ RSpec.describe Blog::Article::Find do
         expect(result.publication).to eq(publication)
       end
     end
-
-    context "with other articles on the blog" do
-      fab!(:tag) { Fabricate(:tag, name: "field-notes") }
-      fab!(:hidden_tag) { Fabricate(:tag, name: "staff-only") }
-      fab!(:tagged_article) do
-        publish_blog_article(
-          Fabricate(:topic, category: blog_category, tags: [tag, hidden_tag]),
-          published_at: 30.days.ago,
-        )
-      end
-
-      let(:path) { tagged_article.path }
-
-      before { Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name]) }
-
-      def publish_tagged(tags, published_at:, **attributes)
-        publish_blog_article(
-          Fabricate(:topic, category: blog_category, tags:),
-          published_at:,
-          **attributes,
-        )
-      end
-
-      it "relates articles sharing a tag, newest first, then fills up with the latest others" do
-        older_match = publish_tagged([tag], published_at: 9.days.ago)
-        newer_match = publish_tagged([tag], published_at: 5.days.ago)
-        publish_tagged([], published_at: 3.days.ago)
-
-        expect(result.related_publications).to eq([newer_match, older_match, publication])
-      end
-
-      it "doesn't relate articles through a tag readers can't see" do
-        publish_tagged([hidden_tag], published_at: 9.days.ago)
-        recent = publish_tagged([], published_at: 3.days.ago)
-        newer = publish_tagged([], published_at: 2.days.ago)
-
-        expect(result.related_publications).to eq([publication, newer, recent])
-      end
-
-      it "leaves out pages, unpublished articles and other blogs' articles" do
-        other_blog = Blog::Instance.create!(name: "Engineering", slug: "engineering")
-        publish_tagged([tag], published_at: 2.days.ago, page: true)
-        publish_tagged([tag], published_at: 2.days.ago, published: false)
-        publish_tagged([tag], published_at: 2.days.ago).update_columns(blog_id: other_blog.id)
-
-        expect(result.related_publications).to eq([publication])
-      end
-
-      it "relates nothing to a standalone page" do
-        tagged_article.update!(page: true)
-
-        expect(result.related_publications).to be_empty
-      end
-    end
   end
 end

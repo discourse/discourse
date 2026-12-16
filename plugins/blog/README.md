@@ -46,7 +46,8 @@ a deferred, interactive Discourse discussion below each article.
   Articles that share a tag readers can see come first, newest first, and the latest
   other articles fill the remaining places. The list is empty on standalone pages and
   on every other page. The layout template gets it too, which is how a theme shows the
-  list below the discussion.
+  list below the discussion. The articles are only looked up when a template reads the
+  list, so a theme that doesn't show them costs nothing.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`
