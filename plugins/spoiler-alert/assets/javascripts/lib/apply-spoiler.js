@@ -91,6 +91,13 @@ function toggleSpoiler(event, element) {
   }
 }
 
+export function decorateSpoilers(element) {
+  element.querySelectorAll(".spoiler").forEach((spoiler) => {
+    spoiler.classList.replace("spoiler", "spoiled");
+    applySpoiler(spoiler);
+  });
+}
+
 export default function applySpoiler(element) {
   _setSpoilerHidden(element);
 

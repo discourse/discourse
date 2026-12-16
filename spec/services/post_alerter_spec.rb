@@ -179,7 +179,7 @@ RSpec.describe PostAlerter do
 
     context "with group inboxes" do
       fab!(:user1, :user)
-      fab!(:user2, :user)
+      fab!(:user2) { Fabricate(:user, refresh_auto_groups: true) }
       fab!(:group) do
         Fabricate(:group, users: [user2], name: "TestGroup", default_notification_level: 2)
       end
@@ -313,9 +313,7 @@ RSpec.describe PostAlerter do
             .data
 
         expect(Notification.where(user: user2).count).to eq(1)
-        expect(message_data.dig(:last_notification, :notification, :data, :inbox_count)).to eq(
-          starting_count + 1,
-        )
+        expect(Notification.find_by(user: user2).data_hash[:inbox_count]).to eq(starting_count + 1)
         expect(message_data[:unread_notifications]).to eq(1)
       end
 
@@ -1686,6 +1684,22 @@ RSpec.describe PostAlerter do
       expect(messages.size).to eq(1)
       expect(messages.first.data[:username]).to eq("username")
       expect(messages.first.data[:post_url]).to eq(post.url)
+    end
+
+    it "publishes a private live alert for an interactive bot that has never visited" do
+      bot = Fabricate(:bot, interactive_bot: true, last_seen_at: nil)
+
+      alerts =
+        MessageBus.track_publish("/notification-alert/#{bot.id}") do
+          PostAlerter.create_notification_alert(
+            user: bot,
+            post: post,
+            notification_type: Notification.types[:mentioned],
+          )
+        end
+
+      expect(alerts.sole.user_ids).to eq([bot.id])
+      expect(alerts.sole.data).to include(topic_id: post.topic_id, post_id: post.id)
     end
 
     let(:modifier_block) do

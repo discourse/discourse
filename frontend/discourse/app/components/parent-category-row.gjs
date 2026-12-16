@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -149,7 +148,6 @@ export default class ParentCategoryRow extends CategoryListItem {
           >
             <CategoryTitleLink @category={{this.category}} />
             <PluginOutlet
-              @connectorTagName="div"
               @name="below-category-title-link"
               @outletArgs={{lazyHash category=this.category}}
             />

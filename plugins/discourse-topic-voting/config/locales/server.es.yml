@@ -5,7 +5,13 @@
 # https://translate.discourse.org/
 
 es:
+  category_types:
+    ideas:
+      name: "Ideas"
+      title: "ideas"
+      description: "Recopilar ideas y dejar que los miembros voten por sus favoritas."
   site_settings:
+    enable_ideas_category_type_setup: "Activa la opción del tipo de categoría «Ideas» al configurar la creación de una categoría."
     topic_voting_enabled: '¿Permitir a los usuarios votar sobre temas?'
     topic_voting_enable_vote_limits: 'Limitar el número de votos por usuario en función del nivel de confianza.'
     topic_voting_tl0_vote_limit: '¿Cuántos votos activos tienen permitidos los usuarios de NC0?'
@@ -20,6 +26,22 @@ es:
     category_type:
       show_who_voted:
         label: "Mostrar quién votó"
+      show_votes_on_profile:
+        label: "Mostrar votos en el perfil"
+      enable_vote_limits:
+        label: "Limitar los votos de los miembros"
+      tl0_vote_limit:
+        label: "Límite de votos de NC0"
+      tl1_vote_limit:
+        label: "Límite de votos de NC1"
+      tl2_vote_limit:
+        label: "Límite de votos de NC2"
+      tl3_vote_limit:
+        label: "Límite de votos de NC3"
+      tl4_vote_limit:
+        label: "Límite de votos de NC4"
+      alert_votes_left:
+        label: "Avisar cuando queden estos votos"
     votes_moved:
       one: "Se ha movido un voto."
       other: "Se han movido %{count} votos."
@@ -32,3 +54,24 @@ es:
         topic_votes_max: "Número máximo de votos del tema"
         order_topic_votes: "Ordenar los temas por mayor número de votos"
         order_topic_votes_asc: "Ordenar los temas por menor número de votos"
+  badges:
+    daydreamer:
+      name: "Soñador"
+      description: "Recibir un voto en tu tema"
+      long_description: "Esta medalla se concede por recibir un voto en uno de tus temas. :white_check_mark: Buena idea. :+1:"
+    brainstormer:
+      name: "Creativo"
+      description: "Recibir 5 votos en tu tema"
+      long_description: "Esta medalla se concede por recibir 5 votos en uno de tus temas. :white_check_mark: Tu tema está ganando apoyos."
+    innovator:
+      name: "Innovador"
+      description: "Recibir 15 votos en tu tema"
+      long_description: "Esta medalla se concede por recibir 15 votos en uno de tus temas. :white_check_mark: Tan buena que es imposible pasarla por alto."
+    visionary:
+      name: "Visionario"
+      description: "Recibir 25 votos en tu tema"
+      long_description: "Esta medalla se concede por recibir 25 votos en uno de tus temas. :white_check_mark: ¡Esto es lo que la gente quiere! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Votar en temas"

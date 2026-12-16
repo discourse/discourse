@@ -46,6 +46,7 @@ pt:
       date_only: "%-d %B , %Y"
       long: "%-d %B , %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S , %Z"
   date:
     month_names:
     -
@@ -422,10 +423,6 @@ pt:
       staff: "Pessoal"
     request_membership_pm:
       title: "Pedido de Adesão para @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} mensagem"
-      other: "%{count} mensagens"
   activerecord:
     attributes:
       category:
@@ -435,6 +432,8 @@ pt:
         featured_link: "Ligação em Destaque"
         category_id: "Categoria"
       post:
+        raw: "Corpo"
+      post_localization:
         raw: "Corpo"
       user_profile:
         bio_raw: "Sobre Mim"
@@ -498,6 +497,10 @@ pt:
               too_many: "Demasiadas palavras para essa ação"
             base:
               invalid_url: "A URL de substituição é inválida"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -1063,7 +1066,6 @@ pt:
     disabled: "desativado"
     censored_words: "Palavras que serão automaticamente substituídas por &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Eliminar automaticamente quaisquer mensagens ocultas que permaneçam escondidas por mais de 30 dias."
-    allow_user_locale: "Permitir aos utilizadores escolherem a sua própria língua preferencial para a interface."
     max_post_length: "Tamanho máximo permitido por mensagem, em caracteres"
     show_topic_featured_link_in_digest: "Mostrar a hiperligação em destaque do tópico na mensagem de resumo."
     min_topic_title_length: "Tamanho mínimo permitido por título de cada tópico, em caracteres"
@@ -1077,7 +1079,6 @@ pt:
     allow_uncategorized_topics: "Permitir a criação de tópicos sem categoria. AVISO: Se houver quaisquer tópicos não categorizados, tem que re-categorizá-los antes de desligar isto."
     allow_duplicate_topic_titles: "Permitir tópicos com títulos idênticos e duplicados."
     unique_posts_mins: "Quantos minutos antes que um utilizador possa criar uma mensagem com o mesmo conteúdo outra vez?"
-    educate_until_posts: "Quando um utilizador começar a escrever as primeiras (n) novas mensagens, mostrar o painel pop-up de educação do novo utilizador no editor."
     crawl_images: "Recuperar imagens de URLs remotos para inserir o comprimento e largura corretos."
     download_remote_images_threshold: "Espaço mínimo necessário em disco para transferir as imagens remotas localmente (em percentagem)"
     disabled_image_download_domains: "As imagens remotas nunca serão transferidas destes domínios."
@@ -1338,7 +1339,6 @@ pt:
       pop3_polling_password_is_empty: "Deve configurar uma 'palavra-passe de polling pop3' antes de ativar o polling POP3."
       pop3_polling_authentication_failed: "Autenticação POP3 falhada. Por favor verifique as suas credenciais pop3."
       reply_by_email_address_is_empty: "É necessário definir um email para 'resposta por endereço de email' antes de ligar a resposta por email."
-      user_locale_not_enabled: "Tem de ligar 'permitir definições regionais do utilizador' antes de ligar esta configuração."
       invalid_regex: "A expressão regular não é válida ou permitida."
     keywords:
       company_url: "site"
@@ -1474,6 +1474,16 @@ pt:
       (se *não* solicitou esta transferência, deveria ficar muito preocupado -- alguém tem acesso de administrador ao seu ''site''.)
     no_token: |
       Desculpe, esta hiperligação de transferência da cópia de segurança já foi utilizada ou expirou.
+  bot_roles:
+    timeframes:
+      forever: "para Sempre"
+    confirm:
+      grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "ativo"
+      revoked: "revogado"
+      expired: "expirado"
   admin_confirmation_mailer:
     subject_template: "[%{email_prefix}] Confirmar nova Conta de Administrador"
   new_version_mailer:

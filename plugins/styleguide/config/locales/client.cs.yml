@@ -146,6 +146,11 @@ cs:
           title: "Spinnery"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Zítra"
+          success: "Doručené"
+          locked: "Pouze pro čtení"
+          category_name: "Redakce"
         empty_state:
           title: "Prázdný stav"
         tooltips:

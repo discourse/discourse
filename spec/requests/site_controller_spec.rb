@@ -171,6 +171,16 @@ RSpec.describe SiteController do
       json = response.parsed_body
       expect(json).to eq({})
     end
+
+    it "does not expose banner content from a topic whose category was deleted" do
+      topic = Fabricate(:topic, category: private_category, archetype: Archetype.banner)
+      Fabricate(:post, topic: topic)
+      private_category.destroy!
+
+      get "/site/banner.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq({})
+    end
   end
 
   describe "#emoji" do

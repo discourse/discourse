@@ -43,6 +43,7 @@ tr_TR:
           other: "Sahipler"
       manage:
         name: "Ad"
+        board_description: "Açıklama"
         slug: "Kısa ad"
         constraint_categories: "Kategoriler"
         constraint_tags: "Etiketler"

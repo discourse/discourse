@@ -107,6 +107,8 @@ module Chat
     end
 
     def can_post_in_channel(guardian:, channel:)
+      return false if channel.category_channel? && !guardian.can_preview_chat_channel?(channel)
+
       guardian.can_post_in_chatable?(channel.chatable)
     end
 

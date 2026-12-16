@@ -47,23 +47,35 @@ module Jobs
       bcc_addresses = User.not_staged.with_email(cc_addresses).pluck(:email)
       cc_addresses = cc_addresses - bcc_addresses
 
+      mask_to_address = cc_addresses.any? || bcc_addresses.any?
+      mask_to_address &&= User.not_staged.with_email([email]).exists?
+      if mask_to_address
+        recipient_user ||= User.find_by_email(email)
+        bcc_addresses << email
+        to_address = group.smtp_from_address
+      else
+        to_address = email
+      end
+
       # The EmailLog record created by the sender will have the raw email
       # stored, the group smtp ID, and any cc addresses recorded for later
       # cross referencing.
       message =
         GroupSmtpMailer.send_mail(
           group,
-          email,
+          to_address,
           post,
           cc_addresses: cc_addresses,
           bcc_addresses: bcc_addresses,
+          **(mask_to_address ? { recipient_user: recipient_user } : {}),
         )
+      message.smtp_envelope_to = [email, *cc_addresses, *bcc_addresses].uniq if mask_to_address
 
       # Idempotency check – if the EmailLog already exists, do not send again.
       return if EmailLog.exists?(message_id: message.message_id)
 
       begin
-        Email::Sender.new(message, :group_smtp, recipient_user).send
+        Email::Sender.new(message, :group_smtp, recipient_user, to_address: email).send
       rescue Net::ReadTimeout => err
         # We can't be sure if the send actually failed or if ENTER . ENTER (to end
         # the SMTP data sequence) just timed out, as is the case with Gmail occasionally,
@@ -85,7 +97,7 @@ module Jobs
           raw: message.to_s,
           subject: message.subject,
           message_id: message.message_id,
-          to_addresses: message.to,
+          to_addresses: [email],
           cc_addresses: message.cc,
           from_address: message.from,
           created_via: IncomingEmail.created_via_types[:group_smtp],

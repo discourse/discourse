@@ -31,6 +31,10 @@ acceptance(`Topic`, function (needs) {
     post_menu: "read|like|share|flag|edit|bookmark|delete|admin|reply|copyLink",
   });
   needs.pretender((server, helper) => {
+    const topicWithWiki = cloneJSON(topicFixtures["/t/280/1.json"]);
+    topicWithWiki.post_stream.posts[0].can_wiki = true;
+    server.get("/t/280.json", () => helper.response(topicWithWiki));
+
     server.get("/c/2/visible_groups.json", () =>
       helper.response(200, {
         groups: [],

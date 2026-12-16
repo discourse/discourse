@@ -5,12 +5,16 @@ module Onebox
     class GoogleCalendarOnebox
       include Engine
 
+      # Appointment booking pages aren't calendar embeds; leave them to the
+      # generic OpenGraph onebox.
+      APPOINTMENT_PATH = %r{\A/calendar/(?:u/\d+/)?appointments/}
+
       matches_domain("www.google.com", "google.com", "calendar.google.com", "goo.gl")
       always_https
       requires_iframe_origins "https://calendar.google.com"
 
       def self.matches_path(path)
-        path.match?(%r{^/calendar/.*$})
+        path.match?(%r{^/calendar/.*$}) && !path.match?(APPOINTMENT_PATH)
       end
 
       def to_html

@@ -502,9 +502,9 @@ RSpec.describe UserAnonymizer do
         end
 
         it "does not affect records without the username" do
-          StaffActionLogger.new(admin).log_check_email(user, context: "/some/other/path")
+          history = StaffActionLogger.new(admin).log_check_email(user, context: "/some/other/path")
           make_anonymous
-          expect(UserHistory.find_by(target_user_id: user.id).context).to eq("/some/other/path")
+          expect(history.reload.context).to eq("/some/other/path")
         end
       end
     end

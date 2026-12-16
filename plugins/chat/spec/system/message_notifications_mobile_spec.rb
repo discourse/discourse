@@ -155,6 +155,8 @@ RSpec.describe "Message notifications - mobile", mobile: true do
 
         context "when a message is created" do
           it "correctly renders notifications" do
+            # Keep chat presence from reconnecting MessageBus while the unread DMs arrive.
+            current_user.user_option.update!(hide_presence: true)
             visit("/chat/direct-messages")
 
             create_message(dm_channel_1, user: user_1)
@@ -173,6 +175,10 @@ RSpec.describe "Message notifications - mobile", mobile: true do
             end
 
             it "reorders channels" do
+              # Empty DMs are sorted by title, not by fixture creation order.
+              user_1.update!(username: "alice")
+              user_2.update!(username: "zoe")
+
               visit("/chat/direct-messages")
 
               expect(page).to have_css(

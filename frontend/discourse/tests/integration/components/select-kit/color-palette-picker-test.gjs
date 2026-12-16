@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorPalettePicker from "discourse/select-kit/components/color-palette-picker";

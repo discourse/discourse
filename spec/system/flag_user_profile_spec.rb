@@ -16,17 +16,17 @@ RSpec.describe "Flagging a user profile" do
     it "offers an email link with the profile URL when anonymous illegal-content reporting is enabled" do
       SiteSetting.contact_email = "contact@example.com"
       visit(target.relative_url)
-      expect(page).to have_no_button(I18n.t("js.flagging_profile.action"))
+      expect(page).to have_no_css(".flag-profile")
 
       SiteSetting.allow_all_users_to_flag_illegal_content = true
       page.refresh
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
       modal = PageObjects::Modals::AnonymousFlag.new
       expect(modal.body).to have_link(SiteSetting.contact_email)
 
       SiteSetting.email_address_to_report_illegal_content = "reports@example.com"
       visit("#{target.relative_url}/summary")
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
       link = modal.body.find_link(SiteSetting.email_address_to_report_illegal_content)
       recipient, query = link[:href].split("?", 2)
       expect(recipient).to eq("mailto:reports@example.com")
@@ -40,7 +40,7 @@ RSpec.describe "Flagging a user profile" do
       SiteSetting.disable_emails = "no"
       Jobs.run_immediately!
       visit("#{target.relative_url}/summary")
-      click_button(I18n.t("js.flagging_profile.action"))
+      click_button(class: "flag-profile")
 
       notice_modal = PageObjects::Modals::DsaNotice.new
       expect(notice_modal).to be_open
@@ -77,7 +77,7 @@ RSpec.describe "Flagging a user profile" do
 
     sign_in(reporter)
     PageObjects::Pages::User.new.visit(target)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:illegal)
     flag_modal.fill_message("The offer advertised in this profile appears to be illegal.")
     expect(flag_modal).to have_css(".flag-modal__create-flag:disabled")
@@ -125,7 +125,7 @@ RSpec.describe "Flagging a user profile" do
     target.user_profile.update!(bio_raw: "Reported biography")
     sign_in(reporter)
     visit(target.relative_url)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
     expect(page).to have_css(
@@ -201,12 +201,12 @@ RSpec.describe "Flagging a user profile" do
     SiteSetting.review_queue_consistent_answers = true
     sign_in(reporter)
     PageObjects::Pages::User.new.visit(target)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
     notice = I18n.t("js.flagging_profile.by_you.spam")
     expect(page).to have_css(".user-profile-flagged-notice", text: notice)
-    expect(page).to have_no_button(I18n.t("js.flagging_profile.action"))
+    expect(page).to have_no_css(".flag-profile")
     page.refresh
     expect(page).to have_css(".user-profile-flagged-notice", text: notice)
 
@@ -312,7 +312,7 @@ RSpec.describe "Flagging a user profile" do
     reporter.activate
     sign_in(reporter)
     visit(target.relative_url)
-    click_button(I18n.t("js.flagging_profile.action"))
+    click_button(class: "flag-profile")
     flag_modal.report_illegal_content
     expect(notice_modal).to have_field(
       I18n.t("js.dsa_notice.content_url"),

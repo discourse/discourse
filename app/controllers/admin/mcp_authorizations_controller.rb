@@ -9,10 +9,15 @@ class Admin::McpAuthorizationsController < Admin::AdminController
         filter: params[:filter],
       ).call
     statuses = DiscourseMcp::AuthorizationStatus.for(page.records)
+    usage = McpOauthAccessToken.usage_by_authorization_id(page.records.map(&:id))
     render json: {
              authorizations:
                page.records.map do |authorization|
-                 serialize(authorization, status: statuses.fetch(authorization.id))
+                 serialize(
+                   authorization,
+                   status: statuses.fetch(authorization.id),
+                   usage: usage.fetch(authorization.id),
+                 )
                end,
              meta: {
                next_cursor: page.next_cursor,
@@ -34,11 +39,7 @@ class Admin::McpAuthorizationsController < Admin::AdminController
 
   private
 
-  def serialize(authorization, status:)
-    active_tokens =
-      authorization.access_tokens.select do |token|
-        token.revoked_at.nil? && token.expires_at.future?
-      end
+  def serialize(authorization, status:, usage:)
     {
       id: authorization.id,
       username: authorization.user&.username,
@@ -49,8 +50,8 @@ class Admin::McpAuthorizationsController < Admin::AdminController
       scopes: authorization.scopes,
       consented_at: authorization.consented_at,
       revoked_at: authorization.revoked_at,
-      last_used_at: authorization.access_tokens.filter_map(&:last_used_at).max,
-      token_count: active_tokens.length,
+      last_used_at: usage[:last_used_at],
+      token_count: usage[:token_count],
     }
   end
 end

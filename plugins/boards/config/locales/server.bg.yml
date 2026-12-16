@@ -5,3 +5,8 @@
 # https://translate.discourse.org/
 
 bg:
+  boards:
+    onebox:
+      column_count:
+        one: "%{count} колона"
+        other: "%{count} колони"

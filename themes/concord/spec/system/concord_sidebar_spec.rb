@@ -713,8 +713,16 @@ RSpec.describe "Concord sidebar" do
 
     heading = sidebar.find(".sidebar-section[data-section-name='concord-section-old']")
     heading.find(".sidebar-section-header-wrapper").hover
-    heading.find("[data-sidebar-action-id='sectionMenu']").click
-    find(".concord-action-menu .btn", text: "Rename section").click
+    trigger = heading.find("[data-sidebar-action-id='sectionMenu']")
+    trigger_position = trigger.rect.slice("x", "y")
+    trigger.click
+
+    rename = find(".concord-action-menu .btn", text: "Rename section")
+    rename.hover
+    rename.execute_script("this.focus()")
+    expect(trigger.rect.slice("x", "y")).to eq(trigger_position)
+    expect(trigger).to match_style(opacity: "1")
+    rename.click
 
     rename_form = PageObjects::Components::FormKit.new(".concord-rename-modal form")
     rename_form.field("name").fill_in("New")
@@ -1620,11 +1628,9 @@ RSpec.describe "Concord sidebar" do
       20.times { |i| Fabricate(:category, name: "Campsite #{i.to_s.rjust(2, "0")}") }
       visit("/latest")
       menu = find(".concord-channel-header__menu")
-      page.driver.with_playwright_page do |pw|
-        pw
-          .context
-          .new_cdp_session(pw)
-          .send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
+      page.driver.with_browser_page do |browser_page|
+        session = browser_page.context.new_cdp_session(browser_page)
+        session.send_message("Emulation.setCPUThrottlingRate", params: { rate: 6 })
       end
 
       # Where the list is drawn each frame once its channels are in it.

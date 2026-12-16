@@ -80,3 +80,7 @@ zh_CN:
           nested_roots_between:
             title: "在嵌套的根之间"
             description: "在嵌套回复视图中，每隔 N 个根在根回复之间显示的广告。"
+        dfp_settings:
+          category: "类别"
+          not_set: "未设置"
+          save: "保存"

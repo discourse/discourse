@@ -1,5 +1,4 @@
-import { fn, get, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { get } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AccessNotice from "discourse/components/access-notice";
 import EmailDropdown from "discourse/components/email-dropdown";
@@ -404,7 +403,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-account"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
@@ -414,7 +412,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

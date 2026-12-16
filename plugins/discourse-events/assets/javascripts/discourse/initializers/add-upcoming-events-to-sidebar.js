@@ -17,6 +17,11 @@ export default {
       siteSettings.sidebar_show_upcoming_events
     ) {
       withPluginApi((api) => {
+        api.registerMobileFooterTab({
+          key: UPCOMING_EVENTS_TAB_KEY,
+          label: "discourse_events.title",
+        });
+
         api.addCommunitySectionLink((baseSectionLink) => {
           return class UpcomingEventsSectionLink extends baseSectionLink {
             name = "upcoming-events";

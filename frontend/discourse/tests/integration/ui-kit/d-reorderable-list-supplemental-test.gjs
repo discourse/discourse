@@ -303,9 +303,9 @@ module(
         </template>
       );
 
-      await moveVia("mov-a", "bottom");
+      await moveVia("mov-a", "down");
 
-      assert.strictEqual(moves.length, 1, "the bottom move commits once");
+      assert.strictEqual(moves.length, 1, "the downward step commits once");
       for (const [id, slot] of Object.entries(pinnedSlots)) {
         assert.strictEqual(
           moves.at(-1).proposedToItems.findIndex((item) => item.id === id),
@@ -333,6 +333,22 @@ module(
         renderedItemOrder(),
         ["pin-first", "mov-a", "pin-mid", "mov-b", "pin-last"],
         "the round trip left every frozen row exactly where it started"
+      );
+
+      await moveViaChord("mov-a", "bottom");
+
+      assert.strictEqual(moves.length, 3, "the bottom chord commits once");
+      for (const [id, slot] of Object.entries(pinnedSlots)) {
+        assert.strictEqual(
+          moves.at(-1).proposedToItems.findIndex((item) => item.id === id),
+          slot,
+          `${id} keeps visible index ${slot} in the proposal while a row moves to the bottom past it`
+        );
+      }
+      assert.deepEqual(
+        renderedItemOrder(),
+        ["pin-first", "mov-b", "pin-mid", "mov-a", "pin-last"],
+        "the bottom chord carried the row past the middle pinned slot"
       );
     });
 

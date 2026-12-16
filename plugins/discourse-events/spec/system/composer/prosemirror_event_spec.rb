@@ -137,6 +137,26 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(markdown_content).to include("2024-12-20 14:00")
       expect(markdown_content).to include("2024-12-20 16:00")
     end
+
+    it "tabs out of an end time before the start and pushes it past the start" do
+      open_composer
+      composer.toggle_rich_editor
+      composer.fill_content(
+        "[event start=\"2025-03-21 20:00\" end=\"2025-03-21 21:00\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
+      )
+      composer.toggle_rich_editor
+
+      # the number of segments to tab through depends on the browser's clock format
+      end_time = rich.all(".composer-event__time-input").last
+      end_time.send_keys("0800")
+      5.times do
+        page.send_keys(:tab)
+        break if page.evaluate_script("!document.activeElement.matches('input[type=time]')")
+      end
+
+      expect(rich).to have_css(".composer-event__location-input:focus")
+      expect(end_time.value).to eq("21:00")
+    end
   end
 
   describe "validation" do

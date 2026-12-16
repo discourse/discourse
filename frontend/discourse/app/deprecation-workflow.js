@@ -317,36 +317,45 @@ const workflows = [
     handler: "silence",
     matchId: "deprecate-import-meta-from-ember",
   },
+  // A patch on a select-kit class that core has stopped rendering silently does nothing, so
+  // development fails loudly. Keep these above any broader `discourse.select-kit-rollout.*`
+  // entry: the first match wins.
+  {
+    handler: "throw",
+    matchId: "discourse.select-kit-rollout.modify-class",
+    env: "development",
+  },
+  // Production only logs retired select-kit patches and renders, so themes and plugins have time
+  // to migrate before admins are told.
+  {
+    handler: "log",
+    matchId: "discourse.select-kit-rollout.modify-class",
+    env: "production",
+  },
+  {
+    handler: "log",
+    matchId: "discourse.select-kit-rollout.legacy-render",
+    env: ["development", "production"],
+  },
   // The component is deprecated but still under test until it is removed.
   {
     handler: "silence",
     matchId: "discourse.ace-editor",
     env: "qunit-test",
   },
+  {
+    handler: "silence",
+    matchId: "discourse.d-time-input",
+    env: "qunit-test",
+  },
   // CRITICAL DEPRECATIONS that should trigger admin warnings,
   // To keep warnings meaningful and prevent overflowing users with them,
   // we should only add values here after fixing core and official plugins
   ...[
-    "discourse.bound-date",
-    "discourse.component-template-resolving",
-    "discourse.deprecated-resolver-normalization",
-    "discourse.ember-computed-decorators",
-    "discourse.form-kit.legacy-field-yield",
-    "discourse.format-age",
-    "discourse.hbs-extension",
-    "discourse.es6-extension",
-    "discourse.html-safe-helper",
     "discourse.modify-class-model",
     "discourse.native-array-extensions.firstObject",
     "discourse.native-array-extensions.lastObject",
-    "discourse.plugin-outlet-args",
-    "discourse.plugin-outlet-classic-args-clash",
-    "discourse.plugin-outlet-classic-hooks",
     "discourse.post-stream.first-post-id",
-    "discourse.register-connector-class-legacy",
-    "discourse.resolver-resolutions",
-    "discourse.static-viewport-initialization",
-    "discourse.template-action", // removed in Ember 6.0, but we have a polyfill
   ].map((matchId) => ({ handler: "notify-admin", matchId })),
 
   // used in system specs

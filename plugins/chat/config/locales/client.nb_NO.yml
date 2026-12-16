@@ -5,6 +5,18 @@
 # https://translate.discourse.org/
 
 nb_NO:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Generelt"
+        units:
+          messages:
+            one: "send"
+            other: "meldinger"
+        chat_archive_destination_topic_status:
+          open: "Åpne"
+          closed: "Lukket"
   js:
     admin:
       site_settings:

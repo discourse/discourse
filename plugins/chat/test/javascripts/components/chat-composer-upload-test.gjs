@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { clearRender, click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";

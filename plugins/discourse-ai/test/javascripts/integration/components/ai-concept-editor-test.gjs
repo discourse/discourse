@@ -1,6 +1,7 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -79,6 +80,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       concept: {
         id: 2,
         name: "Kubernetes",
+        slug: "kubernetes",
         description: "Container orchestration",
         aliases: ["k8s"],
         status: "active",
@@ -99,7 +101,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
           title: "Deploying Discourse on Kubernetes",
           url: "/t/deploying-discourse-on-kubernetes/99",
           primary: true,
-          relevance: 0.94,
+          relevance: 0.9685,
           concepts: [
             { id: 2, name: "Kubernetes", status: "active", primary: true },
             { id: 3, name: "Helm", status: "candidate", primary: false },
@@ -148,6 +150,9 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
         "displays tagged public topics"
       );
     assert
+      .dom(".ai-concept-editor__topics-table")
+      .includesText("97%", "formats topic relevance as an integer percentage");
+    assert
       .dom(".ai-concept-editor__topic-concepts .ai-concept-pill.--current")
       .includesText("Kubernetes", "highlights current concept pill");
     assert
@@ -156,6 +161,63 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
     assert
       .dom(".ai-concept-editor__merge-btn")
       .exists("renders the merge action button for non-retired concepts");
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .hasAttribute(
+        "href",
+        "/filter?q=concept%3Akubernetes",
+        "links tagged topics card to /filter for the concept"
+      );
+  });
+
+  test("renders view in filter link only for non-retired concepts with topics and quotes names without slugs", async function (assert) {
+    const retiredModel = {
+      isNew: false,
+      concept: {
+        id: 2,
+        name: "Legacy VM",
+        slug: "legacy-vm",
+        status: "retired",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 3,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template><AiConceptEditor @model={{retiredModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .doesNotExist("hides filter link for retired concepts");
+
+    const unsluggedModel = {
+      isNew: false,
+      concept: {
+        id: 3,
+        name: "WebRTC rooms",
+        slug: "",
+        status: "active",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 5,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template><AiConceptEditor @model={{unsluggedModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .hasAttribute(
+        "href",
+        "/filter?q=concept%3A%22WebRTC%20rooms%22",
+        "falls back to quoted concept name when slug is blank"
+      );
   });
 
   test("renders empty states for neighbor and co-occurring concept cards", async function (assert) {
@@ -189,6 +251,9 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
         ".ai-concept-editor__co-occurring-card .ai-concept-editor__empty-related"
       )
       .exists("renders empty state when no co-occurring concepts exist");
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .doesNotExist("hides filter link when no topics are tagged");
   });
 
   test("searches and selects a parent concept from the server", async function (assert) {
@@ -234,6 +299,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       concept: {
         id: 2,
         name: "Kubernetes",
+        slug: "kubernetes",
         description: "Container orchestration",
         aliases: ["k8s"],
         status: "active",
@@ -281,5 +347,208 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       300,
       "saves the searched parent_id"
     );
+  });
+
+  test("promotes a concept to a tag via modal with auto-filled fields and affected count", async function (assert) {
+    this.siteSettings.tagging_enabled = true;
+    this.siteSettings.max_tag_length = 20;
+    this.siteSettings.force_lowercase_tags = true;
+
+    let submittedPayload = null;
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-concepts/7/promote-to-tag.json",
+      (request) => {
+        submittedPayload = JSON.parse(request.requestBody);
+        return response(201, {
+          tag: {
+            id: 11,
+            name: submittedPayload.tag_name,
+            slug: submittedPayload.tag_name,
+            description: submittedPayload.tag_description,
+            url: `/tag/${submittedPayload.tag_name}/11`,
+          },
+          eligible_topics_count: 14,
+        });
+      }
+    );
+
+    const model = {
+      isNew: false,
+      concept: {
+        id: 7,
+        name: "Service Mesh!",
+        slug: "service-mesh",
+        description: "East-west traffic and mTLS",
+        aliases: [],
+        status: "active",
+        parent_id: null,
+        parent_name: null,
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 14,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template>
+        <AiConceptEditor @model={{model}} />
+        <ModalContainer />
+      </template>
+    );
+
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .exists("shows promote to tag button when tagging is enabled");
+
+    await click(".ai-concept-editor__promote-tag-btn");
+
+    assert
+      .dom(".ai-concept-promote-tag-modal")
+      .exists("opens the promote to tag modal");
+    assert
+      .dom(".ai-concept-promote-tag-modal__summary")
+      .includesText("up to 14 topics", "shows the number of topics affected");
+    assert
+      .dom('.ai-concept-promote-tag-modal input[name="tag_name"]')
+      .hasValue("service-mesh", "auto-fills a normalized tag name");
+    assert
+      .dom('.ai-concept-promote-tag-modal textarea[name="tag_description"]')
+      .hasValue(
+        "East-west traffic and mTLS",
+        "auto-fills the concept description"
+      );
+
+    await fillIn(
+      '.ai-concept-promote-tag-modal input[name="tag_name"]',
+      "mesh-ops"
+    );
+    await fillIn(
+      '.ai-concept-promote-tag-modal textarea[name="tag_description"]',
+      "Service mesh operations"
+    );
+    await click(".ai-concept-promote-tag-modal__submit");
+
+    assert.deepEqual(
+      submittedPayload,
+      {
+        tag_name: "mesh-ops",
+        tag_description: "Service mesh operations",
+      },
+      "submits the tag name and description"
+    );
+    assert
+      .dom(".ai-concept-promote-tag-modal")
+      .doesNotExist("closes the modal after promoting");
+  });
+
+  test("hides promote to tag button when tagging is disabled or concept is retired", async function (assert) {
+    const activeModel = {
+      isNew: false,
+      concept: {
+        id: 7,
+        name: "Service Mesh",
+        status: "active",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 2,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    this.siteSettings.tagging_enabled = false;
+    await render(
+      <template><AiConceptEditor @model={{activeModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .doesNotExist("hides button when tagging is disabled");
+
+    this.siteSettings.tagging_enabled = true;
+    const retiredModel = {
+      ...activeModel,
+      concept: {
+        id: 8,
+        name: "Legacy VM",
+        status: "retired",
+      },
+    };
+    await render(
+      <template><AiConceptEditor @model={{retiredModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .doesNotExist("hides button when concept is retired");
+  });
+
+  test("shows the concept's lineage and moves it up the hierarchy", async function (assert) {
+    const payloads = [];
+    const ancestors = [
+      { id: 10, name: "Platform", status: "active" },
+      { id: 20, name: "Deployment", status: "active" },
+      { id: 30, name: "Containers", status: "active" },
+      { id: 40, name: "Reverse proxy", status: "active" },
+    ];
+    const concept = {
+      id: 50,
+      name: "NGINX",
+      slug: "nginx",
+      description: "Reverse proxy",
+      aliases: [],
+      status: "active",
+      parent_id: 40,
+      parent_name: "Reverse proxy",
+    };
+
+    pretender.put("/admin/plugins/discourse-ai/ai-concepts/50.json", (req) => {
+      const parentId = JSON.parse(req.requestBody).ai_concept.parent_id;
+      payloads.push(parentId);
+      return response(200, {
+        ai_concept: { ...concept, parent_id: parentId },
+        ancestors: parentId ? ancestors.slice(0, 3) : [],
+      });
+    });
+
+    const model = {
+      isNew: false,
+      concept,
+      ancestors,
+      maxDepth: 3,
+      children: [],
+      topics: [],
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(<template><AiConceptEditor @model={{model}} /></template>);
+
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor")
+      .exists({ count: 4 }, "links every ancestor");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-level")
+      .hasText("Level 5", "shows the concept's level");
+    assert
+      .dom(".ai-concept-editor__depth-notice")
+      .exists("warns that the concept is nested too deep");
+
+    await click(".ai-concept-editor__move-up-btn");
+
+    assert.deepEqual(payloads, [30], "reparents under the grandparent");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor")
+      .exists({ count: 3 }, "updates the lineage from the response");
+    assert
+      .dom(".ai-concept-editor__depth-notice")
+      .doesNotExist("drops the warning once the concept is shallow enough");
+
+    await click(".ai-concept-editor__detach-btn");
+
+    assert.deepEqual(payloads, [30, null], "detaches to the top level");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card")
+      .doesNotExist("hides the card for a top-level concept");
   });
 });

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -33,7 +32,7 @@ export default class TagGroupsForm extends Component {
   }
 
   get selectedGroupIds() {
-    const permissions = this.buffered.get("permissions"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    const permissions = this.buffered.permissions;
     if (!permissions) {
       return [];
     }
@@ -60,6 +59,11 @@ export default class TagGroupsForm extends Component {
     let permissions = {};
     groupIds.forEach((id) => (permissions[id] = PermissionType.FULL));
     this.buffered.set("permissions", permissions);
+  }
+
+  @action
+  setPermissionName(name) {
+    this.buffered.set("permissionName", name);
   }
 
   @action
@@ -195,6 +199,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="public-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="public"
         />
@@ -208,6 +213,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="visible-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="visible"
         />
@@ -233,6 +239,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="private-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="private"
         />

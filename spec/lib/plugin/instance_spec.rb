@@ -19,7 +19,9 @@ TEXT
 
   around { |example| allow_missing_translations(&example) }
 
-  after { DiscoursePluginRegistry.reset! }
+  after do |example|
+    DiscoursePluginRegistry.reset! unless example.metadata[:isolated_stat_registry]
+  end
 
   describe "#register_first_admin_bootstrap" do
     it "filters callbacks by whether their plugin is currently enabled" do
@@ -460,6 +462,15 @@ TEXT
 
       expect(Report.respond_to?(:report_readers)).to eq(true)
       expect(Report.admin_only_related_items_report_types).to include("readers")
+    end
+
+    it "adds an admin-only report" do
+      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin.add_report("readers", admin_only: true) {}
+
+      expect(Report.admin_only_report_types).to include("readers")
+      expect(Report.hidden?("readers", guardian: Fabricate(:moderator).guardian)).to eq(true)
+      expect(Report.hidden?("readers", guardian: Fabricate(:admin).guardian)).to eq(false)
     end
   end
 
@@ -1155,10 +1166,10 @@ TEXT
     end
   end
 
-  describe "#register_stat" do
+  describe "#register_stat", isolated_stat_registry: true do
     let(:plugin) { Plugin::Instance.new }
 
-    after { DiscoursePluginRegistry.reset! }
+    before { DiscoursePluginRegistry.stubs(:_raw_stats).returns([]) }
 
     it "registers an about stat group correctly" do
       stats = { :last_day => 1, "7_days" => 10, "30_days" => 100, :count => 1000 }

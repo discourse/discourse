@@ -15,7 +15,14 @@ RSpec.describe Search do
 
   it "excludes private messages from every search mode when requested" do
     message = Fabricate(:private_message_post, user: admin, raw: "scopeboundaryneedle private")
-    public_post = Fabricate(:post, raw: "scopeboundaryneedle public")
+    # Searching for the excluded PM's id falls back to full-text search, which would
+    # match a sequenced title like "This is a test topic 48".
+    public_post =
+      Fabricate(
+        :post,
+        topic: Fabricate(:topic, title: "Public topic without any numbers"),
+        raw: "scopeboundaryneedle public",
+      )
     [message, public_post].each { |post| SearchIndexer.index(post, force: true) }
     options = { guardian: admin.guardian, exclude_private_messages: true }
 
@@ -347,6 +354,25 @@ RSpec.describe Search do
     before do
       SearchIndexer.enable
       SearchIndexer.index(user, force: true)
+    end
+
+    it "orders users by visible posting activity with stable ties" do
+      SiteSetting.allow_users_to_hide_profile = true
+      SiteSetting.hide_new_user_profiles = false
+      hidden = Fabricate(:user, username: "DonaldHidden", last_posted_at: 1.day.ago)
+      hidden2 = Fabricate(:user, username: "DonaldHiddenTwo", last_posted_at: 2.days.ago)
+      visible = Fabricate(:user, username: "DonaldVisible", last_posted_at: 3.days.ago)
+      user.update!(last_posted_at: visible.last_posted_at)
+      hidden.user_option.update!(hide_profile: true)
+      hidden2.user_option.update!(hide_profile: true)
+      [hidden, hidden2, visible].each { |match| SearchIndexer.index(match, force: true) }
+
+      expect(Search.execute("donald", guardian: Guardian.new(user2)).users.map(&:id)).to eq(
+        [user, visible, hidden, hidden2].map(&:id),
+      )
+      expect(
+        Search.execute("donald", guardian: Guardian.new(Fabricate(:admin))).users.map(&:id),
+      ).to eq([hidden, hidden2, user, visible].map(&:id))
     end
 
     it "finds users by their names or custom fields" do
@@ -1696,6 +1722,18 @@ RSpec.describe Search do
         expect(result(Fabricate(:user)).posts).not_to be_present
         expect(result(admin).posts).to be_present
       end
+
+      it "excludes topics whose category was deleted" do
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        topic.update!(category: category)
+        category.destroy!
+
+        member_of_another_category = Fabricate(:user)
+        Fabricate(:private_category, group: Fabricate(:group, users: [member_of_another_category]))
+
+        expect(result(nil).posts).to be_empty
+        expect(result(member_of_another_category).posts).to be_empty
+      end
     end
   end
 
@@ -2905,7 +2943,8 @@ RSpec.describe Search do
       today = Date.today
       yesterday = 1.day.ago
       two_days_ago = 2.days.ago
-      category = Fabricate(:category_with_definition)
+      category =
+        Fabricate(:category_with_definition, description: "Use this category for related topics.")
 
       old_topic =
         Fabricate(

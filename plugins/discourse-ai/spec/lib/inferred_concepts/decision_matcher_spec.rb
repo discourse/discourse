@@ -46,8 +46,10 @@ RSpec.describe DiscourseAi::InferredConcepts::DecisionMatcher do
           expect(questions.size).to eq(3)
           expect(questions.first.type).to eq(:yes_no)
           expect(questions.first.instructions).to include("Kubernetes")
-          expect(questions.first.instructions).to include("Container orchestration")
+          expect(questions.first.instructions).to include("good fit for this forum discussion")
+          expect(questions.first.instructions).to include("Concept scope: Container orchestration.")
           expect(questions.first.instructions).to include("k8s, kube")
+          expect(questions.first.instructions).to include("not just a passing mention")
           output
         end
 

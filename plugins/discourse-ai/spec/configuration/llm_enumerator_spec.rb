@@ -85,6 +85,23 @@ RSpec.describe DiscourseAi::Configuration::LlmEnumerator do
       )
     end
 
+    it "tracks chat summarization agent model usage separately when configured with its own LLM" do
+      assign_fake_provider_to(:ai_default_llm_model)
+      chat_summary_agent = Fabricate(:ai_agent, default_llm_id: llm_model.id)
+      SiteSetting.ai_summarization_enabled = true
+      SiteSetting.ai_summarization_agent = ai_agent.id
+      SiteSetting.ai_chat_summarization_agent = chat_summary_agent.id
+
+      usage = described_class.global_usage
+
+      expect(usage.fetch(fake_model.id)).to include(
+        { id: DiscourseAi::Configuration::Module::SUMMARIZATION_ID, type: :ai_summarization },
+      )
+      expect(usage.fetch(llm_model.id)).to include(
+        { id: DiscourseAi::Configuration::Module::SUMMARIZATION_ID, type: :ai_summarization },
+      )
+    end
+
     it "returns destination records for automation and vision delegation" do
       SiteSetting.discourse_automation_enabled = true
       automation.fields.create!(

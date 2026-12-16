@@ -106,6 +106,7 @@ table.group-reports {
 
   .panels-flex {
     display: flex;
+    position: relative;
     height: 400px;
     border: 1px solid var(--primary-400);
     border-radius: var(--d-border-radius);
@@ -159,7 +160,6 @@ table.group-reports {
     --width: 345px;
     flex-shrink: 0;
     flex-grow: 0;
-    position: relative;
     width: var(--width);
 
     @include viewport.until(sm) {
@@ -315,7 +315,7 @@ table.group-reports {
     .schema__toggle.--expand {
       position: absolute;
       inset-block-start: var(--space-2);
-      inset-inline-start: -2.75em;
+      inset-inline-end: var(--space-2);
       z-index: 1;
     }
   }

@@ -289,4 +289,38 @@ RSpec.describe DiscourseAi::InferredConcepts::Manager do
       expect(curator).to have_received(:curate!)
     end
   end
+
+  describe "hierarchy depth clamping on proposed concepts" do
+    it "clamps a proposed concept's parent when the suggested parent is already at MAX_AUTO_DEPTH" do
+      l1 = Fabricate(:inferred_concept, name: "Platform", status: :active)
+      l2 = Fabricate(:inferred_concept, name: "Deployment", parent: l1, status: :active)
+      l3 = Fabricate(:inferred_concept, name: "Containers", parent: l2, status: :active)
+      l4 = Fabricate(:inferred_concept, name: "Docker Networking", parent: l3, status: :active)
+
+      result = {
+        matches: [{ concept_id: l4.id, relevance: 0.9, primary: true }],
+        proposed_new: [
+          {
+            name: "Reverse Proxy Headers",
+            description: "Header forwarding",
+            parent_concept_id: l4.id,
+          },
+        ],
+      }
+
+      manager.apply_classification_result(
+        topic,
+        result,
+        candidates: [l4],
+        digest: "clamp-test",
+        allow_new: true,
+      )
+
+      created = InferredConcept.find_by!(name: "Reverse Proxy Headers")
+      expect(created.parent).to eq(l3)
+      expect(DiscourseAi::InferredConcepts::Hierarchy.depth_of(created.id)).to eq(
+        DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH,
+      )
+    end
+  end
 end

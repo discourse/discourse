@@ -91,6 +91,10 @@ RSpec.describe DiscourseAi::Agents::Tools::WebBrowser do
 
       expect(result[:url]).to eq(final_url)
       expect(result[:text]).to eq("Redirected content.")
+
+      bot_ua = { "User-Agent" => DiscourseAi::AiBot::USER_AGENT }
+      expect(WebMock).to have_requested(:get, initial_url).with(headers: bot_ua)
+      expect(WebMock).to have_requested(:get, final_url).with(headers: bot_ua).twice
     end
   end
 end

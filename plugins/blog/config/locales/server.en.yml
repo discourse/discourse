@@ -57,11 +57,12 @@ en:
     footer: Written in Discourse. Open for conversation.
     from_the_blog: Notes from the community
     tagged: Filed under %{tag}
+    tags: Tags
     author: Author
     author_separator: ", "
     last_author_separator: " and "
     search: Search
-    search_placeholder: Search article titles and excerpts
+    search_placeholder: "Search…"
     featured: Featured
     reading_time:
       one: "%{count} min read"
@@ -75,9 +76,9 @@ en:
     newer: Newer articles
     older: Older articles
     all_articles: All articles
+    blog: Blog
     updated: Updated %{date}
     view_topic: View in the community
-    discussion: The conversation
     open_discussion: Open in the community
     discussion_closed:
       This conversation is closed to new replies. You can still read
@@ -127,6 +128,7 @@ en:
         it on the blog.
       path_taken: is reserved or already belongs to another article
       co_authors_invalid: "must be up to %{count} different active users, not including the article's author"
+      author_invalid: The author must be a user, or a group made on this site that you can see.
       canonical_url_invalid: must be a full http or https address
       path_format: "Start the format with / and include {slug} or {id}. Only {year}, {month}, {day}, {slug} and {id} can be used, and the first segment cannot be a reserved blog address such as /tag."
       future_date:
@@ -158,6 +160,10 @@ en:
       archive_invalid: "The ZIP file is invalid, has too many files, or contains oversized theme files."
       manifest_invalid: The theme must contain a valid blog-theme.json manifest (version 1 or 2).
       file_too_large: "%{file} exceeds the allowed file size."
+      asset_invalid: "%{file} can't be used as a theme asset. Assets are font and image files, in folders up to three deep, with names made of letters, numbers, dots, dashes and underscores."
+      asset_rejected: "%{file} couldn't be stored: %{error}"
+      too_many_assets: The theme has too many files in its assets folder.
+      assets_too_large: The files in the theme's assets folder are too large in total.
       preview: "Theme preview: %{name}"
       preview_notice: This preview is visible only through this temporary preview link. The live blog has not changed.
       exit_preview: Exit preview

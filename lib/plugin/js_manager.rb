@@ -169,18 +169,11 @@ module Plugin
         files.sort.each do |file|
           full_path = File.join(js_base, file)
           if File.file?(full_path)
-            normalized_file_path = file.sub(/\.js\.es6$/, ".js")
-            content = File.read(full_path)
-            content = AssetProcessor.append_es6_deprecation(content, file) if file.end_with?(
-              ".js.es6",
-            )
-            tree[normalized_file_path] = content
+            tree[file] = File.read(full_path)
             if name == "test" && file.match(%r{/(acceptance|integration|unit)/})
-              if file.match?(/-test\.g?[jt]s$/)
-                entrypoints_config[name][:modules] << normalized_file_path
-              end
+              entrypoints_config[name][:modules] << file if file.match?(/-test\.g?[jt]s$/)
             else
-              entrypoints_config[name][:modules] << normalized_file_path
+              entrypoints_config[name][:modules] << file
             end
           end
         end
@@ -299,7 +292,7 @@ module Plugin
       listener =
         Listen.to(
           *Discourse.plugins.map(&:directory),
-          { ignore: [%r{(?:\A|/)node_modules/}], only: /\.(gjs|js|hbs|ts|gts)\z/ },
+          { ignore: [%r{(?:\A|/)node_modules/}], only: /\.(gjs|js|ts|gts)\z/ },
         ) do |modified, added, removed|
           changed_files = modified + added + removed
           changed_plugins = Set.new
@@ -371,9 +364,8 @@ module Plugin
     end
 
     private_class_method def self.has_source_files_in_dir(plugin_directory_name, dir)
-      Dir.glob("plugins/#{plugin_directory_name}/#{dir}/**/*.{js,hbs,gjs,es6,ts,gts}") do
-        break true
-      end || false
+      Dir.glob("plugins/#{plugin_directory_name}/#{dir}/**/*.{js,gjs,ts,gts}") { break true } ||
+        false
     end
   end
 end

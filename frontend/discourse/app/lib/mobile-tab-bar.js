@@ -1,3 +1,26 @@
+import { trackedMap } from "@ember/reactive/collections";
+import { ADMIN_PANEL, MAIN_PANEL } from "discourse/lib/sidebar/panels";
+
+export const AUTOMATIC_MOBILE_FOOTER_TABS = "*";
+
+const declaredTabs = trackedMap();
+const coreTabs = [
+  { key: MAIN_PANEL, label: "mobile_tab_bar.topics" },
+  { key: ADMIN_PANEL, label: "admin_title" },
+];
+
+export function registerMobileFooterTab({ key, label, primary = false }) {
+  declaredTabs.set(key, { key, label, primary });
+}
+
+export function mobileFooterTabDeclarations() {
+  return [...coreTabs, ...declaredTabs.values()];
+}
+
+export function resetMobileFooterTabDeclarations() {
+  declaredTabs.clear();
+}
+
 /**
  * Helpers for the route matchers a sidebar panel's `mobileTab` gives the
  * mobile tab bar (see `BaseCustomSidebarPanel#mobileTab`).

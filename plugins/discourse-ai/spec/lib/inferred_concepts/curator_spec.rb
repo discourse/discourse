@@ -456,4 +456,53 @@ RSpec.describe DiscourseAi::InferredConcepts::Curator do
       expect(stale_synonym.reload).to be_retired
     end
   end
+
+  describe "hierarchy guardrails during automated curation" do
+    it "sends depth and ancestor_path to the deduplicator and rejects deep or inverted reparents" do
+      l1 = Fabricate(:inferred_concept, name: "Docker Hosting", status: :active)
+      l2 = Fabricate(:inferred_concept, name: "Hosting Costs", parent: l1, status: :active)
+      l3 = Fabricate(:inferred_concept, name: "Migrations", parent: l2, status: :active)
+      l4 = Fabricate(:inferred_concept, name: "Taxonomy Cleanup", parent: l3, status: :active)
+      too_deep = Fabricate(:inferred_concept, name: "Category Layout", status: :active)
+
+      huge_concept = Fabricate(:inferred_concept, name: "User Permissions", status: :active)
+      tiny_parent = Fabricate(:inferred_concept, name: "Minor Policy", status: :active)
+
+      22.times do
+        InferredConceptTopic.create!(inferred_concept: huge_concept, topic: Fabricate(:topic))
+      end
+      2.times do
+        InferredConceptTopic.create!(inferred_concept: tiny_parent, topic: Fabricate(:topic))
+      end
+
+      captured_prompt = nil
+      allow_any_instance_of(DiscourseAi::Agents::Bot).to receive(
+        :reply,
+      ).and_wrap_original do |orig, context, &blk|
+        captured_prompt = JSON.parse(context.messages.first[:content])
+        orig.call(context, &blk)
+      end
+
+      response = {
+        merges: [],
+        reparents: [
+          { concept_id: too_deep.id, parent_concept_id: l4.id },
+          { concept_id: huge_concept.id, parent_concept_id: tiny_parent.id },
+        ],
+      }
+
+      stats =
+        DiscourseAi::Completions::Llm.with_prepared_responses([response]) do
+          curator.deduplicate_cluster([l4, too_deep, huge_concept, tiny_parent])
+        end
+
+      expect(stats[:reparents_applied]).to eq(0)
+      expect(too_deep.reload.parent_id).to be_nil
+      expect(huge_concept.reload.parent_id).to be_nil
+
+      l4_payload = captured_prompt["concepts"].find { |c| c["id"] == l4.id }
+      expect(l4_payload["depth"]).to eq(3)
+      expect(l4_payload["ancestor_path"]).to eq(["Docker Hosting", "Hosting Costs", "Migrations"])
+    end
+  end
 end

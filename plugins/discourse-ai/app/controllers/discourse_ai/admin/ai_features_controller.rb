@@ -79,14 +79,13 @@ module DiscourseAi
         return if name.blank? || !SiteSetting.respond_to?(name)
 
         value = SiteSetting.get(name)
-        { name:, value:, can_enable: value || (setup_complete && can_enable_setting?(name)) }
-      end
-
-      def can_enable_setting?(name)
-        SiteSetting.type_supervisor.to_db_value(name.to_sym, true)
-        true
-      rescue Discourse::InvalidParameters
-        false
+        {
+          name:,
+          value:,
+          can_enable:
+            value ||
+              (setup_complete && DiscourseAi::Configuration::Feature.can_enable_setting?(name)),
+        }
       end
 
       def serialize_agent(agent)

@@ -12,6 +12,10 @@
   width: 100%;
   overflow-wrap: break-word;
 
+  &__key-audit {
+    white-space: pre-line;
+  }
+
   @media screen and (width >= 550px) and (width <= 767px) {
     table.staff-logs tr {
       display: grid;
@@ -128,6 +132,13 @@
     > div {
       max-height: 100px;
       overflow-y: auto;
+    }
+  }
+
+  @include viewport.from(md) {
+    td.details.--api-key-update {
+      width: 25%;
+      max-width: 24vw;
     }
   }
 

@@ -9,6 +9,10 @@ pt_BR:
     events:
       name: "Eventos"
       title: "eventos"
+      description: "Onde é possível agendar e hospedar eventos com um calendário compartilhado."
+  user_api_key:
+    scopes:
+      "discourse-calendar:events_calendar": "Ler o feed de eventos do calendário"
   reports:
     currently_away:
       title: Usuários ausentes no momento
@@ -39,14 +43,38 @@ pt_BR:
         ```
     discourse_post_event_reminder:
       title: "Lembrete de evento"
+      subject_template: ":date: %{subject}"
+      text_body_template: |
+        **%{date_range} (%{timezone})**
+
+        %{description}
+
+        %{location_section}
+
+        #### Convidados(as)
+
+        %{guests}
+
+        %{additional_guests}
+
+        %{join_event}
+
+        [Ir para o tópico do evento](%{event_url})
   site_settings:
     map_events_to_color: "Atribua uma cor a cada etiqueta ou categoria."
     map_events_title: "Substitui \"Eventos\" no título da barra lateral \"Próximos eventos\" por categoria."
+    discourse_events_enabled: "Ativar o plugin Discourse Events. Isso adicionará suporte a uma tag [calendar][/calendar] na primeira postagem de um tópico."
+    discourse_post_event_enabled: "Ativar os recursos de evento. Observação: também é necessário ativar {{setting:discourse_events_enabled}}."
     displayed_invitees_limit: "Limita o número de convidados(as) exibidos(as) em um evento."
     display_post_event_date_on_topic_title: "Exibe a data do evento após o título do tópico."
+    discourse_post_event_recurring_topic_mode: "Escolher como os eventos recorrentes usam tópicos. Criar um novo tópico preserva a ocorrência concluída em seu tópico original. Esta configuração se aplica a eventos recorrentes existentes e aos recém-configurados."
     use_local_event_date: "Use a data local após o título do tópico em vez da hora relativa."
     discourse_post_event_allowed_on_groups: "Grupos que têm permissão para criar eventos."
     discourse_post_event_allowed_custom_fields: "Permite que cada evento defina o valor dos campos personalizados."
+    discourse_post_event_allowed_custom_fields_invalid: "Estes nomes de campos personalizados são inválidos: %{names}. Os nomes devem começar e terminar com uma letra ou número e usar pontos, hifens ou sublinhados únicos como separadores (por exemplo: dress_code, live-stream, q.and.a)."
+    discourse_post_event_allowed_custom_fields_collision: "Estes nomes de campos personalizados resultam no mesmo nome depois que pontos, hifens e maiúsculas/minúsculas são normalizados: %{names}. Cada campo personalizado deve ser único."
+    discourse_post_event_allowed_custom_fields_reserved: "Estes nomes de campos personalizados são reservados por opções de evento integradas (por exemplo, name, url, status, location): %{names}. Escolha nomes diferentes."
+    discourse_post_event_max_attendees_limit: "Número máximo de participantes confirmados(as) que um evento pode ter. Este também é o maior valor de máximo de participantes que o(a) criador(a) de um evento pode definir, e se aplica aos eventos que não definem um."
     discourse_post_event_edit_notifications_time_extension: "Prolonga (em minutos) o período após o final de um evento quando os(as) convidados(as) \"de saída' ainda estão sendo notificados da edição na postagem original."
     holiday_calendar_topic_id: "ID do tópico do calendário de feriados/ausências da equipe."
     holiday_status_emoji: Define o emoji usado para o status de feriado.
@@ -67,32 +95,104 @@ pt_BR:
     event_participation_buttons: "Lista botões de participação no evento que os(as) usuários(as) podem usar."
     sidebar_show_upcoming_events: "Mostre o link dos próximos eventos na barra lateral, em \"Mais\"."
     calendar_first_day_of_week: "Escolher o primeiro dia da semana do calendário. As opções são sábado, domingo ou segunda-feira."
+    calendar_upcoming_events_default_category: "Categoria para novos eventos criados a partir do calendário de próximos eventos. Se estiver vazia ou se o membro não puder criar tópicos nesta categoria, será usada {{setting:default_composer_category}}."
+    enable_events_category_type_setup: "Ativar a opção de tipo de categoria Eventos durante a configuração de criação de categoria."
+    enable_improved_event_reminders: "Permite que os membros escolham se os lembretes de eventos serão enviados como mensagens pessoais, notificações ou não serão enviados."
+    livestream_allowed_hosts: "Hosts que podem ser usados como transmissão ao vivo de um evento."
+    livestream_allowed_hosts_invalid: "Estas entradas não são hosts: %{hosts}. Digite apenas o host (por exemplo, zoom.us), o que permite todas as URLs nele e em seus subdomínios."
+    livestream_zoom_enabled: "Ativar a incorporação de vídeo do Zoom em tópicos de transmissão ao vivo."
+    livestream_zoom_sdk_key: "ID de cliente do Zoom Meeting SDK."
+    livestream_zoom_sdk_secret: "Segredo de cliente do Zoom Meeting SDK."
+    livestream_embeddable_chat_allowed_paths: "Caminhos permitidos para o chat incorporável da transmissão ao vivo."
+    livestream_enable_modal_chat_on_mobile: "Exibir o chat da transmissão ao vivo em um modal no celular."
   discourse_events:
     reminder:
       subjects:
         before: "%{title} está prestes a começar"
         ongoing: "%{title} está em andamento"
         after: "%{title} terminou"
+      location: |-
+        #### Local
+
+        %{location}
       guest: "- %{name}"
+      guest_with_role: "- %{name} (*%{role}*)"
+      roles:
+        organizer: "Organizador(a)"
+        host: "Host"
       additional_guests:
         one: "  e %{count} outro"
         other: "  e %{count} outros"
+      join_event: "[Participar do evento](%{url})"
     category_type:
       default_calendar_view:
+        label: "Visualização padrão do calendário"
         day: "Dia"
         week: "Semana"
         month: "Mês"
         year: "Ano"
+      display_weekends:
+        label: "Exibir fins de semana"
+      discourse_post_event_allowed_on_groups:
+        label: "Grupos que podem criar eventos"
+      use_local_event_date:
+        label: "Formato da data do evento"
+        local: "Data local (por exemplo, 20 de abril)"
+        relative: "Tempo relativo (por exemplo, em 2 dias)"
+      sort_categories_by_event_start_date_enabled:
+        label: "Ordenação de tópicos"
+        event_date: "Data do evento"
+        latest_post: "Atividade de postagem mais recente"
+      sidebar_show_upcoming_events:
+        label: 'Exibir o link "Próximos eventos" no menu de navegação'
+    calendar_subscriptions:
+      all_events_feed_name: "%{site_title} - Todos os eventos"
+      my_events_feed_name: "%{site_title} - Meus eventos"
     invite_user_notification: "%{username} convidou para participar de %{description}"
+    livestream:
+      chat:
+        topic_reference_message: "Este canal é para o evento [%{title}](%{url}) — acesse o tópico para ver detalhes e confirmar presença."
+        transcript_heading: "Transcrição do chat"
+        transcript_heading_dated: "Transcrição do chat de %{date}"
+        transcript_edit_reason: "Transcrição do chat da transmissão ao vivo adicionada"
+        transcript_earlier_messages:
+          one: "%{count} mensagem anterior está no [canal de chat](%{url})."
+          other: "%{count} mensagens anteriores estão no [canal de chat](%{url})."
+      zoom:
+        frame_title: "Webinar do Zoom"
+        frame_join: "Participar do webinar"
+        frame_joining: "Conectando…"
     calendar_must_be_in_first_post: "A etiqueta do calendário só pode ser usada no primeiro post de um tópico."
     more_than_one_calendar: "Você não pode ter mais de um calendário em uma postagem."
     more_than_two_dates: "Uma postagem de um tópico do calendário não pode conter mais de duas datas."
+    whisper_not_allowed: "Sussurros não podem ser usados para criar eventos no calendário."
     event_expired: "Evento expirado"
     holiday_status:
       description: "De férias"
   discourse_post_event:
+    zoom_guest: "Convidado(a)"
     event_excerpt:
+      summary: "📅 %{summary}"
+      separator: " · "
+      date_range: "%{from} → %{to}"
+      date_with_timezone: "%{date} (%{timezone})"
       date_format: "%-d de %B de %Y"
+      datetime_format: "%-d de %B de %Y %-H:%M"
+    filter:
+      description:
+        event: "Exibir tópicos com um evento"
+        event_any_of: "Exibir tópicos com um evento em qualquer um dos estados especificados (separados por vírgula)"
+        exclude_event: "Excluir tópicos com um evento no estado especificado"
+        event_any: "Exibir tópicos com um evento"
+        event_upcoming: "Exibir tópicos com um evento que ainda não começou"
+        event_ongoing: "Exibir tópicos com um evento que está acontecendo agora"
+        event_past: "Exibir tópicos com um evento que já terminou"
+        event_after: "Exibir tópicos com um evento que começa em uma data ou depois dela (AAAA-MM-DD)"
+        event_before: "Exibir tópicos com um evento que começa antes de uma data (AAAA-MM-DD)"
+        event_attending: "Exibir tópicos com um evento ao qual uma pessoa vai comparecer"
+        event_attending_me: "Eventos aos quais você vai comparecer"
+        order_event_start: "Classificar por data de início do evento (mais recente primeiro)"
+        order_event_start_asc: "Classificar por data de início do evento (mais próxima primeiro)"
     notifications:
       before_event_reminder: "%{title} está prestes a começar."
       after_event_reminder: "%{title} terminou."
@@ -108,17 +208,48 @@ pt_BR:
           raw_invitees_length: "Um evento é limitado a %{count} usuários(as)/grupos."
           raw_invitees:
             only_group: "Um evento aceita apenas nomes de grupos."
+          ends_at_before_starts_at: "Um evento deve terminar depois de começar."
           max_attendees_reached: "Este evento está lotado."
           start_must_be_present_and_a_valid_date: "Um evento requer uma data de início válida."
           end_must_be_a_valid_date: "A data final deve ser uma data válida."
+          recurrence_until_must_be_a_valid_date: "A data final da recorrência deve ser uma data válida."
+          invalid_max_attendees: "O número máximo de participantes deve ser entre 1 e %{maximum}."
+          invalid_reminders: "Lembretes inválidos: %{reminders}."
+          too_many_reminders:
+            notification:
+              one: "Um evento pode ter no máximo %{count} lembrete de notificação."
+              other: "Um evento pode ter no máximo %{count} lembretes de notificação."
+            bump_topic:
+              one: "Um evento pode ter no máximo %{count} lembrete para destacar o tópico."
+              other: "Um evento pode ter no máximo %{count} lembretes para destacar o tópico."
+          invalid_recurrence: "A recorrência deve ser uma das seguintes: %{recurrences}."
           invalid_timezone: "Fuso horário não reconhecido."
+          invalid_url: "A URL deve ser um endereço web válido."
+          invalid_recording_url: "A gravação deve ser um endereço web válido."
           acting_user_not_allowed_to_create_event: "O(a) usuário(a) atual não tem permissão para criar eventos."
+          acting_user_not_allowed_to_establish_recurring_topic: "Você precisa ter permissão para criar tópicos nesta categoria para configurar um evento recorrente que cria novos tópicos."
           acting_user_not_allowed_to_act_on_this_event: "O(a) usuário(a) atual não tem permissão para agir neste evento."
           invalid_allowed_groups: "Grupos permitidos inválidos."
+          invalid_hosts: "Não é possível adicionar um ou mais hosts a este evento."
+          too_many_hosts:
+            one: "Um evento é limitado a %{count} host."
+            other: "Um evento é limitado a %{count} hosts."
           acting_user_not_allowed_to_invite_these_groups: "O(a) usuário(a) atual não tem permissão para convidar estes grupos."
           custom_field_is_invalid: "O campo personalizado \"%{field}\" não é permitido."
           name:
             length: "A duração do nome do evento deve ter entre %{minimum} e %{maximum} caracteres."
+          description:
+            length: "A descrição do evento é limitada a %{maximum} caracteres."
+          url:
+            length: "A URL do evento é limitada a %{maximum} caracteres."
+          location:
+            length: "O local do evento é limitado a %{maximum} caracteres."
+          recording:
+            length: "O link de gravação do evento é limitado a %{maximum} caracteres."
   discourse_push_notifications:
     popup:
       event_reminder: "Lembrete de evento"
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Ver eventos"

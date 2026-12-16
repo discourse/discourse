@@ -14,9 +14,8 @@ import {
   createFile,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
-import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
+import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import ChatMessage from "discourse/plugins/chat/discourse/models/chat-message";
-import UserChatChannelMembership from "discourse/plugins/chat/discourse/models/user-chat-channel-membership";
 import LiveChatPanel from "discourse/plugins/live/discourse/components/live/chat-panel";
 
 module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
@@ -26,18 +25,19 @@ module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
     this.siteSettings.chat_allow_uploads = true;
     this.siteSettings.authorized_extensions = "png";
     this.room = { id: 1 };
-    const fabricators = new ChatFabricators(this.owner);
-    this.channel = fabricators.channel({ id: 123 });
-    this.channel.currentUserMembership = UserChatChannelMembership.create({
-      following: true,
+    this.channel = ChatChannel.create({
+      id: 123,
+      chatable_type: "Category",
+      title: "Live",
+      status: "open",
+      current_user_membership: { following: true },
     });
     this.owner.lookup("service:chat-channels-manager").store(this.channel);
-    this.thread = fabricators.thread({
+    this.thread = this.channel.threadsManager.add(this.channel, {
       id: 456,
-      channel: this.channel,
       title: "Room conversation",
+      original_message: { id: 789, message: "Room opener", user: { id: 1 } },
     });
-    this.channel.threadsManager.add(this.channel, this.thread);
     this.state = { channel_id: this.channel.id, thread_id: null };
     pretender.post("/live/rooms/1/chat_session", () => response(this.state));
     pretender.get("/live/rooms/1/chat_session", () => response(this.state));
@@ -172,28 +172,29 @@ module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
     );
     await render(<template><LiveChatPanel @room={{this.room}} /></template>);
     await fillIn(".live-chat textarea", "with a photo");
-    this.owner
-      .lookup("service:app-events")
-      .trigger(
-        "upload-mixin:chat-composer-uploader:add-files",
-        createFile("avatar.png")
-      );
+    const appEvents = this.owner.lookup("service:app-events");
+    appEvents.trigger(
+      "upload-mixin:chat-composer-uploader:add-files",
+      createFile("avatar.png")
+    );
     await waitFor(".chat-composer-upload");
+    await waitUntil(() => uploadRequest);
     this.state = { channel_id: 123, thread_id: 456 };
-    let refreshed = false;
-    pretender.get("/live/rooms/1/chat_session", () => {
-      refreshed = true;
-      return response(this.state);
-    });
-    const refresh = publishToMessageBus("/live/rooms/1/chat", {
-      type: "updated",
-    });
-    await waitUntil(() => refreshed && uploadRequest);
+    await publishToMessageBus("/live/rooms/1/chat", { type: "updated" });
     assert
       .dom(".live-chat .chat-thread")
       .doesNotExist("the uploader stays mounted");
+
+    // Uppy completes outside Ember's AJAX tracking.
+    const uploadsComplete = new Promise((resolve) => {
+      appEvents.one(
+        "upload-mixin:chat-composer-uploader:all-uploads-complete",
+        resolve
+      );
+    });
     pretender.resolve(uploadRequest);
-    await refresh;
+    await uploadsComplete;
+    await settled();
     assert
       .dom(".live-chat .chat-thread")
       .exists("the panel shows the thread after uploading");

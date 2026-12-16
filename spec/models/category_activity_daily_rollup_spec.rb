@@ -156,13 +156,19 @@ RSpec.describe CategoryActivityDailyRollup do
     it "serialises writers so overlapping windows cannot collide on the unique index" do
       Fabricate(:topic, category: category, created_at: 1.day.ago)
       held = false
+      worker = nil
       DistributedMutex.synchronize(described_class::AGGREGATE_LOCK_KEY) do
-        Thread.new { described_class.aggregate(start_date: 2.days.ago, end_date: Time.zone.today) }
+        worker =
+          Thread.new do
+            described_class.aggregate(start_date: 2.days.ago, end_date: Time.zone.today)
+          end
         sleep 0.1
         held = described_class.count.zero?
       end
 
       expect(held).to eq(true)
+    ensure
+      worker&.join
     end
 
     it "takes the lock once per chunk so a long rebuild cannot outlive its lease" do

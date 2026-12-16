@@ -68,9 +68,6 @@ he:
         save: "שמירת ערוץ"
         cancel: "ביטול"
         provider: "ספק"
-        channel_validation:
-          ok: "מאומת"
-          fail: "פורמט לא חוקי"
       edit_rule_modal:
         edit_title: עריכת כלל
         create_title: יצירת כלל

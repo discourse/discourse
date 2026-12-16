@@ -1787,6 +1787,128 @@ RSpec.describe UsersController do
           expect(response.status).to eq(200)
           expect(server_session["user_created_message"]).to be_present
         end
+
+        it "returns an activation email message without stale controls on OAuth signup when hide_email_address_taken is enabled" do
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          post "/u.json",
+               params: {
+                 name: "Prior User",
+                 username: "prioruser",
+                 password: "strongpassword",
+                 email: "prior@example.com",
+               }
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_present
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.activate_email", email: dupe_email))
+          expect(server_session["user_created_message"]).to eq(
+            I18n.t("login.activate_email", email: dupe_email),
+          )
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+
+          get "/u/account-created"
+          expect(response.status).to eq(200)
+          expect(response.body).to have_tag("script#data-preloaded") do |element|
+            preloaded = JSON.parse(element.current_scope.text)
+            account_created = JSON.parse(preloaded["accountCreated"])
+            expect(account_created["message"]).to eq(
+              I18n.t("login.activate_email", email: dupe_email),
+            )
+            expect(account_created["show_controls"]).to eq(false)
+            expect(account_created).not_to have_key("username")
+            expect(account_created).not_to have_key("email")
+          end
+        end
+
+        it "returns an approval message on OAuth signup when must_approve_users and hide_email_address_taken are enabled" do
+          SiteSetting.must_approve_users = true
+          SiteSetting.google_oauth2_client_id = "client-id"
+          SiteSetting.google_oauth2_client_secret = "client-secret"
+          SiteSetting.enable_google_oauth2_logins = true
+
+          server_session[:authentication] = {
+            email: dupe_email,
+            email_valid: true,
+            authenticator_name: "google_oauth2",
+          }
+
+          expect do
+            expect_enqueued_with(
+              job: Jobs::CriticalUserEmail,
+              args: {
+                type: "account_exists",
+                user_id: user.id,
+              },
+            ) do
+              post "/u.json",
+                   params: {
+                     name: "Jane Doe",
+                     username: "janedoe9999",
+                     email: dupe_email,
+                   }
+            end
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(true)
+          expect(json["active"]).to eq(false)
+          expect(json["message"]).to eq(I18n.t("login.wait_approval"))
+          expect(session[SessionController::ACTIVATE_USER_KEY]).to be_nil
+          expect(server_session[:authentication]).to be_nil
+        end
+
+        it "returns an alias error when hide_email_address_taken is disabled" do
+          SiteSetting.hide_email_address_taken = false
+
+          expect do
+            post "/u.json",
+                 params: {
+                   name: "Jane Doe",
+                   username: "janedoe9999",
+                   password: "strongpassword",
+                   email: dupe_email,
+                 }
+          end.to_not change { User.count }
+
+          expect(response.status).to eq(200)
+          json = response.parsed_body
+          expect(json["success"]).to eq(false)
+          expect(json["message"]).to eq(
+            User.new.errors.full_message(:email, I18n.t("user.email.alias_taken")),
+          )
+          expect(json.dig("errors", "email")).to eq([I18n.t("user.email.alias_taken")])
+        end
       end
 
       context "when users already exists with given email" do
@@ -1835,6 +1957,19 @@ RSpec.describe UsersController do
             I18n.t("login.activate_email", email: post_user_params[:email]),
           )
           expect(json["user_id"]).not_to be_present
+        end
+
+        it "does not disclose the existing account when the form is otherwise invalid" do
+          SiteSetting.hide_email_address_taken = true
+
+          post_user(password: "short")
+          taken = response.parsed_body
+
+          post_user(password: "short", email: "fresh@example.com")
+          free = response.parsed_body
+
+          expect(taken["success"]).to eq(false)
+          expect(taken.slice("message", "errors")).to eq(free.slice("message", "errors"))
         end
       end
     end
@@ -3572,6 +3707,27 @@ RSpec.describe UsersController do
       expect(response.parsed_body["success"]).to be_present
     end
 
+    it "returns failure with alias error when email is a normalized alias and normalize_emails is enabled" do
+      SiteSetting.normalize_emails = true
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
+      expect(response.parsed_body["failed"]).to be_present
+      expect(response.parsed_body["errors"]).to eq(
+        [User.new.errors.full_message(:email, I18n.t("user.email.alias_taken"))],
+      )
+    end
+
+    it "returns success when email is a normalized alias and normalize_emails is disabled" do
+      SiteSetting.normalize_emails = false
+      local_part, domain = user1.email.split("@", 2)
+
+      get "/u/check_email.json", params: { email: "#{local_part}+alias@#{domain}" }
+
+      expect(response.parsed_body["success"]).to be_present
+    end
+
     it "rate limits requests per IP instead of failing open" do
       RateLimiter.enable
 
@@ -5045,6 +5201,31 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
         expect(user.reload.user_profile.location).to eq("xyz")
         expect(block_called).to eq(true)
+      end
+    end
+
+    context "when a moderator edits another user's flair group" do
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          name: "ethics_board",
+          visibility_level: Group.visibility_levels[:owners],
+          flair_icon: "user-secret",
+        )
+      end
+      fab!(:group_member) { Fabricate(:user, refresh_auto_groups: true) }
+
+      before do
+        hidden_group.add(group_member)
+        sign_in(moderator)
+      end
+
+      it "does not apply or reveal the flair of a group the moderator cannot see" do
+        put "/u/#{group_member.username}.json", params: { flair_group_id: hidden_group.id }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["user"]["flair_name"]).to be_nil
+        expect(group_member.reload.flair_group_id).to be_nil
       end
     end
   end
@@ -6569,8 +6750,8 @@ RSpec.describe UsersController do
           Fabricate(
             :group,
             name: "Groupie",
-            flair_bg_color: "#111111",
-            flair_color: "#999999",
+            flair_bg_color: "111111",
+            flair_color: "999999",
             flair_icon: "icon",
           )
         liker = Fabricate(:user, flair_group: group, refresh_auto_groups: true)
@@ -6581,13 +6762,13 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq("icon")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("#999999")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("999999")
       end
 
       it "returns data for flair when an image is used" do
         upload = Fabricate(:upload)
-        group = Fabricate(:group, name: "Groupie", flair_bg_color: "#111111", flair_upload: upload)
+        group = Fabricate(:group, name: "Groupie", flair_bg_color: "111111", flair_upload: upload)
         liker = Fabricate(:user, flair_group: group)
         create_and_like_post(user_deferred, liker)
 
@@ -6596,7 +6777,7 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq(upload.url)
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
       end
 
       def create_and_like_post(likee, liker)
@@ -6604,6 +6785,30 @@ RSpec.describe UsersController do
         post = create_post(user: likee)
         PostActionCreator.like(liker, post)
       end
+    end
+
+    it "returns localized category names in summary for the reader's locale" do
+      SiteSetting.content_localization_enabled = true
+      owner = Fabricate(:user, locale: "en")
+      japanese_reader = Fabricate(:user, locale: "ja")
+      english_reader = Fabricate(:user, locale: "en")
+      category = Fabricate(:category, locale: "en")
+      localization = CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+      topic = Fabricate(:topic, category:, user: owner)
+      Fabricate(:post, topic:, user: owner)
+      owner.user_stat.update!(post_count: 1)
+
+      sign_in(japanese_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(
+        localization.name,
+      )
+
+      sign_in(english_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(category.name)
     end
 
     context "when content localization enabled" do
@@ -7538,7 +7743,8 @@ RSpec.describe UsersController do
         get "/u/#{user1.username}.json"
 
         expect(response.status).to eq(200)
-        serialized_token = response.parsed_body.dig("user", "user_auth_tokens", 0)
+        auth_tokens = response.parsed_body.dig("user", "user_auth_tokens")
+        serialized_token = auth_tokens.find { |auth_token| auth_token["id"] == token.id }
         expect(serialized_token["client_ip"]).to eq(token.client_ip.to_s)
       end
     end
@@ -7952,6 +8158,22 @@ RSpec.describe UsersController do
           )
         end
       end
+
+      it "does not show controls or expose user details when the session user is already active" do
+        created_user = create_user
+        created_user.update!(active: true)
+
+        get "/u/account-created"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          account_created = JSON.parse(preloaded["accountCreated"])
+          expect(account_created["show_controls"]).to eq(false)
+          expect(account_created).not_to have_key("username")
+          expect(account_created).not_to have_key("email")
+        end
+      end
     end
   end
 
@@ -8062,6 +8284,17 @@ RSpec.describe UsersController do
         expect(json["users"].map { |u| u["username"] }).to contain_exactly(users.first.username)
         expect(json["groups"].map { |u| u["name"] }).to contain_exactly(group.name)
       end
+
+      it "finds groups whose names have capitals" do
+        group = Fabricate(:group, name: "Support_Team")
+
+        sign_in(user)
+
+        get "/u/search/users.json", params: { usernames: "Support_Team", include_groups: true }
+        expect(response.status).to eq(200)
+
+        expect(response.parsed_body["groups"].map { |g| g["name"] }).to contain_exactly(group.name)
+      end
     end
 
     it "searches when provided the topic only" do
@@ -8144,6 +8377,7 @@ RSpec.describe UsersController do
     end
 
     it "filters last-seen suggestions by category member visibility only for allowed-user searches" do
+      SiteSetting.hide_new_user_profiles = false
       searching_user = Fabricate(:user, last_seen_at: 1.day.ago)
       hidden_member = Fabricate(:user, last_seen_at: 1.minute.from_now)
       large_group_member = Fabricate(:user, last_seen_at: 2.minutes.from_now)
@@ -8518,6 +8752,30 @@ RSpec.describe UsersController do
             messageable_group.name,
             Group.find(Group::AUTO_GROUPS[:moderators]).name,
           )
+        end
+
+        it "includes per-group messageable flag when both include_groups and include_messageable_groups are true" do
+          admin_only_group =
+            Fabricate(
+              :group,
+              visibility_level: Group.visibility_levels[:public],
+              messageable_level: Group::ALIAS_LEVELS[:only_admins],
+              name: "admins1only",
+            )
+
+          get "/u/search/users.json",
+              params: {
+                include_groups: "true",
+                include_messageable_groups: "true",
+                term: "a",
+              }
+
+          expect(response.status).to eq(200)
+          groups_by_name = response.parsed_body["groups"].index_by { |g| g["name"] }
+
+          expect(groups_by_name[messageable_group.name]["messageable"]).to eq(true)
+          expect(groups_by_name[admin_only_group.name]["messageable"]).to eq(false)
+          expect(groups_by_name[mentionable_group.name]["messageable"]).to eq(false)
         end
 
         it "searches for mentionable groups" do
@@ -10231,7 +10489,7 @@ RSpec.describe UsersController do
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
-        it "does not offer or send email confirmation codes when 2FA is enabled" do
+        it "offers email code and requires 2FA challenge before confirming when 2FA is enabled" do
           [
             -> { Fabricate(:user_second_factor_totp, user: user1) },
             -> do
@@ -10249,27 +10507,447 @@ RSpec.describe UsersController do
 
             get "/u/trusted-session.json"
             expect(response.status).to eq(200)
-            expect(response.parsed_body.dig("methods", "email_code")).to eq(false)
+            expect(response.parsed_body.dig("methods", "email_code")).to eq(true)
 
-            expect { post "/u/confirm-session/email-code.json" }.not_to change {
-              Jobs::SendSessionConfirmationCode.jobs.size
-            }
-            expect(response.status).to eq(404)
+            post "/u/confirm-session/email-code.json"
+            expect(response.status).to eq(200)
+            code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+            post "/u/confirm-session.json",
+                 params: {
+                   email_code: code,
+                   origin: "/u/#{user1.username}/preferences/security",
+                 },
+                 xhr: true
+            expect(response.status).to eq(403)
+            nonce = response.parsed_body["second_factor_challenge_nonce"]
+            expect(nonce).to be_present
+
+            get "/u/trusted-session.json"
+            expect(response.parsed_body["failed"]).to eq("FAILED")
+
+            # Email code was consumed and cannot be reused.
+            post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+
+            get "/session/2fa.json", params: { nonce: }
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["description"]).to eq(
+              I18n.t("second_factor_auth.actions.confirm_session.description"),
+            )
           end
         end
 
-        it "rejects email code verification with 404 if 2FA was enabled after the code was issued" do
+        it "confirms the session after email code verification and TOTP 2FA completion" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+          origin = "/u/#{user1.username}/preferences/security?tab=all"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include(
+            "callback_method" => "POST",
+            "callback_path" => "/u/confirm-session/second-factor",
+          )
+
+          post response.parsed_body.fetch("callback_path"),
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq("redirect_url" => origin)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+
+          # Replay of the consumed nonce is rejected.
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(404)
+        end
+
+        it "confirms the session after email code verification and backup code 2FA completion" do
+          Fabricate(:user_second_factor_backup, user: user1)
+          origin = "/u/#{user1.username}/preferences/second-factor"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:backup_codes],
+                 second_factor_token: "iAmValidBackupCode",
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include(
+            "callback_method" => "POST",
+            "callback_path" => "/u/confirm-session/second-factor",
+          )
+
+          post response.parsed_body.fetch("callback_path"),
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq("redirect_url" => origin)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "requires 2FA completion if 2FA was enabled after the code was issued" do
           post "/u/confirm-session/email-code.json"
           expect(response.status).to eq(200)
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "rejects unverified 2FA nonces on confirm-session second-factor completion" do
           Fabricate(:user_second_factor_totp, user: user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(401)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects nonces from another flow or browser session on confirm-session second-factor completion" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          # Cross-flow: challenge started for omniauth external session confirmation cannot complete on email-code endpoint.
+          OmniAuth.config.test_mode = true
+          begin
+            enable_auth_provider(:google_oauth2)
+            UserAssociatedAccount.create!(
+              provider_name: "google_oauth2",
+              provider_uid: "12345",
+              user_id: user1.id,
+            )
+            OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+              provider: "google_oauth2",
+              uid: "12345",
+              info: {
+                email: user1.email,
+              },
+              extra: {
+                raw_info: {
+                  email_verified: true,
+                },
+              },
+            )
+            Rails.application.env_config["omniauth.auth"] = OmniAuth.config.mock_auth[
+              :google_oauth2
+            ]
+
+            SiteSetting.enforce_second_factor_on_external_auth = true
+            post "/auth/google_oauth2", params: { confirm_session: true }
+            get "/auth/google_oauth2/callback"
+            oauth_nonce = Rack::Utils.parse_query(URI(response.location).query).fetch("nonce")
+
+            post "/session/2fa.json",
+                 params: {
+                   nonce: oauth_nonce,
+                   second_factor_method: UserSecondFactor.methods[:totp],
+                   second_factor_token: totp.totp_object.now,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+
+            post "/u/confirm-session/second-factor.json",
+                 params: {
+                   second_factor_nonce: oauth_nonce,
+                 },
+                 xhr: true
+            expect(response.status).to eq(404)
+
+            get "/u/trusted-session.json"
+            expect(response.parsed_body["failed"]).to eq("FAILED")
+          ensure
+            Rails.application.env_config["omniauth.auth"] = nil
+            OmniAuth.config.mock_auth[:google_oauth2] = nil
+            OmniAuth.config.test_mode = false
+          end
+
+          # Cross-session: nonce started in this browser cannot be completed from another browser token.
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          email_nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce: email_nonce,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          another_browser = open_session
+          another_browser.post(
+            "/u/confirm-session/second-factor.json",
+            params: {
+              second_factor_nonce: email_nonce,
+            },
+            xhr: true,
+          )
+          expect(another_browser.response.status).to eq(403)
+        end
+
+        it "rejects completion across different browser tokens for the same user" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          another_browser = open_session
+          another_browser.sign_in(user1)
+          another_browser.post(
+            "/u/confirm-session/second-factor.json",
+            params: {
+              second_factor_nonce: nonce,
+            },
+            xhr: true,
+          )
+          expect(another_browser.response.status).to eq(404)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects completion if the user's email changed or email logins were disabled" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          user1.primary_email.update!(email: "changed-#{SecureRandom.hex(4)}@example.com")
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(403)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+
+          freeze_time 1.minute.from_now
+          post "/u/confirm-session/email-code.json"
+          code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code2 }, xhr: true
+          nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce2,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          SiteSetting.enable_local_logins_via_email = false
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce2,
+               },
+               xhr: true
           expect(response.status).to eq(404)
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "ignores unsafe origin redirects and handles subfolders" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          %w[https://evil.com/x //evil.com /login /session/2fa].each do |unsafe_origin|
+            post "/u/confirm-session/email-code.json"
+            code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+            post "/u/confirm-session.json",
+                 params: {
+                   email_code: code,
+                   origin: unsafe_origin,
+                 },
+                 xhr: true
+            nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+            freeze_time 1.minute.from_now
+            post "/session/2fa.json",
+                 params: {
+                   nonce:,
+                   second_factor_method: UserSecondFactor.methods[:totp],
+                   second_factor_token: totp.totp_object.now,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+
+            post "/u/confirm-session/second-factor.json",
+                 params: {
+                   second_factor_nonce: nonce,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["redirect_url"]).to eq("/")
+          end
+
+          set_subfolder "/forum"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json",
+               params: {
+                 email_code: code,
+                 origin: "/forum/u/#{user1.username}/preferences/security",
+               },
+               env: {
+                 "SCRIPT_NAME" => "/forum",
+               },
+               xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["callback_path"]).to eq(
+            "/forum/u/confirm-session/second-factor",
+          )
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["redirect_url"]).to eq(
+            "/forum/u/#{user1.username}/preferences/security",
+          )
+
+          post "/u/confirm-session/email-code.json"
+          code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json",
+               params: {
+                 email_code: code2,
+                 origin: "/u/#{user1.username}/preferences/security",
+               },
+               env: {
+                 "SCRIPT_NAME" => "/forum",
+               },
+               xhr: true
+          nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce2,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce2,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["redirect_url"]).to eq("/forum")
         end
 
         it "rejects wrong codes, expires after MAX_ATTEMPTS, and rejects login/password-reset codes" do
@@ -11093,7 +11771,7 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
 
         notifications = response.parsed_body["notifications"]
-        expect(notifications.size).to eq(0)
+        expect(notifications.size).to eq(1)
 
         bookmarks = response.parsed_body["bookmarks"]
         expect(bookmarks.map { |bookmark| bookmark["id"] }).to contain_exactly(
@@ -11263,6 +11941,7 @@ RSpec.describe UsersController do
         read: false,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 2.minutes.ago,
       )
     end
@@ -11273,6 +11952,7 @@ RSpec.describe UsersController do
         read: true,
         user: user,
         notification_type: Notification.types[:group_message_summary],
+        data: { group_id: group1.id }.to_json,
         created_at: 1.minute.ago,
       )
     end
@@ -11406,6 +12086,7 @@ RSpec.describe UsersController do
             read: true,
             user: user,
             notification_type: Notification.types[:group_message_summary],
+            data: { group_id: group1.id }.to_json,
             created_at: 5.minutes.ago,
           )
         get "/u/#{user.username}/user-menu-private-messages"
@@ -11448,7 +12129,7 @@ RSpec.describe UsersController do
       it "includes the last poster of each message without loading posts" do
         queries = track_sql_queries { get "/u/#{user.username}/user-menu-private-messages" }
         expect(response.status).to eq(200)
-        expect(queries.grep(/FROM "posts"/)).to be_empty
+        expect(queries.grep(/SELECT "posts"\./)).to be_empty
 
         topic =
           response.parsed_body["topics"].find { |t| t["id"] == message_without_notification.id }

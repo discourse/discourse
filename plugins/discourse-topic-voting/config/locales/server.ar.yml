@@ -9,7 +9,6 @@ ar:
     ideas:
       name: "الأفكار"
       title: "الأفكار"
-      description: "المكان الذي يمكن للأعضاء فيه إرسال الأفكار والتصويت على ما يفضلونه."
   site_settings:
     enable_ideas_category_type_setup: "تفعيل خيار نوع الفئة \"الأفكار\" خلال إعداد إنشاء الفئة"
     topic_voting_enabled: 'هل تريد السماح للأعضاء بالتصويت على الموضوعات؟'

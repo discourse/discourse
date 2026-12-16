@@ -14,8 +14,10 @@ hy:
     about: Մասին
     community: Համայնք
     preview: Նախադիտում
+    tags: պիտակներ
     author: Հեղինակ
     search: Որոնում
+    search_placeholder: "Որոնել…"
     replies:
       one: "%{count} պատասխան"
       other: "%{count} պատասխան"

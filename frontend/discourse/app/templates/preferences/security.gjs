@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import AccessNotice from "discourse/components/access-notice";
 import AuthTokenDropdown from "discourse/components/auth-token-dropdown";
@@ -180,7 +178,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-security"
       @outletArgs={{lazyHash model=@controller.model save=this.save}}
     />
@@ -190,7 +187,6 @@ export default <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@controller.model}}
     />

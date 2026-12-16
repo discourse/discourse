@@ -77,8 +77,7 @@ module PageObjects
 
       def wait_for_solution_update(topic, message_id)
         wait_for_message_bus_subscription("/topic/#{topic.id}", last_id: message_id)
-        result = page.evaluate_client_settled(Capybara.default_max_wait_time * 1000)
-        raise result if result.is_a?(String)
+        page.driver.with_browser_page(&:settled)
       end
 
       private

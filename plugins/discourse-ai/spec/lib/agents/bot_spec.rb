@@ -34,6 +34,367 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    it "loads selected tools for one conversational turn without offering unavailable tools" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools:
+            [["Time", {}, true]] +
+              %w[
+                ListCategories
+                ListTags
+                ListMcpActivity
+                Search
+                Read
+                ReadPost
+                FindCategory
+                ListUsers
+                FlagPost
+                CloseTopic
+                LockPost
+                EditPost
+                EditCategory
+                RandomPicker
+              ],
+        )
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "List public categories and popular tags" }],
+          allow_tool_discovery: true,
+        )
+      time =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "time",
+          name: "time",
+          parameters: {
+            timezone: "UTC",
+          },
+        )
+      discover =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "discover",
+          name: "tool_discovery",
+          parameters: {
+            queries: %w[categories tags list_mcp_activity read_site_setting],
+          },
+        )
+      categories =
+        DiscourseAi::Completions::ToolCall.new(id: "cats", name: "categories", parameters: {})
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [time, discover, categories, "Done"],
+      ) do |_, _, prompts|
+        expect(agent_bot.reply(context).last.first).to eq("Done")
+        expect(prompts.first.tools.map(&:name)).to include("tool_discovery", "search", "time")
+        expect(prompts.first.tool_choice).to eq("time")
+        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
+        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts[2].tools.map(&:name)).not_to include(
+          "list_mcp_activity",
+          "read_site_setting",
+        )
+      end
+
+      tags = DiscourseAi::Completions::ToolCall.new(id: "tags", name: "tags", parameters: {})
+      discover_tags =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "discover-tags",
+          name: "tool_discovery",
+          parameters: {
+            queries: ["tags"],
+          },
+        )
+      retry_categories =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "retry-categories",
+          name: "categories",
+          parameters: {
+          },
+        )
+      unselected =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "unselected",
+          name: "read_site_setting",
+          parameters: {
+          },
+        )
+      discarded_thinking =
+        DiscourseAi::Completions::Thinking.new(
+          message: "Thinking from the discarded attempt",
+          provider_info: {
+            anthropic: {
+              signature: "discarded-signature",
+            },
+          },
+        )
+      retry_thinking =
+        DiscourseAi::Completions::Thinking.new(
+          message: "Thinking from the retry",
+          provider_info: {
+            anthropic: {
+              signature: "retry-signature",
+            },
+          },
+        )
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [
+          [discarded_thinking, tags, unselected],
+          [discover_tags, categories],
+          [retry_thinking, retry_categories],
+          "Another reply",
+        ],
+      ) do |_, _, prompts|
+        result = agent_bot.reply(context)
+        expect(prompts.first.tools.map(&:name)).not_to include("categories", "tags")
+        expect(prompts[1].tools.map(&:name)).to include("tags")
+        expect(prompts[1].tools.map(&:name)).not_to include("categories", "read_site_setting")
+        expect(prompts[2].tools.map(&:name)).to include("categories", "tags")
+        expect(prompts[2].tools.map(&:name)).not_to include("read_site_setting")
+        calls = result.select { |entry| entry[2] == "tool_call" }
+        expect(calls.map { |entry| [entry[3], entry[1]] }).to eq(
+          [%w[tool_discovery discover-tags], %w[categories retry-categories]],
+        )
+        expect(calls.last[4]).to eq(retry_thinking.as_json)
+        expect(result.last.first).to eq("Another reply")
+      end
+    end
+
+    it "shows a message when discovery cannot load another tool and the final answer is empty" do
+      record =
+        Fabricate(
+          :ai_agent,
+          tools: %w[
+            Time
+            ListCategories
+            ListTags
+            ListMcpActivity
+            Search
+            Read
+            ReadPost
+            FindCategory
+            ListUsers
+            FlagPost
+            CloseTopic
+            LockPost
+            EditPost
+            EditCategory
+            RandomPicker
+          ],
+        )
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "List public categories and popular tags" }],
+          allow_tool_discovery: true,
+        )
+      calls =
+        %w[tags categories].map do |name|
+          DiscourseAi::Completions::ToolCall.new(id: name, name:, parameters: {})
+        end
+
+      stub_const(DiscourseAi::Agents::ToolDiscovery, :MAX_LOADED_TOOLS, 1) do
+        responses = [calls.first, ["Let me check the categories.", calls.last], calls.last, ""]
+        DiscourseAi::Completions::Llm.with_prepared_responses(responses) do |_, _, prompts|
+          streamed = +""
+          result = agent_bot.reply(context) { |partial| streamed << partial }
+          expect(prompts.map(&:tool_choice)).to eq([nil, nil, nil, :none])
+          expect(prompts.last.tools.map(&:name)).not_to include("categories")
+          fallback = I18n.t("discourse_ai.ai_bot.tool_discovery_failed")
+          expect(streamed).to eq("Let me check the categories.\n\n#{fallback}")
+          expect(result.map(&:first)).to eq(["Let me check the categories.", fallback])
+        end
+      end
+    end
+
+    context "with on-demand tools" do
+      let(:discovery_context) do
+        DiscourseAi::Agents::BotContext.new(
+          user:,
+          messages: [{ type: :user, content: "List popular tags" }],
+          allow_tool_discovery: true,
+        )
+      end
+      let(:tags) do
+        DiscourseAi::Completions::ToolCall.new(id: "tags", name: "tags", parameters: {})
+      end
+
+      around do |example|
+        stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) { example.run }
+      end
+
+      it "loads a custom tool on demand while keeping a custom prompt hook upfront" do
+        custom_tool =
+          Fabricate(
+            :ai_tool,
+            enabled: true,
+            script: "function invoke() { return { status: 'ready' }; }",
+          )
+        prompt_tool =
+          Fabricate(
+            :ai_tool,
+            enabled: true,
+            name: "Prompt instructions",
+            tool_name: "prompt_instructions",
+            script: "function customSystemMessage() { return 'Use the forum timezone.'; }",
+          )
+        record =
+          Fabricate(
+            :ai_agent,
+            tools: ["custom-#{custom_tool.id}", "custom-#{prompt_tool.id}", "ListTags"],
+          )
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+        discover =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "discover",
+            name: "tool_discovery",
+            parameters: {
+              queries: [custom_tool.tool_name],
+            },
+          )
+        invoke =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "invoke",
+            name: custom_tool.tool_name,
+            parameters: {
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [discover, invoke, "Done"],
+        ) do |_, _, prompts|
+          expect(agent_bot.reply(discovery_context).last.first).to eq("Done")
+          expect(prompts.first.tools.map(&:name)).to contain_exactly(
+            "tool_discovery",
+            prompt_tool.tool_name,
+          )
+          expect(prompts.first.messages.first[:content]).to include("Use the forum timezone.")
+          expect(prompts[1].tools.map(&:name)).to contain_exactly(
+            "tool_discovery",
+            prompt_tool.tool_name,
+            custom_tool.tool_name,
+          )
+          expect(prompts.last.messages).to include(
+            a_hash_including(
+              type: :tool,
+              name: custom_tool.tool_name,
+              content: { status: "ready" }.to_json,
+            ),
+          )
+        end
+      end
+
+      it "loads a selected MCP tool when connector tools reach the discovery threshold" do
+        server = Fabricate(:ai_mcp_server, auth_type: "none")
+        record = Fabricate(:ai_agent, tools: ["ListTags"])
+        record.ai_agent_mcp_servers.create!(
+          ai_mcp_server: server,
+          selected_tool_names: ["search_issues"],
+        )
+        AiMcpServer.stubs(:validate_hostname_public!).returns(true)
+        stub_request(:post, server.url).to_return do |request|
+          result =
+            case JSON.parse(request.body)["method"]
+            when "server/discover"
+              { supportedVersions: ["2026-07-28"], capabilities: { tools: {} } }
+            when "tools/list"
+              {
+                tools:
+                  %w[search_issues search_projects].map do |name|
+                    { name:, inputSchema: { type: "object" } }
+                  end,
+              }
+            when "tools/call"
+              { content: [{ type: "text", text: "Found one issue" }] }
+            end
+          { status: 200, body: { jsonrpc: "2.0", result: }.to_json }
+        end
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+        discover =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "discover-mcp",
+            name: "tool_discovery",
+            parameters: {
+              queries: %w[search_issues search_projects],
+            },
+          )
+        search =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "search-issues",
+            name: "search_issues",
+            parameters: {
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [discover, search, "Done"],
+        ) do |_, _, prompts|
+          result = agent_bot.reply(discovery_context)
+          expect(prompts.first.tools.map(&:name)).to contain_exactly("tool_discovery")
+          expect(prompts.first.messages.first[:content]).to include("search_issues", "tags")
+          expect(prompts.first.messages.first[:content]).not_to include("search_projects")
+          expect(prompts[1].tools.map(&:name)).to contain_exactly("tool_discovery", "search_issues")
+          expect(result).to include(
+            a_collection_including({ result: "Found one issue" }.to_json, "tool", "search_issues"),
+          )
+        end
+      end
+
+      it "lets the model find and call the right tool after using an unknown name" do
+        record = Fabricate(:ai_agent, tools: %w[ListCategories ListTags])
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+        unknown =
+          DiscourseAi::Completions::ToolCall.new(id: "unknown", name: "list_tags", parameters: {})
+        discover =
+          DiscourseAi::Completions::ToolCall.new(
+            id: "discovery",
+            name: "tool_discovery",
+            parameters: {
+              queries: ["tags"],
+            },
+          )
+        answer = "Here are the popular tags."
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(
+          [unknown, discover, tags, answer],
+        ) do |_, _, prompts|
+          result = agent_bot.reply(discovery_context)
+          expect(prompts[1].tool_choice).to be_nil
+          expect(result.select { |entry| entry[2] == "tool" }.map { |entry| entry[3] }).to eq(
+            %w[tool_discovery tags],
+          )
+          expect(result.last.first).to eq(answer)
+        end
+      end
+
+      it "shows a message if the completion limit stops recovery and the final answer is blank" do
+        record = Fabricate(:ai_agent, tools: %w[ListCategories ListTags])
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+
+        stub_const(DiscourseAi::Agents::SubagentExecutionState, :MAX_COMPLETIONS, 2) do
+          DiscourseAi::Completions::Llm.with_prepared_responses([tags, ""]) do |_, _, prompts|
+            result = agent_bot.reply(discovery_context)
+            expect(prompts.map(&:tool_choice)).to eq([nil, :none])
+            expect(result.last.first).to eq(I18n.t("discourse_ai.ai_bot.tool_discovery_failed"))
+          end
+        end
+      end
+
+      it "does not load a deferred tool when the model was required to call a forced tool" do
+        record = Fabricate(:ai_agent, tools: [["Time", {}, true], "ListTags"])
+        agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tags, ""]) do |_, _, prompts|
+          result = agent_bot.reply(discovery_context)
+          expect(prompts.map(&:tool_choice)).to eq(["time", :none])
+          expect(prompts.last.tools.map(&:name)).not_to include("tags")
+          expect(result.last.first).to eq(I18n.t("discourse_ai.ai_bot.tool_discovery_failed"))
+        end
+      end
+    end
+
     it "disables tools and requests one final explanation after repeated MCP failures" do
       context =
         DiscourseAi::Agents::BotContext.new(
@@ -56,6 +417,35 @@ RSpec.describe DiscourseAi::Agents::Bot do
         expect(prompts.last.messages.last[:content]).to eq(
           described_class::MCP_FAILURE_FINAL_ANSWER_HINT,
         )
+      end
+    end
+
+    it "replays parallel Gemini Interactions tool calls before their results" do
+      model = Fabricate(:gemini_interactions_model)
+      agent_bot = described_class.as(bot_user, agent: DiscourseAi::Agents::General.new, model:)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          messages: [{ type: :user, content: "List categories and tags" }],
+          user: admin,
+        )
+      calls =
+        %w[categories tags].map do |name|
+          DiscourseAi::Completions::ToolCall.new(id: name, name:, parameters: {})
+        end
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([calls, "Done"]) do |_, _, prompts|
+        result = agent_bot.reply(context)
+        expect(
+          prompts.last.messages.last(4).map { |message| message.values_at(:type, :name) },
+        ).to eq(
+          [
+            [:tool_call, "categories"],
+            [:tool_call, "tags"],
+            [:tool, "categories"],
+            [:tool, "tags"],
+          ],
+        )
+        expect(result.filter_map { |entry| entry[2] }).to eq(%w[tool_call tool_call tool tool])
       end
     end
 
@@ -314,6 +704,36 @@ RSpec.describe DiscourseAi::Agents::Bot do
         end
 
         expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
+      end
+
+      it "tells the context callback when a tool starts, before it runs" do
+        events = []
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            messages: [{ type: :user, content: "Find posts about tags" }],
+            skip_show_thinking: true,
+          )
+        context.tool_started_callback = ->(tool) { events << [:started, tool.name, tool.summary] }
+        context.tool_progress_callback = ->(tool, _message) { events << [:progress, tool.name] }
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "search",
+            id: "search",
+            parameters: {
+              search_query: "tags",
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "Found them"]) do
+          bot.reply(context) { |_partial| }
+        end
+
+        expect(events).to eq(
+          [
+            [:started, "search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
+            [:progress, "search"],
+          ],
+        )
       end
     end
 
@@ -626,8 +1046,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
               messages: [{ type: :user, content: "Read the evidence" }],
             )
           raw = agent_bot.reply(context)
-          expect(raw.select { |entry| entry[2] == "tool" }.map(&:first)).to eq([result.to_json])
-          expect(context.execution_context.work_budget.used).to be > 5000
+          stored = raw.select { |entry| entry[2] == "tool" }.map(&:first)
+          expect(stored).to contain_exactly(
+            a_string_starting_with(result.to_json[0, 100]).and(including("characters omitted")),
+          )
+          expect(context.execution_context.work_budget.used).to be_between(
+            5000,
+            agent_bot.llm.tokenizer.size(result.to_json),
+          ).exclusive
           expect(prompts.last.tool_choice).to eq(:none)
           expect(options.last[:max_response_tokens]).to be <=
             described_class::MAX_FINAL_ANSWER_TOKENS
@@ -1033,7 +1459,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       def create_category_call(index, name: "Category #{index}")
         DiscourseAi::Completions::ToolCall.new(
           id: "call_#{index}",
-          name: "create_category",
+          name: "discourse_create_category",
           parameters: {
             name:,
             reason: "Requested by the administrator",
@@ -1116,10 +1542,13 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
+      started = []
+      context.tool_started_callback = ->(started_tool) { started << started_tool.name }
 
       result = bot.send(:invoke_tool, tool, context) { |*args| }
 
       expect(result[:status]).to eq("pending_approval")
+      expect(started).to be_empty
       expect(topic.reload.closed).to eq(false)
       expect(AiToolAction.last).to have_attributes(
         tool_name: "close_topic",

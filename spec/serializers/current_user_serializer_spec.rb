@@ -49,8 +49,10 @@ RSpec.describe CurrentUserSerializer do
         notification_type: Notification.types[:liked],
         read: true,
       )
+    user.reload
     expect(serializer.as_json[:available_notification_types]).to eq([Notification.types[:liked]])
     notification.destroy!
+    user.reload
     expect(serializer.as_json[:available_notification_types]).to eq([])
   end
 
@@ -198,23 +200,13 @@ RSpec.describe CurrentUserSerializer do
   describe "#can_create_admin_invite" do
     let(:payload) { serializer.as_json }
 
-    it "is true for admins when enable_invite_modal_with_roles is enabled" do
-      SiteSetting.enable_invite_modal_with_roles = true
+    it "is true for admins" do
       user.update!(admin: true)
 
       expect(payload[:can_create_admin_invite]).to eq(true)
     end
 
-    it "is absent for admins when enable_invite_modal_with_roles is disabled" do
-      SiteSetting.enable_invite_modal_with_roles = false
-      user.update!(admin: true)
-
-      expect(payload).not_to have_key(:can_create_admin_invite)
-    end
-
-    it "is absent for regular users when enable_invite_modal_with_roles is enabled" do
-      SiteSetting.enable_invite_modal_with_roles = true
-
+    it "is absent for regular users" do
       expect(payload).not_to have_key(:can_create_admin_invite)
     end
   end

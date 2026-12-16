@@ -18,6 +18,10 @@ Discourse/NoResetColumnInformationInMigrations:
 Discourse/NoIterationOverRSpecDefinitions:
   Enabled: true
 
+Discourse/UseSafeHttpClient:
+  Exclude:
+    - "docs/**/*"
+
 Discourse/Plugins/CallRequiresPlugin:
   Include:
     - "plugins/*/app/controllers/**/*"

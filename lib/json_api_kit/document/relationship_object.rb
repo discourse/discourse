@@ -13,7 +13,7 @@ module JsonApiKit
         @name = name
       end
 
-      def to_h = { data:, links: }
+      def to_h = { data:, **{ links: }.compact_blank }
 
       private
 
@@ -25,21 +25,19 @@ module JsonApiKit
         ResourceIdentifier.new(record, glossary:).to_h
       end
 
-      def links = { self: relationship_url.to_s, related: related_url.to_s }.merge(page_links)
-
-      def relationship_url = owner_url.relationship(name, parameters: link_parameters)
-
-      def related_url = owner_url.related(name, parameters: link_parameters)
+      def links
+        RecordAddress.for(owner, urls:).relationship_links(
+          name,
+          parameters: link_parameters,
+          pages:,
+        )
+      end
 
       def link_parameters
         @link_parameters ||= {
           filter: filtering.transform_keys { it.member_name(glossary) },
         }.compact_blank
       end
-
-      def owner_url = @owner_url ||= urls.for(owner)
-
-      def page_links = PageLinks.new(relationship_url, pages).to_h
     end
   end
 end

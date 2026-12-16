@@ -176,9 +176,7 @@ describe "Admin Color Palette Config Area Page" do
       visible: false,
     )
 
-    expect(get_rgb_color(find("html"), "backgroundColor")).to eq(
-      "rgb(#{"aa".to_i(16)}, #{"33".to_i(16)}, #{"9f".to_i(16)})",
-    )
+    expect(find("html")).to match_style("background-color" => "rgb(170, 51, 159)")
   end
 
   it "doesn't apply changes when editing a palette that's not currently active" do

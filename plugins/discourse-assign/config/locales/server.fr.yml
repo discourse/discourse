@@ -46,6 +46,7 @@ fr:
     already_assigned: "Le sujet est déjà attribué à @%{username}"
     too_many_assigns: "@%{username} a atteint le nombre maximal de sujets attribués (%{max})."
     too_many_assigns_for_topic: "La limite de %{limit} attributions par sujet a été atteinte."
+    assignment_note_too_long: "La note d'attribution doit comporter au maximum %{note_max} caractères."
     forbidden_assigner_not_allowed: "Vous pouvez uniquement attribuer des sujets dans les catégories autorisées pour vos groupes."
     forbidden_assign_to: "@%{username} ne peut pas recevoir d'attribution, car il ou elle n'appartient pas aux groupes autorisés attribués."
     forbidden_assignee_not_pm_participant: "@%{username} ne peut pas recevoir d'attribution, car il ou elle n'a pas accès à ce MP. Vous pouvez accorder l'accès à %{username} en l'invitant dans ce MP."
@@ -64,6 +65,11 @@ fr:
       weekly: "chaque semaine"
       monthly: "chaque mois"
       quarterly: "chaque trimestre"
+    discourse_workflows:
+      assign_topic:
+        error: "Échec de l'attribution : %{reason}"
+      check_assignment:
+        unknown_target_type: "Type de cible d'attribution inconnu : %{target_type}"
   assign_mailer:
     title: "Attribuer un expéditeur"
     subject_template: "[%{email_prefix}] %{assignee_name} vous a attribué le sujet « %{topic_title} » !"

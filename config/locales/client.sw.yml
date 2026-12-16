@@ -13,6 +13,10 @@ sw:
         close: "Funga"
       fold:
         to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"
@@ -29,6 +33,7 @@ sw:
         access_permission_editor: "Mhariri"
         access_permission_owner: "Mmiliki"
         access_permission_remove: "Ondoa"
+        grantee_removed: "Amemtoa %{name}"
     number:
       format:
         separator: "."
@@ -323,8 +328,6 @@ sw:
     dsa_statements:
       category: "Kikundi"
     review:
-      explain:
-        total: "Jumla"
       revise_and_reject_post:
         reason: "Sababu"
         optional: "sio muhimu"
@@ -377,6 +380,8 @@ sw:
       context_question:
         delimiter: "au"
       types:
+        reviewable_flagged_profile:
+          noun: "maelezo mafupi"
         reviewable_flagged_post:
           noun: "ujumbe"
         reviewable_queued_topic:
@@ -671,6 +676,15 @@ sw:
       edit: "Hariri Mapendekezo"
       new_private_message: "Ujumbe Mpya"
       private_message: "Ujumbe"
+      profile_page:
+        visits: "Waliotembelea"
+        visit_days:
+          one: "siku %{formatted_number}"
+          other: "siku %{formatted_number}"
+        replies: "Majibu"
+        featured_topic_replies:
+          one: "%{formatted_number} jibu"
+          other: "%{formatted_number} majibu"
       private_messages: "Ujumbe"
       upcoming_changes:
         for_user:
@@ -1571,7 +1585,6 @@ sw:
         toggle: "Badili kwa wingi chaguo la topiki"
         actions: "Vitendo za Jumla"
         move_messages_to_inbox: "Hamishia kwenye kisanduku-pokezi"
-        choose_new_category: "Chagua kategoria mpya kwa ajili ya mada:"
         error_topic_count:
           one: "%{count} topiki"
           other: "%{count} Topiki"
@@ -1606,14 +1619,18 @@ sw:
         one: "%{count} jibu"
         other: "%{count} majibu"
       collapse: "Kunja"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Imebandikwa"
+        replies_count:
+          one: "%{count} jibu"
+          other: "%{count} majibu"
       no_replies: "Bado hakuna majibu."
       pinned_reply: "Imebandikwa"
     share_target:
       new_message: "Ujumbe mpya"
     topic:
-      filter_to:
-        one: "%{count} chapisho kwenye mada"
-        other: "%{count} machapisho kwenye mada"
       create: "Mada Mpya"
       open_draft: "Fungua Mswadajaribio"
       private_message: "Anzisha ujumbe"
@@ -2097,6 +2114,8 @@ sw:
         off_topic: "Ni Mada Isiyohusika"
         inappropriate: "Ni isiyofaa"
         spam: "Ni barua taka"
+    flagging_profile:
+      action: "Bendera"
     flagging_topic:
       action: "Ripoti Mada"
       notify_action: "Ujumbe"
@@ -2455,6 +2474,36 @@ sw:
         multi_tag:
           default: "Mada zenye lebo %{tags}"
         categories: "Kategoria Zote"
+    command_center:
+      back_to_parent: "Iliyopita"
+      groups:
+        recent: "Hivi Karibuni"
+        navigation: "Abiri"
+        user: "Akaunti"
+        categories: "kategoria"
+        tags: "lebo"
+        users: "Watumiaji"
+        groups: "Makundi"
+        topics: "Mada"
+        admin: "Kiongozi"
+        search: "Tafuta"
+      scopes:
+        admin: "Kiongozi"
+      actions:
+        create_topic: "Mada Mpya"
+        log_out: "Toka"
+        reply_to_topic: "Jibu mada"
+        tracking_watching: "Angalia"
+        tracking_tracking: "Fuatilia"
+        tracking_regular: "Kawaida"
+        tracking_muted: "Kunyamazisha"
+      subtitles:
+        category: "Kikundi"
+        user: "Mtumiaji"
+        group: "Kikundi"
+        admin_page: "Kiongozi"
+        admin_theme: "Mandhari"
+        active: "Amilifu"
   admin_js:
     settings: "Mipangilio"
     admin:
@@ -2597,8 +2646,6 @@ sw:
           title: "Ulinzi"
         spam:
           title: "Barua Taka"
-        user_api:
-          title: "API ya Mtumiaji"
         dashboard:
           title: "Ubao"
         users:
@@ -2810,7 +2857,6 @@ sw:
         save: "Hifadhi"
         cancel: "Ghairi"
         continue: "Endelea"
-        copy_key: "Nakili"
         revoke: "Futa"
       api:
         none: "Hakuna funguo za API zilizo amilifu kwa sasa."
@@ -2822,6 +2868,10 @@ sw:
         show_details: Taarifa
         description: Maelezo
         save: hifadhi
+        never_expires: Kamwe
+        expiry:
+          never: Kamwe
+          until: "Mpaka %{date}"
         continue: Endelea
         scopes:
           action: Kitendo
@@ -3062,7 +3112,6 @@ sw:
           custom_sections: "Vifungu binafsi:"
           theme_components: "Vipengele vya Mandhari"
           cancel: "Ghairi"
-          collapse: Kunja
           uploads: "Upakiaji"
           no_uploads: "Unaweza kupakia vitu vinavyoendana na mandhari yako kama picha na fonti"
           add_upload: "Ongeza Upakiaji"
@@ -3350,6 +3399,10 @@ sw:
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."
         not_found: "Mtumiaji huyo hapatikani."
         invalid: "Samahani hauwezi kuchukua utambulisho wa huyo mtumiaji."
+      bot_roles:
+        timeframe:
+          forever: "Milele"
+        until: "Mpaka %{date}"
       users:
         title: "Watumiaji"
         create: "Ongeza Kiongozi"
@@ -3418,7 +3471,6 @@ sw:
         admin: "Kiongozi?"
         suspended: "Imesitishwa?"
         staged: "Sehemu ya kujaribu?"
-        show_admin_profile: "Msimamizi"
         show_public_profile: "Onyesha Taarifa za Umma"
         action_logs: "Taarifa za Shughuli Tofauti"
         ip_lookup: "Uangalizi wa anwani ya mtandao"
@@ -3500,9 +3552,7 @@ sw:
         suspend_modal_title: "Simamisha Mtumiaji"
         trust_level_2_users: "Watumiaji wenye Kiwango cha 2 cha Uaminifu"
         trust_level_3_requirements: "Mahitaji ya Kiwango cha 3 cha uaminifu"
-        trust_level_locked_tip: "kiwango cha uaminifu kimefungwa, mfumo hauta mvusha au kumshusha mtu daraja"
-        lock_trust_level: "Funga Kiwango cha Uaminifu"
-        unlock_trust_level: "Fungua Kiwango cha Uaminifu"
+        trust_level_automatic: "otomatiki"
         silenced_count: "Amenyamazishwa"
         suspended_count: "Alisitishwa"
         other_matches_list:
@@ -3589,6 +3639,21 @@ sw:
       site_settings:
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
+        sections:
+          ungrouped: "Nyingine"
+        units:
+          days:
+            one: "siku"
+            other: "siku"
+          posts:
+            one: "ujumbe"
+            other: "machapisho"
+          topics:
+            one: "mada"
+            other: "mada"
+          users:
+            one: "Mtumiaji"
+            other: "Watumiaji"
         clear_filter: "Futa"
         add_url: "ongeza anwani ya mtandao"
         add_host: "ongeza mwenyeji"

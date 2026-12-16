@@ -29,6 +29,8 @@ export default class AdminPluginsShowDiscourseAiConceptsIndexRoute extends Disco
         status: query.status || "all",
         filter: query.filter || "",
         order: query.order || "usage",
+        view: query.view || "list",
+        select: query.select || null,
       },
     };
   }

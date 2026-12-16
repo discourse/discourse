@@ -683,16 +683,12 @@ def recover_uploads_from_index(path)
 
       name = File.basename(url).split("_")[0].split(".")[0]
       puts "Searching for #{url} (#{name}) in index"
-      if name.length != 40
-        puts "Skipping #{url} in #{post.full_url} cause it appears to have a short file name"
+      if name !~ /\A\h{40}\z/
+        puts "Skipping #{url} in #{post.full_url} cause it appears to have an invalid file name"
         next
       end
       found =
-        begin
-          `cat #{path} | grep #{name} | grep original`.split("\n")[0]
-        rescue StandardError
-          nil
-        end
+        File.foreach(path).find { |line| line.include?(name) && line.include?("original") }&.chomp
       if found.blank?
         puts "Skipping #{url} in #{post.full_url} cause it missing from index"
         next

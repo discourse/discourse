@@ -36,6 +36,7 @@ class CategoriesController < ApplicationController
   MAX_CATEGORIES_LIMIT = 25
   MAX_CATEGORY_SEARCH_TERM_LENGTH = 250
   MAX_CATEGORY_SEARCH_WORDS = 25
+  MAX_CATEGORY_SEARCH_IDS = 5_000
 
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
@@ -141,9 +142,11 @@ class CategoriesController < ApplicationController
     # NOTE: Keep in mind types may not be visible if their visible? method relies
     # on an upcoming change, and that upcoming change's plugin is not configurable,
     # as is the case with some discourse hosted sites.
+    types = Categories::TypeRegistry.list(only_visible: true, guardian:)
     render json: {
-             types: Categories::TypeRegistry.list(only_visible: true, guardian:),
+             types:,
              counts: counts_by_type,
+             name_conflicts: Categories::TypeRegistry.name_conflicts(types, guardian:),
            }
   end
 
@@ -467,12 +470,8 @@ class CategoriesController < ApplicationController
           true
         end
       )
-    if params[:select_category_ids].is_a?(Array)
-      select_category_ids = params[:select_category_ids].map(&:presence)
-    end
-    if params[:reject_category_ids].is_a?(Array)
-      reject_category_ids = params[:reject_category_ids].map(&:presence)
-    end
+    select_category_ids = category_search_ids(:select_category_ids)
+    reject_category_ids = category_search_ids(:reject_category_ids)
     include_subcategories =
       if params[:include_subcategories].present?
         ActiveModel::Type::Boolean.new.cast(params[:include_subcategories])
@@ -507,12 +506,12 @@ class CategoriesController < ApplicationController
         break if words.size >= MAX_CATEGORY_SEARCH_WORDS
       end
 
+      # Wildcards are escaped after normalization, which can turn a character into `%` or `_`.
+      literal_pattern =
+        "'%' || replace(replace(replace(#{Category.normalize_sql("?")}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'"
       words.each do |word|
         categories =
-          categories.where(
-            "#{Category.normalize_sql("name")} ILIKE #{Category.normalize_sql("?")}",
-            "%#{word}%",
-          )
+          categories.where("#{Category.normalize_sql("name")} ILIKE #{literal_pattern}", word)
       end
     end
 
@@ -579,6 +578,15 @@ class CategoriesController < ApplicationController
   end
 
   private
+
+  def category_search_ids(key)
+    return if !params[key].is_a?(Array)
+
+    ids = params[key].flatten
+    raise Discourse::InvalidParameters.new(key) if ids.size > MAX_CATEGORY_SEARCH_IDS
+
+    ids.map(&:presence)
+  end
 
   def merge_pending_custom_fields!(category, pending_custom_fields)
     pending_custom_fields&.each do |key, value|
@@ -767,6 +775,8 @@ class CategoriesController < ApplicationController
           :topic_template,
           :topic_title_placeholder,
           :description,
+          :description_mode,
+          :simple_description,
           :sort_order,
           :sort_ascending,
           :topic_featured_link_allowed,

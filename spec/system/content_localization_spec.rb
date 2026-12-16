@@ -79,6 +79,7 @@ describe "Content Localization" do
     end
 
     it "preserves an excluded interface language when saving translation preferences" do
+      SiteSetting.content_localization_supported_locales = "en|es"
       SiteSetting.allowed_user_locales = "es"
       sign_in(japanese_user)
 
@@ -166,6 +167,7 @@ describe "Content Localization" do
       expect(modal).to be_automatic_translation_enabled
       modal.close
 
+      SiteSetting.content_localization_supported_locales = "en"
       SiteSetting.allowed_user_locales = ""
       topic_page.visit_topic(topic)
       modal = topic_page.open_content_language_preferences
@@ -835,7 +837,7 @@ describe "Content Localization" do
   end
 
   context "with author localization" do
-    fab!(:author) { Fabricate(:user, locale: "en") }
+    fab!(:author) { Fabricate(:user, locale: "en", refresh_auto_groups: true) }
     fab!(:author_post) do
       Fabricate(:post, topic:, user: author, locale: "en", raw: "Author's original post")
     end

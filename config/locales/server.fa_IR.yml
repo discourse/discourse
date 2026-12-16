@@ -46,6 +46,7 @@ fa_IR:
       date_only: "%B %-d، %Y"
       long: "%B %-d، %Y، %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -636,9 +637,6 @@ fa_IR:
       body: |
         درخواست شما برای ورود به @%{group_name} پذیرفته شده و اکنون عضو هستید.
   education:
-    until_posts:
-      one: "%{count} فرسته"
-      other: "%{count} نوشته"
     get_a_room:
       one: شما یک بار به @%{reply_username} پاسخ داده‌اید، آیا می‌دانستید که می‌توانید به جای آن یک پیام شخصی برای او ارسال کنید؟
       other: شما بارها به @%{reply_username} %{count} پاسخ داده‌اید، آیا می‌دانستید که می‌توانید به جای آن، یک پیام شخصی برای او ارسال کنید؟
@@ -652,6 +650,8 @@ fa_IR:
         category_id: "دسته‌بندی"
       post:
         raw: "متن"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "درباره من"
       user:
@@ -745,6 +745,9 @@ fa_IR:
         api_key:
           base:
             at_least_one_granular_scope: "حداقل یکی باید انتخاب شود"
+          attributes:
+            expires_at:
+              in_the_past: "باید در آینده باشد."
       <<: *errors
   uncategorized_category_name: "دسته‌بندی‌نشده"
   general_category_name: "عمومی"
@@ -1532,7 +1535,6 @@ fa_IR:
     display_local_time_in_user_card: "زمانی که کارت کاربر باز می شود، زمان محلی را بر اساس منطقه زمانی کاربر نمایش دهید."
     censored_words: "کلماتی که به صورت خودکار جایگزین می شوند با &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "تمام فرسته‌هایی که بیش از ۳۰ روز پنهان باقی می‌مانند پاک شوند."
-    allow_user_locale: "اجازه انتخاب زبان به کاربران داده شود."
     set_locale_from_accept_language_header: "تنظیم زبان رابط برای کاربران ناشناس از سربرگ زبان مرورگر وب آنها"
     support_mixed_text_direction: "پشتیبانی از جهت های متنی ترکیبی از چپ به راست و راست به چپ"
     min_post_length: "حداقل طول پست مجاز بر حسب نویسه (به استثنای پیام های شخصی)"
@@ -1561,7 +1563,6 @@ fa_IR:
     allow_uncategorized_topics: "اجازه ایجاد موضوعات فاقد دسته‌بندی را بده. هشدار: درصورتی که موضوعات فاقد دسته‌بندی وجود داشته باشد، بایستی قبل از غیر‌فعال کردن این قابلیت آن‌ها را دسته‌بندی کنید."
     allow_duplicate_topic_titles: "به موضوعات اجازه داشتن عنوان مشابه، تکراری را بده."
     unique_posts_mins: "چند دقیقه‌ی بعد کاربر بتواند دوباره فرسته‌ای با محتویات یکسان بفرستد"
-    educate_until_posts: "تا (n) فرسته‌ی اول کاربر، وقتی کاربر شروع به نوشتن می‌کند کادر پرشی آموزش کاربر جدید را نشان بده."
     site_description: "این سایت را در یک جمله توصیف کنید. برای همه بازدیدکنندگان از جمله کاربران ناشناس قابل مشاهده است."
     short_site_description: "توضیح کوتاه در چند کلمه. برای همه بازدیدکنندگان از جمله کاربران ناشناس قابل مشاهده است."
     crawl_images: "بازیابی تصاویر از URL‌های خارجی برای وارد کردن طول و عرض صحیح."
@@ -1841,7 +1842,6 @@ fa_IR:
       pop3_polling_password_is_empty: "حداقل باید یک 'رمز‌عبور رای‌گیری pop3' قبل از فعالسازی رای‌گیری POP3 تنظیم کرده باشید."
       pop3_polling_authentication_failed: "اعتبار سنجی به POP3 ناموفق بود. لطفا اطلاعا ورود را بررسی نمایید."
       reply_by_email_address_is_empty: "باید یک 'آدرس پاسخ با ایمیل' قبل از فعالسازی پاسخ با ایمیل تنظیم کنید."
-      user_locale_not_enabled: "قبل از فعالسازی این قسمت، ابتدا باید 'اجازه انتخاب زبان' را به کاربر بدهید."
       invalid_regex: "الگوی regex نامعتبر یا غیر‌مجاز است."
       markdown_linkify_tlds: "شما مقدار «*» را نمی‌توانید وارد کنید."
       content_localization_locale_limit: "تعداد زبان‌های پشتیبانی‌شده نمی‌تواند بیش از %{max} باشد."
@@ -2047,6 +2047,18 @@ fa_IR:
       (اگر شما برای این لینک *درخواست نکردید* باید نگران باشید -- فردی دسترسی مدیریت به سایت شما دارد.)
     no_token: |
       با عرض پوزش، لینک نسخه پشتیبان سایت در حال حاضر استفاده یا غیر‌فعال شده.
+  bot_roles:
+    timeframes:
+      day: "۱ روز"
+      week: "۱ هفته"
+      forever: "همیشه"
+    confirm:
+      grant: "اعطای دسترسی مدیریت"
+      cancel: "لغو"
+    audit:
+      active: "فعال"
+      revoked: "ابطال شد"
+      expired: "منقضی شده"
   admin_confirmation_mailer:
     title: "تایید مدیریت"
     subject_template: "[%{email_prefix}] تایید حساب کاربری مدیر جدید"

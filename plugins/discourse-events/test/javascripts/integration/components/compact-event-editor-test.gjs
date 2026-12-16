@@ -1,4 +1,5 @@
 import {
+  blur,
   fillIn,
   findAll,
   render,
@@ -259,12 +260,42 @@ module("Integration | Component | CompactEventEditor", function (hooks) {
     let lastState = null;
     await renderEditor(initialState, (state) => (lastState = state));
 
-    await fillIn(findAll(".composer-event__time-input")[1], "10:00");
+    const endTimeInput = findAll(".composer-event__time-input")[1];
+    await fillIn(endTimeInput, "10:00");
+    await blur(endTimeInput);
 
     assert.strictEqual(
       lastState.endsAt.toISOString(),
       "2026-07-01T11:00:00.000Z",
       "an end time at or before start is pushed an hour past start"
+    );
+    assert.dom(endTimeInput).hasValue("11:00");
+  });
+
+  test("typing the end hour digit by digit keeps the partial hour", async function (assert) {
+    let lastState = null;
+    await renderEditor(stateWith(), (state) => (lastState = state));
+
+    const endTimeInput = findAll(".composer-event__time-input")[1];
+    await fillIn(endTimeInput, "01:00");
+
+    assert
+      .dom(endTimeInput)
+      .hasValue("01:00", "the first digit is not clamped while typing");
+
+    await fillIn(endTimeInput, "10:00");
+
+    assert
+      .dom(endTimeInput)
+      .hasValue("10:00", "an hour equal to start is kept until minutes land");
+
+    await fillIn(endTimeInput, "10:30");
+    await blur(endTimeInput);
+
+    assert.dom(endTimeInput).hasValue("10:30");
+    assert.strictEqual(
+      lastState.endsAt.toISOString(),
+      "2026-07-01T10:30:00.000Z"
     );
   });
 

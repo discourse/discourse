@@ -1,12 +1,7 @@
 # frozen_string_literal: true
 
 class Admin::SiteTextsController < Admin::AdminController
-  PREFERRED_KEYS = %w[
-    education.new-reply
-    education.new-topic
-    login_required.welcome_message
-    system_messages.usage_tips.text_body_template
-  ]
+  PREFERRED_KEYS = %w[login_required.welcome_message system_messages.usage_tips.text_body_template]
 
   RESTRICTED_KEYS =
     Set[

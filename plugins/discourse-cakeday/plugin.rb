@@ -29,16 +29,21 @@ after_initialize do
   require_relative "app/controllers/discourse_cakeday/anniversaries_controller"
   require_relative "app/controllers/discourse_cakeday/birthdays_controller"
 
+  add_to_class(:guardian, :can_see_cakeday_dates?) do |user|
+    return false if anonymous? || user.blank?
+    return true if is_me?(user)
+    return false if user.user_option&.hide_profile?
+
+    can_see_profile?(user)
+  end
+
   # overwrite the user and user_card serializers to show
   # the cakes on the user card and on the user profile pages
   %i[user user_card].each do |serializer|
     add_to_serializer(
       serializer,
       :cakedate,
-      include_condition: -> do
-        scope.user.present? &&
-          (object.user_option&.hide_profile != true || scope.user.id == object.id)
-      end,
+      include_condition: -> { scope.can_see_cakeday_dates?(object) },
     ) do
       timezone = scope.user.user_option&.timezone.presence || "UTC"
       object.created_at.in_time_zone(timezone).strftime("%Y-%m-%d")
@@ -48,8 +53,7 @@ after_initialize do
       serializer,
       :birthdate,
       include_condition: -> do
-        SiteSetting.cakeday_birthday_enabled && scope.user.present? &&
-          (object.user_option&.hide_profile != true || scope.user.id == object.id)
+        SiteSetting.cakeday_birthday_enabled && scope.can_see_cakeday_dates?(object)
       end,
     ) { object.date_of_birth }
   end
@@ -60,8 +64,7 @@ after_initialize do
     :post,
     :user_cakedate,
     include_condition: -> do
-      scope.user.present? && object.user&.created_at.present? &&
-        (object.user.user_option&.hide_profile != true || scope.user.id == object.user_id)
+      object.user&.created_at.present? && scope.can_see_cakeday_dates?(object.user)
     end,
   ) do
     timezone = scope.user.user_option&.timezone.presence || "UTC"
@@ -72,9 +75,8 @@ after_initialize do
     :post,
     :user_birthdate,
     include_condition: -> do
-      SiteSetting.cakeday_birthday_enabled && scope.user.present? &&
-        object.user&.date_of_birth.present? &&
-        (object.user.user_option&.hide_profile != true || scope.user.id == object.user_id)
+      SiteSetting.cakeday_birthday_enabled && object.user&.date_of_birth.present? &&
+        scope.can_see_cakeday_dates?(object.user)
     end,
   ) { object.user.date_of_birth }
 end

@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import EmberObject, { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
@@ -780,7 +780,6 @@ export default class PostEventBuilder extends Component {
               as |form|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="post-event-builder-form"
                 @outletArgs={{lazyHash event=@model.event form=form}}
               >
@@ -1321,7 +1320,6 @@ export default class PostEventBuilder extends Component {
 
                 {{#if this.allowedCustomFields.length}}
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="discourse-post-event-builder-custom-fields"
                     @outletArgs={{lazyHash event=@model.event form=form}}
                   >

@@ -259,13 +259,14 @@ module DiscourseMcp
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
 
-        users = group.listed_users.includes(:user_option, :user_stat)
+        users = group.listed_users(guardian).includes(:user_option, :user_stat)
         users = GroupSupport.filter_users(users, arguments["filter"], guardian)
         direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
         order =
           case arguments.fetch("order", "username")
           when "last_posted_at", "last_seen_at"
-            "users.#{arguments.fetch("order")} #{direction} NULLS LAST"
+            column = arguments.fetch("order")
+            "CASE WHEN #{guardian.can_see_profile_sql} THEN users.#{column} END #{direction} NULLS LAST"
           when "added_at"
             "group_users.created_at #{direction}"
           else

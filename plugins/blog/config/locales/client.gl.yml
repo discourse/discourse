@@ -41,6 +41,7 @@ gl:
         change:
           title: título
           body: mensaxe
+          author: autor
           tags: etiquetas
         settings_button: Configuración
       review:
@@ -61,5 +62,6 @@ gl:
       all: Todas
       drafts: Borradores
       preview: Visualizar
+      author: Autor
       unpublish: Despublicar
       appearance_link: Aparencia

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { applyValueTransformer } from "discourse/lib/transformer";
 
 const Header = <template>

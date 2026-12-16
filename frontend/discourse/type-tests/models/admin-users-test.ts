@@ -4,6 +4,8 @@ import AdminUser, {
   type AdminUserDetails,
   type AdminUserFields,
   type AdminUserGroup,
+  type BotRoleKeyAudit,
+  type BotRoleState,
 } from "discourse/admin/models/admin-user";
 import ApiKey, { type ApiKeyFields } from "discourse/admin/models/api-key";
 import EmailLog from "discourse/admin/models/email-log";
@@ -53,6 +55,9 @@ store
 expectTypeOf<AdminUserFields["interactive_bot"]>().toEqualTypeOf<
   boolean | undefined
 >();
+expectTypeOf<AdminUserFields["sources"]>().toEqualTypeOf<
+  { label: string; url?: string; note?: string }[] | undefined
+>();
 expectTypeOf<AdminUser["interactive_bot"]>().toEqualTypeOf<
   boolean | undefined
 >();
@@ -99,6 +104,25 @@ expectTypeOf(admin.reset_bounce_score_after).toEqualTypeOf<
 >();
 expectTypeOf(admin.full_suspend_reason).toEqualTypeOf<
   string | null | undefined
+>();
+expectTypeOf(admin.bot_roles).toEqualTypeOf<
+  Record<"admin" | "moderator", BotRoleState> | undefined
+>();
+expectTypeOf<
+  Extract<BotRoleState, { state: "managed" }>["overdue"]
+>().toEqualTypeOf<boolean>();
+expectTypeOf(admin.bot_roles?.admin.pending).toEqualTypeOf<
+  | {
+      requested_by: string;
+      timeframe: "day" | "week" | "month" | "custom" | "forever";
+      expires_at: string;
+      role_expires_at: string | null;
+    }
+  | null
+  | undefined
+>();
+expectTypeOf<StaffActionLog["bot_role_key_audit"]>().toEqualTypeOf<
+  BotRoleKeyAudit | undefined
 >();
 expectTypeOf(admin.next_penalty).toEqualTypeOf<string | null | undefined>();
 // The top-level counts have no total; the TL3 counts do.
@@ -187,6 +211,8 @@ expectTypeOf(apiKey.scope_mode).toEqualTypeOf<
 >();
 expectTypeOf(apiKey.last_used_at).toEqualTypeOf<string | null>();
 expectTypeOf(apiKey.revoked_at).toEqualTypeOf<string | null>();
+expectTypeOf(apiKey.expires_at).toEqualTypeOf<string | null>();
+expectTypeOf(apiKey.expired).toEqualTypeOf<boolean>();
 // Only detail records carry scopes, and only new keys carry the full key.
 expectTypeOf(apiKey.updated_at).toEqualTypeOf<string | undefined>();
 expectTypeOf(apiKey.key).toEqualTypeOf<string | undefined>();
@@ -358,6 +384,21 @@ expectTypeOf(AdminUser.find(1, { raw: true }))
   .toEqualTypeOf<User["associated_accounts"]>();
 expectTypeOf<"canViewProfile">().not.toExtend<keyof AdminUserFields>();
 expectTypeOf<"user">().not.toExtend<keyof ApiKeyFields>();
+expectTypeOf<ApiKeyFields["ip_access"]>().toEqualTypeOf<
+  "any" | "restricted" | "blocked" | undefined
+>();
+expectTypeOf<ApiKeyFields["allowed_ips"]>().toEqualTypeOf<
+  string[] | undefined
+>();
+expectTypeOf<ApiKeyFields["default_allowed_ips"]>().toEqualTypeOf<
+  string[] | undefined
+>();
+expectTypeOf<ApiKeyFields["allowed_ips_invalid"]>().toEqualTypeOf<
+  boolean | undefined
+>();
+expectTypeOf<ApiKeyFields["default_allowed_ips_invalid"]>().toEqualTypeOf<
+  boolean | undefined
+>();
 
 class PluginAdminUser extends AdminUser {
   declare pluginValue?: string;

@@ -162,23 +162,6 @@ No arguments passed to this event.
 | -------- | ------------------- | -------- | -------------- | ----------- |
 | 1        | result1.interaction | property | True           | -           |
 
-#### chat:modify-selection [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/initializers/chat-keyboard-shortcuts.js#L77)
-
-| Position | Argument           | Type     | Always Present | Description |
-| -------- | ------------------ | -------- | -------------- | ----------- |
-| 1        | event              | variable | True           | -           |
-| 2        | objectArg2         | object   | True           | -           |
-| -        | objectArg2.type    | variable | True           | -           |
-| -        | objectArg2.context | property | True           | -           |
-
-#### chat:open-insert-link-modal [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/initializers/chat-keyboard-shortcuts.js#L89)
-
-| Position | Argument           | Type     | Always Present | Description |
-| -------- | ------------------ | -------- | -------------- | ----------- |
-| 1        | event              | variable | True           | -           |
-| 2        | objectArg2         | object   | True           | -           |
-| -        | objectArg2.context | property | True           | -           |
-
 #### chat:open-url [:link:](https://github.com/discourse/discourse/blob/main/plugins/chat/assets/javascripts/discourse/routes/chat.js#L66)
 
 | Position | Argument | Type     | Always Present | Description |

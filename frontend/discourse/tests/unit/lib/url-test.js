@@ -355,6 +355,8 @@ module("Unit | Utility | url", function (hooks) {
     const routes = [
       "/safe-mode",
       "/dev-mode",
+      "/session-become-admin",
+      "/session-become-admin/",
       "/theme-qunit",
       "/llms.txt",
       "/robots.txt",

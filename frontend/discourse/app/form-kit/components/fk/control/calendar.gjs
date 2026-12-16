@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
@@ -6,8 +5,6 @@ import withEventValue from "discourse/helpers/with-event-value";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
 export default class FKControlCalendar extends FKBaseControl {
-  static controlType = "calendar";
-
   @service site;
 
   get containerId() {

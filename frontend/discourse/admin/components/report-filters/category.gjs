@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import FilterComponent from "discourse/admin/components/report-filters/filter";
 import SearchAdvancedCategoryChooser from "discourse/select-kit/components/search-advanced-category-chooser";

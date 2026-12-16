@@ -28,3 +28,11 @@ expectTypeOf(registerCodeEditorLanguage)
   .parameter(1)
   .returns.resolves.toHaveProperty("default")
   .toEqualTypeOf<CodeEditorLanguageBuilder>();
+
+// A grammar's parser must come from the editor's own copies.
+expectTypeOf<CodeEditorParams["lezerLr"]["LRParser"]>().toEqualTypeOf<
+  typeof import("@lezer/lr").LRParser
+>();
+expectTypeOf<CodeEditorParams["lezerCommon"]["parseMixed"]>().toEqualTypeOf<
+  typeof import("@lezer/common").parseMixed
+>();

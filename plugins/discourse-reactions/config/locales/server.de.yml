@@ -5,6 +5,12 @@
 # https://translate.discourse.org/
 
 de:
+  discourse_reactions:
+    errors:
+      reaction_unavailable: "Reaktion ist nicht verfügbar"
+    discourse_workflows:
+      post_reaction:
+        cannot_react: "%{username} kann auf diesen Beitrag nicht reagieren."
   site_settings:
     discourse_reactions_like_icon: "Definiert das Symbol, das für die Hauptreaktionsschaltfläche verwendet wird. Dies sollte ein <a href='https://fontawesome.com/v6/search?o=r&m=free' target='_blank'>Font Awesome</a>-Symbolname sein, kein Emoji-Name."
     discourse_reactions_reaction_for_like: "Legt die Reaktion fest, die mit der „Gefällt mir“-Aktion verbunden ist. Historische „Gefällt mir“-Datensätze werden nicht geändert, wenn diese Einstellung geändert wird. Es wird <strong>dringend empfohlen</strong>, diese Einstellung nie zu ändern."
@@ -13,6 +19,7 @@ de:
     discourse_reactions_enabled_reactions: "Definiert eine Liste von aktivierten Reaktionen. Jedes Emoji ist hier erlaubt."
     discourse_reactions_desaturated_reaction_panel: "Stellt Reaktionen weniger ablenkend in Graustufen dar, bis sie im Fokus des Zeigers stehen."
     discourse_reactions_excluded_from_like: "Reaktionen, die nicht als „Gefällt mir“ gelten. Alle Reaktionen, die nicht auf dieser Liste stehen, werden in Bezug auf Abzeichen, Berichte und andere Zwecke als „Gefällt mir“ gewertet."
+    discourse_reactions_like_sync_enabled: "Wenn diese Option aktiviert ist, werden für vorherige Reaktionen die entsprechenden „Gefällt mir“-Einträge erstellt, außer für die Reaktionen, die in {{setting:discourse_reactions_excluded_from_like}} definiert sind. Dieser Abgleich findet täglich im Hintergrund statt und auch, wenn du {{setting:discourse_reactions_excluded_from_like}} änderst oder diese Einstellung aktivierst."
     discourse_reactions_allow_any_emoji: "Wenn diese Option aktiviert ist, wird eine Schaltfläche hinzugefügt, mit der Benutzer ein beliebiges Emoji in der Reaktionsauswahl auswählen können. Mitglieder können jedes beliebige Emoji, einschließlich benutzerdefinierter Emojis, für Reaktionen auswählen. Nutze die Website-Einstellung {{setting:emoji_deny_list}}, um die verfügbaren Reaktionen einzuschränken."
     enable_discourse_reactions_by_default: "Ändert den Standardwert für die Einstellung {{setting:discourse_reactions_enabled}} von „deaktiviert“ auf „aktiviert“, sobald diese bevorstehende Änderung aktiviert wird."
     errors:
@@ -29,3 +36,7 @@ de:
       description: "Die neusten Reaktionen anzeigen"
       labels:
         day: "Tag"
+  mcp:
+    oauth:
+      scopes:
+        discourse_reactions_write: "auf Beiträge zu reagieren"

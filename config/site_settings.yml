@@ -67,6 +67,10 @@
 #                         If left blank, no special behavior is applied and the setting is shown as normal.
 # dependent_setting_display - Optional display mode for hidden dependent settings. "inline" renders the setting
 #                         under its parent instead of as a separate row.
+# section               - Optional group key for a plugin's own settings page. Settings are grouped by section in
+#                         file order, titled by admin.site_settings.sections.<key>. Prefix plugin keys with the plugin name.
+# unit                  - Optional unit shown after number inputs, translated by admin.site_settings.units.<unit>.
+# field_format          - Optional FormKit size for the setting's field: small, medium, large, max or full.
 #
 #
 #
@@ -390,7 +394,7 @@ basic:
   category_colors:
     client: true
     type: list
-    list_type: compact
+    list_type: color
     default: "BF1E2E|F1592A|F7941D|9EB83B|3AB54A|12A89D|25AAE2|0E76BD|652D90|92278F|ED207B|8C6238|231F20|808281|B3B5B4|E45735"
     area: "categories|interface"
   max_category_nesting:
@@ -622,6 +626,10 @@ basic:
     default: false
     hidden: true
     client: true
+  browser_pageview_retention_months:
+    default: 3
+    min: 1
+    hidden: true
   clean_up_browser_pageview_events:
     default: true
     hidden: true
@@ -1459,10 +1467,8 @@ posting:
     client: true
     hidden: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "other,all_members"
-      allow_enabled_for:
-        - everyone
       hide_settings:
         - allow_uncategorized_topics
         - suppress_uncategorized_badge
@@ -1979,6 +1985,7 @@ content_localization:
     allow_any: false
     enum: "AllowedUserLocaleSiteSetting"
     requires_confirmation: "simple"
+    validator: "AllowedUserLocalesValidator"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -2270,6 +2277,15 @@ email:
     area: "email"
   apply_custom_styles_to_digest:
     default: true
+    area: "email"
+  enable_email_theme_header_and_footer:
+    default: false
+    client: true
+    hidden: true
+    area: "email"
+  restrict_admin_email_test_sends_to_self:
+    default: false
+    hidden: true
     area: "email"
   email_accent_bg_color:
     type: color
@@ -2767,8 +2783,7 @@ files:
   restrict_letter_avatar_colors:
     default: ""
     type: list
-    list_type: compact
-    validator: "ColorListValidator"
+    list_type: color
   selectable_avatars_mode:
     default: disabled
     client: true
@@ -2856,10 +2871,6 @@ files:
     default: 0
     client: true
     hidden: true
-  composer_media_optimization_image_convert_enabled:
-    default: true
-    hidden: true
-    client: true
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
@@ -3467,6 +3478,11 @@ rate_limits:
   rate_limit_create_topic: 15
   rate_limit_create_post: 5
   rate_limit_new_user_create_post: 30
+  max_interactive_bot_posts_per_day:
+    default: 1000
+    min: 1
+    max: 10000
+    hidden: true
   rate_limit_search_anon_global_per_minute:
     hidden: true
     default: 150
@@ -3696,6 +3712,19 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+  mobile_footer_navigation_tabs:
+    default: "*"
+    type: list
+    list_type: mobile_footer_tabs
+    client: true
+    area: "navigation"
+    depends_on:
+      - mobile_footer_navigation
+    # Recheck visibility on every toggle, including when the experiment is turned off.
+    depends_on_values:
+      mobile_footer_navigation:
+        - true
+    depends_behavior: "hidden"
   sidebar_seeded:
     default: false
     hidden: true
@@ -4599,10 +4628,18 @@ api:
   revoke_api_keys_unused_days:
     default: 180
     max: 36500
+    area: "api_keys"
   revoke_api_keys_maxlife_days:
     default: 0
     max: 36500
     hidden: true
+  api_key_default_allowed_ips:
+    default: "0.0.0.0/0|::/0"
+    type: list
+    list_type: ip_address
+    area: "api_keys"
+    requires_confirmation: "simple"
+    validator: "IpListSettingValidator"
 
 user_api:
   allow_user_api_key_scopes:
@@ -4813,36 +4850,17 @@ experimental:
       allow_enabled_for:
         - everyone
       learn_more_url: "https://meta.discourse.org/t/-/411435"
-  reporting_improvements:
-    default: false
-    client: true
-    hidden: true
-    area: "experimental"
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/395768"
   enable_auto_grid_images:
     default: true
     client: true
     area: "experimental"
-  enable_new_checkbox_style:
-    default: false
-    client: true
-    hidden: true
-    area: "experimental"
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/403284"
-      body_class: true
   enable_new_reordering_controls:
     default: false
     client: true
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:
@@ -4901,6 +4919,15 @@ experimental:
       status: "alpha"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/412529"
+  enable_composer_picker_and_rich_chat:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "experimental"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/415332"
   prioritize_recently_used_tags:
     default: false
     client: true
@@ -4916,7 +4943,7 @@ experimental:
     client: true
     upcoming_change:
       impact: "feature,all_members"
-      status: "stable"
+      status: "permanent"
       learn_more_url: "https://meta.discourse.org/t/-/395099"
   enable_form_templates:
     client: true
@@ -4980,15 +5007,6 @@ experimental:
     default: true
     hidden: true
     client: true
-  floating_dismiss_topics_on_mobile:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/387322"
-      body_class: true
   enable_simplified_category_creation:
     default: false
     hidden: true
@@ -4997,17 +5015,6 @@ experimental:
       status: "permanent"
       impact: "feature,staff"
       learn_more_url: "https://meta.discourse.org/t/-/394971"
-  enable_new_defaults_for_trust_level_3_requirements:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "site_setting_default,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/397098"
-      permanent_warning: false
-      allow_enabled_for:
-        - everyone
   experimental_topic_category_change_notification:
     default: false
     hidden: true
@@ -5027,7 +5034,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "site_setting_default,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/402843"
       permanent_warning: false
@@ -5070,7 +5077,7 @@ experimental:
     hidden: true
     client: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/407727"
   update_pending_users_reminder_default:
@@ -5122,3 +5129,19 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/417307"
+  user_profile_redesign:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "conceptual"
+      impact: "feature,all_members"
+      body_class: true
+      learn_more_url: "https://meta.discourse.org/t/-/0"
+  enable_command_center:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "conceptual"
+      impact: "feature,all_members"

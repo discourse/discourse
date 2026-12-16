@@ -144,6 +144,8 @@ export interface CategoryFields {
   icon: string | null;
   emoji: string | null;
   description?: string | null;
+  description_mode?: "topic" | "simple";
+  simple_description?: string | null;
   description_text?: string | null;
   description_excerpt?: string | null;
   topic_url?: string | null;
@@ -605,10 +607,21 @@ export default class Category extends RestModel {
     return model;
   }
 
+  /** An empty selectCategoryIds array returns no categories. */
   static search(
     term: string,
-    opts?: Pick<CategorySearchOptions, "limit" | "parentCategoryId">
+    opts?: Pick<
+      CategorySearchOptions,
+      "limit" | "parentCategoryId" | "selectCategoryIds"
+    >
   ): Category[] {
+    const selectedIds =
+      opts?.selectCategoryIds === undefined
+        ? undefined
+        : new Set(opts.selectCategoryIds);
+    if (selectedIds?.size === 0) {
+      return [];
+    }
     let limit = 5;
     let parentCategoryId: number | undefined;
 
@@ -645,10 +658,11 @@ export default class Category extends RestModel {
       return data.length === limit;
     };
 
-    const validCategoryParent = (category: Category) => {
+    const allowed = (category: Category) => {
       return (
-        !parentCategoryId ||
-        category.get("parent_category_id") === parentCategoryId
+        (!parentCategoryId ||
+          category.get("parent_category_id") === parentCategoryId) &&
+        (!selectedIds || selectedIds.has(category.id))
       );
     };
 
@@ -659,7 +673,7 @@ export default class Category extends RestModel {
           (!emptyTerm &&
             (normalize(category.get("name")).startsWith(term) ||
               normalize(category.get("slug")).startsWith(slugTerm)))) &&
-        validCategoryParent(category)
+        allowed(category)
       ) {
         data.push(category);
       }
@@ -672,7 +686,7 @@ export default class Category extends RestModel {
         if (
           ((!emptyTerm && normalize(category.get("name")).indexOf(term) > 0) ||
             normalize(category.get("slug")).indexOf(slugTerm) > 0) &&
-          validCategoryParent(category)
+          allowed(category)
         ) {
           if (!data.includes(category)) {
             data.push(category);
@@ -1151,6 +1165,8 @@ export default class Category extends RestModel {
         slug: this.slug,
         color: this.color,
         text_color: this.text_color,
+        description_mode: this.description_mode,
+        simple_description: this.simple_description,
         permissions: this._permissionsForUpdate(),
         auto_close_hours: this.auto_close_hours,
         auto_close_based_on_last_post: this.get(

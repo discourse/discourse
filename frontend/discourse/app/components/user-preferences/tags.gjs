@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import TagChooser from "discourse/select-kit/components/tag-chooser";
@@ -79,12 +78,10 @@ const Tags = <template>
     </div>
 
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-tags"
       @outletArgs={{lazyHash model=@model save=@save}}
     />
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@model}}
     />

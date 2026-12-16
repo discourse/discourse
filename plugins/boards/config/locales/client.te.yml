@@ -32,6 +32,7 @@ te:
           other: "యజమానులు"
       manage:
         name: "పేరు"
+        board_description: "వివరణ"
         slug: "స్లగ్"
         constraint_categories: "వర్గాలు"
         constraint_tags: "ట్యాగులు"

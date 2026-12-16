@@ -219,6 +219,24 @@ RSpec.describe DiscourseAi::AiBot::ArtifactKeyValuesController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      it "counts and paginates only public and own key values across users" do
+        get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json",
+            params: {
+              all_users: true,
+              per_page: 3,
+            }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["key_values"].pluck("key")).to contain_exactly(
+          public_key_value.key,
+          other_user_key_value.key,
+          admin_key_value.key,
+        )
+        expect(json["total_count"]).to eq(3)
+        expect(json["has_more"]).to eq(false)
+      end
+
       it "returns only my own keys by default" do
         get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json"
 

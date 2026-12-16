@@ -37,5 +37,13 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Scoping do
         expect(scoping.page(requested)).to be_a(JsonApiKit::Adapters::ActiveRecord::Page::PerOwner)
       end
     end
+
+    context "when the scoping is unpaged" do
+      subject(:scoping) { described_class::Unpaged.new(scoped_to) }
+
+      it "returns an unpaged page" do
+        expect(scoping.page(requested)).to be_a(JsonApiKit::Adapters::ActiveRecord::Page::Unpaged)
+      end
+    end
   end
 end

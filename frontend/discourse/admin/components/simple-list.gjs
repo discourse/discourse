@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -27,7 +25,8 @@ export default class SimpleList extends Component {
 
   @tracked newValue = "";
 
-  valueLabel = (value) => value;
+  valueLabel = (value) =>
+    this.args.namedChoices?.find(({ id }) => id === value)?.name ?? value;
 
   @cached
   get collection() {
@@ -39,10 +38,18 @@ export default class SimpleList extends Component {
   }
 
   get isPredefinedList() {
-    return !this.args.allowAny && this.args.choices?.length > 0;
+    return (
+      !!this.args.namedChoices ||
+      (!this.args.allowAny && this.args.choices?.length > 0)
+    );
   }
 
   get validValues() {
+    if (this.args.namedChoices) {
+      return this.args.namedChoices.filter(
+        ({ id }) => !this.collection.includes(id)
+      );
+    }
     return this.args.choices?.filter((name) => !this.collection.includes(name));
   }
 
@@ -133,8 +140,8 @@ export default class SimpleList extends Component {
                 choices and can only be reordered or removed. }}
               <span
                 class="value-input --readonly"
-                title={{value}}
-              >{{value}}</span>
+                title={{this.valueLabel value}}
+              >{{this.valueLabel value}}</span>
             {{else}}
               <input
                 class="value-input"
@@ -157,13 +164,20 @@ export default class SimpleList extends Component {
                   @icon="xmark"
                 />
 
-                <input
-                  class="value-input"
-                  title={{value}}
-                  type="text"
-                  value={{value}}
-                  {{on "focusout" (fn this.changeValue index)}}
-                />
+                {{#if this.isPredefinedList}}
+                  <span
+                    class="value-input --readonly"
+                    title={{this.valueLabel value}}
+                  >{{this.valueLabel value}}</span>
+                {{else}}
+                  <input
+                    class="value-input"
+                    title={{value}}
+                    type="text"
+                    value={{value}}
+                    {{on "focusout" (fn this.changeValue index)}}
+                  />
+                {{/if}}
 
                 {{#if (gt this.collection.length 1)}}
                   <DButton
@@ -189,13 +203,15 @@ export default class SimpleList extends Component {
             <ComboBox
               class="add-value-input"
               @content={{this.validValues}}
-              @nameProperty={{null}}
+              @nameProperty={{if @namedChoices "name" null}}
               @onChange={{this.addValue}}
               {{! Without an empty-selection label the closed-set picker renders
                 as an empty box under the reorderable list. The free-text branch
                 below shows the same string as its placeholder. }}
               @options={{if
-                this.siteSettings.enable_new_reordering_controls
+                (or
+                  @namedChoices this.siteSettings.enable_new_reordering_controls
+                )
                 (hash
                   castInteger=true
                   allowAny=false
@@ -204,7 +220,7 @@ export default class SimpleList extends Component {
                 (hash castInteger=true allowAny=false)
               }}
               @value={{this.newValue}}
-              @valueProperty={{null}}
+              @valueProperty={{if @namedChoices "id" null}}
             />
           {{/if}}
         {{else}}

@@ -261,17 +261,18 @@ RSpec.describe SecondFactorManager do
       end
 
       context "when the user has a passkey and allow_passkeys_for_2fa is enabled" do
-        # Login / email-login / password-reset flows call authenticate_second_factor
-        # without a second_factor_method. They don't advertise passkeys, so a
-        # passkey-only user must still pass through these flows; only the explicit
-        # 2FA endpoint (which submits a method) should require passkey validation.
+        # Login and email-login forms submit second_factor_method: totp by default
+        # even when no 2FA is enabled, so passkey-only users must pass through
+        # unless the passkey method is explicitly submitted.
         before do
           SiteSetting.allow_passkeys_for_2fa = true
           Fabricate(:passkey_with_random_credential, user: user)
         end
 
         it "returns OK when no second_factor_method is submitted" do
-          expect(user.authenticate_second_factor(params, server_session).ok).to eq(true)
+          result = user.authenticate_second_factor(params, server_session)
+          expect(result.ok).to eq(true)
+          expect(result.used_2fa_method).to eq(nil)
         end
 
         it "validates the credential when the passkey method is submitted" do
@@ -285,16 +286,28 @@ RSpec.describe SecondFactorManager do
           expect(result.ok).to eq(false)
         end
 
-        it "rejects the security key method because passkeys are not security keys" do
-          params_with_method = {
-            second_factor_method: UserSecondFactor.methods[:security_key],
-            second_factor_token: {
-              credentialId: "missing",
-            },
-          }
-          result = user.authenticate_second_factor(params_with_method, server_session)
-          expect(result.ok).to eq(false)
-          expect(result.error).to eq(I18n.t("login.not_enabled_second_factor_method"))
+        it "returns OK with nil used_2fa_method when a non-passkey method is submitted" do
+          %i[totp security_key].each do |method|
+            result =
+              user.authenticate_second_factor(
+                { second_factor_method: UserSecondFactor.methods[method] },
+                server_session,
+              )
+            expect(result.ok).to eq(true)
+            expect(result.used_2fa_method).to eq(nil)
+          end
+        end
+
+        it "only treats passkey as a valid second factor method for the user" do
+          expect(
+            user.valid_second_factor_method_for_user?(UserSecondFactor.methods[:passkey]),
+          ).to eq(true)
+
+          %i[totp security_key backup_codes].each do |method|
+            expect(
+              user.valid_second_factor_method_for_user?(UserSecondFactor.methods[method]),
+            ).to eq(false)
+          end
         end
       end
     end

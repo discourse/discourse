@@ -99,7 +99,7 @@ describe "Sign up via email code" do
     expect(page).to have_no_css(".code-login-form__title")
     expect(page).to have_css(
       ".code-login-form__instructions",
-      text: I18n.t("js.code_login.signup_instructions"),
+      text: I18n.t("js.code_login.signup_email_instructions"),
     )
 
     submit_email("new.person@example.com")

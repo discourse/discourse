@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { array, concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -268,7 +268,8 @@ export default class BlogThemeCard extends Component {
                             {{#unless @theme.preset}}
                               <dropdown.item>
                                 <a
-                                  class="btn btn-transparent blog-theme-card__button export"
+                                  class="btn btn-transparent raw-link blog-theme-card__button export"
+                                  download
                                   href={{this.exportUrl}}
                                 >{{dIcon "download"}}
                                   {{i18n "blog.admin.export"}}</a>

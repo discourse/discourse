@@ -27,7 +27,7 @@ describe "CAPTCHA admin configuration" do
     SiteSetting.recaptcha_v3_score_threshold = 0.5
     sign_in(admin)
 
-    page.driver.with_playwright_page { |pw_page| pw_page.add_init_script(script: <<~JS) }
+    page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
       window.grecaptcha = {
         execute: (siteKey, { action }) => {
           if (siteKey !== "v3-site-key" || action !== "configuration_test") {

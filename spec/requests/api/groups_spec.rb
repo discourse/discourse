@@ -92,7 +92,7 @@ RSpec.describe "groups" do
 
       produces "application/json"
       response "200", "success response" do
-        expected_response_schema = load_spec_schema("success_ok_response")
+        expected_response_schema = load_spec_schema("group_update_response")
         schema expected_response_schema
 
         let(:id) { Fabricate(:group).id }

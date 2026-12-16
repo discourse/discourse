@@ -69,7 +69,7 @@ module DiscourseAi
             built_in_options:,
             manage: {
               your_connected_apps:
-                "#{Discourse.base_url}/u/#{context.user.encoded_username}/preferences/mcp-authorizations",
+                "#{Discourse.base_url}/u/#{context.user.encoded_username}/preferences/security",
               all_connections: "#{Discourse.base_url}/admin/config/mcp/authorizations",
               tools_apps_can_use: "#{Discourse.base_url}/admin/config/mcp/capabilities",
             },

@@ -7,39 +7,52 @@ class CategoryLocalization < ActiveRecord::Base
 
   validates :locale, presence: true, length: { maximum: 20 }
   validates :name, presence: true, length: { maximum: 50 }
+  validates :description, length: { maximum: 4000 }
   validates :category_id, uniqueness: { scope: :locale }
 
-  after_commit :invalidate_site_cache
+  after_commit do
+    locale_changed = saved_change_to_locale? && locale_before_last_save.present?
+    Site.clear_category_localization_cache(translated_locale: locale_changed ? nil : locale)
+  end
 
   def description_first_paragraph
     return if description.blank?
 
     @@first_paragraph_cache ||= LruRedux::ThreadSafeCache.new(1000)
     @@first_paragraph_cache.getset(description) do
-      Category.first_paragraph_description(PrettyText.cook(description))
+      Category.first_paragraph_description(cooked_description)
     end
   end
 
-  def description_text
-    first_paragraph = description_first_paragraph
-    return if first_paragraph.blank?
+  def description_html(full: false)
+    full ? cooked_description.presence : description_first_paragraph
+  end
+
+  def description_text(full: false)
+    html = description_html(full:)
+    return if html.blank?
 
     @@description_text_cache ||= LruRedux::ThreadSafeCache.new(1000)
-    @@description_text_cache.getset(description) do
-      ERB::Util.html_escape(Nokogiri::HTML5.fragment(first_paragraph).text.strip).html_safe
+    @@description_text_cache.getset(html) do
+      ERB::Util.html_escape(Nokogiri::HTML5.fragment(html).text.strip).html_safe
     end
   end
 
-  def description_excerpt
-    first_paragraph = description_first_paragraph
-    return if first_paragraph.blank?
+  def description_excerpt(full: false)
+    html = description_html(full:)
+    return if html.blank?
 
     @@description_excerpt_cache ||= LruRedux::ThreadSafeCache.new(1000)
-    @@description_excerpt_cache.getset(description) { PrettyText.excerpt(first_paragraph, 300) }
+    @@description_excerpt_cache.getset(html) { PrettyText.excerpt(html, 300) }
   end
 
-  def invalidate_site_cache
-    I18n.with_locale(locale) { Site.clear_cache }
+  private
+
+  def cooked_description
+    return if description.blank?
+
+    @@cooked_description_cache ||= LruRedux::ThreadSafeCache.new(1000)
+    @@cooked_description_cache.getset(description) { PrettyText.cook(description) }
   end
 end
 
@@ -48,7 +61,7 @@ end
 # Table name: category_localizations
 #
 #  id          :bigint           not null, primary key
-#  description :string(1000)
+#  description :string(4000)
 #  locale      :string(20)       not null
 #  name        :string(50)       not null
 #  created_at  :datetime         not null

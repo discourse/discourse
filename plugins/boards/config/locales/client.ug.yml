@@ -37,6 +37,7 @@ ug:
           other: "ئىگىسى"
       manage:
         name: "ئىسمى"
+        board_description: "چۈشەندۈرۈش"
         slug: "قىسقارتما"
         constraint_categories: "سەھىپە"
         constraint_tags: "بەلگە"

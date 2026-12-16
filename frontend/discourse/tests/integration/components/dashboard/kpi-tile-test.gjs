@@ -1,4 +1,4 @@
-import { render, triggerEvent } from "@ember/test-helpers";
+import { render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import KpiTile from "discourse/admin/components/dashboard/kpi-tile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -219,6 +219,26 @@ module("Integration | Component | Dashboard | KpiTile", function (hooks) {
       .includesText(
         "Accounts created, including unactivated and staged accounts."
       );
+  });
+
+  test("tapping the tooltip icon opens it without following the tile link", async function (assert) {
+    await render(
+      <template>
+        <KpiTile
+          @reportQuery={{reportQuery}}
+          @reportType="signups"
+          @type="new_signups"
+          @value={{1100}}
+        />
+      </template>
+    );
+
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    document.querySelector(".db-kpi__tooltip").dispatchEvent(event);
+    await settled();
+
+    assert.true(event.defaultPrevented);
+    assert.dom(".fk-d-tooltip__content").exists();
   });
 
   test("appends the comparison label to the trend in aria-label", async function (assert) {

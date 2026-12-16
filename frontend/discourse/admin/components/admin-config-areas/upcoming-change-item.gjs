@@ -1,8 +1,6 @@
 /* eslint-disable ember/no-tracked-properties-from-args */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -31,6 +29,7 @@ const ROLE_GROUPS = {
 };
 
 export default class UpcomingChangeItem extends Component {
+  @service adminSiteSettingStore;
   @service site;
   @service toasts;
   @service siteSettingChangeTracker;
@@ -369,6 +368,7 @@ export default class UpcomingChangeItem extends Component {
         }),
       });
 
+      this.adminSiteSettingStore.invalidateCache();
       this.enableAfterSelection = false;
       if (groupNames !== undefined) {
         this.bufferedGroups = persistedGroups;

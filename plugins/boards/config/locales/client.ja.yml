@@ -42,6 +42,7 @@ ja:
           other: "オーナー"
       manage:
         name: "名前"
+        board_description: "説明"
         slug: "スラッグ"
         constraint_categories: "カテゴリ"
         constraint_tags: "タグ"

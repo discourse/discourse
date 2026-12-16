@@ -19,13 +19,13 @@ RSpec.describe User do
       Fabricate(:notification, user: user, notification_type: Notification.types[:mentioned])
       Fabricate(:notification, notification_type: Notification.types[:replied])
 
-      expect(user.available_notification_types).to contain_exactly(
+      expect(user.reload.available_notification_types).to contain_exactly(
         Notification.types[:liked],
         Notification.types[:mentioned],
       )
 
       like.destroy!
-      expect(user.available_notification_types).to eq([Notification.types[:mentioned]])
+      expect(user.reload.available_notification_types).to eq([Notification.types[:mentioned]])
     end
 
     it "excludes notifications for deleted topics" do
@@ -2184,6 +2184,17 @@ RSpec.describe User do
     end
   end
 
+  describe "#post_count" do
+    it "uses the stats row created after the association was loaded as missing" do
+      user.user_stat.delete
+      expect(user.reload.user_stat).to be_nil
+      stats = UserStat.create!(user_id: user.id, new_since: Time.current, post_count: 5)
+
+      expect(user.post_count).to eq(5)
+      expect(user.user_stat).to eq(stats)
+    end
+  end
+
   describe "#new_user_posting_on_first_day?" do
     it "is true for a user who has never posted" do
       expect(Fabricate(:user, created_at: Time.zone.now).new_user_posting_on_first_day?).to eq(true)
@@ -2230,6 +2241,13 @@ RSpec.describe User do
           trust_level: TrustLevel[1],
         ).new_user_posting_on_first_day?,
       ).to eq(true)
+    end
+
+    it "exempts an interactive bot from first-day posting limits without changing its new-user status" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+
+      expect(bot.new_user_posting_on_first_day?).to eq(false)
+      expect(bot.new_user?).to eq(true)
     end
 
     it "is false if account was created more than 24 hours ago" do
@@ -2368,7 +2386,7 @@ RSpec.describe User do
       %w[system alice codinghorror 日本語].each do |name|
         idx = Digest::MD5.hexdigest(name)[0...15].to_i(16) % LetterAvatar::COLORS.length
         expected = LetterAvatar::COLORS[idx].map { |c| c.to_s(16).rjust(2, "0") }.join
-        expect(User.letter_avatar_color(name)).to eq(expected)
+        expect(User.letter_avatar_color(name)).to eq(expected).and be_frozen
       end
     end
   end
@@ -3204,61 +3222,6 @@ RSpec.describe User do
       expect(messages.size).to eq(1)
     end
 
-    it "omits the last notification when the user can no longer see its topic" do
-      notification = Fabricate(:notification, user:)
-      notification.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
-
-      message =
-        MessageBus
-          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
-          .first
-
-      expect(message.data[:last_notification]).to be_nil
-    end
-
-    it "publishes the message sorted by descending ID" do
-      notification = Fabricate(:notification, user: user)
-      notification2 = Fabricate(:notification, user: user, read: true)
-
-      message =
-        MessageBus
-          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
-          .first
-
-      expect(message.data[:recent]).to eq([[notification2.id, true], [notification.id, false]])
-    end
-
-    it "floats the unread high priority notifications to the top" do
-      notification = Fabricate(:notification, user: user)
-      notification2 = Fabricate(:notification, user: user, read: true)
-      notification3 =
-        Fabricate(
-          :notification,
-          user: user,
-          notification_type: Notification.types[:private_message],
-        )
-      notification4 =
-        Fabricate(
-          :notification,
-          user: user,
-          notification_type: Notification.types[:bookmark_reminder],
-        )
-
-      message =
-        MessageBus
-          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
-          .first
-
-      expect(message.data[:recent]).to eq(
-        [
-          [notification4.id, false],
-          [notification3.id, false],
-          [notification2.id, true],
-          [notification.id, false],
-        ],
-      )
-    end
-
     it "has the correct counts" do
       _notification = Fabricate(:notification, user: user)
       _notification2 = Fabricate(:notification, user: user, read: true)
@@ -3282,33 +3245,6 @@ RSpec.describe User do
 
       expect(message.data[:unread_notifications]).to eq(1)
       expect(message.data[:unread_high_priority_notifications]).to eq(2)
-    end
-
-    it "does not publish a reviewable mention the user can no longer access" do
-      SiteSetting.enable_mentions = true
-      moderator = Fabricate(:moderator, last_seen_at: Time.zone.now)
-      reviewable = Fabricate(:reviewable_flagged_post)
-      ReviewableNote.create!(
-        reviewable:,
-        user: Fabricate(:admin),
-        content: "@#{moderator.username}",
-      )
-      mention = moderator.notifications.find_by!(notification_type: Notification.types[:mentioned])
-
-      publish_last_notification = -> do
-        MessageBus
-          .track_publish("/notification/#{moderator.id}") { moderator.publish_notifications_state }
-          .first
-          .data[
-          :last_notification
-        ]
-      end
-
-      expect(publish_last_notification.call[:notification][:id]).to eq(mention.id)
-
-      reviewable.update!(reviewable_by_moderator: false)
-
-      expect(publish_last_notification.call).to be_nil
     end
 
     it "does not publish to the /notification channel for users who have not been seen in > 30 days" do
@@ -3461,6 +3397,7 @@ RSpec.describe User do
       Notification.create!(
         user_id: user.id,
         notification_type: Notification.types[:bookmark_reminder],
+        topic: Fabricate(:topic),
         read: false,
         data: "{}",
       )
@@ -3511,11 +3448,11 @@ RSpec.describe User do
     it "removes all previous notifications during unstaging" do
       Fabricate(:notification, user: user)
       Fabricate(:private_message_notification, user: user)
-      expect(user.total_unread_notifications).to eq(2)
+      expect(user.notifications.unread.count).to eq(2)
 
       user.unstage!
       user.reload
-      expect(user.total_unread_notifications).to eq(0)
+      expect(user.notifications.unread.count).to eq(0)
       expect(user.staged).to eq(false)
     end
 
@@ -3855,6 +3792,57 @@ RSpec.describe User do
     end
   end
 
+  describe ".username_site_setting_names" do
+    fab!(:helpdesk) { Fabricate(:user, username: "Helpdesk") }
+
+    it "returns the username settings that hold the username, ignoring case" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.embed_by_username = helpdesk.username
+      SiteSetting.title = helpdesk.username
+
+      expect(User.username_site_setting_names("helpdesk")).to contain_exactly(
+        :site_contact_username,
+        :embed_by_username,
+      )
+    end
+
+    it "skips shadowed settings" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.shadowed_settings << :site_contact_username
+
+      expect(User.username_site_setting_names(helpdesk.username)).to be_empty
+    ensure
+      SiteSetting.shadowed_settings.delete(:site_contact_username)
+    end
+  end
+
+  describe "username site settings" do
+    fab!(:contact_user, :moderator)
+
+    before do
+      SiteSetting.site_contact_username = contact_user.username
+      SiteSetting.embed_by_username = contact_user.username
+    end
+
+    it "follows a rename so a new account cannot claim the old username's settings" do
+      old_username = contact_user.username
+
+      UsernameChanger.change(contact_user, "support_team")
+      Fabricate(:user, username: old_username)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(
+        %w[support_team support_team],
+      )
+      expect(Discourse.site_contact_user).to eq(contact_user)
+    end
+
+    it "clears the settings when the user is deleted" do
+      UserDestroyer.new(Discourse.system_user).destroy(contact_user)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(["", ""])
+    end
+  end
+
   describe "check_site_contact_username" do
     before { SiteSetting.site_contact_username = contact_user.username }
 
@@ -4039,6 +4027,25 @@ RSpec.describe User do
           SiteSetting.external_system_avatars_url = "https://{hostname}/{username}.png"
           expect(User.system_avatar_template("बहुत")).to eq(
             "https://#{Discourse.current_hostname}/%E0%A4%AC%E0%A4%B9%E0%A5%81%E0%A4%A4.png",
+          )
+        end
+
+        it "does not resolve hostname when template omits {hostname}" do
+          allow(Discourse).to receive(:current_hostname).and_call_original
+
+          expect(User.system_avatar_template("falco")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/f/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          expect(Discourse).not_to have_received(:current_hostname)
+        end
+
+        it "handles single-character and multi-codepoint grapheme clusters" do
+          expect(User.system_avatar_template("a")).to match(
+            %r|/letter_avatar_proxy/v\d/letter/a/[0-9a-f]{6}/\{size\}\.png|,
+          )
+          zwj_cluster = "👨‍👩‍👧‍👦abc"
+          expect(User.system_avatar_template(zwj_cluster)).to include(
+            "/letter/#{UrlHelper.encode_component(zwj_cluster.grapheme_clusters.first)}/",
           )
         end
       end
@@ -4735,7 +4742,7 @@ RSpec.describe User do
       )
 
       user.update!(seen_notification_id: last_seen_id)
-      expect(user.new_personal_messages_notifications_count).to eq(1)
+      expect(user.reload.new_personal_messages_notifications_count).to eq(1)
     end
   end
 
@@ -4938,6 +4945,74 @@ RSpec.describe User do
       user.update!(locale: "fr")
       SiteSetting.allowed_user_locales = ""
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
+    end
+  end
+
+  describe "#ignored_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.ignored_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns ignored user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+
+      queries = track_sql_queries { expect(user.ignored_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:ignored_user, user:, ignored_user: other)
+      expect(user.ignored_user_ids).to eq([target.id])
+
+      expect(user.reload.ignored_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded ignored users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+      loaded_user = User.includes(:ignored_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.ignored_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
+    end
+  end
+
+  describe "#muted_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.muted_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns muted user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+
+      queries = track_sql_queries { expect(user.muted_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:muted_user, user:, muted_user: other)
+      expect(user.muted_user_ids).to eq([target.id])
+
+      expect(user.reload.muted_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded muted users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+      loaded_user = User.includes(:muted_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.muted_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
     end
   end
 

@@ -202,12 +202,6 @@ module DiscourseAi
         end
 
         def token_request(server:, endpoint:, auth_method:, params:)
-          connection =
-            Faraday.new(request: { timeout: server.timeout_seconds }) do |builder|
-              builder.request :url_encoded
-              builder.adapter FinalDestination::FaradayAdapter
-            end
-
           validate_endpoint!(endpoint)
 
           headers = { "Accept" => "application/json" }
@@ -223,9 +217,23 @@ module DiscourseAi
             request_params["client_secret"] = server.oauth_client_secret_value
           end
 
-          response = connection.post(endpoint, request_params, headers)
+          uri = URI(endpoint)
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+              total_timeout: server.timeout_seconds,
+              read_timeout: server.timeout_seconds,
+            ) do |http|
+              http.post(
+                uri.request_uri,
+                URI.encode_www_form(request_params),
+                headers.merge({ "Content-Type" => "application/x-www-form-urlencoded" }),
+              )
+            end
 
-          if response.status != 200
+          if response.code.to_i != 200
             message =
               begin
                 JSON.parse(response.body).dig("error_description")
@@ -236,7 +244,7 @@ module DiscourseAi
                   message.presence ||
                     I18n.t(
                       "discourse_ai.mcp_servers.errors.oauth_token_exchange_failed",
-                      status: response.status,
+                      status: response.code.to_i,
                     )
           end
 
@@ -273,12 +281,6 @@ module DiscourseAi
 
           validate_endpoint!(endpoint)
 
-          connection =
-            Faraday.new(request: { timeout: server.timeout_seconds }) do |builder|
-              builder.request :url_encoded
-              builder.adapter FinalDestination::FaradayAdapter
-            end
-
           headers = { "Accept" => "application/json" }
           if server.oauth_client_secret_value.present?
             headers["Authorization"] = basic_auth_header(
@@ -287,11 +289,20 @@ module DiscourseAi
             )
           end
 
-          connection.post(
-            endpoint,
-            { token: token, client_id: server.effective_oauth_client_id },
-            headers,
-          )
+          uri = URI(endpoint)
+          FinalDestination::HTTP.start(
+            uri.hostname,
+            uri.port,
+            use_ssl: uri.is_a?(URI::HTTPS),
+            total_timeout: server.timeout_seconds,
+            read_timeout: server.timeout_seconds,
+          ) do |http|
+            http.post(
+              uri.request_uri,
+              URI.encode_www_form({ token: token, client_id: server.effective_oauth_client_id }),
+              headers.merge({ "Content-Type" => "application/x-www-form-urlencoded" }),
+            )
+          end
         rescue StandardError => e
           Rails.logger.warn(
             "Discourse AI MCP OAuth revoke failed for server #{server.id}: #{e.message}",
@@ -324,7 +335,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable")
         end
@@ -349,7 +360,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(metadata_uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t(
                   "discourse_ai.mcp_servers.errors.oauth_client_metadata_public_https_required",

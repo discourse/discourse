@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
 import IncomingEmail from "discourse/admin/models/incoming-email";
 import routeAction from "discourse/helpers/route-action";

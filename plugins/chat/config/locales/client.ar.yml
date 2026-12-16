@@ -10,6 +10,22 @@ ar:
       site_settings:
         categories:
           chat: الدردشة
+        sections:
+          chat_general: "عام"
+        units:
+          messages:
+            zero: "الرسائل"
+            one: "الرسالة"
+            two: "الرسائل"
+            few: "الرسائل"
+            many: "الرسائل"
+            other: "الرسائل"
+        chat_preferred_index:
+          channels: "القنوات"
+          my_threads: "سلاسل الدردشة الخاصة بي"
+        chat_archive_destination_topic_status:
+          open: "فتح"
+          closed: "مغلق"
   js:
     admin:
       site_settings:
@@ -399,6 +415,7 @@ ar:
         ethereal: "زجاج أثيري"
       title: "دردشة"
       title_capitalized: "الدردشة"
+      chat_with_user: "الدردشة مع %{username}"
       disabled:
         title: "لقد عطَّلت الدردشة"
         body: "فعِّلها مرة أخرى لعرض القنوات والرسائل."
@@ -630,6 +647,7 @@ ar:
           other: "<span>لقد تفاعل %{commaSeparatedUsernames} و%{count} مستخدم آخر بالرمز التعبيري </span>:%{emoji}:"
       composer:
         toggle_toolbar: "تشغيل شريط الأدوات"
+        rich_text: "نص منسق"
         italic_text: "نص بارز"
         bold_text: "نص بارز"
         code_text: "نص رمز برمجي"
@@ -862,6 +880,9 @@ ar:
         options:
           frequent: "ردود الفعل الأكثر استخدامًا في الدردشة"
           custom: "ردود الفعل مخصّصة"
+      command_center:
+        group: "الدردشة"
+        chat_with_group: "الدردشة مع %{group}"
     notifications:
       chat_invitation: "دعاك للانضمام إلى قناة دردشة"
       chat_invitation_html: "دعاك <span>%{username}</span> <span>للانضمام إلى قناة دردشة</span>"

@@ -10,6 +10,17 @@ id:
       site_settings:
         categories:
           chat: Obrolan
+        sections:
+          chat_general: "Umum"
+        units:
+          messages:
+            other: "pesan"
+        chat_preferred_index:
+          channels: "Kanal"
+        chat_archive_destination_topic_status:
+          archived: "Diarsipkan"
+          open: "Buka"
+          closed: "Tertutup"
   js:
     admin:
       site_settings:
@@ -222,6 +233,8 @@ id:
       draft_channel_screen:
         header: "Pesan Baru"
         cancel: "Batal"
+      command_center:
+        group: "Obrolan"
     notifications:
       chat_watched_thread_label:
         other: "%{username} dan %{count} lainnya"

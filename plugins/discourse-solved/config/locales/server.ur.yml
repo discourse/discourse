@@ -10,7 +10,6 @@ ur:
     support:
       name: "تعاون"
       title: "تعاون"
-      description: "جہاں صارفین سوالات پوچھ سکتے ہیں اور جوابات کو بطور منظور شدہ منتخب کر سکتے ہیں۔"
   discourse_solved:
     category_type:
       allow_accepted_answers:

@@ -116,6 +116,13 @@ after_initialize do
 
   register_reviewable_type ReviewableLiveUser
 
+  register_notification_visibility_rule(types: [:live_invitation]) do |guardian|
+    room_id = Notification::Feed.data_id("room_id")
+    rooms = Live::Room.visible_to(guardian).unscope(where: :ephemeral)
+
+    Notification::Feed.exists(rooms.where("live_rooms.id = #{room_id}"))
+  end
+
   # Chat snapshots the hashtag orderings into Site.markdown_additional_options
   # at its own after_initialize, which runs before this one (plugins load
   # alphabetically) — refresh it so chat transcripts quoted inside posts can
@@ -156,6 +163,7 @@ after_initialize do
   ) { scope.can_call_live_user?(object) }
 
   add_to_serializer(:current_user, :live_can_send_files) { scope.can_send_live_file? }
+  add_to_serializer(:current_user, :live_can_start_call) { scope.can_start_live_call? }
 
   add_to_serializer(:site, :live_file_transfers_available) do
     SiteSetting.live_enabled? && SiteSetting.live_file_transfer_allowed_groups_map.present?

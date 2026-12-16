@@ -70,6 +70,7 @@ class ProblemCheck
   # Note: This list must come after the `class_attribute` declarations.
   #
   CORE_PROBLEM_CHECKS = [
+    ProblemCheck::ApiKeyDefaultAllowedIpsEmpty,
     ProblemCheck::BadFaviconUrl,
     ProblemCheck::ContentSecurityPolicyDisabled,
     ProblemCheck::EmailSendingFailures,
@@ -83,7 +84,6 @@ class ProblemCheck
     ProblemCheck::GoogleOauth2Config,
     ProblemCheck::GroupEmailCredentials,
     ProblemCheck::HostNames,
-    ProblemCheck::ImageMagick,
     ProblemCheck::Landlock,
     ProblemCheck::MissingAwsSnsTopicArn,
     ProblemCheck::MissingMailgunApiKey,

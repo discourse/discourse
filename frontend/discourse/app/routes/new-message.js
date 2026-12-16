@@ -1,6 +1,7 @@
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
+import { escapeExpression } from "discourse/lib/utilities";
 import Group from "discourse/models/group";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
@@ -52,7 +53,9 @@ export default class extends DiscourseRoute {
             this.#openComposer(params, groupname);
           } else {
             this.dialog.alert(
-              i18n("composer.cant_send_pm", { username: groupname })
+              i18n("composer.cant_send_pm", {
+                username: escapeExpression(groupname),
+              })
             );
           }
         })

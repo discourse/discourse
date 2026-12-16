@@ -9,7 +9,6 @@ ar:
     events:
       name: "الأحداث"
       title: "الأحداث"
-      description: "مكان عثور الأعضاء على الأحداث القادمة ومناقشتها في تقويم مشترك"
   user_api_key:
     scopes:
       "discourse-calendar:events_calendar": "قراءة موجز أحداث التقويم"

@@ -10,7 +10,6 @@ uk:
     support:
       name: "Підтримка"
       title: "підтримка"
-      description: "Де учасники можуть ставити питання і відзначити відповіді як рішення."
   discourse_solved:
     category_type:
       allow_accepted_answers:
@@ -100,3 +99,7 @@ uk:
       - Рішення вам не підходить
 
       Якщо у вас є не пов'язана з цим проблема, будь ласка, [створіть нову тему](%{base_url}/нова-тема).
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Позначення та зняття позначки з рішень"

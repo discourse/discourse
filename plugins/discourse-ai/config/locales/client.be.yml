@@ -163,6 +163,27 @@ be:
           summary_stage: "Зводка"
           save: "Захаваць"
       ai_agent:
+        external:
+          replies: "Адказы:"
+          access: "Доступ"
+          status: "Статус"
+          no_groups: "Няма"
+          list_status:
+            disabled: "Адключаныя"
+            active: "Актыўныя"
+          setup:
+            roles:
+              title:
+                admin: "адміністратар"
+                moderator: "запавольнік"
+        tool_groups:
+          moderation: "Мадэрацыя"
+          users: "карыстальнікаў"
+        tools_modal:
+          description: "Апісанне"
+          group: "Група"
+          all_groups: "Усе групы"
+          mcp_server_assigned: "Прызначаны"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
@@ -185,6 +206,8 @@ be:
         name: "Імя"
         description: "Апісанне"
         summary: "вынік"
+        select_credential: "Выбраць"
+        done: "Выканана"
         save: "Захаваць"
         remove_parameter: "выдаліць"
         parameter_required: "абавязковыя"
@@ -220,6 +243,14 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        hierarchy:
+          topics_count:
+            one: "%{count} тэма"
+            few: "%{count} тэмы"
+            many: "%{count} тэм"
+            other: "%{count} тэма"
+          columns:
+            level: "ўзровень"
       decision_models:
         no_preset: "Няма"
         display_name: "Імя"
@@ -299,6 +330,9 @@ be:
             category: "Катэгорыя"
           table:
             total_count: "агульны"
+      summarization:
+        chat:
+          panel_title: "Зводка"
       ai_search:
         tabs:
           topics: "тэмы"
