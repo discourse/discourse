@@ -662,13 +662,23 @@ module DiscourseAi
         key = [llm_model.tokenizer, Digest::SHA256.hexdigest(bytes)]
         @document_capacity ||= {}
         return @document_capacity[key] if @document_capacity.key?(key)
-        reader = PDF::Reader.new(StringIO.new(bytes))
+        pages =
+          Discourse::SafeExec.fork(
+            read: [Gem.loaded_specs["pdf-reader"]&.full_gem_path].compact,
+            timeout: 10,
+            cpu_seconds: 10,
+            memory_headroom_bytes: 256 * 1024 * 1024,
+            max_output_bytes: 10 * 1024 * 1024,
+          ) { PDF::Reader.new(StringIO.new(bytes)).pages.map(&:text) }
         # Native PDF processing includes rendered pages as well as extracted text.
         # This is a conservative admission estimate, not a provider token counter.
-        tokens = reader.pages.sum { |page| tokenizer.size(page.text) + 4096 }
+        tokens = pages.sum { |text| tokenizer.size(text) + 4096 }
         @document_capacity.clear if @document_capacity.size >= 32
         @document_capacity[key] = tokens
-      rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, ArgumentError
+      rescue PDF::Reader::MalformedPDFError,
+             PDF::Reader::UnsupportedFeatureError,
+             Discourse::SafeExec::Error,
+             ArgumentError
         raise ContextPreparation::Error.new("invalid_document")
       end
 
