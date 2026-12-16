@@ -1402,8 +1402,9 @@ RSpec.describe CategoriesController do
           expect(cat.topic.first_post.cooked).to include("<strong>markdown</strong>")
         end
 
-        it "keeps the About topic and simple description when switching modes" do
-          cat = Fabricate(:category_with_definition, user: admin)
+        it "updates the retained About topic's listing and pin when switching modes" do
+          other_admin = Fabricate(:admin)
+          cat = Fabricate(:category_with_definition, user: other_admin)
           about_post = cat.topic.first_post
           description = "**Simple** description"
 
@@ -1415,14 +1416,24 @@ RSpec.describe CategoriesController do
 
           expect(response.status).to eq(200)
           expect(cat.reload.description).to include("<strong>Simple</strong>")
+          expect(cat.topic).not_to be_visible
+          expect(cat.topic.pinned_at).to be_nil
+          expect(cat.topic.posts.find_by!(action_code: "visible.disabled").user).to eq(admin)
+          expect(cat.topic.posts.find_by!(action_code: "pinned.disabled").user).to eq(admin)
           about_post.revise(admin, raw: "**Topic** description")
           expect(cat.reload.description).to include("<strong>Simple</strong>")
 
+          sign_in(other_admin)
           put "/categories/#{cat.id}.json", params: { description_mode: "topic" }
 
           expect(response.status).to eq(200)
           expect(cat.reload.description).to eq("<strong>Topic</strong> description")
           expect(cat.topic.first_post).to eq(about_post)
+          expect(cat.topic).to be_visible
+          expect(cat.topic.pinned_at).to be_present
+          expect(cat.topic).not_to be_pinned_globally
+          expect(cat.topic.posts.find_by!(action_code: "visible.enabled").user).to eq(other_admin)
+          expect(cat.topic.posts.find_by!(action_code: "pinned.enabled").user).to eq(other_admin)
           expect(cat.simple_description).to eq(description)
         end
 

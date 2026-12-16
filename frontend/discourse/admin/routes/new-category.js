@@ -33,6 +33,7 @@ export default class NewCategory extends DiscourseRoute {
     return this.store.createRecord("category", {
       style_type: "icon",
       icon: "square-full",
+      description_mode: "simple",
       group_permissions,
       permission_groups: [
         this.site.groupsById[AUTO_GROUPS.everyone.id],

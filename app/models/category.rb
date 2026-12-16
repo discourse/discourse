@@ -314,6 +314,8 @@ class Category < ActiveRecord::Base
                 :has_children,
                 :subcategory_count
 
+  attr_accessor :acting_user
+
   # Allows us to skip creating the category definition topic in tests.
   attr_accessor :skip_category_definition, :skip_publish
 
@@ -649,6 +651,9 @@ class Category < ActiveRecord::Base
       t.save!(validate: false)
       update_column(:topic_id, t.id)
       post = t.posts.build(raw: description || post_template, user: user)
+      if description.nil?
+        post.custom_fields[Post::CATEGORY_DESCRIPTION_PROMPT_PREFIX] = post.raw.lstrip[..50]
+      end
       post.save!(validate: false)
       update_column(:description, post.cooked) if description.present?
 
@@ -672,17 +677,27 @@ class Category < ActiveRecord::Base
   end
 
   def update_category_definition
-    return unless description_mode_topic?
-
     if saved_change_to_description_mode?
-      post = topic&.first_post
-      if post
+      definition = topic
+      topic_mode = description_mode_topic?
+      if definition
+        actor = acting_user || Discourse.system_user
+        if definition.visible? != topic_mode
+          definition.update_status("visible", topic_mode, actor, silent: true)
+        end
+        if definition.pinned_at.present? != topic_mode
+          definition.update_status("pinned", topic_mode, actor, silent: true)
+        end
+      end
+      return unless topic_mode
+
+      if (post = definition&.first_post)
         update_column(:description, post.category_description_from_cooked)
       else
         update_column(:description, nil)
         create_category_definition
       end
-    elsif saved_change_to_description?
+    elsif description_mode_topic? && saved_change_to_description?
       revise_category_definition
     end
   end

@@ -93,6 +93,7 @@ class Post < ActiveRecord::Base
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
   RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
+  CATEGORY_DESCRIPTION_PROMPT_PREFIX = "category_description_prompt_prefix"
 
   SHORT_POST_CHARS = 1200
   WORD_PATTERN = /[[:word:]]+/
@@ -707,7 +708,11 @@ class Post < ActiveRecord::Base
     return unless html
 
     source = raw.lstrip
-    # Bundled placeholders start with a parenthesis. Avoid loading every locale
+    prompt_prefix = custom_fields[CATEGORY_DESCRIPTION_PROMPT_PREFIX]
+    return if prompt_prefix.present? && source.start_with?(prompt_prefix)
+    return if source.start_with?("(Replace this first paragraph with a brief description")
+
+    # Older bundled placeholders start with a parenthesis. Avoid loading every locale
     # on ordinary About edits, while still checking customized templates.
     other_locales =
       if source.start_with?("(", "（")
@@ -720,7 +725,7 @@ class Post < ActiveRecord::Base
             .pluck(:locale)
         I18n.available_locales & overrides.map(&:to_sym)
       end
-    locales = [I18n.locale, SiteSetting.default_locale.to_sym] | other_locales
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym, :en] | other_locales
     html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 

@@ -12,7 +12,7 @@ describe "New Category" do
   it "lets the creator start a topic in a new category without a required tag count" do
     category_page.visit_new_category
     form.field("name").fill_in("New Category")
-    form.field("description_mode").select("simple")
+    expect(form.field("description_mode")).to have_value("simple")
     find(".d-editor-input.ProseMirror").send_keys("A category for **new topics**.")
     category_page.save_settings
 
@@ -27,11 +27,10 @@ describe "New Category" do
     expect(composer.category_chooser).to have_selected_name("New Category")
   end
 
-  it "opens the About topic after creating a category in the default mode" do
+  it "opens the About topic after creating a category in Topic mode" do
     category_page.visit_new_category
     form.field("name").fill_in("New Category")
-
-    expect(form.field("description_mode")).to have_value("topic")
+    form.field("description_mode").select("topic")
     expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_create"))
 
     category_page.save_settings

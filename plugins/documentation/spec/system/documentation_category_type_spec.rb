@@ -35,8 +35,6 @@ RSpec.describe "Documentation category type" do
     expect(page).to have_no_content(I18n.t("js.category.type_settings_schema.site_settings"))
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/t/about-the-product-docs-category/\d+\z})
-    within("#topic-title .topic-category") { click_link("Product docs") }
     expect(page).to have_current_path(%r{\A/c/product-docs/\d+\z})
     page.refresh
     expect(sidebar).to have_section("categories")
@@ -127,8 +125,6 @@ RSpec.describe "Documentation category type" do
     editor.switch_to_general_tab
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/t/about-the-product-guides-category/\d+\z})
-    within("#topic-title .topic-category") { click_link("Product guides") }
     expect(page).to have_current_path(%r{\A/c/product-guides/\d+\z})
     page.refresh
     expect(sidebar).to have_section_link("About this site", href: "/about")
@@ -152,8 +148,6 @@ RSpec.describe "Documentation category type" do
     editor.add_section(title: "Reference")
     banner.click_save
 
-    expect(page).to have_current_path(%r{\A/t/about-the-product-guides-category/\d+\z})
-    within("#topic-title .topic-category") { click_link("Product guides") }
     expect(page).to have_current_path(%r{\A/c/product-guides/\d+\z})
     expect(sidebar).to have_section("categories")
     category_page.click_edit_category
