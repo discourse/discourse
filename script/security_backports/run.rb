@@ -108,6 +108,10 @@ class SecurityBackports
     pr.fetch("labels", []).any? { |label| label.fetch("name").casecmp?(SKIP) }
   end
 
+  def check_label!
+    raise SkipBackports if skip?(api("pulls/#{@number}"))
+  end
+
   def skip_backports
     pulls = api("pulls?state=open&per_page=100", paginate: true)
     pulls.each do |pr|
@@ -133,7 +137,11 @@ class SecurityBackports
     published =
       Array(@recovery).filter_map do |entry|
         number = entry["number"]
-        "#{entry.fetch("version")} (##{number})" if number && api("pulls/#{number}")["merged"]
+        next unless number
+        pr = api("pulls/#{number}")
+        next unless pr["merged"]
+        verify_tree(entry: entry, sha: pr.fetch("merge_commit_sha"))
+        "#{entry.fetch("version")} (##{number})"
       end
     summary = "The `skip-backport` label disables automatic backports."
     summary += " Already published to #{published.join(", ")}." if published.any?
@@ -146,7 +154,7 @@ class SecurityBackports
   rescue StandardError
     report(
       title: "Could not skip backports",
-      summary: "Check the job log and retry closing the draft backports.",
+      summary: "Rerun the job to close remaining drafts and verify published backports.",
       skipped: "failed",
     )
     raise
@@ -163,10 +171,10 @@ class SecurityBackports
     resume =
       source["merged"] &&
         (@backport || @branch.to_s.start_with?(RELEASE) || ENV["GITHUB_EVENT_NAME"] == "push")
-    labeled =
-      source["merged"] && @payload["action"] == "labeled" && @event&.fetch("number") == @number &&
-        skip?(source)
-    return unless publish || source["state"] == "open" || resume || labeled
+    label_event =
+      source["merged"] && @event&.fetch("number") == @number &&
+        %w[labeled unlabeled].include?(@payload["action"])
+    return unless publish || source["state"] == "open" || resume || label_event
 
     runs =
       api(
@@ -195,6 +203,7 @@ class SecurityBackports
       end
       @recovery = state["recover"] if state.is_a?(Hash)
       return skip_backports if (publish && skip?(@event)) || skip?(source)
+      return if label_event
       unless @recovery
         return unless publish
         if skipped
@@ -265,6 +274,8 @@ class SecurityBackports
     plan =
       versions.filter_map do |version|
         @recovery ? rebuild(version) : verify(version)
+      rescue SkipBackports
+        return skip_backports
       rescue StandardError => e
         @errors << "##{@number} #{version}: #{e.message}"
         @results << "#{version} failed. See the Security Backports job log."
@@ -326,8 +337,10 @@ class SecurityBackports
   def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
     branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved)
     title = "#{@source.fetch("title")} [backport #{version}]"
-    body = "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"]}"
+    body =
+      "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"].to_s.gsub(CLOSED_BY_SKIP, "")}"
     if !pr
+      check_label!
       api(
         "pulls",
         method: "POST",
@@ -368,6 +381,7 @@ class SecurityBackports
             managed?(pr: p, version: version)
         end
       if closed && closed["draft"] && branch.generated?(closed.dig("head", "sha"))
+        check_label!
         pr = api("pulls/#{closed.fetch("number")}", method: "PATCH", bot: true, state: "open")
       end
     end
@@ -474,7 +488,7 @@ class SecurityBackports
       pr = candidate(entry)
       next unless pr
       if pr["draft"]
-        raise SkipBackports if skip?(api("pulls/#{@number}"))
+        check_label!
         result =
           api(
             "/graphql",
@@ -492,7 +506,7 @@ class SecurityBackports
         end
         next unless candidate(entry)
       end
-      raise SkipBackports if skip?(api("pulls/#{@number}"))
+      check_label!
       merge =
         api(
           "pulls/#{entry.fetch("number")}/merge",
