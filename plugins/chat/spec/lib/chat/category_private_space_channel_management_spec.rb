@@ -107,6 +107,21 @@ RSpec.describe Chat::Channel do
     end
   end
 
+  describe "restricted child creation response", type: :request do
+    it "offers channel creation to the creator on the new category immediately" do
+      grant(category, manage, cascade: true)
+      sign_in(user)
+
+      post "/categories/#{category.id}/create_restricted_child.json",
+           params: {
+             name: "Delegated space",
+           }
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body.dig("category", "can_create_chat_channel")).to eq(true)
+    end
+  end
+
   describe "guardian" do
     it "allows a scoped manager on channels of that category only" do
       grant(category, manage)

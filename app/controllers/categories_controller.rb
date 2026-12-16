@@ -331,8 +331,9 @@ class CategoriesController < ApplicationController
     ) do
       on_success do |category:|
         category = Category.find(category.id)
-        Category.set_permission!(guardian, category)
-        render_serialized(category, CategorySerializer, status: :created)
+        fresh_guardian = Guardian.new(current_user)
+        Category.set_permission!(fresh_guardian, category)
+        render_serialized(category, CategorySerializer, scope: fresh_guardian, status: :created)
       end
       on_failed_contract { raise Discourse::InvalidParameters }
       on_model_not_found(:parent_category) { raise Discourse::NotFound }

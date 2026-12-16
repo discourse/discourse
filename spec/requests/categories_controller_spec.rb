@@ -2581,6 +2581,16 @@ RSpec.describe CategoriesController do
         expect(child.category_groups).to be_empty
       end
 
+      it "serializes the new category for the creator immediately" do
+        post url, params: params
+
+        expect(response.status).to eq(201)
+        category = response.parsed_body["category"]
+        expect(category["can_manage_private_space"]).to eq(true)
+        expect(category["can_edit"]).to be_falsey
+        expect(category["permission"]).to eq(CategoryGroup.permission_types[:full])
+      end
+
       it "rejects a malformed access_group_id with a 400 and creates nothing" do
         %w[12abc 1.9 0 -1].each do |bad|
           expect { post url, params: params.merge(access_group_id: bad) }.not_to change {
