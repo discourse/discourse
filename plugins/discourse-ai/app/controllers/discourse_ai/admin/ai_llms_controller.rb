@@ -135,28 +135,22 @@ module DiscourseAi
       def test
         RateLimiter.new(current_user, "llm_test_#{current_user.id}", 6, 1.minute).performed!
 
-        validator = DiscourseAi::Configuration::LlmValidator.new
-
-        # For seeded models, test the existing model directly since provider/url/api_key are hidden
-        if params.dig(:ai_llm, :id).present?
-          existing_model = LlmModel.find_by(id: params[:ai_llm][:id])
-          if existing_model&.seeded?
-            validator.run_test(existing_model)
-            return render json: { success: true }
+        # Seeded models hide their provider credentials from the form.
+        model = LlmModel.find_by(id: params[:ai_llm][:id]) if params.dig(:ai_llm, :id).present?
+        unless model&.seeded?
+          model = LlmModel.new(ai_llm_params.merge(display_name: "LLM test"))
+          unless model.valid?
+            return render json: { success: false, validation_errors: model.errors.full_messages }
           end
         end
 
-        # We don't care about the display_name attr for testing.
-        llm_model = LlmModel.new(ai_llm_params.merge(display_name: "LLM test"))
-
-        if llm_model.valid?
-          validator.run_test(llm_model)
+        hijack do
+          validator = DiscourseAi::Configuration::LlmValidator.new
+          validator.run_test(model)
           render json: { success: true }
-        else
-          render json: { success: false, validation_errors: llm_model.errors.full_messages }
+        rescue DiscourseAi::Completions::Endpoints::Base::CompletionFailed => e
+          render json: { success: false, error: e.message, failed_mode: validator.last_failed_mode }
         end
-      rescue DiscourseAi::Completions::Endpoints::Base::CompletionFailed => e
-        render json: { success: false, error: e.message, failed_mode: validator&.last_failed_mode }
       end
 
       private

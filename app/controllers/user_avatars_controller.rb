@@ -175,6 +175,7 @@ class UserAvatarsController < ApplicationController
         FileHelper.download(
           url,
           max_file_size: max_file_size,
+          read_timeout: 10,
           tmp_file_name: filename,
           follow_redirect: true,
         )

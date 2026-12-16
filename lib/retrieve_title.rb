@@ -82,6 +82,7 @@ module RetrieveTitle
       FinalDestination.new(
         url,
         stop_at_blocked_pages: true,
+        total_timeout: 1,
         max_redirects: max_redirects,
         initial_https_redirect_ignore_limit: initial_https_redirect_ignore_limit,
         headers: headers.merge({ Accept: "text/html,*/*" }),

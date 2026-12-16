@@ -440,6 +440,10 @@ module DiscourseAi
           DiscourseAi::Completions::StructuredOutput.new(properties)
         end
 
+        def max_response_bytes
+          nil
+        end
+
         def perform_completion_request_with_retries(
           prompt:,
           dialect:,
@@ -515,6 +519,7 @@ module DiscourseAi
                 model_uri.port,
                 use_ssl: use_ssl?,
                 read_timeout: transport_timeout,
+                max_body_bytes: max_response_bytes,
                 total_timeout:
                   cancel_manager ? cancel_manager.bound_timeout(STREAM_DEADLINE) : STREAM_DEADLINE,
               ) do |http|

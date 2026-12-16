@@ -535,6 +535,7 @@ class FinalDestination
       uri.hostname,
       uri.port,
       use_ssl: (uri.scheme == "https"),
+      open_timeout: @opts[:open_timeout],
       read_timeout: @opts[:read_timeout],
       total_timeout: @opts[:total_timeout],
       max_body_bytes: @opts[:max_body_bytes],

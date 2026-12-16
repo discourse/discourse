@@ -94,6 +94,7 @@ class FileHelper
     skip_rate_limit: false,
     verbose: false,
     validate_uri: true,
+    read_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -113,6 +114,7 @@ class FileHelper
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
         max_body_bytes: max_file_size + 1,
+        read_timeout: read_timeout,
         total_timeout: 1.hour,
       )
 

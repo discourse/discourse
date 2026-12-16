@@ -12,6 +12,42 @@ RSpec.describe FileHelper do
   end
 
   describe "download" do
+    it "downloads the entire file at the caller's limit above the default HTTP cap" do
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
+      size = 6.megabytes
+      gzip = ActiveSupport::Gzip.compress("x" * (size - 1) + "z")
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write(
+            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: #{gzip.bytesize}\r\n\r\n",
+          )
+          client.write(gzip)
+        ensure
+          client&.close
+        end
+
+      file =
+        FileHelper.download(
+          "http://example.com:#{server.addr[1]}/image.jpg",
+          max_file_size: size,
+          tmp_file_name: "image",
+          validate_uri: false,
+        )
+
+      expect(file.size).to eq(size)
+      file.seek(-1, IO::SEEK_END)
+      expect(file.read).to eq("z")
+    ensure
+      file&.close!
+      responder&.kill&.join
+      server&.close
+      WebMock.enable!
+    end
+
     it "correctly raises an HTTP error if it gets a 404 even with redirect" do
       url = "http://fourohfour.com/404"
       stub_request(:get, url).to_return(status: 404, body: "404")

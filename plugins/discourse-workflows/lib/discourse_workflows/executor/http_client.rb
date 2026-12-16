@@ -8,6 +8,7 @@ module DiscourseWorkflows
 
       Response = Struct.new(:status, :headers, :body, :status_message, keyword_init: true)
 
+      REQUEST_TIMEOUT = 30
       DEFAULT_MAX_RETRIES = 0
       DEFAULT_RETRY_STATUSES = Set[429, 500, 502, 503, 504].freeze
       ERROR_BODY_MAX_BYTES = 10.kilobytes
@@ -99,6 +100,8 @@ module DiscourseWorkflows
           uri.hostname,
           uri.port,
           use_ssl: uri.is_a?(URI::HTTPS),
+          read_timeout: REQUEST_TIMEOUT,
+          total_timeout: REQUEST_TIMEOUT,
           max_body_bytes: max_bytes + 1,
         ) do |http|
           http.request(request, body) do |res|

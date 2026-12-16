@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class WebHookEmitter
+  REQUEST_TIMEOUT = 20
+
   def initialize(webhook, webhook_event)
     @webhook = webhook
     @webhook_event = webhook_event
@@ -32,6 +34,8 @@ class WebHookEmitter
           uri.hostname,
           uri.port,
           use_ssl: uri.is_a?(URI::HTTPS),
+          read_timeout: REQUEST_TIMEOUT,
+          total_timeout: REQUEST_TIMEOUT,
           **connection_opts,
         ) { |http| http.post(uri.request_uri, body, headers) }
     rescue => e

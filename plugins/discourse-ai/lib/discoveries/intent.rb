@@ -75,7 +75,7 @@ module DiscourseAi
         questions = [QUESTION]
         questions << SCOPE_QUESTION if place
 
-        client = DiscourseAi::Decisions::Client.new(@decision_model, max_attempts: 1)
+        client = DiscourseAi::Decisions::Client.new(@decision_model, timeout: 1, max_attempts: 1)
         result = client.decide(state, questions:, feature_name: FEATURE_NAME, user: @user)
 
         verdicts = {}

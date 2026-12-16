@@ -301,6 +301,7 @@ module DiscourseAi
             FinalDestination.new(
               url,
               max_redirects: MAX_REDIRECTS,
+              total_timeout: [5, remaining].min,
               default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               headers: {
                 "Accept" => accept,
