@@ -12,6 +12,7 @@ import renderTags from "discourse/lib/render-tags";
 import { emojiUnescape } from "discourse/lib/text";
 import DiscourseURL from "discourse/lib/url";
 import { escapeExpression } from "discourse/lib/utilities";
+import { or } from "discourse/truth-helpers/index";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -241,8 +242,14 @@ export default class BoardsCard extends Component {
     return this.isDetailed && this.showAssignButton;
   }
 
+  get showActivityDate() {
+    return this.isDetailed && Boolean(this.activityDate);
+  }
+
   get showFooter() {
-    return this.isDetailed && (!!this.activityDate || this.showAssign);
+    return (
+      this.showActivityDate || this.showAssign || this.args.card.has_attachments
+    );
   }
 
   get topicStatusModel() {
@@ -657,14 +664,31 @@ export default class BoardsCard extends Component {
 
       {{#if this.showFooter}}
         <div class="discourse-boards-card__footer">
-          {{#if this.activityDate}}
-            <span class="discourse-boards-card__last-post-by">
-              {{dFormatDate this.activityDate format="medium-with-ago"}}
-              {{#if this.lastPosterUsername}}
-                <span class="discourse-boards-card__footer-separator">·</span>
-                {{this.lastPosterUsername}}
+          {{#if (or this.showActivityDate @card.has_attachments)}}
+            <div class="discourse-boards-card__footer-meta">
+              {{#if this.showActivityDate}}
+                <span class="discourse-boards-card__last-post-by">
+                  {{dFormatDate this.activityDate format="medium-with-ago"}}
+                  {{#if this.lastPosterUsername}}
+                    <span
+                      class="discourse-boards-card__footer-separator"
+                    >·</span>
+                    {{this.lastPosterUsername}}
+                  {{/if}}
+                </span>
               {{/if}}
-            </span>
+              {{#if @card.has_attachments}}
+                <span
+                  class="discourse-boards-card__attachment-indicator"
+                  title={{i18n "boards.board.attachments.indicator"}}
+                >
+                  {{dIcon "paperclip"}}
+                  <span class="sr-only">{{i18n
+                      "boards.board.attachments.indicator"
+                    }}</span>
+                </span>
+              {{/if}}
+            </div>
           {{/if}}
           {{#if this.showAssign}}
             <div class="discourse-boards-card__assign">

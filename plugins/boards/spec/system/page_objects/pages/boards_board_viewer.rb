@@ -169,6 +169,12 @@ module PageObjects
         end
       end
 
+      def has_no_floater_card_in_column?(column_title, card_title)
+        within(find(".discourse-boards-column", text: /#{Regexp.escape(column_title)}/i)) do
+          has_no_css?(".discourse-boards-card--floater", text: card_title)
+        end
+      end
+
       def open_card_actions(card_title)
         find(".discourse-boards-card", text: card_title).right_click
         self
@@ -189,8 +195,34 @@ module PageObjects
         self
       end
 
+      def click_new_topic_card_action
+        find(
+          "[data-content][data-identifier='boards-card-actions'] .btn-transparent",
+          text: I18n.t("js.boards.board.new_topic"),
+        ).click
+        self
+      end
+
       def has_card_detail_modal?
         has_css?(".discourse-boards-card-detail-modal")
+      end
+
+      def has_card_upload_overlay?
+        has_css?(
+          ".discourse-boards-card-detail__drop-overlay",
+          text: I18n.t("js.boards.board.attachments.drop_title"),
+        )
+      end
+
+      def has_no_card_upload_overlay?
+        has_no_css?(".discourse-boards-card-detail__drop-overlay")
+      end
+
+      def has_card_attachment?(filename, image: nil)
+        selector = ".discourse-boards-card-attachments__link"
+        selector += ":has(img)" if image == true
+        selector += ":not(:has(img))" if image == false
+        has_css?(selector, text: filename)
       end
 
       def has_read_only_card_title?(title)

@@ -16,6 +16,7 @@ describe "Boards Board Viewer" do
   fab!(:tag2, :tag) { Fabricate(:tag, name: "frontend") }
 
   let(:board_viewer) { PageObjects::Pages::BoardsBoardViewer.new }
+  let(:cdp) { PageObjects::CDP.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:toasts) { PageObjects::Components::Toasts.new }
 
@@ -354,6 +355,88 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_floater_card_in_column("To Do", "Tagged task")
       expect(board_viewer).to have_card_tag("Tagged task", tag1.name)
       expect(Boards::Card.find_by!(title: "Tagged task").tag_ids).to eq([tag1.id])
+    end
+
+    it "keeps a pasted image and a dropped document after reopening a floater" do
+      SiteSetting.authorized_extensions = "png|txt|heic"
+      result =
+        create_board(
+          {},
+          write_groups: [write_group],
+          with_columns: [{ title: "To Do", position: 0 }],
+        )
+
+      sign_in(user)
+      board_viewer.visit_board(result.board)
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title("Task with attachments")
+      cdp.allow_clipboard
+      cdp.copy_test_image
+      cdp.paste(
+        css_selector: ".discourse-boards-card-detail__notes-editor [contenteditable='true']",
+      )
+      expect(board_viewer).to have_card_attachment("image.png", image: true)
+      expect(board_viewer).to have_no_card_upload_overlay
+
+      file = Rails.root.join("spec/fixtures/encodings/utf-8.txt")
+      backdrop = ".discourse-boards-card-detail-modal + .d-modal__backdrop"
+      drag_and_drop_from_filesystem(files: file, target: backdrop, drop: false) do
+        expect(board_viewer).to have_card_upload_overlay
+      end
+      expect(board_viewer).to have_no_card_upload_overlay
+      drag_and_drop_from_filesystem(files: file, target: backdrop)
+      expect(board_viewer).to have_card_attachment("utf-8.txt")
+      expect(board_viewer).to have_no_card_upload_overlay
+      attach_file(Rails.root.join("spec/fixtures/images/should_be_jpeg.heic")) do
+        click_button(I18n.t("js.boards.board.attachments.browse"))
+      end
+      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: false)
+      board_viewer.submit_card
+      expect(board_viewer).to have_no_card_detail_modal
+
+      page.refresh
+      board_viewer.click_floater_card("Task with attachments")
+      expect(board_viewer).to have_card_attachment("image.png", image: true)
+      expect(board_viewer).to have_card_attachment("utf-8.txt")
+      expect(board_viewer).to have_card_attachment("should_be_jpeg.heic", image: false)
+    end
+
+    it "lets the user preview card attachments before publishing the topic" do
+      SiteSetting.authorized_extensions = "png|pdf"
+      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
+      card =
+        Fabricate(
+          :boards_card,
+          board: result.board,
+          column: result.column("To Do"),
+          title: "Notes and files for the release",
+          notes: "Review these release materials before publishing.",
+        )
+      image = UploadCreator.new(file_from_fixtures("logo.png"), "logo.png").create_for(admin.id)
+      document =
+        UploadCreator.new(file_from_fixtures("small.pdf", "pdf"), "small.pdf").create_for(admin.id)
+      Fabricate(:upload_reference, target: card, upload: image)
+      Fabricate(:upload_reference, target: card, upload: document)
+      composer = PageObjects::Components::Composer.new
+      topic_page = PageObjects::Pages::Topic.new
+
+      sign_in(admin)
+      board_viewer.visit_board(result.board)
+      board_viewer.open_card_actions(card.title).click_new_topic_card_action
+
+      expect(composer.preview).to have_text(card.notes)
+      expect(composer.preview).to have_css("img", count: 1)
+      expect(composer.preview).to have_link(document.original_filename, count: 1)
+
+      composer.submit
+
+      expect(topic_page).to have_topic_title(card.title)
+      expect(topic_page.post_by_number(1)).to have_css("img[alt='logo.png']", count: 1)
+      expect(topic_page.post_by_number(1)).to have_link(document.original_filename, count: 1)
+
+      board_viewer.visit_board(result.board)
+      expect(board_viewer).to have_no_floater_card_in_column("To Do", card.title)
+      expect(board_viewer).to have_card_in_column("To Do", card.title)
     end
 
     it "renders stored floater-card titles as text for read-only users" do

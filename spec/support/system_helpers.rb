@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+require "base64"
 require "highline/import"
 
 module SystemHelpers
@@ -504,6 +505,38 @@ module SystemHelpers
       options[:steps] = steps if steps
       browser_page.drag_and_drop(source, target, **options)
     end
+  end
+
+  # Simulates dragging local files onto a CSS target. The block runs while hovering.
+  # Pass drop: false to leave the target without uploading.
+  def drag_and_drop_from_filesystem(files:, target:, drop: true)
+    element = find(target)
+    file_payloads =
+      Array(files).map do |path|
+        name = File.basename(path)
+        {
+          name:,
+          type: MiniMime.lookup_by_filename(name)&.content_type || "application/octet-stream",
+          content: Base64.strict_encode64(File.binread(path)),
+        }
+      end
+
+    dispatch = lambda { |*events| page.execute_script(<<~JS, element, file_payloads, events) }
+        const [element, files, events] = arguments;
+        const dataTransfer = new DataTransfer();
+        for (const { name, type, content } of files) {
+          const bytes = Uint8Array.from(atob(content), (character) => character.charCodeAt(0));
+          dataTransfer.items.add(new File([bytes], name, { type }));
+        }
+
+        for (const event of events) {
+          element.dispatchEvent(new DragEvent(event, { dataTransfer, bubbles: true, cancelable: true }));
+        }
+      JS
+
+    dispatch.call("dragenter", "dragover")
+    yield if block_given?
+    dispatch.call(drop ? "drop" : "dragleave")
   end
 
   # A native drag that pauses over an intermediate element before dropping, for
