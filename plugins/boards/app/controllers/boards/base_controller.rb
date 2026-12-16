@@ -25,7 +25,8 @@ module Boards
     end
 
     def build_tag_name_map(*boards)
-      all_tag_ids = boards.flat_map { |b| b.tag_ids + b.columns.filter_map(&:tag_id) }.uniq
+      all_tag_ids =
+        boards.flat_map { |b| b.tag_ids + b.columns.filter_map(&:tag_id) + b.label_tag_ids }.uniq
       return {} if all_tag_ids.empty?
       Tag.visible(guardian).where(id: all_tag_ids).pluck(:id, :name).to_h
     end
@@ -102,6 +103,7 @@ module Boards
           move_to_assigned
           move_to_status
         ],
+        labels: %i[tag_name color text],
       )
     end
   end

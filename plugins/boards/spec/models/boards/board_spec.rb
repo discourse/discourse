@@ -324,4 +324,98 @@ RSpec.describe Boards::Board do
       expect(board.old_slug_used?).to eq(false)
     end
   end
+
+  describe "labels" do
+    fab!(:board, :boards_board)
+    fab!(:urgent) { Fabricate(:tag, name: "urgent") }
+    fab!(:blocked) { Fabricate(:tag, name: "blocked") }
+
+    def label(tag, color: "94C748", text: nil)
+      { "tag_id" => tag.id, "color" => color, "text" => text }
+    end
+
+    it "normalizes each label to tag id, bare color and text" do
+      board.update!(
+        labels: [
+          { tag_id: urgent.id.to_s, color: " #F87168 ", text: "  Hot  ", extra: "dropped" },
+          { "tag_id" => blocked.id, "color" => "abc", "text" => "   " },
+        ],
+      )
+
+      expect(board.reload.labels).to eq(
+        [
+          { "tag_id" => urgent.id, "color" => "F87168", "text" => "Hot" },
+          { "tag_id" => blocked.id, "color" => "abc", "text" => nil },
+        ],
+      )
+    end
+
+    it "treats a non-array as no labels" do
+      board.update!(labels: { "tag_id" => urgent.id })
+
+      expect(board.reload.labels).to eq([])
+    end
+
+    it "lists the labelled tag ids in order" do
+      board.update!(labels: [label(blocked), label(urgent)])
+
+      expect(board.label_tag_ids).to eq([blocked.id, urgent.id])
+    end
+
+    it "rejects more than the maximum number of labels" do
+      tags = Fabricate.times(described_class::MAX_LABELS + 1, :tag)
+      board.labels = tags.map { |tag| label(tag) }
+
+      expect(board).not_to be_valid
+      expect(board.errors[:base]).to include(
+        I18n.t("boards.errors.too_many_labels", count: described_class::MAX_LABELS),
+      )
+    end
+
+    it "rejects two labels for the same tag" do
+      board.labels = [label(urgent), label(urgent, color: "FCA700")]
+
+      expect(board).not_to be_valid
+      expect(board.errors[:base]).to include(I18n.t("boards.errors.duplicate_label_tag"))
+    end
+
+    it "rejects a label for a tag that doesn't exist" do
+      board.labels = [{ "tag_id" => -1, "color" => "94C748" }]
+
+      expect(board).not_to be_valid
+      expect(board.errors[:base]).to include(I18n.t("boards.errors.unknown_tag_ids", tag_ids: "-1"))
+    end
+
+    it "rejects a color that isn't a hex" do
+      board.labels = [label(urgent, color: "red")]
+
+      expect(board).not_to be_valid
+      expect(board.errors[:base]).to include(I18n.t("boards.errors.invalid_label_color"))
+    end
+
+    it "rejects label text over the maximum length" do
+      board.labels = [label(urgent, text: "a" * (described_class::MAX_LABEL_TEXT_LENGTH + 1))]
+
+      expect(board).not_to be_valid
+      expect(board.errors[:base]).to include(
+        I18n.t("boards.errors.label_text_too_long", count: described_class::MAX_LABEL_TEXT_LENGTH),
+      )
+    end
+
+    it "accepts label text at the maximum length" do
+      board.labels = [label(urgent, text: "a" * described_class::MAX_LABEL_TEXT_LENGTH)]
+
+      expect(board).to be_valid
+    end
+
+    it "skips label validation when the labels are unchanged" do
+      board.update!(labels: [label(urgent)])
+      urgent.destroy!
+
+      board.reload.update!(name: "Renamed")
+
+      expect(board.reload.name).to eq("Renamed")
+      expect(board.labels).to eq([label(urgent)])
+    end
+  end
 end

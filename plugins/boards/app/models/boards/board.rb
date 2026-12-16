@@ -34,6 +34,9 @@ module Boards
 
     MAX_DESCRIPTION_LENGTH = 1000
     DESCRIPTION_EXCERPT_LENGTH = 200
+    MAX_LABELS = 20
+    MAX_LABEL_TEXT_LENGTH = 30
+    LABEL_COLOR_FORMAT = /\A(\h{3}|\h{6})\z/
 
     validates :name, :slug, presence: true
     validates :description_raw, length: { maximum: MAX_DESCRIPTION_LENGTH }
@@ -41,8 +44,10 @@ module Boards
 
     validate :validate_category_ids
     validate :validate_tag_ids
+    validate :validate_labels, if: :will_save_change_to_labels?
 
     before_validation :normalize_slug
+    before_validation :normalize_labels, if: :will_save_change_to_labels?
     before_save :cook_description, if: :description_raw_changed?
 
     def self.mandatory_acl
@@ -185,6 +190,8 @@ module Boards
       self.tag_ids = resolved.values
     end
 
+    def label_tag_ids = labels.map { |label| label["tag_id"] }
+
     def has_constraints?
       category_ids.present? || tag_ids.present?
     end
@@ -283,6 +290,40 @@ module Boards
 
       errors.add(:base, I18n.t("boards.errors.unknown_tag_ids", tag_ids: missing.join(",")))
     end
+
+    def normalize_labels
+      self.labels =
+        (labels.is_a?(Array) ? labels : []).map do |label|
+          label = label.is_a?(Hash) ? label.stringify_keys : {}
+          {
+            "tag_id" => label["tag_id"].to_i,
+            "color" => label["color"].to_s.strip.delete_prefix("#"),
+            "text" => label["text"].to_s.strip.presence,
+          }
+        end
+    end
+
+    def validate_labels
+      if labels.size > MAX_LABELS
+        errors.add(:base, I18n.t("boards.errors.too_many_labels", count: MAX_LABELS))
+      end
+
+      ids = label_tag_ids
+      errors.add(:base, I18n.t("boards.errors.duplicate_label_tag")) if ids.uniq.size != ids.size
+
+      missing = ids.uniq - Tag.where(id: ids).pluck(:id)
+      if missing.any?
+        errors.add(:base, I18n.t("boards.errors.unknown_tag_ids", tag_ids: missing.join(",")))
+      end
+
+      if labels.any? { |label| !label["color"].match?(LABEL_COLOR_FORMAT) }
+        errors.add(:base, I18n.t("boards.errors.invalid_label_color"))
+      end
+
+      if labels.any? { |label| label["text"].to_s.length > MAX_LABEL_TEXT_LENGTH }
+        errors.add(:base, I18n.t("boards.errors.label_text_too_long", count: MAX_LABEL_TEXT_LENGTH))
+      end
+    end
   end
 end
 
@@ -297,6 +338,7 @@ end
 #  category_ids         :integer          default([]), not null, is an Array
 #  description_cooked   :text
 #  description_raw      :text
+#  labels               :jsonb            default([]), not null
 #  name                 :string           not null
 #  original_slug        :string
 #  require_confirmation :boolean          default(TRUE), not null
