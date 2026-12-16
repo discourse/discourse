@@ -1,5 +1,8 @@
 import ComposerPickerDetached from "discourse/components/composer-picker/detached";
-import { composerPickerTabs } from "discourse/lib/composer-picker";
+import {
+  COMPOSER_PICKER_MAX_WIDTH,
+  composerPickerTabs,
+} from "discourse/lib/composer-picker";
 import { withPluginApi } from "discourse/lib/plugin-api";
 
 export default {
@@ -40,6 +43,7 @@ export default {
               identifier: "composer-picker",
               groupIdentifier: "composer-picker",
               component: ComposerPickerDetached,
+              maxWidth: COMPOSER_PICKER_MAX_WIDTH,
               modalForMobile: true,
               data: {
                 context: "topic",
