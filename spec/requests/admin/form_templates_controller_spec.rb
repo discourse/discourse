@@ -148,6 +148,14 @@ RSpec.describe Admin::FormTemplatesController do
         template = localization.form_template
         params = { name: template.name, template: "- type: checkbox\n  id: agree" }
 
+        put "/admin/customize/form-templates/#{template.id}.json",
+            params: params.merge(template: "- type: input\n  id: [broken")
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"].join).to include(
+          I18n.t("form_templates.errors.invalid_yaml"),
+        )
+
         put "/admin/customize/form-templates/#{template.id}.json", params: params
 
         expect(response.status).to eq(409)

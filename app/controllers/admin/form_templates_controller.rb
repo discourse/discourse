@@ -54,7 +54,7 @@ class Admin::FormTemplatesController < Admin::AdminController
     template = FormTemplate.find(params[:id])
     template.assign_attributes(template_params)
 
-    if template.template_changed? && !params[:confirm_translation_removal]
+    if template.template_changed? && !params[:confirm_translation_removal] && template.valid?
       removals = template.translation_removals
       return render json: { translation_removals: removals }, status: :conflict if removals.present?
     end

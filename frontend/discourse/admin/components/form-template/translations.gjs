@@ -76,7 +76,7 @@ export default class FormTemplateTranslations extends Component {
     return this.locale ? [`${this.locale}-${this.formVersion}`] : [];
   }
 
-  /** Rebuilds the native select so a cancelled change shows the current language. */
+  /** Rebuilds the native selects so a cancelled change shows the current languages. */
   get localeSelectKeys() {
     return [this.localeSelectVersion];
   }
@@ -134,8 +134,19 @@ export default class FormTemplateTranslations extends Component {
 
   @action
   changeSourceLocale(locale) {
-    this.sourceLocale = locale;
-    if (baseLocale(locale) === baseLocale(this.locale)) {
+    if (baseLocale(locale) !== baseLocale(this.locale)) {
+      this.sourceLocale = locale;
+    } else if (this.#formApi?.isDirty || this.reviewed.size) {
+      this.dialog.yesNoConfirm({
+        message: i18n("form_kit.dirty_form"),
+        didConfirm: () => {
+          this.sourceLocale = locale;
+          this.#switchLocale(null);
+        },
+        didCancel: () => this.localeSelectVersion++,
+      });
+    } else {
+      this.sourceLocale = locale;
       this.#switchLocale(null);
     }
   }
@@ -325,18 +336,20 @@ export default class FormTemplateTranslations extends Component {
           <label for="form-template-source-locale">
             {{i18n "admin.form_templates.translations.source_language"}}
           </label>
-          <DNativeSelect
-            id="form-template-source-locale"
-            @onChange={{this.changeSourceLocale}}
-            @value={{this.sourceLocale}}
-            as |select|
-          >
-            {{#each this.sourceLocaleOptions as |option|}}
-              <select.Option @value={{option.value}}>
-                {{option.name}}
-              </select.Option>
-            {{/each}}
-          </DNativeSelect>
+          {{#each this.localeSelectKeys key="@identity"}}
+            <DNativeSelect
+              id="form-template-source-locale"
+              @onChange={{this.changeSourceLocale}}
+              @value={{this.sourceLocale}}
+              as |select|
+            >
+              {{#each this.sourceLocaleOptions as |option|}}
+                <select.Option @value={{option.value}}>
+                  {{option.name}}
+                </select.Option>
+              {{/each}}
+            </DNativeSelect>
+          {{/each}}
         </div>
 
         <div class="form-template-translations__language">
