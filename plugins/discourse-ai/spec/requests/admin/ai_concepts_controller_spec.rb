@@ -634,24 +634,22 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
         anonymous_views: 1,
         logged_in_views: 0,
       )
-      map = ->(metric) do
-        DiscourseAi::InferredConcepts::ActivityMap.new(
-          start_date: 1.day.ago,
-          end_date: 1.day.from_now,
-          guardian: admin.guardian,
-          metric: metric,
-          limit: 1,
-        ).call
+      stub_const(DiscourseAi::InferredConcepts::ActivityMap, "LIMIT", 1) do
+        map = ->(metric) do
+          DiscourseAi::InferredConcepts::ActivityMap.new(
+            start_date: 1.day.ago,
+            end_date: 1.day.from_now,
+            guardian: admin.guardian,
+            metric: metric,
+          ).call
+        end
+
+        expect(map.call("views")[:concepts].map { |c| c[:id] }).to contain_exactly(
+          parent_concept.id,
+          child_concept.id,
+        )
+        expect(map.call("posts")[:concepts].map { |c| c[:id] }).to eq([other_concept.id])
       end
-
-      by_views = map.call("views")
-      expect(by_views[:concepts].map { |c| c[:id] }).to contain_exactly(
-        parent_concept.id,
-        child_concept.id,
-      )
-      expect(by_views[:total_concepts]).to eq(3)
-
-      expect(map.call("posts")[:concepts].map { |c| c[:id] }).to eq([other_concept.id])
     end
 
     it "leaves out shared drafts" do

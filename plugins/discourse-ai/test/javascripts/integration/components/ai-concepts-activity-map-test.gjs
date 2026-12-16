@@ -79,7 +79,6 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
       ],
       neighbors: [{ a: 2, b: 3, similarity: 0.4 }],
       group_views: false,
-      total_concepts: 10,
     };
     const filterParams = { start_date: "2026-11-01", end_date: "2026-12-01" };
 
@@ -95,9 +94,6 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     );
 
     assert.dom(".ai-concepts-activity__node").exists({ count: 3 });
-    assert
-      .dom(".ai-concepts-activity__limited")
-      .hasText("Showing 3 of 10 concepts");
 
     const viewWidth = () =>
       Number(

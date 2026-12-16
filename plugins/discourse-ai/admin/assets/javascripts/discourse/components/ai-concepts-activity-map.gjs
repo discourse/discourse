@@ -77,11 +77,6 @@ export default class AiConceptsActivityMap extends Component {
     );
   }
 
-  get hiddenCount() {
-    const total = this.data?.total_concepts || 0;
-    return Math.max(0, total - (this.data?.concepts?.length || 0));
-  }
-
   @cached
   get layout() {
     const layout = this.baseLayout;
@@ -624,13 +619,6 @@ export default class AiConceptsActivityMap extends Component {
               />
             </div>
             <div class="ai-concepts-activity__legend">
-              {{#if this.hiddenCount}}
-                <span class="ai-concepts-activity__limited">{{i18n
-                    "discourse_ai.concepts.activity.showing_top"
-                    shown=this.data.concepts.length
-                    total=this.data.total_concepts
-                  }}</span>
-              {{/if}}
               <span class="--negative">{{i18n
                   "discourse_ai.concepts.activity.negative"
                 }}</span>

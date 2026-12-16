@@ -9,7 +9,7 @@ module DiscourseAi
     class ActivityDashboardProvider < ::AdminDashboard::Reports::SourceProvider
       SOURCE_NAME = "ai_concept_activity"
       DEFAULT_IDENTIFIER = "default"
-      FILTER_KEYS = %w[category include_subcategories group metric limit].freeze
+      FILTER_KEYS = %w[category include_subcategories group metric].freeze
       CACHE_TTL = 10.minutes
 
       def self.source_name
@@ -66,7 +66,6 @@ module DiscourseAi
                     ),
                   group_id: preset["group"],
                   metric: ActivityReport.metric_from(preset["metric"]),
-                  limit: ActivityReport.limit_from(preset["limit"]),
                 ).call
               data.merge(
                 metric: ActivityReport.metric_from(preset["metric"]),
@@ -88,7 +87,6 @@ module DiscourseAi
         return nil if filters["category"] && !Category.exists?(id: filters["category"].to_i)
         return nil if filters["group"] && !Group.exists?(id: filters["group"].to_i)
         return nil if filters["metric"] && ActivityReport::METRICS.exclude?(filters["metric"])
-        return nil if filters["limit"] && ActivityReport::LIMITS.exclude?(filters["limit"].to_i)
         filters
       end
 
@@ -99,7 +97,6 @@ module DiscourseAi
             value = filters[key] || filters[key.to_sym]
             next if value.blank? || value.to_s == "false"
             next if key == "metric" && value.to_s == ActivityReport::METRICS.first
-            next if key == "limit" && value.to_i == ActivityMap::DEFAULT_LIMIT
             hash[key] = value.to_s
           end
         preset.empty? ? DEFAULT_IDENTIFIER : Rack::Utils.build_query(preset.sort.to_h)

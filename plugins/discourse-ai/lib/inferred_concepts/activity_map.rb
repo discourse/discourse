@@ -16,21 +16,19 @@ module DiscourseAi
       MAX_PARTICIPANTS_PAGE_SIZE = 200
       NEIGHBOR_MIN_SIMILARITY = 0.25
       MAX_NEIGHBORS_PER_CONCEPT = 3
-      DEFAULT_LIMIT = 50
+      # The map is for a high-level picture, so it shows a fixed number of the
+      # most active concepts (plus their ancestors), chosen in SQL.
+      LIMIT = 50
 
-      # `limit` caps how many of the most active concepts are returned (by
-      # `metric`), plus their ancestors so the map can still nest them.
       def initialize(
         start_date:,
         end_date:,
         guardian:,
         category_ids: [],
         group_id: nil,
-        metric: "views",
-        limit: DEFAULT_LIMIT
+        metric: "views"
       )
-        @metric = metric.to_s == "posts" ? :posts : :views
-        @limit = limit.to_i.positive? ? limit.to_i : DEFAULT_LIMIT
+        @metric = metric.to_s == "posts" ? "posts" : "views"
         @start_date = start_date
         @end_date = end_date
         @guardian = guardian
@@ -41,34 +39,13 @@ module DiscourseAi
       end
 
       def call
-        concepts = active_concepts
-        topics = topic_metrics.index_by(&:id)
+        rows = most_active_concepts
+        concepts = rows.index_by { |row| row[:id] }
+        ids = concepts.keys.to_set
 
-        rows =
-          topic_ids_by_concept(topics.keys, concepts).filter_map do |concept_id, topic_ids|
-            concept_topics = topic_ids.map { |id| topics[id] }
-            row =
-              concepts[concept_id].merge(
-                topic_count: concept_topics.size,
-                views: concept_topics.sum(&:views),
-                posts: concept_topics.sum(&:posts),
-                classified: concept_topics.sum(&:classified),
-                positive: concept_topics.sum(&:positive),
-                negative: concept_topics.sum(&:negative),
-              )
-            row if row[:views] > 0 || row[:posts] > 0
-          end
-        total = rows.size
-        rows = most_active(rows, concepts)
-
-        active_ids = rows.map { |row| row[:id] }.to_set
         {
           concepts: rows,
-          total_concepts: total,
-          neighbors:
-            neighbors(concepts).select do |n|
-              active_ids.include?(n[:a]) && active_ids.include?(n[:b])
-            end,
+          neighbors: neighbors(concepts).select { |n| ids.include?(n[:a]) && ids.include?(n[:b]) },
           group_views: @group_id.present?,
         }
       end
@@ -78,9 +55,8 @@ module DiscourseAi
       #
       # With `participants_offset`, only the next page of participants is returned.
       def concept_details(concept_id, participants_offset: nil, participants_limit: nil)
-        concepts = active_concepts
-        topics = topic_metrics.index_by(&:id)
-        topic_ids = topic_ids_by_concept(topics.keys, concepts)[concept_id.to_i].to_a
+        topics = topic_metrics(subtree_of: concept_id.to_i)
+        topic_ids = topics.map(&:id)
         limit =
           (participants_limit.presence || PARTICIPANTS_PAGE_SIZE).to_i.clamp(
             1,
@@ -99,7 +75,7 @@ module DiscourseAi
         }
         return page if participants_offset.present?
 
-        concept_topics = topic_ids.map { |id| topics[id] }
+        concept_topics = topics
         top_topics =
           %i[views posts].index_with do |metric|
             concept_topics
@@ -211,36 +187,93 @@ module DiscourseAi
 
       private
 
-      # The `limit` most active concepts that have no active children (the
-      # innermost donuts), by the selected metric, plus their ancestors.
-      def most_active(rows, concepts)
-        parent_ids = rows.filter_map { |row| row[:parent_id] }.to_set
-        innermost = rows.reject { |row| parent_ids.include?(row[:id]) }
-        return rows if innermost.size <= @limit
-
-        keep = Set.new
-        innermost
-          .max_by(@limit) { |row| [row[@metric], row[:topic_count], -row[:id]] }
-          .each { |row| keep.merge(ancestry(row[:id], concepts)) }
-        rows.select { |row| keep.include?(row[:id]) }
+      # Rolls topic activity up to each concept and its ancestors, keeps the
+      # LIMIT most active innermost concepts (those without active children)
+      # by the selected metric, and returns them with their ancestors.
+      def most_active_concepts
+        order = @metric == "posts" ? "cs.posts DESC, cs.views DESC" : "cs.views DESC, cs.posts DESC"
+        # The planner badly overestimates the rollup joins, which triggers JIT
+        # compilation that costs far more than the query itself (~500 ms of
+        # ~700 ms on 100k topics). Without it the query takes ~190 ms.
+        ActiveRecord::Base.transaction do
+          DB.exec("SET LOCAL jit = off")
+          most_active_concepts_query(order)
+        end
       end
 
-      def active_concepts
-        InferredConcept
-          .where.not(status: :retired)
-          .pluck(:id, :name, :slug, :parent_id)
-          .to_h { |id, name, slug, parent_id| [id, { id:, name:, slug:, parent_id: }] }
-      end
-
-      def topic_ids_by_concept(topic_ids, concepts)
-        result = Hash.new { |hash, key| hash[key] = Set.new }
-        InferredConceptTopic
-          .where(topic_id: topic_ids, inferred_concept_id: concepts.keys)
-          .pluck(:inferred_concept_id, :topic_id)
-          .each do |concept_id, topic_id|
-            ancestry(concept_id, concepts).each { |id| result[id] << topic_id }
+      def most_active_concepts_query(order)
+        DB
+          .query_hash(
+            <<~SQL,
+          WITH RECURSIVE lineage(concept_id, ancestor_id, depth) AS (
+            SELECT id, id, 0 FROM inferred_concepts WHERE status <> :retired
+            UNION ALL
+            SELECT l.concept_id, c.parent_id, l.depth + 1
+            FROM lineage l
+            JOIN inferred_concepts c ON c.id = l.ancestor_id
+            JOIN inferred_concepts p ON p.id = c.parent_id AND p.status <> :retired
+            WHERE l.depth < #{Hierarchy::MAX_WALK_DEPTH}
+          ),
+          #{topic_metrics_ctes},
+          concept_topics AS (
+            SELECT DISTINCT l.ancestor_id AS concept_id, ict.topic_id
+            FROM topic_metrics tm
+            JOIN inferred_concept_topics ict ON ict.topic_id = tm.id
+            JOIN lineage l ON l.concept_id = ict.inferred_concept_id
+          ),
+          concept_stats AS (
+            SELECT
+              ct.concept_id,
+              COUNT(*) AS topic_count,
+              SUM(tm.views) AS views,
+              SUM(tm.posts) AS posts,
+              SUM(tm.classified) AS classified,
+              SUM(tm.positive) AS positive,
+              SUM(tm.negative) AS negative
+            FROM concept_topics ct
+            JOIN topic_metrics tm ON tm.id = ct.topic_id
+            GROUP BY ct.concept_id
+            HAVING SUM(tm.views) > 0 OR SUM(tm.posts) > 0
+          ),
+          top_innermost AS (
+            SELECT cs.concept_id
+            FROM concept_stats cs
+            WHERE NOT EXISTS (
+              SELECT 1
+              FROM concept_stats child
+              JOIN inferred_concepts c ON c.id = child.concept_id
+              WHERE c.parent_id = cs.concept_id
+            )
+            ORDER BY #{order}, cs.topic_count DESC, cs.concept_id
+            LIMIT :limit
+          ),
+          kept AS (
+            SELECT DISTINCT l.ancestor_id AS concept_id
+            FROM top_innermost t
+            JOIN lineage l ON l.concept_id = t.concept_id
+          )
+          SELECT
+            c.id,
+            c.name,
+            c.slug,
+            c.parent_id,
+            cs.topic_count,
+            cs.views,
+            cs.posts,
+            cs.classified,
+            cs.positive,
+            cs.negative
+          FROM kept
+          JOIN concept_stats cs ON cs.concept_id = kept.concept_id
+          JOIN inferred_concepts c ON c.id = kept.concept_id
+        SQL
+            **metric_params,
+            retired: InferredConcept.statuses[:retired],
+            limit: LIMIT,
+          )
+          .map do |row|
+            row.symbolize_keys.transform_values { |v| v.is_a?(BigDecimal) ? v.to_i : v }
           end
-        result
       end
 
       def ancestry(concept_id, concepts)
@@ -260,63 +293,70 @@ module DiscourseAi
 
       # Starts from activity in the range (indexed by date) rather than from every
       # topic that has a concept, so cost follows the size of the date range.
-      def topic_metrics
-        DB.query(
-          <<~SQL,
-            WITH range_posts AS (
-              SELECT p.id, p.topic_id, p.post_number, p.user_id
-              FROM posts p
-              WHERE p.deleted_at IS NULL
-                AND p.post_type = :regular
-                AND p.user_id > 0
-                AND p.created_at >= :start_date
-                AND p.created_at < :end_date
-            ),
-            members AS (
-              SELECT user_id FROM group_users WHERE group_id = :group_id
-            ),
-            views AS (
-              #{views_sql}
-            ),
-            post_stats AS (
-              SELECT
-                rp.topic_id,
-                COUNT(*) AS posts,
-                COUNT(cr.id) AS classified,
-                COUNT(*) FILTER (WHERE (cr.classification->>'positive')::float > :threshold) AS positive,
-                COUNT(*) FILTER (WHERE (cr.classification->>'negative')::float > :threshold) AS negative
-              FROM range_posts rp
-              LEFT JOIN classification_results cr
-                ON cr.target_type = 'Post' AND cr.target_id = rp.id AND cr.model_used = :model
-              #{@group_id ? "WHERE rp.user_id IN (SELECT user_id FROM members)" : ""}
-              GROUP BY rp.topic_id
-            ),
-            active AS (
-              SELECT topic_id FROM views
-              UNION
-              SELECT topic_id FROM post_stats
-            )
+      # Ends with a `topic_metrics` CTE of the visible topics with activity.
+      def topic_metrics_ctes(subtree: false)
+        <<~SQL
+          range_posts AS (
+            SELECT p.id, p.topic_id, p.post_number, p.user_id
+            FROM posts p
+            WHERE p.deleted_at IS NULL
+              AND p.post_type = :regular
+              AND p.user_id > 0
+              AND p.created_at >= :start_date
+              AND p.created_at < :end_date
+          ),
+          members AS (
+            SELECT user_id FROM group_users WHERE group_id = :group_id
+          ),
+          views AS (
+            #{views_sql}
+          ),
+          post_stats AS (
             SELECT
-              t.id,
-              t.title,
-              t.slug,
-              COALESCE(v.views, 0) AS views,
-              COALESCE(ps.posts, 0) AS posts,
-              COALESCE(ps.classified, 0) AS classified,
-              COALESCE(ps.positive, 0) AS positive,
-              COALESCE(ps.negative, 0) AS negative
-            FROM active a
-            JOIN topics t ON t.id = a.topic_id
-            LEFT JOIN views v ON v.topic_id = t.id
-            LEFT JOIN post_stats ps ON ps.topic_id = t.id
-            WHERE t.deleted_at IS NULL
-              AND t.archetype = :archetype
-              AND t.category_id IN (:visible_category_ids)
-              -- Shared drafts are unpublished and have their own access rules.
-              AND NOT EXISTS (SELECT 1 FROM shared_drafts sd WHERE sd.topic_id = t.id)
-              #{category_ids.present? ? "AND t.category_id IN (:category_ids)" : ""}
-              AND EXISTS (SELECT 1 FROM inferred_concept_topics ict WHERE ict.topic_id = t.id)
-          SQL
+              rp.topic_id,
+              COUNT(*) AS posts,
+              COUNT(cr.id) AS classified,
+              COUNT(*) FILTER (WHERE (cr.classification->>'positive')::float > :threshold) AS positive,
+              COUNT(*) FILTER (WHERE (cr.classification->>'negative')::float > :threshold) AS negative
+            FROM range_posts rp
+            LEFT JOIN classification_results cr
+              ON cr.target_type = 'Post' AND cr.target_id = rp.id AND cr.model_used = :model
+            #{@group_id ? "WHERE rp.user_id IN (SELECT user_id FROM members)" : ""}
+            GROUP BY rp.topic_id
+          ),
+          active AS (
+            SELECT topic_id FROM views
+            UNION
+            SELECT topic_id FROM post_stats
+          ),
+          topic_metrics AS (
+              SELECT
+                t.id,
+                t.title,
+                t.slug,
+                COALESCE(v.views, 0) AS views,
+                COALESCE(ps.posts, 0) AS posts,
+                COALESCE(ps.classified, 0) AS classified,
+                COALESCE(ps.positive, 0) AS positive,
+                COALESCE(ps.negative, 0) AS negative
+              FROM active a
+              JOIN topics t ON t.id = a.topic_id
+              LEFT JOIN views v ON v.topic_id = t.id
+              LEFT JOIN post_stats ps ON ps.topic_id = t.id
+              WHERE t.deleted_at IS NULL
+                AND t.archetype = :archetype
+                AND t.category_id IN (:visible_category_ids)
+                -- Shared drafts are unpublished and have their own access rules.
+                AND NOT EXISTS (SELECT 1 FROM shared_drafts sd WHERE sd.topic_id = t.id)
+                #{category_ids.present? ? "AND t.category_id IN (:category_ids)" : ""}
+                AND EXISTS (SELECT 1 FROM inferred_concept_topics ict WHERE ict.topic_id = t.id)
+              #{subtree ? "AND EXISTS (SELECT 1 FROM inferred_concept_topics ict WHERE ict.topic_id = t.id AND ict.inferred_concept_id IN (SELECT id FROM subtree))" : ""}
+          )
+        SQL
+      end
+
+      def metric_params
+        {
           archetype: Archetype.default,
           regular: Post.types[:regular],
           start_date: @start_date,
@@ -326,11 +366,31 @@ module DiscourseAi
           visible_category_ids: Category.secured(@guardian).pluck(:id),
           threshold: DiscourseAi::Sentiment::Constants::SENTIMENT_THRESHOLD,
           model: DiscourseAi::Sentiment::PostClassification.active_model_name_for(:sentiment),
+        }
+      end
+
+      # Topic activity for the topics of one concept and its (non-retired)
+      # descendants.
+      def topic_metrics(subtree_of:)
+        DB.query(
+          <<~SQL,
+          WITH RECURSIVE subtree(id) AS (
+            SELECT id FROM inferred_concepts WHERE id = :concept_id AND status <> :retired
+            UNION
+            SELECT c.id
+            FROM inferred_concepts c
+            JOIN subtree ON c.parent_id = subtree.id
+            WHERE c.status <> :retired
+          ),
+          #{topic_metrics_ctes(subtree: true)}
+          SELECT * FROM topic_metrics
+        SQL
+          **metric_params,
+          concept_id: subtree_of,
+          retired: InferredConcept.statuses[:retired],
         )
       end
 
-      # The reactions plugin stores emoji reactions separately; most also create
-      # a like, so the union counts each person once per post.
       def reactions_sql
         return "" if !reactions_enabled?
 
@@ -371,27 +431,18 @@ module DiscourseAi
         end
       end
 
-      # Embedding neighbours between active concepts, leaving out ancestors,
-      # descendants and siblings (the nesting already shows those). They don't
-      # depend on the filters, so they're cached until a concept embedding changes.
+      # Embedding neighbours between the shown concepts, leaving out ancestors,
+      # descendants and siblings (the nesting already shows those).
       def neighbors(concepts)
         return [] if !DiscourseAi::Embeddings.enabled?
 
         vector_def = EmbeddingDefinition.find_by(id: SiteSetting.ai_embeddings_selected_model)
         return [] if vector_def.nil?
 
-        table = DiscourseAi::Embeddings::Schema::INFERRED_CONCEPTS_TABLE
-        version =
-          DB.query_single(
-            "SELECT COUNT(*), MAX(updated_at) FROM #{table} WHERE model_id = :model_id",
-            model_id: vector_def.id,
-          ).join("-")
-        cache_key = "ai_concepts_activity_neighbors:#{vector_def.id}:#{version}:#{concepts.size}"
+        return [] if concepts.size < 2
 
-        Discourse
-          .cache
-          .fetch(cache_key, expires_in: 1.day) { compute_neighbors(concepts, vector_def, table) }
-          .map(&:symbolize_keys)
+        table = DiscourseAi::Embeddings::Schema::INFERRED_CONCEPTS_TABLE
+        compute_neighbors(concepts, vector_def, table)
       end
 
       def compute_neighbors(concepts, vector_def, table)
@@ -433,7 +484,7 @@ module DiscourseAi
             next if counts[pair.b] >= MAX_NEIGHBORS_PER_CONCEPT
             counts[pair.a] += 1
             counts[pair.b] += 1
-            { "a" => pair.a, "b" => pair.b, "similarity" => pair.similarity.to_f.round(3) }
+            { a: pair.a, b: pair.b, similarity: pair.similarity.to_f.round(3) }
           end
       rescue PG::Error => e
         Rails.logger.error("Error #{e} loading concept neighbours for the activity map")
