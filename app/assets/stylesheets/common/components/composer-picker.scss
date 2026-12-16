@@ -35,6 +35,12 @@ $composer-picker-panel-height: 420px;
     height: 100%;
   }
 
+  .emoji-picker__filter-container,
+  .gif-panel__input {
+    flex-shrink: 0;
+    padding-top: 0;
+  }
+
   .emoji-picker__content {
     flex: 1 1 auto;
     height: auto;
