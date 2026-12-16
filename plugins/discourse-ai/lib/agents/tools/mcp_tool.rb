@@ -27,7 +27,7 @@ module DiscourseAi
             property = schema.fetch("properties").fetch(name)
             {
               name:,
-              **property.slice("type", "description").symbolize_keys,
+              **property.slice("type", "description", "enum").symbolize_keys,
               required: schema.fetch("required").include?(name),
             }
           end

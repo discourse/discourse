@@ -463,6 +463,8 @@ en:
         find_category: "Find categories"
         get_category: "Get category settings"
         get_source_version: "Get source version"
+        read_source: "Read source"
+        search_source: "Search source"
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
@@ -1149,6 +1151,8 @@ en:
         list_upcoming_changes: "List upcoming changes"
         list_mcp_activity: "List your AI agent activity"
         discourse_source_version: "Get source version"
+        discourse_read_source: "Read source"
+        discourse_search_source: "Search source"
         discourse_list_authoring_guides: "List authoring guides"
         discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
@@ -1231,6 +1235,8 @@ en:
         list_upcoming_changes: "List available upcoming changes and their rollout state"
         list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
         discourse_source_version: "Report this site's Discourse version and Git revision"
+        discourse_read_source: "Read a source file in this site's Discourse checkout"
+        discourse_search_source: "Find text in this site's Discourse source files"
         discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
         discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
@@ -1332,6 +1338,8 @@ en:
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
         discourse_source_version: "Checked the site's Discourse version"
+        discourse_read_source: "Read the source file %{path}"
+        discourse_search_source: "Searched the source for '%{query}'"
         discourse_list_authoring_guides: "Listed the authoring guides"
         discourse_read_authoring_guide: "Read the authoring guide %{path}"
         list_upcoming_changes: "Listing upcoming changes"
@@ -1617,6 +1625,9 @@ en:
       get_source_version:
         errors:
           not_allowed: "Only administrators can check the site's source version."
+      source:
+        errors:
+          not_allowed: "Only administrators can read the site's source code."
       authoring_guides:
         errors:
           not_allowed: "Only administrators can read the site's authoring guides."
