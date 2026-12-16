@@ -6,9 +6,10 @@ on:
     types: [opened, synchronize, edited, reopened, closed, labeled, unlabeled]
   workflow_run:
     workflows: [Tests, Linting]
-    types: [requested, completed]
+    types: [requested, in_progress, completed]
     branches: ["backport/*/*", "release/*"]
   push: { branches: [main], paths: [versions.json] }
+  workflow_call:
 
 jobs:
   backport:
@@ -16,11 +17,15 @@ jobs:
       github.repository == 'discourse/discourse' && (
         github.event_name == 'push' ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository &&
-          (github.event.action == 'completed' || startsWith(github.event.workflow_run.head_branch, 'release/') ||
-            startsWith(github.event.workflow_run.head_branch, 'backport/'))) ||
+          (github.event.action == 'completed' ||
+            (github.event.action == 'requested' && startsWith(github.event.workflow_run.head_branch, 'release/')) ||
+            (github.event.action == 'in_progress' && startsWith(github.event.workflow_run.head_branch, 'backport/')))) ||
         (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository &&
           (!github.event.label || github.event.label.name == 'skip-backport') &&
-          github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:'))
+          (
+          (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
+          (github.event.action == 'closed' && startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
+        ))
       )
     concurrency: { group: security-backports, queue: max }
     runs-on: ubuntu-24.04
