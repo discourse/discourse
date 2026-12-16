@@ -35,7 +35,8 @@ RSpec.describe "Nested replies flat view preference" do
     nested_view.visit_nested(topic)
     expect(nested_view).to have_nested_view
 
-    find(".nested-view-toggle.--to-flat").click
+    expect(page).to have_no_css(".nested-minimap-rail .nested-view-toggle")
+    find(".nested-view__topic-map .nested-view-toggle.--to-flat").click
 
     expect(nested_view).to have_no_nested_view
     expect(topic_page).to have_post_number(2)
@@ -50,11 +51,13 @@ RSpec.describe "Nested replies flat view preference" do
 
     expect(nested_view).to have_nested_view
     expect(user.user_option.reload.prefer_flat_replies).to eq(false)
+    expect(page).to have_css(".nested-view-toggle.--to-flat", count: 1)
   end
 
   it "switches from the mobile thread map and back from the topic map", mobile: true do
     sign_in(user)
     nested_view.visit_nested(topic)
+    expect(page).to have_css(".nested-view__topic-map .nested-view-toggle.--to-flat")
     find(".nested-view__minimap-trigger").click
     find(".nested-minimap-drawer .nested-view-toggle.--to-flat").click
 
@@ -69,7 +72,7 @@ RSpec.describe "Nested replies flat view preference" do
     expect(nested_view).to have_nested_view
     nested_view.scroll_post_near_top(replies.find { |post| post.post_number == 3 })
 
-    find(".nested-view-toggle.--to-flat").click
+    find(".nested-minimap-rail .nested-view-toggle.--to-flat").click
 
     expect(nested_view).to have_no_nested_view
     expect(page).to have_current_path("/t/#{topic.slug}/#{topic.id}/3", ignore_query: true)
@@ -93,7 +96,7 @@ RSpec.describe "Nested replies flat view preference" do
     nested_view.visit_nested(topic)
     expect(nested_view).to have_nested_view
     nested_view.scroll_to_position(650)
-    find(".nested-view-toggle.--to-flat").click
+    find(".nested-minimap-rail .nested-view-toggle.--to-flat").click
     expect(topic_page).to have_post_number(2)
 
     nested_view.scroll_to_position(0)
@@ -107,7 +110,7 @@ RSpec.describe "Nested replies flat view preference" do
     nested_view.visit_nested_context(topic, post_number: 3)
     expect(nested_view).to have_context_view
 
-    find(".nested-view-toggle.--to-flat").click
+    find(".nested-view__topic-map .nested-view-toggle.--to-flat").click
 
     expect(nested_view).to have_no_nested_view
     expect(page).to have_current_path("/t/#{topic.slug}/#{topic.id}/3", ignore_query: true)
@@ -116,7 +119,7 @@ RSpec.describe "Nested replies flat view preference" do
 
   it "carries an anonymous flat view over to the account on login" do
     nested_view.visit_nested(topic)
-    find(".nested-view-toggle.--to-flat").click
+    find(".nested-view__topic-map .nested-view-toggle.--to-flat").click
     expect(nested_view).to have_no_nested_view
 
     sign_in(user)
@@ -131,7 +134,7 @@ RSpec.describe "Nested replies flat view preference" do
     nested_view.visit_nested(topic)
     expect(nested_view).to have_nested_view
 
-    find(".nested-view-toggle.--to-flat").click
+    find(".nested-view__topic-map .nested-view-toggle.--to-flat").click
 
     expect(nested_view).to have_no_nested_view
     expect(topic_page).to have_post_number(2)

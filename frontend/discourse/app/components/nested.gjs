@@ -32,7 +32,6 @@ import NestedPost from "./nested/post.gjs";
 import NestedSortSelector from "./nested/sort-selector.gjs";
 import NestedTopicActions from "./nested/topic-actions.gjs";
 import NestedTreeMinimap from "./nested/tree-minimap.gjs";
-import NestedViewToggle from "./nested/view-toggle.gjs";
 
 const postExcerpt = helper(([post]) => {
   const element = document.createElement("div");
@@ -1481,7 +1480,6 @@ export default class Nested extends Component {
                   @onChange={{@changeSort}}
                 />
               </div>
-              <NestedViewToggle @topic={{@topic}} />
             </div>
           {{/unless}}
 

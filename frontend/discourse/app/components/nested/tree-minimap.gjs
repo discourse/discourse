@@ -1154,8 +1154,6 @@ export default class NestedTreeMinimap extends Component {
           </div>
         {{/if}}
 
-        <NestedViewToggle @topic={{@topic}} />
-
         <div class="nested-minimap-rail__header">
           <button
             class={{dConcatClass
@@ -1329,6 +1327,9 @@ export default class NestedTreeMinimap extends Component {
             />
           {{/if}}
         </div>
+        {{#unless this.atOp}}
+          <NestedViewToggle @topic={{@topic}} />
+        {{/unless}}
       </aside>
     {{/if}}
   </template>

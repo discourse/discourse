@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import ShareTopicModal from "discourse/components/modal/share-topic";
+import NestedViewToggle from "discourse/components/nested/view-toggle";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PostAvatar from "discourse/components/post/avatar";
 import PostCookedHtml from "discourse/components/post/cooked-html";
@@ -223,6 +224,7 @@ export default class NestedOp extends Component {
             @showPMMap={{@topic.isPrivateMessage}}
             @topicDetails={{@topic.details}}
           />
+          <NestedViewToggle @topic={{@topic}} />
         </div>
       </div>
     {{/if}}
