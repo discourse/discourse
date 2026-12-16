@@ -610,11 +610,13 @@ acceptance(
       await select.select(3);
 
       await select.open();
-      assert.strictEqual(
-        select.option(1).description,
-        "Active",
-        "the saved palette stays marked until the pick is saved"
-      );
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          1,
+          "Active",
+          "the saved palette stays marked until the pick is saved"
+        );
       await select.close();
 
       await click(".submit-light-edit");

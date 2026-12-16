@@ -66,14 +66,13 @@ module("Integration | Component | InterfaceColorSelector", function (hooks) {
       await dSelect(SELECTOR).open();
 
       assert.dSelect(SELECTOR).hasOptions(["light", "dark", "auto"]);
-      assert.deepEqual(
-        dSelect(SELECTOR)
-          .options()
-          .map((option) => option.name),
-        ["light", "dark", "auto"].map((mode) =>
-          i18n(`sidebar.footer.interface_color_selector.${mode}`)
-        )
-      );
+      assert
+        .dSelect(SELECTOR)
+        .hasOptionNames(
+          ["light", "dark", "auto"].map((mode) =>
+            i18n(`sidebar.footer.interface_color_selector.${mode}`)
+          )
+        );
       const row = (value) => dSelect(SELECTOR).optionElement(value);
       assert.dom(".d-icon-sun", row("light")).exists();
       assert.dom(".d-icon-moon", row("dark")).exists();

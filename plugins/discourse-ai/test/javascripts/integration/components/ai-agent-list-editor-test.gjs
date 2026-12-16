@@ -89,10 +89,12 @@ module(
         await layout.open();
 
         assert.dSelect(layout).hasOptions(["table", "card"]);
-        assert.deepEqual(
-          layout.options().map((option) => option.name),
-          [i18n("discourse_ai.layout.table"), i18n("discourse_ai.layout.card")]
-        );
+        assert
+          .dSelect(layout)
+          .hasOptionNames([
+            i18n("discourse_ai.layout.table"),
+            i18n("discourse_ai.layout.card"),
+          ]);
         assert
           .dom(".d-icon-discourse-table", layout.optionElement("table"))
           .exists();

@@ -25,11 +25,13 @@ module(
       assert
         .dom(".d-select__option-icon", orders.optionElement("top"))
         .hasClass("d-icon-arrow-up", "the icon field draws the glyph");
-      assert.strictEqual(
-        orders.option("top").description,
-        t("sort_orders.top_summary"),
-        "the description field draws the line"
-      );
+      assert
+        .dSelect(orders)
+        .hasOptionDescription(
+          "top",
+          t("sort_orders.top_summary"),
+          "the description field draws the line"
+        );
 
       await orders.select("replies");
       assert
@@ -50,18 +52,19 @@ module(
       assert
         .dom(".d-select__option-icon", orders.optionElement("top"))
         .hasClass("d-icon-star", "the icon setting replaces the field's glyph");
-      assert.strictEqual(
-        orders.option("top").description,
-        t("content.settings_recommended_description"),
-        "the description setting replaces the summary"
-      );
+      assert
+        .dSelect(orders)
+        .hasOptionDescription(
+          "top",
+          t("content.settings_recommended_description"),
+          "the description setting replaces the summary"
+        );
       assert
         .dom(".d-select__option-icon", orders.optionElement("latest"))
         .hasClass("d-icon-far-clock", "other orders keep their fields");
-      assert.strictEqual(
-        orders.option("latest").description,
-        t("sort_orders.latest_summary")
-      );
+      assert
+        .dSelect(orders)
+        .hasOptionDescription("latest", t("sort_orders.latest_summary"));
     });
 
     test("a plugin's mark reaches the closed trigger and survives a search", async function (assert) {

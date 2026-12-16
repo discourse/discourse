@@ -477,10 +477,9 @@ module(
 
       await dSelect(".agent-llm-selector__agent-dropdown").open();
 
-      assert.strictEqual(
-        dSelect(".agent-llm-selector__agent-dropdown").option(-2).description,
-        "Answers questions"
-      );
+      assert
+        .dSelect(".agent-llm-selector__agent-dropdown")
+        .hasOptionDescription(-2, "Answers questions");
     });
 
     test("names each select for what it picks", async function (assert) {

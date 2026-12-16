@@ -146,9 +146,7 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
       .hasOptions(
         ["system_default", "desk-mic", "unplugged-mic"],
         "the missing device comes after the listed ones"
-      );
-    assert
-      .dSelect(SELECT)
+      )
       .hasDisabledOption("unplugged-mic", "it can't be picked again");
     assert
       .dom(".d-select__option[data-value='unplugged-mic'] .d-pill")

@@ -129,6 +129,16 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select.query).to eq("pub")
     expect(default_select).to be_open
     expect(page.evaluate_script("window.dSelectClicks")).to eq(0)
+    expect(default_select).to have_no_empty_message
+    default_select.search("zzz")
+    no_results = I18n.t("js.d_select.no_results_for", query: "zzz")
+    expect(default_select).to have_empty_message(no_results)
+    expect(default_select).to have_no_empty_message("No results")
+    using_wait_time(0) do
+      expect(default_select.has_empty_message?("No results")).to eq(false)
+      expect(default_select.has_no_empty_message?).to eq(false)
+      expect(default_select.has_no_empty_message?(no_results)).to eq(false)
+    end
     default_select.close
     expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
@@ -197,6 +207,8 @@ describe "UiKit | DSelect page object by value" do
 
     visit "/styleguide/molecules/select?group=showcases"
     bag = select_at("sg-ride-bag")
+    bag.open
+    expect(bag).to have_no_option_description("tyre-levers")
     bag.search("bell")
     expect(bag).to have_create_option("bell")
     expect(bag).to have_no_create_option("horn")
@@ -205,6 +217,38 @@ describe "UiKit | DSelect page object by value" do
       expect(bag.has_no_create_option?("bell")).to eq(false)
     end
     bag.close
+    pace = select_at("sg-ride-pace")
+    pace.open
+    recovery = "Easy spinning to loosen the legs after a hard day."
+    expect(pace).to have_option_description("recovery", recovery)
+    expect(pace).to have_no_option_description("recovery", "Easy spinning")
+    using_wait_time(0) do
+      expect(pace.has_option_description?("recovery", "Easy spinning")).to eq(false)
+      expect(pace.has_option_description?("missing", recovery)).to eq(false)
+      expect(pace.has_no_option_description?("recovery")).to eq(false)
+      expect(pace.has_no_option_description?("missing")).to eq(false)
+      expect(pace.has_no_option_description?("recovery", recovery)).to eq(false)
+    end
+    pace.close
+    # Each trail row also shows its ride count, so its label is longer than its name.
+    trails = select_at("sg-trails")
+    trails.open
+    names = [
+      "Riverside loop",
+      "Quarry climb",
+      "Ridge traverse",
+      "Night owl descent",
+      "Harbour sprint",
+      "Forest switchbacks",
+    ]
+    expect(trails).to have_option_names(*names)
+    expect(trails).to have_no_option_names(*names.reverse)
+    using_wait_time(0) do
+      expect(trails.has_option_names?(*names.reverse)).to eq(false)
+      expect(trails.has_no_option_names?(*names)).to eq(false)
+      expect(trails.has_option_labels?(*names)).to eq(false)
+    end
+    trails.close
     # 118 elements under family headings, 11 mounted at a time: the walk reads them all, and
     # an index counts options only, not headings.
     elements = select_at("sg-elements")

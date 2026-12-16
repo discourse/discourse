@@ -632,11 +632,13 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
     const menu = await expandPermissionMenu();
 
-    assert.strictEqual(
-      menu.option("view").description,
-      "Custom view description",
-      "uses the transformed description for an existing option"
-    );
+    assert
+      .dSelect(menu)
+      .hasOptionDescription(
+        "view",
+        "Custom view description",
+        "uses the transformed description for an existing option"
+      );
 
     assert
       .dSelect(menu)
@@ -1073,14 +1075,10 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
     assert
       .dSelect(menu)
-      .hasOption("view", "keeps permissions not banned for this grantee");
-    assert
-      .dSelect(menu)
-      .hasNoOption("edit", "removes a banned default permission");
-    assert
-      .dSelect(menu)
-      .hasNoOption("manage", "removes a banned transformed permission");
-    assert.dSelect(menu).hasOption("remove", "keeps the remove action");
+      .hasOption("view", "keeps permissions not banned for this grantee")
+      .hasNoOption("edit", "removes a banned default permission")
+      .hasNoOption("manage", "removes a banned transformed permission")
+      .hasOption("remove", "keeps the remove action");
   });
 
   test("puts mandatory permissions at the top of the rows and disables removing the permission", async function (assert) {
@@ -1219,20 +1217,18 @@ module("Integration | Component | DAccessControl", function (hooks) {
 
     const menu = await expandPermissionMenu(ownerRow);
 
-    assert.dSelect(menu).hasOption("owner", "keeps the current Owner option");
-    assert.strictEqual(
-      menu.option("owner").description,
-      i18n("access_control.manage.access_permission_owner_description", {
-        target: aclTarget.name,
-      }),
-      "describes the owner's control over the target"
-    );
-    assert.dSelect(menu).hasOption("remove", "offers the Remove action");
     assert
       .dSelect(menu)
-      .hasNoOption("view", "does not allow downgrading the owner to Viewer");
-    assert
-      .dSelect(menu)
+      .hasOption("owner", "keeps the current Owner option")
+      .hasOptionDescription(
+        "owner",
+        i18n("access_control.manage.access_permission_owner_description", {
+          target: aclTarget.name,
+        }),
+        "describes the owner's control over the target"
+      )
+      .hasOption("remove", "offers the Remove action")
+      .hasNoOption("view", "does not allow downgrading the owner to Viewer")
       .hasNoOption("edit", "does not allow downgrading the owner to Editor");
   });
 

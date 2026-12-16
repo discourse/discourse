@@ -195,10 +195,7 @@ module(
 
         assert.dom(`${PICKER} .d-select.--list`).exists();
         const properties = dSelect(`${PICKER} .d-select`);
-        assert.deepEqual(
-          properties.options().map((row) => row.name),
-          ["raw", "title"]
-        );
+        assert.dSelect(properties).hasOptionNames(["raw", "title"]);
         assert
           .dom(properties.searchField())
           .isFocused()

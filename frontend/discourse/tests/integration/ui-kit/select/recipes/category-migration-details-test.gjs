@@ -43,9 +43,7 @@ module(
       await picker.open();
       assert
         .dSelect(picker)
-        .hasOption(watched.id, "the current field retains its category");
-      assert
-        .dSelect(picker)
+        .hasOption(watched.id, "the current field retains its category")
         .hasNoOption(tracked.id, "another field's category is excluded");
       await picker.select(added.id);
       assert.deepEqual(

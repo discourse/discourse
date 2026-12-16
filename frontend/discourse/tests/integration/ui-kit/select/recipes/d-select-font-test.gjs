@@ -53,11 +53,12 @@ module(
 
         await select.open();
 
-        assert.deepEqual(
-          select.options().map((option) => option.name),
-          ["Arial", "Times New Roman"],
-          `${name}: sorted by name`
-        );
+        assert
+          .dSelect(select)
+          .hasOptionNames(
+            ["Arial", "Times New Roman"],
+            `${name}: sorted by name`
+          );
         const times = select.optionElement("times_new_roman");
         assert
           .dom(".body-font-times-new-roman", times)
@@ -92,10 +93,7 @@ module(
       const select = new DSelect(".d-select");
       await select.open();
 
-      assert.deepEqual(
-        select.options().map((option) => option.name),
-        ["Times New Roman", "Arial"]
-      );
+      assert.dSelect(select).hasOptionNames(["Times New Roman", "Arial"]);
     });
 
     test("fonts: is named Font unless the caller's texts name it", async function (assert) {

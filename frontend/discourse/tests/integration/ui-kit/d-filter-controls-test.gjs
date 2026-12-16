@@ -1508,8 +1508,7 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
         );
 
         assert.dom(".d-filter-controls__sort-trigger").doesNotExist();
-        assert.dSelect(SORT).hasValue("newest");
-        assert.dSelect(SORT).hasLabel("Newest");
+        assert.dSelect(SORT).hasValue("newest").hasLabel("Newest");
         assert.dom(SORT).hasAria("label", i18n("filter_controls.sort_label"));
         assert.dom(`${SORT} .d-icon-arrow-down-wide-short`).exists();
         assert.deepEqual(itemOrder(), [3, 2, 1]);

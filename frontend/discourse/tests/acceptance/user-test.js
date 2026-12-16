@@ -446,10 +446,12 @@ acceptance(
 
       await dSelect(LEVEL).open();
 
-      assert.strictEqual(
-        dSelect(LEVEL).option("mute").description,
-        i18n("user.user_notifications.mute_option_title")
-      );
+      assert
+        .dSelect(LEVEL)
+        .hasOptionDescription(
+          "mute",
+          i18n("user.user_notifications.mute_option_title")
+        );
 
       await dSelect(LEVEL).select("mute");
 

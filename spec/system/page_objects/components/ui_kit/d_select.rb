@@ -377,6 +377,29 @@ module PageObjects
           end
         end
 
+        # Whether the open panel's row names, the label hook each row carries, are these, in order.
+        def has_option_names?(*names)
+          require_open
+          page.has_css?(root_selector) { walk_options.map(&:name) == names.flatten.map(&:to_s) }
+        end
+
+        def has_no_option_names?(*names)
+          require_open
+          page.has_no_css?(root_selector) { walk_options.map(&:name) == names.flatten.map(&:to_s) }
+        end
+
+        # Whether the listed row with this value has exactly this description.
+        def has_option_description?(value, text)
+          description_match?(value, text.to_s)
+        end
+
+        # Whether the listed row with this value has no description, or, given `text`, isn't
+        # described by it.
+        def has_no_option_description?(value, text = nil)
+          return description_match?(value, nil) if text.nil?
+          description_match?(value, text.to_s, negative: true)
+        end
+
         # Whether keyboard navigation is on the row with this value.
         def has_active_option?(value)
           option_match?("value", value, active: true)
@@ -401,6 +424,21 @@ module PageObjects
 
         def has_no_none_option?
           kind_match?("none", nil, negative: true)
+        end
+
+        # Whether the open panel says that no option matches, with exactly `text`.
+        def has_empty_message?(text)
+          require_open
+          page.has_css?("#{linked_panel_selector} .d-select__empty", exact_text: text.to_s)
+        end
+
+        # Whether the open panel doesn't say that no option matches, or, given `text`, doesn't
+        # say it with that text.
+        def has_no_empty_message?(text = nil)
+          require_open
+          selector = "#{linked_panel_selector} .d-select__empty"
+          return page.has_no_css?(selector) if text.nil?
+          page.has_no_css?(selector, exact_text: text.to_s)
         end
 
         def has_option?(value)
@@ -914,10 +952,25 @@ module PageObjects
           page.public_send(matcher, panel) { option_in_windows?(panel, selector) }
         end
 
-        def option_in_windows?(panel, selector)
-          return true if page.has_css?(selector, wait: 0)
+        def option_in_windows?(panel, selector, **filters)
+          return true if page.has_css?(selector, wait: 0, **filters)
 
-          each_option_window(panel) { page.has_css?(selector, wait: 0) }
+          each_option_window(panel) { page.has_css?(selector, wait: 0, **filters) }
+        end
+
+        # A row with a `text` description, or with none when `text` is nil, in any window.
+        def description_match?(value, text, negative: false)
+          require_open
+          panel = linked_panel_selector
+          row = "#{panel} [role='option'][data-value]#{hook_selector("value", value)}"
+          matcher = negative ? :has_no_css? : :has_css?
+          if text.nil?
+            selector = "#{row}:not(:has(.d-select__option-description))"
+            return page.public_send(matcher, panel) { option_in_windows?(panel, selector) }
+          end
+          page.public_send(matcher, panel) do
+            option_in_windows?(panel, "#{row} .d-select__option-description", exact_text: text)
+          end
         end
 
         # Start at the top so a previous lookup cannot hide earlier, unmounted rows.

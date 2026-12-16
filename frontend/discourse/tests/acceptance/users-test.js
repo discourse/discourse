@@ -381,8 +381,7 @@ acceptance(
     test("offers the automatic group the URL holds, until another is picked", async function (assert) {
       await visit("/u?group=trust_level_0");
 
-      assert.dSelect(GROUP).hasValue("trust_level_0");
-      assert.dSelect(GROUP).hasName("Trust Level 0");
+      assert.dSelect(GROUP).hasValue("trust_level_0").hasName("Trust Level 0");
 
       await dSelect(GROUP).open();
       assert.dSelect(GROUP).hasOption("trust_level_0");

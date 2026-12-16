@@ -100,8 +100,7 @@ module(
         </template>
       );
 
-      assert.dSelect(SELECT).hasValue("Monsoon");
-      assert.dSelect(SELECT).hasLabel("Monsoon");
+      assert.dSelect(SELECT).hasValue("Monsoon").hasLabel("Monsoon");
 
       value.value = "Spring";
       await settled();
@@ -126,8 +125,7 @@ module(
       value.value = "Spring";
       await settled();
 
-      assert.dSelect(SELECT).hasValue("Spring");
-      assert.dSelect(SELECT).hasNoClear();
+      assert.dSelect(SELECT).hasValue("Spring").hasNoClear();
     });
   }
 );

@@ -57,14 +57,13 @@ acceptance("Post language selector | new select controls", function (needs) {
     await select.open();
 
     assert.dSelect(select).hasOptions(["en", "fr", "none"]);
-    assert.deepEqual(
-      select.options().map((option) => option.name),
-      [
+    assert
+      .dSelect(select)
+      .hasOptionNames([
         "English",
         "French (Français)",
         i18n("post.localizations.post_language_selector.none"),
-      ]
-    );
+      ]);
     assert
       .dom(new DSelectDOM(SELECTOR).panel)
       .includesText(i18n("post.localizations.post_language_selector.header"));

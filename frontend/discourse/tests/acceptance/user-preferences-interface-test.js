@@ -552,22 +552,26 @@ acceptance(
       await light.select(2);
 
       await light.open();
-      assert.strictEqual(
-        light.option(-1).description,
-        "Active",
-        "the palette in use until the pick is saved"
-      );
-      assert.strictEqual(light.option(2).description, null);
+      assert
+        .dSelect(light)
+        .hasOptionDescription(
+          -1,
+          "Active",
+          "the palette in use until the pick is saved"
+        );
+      assert.dSelect(light).hasNoOptionDescription(2);
       await light.close();
 
       await click(".save-changes");
 
       await light.open();
-      assert.strictEqual(
-        light.option(2).description,
-        "Active",
-        "saved, the pick is the palette in use"
-      );
+      assert
+        .dSelect(light)
+        .hasOptionDescription(
+          2,
+          "Active",
+          "saved, the pick is the palette in use"
+        );
       await light.close();
 
       const dark = dSelect(DARK);

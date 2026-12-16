@@ -301,8 +301,7 @@ module(
       );
 
       assert.dom(fieldOf().querySelector("select")).doesNotExist();
-      assert.dSelect(selectRoot()).hasValue("1");
-      assert.dSelect(selectRoot()).hasName("Mango");
+      assert.dSelect(selectRoot()).hasValue("1").hasName("Mango");
 
       await dSelect(selectRoot()).select(2);
       await formKit().submit();

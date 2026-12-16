@@ -290,11 +290,13 @@ module(
         const select = dSelect(".future-date-input .d-select");
         await select.open();
 
-        assert.strictEqual(
-          select.option("tomorrow").description,
-          formatTime(this.shortcuts.tomorrow())
-        );
-        assert.strictEqual(select.option("custom").description, null);
+        assert
+          .dSelect(select)
+          .hasOptionDescription(
+            "tomorrow",
+            formatTime(this.shortcuts.tomorrow())
+          );
+        assert.dSelect(select).hasNoOptionDescription("custom");
         assert
           .dom(".d-icon-calendar-day", select.optionElement("tomorrow"))
           .exists("rows draw the shortcut's icon");

@@ -124,10 +124,8 @@ acceptance(
         .dSelect(".day.Sunday .ends-at .d-select")
         .hasAccessibleName("Sunday end time");
 
-      assert.dSelect(MONDAY_START).hasValue(480);
-      assert.dSelect(MONDAY_START).hasLabel("8:00 AM");
-      assert.dSelect(MONDAY_END).hasValue(1020);
-      assert.dSelect(MONDAY_END).hasLabel("5:00 PM");
+      assert.dSelect(MONDAY_START).hasValue(480).hasLabel("8:00 AM");
+      assert.dSelect(MONDAY_END).hasValue(1020).hasLabel("5:00 PM");
     });
 
     test("picking no start time removes the end time", async function (assert) {

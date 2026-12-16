@@ -371,15 +371,13 @@ module(
         const select = dSelect(FIELD);
         await select.open();
 
-        assert.deepEqual(
-          select.options().map((option) => option.name),
-          ["Small", "Large"],
-          "the choices keep the server's order"
-        );
-        assert.strictEqual(
-          select.option("large").description,
-          "Hundreds of members a day"
-        );
+        assert
+          .dSelect(select)
+          .hasOptionNames(
+            ["Small", "Large"],
+            "the choices keep the server's order"
+          )
+          .hasOptionDescription("large", "Hundreds of members a day");
 
         await select.select("large");
 

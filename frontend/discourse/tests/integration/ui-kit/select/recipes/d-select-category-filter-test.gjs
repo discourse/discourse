@@ -567,11 +567,7 @@ module(
         set(this.currentUser, "trust_level", 1);
         await render(<template><DSelectCategoryFilter /></template>);
         await select().open();
-        assert.strictEqual(
-          select().option(id).description,
-          null,
-          "TL1 does not"
-        );
+        assert.dSelect(select()).hasNoOptionDescription(id, "TL1 does not");
         await select().close();
 
         set(this.currentUser, "trust_level", 0);
@@ -579,11 +575,7 @@ module(
         set(this.currentUser, "staff", true);
         await render(<template><DSelectCategoryFilter /></template>);
         await select().open();
-        assert.strictEqual(
-          select().option(id).description,
-          null,
-          "staff do not"
-        );
+        assert.dSelect(select()).hasNoOptionDescription(id, "staff do not");
       });
     });
 

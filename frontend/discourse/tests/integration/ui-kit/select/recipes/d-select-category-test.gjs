@@ -644,10 +644,12 @@ module(
 
         assert.deepEqual(optionValues().sort(), ["2", "26", "9600"]);
         assert.dSelect().hasDisabledOption(9600);
-        assert.strictEqual(
-          select().option(9600).description,
-          i18n("category_row.read_only_description")
-        );
+        assert
+          .dSelect(select())
+          .hasOptionDescription(
+            9600,
+            i18n("category_row.read_only_description")
+          );
         assert
           .dom(".read-only", select().optionElement(9600))
           .exists("its badge carries the read-only marker");
@@ -801,7 +803,7 @@ module(
         );
         await select().open();
 
-        assert.strictEqual(select().option(9600).description, "Locked here");
+        assert.dSelect(select()).hasOptionDescription(9600, "Locked here");
       });
 
       test("an empty read-only note leaves the description out", async function (assert) {
@@ -821,7 +823,7 @@ module(
         await select().open();
 
         assert.dSelect().hasDisabledOption(9600);
-        assert.strictEqual(select().option(9600).description, null);
+        assert.dSelect(select()).hasNoOptionDescription(9600);
       });
 
       test("an extension rewords the family footer, given the category and its count", async function (assert) {
@@ -1075,15 +1077,14 @@ module(
 
         await select(".single").open();
         await select(".single").search("entities");
-        assert.strictEqual(
-          select(".single").option(9800).description,
-          'baz "bar ‘foo’'
-        );
+        assert
+          .dSelect(select(".single"))
+          .hasOptionDescription(9800, 'baz "bar ‘foo’');
         await select(".single").close();
 
         await select(".multiple").open();
         await select(".multiple").search("entities");
-        assert.strictEqual(select(".multiple").option(9800).description, null);
+        assert.dSelect(select(".multiple")).hasNoOptionDescription(9800);
       });
 
       test("an action row draws its icon before its label", async function (assert) {

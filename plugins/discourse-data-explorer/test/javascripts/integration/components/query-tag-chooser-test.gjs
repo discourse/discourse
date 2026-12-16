@@ -56,11 +56,12 @@ module(
 
       const tags = dSelect(".query-tag-chooser");
       await tags.open();
-      assert.deepEqual(
-        tags.options().map((option) => option.name),
-        ["custom", "Ops", "staff"],
-        "the reserved default tag isn't offered, and ops is offered as held"
-      );
+      assert
+        .dSelect(tags)
+        .hasOptionNames(
+          ["custom", "Ops", "staff"],
+          "the reserved default tag isn't offered, and ops is offered as held"
+        );
     });
 
     test("keeps automatic tags, which can't be removed", async function (assert) {

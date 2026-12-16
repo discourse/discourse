@@ -5,6 +5,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
+import { i18n } from "discourse-i18n";
 
 /** Served in id order, which is not name order. */
 const FORM_TEMPLATES = [
@@ -137,8 +138,8 @@ module(
       await new DSelect().open();
 
       assert
-        .dom(".d-select__empty")
-        .hasText(
+        .dSelect()
+        .hasEmptyMessage(
           "No form templates yet",
           "the field stays usable and says why"
         );
@@ -151,10 +152,9 @@ module(
       await select.open();
       await select.search("tandem");
 
-      assert.dom(".d-select__empty").includesText("tandem");
       assert
-        .dom(".d-select__empty")
-        .doesNotIncludeText("No form templates yet");
+        .dSelect(select)
+        .hasEmptyMessage(i18n("d_select.no_results_for", { query: "tandem" }));
     });
   }
 );

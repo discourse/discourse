@@ -202,12 +202,9 @@ module("Integration | Component | <LanguageSwitcher />", function (hooks) {
       await dSelect(SELECTOR).open();
 
       assert.dSelect(SELECTOR).hasOptions(["en", "fr", "de"]);
-      assert.deepEqual(
-        dSelect(SELECTOR)
-          .options()
-          .map((option) => option.name),
-        ["English", "Français (French)", "Deutsch (German)"]
-      );
+      assert
+        .dSelect(SELECTOR)
+        .hasOptionNames(["English", "Français (French)", "Deutsch (German)"]);
     });
 
     test("saves the picked language to the user's account", async function (assert) {

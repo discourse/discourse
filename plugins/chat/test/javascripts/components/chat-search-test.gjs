@@ -60,12 +60,12 @@ module("Discourse Chat | Component | ChatSearch | sort", function (hooks) {
       await dSelect(SORT).open();
 
       assert.dSelect(SORT).hasOptions(["relevance", "latest"]);
-      assert.deepEqual(
-        dSelect(SORT)
-          .options()
-          .map((row) => row.name),
-        [i18n("chat.search.sort.relevance"), i18n("chat.search.sort.latest")]
-      );
+      assert
+        .dSelect(SORT)
+        .hasOptionNames([
+          i18n("chat.search.sort.relevance"),
+          i18n("chat.search.sort.latest"),
+        ]);
     });
 
     test("searches again with the picked sort", async function (assert) {

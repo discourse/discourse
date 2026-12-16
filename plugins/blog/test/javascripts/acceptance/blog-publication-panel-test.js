@@ -957,9 +957,7 @@ acceptance(
       const coAuthors = dSelect(CO_AUTHORS);
       assert
         .dSelect(coAuthors)
-        .hasAccessibleName("Co-authors", "the select is named for its field");
-      assert
-        .dSelect(coAuthors)
+        .hasAccessibleName("Co-authors", "the select is named for its field")
         .hasChips(["writer_ada"], "the held co-author is shown");
 
       await coAuthors.search("_");

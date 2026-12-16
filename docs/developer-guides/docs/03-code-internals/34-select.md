@@ -978,14 +978,22 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                               | `have_listbox`, `have_no_listbox`                                                                                             |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                             | `have_option`, `have_no_option`, `have_option_name`, `have_no_option_name`                                                    |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms |
-| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`                                                                            | `have_options(*values)`, `have_option_labels(*labels)`                                                                        |
+| A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                       | `have_option_description(value, text)`, `have_no_option_description(value)`                                                   |
+| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                   | `have_options(*values)`, `have_option_labels(*labels)`, `have_option_names(*names)`                                           |
 | The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                           | `have_none_option`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                |
+| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                               | `have_empty_message(text)`, `have_no_empty_message`                                                                           |
 
 Each check means the same in both layers. A check for something that is there or not, such as a
 row or the clear button, has a negative form in both. A check that states a whole value, such as
 the held value, the label or the whole list, has its negative form only in system specs, where a
 negated matcher would wait out the timeout. In QUnit, check for the value you expect.
 `hasLabel` and `have_label` fail on a multi-select, which holds chips instead of one label.
+`hasOptionLabels` compares the text each row shows, and `hasOptionNames` the name it carries,
+which leaves out what a custom row adds around it.
+
+In QUnit, each check returns the checker, so checks on one select can chain:
+`assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
+a longer chain takes more lines than separate checks.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
 `search` types into a closed typeahead without clicking it, and opens a select whose search field

@@ -45,7 +45,7 @@ module(
       await select.open();
 
       assert.deepEqual(listedRows(), ["view", "edit"]);
-      assert.strictEqual(select.option("view").description, "Can view content");
+      assert.dSelect(select).hasOptionDescription("view", "Can view content");
       assert.dSelect(select).hasSelectedOption("edit");
     });
 
@@ -99,10 +99,12 @@ module(
       assert
         .dom(select.optionElement("remove"))
         .includesText(i18n("access_control.manage.access_permission_remove"));
-      assert.strictEqual(
-        select.option("remove").description,
-        i18n("access_control.manage.access_permission_remove_description")
-      );
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          "remove",
+          i18n("access_control.manage.access_permission_remove_description")
+        );
 
       await select.select("remove");
 
@@ -149,7 +151,7 @@ module(
       await select.open();
 
       assert.dSelect(select).hasDisabledOption("view");
-      assert.strictEqual(select.option("view").description, "Can view content");
+      assert.dSelect(select).hasOptionDescription("view", "Can view content");
       assert.false(select.option("edit").disabled);
     });
 
@@ -172,10 +174,9 @@ module(
       await select.open();
 
       assert.dom(select.optionElement("remove")).includesText("Revoke access");
-      assert.strictEqual(
-        select.option("remove").description,
-        "Takes every permission away"
-      );
+      assert
+        .dSelect(select)
+        .hasOptionDescription("remove", "Takes every permission away");
     });
 
     test("is named Permission unless the call site names it, and takes an id", async function (assert) {

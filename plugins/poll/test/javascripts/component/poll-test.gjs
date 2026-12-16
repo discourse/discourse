@@ -1177,20 +1177,24 @@ module(
       const rank = dSelect(rankOf(THIS));
       await rank.open();
 
-      assert.dSelect(rank).hasOptions([0, 1, 2, 3]);
-      assert.deepEqual(
-        rank.options().map((row) => row.name),
-        [i18n("poll.options.ranked_choice.abstain"), "1", "2", "3"]
-      );
-      assert.strictEqual(
-        rank.option(1).description,
-        i18n("poll.options.ranked_choice.highest_priority")
-      );
-      assert.strictEqual(rank.option(2).description, null);
-      assert.strictEqual(
-        rank.option(3).description,
-        i18n("poll.options.ranked_choice.lowest_priority")
-      );
+      assert
+        .dSelect(rank)
+        .hasOptions([0, 1, 2, 3])
+        .hasOptionNames([
+          i18n("poll.options.ranked_choice.abstain"),
+          "1",
+          "2",
+          "3",
+        ])
+        .hasOptionDescription(
+          1,
+          i18n("poll.options.ranked_choice.highest_priority")
+        )
+        .hasNoOptionDescription(2)
+        .hasOptionDescription(
+          3,
+          i18n("poll.options.ranked_choice.lowest_priority")
+        );
     });
 
     test("ranks an option, and back to Abstain, deciding whether the vote can be cast", async function (assert) {

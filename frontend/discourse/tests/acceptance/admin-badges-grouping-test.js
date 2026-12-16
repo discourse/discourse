@@ -74,10 +74,9 @@ acceptance("Admin - Badges - Grouping | new select controls", function (needs) {
     await select.open();
 
     assert.dSelect(select).hasOptions([1, 2, 5]);
-    assert.deepEqual(
-      select.options().map((option) => option.name),
-      ["Getting Started", "Community", "Other"]
-    );
+    assert
+      .dSelect(select)
+      .hasOptionNames(["Getting Started", "Community", "Other"]);
   });
 
   test("saves the picked grouping with the badge", async function (assert) {

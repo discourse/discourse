@@ -41,16 +41,17 @@ module(
       assert
         .dom(".d-group-option__name", optionNamed("support"))
         .hasText("Support crew");
-      assert.strictEqual(select.option(10).description, "support");
-      assert.strictEqual(
-        select.option(11).description,
-        null,
-        "a name that repeats the full name isn't shown"
-      );
+      assert.dSelect(select).hasOptionDescription(10, "support");
+      assert
+        .dSelect(select)
+        .hasNoOptionDescription(
+          11,
+          "a name that repeats the full name isn't shown"
+        );
       assert
         .dom(".d-group-option__name", optionNamed("sales"))
         .hasText("sales", "a group without a full name shows its name");
-      assert.strictEqual(select.option(12).description, null);
+      assert.dSelect(select).hasNoOptionDescription(12);
       assert
         .dom(".d-group-option .d-icon")
         .doesNotExist("a list of only groups has no group icon");

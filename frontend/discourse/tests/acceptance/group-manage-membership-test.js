@@ -569,9 +569,7 @@ acceptance(
         .hasNoOption(
           2,
           "members-only visibility is removed while anyone can join"
-        );
-      assert
-        .dSelect(".groups-form-visibility-level")
+        )
         .hasOption(0, "public visibility stays available");
       await visibility.close();
 

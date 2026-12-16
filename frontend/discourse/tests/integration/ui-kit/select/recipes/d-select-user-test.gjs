@@ -211,8 +211,8 @@ module(
         staged.value = includeStaged;
         await select.open();
         assert
-          .dom(".d-select__empty")
-          .hasText(
+          .dSelect(select)
+          .hasEmptyMessage(
             i18n("select_user.type_to_search"),
             "nothing was searched yet"
           );
@@ -525,11 +525,13 @@ module(
 
       assert.strictEqual(requests.at(-1).include_messageable_groups, "true");
       assert.dom(".d-group-option .d-icon-users").exists();
-      assert.strictEqual(
-        select.option("team").description,
-        "The Team",
-        "a different full name is the description"
-      );
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          "team",
+          "The Team",
+          "a different full name is the description"
+        );
       assert
         .dom(".d-select__option-description", optionNamed("Support_Team"))
         .doesNotExist("a full name equal to the name isn't repeated");
@@ -715,7 +717,7 @@ module(
       await select.open();
       await select.search("bob");
 
-      assert.strictEqual(select.option("bob").description, "On vacation");
+      assert.dSelect(select).hasOptionDescription("bob", "On vacation");
       assert
         .dom(".d-user-option__status img.emoji")
         .hasAttribute("alt", "", "the emoji doesn't add its code to the name");
@@ -948,11 +950,13 @@ module(
         assert
           .dom(".d-group-option__reason", row)
           .hasText("Not allowed", "the reason is drawn in the row");
-        assert.strictEqual(
-          select.option("anonymous_users").description,
-          "Anonymous users",
-          "the full name stays"
-        );
+        assert
+          .dSelect(select)
+          .hasOptionDescription(
+            "anonymous_users",
+            "Anonymous users",
+            "the full name stays"
+          );
 
         await select.select("anonymous_users");
         assert.false(onChange.called, "the row is not picked");
@@ -995,11 +999,13 @@ module(
           .dSelect(select)
           .hasDisabledOption("bob", "the caller's setting holds");
         assert.false(select.option("alice").disabled, "a bare row keeps none");
-        assert.strictEqual(
-          select.option("team").description,
-          "Everyone on call",
-          "the caller's description wins"
-        );
+        assert
+          .dSelect(select)
+          .hasOptionDescription(
+            "team",
+            "Everyone on call",
+            "the caller's description wins"
+          );
 
         await select.select("team");
         assert.deepEqual(

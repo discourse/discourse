@@ -1975,13 +1975,12 @@ module(
           </template>
         );
         await dSelect().open();
-        assert.deepEqual(
-          dSelect()
-            .options()
-            .map((option) => option.name),
-          ["held", "other"],
-          "the translated excluded row is absent"
-        );
+        assert
+          .dSelect()
+          .hasOptionNames(
+            ["held", "other"],
+            "the translated excluded row is absent"
+          );
         assert.deepEqual(
           [].concat(
             requests.at(-1)["selected_tag_ids[]"] ??

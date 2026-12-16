@@ -55,15 +55,12 @@ module("Integration | Component | AiGistToggle", function (hooks) {
       await dSelect(TOGGLE).open();
 
       assert.dSelect(TOGGLE).hasOptions(["table", "table-ai"]);
-      assert.deepEqual(
-        dSelect(TOGGLE)
-          .options()
-          .map((option) => option.name),
-        [
+      assert
+        .dSelect(TOGGLE)
+        .hasOptionNames([
           i18n("discourse_ai.summarization.topic_list_layout.button.compact"),
           i18n("discourse_ai.summarization.topic_list_layout.button.expanded"),
-        ]
-      );
+        ]);
       assert
         .dom(".d-icon-discourse-table", dSelect(TOGGLE).optionElement("table"))
         .exists();
@@ -73,12 +70,14 @@ module("Integration | Component | AiGistToggle", function (hooks) {
           dSelect(TOGGLE).optionElement("table-ai")
         )
         .exists();
-      assert.strictEqual(
-        dSelect(TOGGLE).option("table-ai").description,
-        i18n(
-          "discourse_ai.summarization.topic_list_layout.button.expanded_description"
-        )
-      );
+      assert
+        .dSelect(TOGGLE)
+        .hasOptionDescription(
+          "table-ai",
+          i18n(
+            "discourse_ai.summarization.topic_list_layout.button.expanded_description"
+          )
+        );
     });
 
     test("stores the picked layout and shows its icon", async function (assert) {

@@ -1895,9 +1895,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       .hasName(
         "First item in top menu",
         "the blank value is a choice, shown by its name"
-      );
-    assert
-      .dSelect(control)
+      )
       .hasNoClear("the blank choice is picked, not cleared to");
 
     await dSelect(control).open();

@@ -193,31 +193,29 @@ module(
 
       const select = await openWithDescriptions(options);
 
-      assert.strictEqual(
-        select.option(1).description,
-        "Granted for bright ideas",
-        "markup is dropped, spacing kept"
-      );
+      assert
+        .dSelect(select)
+        .hasOptionDescription(
+          1,
+          "Granted for bright ideas",
+          "markup is dropped, spacing kept"
+        );
       assert
         .dom(
           ".d-select__option-description a, .d-select__option-description b",
           select.optionElement(1)
         )
         .doesNotExist("no markup is drawn");
-      assert.strictEqual(
-        select.option(2).description,
-        null,
-        "a badge without a description shows none"
-      );
+      assert
+        .dSelect(select)
+        .hasNoOptionDescription(2, "a badge without a description shows none");
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
       const plain = new DSelect();
       await plain.open();
-      assert.strictEqual(
-        plain.option(1).description,
-        null,
-        "descriptions are hidden unless asked for"
-      );
+      assert
+        .dSelect(plain)
+        .hasNoOptionDescription(1, "descriptions are hidden unless asked for");
     });
 
     test("@descriptions cuts a long description short, ending on a word, not a space", async function (assert) {
@@ -239,7 +237,7 @@ module(
 
         const select = await openWithDescriptions(options);
 
-        assert.strictEqual(select.option(1).description, expected, name);
+        assert.dSelect(select).hasOptionDescription(1, expected, name);
       }
     });
 
@@ -311,7 +309,7 @@ module(
         control.src = `/images/badge-description-control-${Date.now()}.png`;
       });
 
-      assert.strictEqual(select.option(1).description, "Bright");
+      assert.dSelect(select).hasOptionDescription(1, "Bright");
       assert.strictEqual(
         performance.getEntriesByName(probe).length,
         0,

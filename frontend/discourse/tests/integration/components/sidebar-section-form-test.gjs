@@ -365,8 +365,7 @@ module(
         );
 
       await dSelect(french).open();
-      assert.dSelect(french).hasDisabledOption("ja");
-      assert.dSelect(french).hasNoOption("en");
+      assert.dSelect(french).hasDisabledOption("ja").hasNoOption("en");
     });
   }
 );

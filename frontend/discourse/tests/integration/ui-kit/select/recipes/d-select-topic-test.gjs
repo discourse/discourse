@@ -474,7 +474,7 @@ module(
       assert
         .dom(".d-select__min-chars")
         .doesNotExist("no keep-typing hint: any term searches");
-      assert.dom(".d-select__empty").doesNotExist("and no empty result");
+      assert.dSelect().hasNoEmptyMessage("and no empty result");
     });
 
     test("leaves out the excluded topics", async function (assert) {
