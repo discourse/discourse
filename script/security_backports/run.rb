@@ -556,7 +556,9 @@ class SecurityBackports
   end
 
   def waiting_on_ci?(blocking)
-    blocking.values.all? { |run| run.nil? || IN_FLIGHT.include?(run["status"]) }
+    blocking.values.all? do |run|
+      run.nil? || IN_FLIGHT.include?(run["status"]) || run["conclusion"] == "cancelled"
+    end
   end
 
   def publish_backports(plan, summary:)
