@@ -93,6 +93,7 @@ class Post < ActiveRecord::Base
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
   RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
+  CATEGORY_DESCRIPTION_PROMPT_PREFIX = "category_description_prompt_prefix"
 
   SHORT_POST_CHARS = 1200
   WORD_PATTERN = /[[:word:]]+/
@@ -675,18 +676,57 @@ class Post < ActiveRecord::Base
     sync_category_description
   end
 
-  def sync_category_description(category = nil)
+  def sync_category_description(category = nil, notify_category_change: true)
     category ||= Category.find_by(topic_id:)
     return unless category
+    return category if category.description_mode_simple?
 
-    if (html = Category.first_paragraph_description(cooked))
-      new_description = html unless html.starts_with?(Category.post_template[..50])
-      return category if category.description == new_description
-      category.update_column(:description, new_description)
+    html = Category.first_paragraph_description(cooked)
+    return unless html
+
+    new_description = category_description_from_cooked(html)
+    return category if category.description == new_description
+
+    updated =
+      Category.where(id: category.id, description_mode: :topic).update_all(
+        description: new_description,
+      )
+    if updated > 0
+      category.description = new_description
       category.publish_category
-      Site.clear_cache
-      category
+      if notify_category_change
+        DB.after_commit do
+          Site.clear_category_localization_cache
+          DiscourseEvent.trigger(:category_description_changed, category)
+        end
+      end
     end
+    category
+  end
+
+  def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
+    return unless html
+
+    source = raw.lstrip
+    prompt_prefix = custom_fields[CATEGORY_DESCRIPTION_PROMPT_PREFIX]
+    return if prompt_prefix.present? && source.start_with?(prompt_prefix)
+    return if source.start_with?("(Replace this first paragraph with a brief description")
+
+    # Older bundled placeholders start with a parenthesis. Avoid loading every locale
+    # on ordinary About edits, while still checking customized templates.
+    other_locales =
+      if source.start_with?("(", "（")
+        I18n.available_locales
+      else
+        overrides =
+          TranslationOverride
+            .where(translation_key: %w[category.post_template category.replace_paragraph])
+            .distinct
+            .pluck(:locale)
+        I18n.available_locales & overrides.map(&:to_sym)
+      end
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym, :en] | other_locales
+    html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 
   def is_reply_by_email?

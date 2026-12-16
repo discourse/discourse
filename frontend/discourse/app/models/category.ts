@@ -144,6 +144,8 @@ export interface CategoryFields {
   icon: string | null;
   emoji: string | null;
   description?: string | null;
+  description_mode?: "topic" | "simple";
+  simple_description?: string | null;
   description_text?: string | null;
   description_excerpt?: string | null;
   topic_url?: string | null;
@@ -1163,6 +1165,8 @@ export default class Category extends RestModel {
         slug: this.slug,
         color: this.color,
         text_color: this.text_color,
+        description_mode: this.description_mode,
+        simple_description: this.simple_description,
         permissions: this._permissionsForUpdate(),
         auto_close_hours: this.auto_close_hours,
         auto_close_based_on_last_post: this.get(

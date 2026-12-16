@@ -2015,7 +2015,9 @@ CREATE TABLE public.categories (
     emoji character varying,
     icon character varying,
     locale character varying(20),
-    topic_title_placeholder character varying
+    topic_title_placeholder character varying,
+    description_mode integer DEFAULT 0 NOT NULL,
+    simple_description text
 );
 
 
@@ -3247,7 +3249,7 @@ CREATE TABLE public.category_localizations (
     category_id bigint NOT NULL,
     locale character varying(20) NOT NULL,
     name character varying(50) NOT NULL,
-    description character varying(1000),
+    description character varying(4000),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -27385,7 +27387,9 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215055845'),
 ('20261215015105'),
+('20261215012353'),
 ('20261214073423'),
 ('20261211184311'),
 ('20261210175707'),
