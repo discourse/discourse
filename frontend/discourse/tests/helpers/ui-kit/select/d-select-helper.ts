@@ -63,6 +63,14 @@ class DSelect {
     return this.#dom.accessibleName;
   }
 
+  /**
+   * Returns the element of the held chip with this value, for checks on the chip's own markup.
+   * Fails when the select holds no chip with that value. Check absence with `hasNoChip`.
+   */
+  chipElement(value: unknown): HTMLElement {
+    return this.#dom.chipElement(value);
+  }
+
   /** Reads the held chips, in the order they are shown. */
   chips(): DSelectChipRead[] {
     return this.#dom.readChips();

@@ -951,18 +951,18 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` accepts a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`.
 
-| Task                                | Driver                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           |
-| Type in or paste into the search    | `search(text)`, `paste(text)`                                                       |
-| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` |
-| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                |
-| Remove a held value                 | `remove(value)`, `removeByName(name)`                                               |
-| Press keys in the select            | `press(key)`                                                                        |
-| Read the held value and name        | `value()`, `name()`                                                                 |
-| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                      |
-| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                             |
-| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`        |
+| Task                                | Driver                                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                          |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                      |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                               |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                              |
+| Press keys in the select            | `press(key)`                                                                                       |
+| Read the held value and name        | `value()`, `name()`                                                                                |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` |
 
 | Check                    | `assert.dSelect()`                                                                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -971,6 +971,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
 | The clear button         | `hasClear`, `hasNoClear`                                                                                                                |
 | The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
+| The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    |
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
@@ -1008,6 +1009,12 @@ one of those elements to `assert.dom()`. `root` is the select's outer element. `
 element with the combobox role, for checks on what assistive technology reaches, such as its ARIA
 attributes or focus. `searchField` is the field a search types into, for its value or for raw
 input events. On a typeahead the two are the same input; on a button select or a list they are
-not. `optionElement` is one listed row. Each fails when its element is missing.
+not. `optionElement` is one listed row, and `chipElement` one held chip. Each fails when its
+element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions.
+
+A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
+rows, descriptions, chips, the label, the placeholder, the empty message and the search field.
+Reach the part through the helpers instead. A test that measures one of these parts, such as where
+a description sits, can turn the rule off for that line and say why.
