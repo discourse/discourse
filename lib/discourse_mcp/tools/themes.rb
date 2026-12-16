@@ -24,6 +24,7 @@ module DiscourseMcp
         tests_js
         migrations
         about
+        email
       ].freeze
       FIELD_TYPES = %w[
         html
@@ -35,6 +36,7 @@ module DiscourseMcp
         js
         theme_screenshot_upload_var
         json
+        text
       ].freeze
 
       FIELD_INPUT_SCHEMA = {
@@ -122,6 +124,7 @@ module DiscourseMcp
                  ThemeField.types[:js],
                  ThemeField.types[:yaml],
                  ThemeField.types[:json],
+                 ThemeField.types[:text],
                ].include?(type_id) && candidate.file_path.nil?
               raise ToolError, I18n.t("mcp.errors.theme_field_location_invalid")
             end

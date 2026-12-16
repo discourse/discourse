@@ -477,6 +477,7 @@ module DiscourseMcp
           truncated: SchemaDefinition::BOOLEAN,
           accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
           topic_accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
+          uploads: SchemaDefinition.array(items: PostUploads::UPLOAD_SCHEMA),
         )
 
       def self.call(arguments:, request_context:)
@@ -494,6 +495,8 @@ module DiscourseMcp
             :accepted_answer,
             :topic_accepted_answer,
           )
+        uploads = PostUploads.visible(PostUploads.for_post(post), request_context)
+        result[:uploads] = uploads.map { |upload| PostUploads.as_json(upload) }
         ToolHelpers.text_and_structured(result)
       end
     end

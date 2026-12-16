@@ -3593,6 +3593,8 @@ da:
       save_error: Der opstod en fejl da kategorien skulle gemmes.
       validations:
         icon_required: "Vælg et ikon."
+      description_mode:
+        simple: "Enkel tilstand"
       icon_search_placeholder: "Søg…"
       description: "Beskrivelse"
       style: "Stil"
@@ -3609,8 +3611,6 @@ da:
       no_description: "Der er ingen beskrivelse for denne kategori."
       change_in_category_topic: "Rediger beskrivelse"
       latest_topics: "Seneste emner"
-      description_expand: "Vis mere"
-      description_collapse: "Vis mindre"
       already_used: "Denne farve er blevet brugt af en anden kategori"
       security: "Sikkerhed"
       security_add_group: "Tilføj en gruppe"
@@ -4954,6 +4954,9 @@ da:
         impersonate_all_users: Efterlign enhver bruger
         user_placeholder: Indtast brugernavn
         description_placeholder: Hvad skal denne nøgle bruges til?
+        ip:
+          site: "Standard for websted"
+          default_label: "Standard for websted:"
         save: Gem
         revoked: Tilbagekaldt
         expires: Udløber
@@ -4963,12 +4966,8 @@ da:
           title: Udløber
           never: Aldrig
           until: "Indtil %{date}"
-        not_shown_again: Denne nøgle vil ikke blive vist igen. Sørg for at tage en kopi før du fortsætter.
         continue: Fortsæt
         scopes:
-          description: |
-            Når du bruger anvendelsesområder, kan du begrænse en API-nøgle til et bestemt sæt endepunkter.
-            Du kan også definere hvilke parametre der vil blive tilladt. Brug kommaer til at adskille flere værdier.
           title: Anvendelsesområder
           read_only: Læs kun
           global: Globalt
@@ -5508,6 +5507,7 @@ da:
             text: "Efter sidehoved"
           footer:
             text: "Sidefod"
+          email: "E-mail"
           embedded_scss:
             text: "Indlejret CSS"
           color_definitions:
@@ -5632,7 +5632,10 @@ da:
         test_email_address: "e-mail-adress der skal testes"
         send_test: "Send test e-mail"
         sent_test: "sendt!"
-        preview_digest_desc: "Forhåndsvis indholdet af de opsamlings-emails der sendes til inaktive brugere"
+        preview_types:
+          digest: "Statistik"
+        preview_default_theme: "Standard for websted"
+        preview_subject: "Emne"
         refresh: "Opdatér"
         send_digest_label: "Send dette resultat til:"
         send_digest: "Send"
@@ -5641,7 +5644,6 @@ da:
         html: "html"
         text: "text"
         html_preview: "Forhåndsvisning af E-mail"
-        no_result: "Ingen resultater for sammenfatning."
         reply_key: "Svar nøgle"
         incoming_emails:
           from_address: "Fra"
@@ -5715,6 +5717,8 @@ da:
           modal_title: "Detaljer"
           no_previous: "Der er ingen forrig værdi."
           deleted: "Ingen ny værdi. Rækken blev slettet."
+          api_key_allowed_ips_default: "Standard for websted"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             delete_user: "slet bruger"
             change_trust_level: "skift tillidsniveau"
@@ -5944,6 +5948,9 @@ da:
             type:
               key: "type"
               type: "streng"
+        localizations:
+          title: "Oversættelser"
+          unknown_source_language: "Ukendt"
         field_placeholders:
           id: "indtast-id-her"
           choices:

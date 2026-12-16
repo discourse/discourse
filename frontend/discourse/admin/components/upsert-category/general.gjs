@@ -1,36 +1,32 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import CategoryNameStyle from "discourse/admin/components/upsert-category/name-style";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import {
   availableCategoryType,
   unavailableBadgeText,
 } from "discourse/lib/category-type-utils";
-import { AUTO_GROUPS } from "discourse/lib/constants";
+import {
+  AUTO_GROUPS,
+  USER_OPTION_COMPOSITION_MODES,
+} from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import { runOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   applyBehaviorTransformer,
   applyValueTransformer,
 } from "discourse/lib/transformer";
 import Category from "discourse/models/category";
-import Composer from "discourse/models/composer";
 import PermissionType from "discourse/models/permission-type";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
-import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dEmoji from "discourse/ui-kit/helpers/d-emoji";
@@ -38,22 +34,13 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const DISCUSSION_TYPE_ID = "discussion";
+const RICH_EDITOR_MODE = USER_OPTION_COMPOSITION_MODES.rich;
 
 export default class UpsertCategoryGeneral extends Component {
-  @service appEvents;
+  @service router;
   @service site;
   @service siteSettings;
-  @service toasts;
-  @service composer;
-  @service store;
   @service categoryTypeChooser;
-
-  @tracked loadingDescription = false;
-
-  /** @type {string | null} */
-  @tracked descriptionHtml = null;
-  @tracked descriptionExpanded = false;
-  @tracked descriptionOverflows = false;
 
   uncategorizedSiteSettingLink = getURL(
     "/admin/site_settings/category/all_results?filter=allow_uncategorized_topics"
@@ -72,22 +59,6 @@ export default class UpsertCategoryGeneral extends Component {
       ...type,
       preventRemoval: type.id === DISCUSSION_TYPE_ID,
     }));
-  }
-
-  get showDescription() {
-    const category = this.args.category;
-    return (
-      !category.isUncategorizedCategory && category.id && category.topic_url
-    );
-  }
-
-  get categoryDescription() {
-    const description = this.descriptionHtml ?? this.args.category.description;
-    if (description) {
-      return trustHTML(description);
-    }
-
-    return trustHTML(i18n("category.no_description"));
   }
 
   // This needs to be dynamic because the name of the everyone group can be changed by admins
@@ -237,57 +208,11 @@ export default class UpsertCategoryGeneral extends Component {
   }
 
   @action
-  registerDescriptionListener() {
-    this.appEvents.on("composer:edited-post", this, this._refreshDescription);
-  }
-
-  @action
-  unregisterDescriptionListener() {
-    this.appEvents.off("composer:edited-post", this, this._refreshDescription);
-  }
-
-  @action
-  checkDescriptionOverflow(element) {
-    if (!this.descriptionExpanded) {
-      this.descriptionOverflows = element.scrollHeight > element.clientHeight;
-    }
-  }
-
-  @action
-  toggleDescriptionExpanded() {
-    this.descriptionExpanded = !this.descriptionExpanded;
-  }
-
-  @action
-  async editCategoryDescription() {
-    this.loadingDescription = true;
-
-    try {
-      const topicData = await ajax(`${this.args.category.topic_url}.json`);
-      const firstPost = topicData.post_stream?.posts?.[0];
-      if (!firstPost) {
-        return;
-      }
-
-      this.composer.close();
-
-      const post = this.store.createRecord("post", firstPost);
-      const topic = this.store.createRecord("topic", topicData);
-      post.set("topic", topic);
-
-      await this.composer.open({
-        post,
-        topic,
-        action: Composer.EDIT,
-        draftKey: topicData.draft_key || `topic_${topicData.id}`,
-        draftSequence: topicData.draft_sequence ?? 0,
-        skipJumpOnSave: true,
-      });
-    } catch (e) {
-      popupAjaxError(e);
-    } finally {
-      this.loadingDescription = false;
-    }
+  editAboutTopic() {
+    const transition = this.router.transitionTo(
+      withoutPrefix(this.args.category.topic_url)
+    );
+    transition.data.editFirstPost = true;
   }
 
   @action
@@ -516,26 +441,6 @@ export default class UpsertCategoryGeneral extends Component {
     return this.args.form.setProperties(changes);
   }
 
-  async _refreshDescription() {
-    const category = this.args.category;
-    if (!category?.id) {
-      return;
-    }
-
-    const result = await Category.reloadById(category.id);
-    if (result?.category?.description) {
-      category.set("description", result.category.description);
-      this.descriptionHtml = result.category.description;
-
-      this.toasts.success({
-        duration: "short",
-        data: {
-          message: i18n("category.description_updated"),
-        },
-      });
-    }
-  }
-
   <template>
     {{#if (or this.isEditingExistingCategory @showAdvancedTabs)}}
       <@form.Field
@@ -625,65 +530,68 @@ export default class UpsertCategoryGeneral extends Component {
         @form={{@form}}
       />
 
-      {{#if this.showDescription}}
-        <div
-          {{didInsert this.registerDescriptionListener}}
-          {{willDestroy this.unregisterDescriptionListener}}
-        >
-          <@form.Container
-            class="edit-category-description-container --full"
-            @title={{i18n "category.description"}}
-          >
-            <div
-              class={{dConcatClass
-                "description-content"
-                (unless this.descriptionExpanded "--collapsed")
-                (if this.descriptionOverflows "--overflowing")
-              }}
-              {{didInsert this.checkDescriptionOverflow}}
-              {{didUpdate
-                this.checkDescriptionOverflow
-                this.categoryDescription
-              }}
-            >
-              <DDecoratedHtml
-                @className="readonly-field"
-                @html={{this.categoryDescription}}
-              />
-            </div>
-
-            <div class="description-actions">
-              {{#if @category.topic_url}}
-                <@form.Button
-                  class="btn-default btn-small edit-category-description"
-                  @action={{this.editCategoryDescription}}
-                  @icon="pencil"
-                  @isLoading={{this.loadingDescription}}
-                  @label="edit"
-                />
-              {{/if}}
-              {{#if this.descriptionOverflows}}
-                <@form.Button
-                  class="btn-flat btn-small toggle-description"
-                  @action={{this.toggleDescriptionExpanded}}
-                  @icon={{if
-                    this.descriptionExpanded
-                    "chevron-up"
-                    "chevron-down"
-                  }}
-                  @label={{if
-                    this.descriptionExpanded
-                    "category.description_collapse"
-                    "category.description_expand"
-                  }}
-                />
-              {{/if}}
-            </div>
-          </@form.Container>
-        </div>
-      {{/if}}
-
       {{#unless @category.isUncategorizedCategory}}
+        <@form.Field
+          @format="max"
+          @name="description_mode"
+          @showOptional={{false}}
+          @title={{i18n "category.description"}}
+          @type="radio-group"
+          as |field|
+        >
+          <field.Control as |group|>
+            <group.Radio @value="topic" as |radio|>
+              <radio.Title>{{i18n
+                  "category.description_mode.topic"
+                }}</radio.Title>
+              <radio.Description>{{i18n
+                  "category.description_mode.topic_help"
+                }}</radio.Description>
+            </group.Radio>
+            <group.Radio @value="simple" as |radio|>
+              <radio.Title>{{i18n
+                  "category.description_mode.simple"
+                }}</radio.Title>
+              <radio.Description>{{i18n
+                  "category.description_mode.simple_help"
+                }}</radio.Description>
+            </group.Radio>
+          </field.Control>
+        </@form.Field>
+
+        {{#if (eq @transientData.description_mode "simple")}}
+          <@form.Field
+            @format="max"
+            @name="simple_description"
+            @showOptional={{false}}
+            @title={{i18n "category.description_mode.editor_label"}}
+            @type="composer"
+            as |field|
+          >
+            <field.Control
+              @forceEditorMode={{RICH_EDITOR_MODE}}
+              @placeholder={{i18n "category.description_mode.placeholder"}}
+            />
+          </@form.Field>
+        {{else if @category.topic_url}}
+          <@form.Button
+            class="btn-default btn-small edit-category-description"
+            @action={{this.editAboutTopic}}
+            @icon="pencil"
+            @label="category.description_mode.edit_topic"
+          />
+        {{else}}
+          <@form.Alert @icon="circle-info">
+            {{i18n
+              (if
+                this.isEditingExistingCategory
+                "category.description_mode.topic_after_save"
+                "category.description_mode.topic_after_create"
+              )
+            }}
+          </@form.Alert>
+        {{/if}}
+
         <@form.Field
           @format="max"
           @name="parent_category_id"

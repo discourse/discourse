@@ -152,3 +152,7 @@ id:
     summarization:
       chat:
         no_targets: "Tidak ada pesan selama periode yang dipilih."
+    concepts:
+      activity_report:
+        metrics:
+          posts: "Pos"

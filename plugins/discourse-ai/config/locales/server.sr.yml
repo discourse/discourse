@@ -85,3 +85,8 @@ sr:
           title: "Odobri"
         reject:
           title: "Odbij"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Poruka"

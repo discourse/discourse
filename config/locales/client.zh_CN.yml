@@ -2921,7 +2921,6 @@ zh_CN:
       resend_countdown: "重新发送验证码 (%{count}s)"
       code_resent: "我们发送了一个新的验证码。"
       use_different_email: "使用不同的电子邮件地址"
-      use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
       signup_email_instructions: "输入您的电子邮件地址即可加入此社区。"
@@ -5039,6 +5038,8 @@ zh_CN:
         groups_required: "为此审批模式选择至少一个群组。"
       name: "类别名称"
       name_and_style: "类别名称和样式"
+      description_mode:
+        simple: "简单模式"
       choose_style: "选择类别样式（当前为 %{style}）"
       choose_style_with_icon: "选择类别样式（目前为 %{name} 图标）"
       choose_style_with_emoji: "选择类别样式（目前为 %{name} 表情符号）"
@@ -5074,9 +5075,6 @@ zh_CN:
       change_in_category_topic: "编辑描述"
       latest_topics: "最新话题"
       view_all_topics: "查看所有话题 (%{number})"
-      description_updated: "描述已更新"
-      description_expand: "展开"
-      description_collapse: "收起"
       already_used: "此颜色已被其他类别使用"
       color_palette: "调色板"
       security: "安全性"
@@ -7034,9 +7032,6 @@ zh_CN:
             server_settings:
               title: "服务器设置"
               header_description: "配置发送给成员的电子邮件的设置"
-            preview_summary:
-              title: "预览总结"
-              header_description: "预览发送给停用用户的总结电子邮件的内容"
             advanced_test:
               title: "高级测试"
               header_description: "查看 Discourse 如何处理收到的电子邮件"
@@ -7088,7 +7083,6 @@ zh_CN:
           header_description: "插件可以通过附加功能增强您的社区。下面列出了预安装的插件和自定义插件。"
         api_keys:
           title: "API 密钥"
-          header_description: "API 密钥功能可让您安全地将 Discourse 与外部系统集成并自动执行操作。管理员可以创建具有特定范围的密钥来控制对资源和敏感数据的访问。范围限制功能，确保增强的安全性。"
           keywords: "令牌|作用域"
         webhooks:
           title: "网络钩子"
@@ -7704,7 +7698,6 @@ zh_CN:
         no_custom_groups: "创建一个自定义群组"
       api_keys:
         title: "API 密钥"
-        description: "API 密钥功能可让您安全地将 Discourse 与外部系统集成并自动执行操作。管理员可以创建具有特定范围的密钥来控制对资源和敏感数据的访问。范围限制功能，确保增强的安全性。"
         add: "添加 API 密钥"
         edit: "编辑"
         save: "保存"
@@ -7723,6 +7716,10 @@ zh_CN:
         show_all: "显示所有键"
         no_keys_for_user: "此帐户没有 API 密钥。"
         load_more: "加载更多密钥"
+        ip_access:
+          any: "任何"
+          restricted: "受限"
+          blocked: "已屏蔽"
       api:
         generate_master: "生成主 API 密钥"
         none: "当前没有有效的 API 密钥。"
@@ -7769,14 +7766,9 @@ zh_CN:
           expires_at: 到期时间
           timezone: "时间以您的本地时区为准（%{zone}）"
           future: 选择一个未来的日期和时间。
-          never_warning: 此密钥将一直有效，直到被撤销为止。设置过期时间，以便泄露或遗忘的密钥自动失效。
         delete: 永久删除
-        not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
         continue: 继续
         scopes:
-          description: |
-            使用范围时，您可以将一个 API 密钥限制到一组特定的端点。
-            您还可以定义允许哪些参数。使用逗号分隔多个值。
           title: 范围
           one_or_more: 必须至少选择一个作用域。
           granular: 精细
@@ -8597,6 +8589,7 @@ zh_CN:
           footer:
             text: "页脚"
             title: "在页面底部呈现的基本 HTML"
+          email: "电子邮件地址"
           embedded_scss:
             text: "嵌入式 CSS"
             title: "当 Discourse 评论嵌入另一个站点时要包含的 CSS"
@@ -8769,7 +8762,6 @@ zh_CN:
         settings: "设置"
         templates: "模板"
         templates_title: "电子邮件模板"
-        preview_digest: "预览摘要"
         advanced_test:
           title: "高级测试"
           desc: "了解 Discourse 如何处理收到的电子邮件。为了能够正确处理电子邮件，请将整个原始电子邮件消息粘贴到下方。"
@@ -8795,7 +8787,10 @@ zh_CN:
         send_test: "发送测试电子邮件"
         sent_test: "已发送！"
         delivery_method: "投递方式"
-        preview_digest_desc: "预览发送给停用用户的总结电子邮件的内容。"
+        preview_types:
+          digest: "摘要"
+          password_reset_code: "密码重置码"
+        preview_subject: "主题"
         refresh: "刷新"
         send_digest_label: "将此结果发送至："
         send_digest: "发送"
@@ -8805,7 +8800,6 @@ zh_CN:
         text: "文本"
         html_preview: "电子邮件内容预览"
         last_seen_user: "用户最后上线时间："
-        no_result: "没有找到总结的结果。"
         reply_key: "回复键"
         post_link_with_smtp: "POST 和 SMTP 详细信息"
         skipped_reason: "跳过原因"
@@ -8891,6 +8885,7 @@ zh_CN:
           no_previous: "没有之前的值。"
           deleted: "没有新值。记录已被删除。"
           filter_date_time: "筛选日期和时间"
+          api_key_allowed_ips_none: "无"
           actions:
             permanently_delete_post_revisions: "永久删除帖子修订"
             mcp_client_updated: "更新 MCP OAuth 客户端"
@@ -9205,6 +9200,10 @@ zh_CN:
               description: "对于输入字段，您可以指定预期的输入类型 (text|email|date|number|url|tel|color)。"
         preview_modal:
           title: "预览模板"
+        localizations:
+          title: "翻译"
+          unknown_source_language: "未知"
+          remove: "移除翻译"
         field_placeholders:
           validations: "在此处输入验证"
           id: "在此输入 ID"
@@ -9873,6 +9872,8 @@ zh_CN:
           already_listed: "已列入名单"
           color: "颜色 %{position}"
           new_color: "新颜色"
+        ip_address_list:
+          remove_entry: "移除 %{entry}"
         json_schema:
           edit: 启动编辑器
           modal_title: "编辑 %{name}"

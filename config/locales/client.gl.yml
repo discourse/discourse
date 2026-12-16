@@ -2855,6 +2855,8 @@ gl:
       save_error: Produciuse un erro gardando a categoría.
       validations:
         icon_required: "Seleccionar unha icona."
+      description_mode:
+        simple: "Modo simple"
       description: "Descrición"
       background_color: "Cor"
       color_validations:
@@ -3696,8 +3698,6 @@ gl:
           title: "Compoñentes"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Visualiza o contido das mensaxes de correo e o compendio enviado a usuarios inactivos"
             templates:
               title: "Modelos"
         email_logs:
@@ -3935,6 +3935,9 @@ gl:
         impersonate_all_users: Suplantar calquera usuario
         user_placeholder: Escribe un nome de usuario
         description_placeholder: Para que se usa esta chave?
+        ip:
+          site: "Predeterminado do sitio"
+          default_label: "Predeterminado do sitio:"
         save: Gardar
         revoked: Revogada
         expires: Caduca
@@ -3944,12 +3947,8 @@ gl:
           title: Caduca
           never: Nunca
           until: "Ata %{date}"
-        not_shown_again: Esta clave non se amosará de novo. Asegúrese de ter unha copia antes de continuar.
         continue: Continuar
         scopes:
-          description: |
-            Ao utilizar ámbitos, pode restrinxir unha clave API a un conxunto específico de resultados.
-            Tamén pode definir que parámetros se permitirán. Utilice comas para separar varios valores.
           title: Ámbitos
           resource: Recurso
           action: Acción
@@ -4341,6 +4340,7 @@ gl:
             text: "Despois da cabeceira"
           footer:
             text: "Rodapé"
+          email: "Enderezo de correo"
           embedded_scss:
             text: "CSS encaixado"
           color_definitions:
@@ -4447,7 +4447,10 @@ gl:
         user: "Usuario"
         test_email_address: "enderezo de mensaxe de correo de proba"
         sent_test: "enviada!"
-        preview_digest_desc: "Visualiza o contido das mensaxes de correo e o compendio enviado a usuarios inactivos."
+        preview_types:
+          digest: "Resumo"
+        preview_default_theme: "Predeterminado do sitio"
+        preview_subject: "Asunto"
         refresh: "Actualizar"
         send_digest_label: "Enviar este resultado a:"
         send_digest: "Enviar"
@@ -4455,7 +4458,6 @@ gl:
         html: "html"
         text: "texto"
         html_preview: "Visualización do contido do correo electrónico"
-        no_result: "Non se atoparon resultados para o resumo."
         incoming_emails:
           from_address: "De"
           to_addresses: "A"
@@ -4522,6 +4524,8 @@ gl:
           modal_title: "Detalles"
           no_previous: "Non hai ningún valor previo."
           deleted: "Non hai ningún valor. O rexistro foi eliminado."
+          api_key_allowed_ips_default: "Predeterminado do sitio"
+          api_key_allowed_ips_none: "Ningunha"
           actions:
             delete_user: "eliminar usuario"
             change_trust_level: "cambiar nivel de confianza"
@@ -4707,6 +4711,9 @@ gl:
               key: "máximo"
             type:
               key: "tipo"
+        localizations:
+          title: "Traducións"
+          unknown_source_language: "Descoñecido"
       impersonate:
         title: "Suplantar"
         help: "Usar esta ferramenta para suplantar unha conta de usuario co obxecto de detectar e corrixir erros. Deberá saír da sesión ao rematar."

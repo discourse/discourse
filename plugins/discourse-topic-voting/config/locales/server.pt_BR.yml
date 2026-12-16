@@ -11,7 +11,6 @@ pt_BR:
       title: "ideias"
       description: "Reúna ideias e deixe os membros votarem nas favoritas."
   site_settings:
-    enable_ideas_category_type_setup: "Ativa a opção de tipo de categoria Ideias durante a configuração de criação de categoria."
     topic_voting_enabled: 'Permitir que usuários(as) votem nos tópicos?'
     topic_voting_enable_vote_limits: 'Limitar o número de votos por usuário(a) com base no nível de confiança'
     topic_voting_tl0_vote_limit: 'Quantos votos ativos de usuários(as) NC0 são permitidos?'

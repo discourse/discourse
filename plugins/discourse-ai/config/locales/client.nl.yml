@@ -239,15 +239,23 @@ nl:
               description: "Taggen van berichten die zijn gemaakt door de systeemgebruiker toestaan."
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "Aangepaste instructies"
+        outcome_not_spam: "Geen spam"
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Vernieuwen"
         columns:
           user: "Gebruiker"
-          reason: "Gemarkeerd als"
+          reason: "Reden"
           created: "Gemaakt"
           status: "Status"
       dsa_classification:
         suggest: "Voorstellen met AI"
+      review_scan:
+        pagination:
+          previous: "Vorige"
+          next: "Volgende"
       copied: "Gekopieerd"
       ai_decoded_transcript:
         thinking: "Denken"
@@ -402,6 +410,7 @@ nl:
             automation: "Automatisering"
             agents: "Agenten"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Aangepaste instructies"
           setting_groups:
             settings: "Instellingen"
         image_caption:
@@ -908,6 +917,20 @@ nl:
           tag_name: "Tagnaam"
         views:
           list: "Lijst"
+        activity:
+          views: "Weergaven"
+          posts: "Berichten"
+          topics: "Topics"
+          negative: "Negatief"
+          neutral: "Neutraal"
+          positive: "Positief"
+          top_topics: "Toptopics"
+          participant_posts:
+            one: "%{count} bericht"
+            other: "%{count} berichten"
+          participant_reactions:
+            one: "%{count} reactie"
+            other: "%{count} reacties"
         hierarchy:
           topics_count:
             one: "%{count} topic"
@@ -1146,7 +1169,6 @@ nl:
           enable_reasoning: "Redeneren inschakelen (alleen van toepassing op redeneringsmodellen)"
           adaptive_thinking: "Schakel adaptief denken in (aanbevolen voor Claude 4.6-modellen)"
           enable_thinking: "Denken inschakelen (Gemini 2.5-modellen - gebruikt tokenbudget)"
-          thinking_level: "Denkniveau (Gemini 3-modellen - bepaalt de redeneringsdiepte)"
           thinking_tokens: "Aantal tokens dat wordt gebruikt voor denken"
           reasoning_tokens: "Aantal tokens dat wordt gebruikt voor redeneren"
           disable_temperature: "Temperatuur uitschakelen (sommige denkmodellen ondersteunen geen temperatuur)"

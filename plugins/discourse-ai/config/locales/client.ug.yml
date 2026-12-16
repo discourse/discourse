@@ -52,15 +52,21 @@ ug:
             canned_reply:
               label: "جاۋاب"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "ئەخلەت خەت"
       review_bulk:
         refresh: "يېڭىلا"
         columns:
           user: "ئىشلەتكۈچى"
-          reason: "پاش قىلىنغان"
+          reason: "سەۋەبى"
           created: "قۇرغان ۋاقتى"
           status: "ھالەت"
         status:
           applying: "قوللىنىۋاتىدۇ…"
+      review_scan:
+        pagination:
+          previous: "ئالدىنقى"
+          next: "كېيىنكى"
       copied: "كۆچۈرۈلدى"
       ai_decoded_transcript:
         arguments: "ئۆزگەرگۈچى"
@@ -349,6 +355,17 @@ ug:
           tag_name: "بەلگە ئىسمى"
         views:
           list: "تىزىم"
+        activity:
+          views: "كۆرۈلۈشى"
+          posts: "يازما"
+          topics: "تېما"
+          negative: "سەلبىي"
+          neutral: "بىتەرەپ"
+          positive: "ئىجابىي"
+          top_topics: "قىزغىن تېما"
+          participant_posts:
+            one: "%{count} يازما"
+            other: "%{count} يازما"
         hierarchy:
           topics_count:
             one: "%{count} تېما"

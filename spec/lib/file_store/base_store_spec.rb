@@ -268,7 +268,7 @@ RSpec.describe FileStore::BaseStore do
     end
 
     it "returns nil when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download(upload_s3)).to eq(nil)
     end
@@ -284,7 +284,7 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "raises DownloadError when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect { store.download!(upload_s3) }.to raise_error(FileStore::DownloadError)
     end
@@ -361,7 +361,7 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "delegates to #download and emits a deprecation warning" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download_safe(upload_s3)).to eq(nil)
     end

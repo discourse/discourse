@@ -4634,6 +4634,8 @@ el:
         emoji_required: "Επιλέξτε ένα emoji."
         icon_required: "Επιλέξτε ένα εικονίδιο."
       name: "Όνομα κατηγορίας"
+      description_mode:
+        simple: "Απλή λειτουργία"
       icon_search_placeholder: "Αναζήτησε…"
       description: "Περιγραφή"
       logo: "Εικόνα λογότυπου κατηγορίας"
@@ -4664,9 +4666,6 @@ el:
       no_description: "Παρακαλώ πρόσθεσε μια περιγραφή στην κατηγορία"
       change_in_category_topic: "Επεξεργασία περιγραφής"
       latest_topics: "Τελευταία θέματα"
-      description_updated: "Η περιγραφή ενημερώθηκε"
-      description_expand: "Δείτε περισσότερα"
-      description_collapse: "Δείξε λιγότερα"
       already_used: "Αυτό το χρώμα έχει χρησιμοποιηθεί σε άλλη κατηγορία"
       color_palette: "Παλέτα χρωμάτων"
       security: "Ασφάλεια"
@@ -6238,9 +6237,6 @@ el:
             server_settings:
               title: "Ρυθμίσεις διακομιστή"
               header_description: "Διαμορφώστε τις ρυθμίσεις για τα email που αποστέλλονται στα μέλη σας"
-            preview_summary:
-              title: "Προεπισκόπηση σύνοψης"
-              header_description: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί"
             templates:
               title: "Πρότυπα"
         email_logs:
@@ -6658,6 +6654,8 @@ el:
         revoked: "Ανακλήθηκε"
         delete: Μόνιμη διαγραφή
         no_api_keys: "Δεν έχετε ακόμη κανένα κλειδί API."
+        ip_access:
+          any: "Οποιοδήποτε"
       api:
         generate_master: "Δημιουργία Master API Key"
         none: "Δεν υπάρχουν ενεργά κλειδιά API αυτή την στιγμή."
@@ -6686,6 +6684,9 @@ el:
         single_user: "Μεμονωμένος χρήστης"
         user_placeholder: Εισαγωγή ονόματος χρήστη
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
+        ip:
+          site: "Προεπιλογή ιστότοπου"
+          default_label: "Προεπιλογή ιστότοπου:"
         save: Αποθήκευση
         revoked: Ανακλήθηκε
         expires: Λήγει
@@ -6696,12 +6697,8 @@ el:
           never: Ποτέ
           until: "Έως %{date}"
         delete: Μόνιμη διαγραφή
-        not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
         continue: Συνεχίστε
         scopes:
-          description: |
-            Όταν χρησιμοποιείτε πεδία εφαρμογής, μπορείτε να περιορίσετε ένα κλειδί API σε ένα συγκεκριμένο σύνολο τελικών σημείων.
-            Μπορείτε επίσης να ορίσετε ποιες παράμετροι θα επιτρέπονται. Χρησιμοποιήστε κόμματα για να διαχωρίσετε πολλές τιμές.
           title: Πεδία εφαρμογής
           one_or_more: Πρέπει να επιλεγεί τουλάχιστον ένα πεδίο εφαρμογής.
           granular: Κοκκώδης
@@ -7405,6 +7402,7 @@ el:
           footer:
             text: "Footer"
             title: "Βασική HTML που θα απεικονίζεται στο κάτω μέρος της σελίδας"
+          email: "Διεύθυνση Email"
           embedded_scss:
             text: "Embedded CSS"
             title: "CSS που θα συμπεριλαμβάνεται όταν τα σχόλια του Discourse ενσωματώνονται σε άλλον ιστότοπο"
@@ -7540,7 +7538,6 @@ el:
         settings: "Ρυθμίσεις"
         templates: "Πρότυπα"
         templates_title: "Πρότυπα email"
-        preview_digest: "Προεπισκόπηση σύνοψης"
         advanced_test:
           title: "Προχωρημένη δοκιμή"
           desc: "Δείτε πώς το Discourse επεξεργάζεται τα emails. Για να μπορείτε να επεξεργαστείτε σωστά το email, παρακαλώ επικολλήστε παρακάτω ολόκληρο το αρχικό μήνυμα email."
@@ -7566,7 +7563,10 @@ el:
         send_test: "Αποστολή δοκιμαστικού email"
         sent_test: "στάλθηκε!"
         delivery_method: "Τρόπος αποστολής"
-        preview_digest_desc: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί."
+        preview_types:
+          digest: "Περίληψη"
+        preview_default_theme: "Προεπιλογή ιστότοπου"
+        preview_subject: "Αντικείμενο"
         refresh: "Ανανέωση"
         send_digest_label: "Στείλε αυτό το αποτέλεσμα στον/στην:"
         send_digest: "Αποστολή"
@@ -7576,7 +7576,6 @@ el:
         text: "text"
         html_preview: "Προεπισκόπηση περιεχομένου email"
         last_seen_user: "Εμφανίστηκε τελευταία:"
-        no_result: "Δεν βρέθηκαν αποτελέσματα για περίληψη."
         reply_key: "Κλειδί απάντησης"
         post_link_with_smtp: "Λεπτομέρειες αποστολής και SMTP"
         skipped_reason: "Παράβλεψη λόγου"
@@ -7655,6 +7654,8 @@ el:
           no_previous: "Δεν υπάρχει προηγούμενη τιμή."
           deleted: "Δεν υπάρχει νέα τιμή. Η εγγραφή διεγράφη."
           filter_date_time: "Φιλτράρισμα ημερομηνίας και ώρας"
+          api_key_allowed_ips_default: "Προεπιλογή ιστότοπου"
+          api_key_allowed_ips_none: "Κανένα"
           actions:
             permanently_delete_post_revisions: "μόνιμη διαγραφή αναθεωρήσεων ανάρτησης"
             delete_user: "διαγραφή χρήστη"
@@ -7915,6 +7916,9 @@ el:
               key: "τύπος"
         preview_modal:
           title: "Προεπισκόπηση Προτύπου"
+        localizations:
+          title: "Μεταφράσεις"
+          unknown_source_language: "Άγνωστο"
         field_placeholders:
           none_label: "Επιλέξτε ένα στοιχείο"
           choices:
@@ -8482,6 +8486,8 @@ el:
           modal_no: "Όχι, εφαρμόστε την αλλαγή μόνο προς τα εμπρός"
         simple_list:
           add_item: "Προσθήκη στοιχείου…"
+        ip_address_list:
+          remove_entry: "Αφαίρεση %{entry}"
         json_schema:
           edit: Εκκίνηση επεξεργαστή
           modal_title: "Επεξεργασία %{name}"

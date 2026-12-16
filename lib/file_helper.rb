@@ -3,7 +3,6 @@
 require "final_destination"
 require "image_processing/instrumentation"
 require "mini_mime"
-require "open-uri"
 require "tempfile"
 
 class FileHelper
@@ -87,19 +86,15 @@ class FileHelper
     end
   end
 
-  class FakeIO
-    attr_accessor :status, :meta
-  end
-
   def self.download(
     url,
     max_file_size:,
     tmp_file_name:,
     follow_redirect: false,
-    read_timeout: 5,
     skip_rate_limit: false,
     verbose: false,
     validate_uri: true,
+    read_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -116,48 +111,56 @@ class FileHelper
         skip_rate_limit: skip_rate_limit,
         verbose: verbose,
         validate_uri: validate_uri,
-        timeout: read_timeout,
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
+        max_body_bytes: max_file_size + 1,
+        read_timeout: read_timeout,
+        total_timeout: 1.hour,
       )
 
-    fd.get do |response, chunk, uri|
-      if tmp.nil?
-        # error handling
-        if uri.blank?
-          if response.code.to_i >= 400
-            # attempt error API compatibility
-            io = FakeIO.new
-            io.status = [response.code, ""]
-            io.meta = response.each_header.to_h
-            raise OpenURI::HTTPError.new("#{response.code} Error", io)
-          else
-            log(:error, "FinalDestination did not work for: #{url}") if verbose
-            throw :done
+    completed =
+      fd.get do |response, chunk, uri|
+        if tmp.nil?
+          # error handling
+          if uri.blank?
+            if response.code.to_i >= 400
+              raise FinalDestination::HTTPError.new(
+                      "#{response.code} Error",
+                      status: response.code.to_i,
+                      headers: response.each_header.to_h,
+                    )
+            else
+              log(:error, "FinalDestination did not work for: #{url}") if verbose
+              throw :done
+            end
           end
+
+          if response.content_type.present?
+            ext = MiniMime.lookup_by_content_type(response.content_type)&.extension
+            ext = "jpg" if ext == "jpe"
+            tmp_file_ext = "." + ext if ext.present?
+          end
+
+          tmp_file_ext ||= File.extname(uri.path)
+          tmp = Tempfile.new([tmp_file_name, tmp_file_ext])
+          tmp.binmode
         end
 
-        if response.content_type.present?
-          ext = MiniMime.lookup_by_content_type(response.content_type)&.extension
-          ext = "jpg" if ext == "jpe"
-          tmp_file_ext = "." + ext if ext.present?
-        end
+        tmp.write(chunk)
 
-        tmp_file_ext ||= File.extname(uri.path)
-        tmp = Tempfile.new([tmp_file_name, tmp_file_ext])
-        tmp.binmode
+        if tmp.size > max_file_size
+          unless retain_on_max_file_size_exceeded
+            tmp.close
+            tmp = nil
+          end
+
+          throw :done
+        end
       end
 
-      tmp.write(chunk)
-
-      if tmp.size > max_file_size
-        unless retain_on_max_file_size_exceeded
-          tmp.close
-          tmp = nil
-        end
-
-        throw :done
-      end
+    if !completed && tmp
+      tmp.close!
+      return
     end
 
     tmp&.rewind

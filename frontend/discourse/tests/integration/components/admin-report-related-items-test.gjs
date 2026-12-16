@@ -8,7 +8,7 @@ module("Integration | Component | AdminReportRelatedItems", function (hooks) {
   setupRenderingTest(hooks);
 
   test("renders users with profile links", async function (assert) {
-    const clock = fakeTime("2026-08-20T12:00:00", null, true);
+    const clock = fakeTime("2026-08-20T12:00:00Z", null, true);
 
     this.relatedItems = {
       users: [

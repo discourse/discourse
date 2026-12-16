@@ -231,48 +231,31 @@ describe "Simplified Category Creation" do
       expect(group_chooser).to have_selected_name(group.name)
     end
 
-    it "collapses long descriptions with a show more toggle" do
+    it "opens the About topic with its first post ready to edit" do
       category_with_definition = Fabricate(:category_with_definition)
-      long_description = (["This is a long paragraph of text."] * 20).join(" ")
-      post = category_with_definition.topic.first_post
-      post.update!(cooked: "<p>#{long_description}</p>")
-      category_with_definition.update!(description: "<p>#{long_description}</p>")
-
+      composer = PageObjects::Components::Composer.new
       category_page.visit_general(category_with_definition)
 
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
-      expect(page).to have_css(".toggle-description")
+      click_button I18n.t("js.category.description_mode.edit_topic")
 
-      find(".toggle-description").click
-
-      expect(page).to have_no_css(".description-content.--collapsed")
-      expect(page).to have_css(".description-content.--overflowing")
-
-      find(".toggle-description").click
-
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
+      expect(page).to have_current_path(category_with_definition.topic_url)
+      expect(composer).to be_opened
+      expect(composer).to have_value(category_with_definition.topic.first_post.raw)
     end
 
-    it "shows the full short description without an expand toggle and lets the admin edit it" do
+    it "opens the About topic composer after confirming unsaved settings can be discarded" do
       category_with_definition = Fabricate(:category_with_definition)
-      category_page.visit_general(category_with_definition)
-
-      expect(page).to have_css(".description-content")
-      expect(page).to have_no_css(".toggle-description")
-      expect(page).to have_no_css(".description-content.--overflowing")
-
       composer = PageObjects::Components::Composer.new
+      dialog = PageObjects::Components::Dialog.new
+      category_page.visit_general(category_with_definition)
+      form.field("name").fill_in("Unsaved category name")
 
-      find(".edit-category-description").click
+      click_button I18n.t("js.category.description_mode.edit_topic")
+      expect(dialog).to have_content(I18n.t("js.form_kit.dirty_form"))
+      dialog.click_yes
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
       expect(composer).to be_opened
-
-      composer.fill_content("Updated category description")
-      composer.submit
-
-      expect(composer).to be_closed
-      expect(page).to have_css(".edit-category-description-container .readonly-field")
-      expect(page).to have_content("Updated category description")
-      expect(toasts).to have_success(I18n.t("js.category.description_updated"))
     end
   end
 

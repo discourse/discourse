@@ -2858,7 +2858,6 @@ ur:
       resend_countdown: "کوڈ دوبارہ بھیجیں (%{count}س)"
       code_resent: "ہم نے ایک نیا کوڈ بھیجا۔"
       use_different_email: "ایک مختلف ای میل استعمال کریں"
-      use_password_instead: "اس کے بجائے اپنےپاس ورڈ سے لاگ ان کریں"
       email_me_code: "مجھے ایک مرتبہ استعمال ہونے والا لاگ ان کوڈ ای میل کریں"
       signup_title: "اپنا اکاؤنٹ بنائیں"
       user_fields_title: "تقریباً مکمل"
@@ -4912,6 +4911,8 @@ ur:
       validations:
         icon_required: "ایک آئکن منتخب کریں."
       name: "زمرے کا نام"
+      description_mode:
+        simple: "سادہ مَوڈ"
       icon_search_placeholder: "تلاش۔۔۔"
       description: "تفصیل"
       logo: "زمرے کا لوگو"
@@ -4940,9 +4941,6 @@ ur:
       no_description: "براہ مہربانی اس زمرہ کی تفصیل شامل کریں۔"
       change_in_category_topic: "تفصیل میں ترمیم کریں"
       latest_topics: "تازہ ترین ٹاپک"
-      description_updated: "تفصیل اپ ڈیٹ ہو گئی"
-      description_expand: "مزید دکھائیں"
-      description_collapse: "کم دکھائیں"
       already_used: "یہ رنگ دوسرے زمرہ کیلیے استعمال ہو چکا ہے۔"
       color_palette: "رنگوں کا مجموعہ"
       security: "سیکورٹی"
@@ -6526,9 +6524,6 @@ ur:
             server_settings:
               title: "سرور کی ترتیبات"
               header_description: "ان ای میلز کے لیے ترتیبات بنائیں جو آپ کے اراکین کو بھیجی جاتی ہیں۔"
-            preview_summary:
-              title: "خلاصے کی جھلک دیکھیں"
-              header_description: "غیر فعال اراکین کو بھیجی گئی خلاصہ کی ای میلز کے مواد کا جائزہ لیں"
             advanced_test:
               title: "اعلی درجے کی جانچ"
               header_description: "دیکھیں کہ Discourse کے عمل کو ای میلز کیسے موصول ہوئیں"
@@ -6580,7 +6575,6 @@ ur:
           header_description: "اضافی سہولتیں نئی خصوصیات کے ذریعے آپ کی کمیونٹی کو بہتر بناتی ہیں۔ ذیل میں پہلے سے نصب شدہ اور اپنی مرضی کی سہولتیں درج ہیں"
         api_keys:
           title: "رسائی کی کنجیاں"
-          header_description: "رسائی کی کنجیوں کا فیچر آپ کو Discourse کے ساتھ نتھی کرتا ہے اور Discourse کو دوسرے نظاموں کے ساتھ محفوظ طریقے سے جوڑنے اور کام خودکار بنانے کی سہولت دیتا ہے۔ منتظمین مخصوص اختیارات کے ساتھ کنجیاں بنا سکتے ہیں تاکہ وسائل اور حساس معلومات تک رسائی کو قابو میں رکھا جا سکے۔ یہ اختیارات کام کرنے کی صلاحیت کو محدود کرتی ہیں اور سیکیورٹی کو مزید بہتر بناتی ہیں"
           keywords: "رسائی کوڈ/اختیارات"
         webhooks:
           title: "ویب ہکس"
@@ -7041,7 +7035,6 @@ ur:
         no_custom_groups: "ایک نیا \"اپنی مرضی کا\" گروپ بنائیں"
       api_keys:
         title: "اے پی آئی کلیدیں"
-        description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
         add: "اے پی آئی کلید شامل کریں"
         edit: "ترمیم کریں"
         save: "محفوظ کریں"
@@ -7053,6 +7046,9 @@ ur:
         revoked: "منسوخ"
         delete: مستقل طور پر حذف کریں
         no_api_keys: "ابھی تک آپ نے کوئی اے پی آئی کلید نہیں بنائی"
+        ip_access:
+          any: "کوئی بھی"
+          restricted: "محدود"
       api:
         generate_master: "ماسٹر API کِی تخلیق کریں"
         none: "کوئی فعال API کیز اِس وقت موجود نہیں ہیں۔"
@@ -7081,6 +7077,9 @@ ur:
         single_user: "اکیلا رکن"
         user_placeholder: رکن نام درج کریں۔
         description_placeholder: اس چابی کو کس کام کے لیے استعمال کیا جائے گا؟
+        ip:
+          site: "سائٹ ڈیفالٹ"
+          default_label: "سائٹ ڈیفالٹ:"
         save: محفوظ کریں
         revoked: منسوخ
         expires: میعاد ختم
@@ -7090,12 +7089,8 @@ ur:
           title: میعاد ختم
           never: کبھی نہیں
         delete: مستقل طور پر حذف کریں
-        not_shown_again: یہ چابی دوبارہ نہیں دکھائی جائے گی۔ یقینی بنائیں کہ آپ جاری رکھنے سے پہلے ایک کاپی کرلیں۔
         continue: جاری رکھی
         scopes:
-          description: |
-            اسکوپس استعمال کرتے وقت، آپ API چابی کو اختتامی پوائنٹس کے مخصوص سیٹ تک محدود کر سکتے ہیں۔
-            آپ یہ بھی وضاحت کر سکتے ہیں کہ کن پیرامیٹرز کی اجازت ہوگی۔ متعدد اقدار کو الگ کرنے کے لیے کوما استعمال کریں۔
           title: اسکوپس
           one_or_more: کم از کم ایک دائرہ کار منتخب کرنا ضروری۔
           granular: دانے دار
@@ -7847,6 +7842,7 @@ ur:
           footer:
             text: "فوٹر"
             title: "بنیادی HTML صفحہ کے نچلے حصے میں پیش کیا جانا ہے۔"
+          email: "ای میل"
           embedded_scss:
             text: "اَیمبَیڈ کیا ہوا CSS"
           color_definitions:
@@ -7961,7 +7957,6 @@ ur:
         settings: "ترتیبات"
         templates: "ٹَیمپلیٹ"
         templates_title: "ای میل کے سانچے"
-        preview_digest: "خلاصے کی جھلک دیکھیں"
         advanced_test:
           title: "اعلی درجے کی جانچ"
           desc: "ملاحظہ کریں کہ کس طرح ڈِسکورس موصول ای میلز کو پراسس کرتا ہے۔ ای میل کو صحیح پراسس کرنے کے قابل ہونے کیلئے، براہ مہربانی پورے اصل ای میل پیغام کو نیچے پیسٹ کریں۔"
@@ -7987,7 +7982,10 @@ ur:
         send_test: "ٹیسٹ ای میل بھیجیں"
         sent_test: "بھیج دی گئی!"
         delivery_method: "طریقۂ ترسیل"
-        preview_digest_desc: "غیر فعال اراکین کو بھیجے گئے ڈائجسٹ اِی میلز کے متن کا مشاہدہ کریں۔"
+        preview_types:
+          digest: "Summary"
+        preview_default_theme: "سائٹ ڈیفالٹ"
+        preview_subject: "مضمون"
         refresh: "رِیفریش"
         send_digest_label: "اس رِزَلٹ کو بھیجیں:"
         send_digest: "بھیجیں"
@@ -7997,7 +7995,6 @@ ur:
         text: "ٹَیکسٹ"
         html_preview: "ای میل مواد کی جھلک دیکھیں"
         last_seen_user: "آخری بار دیکھا گیا صارف:"
-        no_result: "ڈائجسٹ کیلئے کوئی نتائج نہیں پائے گئے۔"
         reply_key: "جواب دینے کی کلید"
         post_link_with_smtp: "دھاگے اور SMTP کی تفصیلات"
         skipped_reason: "وجہ کو چھوڑیں"
@@ -8080,6 +8077,8 @@ ur:
           no_previous: "کوئی پچھلی وَیلیو نہیں ہے۔"
           deleted: "کوئی نئی قدر نہیں۔ اِنْدِراج مٹادیا گیا۔"
           filter_date_time: "تاریخ اور وقت کو فلٹر کریں"
+          api_key_allowed_ips_default: "سائٹ ڈیفالٹ"
+          api_key_allowed_ips_none: "کوئی نہیں"
           actions:
             permanently_delete_post_revisions: "دھاگے کی نظرثانییوں کو مستقل طور پر مٹائیں"
             delete_user: "صارف کو حذف کریں"
@@ -8326,6 +8325,9 @@ ur:
               type: "اسٹرنگ"
         preview_modal:
           title: "سانچہ دیکھیں"
+        localizations:
+          title: "ترجمہ"
+          unknown_source_language: "نامعلوم"
         field_placeholders:
           validations: "یہاں توثیق درج کریں"
           id: "آئی-ڈی"
@@ -8852,6 +8854,8 @@ ur:
           modal_no: "نہیں، صرف آگے بڑھتے ہوئے تبدیلی کا اطلاق کریں"
         simple_list:
           add_item: "آئٹم شامل کریں…"
+        ip_address_list:
+          remove_entry: "%{entry} ہٹائیں"
         json_schema:
           edit: ایڈیٹر لانچ کریں
           modal_title: "%{name}میں ترمیم"

@@ -3071,6 +3071,7 @@ de:
       logging_in_as: Anmeldung als %{email}
       confirm_button: Anmeldung fertigstellen
     code_login:
+      login_title: "Mit einem Code anmelden"
       email_label: "E-Mail-Adresse"
       continue_button: "Weiter"
       check_your_email: "Überprüfe deine E-Mail"
@@ -3080,7 +3081,7 @@ de:
       resend_countdown: "Code erneut senden (%{count} Sek.)"
       code_resent: "Wir haben einen neuen Code gesendet."
       use_different_email: "Andere E-Mail-Adresse verwenden"
-      use_password_instead: "Stattdessen mit Passwort anmelden"
+      use_password_instead: "Stattdessen Passwort verwenden"
       email_me_code: "Einmaligen Anmeldecode per E-Mail senden"
       signup_title: "Erstelle dein Konto"
       signup_email_instructions: "Gib deine E-Mail-Adresse ein, um dieser Community beizutreten."
@@ -3930,6 +3931,7 @@ de:
       select_all: "Alle auswählen"
       clear_all: "Auswahl aufheben"
       too_short: "Der Suchbegriff ist zu kurz."
+      request_failed: "Beim Laden deiner Suchergebnisse ist ein Problem aufgetreten. Versuche es erneut."
       open_advanced: "Erweiterte Suche öffnen"
       clear_search: "Suche löschen"
       sort_or_bulk_actions: "Ergebnisse sortieren oder massenweise auswählen"
@@ -5347,6 +5349,16 @@ de:
         groups_required: "Wähle mindestens eine Gruppe für diesen Genehmigungsmodus aus."
       name: "Name der Kategorie"
       name_and_style: "Name und Stil der Kategorie"
+      description_mode:
+        topic: "Themenmodus"
+        simple: "Einfacher Modus"
+        topic_help: "Verwende ein eigenes „Über“-Thema als Kategoriebeschreibung. Am besten geeignet für längere Beschreibungen, bei denen du Diskussionen und andere Themenfunktionen nutzen möchtest."
+        simple_help: "Schreibe eine Kategoriebeschreibung direkt in diesen Einstellungen. Am besten geeignet für kurze Beschreibungen, die kein eigenes Thema benötigen."
+        topic_after_create: "Nachdem du diese Kategorie erstellt hast, wirst du zum „Über“-Thema weitergeleitet, um deine Beschreibung zu verfassen."
+        topic_after_save: "Ein „Über“-Thema wird erstellt, wenn du diese Kategorie speicherst."
+        edit_topic: "„Über“-Thema bearbeiten"
+        editor_label: "Kategoriebeschreibung"
+        placeholder: "Schreibe eine kurze Beschreibung deiner Kategorie sowie eventuelle Richtlinien zu ihrer Nutzung. Die Beschreibung wird im Bereich zur Kategorieauswahl angezeigt."
       choose_style: "Kategoriestil auswählen (derzeit %{style})"
       choose_style_with_icon: "Kategoriestil auswählen (derzeit das Symbol „%{name}“)"
       choose_style_with_emoji: "Kategoriestil auswählen (derzeit das Emoji „%{name}“)"
@@ -5382,9 +5394,6 @@ de:
       change_in_category_topic: "Beschreibung bearbeiten"
       latest_topics: "Aktuelle Themen"
       view_all_topics: "Alle Themen anzeigen (%{number})"
-      description_updated: "Beschreibung aktualisiert"
-      description_expand: "Mehr anzeigen"
-      description_collapse: "Weniger anzeigen"
       already_used: "Diese Farbe wird bereits für eine andere Kategorie verwendet."
       color_palette: "Farbpalette"
       security: "Sicherheit"
@@ -7445,8 +7454,8 @@ de:
               title: "Servereinstellungen"
               header_description: "Konfiguriere die Einstellungen für E-Mails, die an deine Mitglieder gesendet werden"
             preview_summary:
-              title: "Vorschau der Zusammenfassung"
-              header_description: "Vorschau des Inhalts der E-Mail-Zusammenfassungen, die an inaktive Benutzer gesendet werden"
+              title: "E-Mail-Vorschau"
+              header_description: "Vorschau ausgehender E-Mails für einen ausgewählten Benutzer und eine ausgewählte Sprache anzeigen"
             advanced_test:
               title: "Erweiterter Test"
               header_description: "Schau, wie Discourse empfangene E-Mails verarbeitet"
@@ -7498,7 +7507,7 @@ de:
           header_description: "Plug-ins erweitern deine Community um zusätzliche Funktionen. Im Folgenden sind sowohl vorinstallierte als auch eigene Plug-ins aufgeführt."
         api_keys:
           title: "API-Schlüssel"
-          header_description: "Mit den API-Schlüsseln kannst du Discourse sicher mit externen Systemen verbinden und Aktionen automatisieren. Admins können Schlüssel mit bestimmten Gültigkeitsbereichen erstellen, um den Zugriff auf Ressourcen und sensible Daten zu kontrollieren. Bereiche schränken die Funktionalität ein und sorgen für mehr Sicherheit."
+          header_description: "Verwalte Schlüssel für den externen API-Zugriff."
           keywords: "Token|Bereich"
         webhooks:
           title: "Webhooks"
@@ -8150,7 +8159,7 @@ de:
         no_custom_groups: "Erstelle eine neue benutzerdefinierte Gruppe"
       api_keys:
         title: "API-Schlüssel"
-        description: "Mit den API-Schlüsseln kannst du Discourse sicher mit externen Systemen verbinden und Aktionen automatisieren. Admins können Schlüssel mit bestimmten Gültigkeitsbereichen erstellen, um den Zugriff auf Ressourcen und sensible Daten zu kontrollieren. Bereiche schränken die Funktionalität ein und sorgen für mehr Sicherheit."
+        description: "Verwalte Schlüssel für den externen API-Zugriff."
         add: "API-Schlüssel hinzufügen"
         edit: "Bearbeiten"
         save: "Speichern"
@@ -8166,9 +8175,16 @@ de:
         delete: Endgültig löschen
         no_api_keys: "Du hast noch keine API-Schlüssel."
         filtered_by_username: "API-Schlüssel für %{username} werden angezeigt"
+        filtered_by_uses_default: "Aktive Schlüssel, die die Standard-IP-Liste verwenden"
         show_all: "Alle Schlüssel anzeigen"
         no_keys_for_user: "Keine API-Schlüssel für dieses Konto."
+        no_keys_using_default: "Keine aktiven Schlüssel verwenden die Standard-IP-Liste."
         load_more: "Weitere Schlüssel laden"
+        ip_access:
+          title: "IP-Zugriff"
+          any: "Beliebig"
+          restricted: "Eingeschränkt"
+          blocked: "Blockiert"
       api:
         generate_master: "Master-API-Schlüssel erzeugen"
         none: "Es gibt momentan keine aktiven API-Schlüssel."
@@ -8197,6 +8213,39 @@ de:
         single_user: "Einzelbenutzer"
         user_placeholder: Benutzernamen eingeben
         description_placeholder: Wofür wird dieser Schlüssel verwendet werden?
+        allowed_ips: Zulässige IPs
+        ip:
+          title: "IP-Zugriff"
+          site: "Website-Standard"
+          only: "Nur bestimmte IPs"
+          extend: "Website-Standard + bestimmte IPs"
+          block: "Alle Anfragen blockieren"
+          default_label: "Website-Standard:"
+          edit_default: "Standard bearbeiten"
+          required: "Füge eine IP-Adresse oder einen CIDR-Bereich hinzu."
+          any: "Beliebige IP-Adresse"
+          blocked: "Alle Anfragen blockiert."
+          confirm_site: "Die IPs dieses Schlüssels durch den Website-Standard ersetzen?"
+          save_site: "Website-Standard verwenden"
+          confirm_create_blocked: "Der Website-Standard blockiert alle Anfragen. Diesen Schlüssel trotzdem erstellen?"
+          create_blocked: "Blockierten Schlüssel erstellen"
+          invalid: "Ungültige Liste. Alle Anfragen blockiert."
+          repair: "Durch einen ungültigen Eintrag blockiert. Bearbeite die Liste oder wähle den Website-Standard."
+          default_empty_blocked: "Der Website-Standard ist leer. Alle Anfragen blockiert."
+          default_invalid_blocked: "Der Website-Standard ist ungültig. Alle Anfragen blockiert."
+          default_empty_own_only: "Der Website-Standard ist leer. Es gelten nur die IPs dieses Schlüssels."
+          default_invalid_own_only: "Der Website-Standard ist ungültig. Es gelten nur die IPs dieses Schlüssels."
+          unrestricted_default: "Der Standard erlaubt jede IP. Wähle „Nur bestimmte IPs“, um den Zugriff einzuschränken."
+          unrestricted_entries: "Diese Bereiche erlauben alle IPs."
+          combined_any: "Zusammen erlauben diese Bereiche jede IP."
+          entries:
+            one: "%{count} Eintrag"
+            other: "%{count} Einträge"
+          confirm_blocked: "Dadurch werden alle Anfragen mit diesem Schlüssel gestoppt."
+          confirm_any: "Dadurch werden Anfragen von jeder IP-Adresse erlaubt."
+          save_blocked: "Alle Anfragen blockieren"
+          save_any: "Alle IPs erlauben"
+          saved: "IP-Zugriff aktualisiert"
         save: Speichern
         new_key: Neuer Schlüssel
         revoked: Widerrufen
@@ -8215,14 +8264,12 @@ de:
           expires_at: Läuft ab am
           timezone: "Die Zeiten beziehen sich auf deine lokale Zeitzone (%{zone})"
           future: Wähle ein Datum und eine Uhrzeit in der Zukunft.
-          never_warning: Dieser Schlüssel funktioniert, bis er widerrufen wird. Lege ein Ablaufdatum fest, damit ein durchgesickerter oder vergessener Schlüssel von selbst ungültig wird.
+          never_warning: Dieser Schlüssel bleibt aktiv, bis er widerrufen wird.
         delete: Endgültig löschen
-        not_shown_again: Dieser Schlüssel wird nicht noch einmal angezeigt. Stelle sicher, dass du eine Kopie hast, bevor du fortfährst.
+        not_shown_again: Kopiere diesen Schlüssel jetzt. Du wirst ihn nicht noch einmal sehen.
         continue: Weiter
         scopes:
-          description: |
-            Wenn du Bereiche verwendest, kannst du einen API-Schlüssel auf einen bestimmten Satz von Endpunkten beschränken.
-            Du kannst auch definieren, welche Parameter erlaubt sind. Verwende Kommas, um mehrere Werte zu trennen.
+          description: "Wähle Endpunkte und optionale Parameter aus. Trenne Werte durch Kommas."
           title: Bereiche
           one_or_more: Es muss mindestens ein Bereich ausgewählt werden.
           granular: Granular
@@ -9050,6 +9097,19 @@ de:
           footer:
             text: "Fußzeile"
             title: "Einfaches HTML, das unten auf der Seite angezeigt werden soll"
+          email: "E-Mail"
+          email_header_text:
+            text: "Kopfzeilentext"
+            title: "Optionale Nur-Text-Kopfzeile für E-Mails. Lass das Feld leer, um den Text aus der HTML-Kopfzeile abzuleiten. Übersetzungsschlüssel werden automatisch ersetzt."
+          email_footer_text:
+            text: "Fußzeilentext"
+            title: "Optionale Nur-Text-Fußzeile für E-Mails. Lass das Feld leer, um den Text aus der HTML-Fußzeile abzuleiten. Übersetzungsschlüssel und die URL zum Abbestellen werden automatisch ersetzt."
+          email_header:
+            text: "E-Mail-Kopfzeile"
+            title: "Einfaches HTML, das oben in allen ausgehenden E-Mails angezeigt wird. Ein Link zum Abbestellen und alle Theme-Übersetzungsschlüssel werden automatisch ersetzt"
+          email_footer:
+            text: "E-Mail-Fußzeile"
+            title: "Einfaches HTML, das unten in allen ausgehenden E-Mails angezeigt wird. Ein Link zum Abbestellen und alle Theme-Übersetzungsschlüssel werden automatisch ersetzt"
           embedded_scss:
             text: "Eingebettetes CSS"
             title: "CSS für die Einbettung von Discourse-Kommentaren in eine andere Website"
@@ -9220,13 +9280,16 @@ de:
           reset_confirm: "Bist du sicher, dass du %{fieldName} auf den Standard zurücksetzen und die Änderungen verlieren willst?"
           save_error_with_reason: "Deine Änderungen wurden nicht gespeichert. %{error}"
           instructions: "Passe die Vorlage an, mit der alle HTML-E-Mails erstellt werden, und den Stil per CSS."
+          theme_fields_git_guidance: "Bearbeite bei einem aus Git installierten Theme die Dateien email/header.html und email/footer.html in dessen Repository. Die optionalen Dateien email/header.txt und email/footer.txt überschreiben die Nur-Text-Versionen."
+          theme_fields_description: "Die E-Mail-Kopfzeile und -Fußzeile werden vom Standard-Theme der Website bereitgestellt und über Platzhalter in diese HTML-Vorlage eingefügt."
+          theme_fields_edit: "E-Mail-Kopfzeile und -Fußzeile im Theme %{themeName} bearbeiten"
       email:
         title: "E-Mails"
         description: "Du kannst die Vorlagen zum Erstellen von E-Mails anpassen, eine Vorschau der versendeten E-Mails anzeigen und die E-Mail-Protokolle einsehen."
         settings: "Einstellungen"
         templates: "Vorlagen"
         templates_title: "E-Mail-Vorlagen"
-        preview_digest: "Vorschau der Zusammenfassung anzeigen"
+        preview_digest: "E-Mail-Vorschau"
         advanced_test:
           title: "Erweiterter Test"
           desc: "Erfahre, wie Discourse erhaltene E-Mails verarbeitet. Um eine E-Mail korrekt zu verarbeiten, kopiere unten bitte die ganze ursprüngliche E-Mail-Nachricht hinein:"
@@ -9252,7 +9315,32 @@ de:
         send_test: "Test-E-Mail senden"
         sent_test: "Gesendet!"
         delivery_method: "Versandmethode"
-        preview_digest_desc: "Vorschau des Inhalts der E-Mail-Zusammenfassungen, die an inaktive Benutzer gesendet werden."
+        preview_digest_desc: "Zeige eine Vorschau ausgehender E-Mails für einen ausgewählten Benutzer und eine ausgewählte Sprache an."
+        preview_type: "Nachrichtentyp"
+        preview_types:
+          digest: "Zusammenfassung"
+          password_reset: "Link zum Zurücksetzen des Passworts"
+          password_reset_code: "Code zum Zurücksetzen des Passworts"
+          email_login_code: "Anmeldecode per E-Mail"
+          signup: "Kontoaktivierung"
+          activation_reminder: "Erinnerung an die Kontoaktivierung"
+          email_login: "Anmeldelink per E-Mail"
+          admin_login: "Administrator-Anmeldelink"
+          account_created: "Konto erstellt"
+          confirm_new_email: "Neue E-Mail-Adresse bestätigen"
+          test_email: "Test-E-Mail"
+          template: "Vorlage: %{name}"
+        preview_saved_template: "Vorschau der gespeicherten Vorlage"
+        preview_user_locale: "Sprache des ausgewählten Benutzers"
+        preview_theme: "Branding-Theme"
+        preview_default_theme: "Website-Standard"
+        preview_stale: "Die Auswahl hat sich geändert. Aktualisiere die Vorschau vor dem Senden."
+        preview_missing_translations:
+          one: "Fehlender Theme-Übersetzungsschlüssel: %{keys}"
+          other: "Fehlende Theme-Übersetzungsschlüssel: %{keys}"
+        preview_locale: "Vorschausprache"
+        template_preview_notice: "In Vorlagenvorschauen werden Platzhalter nicht ersetzt. Links, dynamische Inhalte und spezielles HTML können von den gesendeten Nachrichten abweichen."
+        preview_subject: "Betreff"
         refresh: "Aktualisieren"
         send_digest_label: "Sende das Ergebnis an:"
         send_digest: "Senden"
@@ -9262,7 +9350,7 @@ de:
         text: "Text"
         html_preview: "Vorschau des E-Mail-Inhalts"
         last_seen_user: "Zuletzt gesehener Benutzer:"
-        no_result: "Für diese Zusammenfassung wurden keine Ergebnisse gefunden."
+        no_result: "Keine Vorschau verfügbar."
         reply_key: "Antwort-Schlüssel"
         post_link_with_smtp: "Beitrag und SMTP-Details"
         skipped_reason: "Grund überspringen"
@@ -9348,6 +9436,9 @@ de:
           no_previous: "Es gibt keinen vorherigen Wert."
           deleted: "Kein neuer Wert. Der Eintrag wurde gelöscht."
           filter_date_time: "Nach Datum und Uhrzeit filtern"
+          api_key_allowed_ips: "Zulässige IPs"
+          api_key_allowed_ips_default: "Website-Standard"
+          api_key_allowed_ips_none: "Keine Erfassung"
           actions:
             permanently_delete_post_revisions: "Beitragsrevisionen dauerhaft löschen"
             mcp_client_updated: "MCP-OAuth-Client aktualisieren"
@@ -9663,6 +9754,20 @@ de:
               description: "Für Eingabefelder kannst du die Art der Eingabe angeben, die erwartet wird (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Vorschau der Vorlage"
+        localizations:
+          title: "Übersetzungen"
+          description: "Übersetze den Text, den Benutzer beim Ausfüllen dieses Formulars sehen. Die Struktur des Formulars und der daraus entstehende Beitrag verwenden weiterhin die Ausgangsvorlage."
+          source_language: "Ausgangssprache"
+          source_language_description: "Wähle die Sprache der obigen Formularvorlage aus, bevor du Übersetzungen hinzufügst."
+          unknown_source_language: "Unbekannt"
+          language: "Zielsprache"
+          translation_text: "Übersetzter Text (JSON)"
+          instructions: "Neue Übersetzungen beginnen mit dem Text aus der Ausgangsvorlage. Ersetze die Textwerte durch deine Übersetzungen, lass aber die Feld-IDs und Auswahlschlüssel unverändert. Entferne alle Einträge, die in der Ausgangssprache bleiben sollen."
+          add: "Übersetzung hinzufügen"
+          remove: "Übersetzung entfernen"
+          invalid_language: "Wähle eine Zielsprache, die sich von der Ausgangssprache unterscheidet."
+          duplicate_language: "Für diese Sprache gibt es bereits eine Übersetzung."
+          invalid_translations: "Gib ein JSON-Objekt mit Feld-IDs und nicht leerem übersetztem Text ein. Verwende „Übersetzung entfernen“, um eine vorhandene Übersetzung zu löschen."
         field_placeholders:
           validations: "Validierungen hier eingeben"
           id: "id-hier-eingeben"
@@ -10431,6 +10536,14 @@ de:
           already_listed: "Bereits in der Liste"
           color: "Farbe %{position}"
           new_color: "Neue Farbe"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "Die IP-Adresse darf nicht leer sein."
+          invalid_entry: '„%{entry}“ ist keine IP-Adresse und kein CIDR-Bereich.'
+          list_label: "Zulässige IP-Adressen"
+          placeholder: "IP oder CIDR, z. B. 192.0.2.1 oder 2001:db8::/32"
+          remove_entry: "%{entry} entfernen"
+          too_many: "Limit: %{max} Einträge. Fasse Adressen mit CIDR zusammen."
         json_schema:
           edit: Editor starten
           modal_title: "%{name} bearbeiten"
@@ -10450,6 +10563,20 @@ de:
           allowed_user_locales:
             prompt: "Benutzer, deren gespeicherte Sprache entfernt wird, verwenden die Standardsprache der Website. Ihre gespeicherten Einstellungen bleiben erhalten und werden wieder verwendet, falls diese Sprachen später wieder erlaubt werden. Möchtest du fortfahren?"
             confirm: "Ja, Oberflächensprachen aktualisieren"
+          api_key_default_allowed_ips:
+            prompt: "Standard für API-Schlüssel ändern? Schlüsselspezifische IPs gelten weiterhin."
+            prompt_with_count:
+              one: "Standard für %{count} aktiven Schlüssel ändern? Schlüsselspezifische IPs gelten weiterhin."
+              other: "Standard für %{count} aktive Schlüssel ändern? Schlüsselspezifische IPs gelten weiterhin."
+            clear: "Standard entfernen? Nur IPs, die für einzelne Schlüssel festgelegt sind, funktionieren dann noch."
+            clear_with_count:
+              one: "Standard für %{count} aktiven Schlüssel entfernen? Nur IPs, die für den Schlüssel festgelegt sind, funktionieren dann noch."
+              other: "Standard für %{count} aktive Schlüssel entfernen? Nur IPs, die für einzelne Schlüssel festgelegt sind, funktionieren dann noch."
+            open: "API-Schlüssel, die den Standard verwenden, von jeder IP-Adresse aus zulassen?"
+            open_with_count:
+              one: "%{count} aktiven Schlüssel von jeder IP-Adresse aus zulassen?"
+              other: "%{count} aktive Schlüssel von jeder IP-Adresse aus zulassen?"
+            confirm: "Standard aktualisieren"
           min_password_length:
             prompt: "Du bist dabei, deine Passwortrichtlinie zu ändern. Dies wird von jetzt an alle Benutzer betreffen, die ihre Passwörter ändern. Bist du sicher, dass du fortfahren möchtest?"
             confirm: "Ja, Passwortrichtlinie aktualisieren"

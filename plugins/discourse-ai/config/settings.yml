@@ -730,6 +730,11 @@ discourse_ai:
     default: 0.9
     min: 0
     max: 1
+  ai_reviewable_action_custom_instructions:
+    area: "ai-features/review_queue"
+    default: ""
+    textarea: true
+    max: 2000
   ai_dsa_classification_decision_model:
     type: enum
     default: ""

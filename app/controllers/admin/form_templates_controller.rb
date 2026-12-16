@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Admin::FormTemplatesController < Admin::StaffController
+class Admin::FormTemplatesController < Admin::AdminController
   before_action :ensure_form_templates_enabled
 
   def index
@@ -12,35 +12,33 @@ class Admin::FormTemplatesController < Admin::StaffController
   end
 
   def preview
-    params.require(:name)
-    params.require(:template)
-
-    if params[:id].present?
+    if params[:id].present? && !params.key?(:name) && !params.key?(:template) &&
+         !params.key?(:output_template)
       template = FormTemplate.find(params[:id])
-      template.assign_attributes(template_params)
     else
-      template = FormTemplate.new(template_params)
+      params.require(:name)
+      params.require(:template)
+
+      if params[:id].present?
+        template = FormTemplate.find(params[:id])
+        template.assign_attributes(params.permit(:name, :template, :output_template))
+      else
+        template = FormTemplate.new(params.permit(:name, :template, :output_template))
+      end
+
+      template.validate!
     end
 
-    begin
-      template.validate!
-      template.process!(guardian)
-      render_serialized(template, FormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
-    end
+    template.process!(guardian)
+    render_serialized(template, FormTemplateSerializer, root: "form_template")
   end
 
   def create
     params.require(:name)
     params.require(:template)
 
-    begin
-      template = FormTemplate.create!(template_params)
-      render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
-    end
+    template = FormTemplate.create!(template_params)
+    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def show
@@ -54,13 +52,15 @@ class Admin::FormTemplatesController < Admin::StaffController
 
   def update
     template = FormTemplate.find(params[:id])
+    template.assign_attributes(template_params)
 
-    begin
-      template.update!(template_params)
-      render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
+    if template.template_changed? && !params[:confirm_translation_removal] && template.valid?
+      removals = template.translation_removals
+      return render json: { translation_removals: removals }, status: :conflict if removals.present?
     end
+
+    template.save!
+    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def destroy

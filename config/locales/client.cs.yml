@@ -4838,6 +4838,8 @@ cs:
       validations:
         icon_required: "Vyberte ikonu."
       name: "Název kategorie"
+      description_mode:
+        simple: "Jednoduchý mód"
       icon_search_placeholder: "Vyhledat..."
       description: "Popis"
       logo: "Obrázek loga kategorie"
@@ -4864,8 +4866,6 @@ cs:
       no_description: "Doplňte prosím popis této kategorie."
       change_in_category_topic: "Úprava popisu"
       latest_topics: "Nejnovější témata"
-      description_expand: "Zobrazit více"
-      description_collapse: "Zobrazit méně"
       already_used: "Tato barva je již použita jinou kategorií"
       color_palette: "Barevná paleta"
       security: "Zabezpečení"
@@ -6538,9 +6538,6 @@ cs:
             server_settings:
               title: "Nastavení serveru"
               header_description: "Nakonfigurujte nastavení pro e-maily, které jsou odesílány vašim členům"
-            preview_summary:
-              title: "Náhled souhrnu"
-              header_description: "Zobrazte si náhled obsahu e-mailového souhrnu, zasílaného neaktivním uživatelům"
             advanced_test:
               title: "Pokročilý test"
               header_description: "Sledujte, jak Discourse zpracovává přijaté e-maily"
@@ -6592,7 +6589,6 @@ cs:
           header_description: "Pluginy obohacují vaši komunitu o další funkce. Níže jsou uvedeny jak předinstalované, tak i vámi nainstalované vlastní pluginy."
         api_keys:
           title: "Klíče API"
-          header_description: "Funkce klíčů API umožňuje bezpečně integrovat Discourse s externími systémy a automatizovat akce. Správci mohou vytvářet klíče se specifickým rozsahem pro řízení přístupu ke zdrojům a citlivým datům. Rozsahy omezují funkčnost, čímž zajišťují vyšší bezpečnost."
           keywords: "token|scope|rozsah"
         webhooks:
           title: "Webhooky"
@@ -6874,7 +6870,6 @@ cs:
         no_custom_groups: "Vytvořit novou vlastní skupinu"
       api_keys:
         title: "Klíče API"
-        description: "Funkce klíčů API umožňuje bezpečně integrovat Discourse s externími systémy a automatizovat akce. Správci mohou vytvářet klíče se specifickým rozsahem pro řízení přístupu ke zdrojům a citlivým datům. Rozsahy omezují funkčnost, čímž zajišťují vyšší bezpečnost."
         add: "Přidat klíč API"
         edit: "Upravit"
         save: "Uložit"
@@ -6886,6 +6881,8 @@ cs:
         revoked: "Zrušeno"
         delete: Trvale odstranit
         no_api_keys: "Zatím nemáte žádné klíče API."
+        ip_access:
+          any: "Jakákoliv"
       api:
         generate_master: "Vygenerovat Master API Key"
         none: "Nejsou tu žádné aktivní API klíče."
@@ -6914,6 +6911,9 @@ cs:
         single_user: "Jediný uživatel"
         user_placeholder: Zadejte uživatelské jméno
         description_placeholder: Na co bude tento klíč použit?
+        ip:
+          site: "Výchozí nastavení webu"
+          default_label: "Výchozí nastavení webu:"
         save: Uložit
         revoked: Zrušeno
         expires: Vyprší
@@ -6924,12 +6924,8 @@ cs:
           never: Nikdy
           until: "Až %{date}"
         delete: Trvale odstranit
-        not_shown_again: Tento klíč se již zobrazí. Než budete pokračovat, ujistěte se, že jste si pořídili kopii.
         continue: Pokračovat
         scopes:
-          description: |
-            Použitím oborů (scopes) můžete klíč API omezit na konkrétní sadu koncových bodů (endpoints).
-            Můžete také definovat, které parametry budou povoleny. K oddělení více hodnot použijte čárky.
           title: Rozsah
           one_or_more: Musí být vybrán alespoň jeden rozsah.
           granular: Podrobný
@@ -7720,6 +7716,7 @@ cs:
           footer:
             text: "Patička"
             title: "Základní HTML kód, který se má zobrazit ve spodní části stránky"
+          email: "Email"
           embedded_scss:
             text: "Vložené CSS"
             title: "CSS, které je třeba zahrnout, když jsou komentáře Discourse vloženy do jiného webu"
@@ -7900,7 +7897,6 @@ cs:
         settings: "Nastavení"
         templates: "Šablony"
         templates_title: "Šablony e-mailů"
-        preview_digest: "Náhled souhrnu"
         advanced_test:
           title: "Pokročilý test"
           desc: "Podívejte se, jak Discourse zpracovává přijaté e-maily. Aby bylo možné e-mail správně zpracovat, vložte níže celou původní e-mailovou zprávu."
@@ -7926,7 +7922,10 @@ cs:
         send_test: "Odeslat zkušební e-mail"
         sent_test: "odesláno!"
         delivery_method: "Způsob doručení"
-        preview_digest_desc: "Zobrazte si náhled obsahu e-mailového souhrnu, zasílaného neaktivním uživatelům."
+        preview_types:
+          digest: "Souhrn"
+        preview_default_theme: "Výchozí nastavení webu"
+        preview_subject: "Předmět"
         refresh: "Aktualizovat"
         send_digest_label: "Odeslat výsledek na:"
         send_digest: "Poslat"
@@ -7936,7 +7935,6 @@ cs:
         text: "text"
         html_preview: "Náhled obsahu e-mailu"
         last_seen_user: "Uživatel byl naposled viděn:"
-        no_result: "Nenalezeny žádné výsledky souhrnu."
         reply_key: "Klíč pro odpověď"
         post_link_with_smtp: "Podrobnosti o příspěvku a SMTP"
         skipped_reason: "Důvod přeskočení"
@@ -8019,6 +8017,8 @@ cs:
           no_previous: "Předchozí hodnota neexistuje."
           deleted: "Žádná nová hodnota. Záznam byl odstraněn."
           filter_date_time: "Filtrovat datum a čas"
+          api_key_allowed_ips_default: "Výchozí nastavení webu"
+          api_key_allowed_ips_none: "Žádný"
           actions:
             permanently_delete_post_revisions: "trvale odstranit revize příspěvků"
             delete_user: "odstranit uživatele"
@@ -8312,6 +8312,9 @@ cs:
               description: "Pro vstupní pole můžete zadat typ vstupu, který by měl být očekáván (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Náhled šablony"
+        localizations:
+          title: "Překlady"
+          unknown_source_language: "Neznámá"
         field_placeholders:
           validations: "zde zadejte validace"
           id: "zadejte-id-zde"
@@ -8958,6 +8961,8 @@ cs:
           modal_no: "Ne, změny aplikovat pouze do budoucna"
         simple_list:
           add_item: "Přidat položku…"
+        ip_address_list:
+          remove_entry: "Odstranit %{entry}"
         json_schema:
           edit: Spustit editor
           modal_title: "Upravit %{name}"

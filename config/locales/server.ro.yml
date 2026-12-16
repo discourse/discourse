@@ -448,11 +448,11 @@ ro:
             base:
               invalid_html: "HTML poate fi folosit doar pentru înlocuire"
         api_key:
-          base:
-            at_least_one_granular_scope: "trebuie selectat cel puțin unul"
           attributes:
             expires_at:
               in_the_past: "trebuie să fie în viitor."
+          base:
+            at_least_one_granular_scope: "trebuie selectat cel puțin unul"
       <<: *errors
   uncategorized_category_name: "Necategorisite"
   general_category_name: "General"
@@ -462,7 +462,6 @@ ro:
   staff_category_description: "Categorie privată pentru discuțiile personalului. Subiectele sunt vizibile numai pentru admini și moderatori."
   category:
     topic_prefix: "Despre categoria %{category}"
-    post_template: "%{replace_paragraph}\n\nFolosește următoarele paragrafe pentru a scrie o descriere mai lungă sau pentru a seta regulile ori îndreptarul categoriei:\n\n- De ce să folosească lumea această categorie? Care e destinația ei?\n\n- Prin ce anume se deosebește de alte categorii pe care le avem deja?\n\n- Ce ar trebui să conțină, în general, subiectele din această categorie?\n\n- Chiar avem nevoie de aceasta categorie? N-am putea-o combina cu o altă categorie sau subcategorie deja existentă?\n"
     errors:
       uncategorized_parent: "Necategorizate nu pot avea categorie părinte"
       self_parent: "O subcategorie nu poate fi propriul ei părinte"

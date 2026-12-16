@@ -1064,7 +1064,14 @@ CREATE TABLE public.ai_reviewable_suggestions (
     action_name character varying,
     confidence double precision,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    evaluation_mode character varying DEFAULT 'action'::character varying NOT NULL,
+    spam_probability double precision,
+    other_concern_probability double precision,
+    negative_action_name character varying,
+    outcome_detail character varying,
+    custom_instructions_used boolean DEFAULT false NOT NULL,
+    reviewable_version integer
 );
 
 
@@ -1458,7 +1465,8 @@ CREATE TABLE public.api_keys (
     key_hash character varying NOT NULL,
     truncated_key character varying NOT NULL,
     scope_mode integer,
-    expires_at timestamp(6) without time zone
+    expires_at timestamp(6) without time zone,
+    allowed_ips_include_default boolean DEFAULT true NOT NULL
 );
 
 
@@ -2007,7 +2015,9 @@ CREATE TABLE public.categories (
     emoji character varying,
     icon character varying,
     locale character varying(20),
-    topic_title_placeholder character varying
+    topic_title_placeholder character varying,
+    description_mode integer DEFAULT 0 NOT NULL,
+    simple_description text
 );
 
 
@@ -3239,7 +3249,7 @@ CREATE TABLE public.category_localizations (
     category_id bigint NOT NULL,
     locale character varying(20) NOT NULL,
     name character varying(50) NOT NULL,
-    description character varying(1000),
+    description character varying(4000),
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -7134,6 +7144,39 @@ ALTER SEQUENCE public.flags_id_seq OWNED BY public.flags.id;
 
 
 --
+-- Name: form_template_localizations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.form_template_localizations (
+    id bigint NOT NULL,
+    form_template_id bigint NOT NULL,
+    locale character varying(20) NOT NULL,
+    translations jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.form_template_localizations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: form_template_localizations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.form_template_localizations_id_seq OWNED BY public.form_template_localizations.id;
+
+
+--
 -- Name: form_templates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -7143,7 +7186,8 @@ CREATE TABLE public.form_templates (
     template text NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    output_template text
+    output_template text,
+    locale character varying(20)
 );
 
 
@@ -15997,6 +16041,13 @@ ALTER TABLE ONLY public.flags ALTER COLUMN id SET DEFAULT nextval('public.flags_
 
 
 --
+-- Name: form_template_localizations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations ALTER COLUMN id SET DEFAULT nextval('public.form_template_localizations_id_seq'::regclass);
+
+
+--
 -- Name: form_templates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18869,6 +18920,14 @@ ALTER TABLE ONLY public.flags
 
 
 --
+-- Name: form_template_localizations form_template_localizations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.form_template_localizations
+    ADD CONSTRAINT form_template_localizations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: form_templates form_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21488,6 +21547,13 @@ CREATE UNIQUE INDEX idx_on_decision_model_id_usage_date_85aaac4721 ON public.dec
 --
 
 CREATE UNIQUE INDEX idx_on_event_id_user_id_submission_key_d4b3cd1ae8 ON public.discourse_event_registrations USING btree (event_id, user_id, submission_key);
+
+
+--
+-- Name: idx_on_form_template_id_locale_26f46e9b56; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_form_template_id_locale_26f46e9b56 ON public.form_template_localizations USING btree (form_template_id, locale);
 
 
 --
@@ -27475,10 +27541,16 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216114454'),
+('20261215055845'),
+('20261215015105'),
+('20261215012353'),
 ('20261214073423'),
+('20261211184311'),
 ('20261210175707'),
 ('20261210170944'),
 ('20261210044650'),
+('20261210001656'),
 ('20261209172544'),
 ('20261209054422'),
 ('20261208041215'),

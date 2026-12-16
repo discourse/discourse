@@ -37,12 +37,18 @@ be:
             canned_reply:
               label: "Адказаць"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Спам"
       review_bulk:
         refresh: "Абнавіць"
         columns:
           user: "Карыстальнік"
+          reason: "прычына"
           created: "Створана"
           status: "Статус"
+      review_scan:
+        pagination:
+          next: "Далей"
       ai_decoded_transcript:
         type: "Тып"
         error: "памылка"
@@ -243,6 +249,17 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        activity:
+          views: "Прагляды"
+          posts: "Допісаў"
+          topics: "тэмы"
+          neutral: "нейтральны"
+          top_topics: "Папулярныя тэмы"
+          participant_posts:
+            one: "%{count} допіс"
+            few: "%{count} допісы"
+            many: "%{count} допісаў"
+            other: "%{count} допісу"
         hierarchy:
           topics_count:
             one: "%{count} тэма"

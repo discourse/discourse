@@ -3277,6 +3277,8 @@ ro:
       save_error: A apărut o eroare in timpul salvării categoriei.
       validations:
         icon_required: "Alege o pictogramă."
+      description_mode:
+        simple: "Mod simplu"
       icon_search_placeholder: "Caută…"
       description: "Descriere"
       style: "Stil"
@@ -3294,8 +3296,6 @@ ro:
       delete_error: "A apărut o eroare la ștergerea acestei categorii."
       no_description: "Adaugă o descriere acestei categorii."
       latest_topics: "Ultimele subiecte"
-      description_expand: "Arată mai multe"
-      description_collapse: "Arată mai puține"
       already_used: "Această culoare este folosită la o altă categorie"
       color_palette: "Paletă de culori"
       security: "Securitate"
@@ -4306,8 +4306,6 @@ ro:
             server_settings:
               title: "Setări server"
               header_description: "Configurează setările pentru emailurile care sunt trimise membrilor tăi"
-            preview_summary:
-              header_description: "Previzualizează conținutul emailurilor-rezumat trimise către utilizatori inactivi"
             advanced_test:
               title: "Test avansat"
             templates:
@@ -4349,7 +4347,6 @@ ro:
           header_description: "Modulele îți îmbunătățesc comunitatea cu funcționalități suplimentare. Atât modulele preinstalate cât și cele personalizate sunt listate mai jos."
         api_keys:
           title: "Chei API"
-          header_description: "Funcția de chei API îți permite să integrezi în siguranță Discourse cu sisteme externe și să automatizezi acțiunile. Administratorii pot crea chei cu scopuri specifice pentru a controla accesul la resurse și la datele sensibile. Scopurile limitează funcționalitatea, asigurând securitate sporită."
         webhooks:
           title: "Cârlige web"
           keywords: "eveniment|conținut|url"
@@ -4537,7 +4534,6 @@ ro:
         no_custom_groups: "Creează un nou grup personalizat"
       api_keys:
         title: "Chei API"
-        description: "Funcția de chei API îți permite să integrezi în siguranță Discourse cu sisteme externe și să automatizezi acțiunile. Administratorii pot crea chei cu scopuri specifice pentru a controla accesul la resurse și la datele sensibile. Scopurile limitează funcționalitatea, asigurând securitate sporită."
         add: "Adaugă cheie API"
         edit: "Editează"
         save: "Salvează"
@@ -5021,6 +5017,7 @@ ro:
             text: "După antet"
           footer:
             text: "Subsol"
+          email: "E-mail"
           embedded_scss:
             text: "CSS încorporat"
           js:
@@ -5152,14 +5149,15 @@ ro:
         send_test: "Trimite email de test"
         sent_test: "trimis!"
         delivery_method: "Metodă de livrare"
-        preview_digest_desc: "Previzualizează conținutul emailurilor-rezumat trimise către utilizatori inactivi."
+        preview_types:
+          digest: "Rezumat"
+        preview_subject: "Subiect"
         refresh: "Reîmprospătează"
         send_digest_label: "Trimite acest rezultat către:"
         send_digest: "Trimite"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "Nu s-au găsit rezultate pentru rezumatul-email."
         incoming_emails:
           from_address: "De la"
           to_addresses: "Către"
@@ -5227,6 +5225,7 @@ ro:
           no_previous: "Nu există valoare precedentă."
           deleted: "Nu există valoare nouă. Jurnalele au fost șterse."
           filter_date_time: "Filtrează data și ora"
+          api_key_allowed_ips_none: "Nimic"
           actions:
             delete_user: "șterge utilizator"
             change_trust_level: "schimbă nivelul de încredere"
@@ -5374,6 +5373,9 @@ ro:
               key: "maxim"
             type:
               key: "tip"
+        localizations:
+          title: "Traduceri"
+          unknown_source_language: "Necunoscută"
       impersonate:
         title: "Preia identitatea"
         help: "Folosește această unealtă pentru a prelua identitatea unui cont de utilizator pentru depanare. Va trebui să te deconectezi după ce termini."
@@ -5768,6 +5770,8 @@ ro:
           experimental: "Experimental"
         default_categories:
           modal_yes: "Da"
+        ip_address_list:
+          remove_entry: "Înlătură %{entry}"
         file_types_list:
           add_image_types: "Imagini"
           add_video_types: "Videoclipuri"

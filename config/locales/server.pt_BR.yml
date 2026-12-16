@@ -1039,6 +1039,8 @@ pt_BR:
         password: "Senha"
       user_password:
         password: "Senha"
+      api_key:
+        allowed_ips: "IPs permitidos"
     errors:
       models:
         topic:
@@ -1136,13 +1138,15 @@ pt_BR:
             base:
               too_many_sidebar_urls: "São permitidos no máximo %{limit} registros. Foram recebidos %{count} registros."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "pode conter no máximo %{count} entradas."
+            expires_at:
+              in_the_past: "deve estar no futuro."
           base:
             at_least_one_granular_scope: "pelo menos um deve ser selecionado"
             read_only_scope: "deve ser o escopo de leitura global"
             all_users_scope_requires_parameters: "O escopo %{scope_name} precisa ser restrito a valores específicos para %{parameters} quando a chave é para todos os usuários."
-          attributes:
-            expires_at:
-              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -1172,8 +1176,8 @@ pt_BR:
     invalid_date: "A data tem um formato inválido, use DD-MM-AAAA"
   category:
     topic_prefix: "Sobre a categoria %{category} "
-    replace_paragraph: "(Substitua este primeiro parágrafo por uma breve descrição da sua nova categoria. Esta orientação aparecerá na área de seleção da categoria, então tente mantê-la com menos de 200 caracteres.)"
-    post_template: "%{replace_paragraph}\n\nUse os parágrafos a seguir para uma descrição mais longa, ou para estabelecer as instruções ou regras da categoria:\n\n- Por que as pessoas devem usar esta categoria? Para que serve?\n\n- Como exatamente é diferente das outras categorias que já existem?\n\n- O que os tópicos desta categoria devem conter em geral?\n\n- Precisamos desta categoria? Podemos mesclá-la com outra categoria ou subcategoria?\n"
+    replace_paragraph: "Substitua este texto por uma breve descrição da sua categoria e por quaisquer diretrizes sobre como usá-la. A descrição será exibida na área de seleção de categorias."
+    post_template: "%{replace_paragraph}"
     errors:
       not_found: "Categoria não encontrada!"
       self_lockout: "Você está prestes a alterar as permissões de categoria de uma forma que removerá o seu próprio acesso. Tem certeza de que deseja continuar?"
@@ -1477,6 +1481,13 @@ pt_BR:
     unhandled_error: "Erro sem tratamento ao testar as configurações do e-mail. %{message}"
     invalid_host: "O host informado resolve para um endereço IP não permitido."
     host_resolve_failed: "Não foi possível resolver o host informado."
+    preview_sends_disabled: "Não é possível enviar e-mails de pré-visualização enquanto o envio de e-mails estiver desativado para a pessoa destinatária."
+    preview_empty: "Não há conteúdo de e-mail para enviar."
+    invalid_preview_locale: "Esse idioma não está disponível. Escolha outro idioma e atualize a pré-visualização."
+    invalid_preview_type: "Essa mensagem não está disponível. Escolha outro tipo de mensagem e atualize a pré-visualização."
+    invalid_preview_theme: "Esse tema não está disponível. Escolha outro tema de identidade visual e atualize a pré-visualização."
+    invalid_preview_user: "Esse usuário não está disponível. Escolha outro usuário e atualize a pré-visualização."
+    test_email_restricted: "E-mails de teste só podem ser enviados para um endereço de e-mail associado à sua conta."
   webauthn:
     validation:
       invalid_type_error: "O tipo de webauthn informado era inválido. Os tipos válidos são webauthn.get e webauthn.create."
@@ -2129,6 +2140,13 @@ pt_BR:
       email_sending_failures:
         one: "O envio de e-mails falhou uma vez nas últimas 24 horas. Confira os <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>registros de e-mails pulados</a> para obter detalhes do erro SMTP."
         other: "O envio de e-mails falhou %{count} vezes nas últimas 24 horas. Confira os <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>registros de e-mails pulados</a> para obter detalhes dos erros SMTP."
+      api_key_default_allowed_ips_empty:
+        one: '{{setting:api_key_default_allowed_ips}} não permite nenhum endereço. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} chave de API ativa</a> usa o padrão.'
+        other: '{{setting:api_key_default_allowed_ips}} não permite nenhum endereço. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} chaves de API ativas</a> usam o padrão.'
+      api_key_default_allowed_ips_empty_hidden:
+        one: '{{setting:api_key_default_allowed_ips}} não permite nenhum endereço. %{count} chave de API ativa oculta usa o padrão.'
+        other: '{{setting:api_key_default_allowed_ips}} não permite nenhum endereço. %{count} chaves de API ativas ocultas usam o padrão.'
+      api_key_default_allowed_ips_empty_mixed: '{{setting:api_key_default_allowed_ips}} não permite nenhum endereço. %{count} chaves de API ativas usam o padrão, incluindo chaves ocultas. <a href="%{base_path}/admin/api/keys?uses_default=true">Visualizar chaves visíveis</a>.'
       email_polling_errored_recently:
         one: "A sondagem do e-mail gerou um erro nas últimas 24 horas. Consulte <a href='%{base_path}/logs' target='_blank'>os registros</a> para obter mais detalhes."
         other: "A sondagem do e-mail gerou %{count} erros nas últimas 24 horas. Consulte <a href='%{base_path}/logs' target='_blank'>os registros</a> para obter mais detalhes."
@@ -2781,6 +2799,8 @@ pt_BR:
     digest_suppress_tags: "Bloqueie estas etiquetas dos e-mails de resumo."
     disable_digest_emails: "Desativa e-mails resumidos para os(as) usuários(as) no site. Todos(as) os(as) usuários(as) param de receber e-mails com tópicos populares em destaque e demais conteúdos resumidos do seu site."
     apply_custom_styles_to_digest: "Modelo de e-mail personalizado e css aplicados ao resumo de e-mails."
+    enable_email_theme_header_and_footer: "Ativar cabeçalhos e rodapés fornecidos pelo tema nos e-mails enviados em HTML e texto simples."
+    restrict_admin_email_test_sends_to_self: "Quando ativado, administradores só podem enviar e-mails de teste para endereços de e-mail associados à própria conta."
     email_accent_bg_color: "A cor de destaque para usar como plano de fundo de alguns elementos em e-mails HTML. Digite o nome de uma cor (\"vermelho\") ou valor hexadecimal (\"# FF0000\")."
     email_accent_fg_color: "A cor do texto renderizado na cor de fundo de e-mail em e-mails HTML. Digite o nome de uma cor (\"branco\") ou valor hexadecimal (\"#FFFFFF\")."
     email_link_color: "A cor dos links em e-mails HTML. Digite o nome de uma cor (\"azul\") ou valor hexadecimal (\"#0000FF\")."
@@ -2968,6 +2988,7 @@ pt_BR:
     retry_web_hook_events: "Repita automaticamente os eventos com falha do webhook quatro vezes. Os intervalos de tempo entre as tentativas são de 1, 5, 25 e 125 minutos."
     revoke_api_keys_unused_days: "A quantidade de dias desde que a chave de API foi usada pela última vez antes de ser revogada automaticamente (0 para nunca)"
     revoke_api_keys_maxlife_days: "A quantidade de dias antes de uma chave de API ser revogada automaticamente (0 para nunca)"
+    api_key_default_allowed_ips: 'Aplica-se às chaves que usam o padrão do site. Deixe em branco para permitir apenas os IPs específicos de cada chave. Use 0.0.0.0/0 e ::/0 para permitir qualquer IP.'
     allow_user_api_key_scopes: "Lista de escopos permitidos para chaves de API do(a) usuário(a)"
     user_api_key_allowed_groups: |
       Associação de grupo necessária para geração de chaves de API do(a) usuário(a).<br>
@@ -3045,7 +3066,6 @@ pt_BR:
     show_preview_for_form_templates: "Ativar a pré-visualização para o recurso de modelos de formulário"
     lazy_load_categories_groups: "Carregue informações de forma ociosa apenas para os(as) usuários(as) destes grupos. Melhora o desempenho em sites com várias categorias."
     enable_auto_grid_images: "Envolve automaticamente as imagens em tags [grid] quando três ou mais imagens são carregadas no compositor."
-    enable_new_checkbox_style: "Ativar o novo estilo de caixas de seleção do FormKit."
     enable_composer_redesign: "Ativar o compositor redesenhado."
     enable_new_reordering_controls: "Usar os controles de reordenação compartilhados nas configurações de lista, nas listas da administração, nas colunas do diretório de usuários e nos links da barra lateral, dando a cada um a mesma alça de arrastar, o mesmo menu de mover e o mesmo suporte a teclado."
     enable_main_outlet_grid_layout_change: "Colocar o editor dentro da grade principal do layout para que os temas possam posicioná-lo em uma coluna da grade e usar uma barra lateral mais estreita."
@@ -3099,13 +3119,10 @@ pt_BR:
     nested_replies_backfill_batch_size: "Número máximo de tópicos a inspecionar por lote de preenchimento retroativo de estatísticas de respostas aninhadas. Defina como 0 para desativar o preenchimento retroativo automático. A preparação explícita de estatísticas ainda processa pelo menos um tópico por lote."
     nested_replies_stats_maintenance_enabled: "Manter as estatísticas de respostas aninhadas mesmo enquanto as respostas aninhadas estiverem desativadas."
     nested_replies_cap_nesting_depth: "Limitar o aninhamento de respostas à profundidade visual máxima. Quando ativado, as respostas a postagens no nível mais profundo são exibidas no mesmo nível, ao lado da postagem respondida, em vez de um nível abaixo dela."
-    enable_new_defaults_for_trust_level_3_requirements: "Atualizamos os requisitos padrão do NC3 para que sejam mais razoáveis para membros de comunidades grandes e ativas. Se você já tiver substituído essas configurações, esta alteração prevista não terá efeito."
-    floating_dismiss_topics_on_mobile: "Exibe um botão flutuante \"Fechar...\" na lista de tópicos em dispositivos móveis para facilitar o acesso e liberar espaço na parte superior da lista."
     rename_faq_to_guidelines: "Esta alteração renomeia a página de perguntas frequentes para \"Diretrizes\". A página de perguntas frequentes continuará disponível em /faq. A configuração {{setting:faq_url}} funciona como antes."
     enable_category_hashtag_cards: "Exibe um cartão flutuante da categoria ao passar o cursor sobre uma hashtag de categoria, se o(a) usuário(a) tiver permissão para visualizar essa categoria."
-    enable_composer_picker_and_rich_chat: "Permitir que os membros escrevam mensagens de chat no editor de rich text, com uma barra de formatação opcional, e combinar os seletores de emoji e GIF em um único popover com abas nos editores de postagem e de chat."
     enable_simplified_category_creation: "Ativa um fluxo de criação de categorias simplificado, com menos opções e uma interface mais limpa."
-    reporting_improvements: "Melhorias na navegação, design e usabilidade dos relatórios administrativos do Discourse."
+    enable_composer_picker_and_rich_chat: "Permitir que os membros escrevam mensagens de chat no editor de rich text, com uma barra de formatação opcional, e combinar os seletores de emoji e GIF em um único popover com abas nos editores de postagem e de chat."
     modernize_foundation_theme: "Essa alteração introduz modificações de design ao tema Foundation no Discourse."
     enable_horizon_high_context_topic_cards: "Exibe cartões de tópico mais detalhados no tema Horizon, incluindo trechos dos tópicos, tags e informações adicionais de plugins."
     granular_anonymous_and_logged_in_groups_permissions: "Faz com que as permissões de configurações do site baseadas em grupos tratem \"everyone\" como \"todos os(as) usuários(as) conectados(as)\" e ativa os novos pseudogrupos \"anonymous_users\" e \"logged_in_users\", para que os(as) administradores(as) possam direcionar explicitamente visitantes anônimos(as) e usuários(as) autenticados(as)."
@@ -3127,6 +3144,8 @@ pt_BR:
       invalid_date: "Formato de data inválido. Insira uma data válida."
       invalid_datetime: "Formato de data e hora inválido. Certifique-se de ter inserido uma data e hora válidas."
       invalid_email: "Endereço de e-mail inválido"
+      invalid_ip_address: "Digite endereços IPv4 ou IPv6 válidos (192.0.2.1 ou 2001:db8::1) ou intervalos CIDR (198.51.100.0/24 ou 2001:db8::/32)."
+      too_many_ip_addresses: "Digite no máximo %{max} entradas (use intervalos CIDR para blocos maiores)."
       invalid_username: "Não há nenhum(a) usuário(a) com este nome de usuário(a)."
       valid_username: "Há um(a) usuário(a) com este nome de usuário(a)."
       invalid_group: "Esse grupo não existe."
@@ -3601,6 +3620,11 @@ pt_BR:
       confirm_session:
         description: "Confirme sua autenticação de dois fatores para verificar sua identidade e continuar."
   admin:
+    api:
+      errors:
+        invalid_allowed_ip: "\"%{entry}\" não é um endereço IP ou intervalo CIDR válido."
+        invalid_allowed_ips: 'Os IPs permitidos devem ser endereços IP válidos, intervalos CIDR ou "default".'
+        blank_allowed_ip: "Os IPs permitidos não podem conter entradas em branco."
     email:
       sent_test: "enviou!"
     user:
@@ -4715,6 +4739,9 @@ pt_BR:
       one: "Atenção: enviamos no máximo %{count} e-mail diário. Verifique no site para ver os que podem não ter sido enviados."
       other: "Atenção: enviamos no máximo %{count} e-mails diários. Verifique no site para ver os que podem não ter sido enviados. PS: obrigado pelos acessos!"
     in_reply_to: "Em resposta a"
+    header_instructions_read_only: "Este tópico é somente leitura para você."
+    header_instructions_closed: "Este tópico está fechado."
+    respond_instructions_read_only: "[Acessar tópico](%{base_url}%{url})"
     reply_by_email: "[Acesse o tópico](%{base_url}%{url}) ou responda a este e-mail para responder."
     reply_by_email_pm: "[Acesse a mensagem](%{base_url}%{url}) ou responda a este e-mail para responder a %{participants}."
     reply_by_email_button_only: "[Acessar tópico](%{base_url}%{url})"
@@ -5937,13 +5964,6 @@ pt_BR:
                 label: "Cadastrando-se"
               invite_only:
                 label: "Apenas convites"
-          must_approve_users:
-            description: "Deseja aprovar contas para membros?"
-            choices:
-              "no":
-                label: "Não, os membros novos poderão participar imediatamente"
-              "yes":
-                label: "Sim, os membros novos deverão ser aprovados por moderadores(as)"
   search_logs:
     graph_title: "Contagem de pesquisa"
   onebox:
@@ -6395,6 +6415,13 @@ pt_BR:
       reserved_id: "tem chave reservada como id: %{id}"
       unsafe_description: "tem uma descrição HTML não segura"
       invalid_tag_group: "tem grupo de etiquetas inválido: %{tag_group_name}"
+      invalid_translations: "deve conter apenas texto válido para campos e opções do modelo de formulário de origem"
+      invalid_translation_paths: "para %{language} contêm campos, chaves ou opções inválidos: %{paths}. Verifique-os em relação ao modelo de origem."
+      translations_too_long: "para %{language} excedem o limite de %{count} caracteres."
+      source_locale_required_with_translations: "não pode ser limpo até que todas as traduções sejam removidas"
+      source_locale_required: "requer que um idioma de origem seja definido no modelo de formulário"
+      source_locale_has_translation: "corresponde a uma tradução existente; remova essa tradução antes de selecionar este idioma de origem"
+      locale_same_as_source: "já é o idioma de origem deste modelo de formulário"
   emoji:
     export:
       no_selection: "Selecione pelo menos um emoji para exportar."

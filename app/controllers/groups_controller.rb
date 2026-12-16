@@ -275,7 +275,7 @@ class GroupsController < ApplicationController
         "(SELECT value FROM user_custom_fields ucf WHERE ucf.user_id = users.id AND ucf.name = #{ActiveRecord::Base.connection.quote(params[:order_field])}) #{dir} NULLS LAST"
     end
 
-    users = group.listed_users
+    users = group.listed_users(guardian)
     users = users.left_joins(:user_option, :user_stat) if order_by_activity
     total = users.count
 

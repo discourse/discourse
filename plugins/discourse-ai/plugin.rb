@@ -21,6 +21,7 @@ register_asset "stylesheets/common/ai-blinking-animation.scss"
 register_asset "stylesheets/common/ai-user-settings.scss"
 register_asset "stylesheets/common/ai-features.scss"
 register_asset "stylesheets/common/ai-review-bulk.scss"
+register_asset "stylesheets/common/ai-review-scan.scss"
 register_asset "stylesheets/common/ai-payload-viewer.scss"
 register_asset "stylesheets/common/ai-decoded-transcript.scss"
 
@@ -214,6 +215,8 @@ after_initialize do
   ].each { |a_module| a_module.inject_into(self) }
 
   DiscourseAi::InferredConcepts::TopicsFilter.register(self)
+  DiscourseAi::InferredConcepts::ActivityReport.register!(self)
+  register_admin_dashboard_report_source(DiscourseAi::InferredConcepts::ActivityDashboardProvider)
 
   register_problem_check ProblemCheck::AiLlmStatus
   register_problem_check ProblemCheck::AiSpamScanErrors
@@ -241,7 +244,14 @@ after_initialize do
   register_reviewable_type ReviewableAiToolAction
   add_permitted_reviewable_param :reviewable_ai_tool_action, :post_id
 
-  reloadable_patch { Reviewable.has_one :ai_reviewable_suggestion }
+  reloadable_patch do
+    Reviewable.has_one :ai_reviewable_suggestion
+    Reviewable.after_update do
+      if !reopened && (saved_change_to_payload? || saved_change_to_category_id?)
+        DiscourseAi::AiModeration::ReviewQueue.invalidate(self)
+      end
+    end
+  end
 
   register_modifier(:reviewable_preload_relation) do |relation, user|
     if user.staff? && SiteSetting.ai_reviewable_action_suggestions_enabled
@@ -251,30 +261,84 @@ after_initialize do
     end
   end
 
+  add_custom_reviewable_filter(
+    [
+      :ai_outcome,
+      ->(items, outcome, context) do
+        DiscourseAi::AiModeration::ReviewQueue.filter(items, outcome, **context)
+      end,
+    ],
+  )
+  add_custom_reviewable_filter(
+    [
+      :ai_reason,
+      ->(items, reason, context) do
+        next items unless DiscourseAi::AiModeration::ReviewQueue.enabled_for?(context[:user])
+        next items if DiscourseAi::AiModeration::ReviewQueue::REASONS.exclude?(reason)
+        scores = ReviewableScore.where(reason:)
+        scores = scores.pending if context[:status] == :pending
+        items.where(id: scores.select(:reviewable_id))
+      end,
+    ],
+    reason_filters: ->(user) { DiscourseAi::AiModeration::ReviewQueue.reason_options(user) },
+  )
+
+  add_to_serializer(
+    :reviewable,
+    :ai_assessment,
+    include_condition: -> do
+      scope.is_staff? && object.pending? && SiteSetting.ai_reviewable_action_suggestions_enabled
+    end,
+  ) do
+    @ai_assessment ||=
+      AiReviewableSuggestionSerializer.new(
+        object,
+        scope:,
+        actions: bundled_actions.flat_map(&:actions),
+      ).inline_assessment
+  end
+
   add_to_serializer(
     :reviewable,
     :ai_suggested_action_name,
-    include_condition: -> do
-      unless scope.is_staff? && object.pending? &&
-               SiteSetting.ai_reviewable_action_suggestions_enabled
-        next false
-      end
-      suggestion = object.ai_reviewable_suggestion
-      next false unless suggestion&.actionable?
-      name = suggestion.action_name
-      bundled_actions.any? { |bundle| bundle.actions.any? { |action| action.action_name == name } }
-    end,
-  ) { object.ai_reviewable_suggestion.action_name }
+    include_condition: -> { include_ai_assessment? && ai_assessment[:action_name].present? },
+  ) { ai_assessment[:action_name] }
 
-  on(:reviewable_created) { |reviewable| Jobs::SuggestReviewableAction.enqueue_for(reviewable) }
+  on(:reviewable_created) do |item|
+    Jobs::SuggestReviewableAction.enqueue_for(item) if item.latest_score.nil?
+  end
 
-  # Invalidate even while the plugin is disabled so re-enabling it cannot expose an old decision.
-  DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-    if status == :pending && reviewable.is_a?(ReviewableFlaggedProfile)
-      AiReviewableSuggestion.where(reviewable_id: reviewable.id).delete_all
-      Jobs::SuggestReviewableAction.enqueue_for(reviewable)
+  # Old decisions must not resurface after the plugin is re-enabled.
+  # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+  DiscourseEvent.on(:reviewable_score_updated) do |item|
+    DiscourseAi::AiModeration::ReviewQueue.invalidate(item)
+  end
+
+  DiscourseEvent.on(:reviewable_transitioned_to) do |status, item|
+    DiscourseAi::AiModeration::ReviewQueue.invalidate(item) if status == :pending
+  end
+
+  DiscourseEvent.on(:post_edited) do |post, _, revisor|
+    next unless revisor.reviewable_content_changed?
+    Reviewable
+      .pending
+      .where(target: post)
+      .each { |item| item.with_lock { DiscourseAi::AiModeration::ReviewQueue.invalidate(item) } }
+  end
+
+  DiscourseEvent.on(:before_reviewable_action) do |item, guardian, params|
+    bulk = params.key?(:ai_suggestion_id)
+    next unless bulk || params.key?(:ai_inline_suggestion_id)
+
+    suggestion_id = bulk ? params[:ai_suggestion_id] : params[:ai_inline_suggestion_id]
+    item.lock!
+    policy = DiscourseAi::AiModeration::ReviewableSuggestionPolicy.new(item, guardian)
+    lifts_silence = params[:ai_lifts_silence].to_s == "true"
+    unless policy.can_apply?(suggestion_id, params[:action_id], bulk:, lifts_silence:)
+      raise Reviewable::UpdateConflict
     end
   end
+  # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
 
   on(:reviewable_transitioned_to) do |new_status, reviewable|
     ModelAccuracy.adjust_model_accuracy(new_status, reviewable)

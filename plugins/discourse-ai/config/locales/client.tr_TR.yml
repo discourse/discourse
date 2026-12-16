@@ -239,15 +239,23 @@ tr_TR:
               description: "Sistem kullanıcısı tarafından oluşturulan gönderilerin etiketlenmesine izin ver."
     discourse_ai:
       title: "YZ"
+      review_assessment:
+        custom_instructions: "Özel talimatlar"
+        outcome_not_spam: "İstenmeyen içerik değil"
+        outcome_spam: "İstenmeyen İçerik"
       review_bulk:
         refresh: "Yenile"
         columns:
           user: "Kullanıcı"
-          reason: "Bayrak ekleme nedeni:"
+          reason: "Sebep"
           created: "Oluşturulma"
           status: "Durum"
       dsa_classification:
         suggest: "YZ ile öner"
+      review_scan:
+        pagination:
+          previous: "Önceki"
+          next: "Sonraki"
       copied: "Kopyalandı"
       ai_decoded_transcript:
         thinking: "Düşünme"
@@ -402,6 +410,7 @@ tr_TR:
             automation: "Otomasyon"
             agents: "Ajanlar"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Özel talimatlar"
           setting_groups:
             settings: "Ayarlar"
         image_caption:
@@ -908,6 +917,20 @@ tr_TR:
           tag_name: "Etiket adı"
         views:
           list: "Liste"
+        activity:
+          views: "Görüntülemeler"
+          posts: "Gönderi"
+          topics: "Konular"
+          negative: "Negatif"
+          neutral: "Nötr"
+          positive: "Pozitif"
+          top_topics: "En popüler konular"
+          participant_posts:
+            one: "%{count} gönderi"
+            other: "%{count} gönderi"
+          participant_reactions:
+            one: "%{count} yorum"
+            other: "%{count} yorum"
         hierarchy:
           topics_count:
             one: "%{count} konu"
@@ -1146,7 +1169,6 @@ tr_TR:
           enable_reasoning: "Muhakemeyi etkinleştirin (yalnızca muhakeme modelleri için geçerlidir)"
           adaptive_thinking: "Uyarlanabilir düşünmeyi etkinleştir (Claude 4.6 modelleri için önerilir)"
           enable_thinking: "Düşünmeyi etkinleştir (Gemini 2.5 modelleri - jeton bütçesi kullanır)"
-          thinking_level: "Düşünme seviyesi (Gemini 3 modeli - muhakeme derinliğini kontrol eder)"
           thinking_tokens: "Düşünmek için kullanılan token sayısı"
           reasoning_tokens: "Muhakeme için kullanılan token sayısı"
           disable_temperature: "Sıcaklığı devre dışı bırakın (bazı düşünme modelleri sıcaklığı desteklemez)"

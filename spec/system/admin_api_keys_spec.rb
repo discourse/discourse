@@ -297,13 +297,15 @@ describe "Admin API Keys Page" do
 
     expect(page).to have_current_path("/admin/api/keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
-    expect(settings_page).to have_n_results(1)
+    expect(settings_page).to have_setting("api_key_default_allowed_ips")
+    expect(settings_page).to have_n_results(2)
 
     visit "/admin/api/keys/settings"
 
     expect(page).to have_current_path("/admin/api/keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
-    expect(settings_page).to have_n_results(1)
+    expect(settings_page).to have_setting("api_key_default_allowed_ips")
+    expect(settings_page).to have_n_results(2)
   end
 
   it "sorts keys by Created and Last used" do

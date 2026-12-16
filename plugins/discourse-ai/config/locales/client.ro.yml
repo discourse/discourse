@@ -55,13 +55,19 @@ ro:
               label: "Permite postările de sistem"
               description: "Permite etichetarea postărilor create de utilizatorul sistemului."
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Reîmprospătează"
         columns:
           user: "Utilizator"
-          reason: "Semnalat ca"
+          reason: "Motiv"
           created: "Creat"
           status: "Stare"
+      review_scan:
+        pagination:
+          previous: "Precedent"
+          next: "Următorul"
       copied: "Copiat"
       ai_decoded_transcript:
         arguments: "Argumente"
@@ -337,6 +343,15 @@ ro:
         topic_columns:
           topic: "Subiect"
           relevance: "Relevanță"
+        activity:
+          views: "Afișări"
+          posts: "Articole"
+          topics: "Discuții"
+          top_topics: "Subiecte fierbinți"
+          participant_posts:
+            one: "o postare"
+            few: "%{count} postări"
+            other: "%{count} de postări"
         hierarchy:
           topics_count:
             one: "Un subiect"

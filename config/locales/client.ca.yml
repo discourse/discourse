@@ -2591,6 +2591,8 @@ ca:
       create_long: "Crea una categoria nova"
       creation_error: Hi ha hagut un error en crear aquesta categoria.
       save_error: Hi ha hagut un error en desar la categoria.
+      description_mode:
+        simple: "Mode simple"
       description: "Descripció"
       background_color: "Color"
       color_validations:
@@ -3373,8 +3375,6 @@ ca:
           title: "Components"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Previsualitza el contingut dels correus de resum enviat a usuaris inactius"
             templates:
               title: "Plantilles"
         email_logs:
@@ -3598,6 +3598,9 @@ ca:
         impersonate_all_users: Suplanta qualsevol usuari
         user_placeholder: Introduïu el nom d'usuari
         description_placeholder: Per a què es farà servir aquesta clau?
+        ip:
+          site: "Lloc predeterminat"
+          default_label: "Lloc predeterminat:"
         save: Desa
         revoked: Revocat
         never_expires: Mai
@@ -3957,6 +3960,7 @@ ca:
             text: "Després de la capçalera"
           footer:
             text: "Peu"
+          email: "Correu electrònic"
           embedded_scss:
             text: "CSS incrustat"
           all_filter: "Tot"
@@ -4039,14 +4043,16 @@ ca:
         user: "Usuari"
         test_email_address: "adreça de correu per al test"
         sent_test: "enviat!"
-        preview_digest_desc: "Previsualitza el contingut dels correus de resum enviat a usuaris inactius."
+        preview_types:
+          digest: "Resum"
+        preview_default_theme: "Lloc predeterminat"
+        preview_subject: "Assumpte"
         refresh: "Actualitza"
         send_digest_label: "Envia aquest resultat a:"
         send_digest: "Envia"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "No s'han trobat resultats per al resum."
         incoming_emails:
           from_address: "De"
           to_addresses: "A"
@@ -4113,6 +4119,8 @@ ca:
           modal_title: "Detalls"
           no_previous: "No hi ha valor previ."
           deleted: "No hi ha valor. S'ha suprimit el registre."
+          api_key_allowed_ips_default: "Lloc predeterminat"
+          api_key_allowed_ips_none: "Cap"
           actions:
             delete_user: "suprimeix l'usuari"
             change_trust_level: "canvia el nivell de confiança"
@@ -4268,6 +4276,9 @@ ca:
               key: "necessari"
             type:
               key: "tipus"
+        localizations:
+          title: "Traduccions"
+          unknown_source_language: "Desconegut"
       impersonate:
         title: "Suplanta"
         help: "Feu servir aquesta eina per a suplantar comptes amb l'objectiu de depurar. Haureu de tancar la sessió quan acabeu."

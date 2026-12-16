@@ -5,6 +5,16 @@ module DiscourseAi
     class ToolRunner
       module HTTP
         def attach_http(mini_racer_context)
+          limits =
+            if @tool.image_generation_tool?
+              {
+                max_body_bytes: DiscourseAi::Completions::UploadEncoder::MAX_IMAGE_RESPONSE_BYTES,
+                timeout: 60,
+              }
+            else
+              {}
+            end
+
           mini_racer_context.attach(
             "_http_get",
             ->(url, options) do
@@ -22,6 +32,7 @@ module DiscourseAi
                   DiscourseAi::Agents::Tools::Tool.send_http_request(
                     url,
                     headers: headers,
+                    **limits,
                   ) do |response|
                     if base64_encode
                       result[:body] = Base64.strict_encode64(response.body)
@@ -58,6 +69,7 @@ module DiscourseAi
                       method: method,
                       headers: headers,
                       body: body,
+                      **limits,
                     ) do |response|
                       if base64_encode
                         result[:body] = Base64.strict_encode64(response.body)

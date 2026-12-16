@@ -164,11 +164,11 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     url = "https://example.com/docs"
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response["Content-Type"] = "text/markdown"
-    response.stubs(:read_body).multiple_yields(["Knowledge \xE2".b], ["\x80\x94 café".b])
-    http = stub
-    http.stubs(:read_timeout=)
-    http.stubs(:request).yields(response)
-    FinalDestination::HTTP.stubs(:start).yields(http)
+    FinalDestination
+      .any_instance
+      .stubs(:get)
+      .multiple_yields([response, "Knowledge \xE2".b], [response, "\x80\x94 café".b])
+      .returns(url)
 
     result = described_class.fetch(url: url)
 
@@ -200,6 +200,26 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     expect(a_request(:get, redirected_url)).to have_been_made.once
   end
 
+  it "follows a relative redirect" do
+    stub_request(:get, "https://example.com/docs/start").to_return(
+      status: 302,
+      headers: {
+        "Location" => "next",
+      },
+    )
+    stub_request(:get, "https://example.com/docs/next").to_return(
+      status: 200,
+      headers: {
+        "Content-Type" => "text/plain",
+      },
+      body: "Next page",
+    )
+
+    result = described_class.fetch(url: "https://example.com/docs/start")
+
+    expect(result).to include(url: "https://example.com/docs/next", text: "Next page")
+  end
+
   it "rejects redirects to URLs FinalDestination rejects" do
     original_url = "https://example.com/docs"
     redirect_url = "https://example.com:8443/guide"
@@ -213,9 +233,158 @@ RSpec.describe DiscourseAi::Rag::WebPageFetcher do
     expect(redirect_request).not_to have_been_requested
   end
 
+  it "stops following redirects past the limit" do
+    url = "https://example.com/docs"
+    stub_request(:get, url).to_return(status: 302, headers: { "Location" => url })
+
+    expect { described_class.fetch(url: url) }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page redirected too many times",
+    )
+    expect(a_request(:get, url)).to have_been_made.times(described_class::MAX_REDIRECTS + 1)
+  end
+
+  it "rejects redirects to URLs with credentials" do
+    original_url = "https://example.com/docs"
+    redirect_url = "https://user:secret@docs.example.com/guide"
+    stub_request(:get, original_url).to_return(status: 302, headers: { "Location" => redirect_url })
+    redirect_request = stub_request(:get, "https://docs.example.com/guide")
+
+    expect { described_class.fetch(url: original_url) }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page URL is invalid",
+    )
+    expect(redirect_request).not_to have_been_requested
+  end
+
+  it "reports a redirect target that cannot be reached as a failed fetch" do
+    stub_request(:get, "https://example.com/docs").to_return(
+      status: 302,
+      headers: {
+        "Location" => "https://docs.example.com/guide",
+      },
+    )
+    stub_request(:get, "https://docs.example.com/guide").to_timeout
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page could not be fetched",
+    )
+  end
+
+  it "reports a redirect without a location as its status" do
+    stub_request(:get, "https://example.com/docs").to_return(status: 302)
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page returned HTTP 302",
+    )
+  end
+
+  it "reports a redirect with an empty location as its status" do
+    request =
+      stub_request(:get, "https://example.com/docs").to_return(
+        status: 302,
+        headers: {
+          "Location" => "",
+        },
+      )
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page returned HTTP 302",
+    )
+    expect(request).to have_been_requested.once
+  end
+
+  it "treats a not modified response with a location as unchanged" do
+    stub_request(:get, "https://example.com/docs").to_return(
+      status: 304,
+      headers: {
+        "Location" => "https://example.com/other",
+      },
+    )
+    other_request = stub_request(:get, "https://example.com/other")
+
+    expect(described_class.fetch(url: "https://example.com/docs", etag: '"revision-2"')).to eq(
+      not_modified: true,
+    )
+    expect(other_request).not_to have_been_requested
+  end
+
+  it "reports a successful response without a body as its status" do
+    stub_request(:get, "https://example.com/docs").to_return(status: 204)
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page returned HTTP 204",
+    )
+  end
+
+  it "reports an empty page as having no readable text" do
+    stub_request(:get, "https://example.com/docs").to_return(status: 200, body: "")
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page did not contain readable text",
+    )
+  end
+
+  it "rejects a redirect to a URL without a host" do
+    stub_request(:get, "https://example.com/docs").to_return(
+      status: 302,
+      headers: {
+        "Location" => "///foo",
+      },
+    )
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page URL is invalid",
+    )
+  end
+
+  it "reports a redirect to a successful response without a body as its status" do
+    stub_request(:get, "https://example.com/docs").to_return(
+      status: 302,
+      headers: {
+        "Location" => "https://example.com/guide",
+      },
+    )
+    stub_request(:get, "https://example.com/guide").to_return(status: 204)
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page returned HTTP 204",
+    )
+  end
+
+  it "rejects a redirect to a malformed URL" do
+    stub_request(:get, "https://example.com/docs").to_return(
+      status: 302,
+      headers: {
+        "Location" => "https://example.com/my file",
+      },
+    )
+
+    expect { described_class.fetch(url: "https://example.com/docs") }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+      "The page URL is invalid",
+    )
+  end
+
   it "normalizes transport timeouts into fetch errors" do
     url = "https://example.com/docs"
     stub_request(:get, url).to_timeout
+
+    expect { described_class.fetch(url: url) }.to raise_error(
+      DiscourseAi::Rag::WebPageFetcher::FetchError,
+    )
+  end
+
+  it "wraps a response over the size cap in a FetchError" do
+    url = "https://example.com/docs"
+    stub_request(:get, url).to_raise(FinalDestination::ResponseTooLarge)
 
     expect { described_class.fetch(url: url) }.to raise_error(
       DiscourseAi::Rag::WebPageFetcher::FetchError,

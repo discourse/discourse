@@ -89,7 +89,6 @@ pl_PL:
     ai_ask_ai_report_max_asks: "Maksymalna liczba zapytań analizowanych w raporcie. Obejmuje wszystkie zapytania w wybranym okresie lub najnowsze zapytania do tego limitu, w zależności od tego, która liczba jest mniejsza. Większe raporty wymagają szerszego kontekstu modelu i mogą kosztować więcej."
     ai_ask_ai_report_recipient_groups: "Grupy otrzymujące automatyczne cotygodniowe raporty PW i mogą być uwzględniane w ręcznych raportach PW. Raporty zawierają pytania użytkowników. Pozostaw puste, aby automatyczne raporty były widoczne tylko na pulpicie."
     discourse_ai_enabled: "Włącz wtyczkę Discourse AI."
-    enable_ai_bot_starred_conversations: "Zezwól użytkownikom na wyróżnianie rozmów botów AI i wyświetlanie ich w sekcji oznaczonej gwiazdką na pasku bocznym."
     ai_default_llm_model: "Domyślny model języka dla funkcji i agentów AI, który nie określa własnego"
     ai_artifact_security: "System artefaktów AI generuje ramki IFRAME z kodem, który można uruchomić. Tryb ścisły wymusza dodatkowe kliknięcie, aby uruchomić kod. Tryb łagodny uruchamia kod natychmiast. Tryb hybrydowy pozwala użytkownikowi na podanie danych w trybie artefakt-sztuczna inteligencja-autorun, aby wyświetlić je natychmiast. Tryb wyłączony wyłącza system artefaktów."
     ai_artifact_authoring_allowed_groups: "Zaufane grupy, które mogą tworzyć i edytować artefakty AI we własnych wpisch z możliwością edycji. Jeśli nie wybrano żadnych grup, tylko administratorzy mogą publikować treści bezpośrednio. Kod artefaktu może rozpoznawać zalogowanych użytkowników i korzystać z pamięci artefaktów w ich imieniu. Nie daje to jednak samodzielnych uprawnień do udostępniania. Ustaw opcję „ {{setting:ai_artifact_security}} ” na „strict”, żeby podgląd w poście wymagał kliknięcia."
@@ -212,8 +211,9 @@ pl_PL:
     ai_discord_allowed_guilds: "Gildie (serwery) Discord, na których bot może wyszukiwać"
     ai_translation_enabled: "Włącz funkcję tłumaczenia AI"
     ai_reviewable_action_suggestions_enabled: "Generuj sugestie działań dla oczekujących na sprawdzenie elementów w kolejce."
-    ai_reviewable_action_decision_model: "Wyślij elementy oczekujące na sprawdzenie, w tym oznaczone treści prywatne, do tego modelu decyzyjnego w celu uzyskania sugestii działań. Pozostaw puste, aby wyłączyć."
-    ai_reviewable_action_min_confidence: "Minimalny poziom ufności wymagany do wyświetlenia sugerowanej czynności przeglądu, od 0 do 1."
+    ai_reviewable_action_decision_model: "Model otrzymuje elementy oczekujące, w tym oznaczone treści prywatne. W przypadku odpowiedzi może również otrzymywać publiczne fragmenty z tego samego tematu. Dzienniki audytu AI mogą przechowywać te fragmenty. Pozostaw puste, aby wyłączyć."
+    ai_reviewable_action_min_confidence: "Przy współczynniku 0,90, każdy werdykt wymaga 90% pewności. Kara musi niezależnie spełniać to samo minimum."
+    ai_reviewable_action_custom_instructions: "Do przyszłych skanów. Przykład: użytkownicy często wklejają przetłumaczone wersje robocze. Samo szybkie pisanie nie jest spamem."
     ai_dsa_classification_decision_model: "Wybierz model używany do sugerowania reguł i kategorii społeczności podczas klasyfikacji DSA. Pozostaw puste, aby wyłączyć sugestie."
     ai_translation_locale_detector_decision_model: "Model decyzyjny, który wykrywa język treści przed jej przetłumaczeniem. Treści w języku, którego nie można poprawnie przetłumaczyć, są pozostawiane agentowi wykrywającemu ustawienia regionalne. Pozostaw puste pole, aby wykryć wszystkie języki za pomocą agenta."
     ai_translation_category_scope: "Wybierz kategorie, z których może korzystać tłumaczenie AI. Opcje uwzględnienia i wykluczenia użyj {{setting:ai_translation_categories}}. Prywatne wiadomości są kontrolowane przez {{setting:ai_translation_personal_messages}}."
@@ -268,6 +268,9 @@ pl_PL:
       flagged_by_toxicity: Wtyczka AI oznaczyła to po sklasyfikowaniu jako toksyczne.
       flagged_by_nsfw: Wtyczka AI oznaczyła to po sklasyfikowaniu co najmniej jednego z załączonych obrazów jako NSFW.
   reports:
+    concept_activity:
+      title: "Działalność koncepcyjna"
+      description: "Które z nich wywnioskowały koncepcje, które ludzie oglądali i o których publikowali w danym okresie, wraz z nastrojami panującymi we wpisach, koncepcjami dotyczącymi sąsiadów i głównymi uczestnikami."
     sentiment_analysis:
       title: "Analiza sentymentu"
       description: "Raport ten umożliwia analizę nastrojów dotyczących postów pogrupowanych według kategorii, przypisując każdemu postowi i kategorii pozytywne, negatywne i neutralne oceny."
@@ -361,6 +364,25 @@ pl_PL:
       title: "😲 Niespodzianka"
       description: "Wpisy oznaczone jako „zaskoczenie” przy użyciu wybranego modułu klasyfikacji emocji."
   discourse_ai:
+    review_queue:
+      approve_user: "Zatwierdź użytkownika"
+      fast_typing_time: "Szybkie pisanie (%{seconds}s)"
+      reasons:
+        fast_typer: "Szybkie pisanie"
+        suspect_user: "Podejrzany profil"
+        auto_silence_regex: "Wzór pierwszego wpisu"
+        watched_word: "Obserwowane słowo"
+        email_spam: "Nagłówek spamu e-mail"
+        email_auth_res_enqueue: "Uwierzytelnianie poczty e-mail"
+        post_count: "Pierwsze wpisy"
+        group: "Zatwierdzenie grupy"
+        new_topics_unless_allowed_groups: "Zatwierdzenie nowego tematu"
+        category: "Zatwierdzenie kategorii"
+        staged: "Użytkownik etapowy"
+        must_approve_users: "Zatwierdzenie konta"
+        invite_only: "Tylko zaproszenie"
+        contains_media: "Wbudowane multimedia"
+        queued_by_staff: "W kolejce przez personel"
     ask_ai_reports:
       no_model: "Przed wygenerowaniem raportów skonfiguruj domyślny model języka sztucznej inteligencji."
       no_asks: "W tym okresie nie ma pytań odpowiadających ustawieniom raportu."
@@ -454,8 +476,6 @@ pl_PL:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1880,6 +1900,11 @@ pl_PL:
         disabled: "Funkcja tłumaczenia AI nie jest w pełni skonfigurowana."
         all_posts_translated: "Wszystkie wpisy tego tematu są już przetłumaczone."
     concepts:
+      activity_report:
+        dashboard_label: "Koncepcje"
+        metrics:
+          views: "Odsłony"
+          posts: "Wpisy"
       filter:
         description: "Filtruj tematy według wywnioskowanej koncepcji"
         concepts_any: "Uwzględnij tematy pasujące do którejkolwiek z tych koncepcji"

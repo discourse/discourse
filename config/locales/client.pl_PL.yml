@@ -3354,6 +3354,7 @@ pl_PL:
       logging_in_as: Logowanie jako %{email}
       confirm_button: Dokończ logowanie
     code_login:
+      login_title: "Zaloguj się za pomocą kodu"
       email_label: "E-mail"
       continue_button: "Kontynuuj"
       check_your_email: "Sprawdź swoją pocztę e-mail"
@@ -3363,7 +3364,7 @@ pl_PL:
       resend_countdown: "Wyślij ponownie kod (%{count}s)"
       code_resent: "Wysłaliśmy nowy kod."
       use_different_email: "Użyj innego adresu e-mail"
-      use_password_instead: "Zamiast tego zaloguj się za pomocą hasła"
+      use_password_instead: "Zamiast tego użyj hasła"
       email_me_code: "Wyślij mi na e-mail jednorazowy kod logowania"
       signup_title: "Utwórz swoje konto"
       signup_email_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności."
@@ -4287,6 +4288,7 @@ pl_PL:
       select_all: "Wybierz wszystko"
       clear_all: "Wyczyść wszystkie"
       too_short: "Wyszukiwana fraza jest zbyt krótka."
+      request_failed: "Wystąpił problem z wczytaniem wyników wyszukiwania. Spróbuj ponownie."
       open_advanced: "Otwórz wyszukiwanie zaawansowane"
       clear_search: "Wyczyść wyszukiwanie"
       sort_or_bulk_actions: "Sortuj lub zbiorczo wybierz wyniki"
@@ -5892,6 +5894,16 @@ pl_PL:
         groups_required: "Wybierz co najmniej jedną grupę dla tego trybu zatwierdzania."
       name: "Nazwa kategorii"
       name_and_style: "Nazwa kategorii i styl"
+      description_mode:
+        topic: "Tryb tematyczny"
+        simple: "Tryb prosty"
+        topic_help: "Użyj dedykowanego tematu „O nas” jako opisu kategorii. Najlepiej sprawdza się w przypadku dłuższych opisów, w których możesz chcieć dodać dyskusję i inne funkcje tematu."
+        simple_help: "Wpisz opis kategorii bezpośrednio w tych ustawieniach. Najlepiej nadaje się do krótkich opisów, które nie wymagają dedykowanego tematu."
+        topic_after_create: "Po utworzeniu tej kategorii zostaniesz przeniesiony do tematu „O nas”, gdzie będziesz mógł wpisać swój opis."
+        topic_after_save: "Po zapisaniu tej kategorii zostanie utworzony temat „O nas”."
+        edit_topic: "Edytuj temat „O nas”"
+        editor_label: "Opis kategorii"
+        placeholder: "Napisz krótki opis swojej kategorii i wskazówki dotyczące jej wykorzystania. Opis pojawi się w obszarze wyboru kategorii."
       choose_style: "Wybierz styl kategorii (aktualnie %{style})"
       choose_style_with_icon: "Wybierz styl kategorii (aktualnie ikona %{name})"
       choose_style_with_emoji: "Wybierz styl kategorii (aktualnie emoji %{name})"
@@ -5927,9 +5939,6 @@ pl_PL:
       change_in_category_topic: "Edytuj opis"
       latest_topics: "Ostatnie tematy"
       view_all_topics: "Wyświetl wszystkie tematy (%{number})"
-      description_updated: "Opis zaktualizowano"
-      description_expand: "Pokaż więcej"
-      description_collapse: "Pokaż mniej"
       already_used: "Ten kolor jest używany przez inną kategorię"
       color_palette: "Paleta kolorów"
       security: "Bezpieczeństwo"
@@ -8100,8 +8109,8 @@ pl_PL:
               title: "Ustawienia serwera"
               header_description: "Skonfiguruj ustawienia wiadomości e-mail wysyłanych do członków."
             preview_summary:
-              title: "Podgląd podsumowania"
-              header_description: "Podgląd treści zestawienia wysyłanego e-mailem do nieaktywnych użytkowników"
+              title: "Podgląd wiadomości e-mail"
+              header_description: "Podgląd wiadomości e-mail wychodzących przy użyciu wybranego użytkownika i języka"
             advanced_test:
               title: "Zaawansowany test"
               header_description: "Zobacz, jak Discourse przetwarza otrzymane wiadomości e-mail"
@@ -8153,7 +8162,7 @@ pl_PL:
           header_description: "Wtyczki wzbogacają Twoją społeczność o dodatkowe funkcje. Poniżej znajdziesz zarówno wtyczki preinstalowane, jak i niestandardowe."
         api_keys:
           title: "Klucze API"
-          header_description: "Funkcja kluczy API umożliwia bezpieczną integrację Discourse z systemami zewnętrznymi i automatyzację działań. Administratorzy mogą tworzyć klucze z określonymi zakresami, aby kontrolować dostęp do zasobów i poufnych danych. Zakresy ograniczają funkcjonalność, zapewniając większe bezpieczeństwo."
+          header_description: "Zarządzaj kluczami dostępu do zewnętrznego interfejsu API."
           keywords: "token|zakres"
         webhooks:
           title: "Webhooki"
@@ -8877,7 +8886,7 @@ pl_PL:
         no_custom_groups: "Utwórz nową niestandardową grupę"
       api_keys:
         title: "Klucze API"
-        description: "Funkcja kluczy API umożliwia bezpieczną integrację Discourse z systemami zewnętrznymi i automatyzację działań. Administratorzy mogą tworzyć klucze o określonych zakresach, aby kontrolować dostęp do zasobów i wrażliwych danych. Zakresy ograniczają funkcjonalność, zapewniając zwiększone bezpieczeństwo."
+        description: "Zarządzaj kluczami dostępu do zewnętrznego interfejsu API."
         add: "Dodaj klucz API"
         edit: "Edytuj"
         save: "Zapisz"
@@ -8893,9 +8902,16 @@ pl_PL:
         delete: Usuń bezpowrotnie
         no_api_keys: "Nie masz jeszcze żadnych kluczy API."
         filtered_by_username: "Wyświetlanie kluczy API dla %{username}"
+        filtered_by_uses_default: "Aktywne klucze korzystające z domyślnej listy adresów IP"
         show_all: "Pokaż wszystkie klucze"
         no_keys_for_user: "Brak kluczy API dla tego konta."
+        no_keys_using_default: "Żaden aktywny klucz nie korzysta z domyślnej listy adresów IP."
         load_more: "Załaduj więcej kluczy"
+        ip_access:
+          title: "Dostęp IP"
+          any: "Dowolny"
+          restricted: "Ograniczone"
+          blocked: "Zablokowany"
       api:
         generate_master: "Generuj główny klucz API"
         none: "Nie ma teraz aktywnych kluczy API."
@@ -8924,6 +8940,41 @@ pl_PL:
         single_user: "Pojedynczy użytkownik"
         user_placeholder: Wprowadź nazwę użytkownika
         description_placeholder: Do czego będzie używany ten klucz?
+        allowed_ips: Dozwolone adresy IP
+        ip:
+          title: "Dostęp IP"
+          site: "Domyślny na stronie"
+          only: "Tylko określone adresy IP"
+          extend: "Domyślna witryna + określone adresy IP"
+          block: "Zablokuj wszystkie żądania"
+          default_label: "Domyślny na stronie:"
+          edit_default: "Edytuj domyślne"
+          required: "Dodaj adres IP lub zakres CIDR."
+          any: "Dowolny adres IP"
+          blocked: "Wszystkie żądania zostały zablokowane."
+          confirm_site: "Czy zastąpić adresy IP tego klucza domyślnymi adresami witryny?"
+          save_site: "Użyj domyślnej witryny"
+          confirm_create_blocked: "Strona domyślnie blokuje wszystkie żądania. Czy mimo to utworzyć ten klucz?"
+          create_blocked: "Utwórz zablokowany klucz"
+          invalid: "Nieprawidłowa lista. Wszystkie żądania zablokowane."
+          repair: "Zablokowano z powodu nieprawidłowego wpisu. Edytuj listę lub wybierz domyślną witrynę."
+          default_empty_blocked: "Domyślnie witryna jest pusta. Wszystkie żądania są zablokowane."
+          default_invalid_blocked: "Domyślna wartość witryny jest nieprawidłowa. Wszystkie żądania zostały zablokowane."
+          default_empty_own_only: "Domyślnie pole witryny jest puste. Obowiązują tylko adresy IP tego klucza."
+          default_invalid_own_only: "Domyślna wartość witryny jest nieprawidłowa. Obowiązują tylko adresy IP tego klucza."
+          unrestricted_default: "Domyślnie dozwolone są wszystkie adresy IP. Wybierz „Tylko określone adresy IP”, aby ograniczyć dostęp."
+          unrestricted_entries: "Zakresy te dopuszczają wszystkie adresy IP."
+          combined_any: "Razem zakresy te dopuszczają dowolny adres IP."
+          entries:
+            one: "%{count} wpis"
+            few: "%{count} wpisy"
+            many: "%{count} wpisów"
+            other: "%{count} wpisów"
+          confirm_blocked: "Spowoduje to zatrzymanie wszystkich żądań wykorzystujących ten klucz."
+          confirm_any: "Umożliwi to wysyłanie żądań z dowolnego adresu IP."
+          save_blocked: "Zablokuj wszystkie żądania"
+          save_any: "Zezwól na wszystkie adresy IP"
+          saved: "Zaktualizowano dostęp IP"
         save: Zapisz
         new_key: Nowy klucz
         revoked: Unieważniono
@@ -8942,14 +8993,12 @@ pl_PL:
           expires_at: Wygasa dnia
           timezone: "Czas podany jest w Twojej lokalnej strefie czasowej (%{zone})"
           future: Wybierz datę i godzinę w przyszłości.
-          never_warning: Ten klucz będzie działał, dopóki nie zostanie unieważniony. Ustaw datę ważności, aby wyciekły lub zapomniany klucz przestał działać automatycznie.
+          never_warning: Klucz ten pozostaje aktywny aż do jego odwołania.
         delete: Usuń bezpowrotnie
-        not_shown_again: Ten klucz nie będzie ponownie wyświetlany. Upewnij się, że wykonałeś/łaś kopię, zanim przejdziesz dalej.
+        not_shown_again: Skopiuj ten klucz teraz. Nie zobaczysz go już więcej.
         continue: Kontynuuj
         scopes:
-          description: |
-            Korzystanie z interfejsu API o określonym zakresie umożliwia bardziej szczegółowe dostosowywanie uprawnień.
-            Możesz określić, które parametry będą dozwolone. Użyj przecinków, aby oddzielić wiele wartości.
+          description: "Wybierz punkty końcowe i parametry opcjonalne. Oddziel wartości przecinkami."
           title: Zakresy
           one_or_more: Należy wybrać co najmniej jeden zakres.
           granular: Ograniczony
@@ -9791,6 +9840,19 @@ pl_PL:
           footer:
             text: "Stopka"
             title: "Podstawowy kod HTML do renderowania na dole strony"
+          email: "E-mail"
+          email_header_text:
+            text: "Tekst nagłówka"
+            title: "Opcjonalny nagłówek wiadomości e-mail w postaci zwykłego tekstu. Pozostaw puste, aby uzyskać tekst z nagłówka HTML. Klucze tłumaczeniowe są zastępowane automatycznie."
+          email_footer_text:
+            text: "Tekst stopki"
+            title: "Opcjonalna stopka e-maila w formacie zwykłego tekstu. Pozostaw puste pole, aby uzyskać tekst ze stopki HTML. Klucze tłumaczenia i adres URL do wypisania się z subskrypcji zostaną zastąpione automatycznie."
+          email_header:
+            text: "Nagłówek wiadomości e-mail"
+            title: "Podstawowy kod HTML, który będzie wyświetlany na górze wszystkich wychodzących wiadomości e-mail. Link do wypisania się z subskrypcji i wszelkie klucze tłumaczenia motywu zostaną zastąpione automatycznie."
+          email_footer:
+            text: "Stopka wiadomości e-mail"
+            title: "Podstawowy kod HTML, który będzie wyświetlany na dole wszystkich wychodzących wiadomości e-mail. Link do wypisania się z subskrypcji i wszelkie klucze tłumaczenia motywu zostaną zastąpione automatycznie."
           embedded_scss:
             text: "Osadzony CSS"
             title: "CSS, który należy uwzględnić, gdy komentarze Discourse są osadzone w innej witrynie"
@@ -9969,13 +10031,16 @@ pl_PL:
           reset_confirm: "Czy na pewno chcesz zresetować do domyślnego %{fieldName} i stracić wszystkie zmiany?"
           save_error_with_reason: "Twoje zmiany nie zostały zapisane. %{error}"
           instructions: "Dostosuj szablon, w którym renderowane są wszystkie wiadomości e-mail w formacie HTML, i nadaj mu styl za pomocą CSS."
+          theme_fields_git_guidance: "W przypadku motywu zainstalowanego z Gita, edytuj pliki email/header.html i email/footer.html w repozytorium. Opcjonalne pliki email/header.txt i email/footer.txt zastępują wersje tekstowe."
+          theme_fields_description: "Nagłówek i stopka wiadomości e-mail są dostarczane przez domyślny motyw witryny i wstawiane za pomocą symboli zastępczych w tym szablonie HTML."
+          theme_fields_edit: "Edytuj nagłówek i stopkę wiadomości e-mail w %{themeName}"
       email:
         title: "E-maile"
         description: "Dostosuj szablony używane do tworzenia wiadomości e-mail, wyświetl podgląd podsumowania wiadomości e-mail, które zostaną wysłane, i przeglądaj dzienniki wiadomości e-mail."
         settings: "Ustawienia"
         templates: "Szablony"
         templates_title: "Szablony e-mail"
-        preview_digest: "Podgląd podsumowania"
+        preview_digest: "Podgląd wiadomości e-mail"
         advanced_test:
           title: "Zaawansowany test"
           desc: "Zobacz, jak Discourse przetwarza otrzymane e-maile. Aby móc poprawnie przetworzyć wiadomość e-mail, wklej poniżej całą oryginalną wiadomość e-mail."
@@ -10001,7 +10066,34 @@ pl_PL:
         send_test: "Wyślij e-mail testowy"
         sent_test: "wysłany!"
         delivery_method: "Metoda dostawy"
-        preview_digest_desc: "Podgląd treści zestawienia wysyłanego e-mailem do nieaktywnych użytkowników."
+        preview_digest_desc: "Podgląd wiadomości e-mail wychodzących przy użyciu wybranego użytkownika i języka."
+        preview_type: "Typ wiadomości"
+        preview_types:
+          digest: "Podsumowanie"
+          password_reset: "Link do resetowania hasła"
+          password_reset_code: "Kod resetowania hasła"
+          email_login_code: "Kod logowania e-mail"
+          signup: "Aktywacja konta"
+          activation_reminder: "Przypomnienie o aktywacji konta"
+          email_login: "Link do logowania e-mail"
+          admin_login: "Link do logowania administratora"
+          account_created: "Konto utworzone"
+          confirm_new_email: "Potwierdź nowy adres e-mail"
+          test_email: "E-mail testowy"
+          template: "Szablon: %{name}"
+        preview_saved_template: "Podgląd zapisanego szablonu"
+        preview_user_locale: "Wybrany język użytkownika"
+        preview_theme: "Motyw marki"
+        preview_default_theme: "Domyślny na stronie"
+        preview_stale: "Wybór został zmieniony. Odśwież podgląd przed wysłaniem."
+        preview_missing_translations:
+          one: "Brak klucza tłumaczenia motywu: %{keys}"
+          few: "Brak kluczy tłumaczenia motywu: %{keys}"
+          many: "Brak kluczy tłumaczenia motywu: %{keys}"
+          other: "Brak kluczy tłumaczenia motywu: %{keys}"
+        preview_locale: "Podgląd języka"
+        template_preview_notice: "Podgląd szablonów pozostawia tokeny zastępcze nierozwiązane. Linki, dynamiczna zawartość i specjalistyczny kod HTML mogą różnić się od wysłanych wiadomości."
+        preview_subject: "Temat"
         refresh: "Odśwież"
         send_digest_label: "Wyślij ten wynik do:"
         send_digest: "Wyślij"
@@ -10011,7 +10103,7 @@ pl_PL:
         text: "text"
         html_preview: "Podgląd zawartości wiadomości e-mail"
         last_seen_user: "Ostatnio widziany użytkownik:"
-        no_result: "Brak wyników przy przetwarzaniu. "
+        no_result: "Podgląd jest niedostępny."
         reply_key: "Klucz odpowiedzi"
         post_link_with_smtp: "Szczegóły poczty i SMTP"
         skipped_reason: "Pomiń powód"
@@ -10097,6 +10189,9 @@ pl_PL:
           no_previous: "Nie ma wcześniejszej wartości."
           deleted: "Nie ma nowej wartości. Zapis został usunięty."
           filter_date_time: "Filtruj datę i godzinę"
+          api_key_allowed_ips: "Dozwolone adresy IP"
+          api_key_allowed_ips_default: "Domyślny na stronie"
+          api_key_allowed_ips_none: "Brak"
           actions:
             permanently_delete_post_revisions: "trwale usuń wersje wpisu"
             mcp_client_updated: "aktualizacja klienta MCP OAuth"
@@ -10414,6 +10509,20 @@ pl_PL:
               description: "W przypadku pól wejściowych można określić typ danych wejściowych, których należy się spodziewać (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Podgląd szablonu"
+        localizations:
+          title: "Tłumaczenia"
+          description: "Przetłumacz tekst, który użytkownicy widzą podczas wypełniania tego formularza. Struktura formularza i wynikowy post nadal korzystają z szablonu źródłowego."
+          source_language: "Język źródłowy"
+          source_language_description: "Przed dodaniem tłumaczeń wybierz język szablonu formularza powyżej."
+          unknown_source_language: "Nieznane"
+          language: "Język tłumaczenia"
+          translation_text: "Przetłumaczony tekst (JSON)"
+          instructions: "Nowe tłumaczenia zaczynają się od tekstu z szablonu źródłowego. Zastąp wartości tekstowe swoimi tłumaczeniami, ale zachowaj identyfikatory pól i klucze wyboru bez zmian. Usuń wszystkie wpisy, które chcesz pozostawić w języku źródłowym."
+          add: "Dodaj tłumaczenie"
+          remove: "Usuń tłumaczenie"
+          invalid_language: "Wybierz język tłumaczenia inny niż język źródłowy."
+          duplicate_language: "Ten język już ma tłumaczenie."
+          invalid_translations: "Wprowadź obiekt JSON z identyfikatorami pól i niepustym przetłumaczonym tekstem. Użyj opcji Usuń tłumaczenie, aby usunąć istniejące tłumaczenie."
         field_placeholders:
           validations: "tutaj wprowadź walidacje"
           id: "wpisz-id-tutaj"
@@ -11260,6 +11369,14 @@ pl_PL:
           already_listed: "Już na liście"
           color: "Kolor %{position}"
           new_color: "Nowy kolor"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "Adres IP nie może być pusty."
+          invalid_entry: '„%{entry}” nie jest adresem IP ani zakresem CIDR.'
+          list_label: "Dozwolone adresy IP"
+          placeholder: "IP lub CIDR, np. 192.0.2.1 lub 2001:db8::/32"
+          remove_entry: "Usuń %{entry}"
+          too_many: "Limit: %{max} wpisów. Adresy grupowe z CIDR."
         json_schema:
           edit: Uruchom edytor
           modal_title: "Edytuj %{name}"
@@ -11279,6 +11396,26 @@ pl_PL:
           allowed_user_locales:
             prompt: "Użytkownicy, których zapisany język został usunięty, będą używać domyślnego języka witryny. Zapisane przez nich wybory zostaną zachowane i użyte ponownie, jeśli te języki będą później dozwolone. Czy chcesz kontynuować?"
             confirm: "Tak, zaktualizuj języki interfejsu"
+          api_key_default_allowed_ips:
+            prompt: "Zmienić domyślne ustawienia kluczy API? Adresy IP specyficzne dla kluczy nadal obowiązują."
+            prompt_with_count:
+              one: "Zmienić domyślne ustawienie dla %{count} aktywnego klucza? Adresy IP specyficzne dla klucza nadal obowiązują."
+              few: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+              many: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+              other: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+            clear: "Wyczyścić ustawienia domyślne? Tylko adresy IP ustawione dla poszczególnych kluczy będą nadal działać."
+            clear_with_count:
+              one: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnego klucza? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              few: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              many: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              other: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+            open: "Czy zezwolić na używanie kluczy API domyślnych z dowolnego adresu IP?"
+            open_with_count:
+              one: "Czy zezwolić na %{count} aktywny klucz z dowolnego adresu IP?"
+              few: "Czy zezwolić na %{count} aktywne klucze z dowolnego adresu IP?"
+              many: "Czy zezwolić na %{count} aktywnych kluczy z dowolnego adresu IP?"
+              other: "Czy zezwolić na %{count} aktywnych kluczy z dowolnego adresu IP?"
+            confirm: "Aktualizuj domyślne"
           min_password_length:
             prompt: "Zamierzasz zmienić swoją politykę dotyczącą haseł. Będzie to miało wpływ na wszystkich użytkowników, którzy od tej pory będą zmieniać swoje hasła. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, zaktualizuj politykę haseł"

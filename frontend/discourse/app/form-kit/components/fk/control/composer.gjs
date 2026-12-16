@@ -29,6 +29,7 @@ export default class FKControlComposer extends FKBaseControl {
       @change={{this.handleInput}}
       @disabled={{@field.disabled}}
       @forceEditorMode={{@forceEditorMode}}
+      @placeholder={{@placeholder}}
       @textAreaId={{@field.id}}
       @value={{readonly @field.value}}
     />

@@ -321,7 +321,7 @@ class AiMcpServer < ActiveRecord::Base
 
     validate_hostname_public!(uri.hostname)
     true
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     false
   end
 
@@ -442,7 +442,7 @@ class AiMcpServer < ActiveRecord::Base
     end
 
     self.class.validate_hostname_public!(uri.hostname)
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     errors.add(:url, I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable"))
   end
 

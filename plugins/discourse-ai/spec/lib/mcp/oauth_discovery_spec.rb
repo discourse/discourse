@@ -35,4 +35,10 @@ describe DiscourseAi::Mcp::OAuthDiscovery do
       a_request(:get, "https://auth.example.com/.well-known/oauth-authorization-server"),
     ).not_to have_been_made
   end
+
+  it "treats a DNS timeout as an unreachable URL" do
+    AiMcpServer.stubs(:validate_hostname_public!).raises(Timeout::Error)
+
+    expect(AiMcpServer.public_https_url?("https://slow-dns.example.com/mcp")).to eq(false)
+  end
 end
