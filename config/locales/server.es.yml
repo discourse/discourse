@@ -1039,6 +1039,8 @@ es:
         password: "Contraseña"
       user_password:
         password: "Contraseña"
+      api_key:
+        allowed_ips: "IP permitidas"
     errors:
       models:
         topic:
@@ -1136,13 +1138,15 @@ es:
             base:
               too_many_sidebar_urls: "Se permite un máximo de %{limit} registros. Se han recibido %{count} registros."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "puede contener como máximo %{count} entradas."
+            expires_at:
+              in_the_past: "debe ser en el futuro."
           base:
             at_least_one_granular_scope: "se debe seleccionar al menos uno"
             read_only_scope: "debe ser el ámbito de lectura global"
             all_users_scope_requires_parameters: "El ámbito %{scope_name} debe restringirse a valores específicos para %{parameters} cuando la clave es para todos los usuarios."
-          attributes:
-            expires_at:
-              in_the_past: "debe ser en el futuro."
       <<: *errors
   uncategorized_category_name: "Sin categoría"
   general_category_name: "General"
@@ -1172,8 +1176,8 @@ es:
     invalid_date: "La fecha tiene un formato no válido, utiliza AAAA-MM-DD"
   category:
     topic_prefix: "Acerca de la categoría %{category}"
-    replace_paragraph: "(Sustituye este párrafo con una descripción corta de tu nueva categoría. Este texto aparecerá en el área de selección de categoría, así que intenta que no supere los 200 caracteres.)"
-    post_template: "%{replace_paragraph}\n\nUtiliza los siguientes párrafos para una descripción más detallada, o establece las directrices o reglas de la categoría:\n\n- ¿Por qué debería la gente usar esta categoría? ¿Para qué se usa?\n\n- ¿Exactamente cómo se distingue de las otras categorías ya existentes?\n\n- ¿Qué temas debería contener esta categoría normalmente?\n\n- ¿Necesitamos esta categoría? ¿Podría fusionarse con otra categoría o subcategoría?\n"
+    replace_paragraph: "Sustituye este texto por una breve descripción de tu categoría y las directrices sobre cómo usarla. La descripción aparecerá en el área de selección de categorías."
+    post_template: "%{replace_paragraph}"
     errors:
       not_found: "¡Categoría no encontrada!"
       self_lockout: "Estás a punto de cambiar los permisos de la categoría de una forma en la que perderías tu propio acceso. ¿Seguro que quieres continuar?"
@@ -1477,6 +1481,13 @@ es:
     unhandled_error: "Error no controlado al probar la configuración del correo electrónico. %{message}"
     invalid_host: "El anfitrión proporcionado corresponde a una dirección IP no permitida."
     host_resolve_failed: "No se ha podido resolver el anfitrión proporcionado."
+    preview_sends_disabled: "No se pueden enviar correos electrónicos de vista previa mientras el envío de correos electrónicos esté desactivado para el destinatario."
+    preview_empty: "No hay contenido de correo electrónico para enviar."
+    invalid_preview_locale: "Ese idioma no está disponible. Elige otro idioma y actualiza la vista previa."
+    invalid_preview_type: "Ese mensaje no está disponible. Elige otro tipo de mensaje y actualiza la vista previa."
+    invalid_preview_theme: "Ese tema no está disponible. Elige otro tema de marca y actualiza la vista previa."
+    invalid_preview_user: "Ese usuario no está disponible. Elige otro usuario y actualiza la vista previa."
+    test_email_restricted: "Los correos electrónicos de prueba solo se pueden enviar a una dirección de correo electrónico asociada a tu cuenta."
   webauthn:
     validation:
       invalid_type_error: "El proveedor tipo webauthn provisto no es válido. Los tipos válidos son webauthn.get y webauthn.create."
@@ -2129,6 +2140,13 @@ es:
       email_sending_failures:
         one: "El envío de correos electrónicos ha fallado una vez en las últimas 24 horas. Consulta los <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>registros de correos electrónicos omitidos</a> para ver los detalles del error SMTP."
         other: "El envío de correos electrónicos ha fallado %{count} veces en las últimas 24 horas. Consulta los <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>registros de correos electrónicos omitidos</a> para ver los detalles del error SMTP."
+      api_key_default_allowed_ips_empty:
+        one: '{{setting:api_key_default_allowed_ips}} no permite ninguna dirección. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} clave de API activa</a> utiliza el valor por defecto.'
+        other: '{{setting:api_key_default_allowed_ips}} no permite ninguna dirección. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} claves de API activas</a> utilizan el valor por defecto.'
+      api_key_default_allowed_ips_empty_hidden:
+        one: '{{setting:api_key_default_allowed_ips}} no permite ninguna dirección. %{count} clave de API activa oculta utiliza el valor por defecto.'
+        other: '{{setting:api_key_default_allowed_ips}} no permite ninguna dirección. %{count} claves de API activas ocultas utilizan el valor por defecto.'
+      api_key_default_allowed_ips_empty_mixed: '{{setting:api_key_default_allowed_ips}} no permite ninguna dirección. %{count} claves de API activas utilizan el valor por defecto, incluidas claves ocultas. <a href="%{base_path}/admin/api/keys?uses_default=true">Ver claves visibles</a>.'
       email_polling_errored_recently:
         one: "El sondeo de correo electrónico ha generado un error en las últimas 24 horas. Consulta <a href='%{base_path}/logs' target='_blank'>los registros</a> para obtener más detalles."
         other: "El sondeo de correo electrónico ha generado %{count} errores en las últimas 24 horas. Consulta <a href='%{base_path}/logs' target='_blank'>los registros</a> para obtener más detalles."
@@ -2781,6 +2799,8 @@ es:
     digest_suppress_tags: "Suprimir estas etiquetas de los correos electrónicos de resumen."
     disable_digest_emails: "Desactiva los correos electrónicos de resumen para todos los usuarios del sitio. Todos los usuarios dejarán de recibir correos electrónicos destacando temas populares y otros resúmenes de contenido de tu sitio."
     apply_custom_styles_to_digest: "Las plantillas de correo electrónico y css personalizadas se aplican a los correos electrónicos de resumen."
+    enable_email_theme_header_and_footer: "Activar los encabezados y pies de página proporcionados por el tema en los correos electrónicos salientes en HTML y en texto sin formato."
+    restrict_admin_email_test_sends_to_self: "Si se activa, los administradores solo podrán enviar correos electrónicos de prueba salientes a direcciones de correo electrónico asociadas a su propia cuenta."
     email_accent_bg_color: "El color de realce utilizado como fondo en algunos elementos en los correos electrónicos HTML. Introduce un nombre de color («rojo») o un valor hexadecimal («#FF0000»)."
     email_accent_fg_color: "El color de texto renderizado que irá con el color de fondo en los correos electrónicos HTML. Introduce un nombre de color («blanco») o un valor hexadecimal («#FFFFFF»)."
     email_link_color: "El color de los enlaces en los correos electrónicos HTML. Introduce un nombre de color («azul») o un valor hexadecimal («#0000FF»)."
@@ -2968,6 +2988,7 @@ es:
     retry_web_hook_events: "Reintentar automáticamente 4 veces los eventos del web hook fallidos. Los intervalos de tiempo entre los reintentos son 1, 5, 25 y 125 minutos."
     revoke_api_keys_unused_days: "Número de días desde que se utilizó por última vez una clave API antes de que se revoque automáticamente (0 para nunca)."
     revoke_api_keys_maxlife_days: "Número de días antes de que una clave API se revoque automáticamente (0 para nunca)"
+    api_key_default_allowed_ips: 'Se aplica a las claves que utilizan el valor por defecto del sitio. Deja en blanco para permitir solo las IP específicas de cada clave. Utiliza 0.0.0.0/0 y ::/0 para permitir cualquier IP.'
     allow_user_api_key_scopes: "Lista de ámbitos permitidos para las claves API de usuario"
     user_api_key_allowed_groups: |
       Se requiere la pertenencia a un grupo para generar claves API de usuario.<br>
@@ -3045,7 +3066,6 @@ es:
     show_preview_for_form_templates: "Activa la vista previa de las plantillas de formulario"
     lazy_load_categories_groups: "Carga lenta de la información de categoría solo para los usuarios de estos grupos. Esto mejora el rendimiento en sitios con muchas categorías."
     enable_auto_grid_images: "Recubre automáticamente las imágenes en etiquetas [grid] al cargar 3 o más imágenes en el editor."
-    enable_new_checkbox_style: "Activa el estilo rediseñado de las casillas de verificación de FormKit."
     enable_composer_redesign: "Activar el editor rediseñado."
     enable_new_reordering_controls: "Usar los controles de reordenación compartidos en los ajustes de tipo lista, las listas de administración, las columnas del directorio de usuarios y los enlaces de la barra lateral, de modo que todos tengan el mismo tirador de arrastre, el mismo menú para mover y compatibilidad con el teclado."
     enable_main_outlet_grid_layout_change: "Colocar el editor dentro de la cuadrícula del diseño principal para que los temas puedan situarlo en una columna de la cuadrícula, y usar una barra lateral más estrecha."
@@ -3099,13 +3119,10 @@ es:
     nested_replies_backfill_batch_size: "Número máximo de temas que se inspeccionan en cada lote del cálculo retroactivo de estadísticas de respuestas anidadas. Establece 0 para desactivar el cálculo retroactivo automático. La preparación explícita de estadísticas sigue procesando al menos un tema por lote."
     nested_replies_stats_maintenance_enabled: "Mantener las estadísticas de respuestas anidadas incluso cuando las respuestas anidadas están desactivadas."
     nested_replies_cap_nesting_depth: "Limitar el anidamiento de respuestas a la profundidad visual máxima. Si se activa, las respuestas a publicaciones del nivel más profundo se muestran en ese mismo nivel, junto a la publicación a la que responden, en lugar de un nivel por debajo."
-    enable_new_defaults_for_trust_level_3_requirements: "Hemos actualizado los requisitos por defecto del NC3 para que sean más razonables para los miembros de comunidades grandes y activas. Si ya habías cambiado estos ajustes, este próximo cambio no tendrá ningún efecto."
-    floating_dismiss_topics_on_mobile: "Muestra un botón flotante «Descartar...» en el móvil para la lista de temas para facilitar el acceso y liberar espacio en la parte superior de la lista de temas"
     rename_faq_to_guidelines: "Este cambio renombra la página Preguntas frecuentes a Directrices. La página Preguntas frecuentes seguirá disponible en /faq. El ajuste {{setting:faq_url}} funciona como antes."
     enable_category_hashtag_cards: "Muestra una tarjeta flotante de categoría al pasar el cursor por encima de un hashtag de categoría si el usuario tiene permiso para ver esa categoría."
-    enable_composer_picker_and_rich_chat: "Permitir que los miembros escriban mensajes de chat en el editor de texto enriquecido, con una barra de formato opcional, y combinar los selectores de emojis y GIF en un único panel emergente con pestañas en los editores de publicaciones y de chat."
     enable_simplified_category_creation: "Permite un flujo de creación de categorías simplificado, con menos opciones y una interfaz más limpia."
-    reporting_improvements: "Mejoras en la navegación, el diseño y la usabilidad de los informes de administración de Discourse."
+    enable_composer_picker_and_rich_chat: "Permitir que los miembros escriban mensajes de chat en el editor de texto enriquecido, con una barra de formato opcional, y combinar los selectores de emojis y GIF en un único panel emergente con pestañas en los editores de publicaciones y de chat."
     modernize_foundation_theme: "Este cambio introduce modificaciones de diseño en el tema Fundación de Discourse."
     enable_horizon_high_context_topic_cards: "Muestra tarjetas de temas más completas en el tema Horizon, con extractos de los temas, etiquetas e información adicional de los plugins."
     granular_anonymous_and_logged_in_groups_permissions: "Hace que los permisos de los ajustes del sitio basados en grupos traten «everyone» como «todos los usuarios que han iniciado sesión», y activa los nuevos pseudogrupos «anonymous_users» y «logged_in_users» para que los administradores puedan dirigirse expresamente a los visitantes anónimos y a los usuarios autenticados."
@@ -3127,6 +3144,8 @@ es:
       invalid_date: "Formato de fecha no válido. Introduce una fecha válida."
       invalid_datetime: "Formato de fecha y hora no válido. Asegúrate de que has introducido una fecha y hora válidas."
       invalid_email: "Dirección de correo electrónico no válida."
+      invalid_ip_address: "Introduce direcciones IPv4 o IPv6 válidas (192.0.2.1 o 2001:db8::1) o rangos CIDR (198.51.100.0/24 o 2001:db8::/32)."
+      too_many_ip_addresses: "Introduce como máximo %{max} entradas (utiliza rangos CIDR para bloques más grandes)."
       invalid_username: "No existe ningún usuario con ese nombre de usuario. "
       valid_username: "Ya hay otro usuario con ese nombre de usuario."
       invalid_group: "Ese grupo no existe."
@@ -3601,6 +3620,11 @@ es:
       confirm_session:
         description: "Confirma tu autenticación de dos factores para verificar tu identidad y continuar."
   admin:
+    api:
+      errors:
+        invalid_allowed_ip: "«%{entry}» no es una dirección IP ni un rango CIDR válido."
+        invalid_allowed_ips: 'Las IP permitidas deben ser direcciones IP válidas, rangos CIDR o «default».'
+        blank_allowed_ip: "Las IP permitidas no pueden contener entradas en blanco."
     email:
       sent_test: "¡enviado!"
     user:
@@ -4716,6 +4740,9 @@ es:
       one: "ADVERTENCIA: has superado el límite de %{count} correo electrónico diario. Revisa el sitio para ver las otras notificaciones que no te han llegado."
       other: "Advertencia: enviamos un máximo de %{count} correos electrónicos por día. PD: ¡Gracias por ser tan popular!"
     in_reply_to: "En respuesta a"
+    header_instructions_read_only: "Este tema es de solo lectura para ti."
+    header_instructions_closed: "Este tema está cerrado."
+    respond_instructions_read_only: "[Visita el tema](%{base_url}%{url})"
     reply_by_email: "[Visita el tema](%{base_url}%{url}) o responde a este correo electrónico para publicar."
     reply_by_email_pm: "[Visita el mensaje](%{base_url}%{url}) o responde a este correo electrónico para contestar a %{participants}."
     reply_by_email_button_only: "[Visita el tema](%{base_url}%{url})"
@@ -5942,13 +5969,6 @@ es:
                 label: "Registrarse"
               invite_only:
                 label: "Solo por invitación"
-          must_approve_users:
-            description: "¿Quieres aprobar las cuentas de los miembros?"
-            choices:
-              "no":
-                label: "No, los nuevos miembros pueden unirse inmediatamente"
-              "yes":
-                label: "Sí, los nuevos miembros deben ser aprobados por los moderadores."
   search_logs:
     graph_title: "Análisis de búsquedas"
   onebox:
@@ -6400,6 +6420,13 @@ es:
       reserved_id: "tiene una palabra clave reservada como id: %{id}"
       unsafe_description: "tiene una descripción HTML no segura"
       invalid_tag_group: "tiene un grupo de etiquetas no válido: %{tag_group_name}"
+      invalid_translations: "solo debe contener texto válido para los campos y las opciones de la plantilla de formulario de origen"
+      invalid_translation_paths: "para %{language} contienen campos, claves u opciones no válidos: %{paths}. Compáralos con la plantilla de origen."
+      translations_too_long: "para %{language} superan el límite de %{count} caracteres."
+      source_locale_required_with_translations: "no se puede borrar hasta que se eliminen todas las traducciones"
+      source_locale_required: "requiere que se establezca un idioma de origen en la plantilla de formulario"
+      source_locale_has_translation: "coincide con una traducción existente; elimina esa traducción antes de seleccionar este idioma de origen"
+      locale_same_as_source: "ya es el idioma de origen de esta plantilla de formulario"
   emoji:
     export:
       no_selection: "Selecciona al menos un emoji para exportar."

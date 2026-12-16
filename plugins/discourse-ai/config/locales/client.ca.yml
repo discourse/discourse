@@ -38,12 +38,19 @@ ca:
             canned_reply:
               label: "Respon"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Brossa"
       review_bulk:
         refresh: "Actualitza"
         columns:
           user: "Usuari"
+          reason: "Motiu"
           created: "Creat"
           status: "Estat"
+      review_scan:
+        pagination:
+          previous: "Previ"
+          next: "Següent"
       copied: "Copiat"
       ai_decoded_transcript:
         type: "Tipus"
@@ -286,6 +293,15 @@ ca:
         topic_columns:
           topic: "Tema"
           relevance: "Importància"
+        activity:
+          views: "Vistes"
+          posts: "Publicacions"
+          topics: "Temes"
+          neutral: "Neutre"
+          top_topics: "Temes principals"
+          participant_posts:
+            one: "%{count} publicació"
+            other: "%{count} publicacions"
         hierarchy:
           topics_count:
             one: "%{count} tema"

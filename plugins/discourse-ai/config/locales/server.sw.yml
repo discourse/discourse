@@ -105,3 +105,8 @@ sw:
           title: "Imethibitishwa"
         reject:
           title: "Kataa"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Imeonwa"
+          posts: "Machapisho"

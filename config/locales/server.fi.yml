@@ -773,11 +773,11 @@ fi:
             linkable_type:
               invalid: "ei ole kelvollinen"
         api_key:
-          base:
-            at_least_one_granular_scope: "vähintään yksi on valittava"
           attributes:
             expires_at:
               in_the_past: "täytyy olla tulevaisuudessa."
+          base:
+            at_least_one_granular_scope: "vähintään yksi on valittava"
       <<: *errors
   uncategorized_category_name: "Luokittelematon"
   general_category_name: "Yleistä"
@@ -807,8 +807,6 @@ fi:
     invalid_date: "Päivämäärä on väärässä muodossa, käytä muotoa VVVV-KK-PP"
   category:
     topic_prefix: "Tietoa alueesta %{category}"
-    replace_paragraph: "(Korvaa tämä kappale lyhyellä kuvauksella uudesta alueesta. Tämä kuvaus näytetään alueen valinnan yhteydessä, joten yritä pitää se alle 200 merkin pituisena.)"
-    post_template: "%{replace_paragraph}\n\nKäytä seuraavat kappaleet pidempään kuvaukseen tai selvittääksesi alueen säännöt ja ohjeet:\n\n– Miksi käyttäjät valitsisivat tämän alueen? Mitä varten se on?\n\n–Kuinka se tarkkaan ottaen eroaa muista olemassa olevista alueista?\n\n– Minkälaista sisältöä alueen ketjuissa tulisi yleensä olla?\n\n– Tarvitaanko tätä aluetta? Voisiko sen yhdistää toiseen alueeseen tai siirtää toisen alueen alle?\n"
     errors:
       not_found: "Aluetta ei löytynyt!"
       uncategorized_parent: "Alueettomilla ei voi olla ylätason aluetta"
@@ -4446,13 +4444,6 @@ fi:
                 label: "Rekisteröityminen"
               invite_only:
                 label: "Vain kutsusta"
-          must_approve_users:
-            description: "Haluatko hyväksyä jäsenten tilit?"
-            choices:
-              "no":
-                label: "En, uudet jäsenet voivat liittyä heti"
-              "yes":
-                label: "Kyllä, valvojien täytyy hyväksyä uudet jäsenet"
   search_logs:
     graph_title: "Hakujen määrä"
   onebox:

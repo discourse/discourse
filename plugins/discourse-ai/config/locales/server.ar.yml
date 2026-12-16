@@ -60,7 +60,6 @@ ar:
         description: "وسم الموضوعات تلقائيًا باستخدام الذكاء الاصطناعي"
   site_settings:
     discourse_ai_enabled: "تفعيل المكوِّن الإضافي Discourse AI."
-    enable_ai_bot_starred_conversations: "السماح للمستخدمين بتمييز محادثات روبوت الذكاء الاصطناعي بنجمة وعرضها في قسم \"مميَّزة بنجمة\" في الشريط الجانبي"
     ai_artifact_security: "ينشئ نظام أدوات الذكاء الاصطناعي إطارات IFRAME تحتوي على رموز برمجية قابلة للتشغيل. يُجبر الوضع الصارم على نقرة إضافية لتشغيل الرمز البرمجي. بينما يُشغّل الوضع المرن الرمز البرمجي فورًا. يُتيح الوضع المُختلط للمستخدم بإضافة السمة data-ai-artifact-autorun ليظهر الناتج فورًا. يُعطّل الوضع المُعطّل نظام نواتج الذكاء الاصطناعي بالكامل."
     ai_toxicity_enabled: "تفعيل وحدة الكشف عن المحتوى المسيء."
     ai_toxicity_inference_service_api_endpoint: "عنوان URL الذي تعمل عليه واجهة API لوحدة الكشف عن المحتوى المسيء"
@@ -230,6 +229,10 @@ ar:
     emotion_surprise:
       title: "😲 المفاجأة"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "الموافقة على موضوع جديد"
+        invite_only: "بدعوة فقط"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -271,8 +274,6 @@ ar:
           name: "جارٍ إنشاء الصورة..."
         image_generation_custom:
           name: "مخصَّصة"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1128,6 +1129,11 @@ ar:
       errors:
         disabled: "لم يتم تكوين ميزة الترجمة بالذكاء الاصطناعي بالكامل بعد."
         all_posts_translated: "تمت ترجمة جميع المنشورات في هذا الموضوع مسبقًا."
+    concepts:
+      activity_report:
+        metrics:
+          views: "مرات العرض"
+          posts: "المنشورات"
     llm_credit_allocation:
       limit_exceeded_user: "لقد تم استنفاد حد رصيد الذكاء الاصطناعي لهذا اليوم في هذا المجتمع. يمكنك المحاولة مجددًا بعد %{reset_time}، أو التواصل مع مسؤول الموقع لمزيد من المعلومات."
       limit_exceeded_admin: "لقد وصلت إلى حد رصيد الذكاء الاصطناعي المخصص لك. يرجى المحاولة مرة أخرى بعد %{reset_time}."

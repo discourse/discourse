@@ -870,11 +870,11 @@ sk:
             linkable_type:
               invalid: "nie je platné"
         api_key:
-          base:
-            at_least_one_granular_scope: "musí byť vybraný aspoň jeden."
           attributes:
             expires_at:
               in_the_past: "musí byť v budúcnosti."
+          base:
+            at_least_one_granular_scope: "musí byť vybraný aspoň jeden."
       <<: *errors
   uncategorized_category_name: "Nezaradené do kategórie"
   general_category_name: "Všeobecné"
@@ -904,8 +904,6 @@ sk:
     invalid_date: "Dátum je v neplatnom formáte, použite RRRR-MM-DD"
   category:
     topic_prefix: "O kategórii: %{category} "
-    replace_paragraph: "(Nahraďte tento prvý odsek krátkym popisom vašej novej kategórie. Toto usmernenie sa zobrazí v oblasti výberu kategórie, preto sa snažte dodržať dĺžku 200 znakov.)"
-    post_template: "%{replace_paragraph}\n\nDo tohoto odstavce dajte dlhší popis kategórie, alebo popíšte pokyny alebo pravidlá:\n\n- Prečo by ľudia mali použiť túto kategóriu? Na čo je určená?\n\n- V čom sa líši od ostatných existujúcich kategórií ktoré už máte?\n\n- Čo by vo všeobecnosti mala obsahovať téma v tejto kategórií?\n\n- Potrebujeme túto kategóriu? Môžeme ju spojiť s inóu kategóriou alebo pod-kategóriou?\n"
     errors:
       not_found: "Kategória sa nenašla!"
       uncategorized_parent: "Nekategorizovaná nemôže mať nadradenú kategóriu"
@@ -4757,13 +4755,6 @@ sk:
                 label: "Zaregistrujte sa"
               invite_only:
                 label: "Len na pozvánky"
-          must_approve_users:
-            description: "Chcete schvaľovať členské účty?"
-            choices:
-              "no":
-                label: "Nie, noví členovia sa môžu pripojiť okamžite"
-              "yes":
-                label: "Áno, noví členovia musia byť schválení moderátormi"
   search_logs:
     graph_title: "Počet vyhľadávaní"
   onebox:

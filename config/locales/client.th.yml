@@ -2238,6 +2238,8 @@ th:
       save_error: มีข้อผิดพลาดในการบันทึกหมวดหมู่
       validations:
         icon_required: "เลือกไอคอน."
+      description_mode:
+        simple: "โหมดอย่างง่าย"
       description: "รายละเอียด"
       background_color: "สี"
       styles:
@@ -3246,6 +3248,7 @@ th:
             text: "CSS"
           footer:
             text: "Footer"
+          email: "อีเมล"
           embedded_scss:
             text: "Embedded CSS"
           all_filter: "ทั้งหมด"
@@ -3285,6 +3288,9 @@ th:
         time: "เวลา"
         user: "ผู้ใช้"
         sent_test: "ส่งแล้ว!"
+        preview_types:
+          digest: "สรุป"
+        preview_subject: "หัวข้อ"
         refresh: "รีเฟรช"
         send_digest_label: "ส่งผลลัพธ์นี้ไปยัง:"
         send_digest: "ส่ง"
@@ -3335,6 +3341,7 @@ th:
           show: "แสดง"
           modal_title: "รายละเอียด"
           deleted: "ไม่มีค่าใหม่ การบันทึกถูกลบ"
+          api_key_allowed_ips_none: "ไม่มี"
           actions:
             delete_user: "ลบผู้ใช้"
             change_trust_level: "เปลี่ยนระดับความไว้ใจ"
@@ -3437,6 +3444,8 @@ th:
               key: "ต้องการ"
             type:
               key: "ชนิด"
+        localizations:
+          unknown_source_language: "ไม่ทราบ"
       impersonate:
         not_found: "ไม่พบผู้ใช้นั้น"
       bot_roles:

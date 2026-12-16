@@ -40,12 +40,19 @@ gl:
             canned_reply:
               label: "Responder"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Lixo"
       review_bulk:
         refresh: "Actualizar"
         columns:
           user: "Usuario"
+          reason: "Motivo"
           created: "Creado"
           status: "Estado"
+      review_scan:
+        pagination:
+          previous: "Anterior"
+          next: "Seguinte"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
@@ -289,6 +296,15 @@ gl:
         primary_badge: "Primario"
         promote_to_tag:
           tag_name: "Nome da etiqueta"
+        activity:
+          views: "Visualizacións"
+          posts: "Publicacións"
+          topics: "Temas"
+          neutral: "Neutro"
+          top_topics: "Temas destacados"
+          participant_posts:
+            one: "%{count} publicación"
+            other: "%{count} publicacións"
         hierarchy:
           topics_count:
             one: "%{count} tema"

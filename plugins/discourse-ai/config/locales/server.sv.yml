@@ -76,7 +76,6 @@ sv:
     ai_ask_ai_report_max_asks: "Högsta antal frågor som analyseras per rapport. Rapporten omfattar alla frågor under den valda perioden eller de senaste frågorna upp till denna gräns, beroende på vilket antal som är lägst. Större rapporter kräver mer kontext för modellen och kan kosta mer."
     ai_ask_ai_report_recipient_groups: "Grupper som får automatiska veckorapporter som privata meddelanden och kan få privata meddelanden med manuella rapporter. Rapporterna innehåller användarnas frågor. Lämna tomt om automatiska rapporter bara ska visas på adminpanelen."
     discourse_ai_enabled: "Aktivera insticksmodulen Discourse AI."
-    enable_ai_bot_starred_conversations: "Tillåt användare att favoritmarkera AI-botkonversationer och visa dem i avsnittet Favoriter i sidopanelen."
     ai_default_llm_model: "Standardspråkmodell för AI-funktioner och agenter utan egen modell"
     ai_artifact_security: "AI-artefaktsystemet skapar IFRAME-element med körbar kod. I strikt läge krävs ett extra klick för att köra koden. I tillåtande läge körs koden direkt. Hybridläget gör att användaren kan ange data-ai-artifact-autorun för att visa den direkt. Avstängt läge inaktiverar artefaktsystemet."
     ai_artifact_authoring_allowed_groups: "Betrodda grupper som får skapa och redigera AI-artefakter i sina egna redigerbara inlägg. Om inga grupper väljs kan bara administratörer skapa artefakter direkt. Artefaktens kod kan identifiera inloggade användare och använda artefaktlagringen med deras behörighet. Det ger inte rätt att dela artefakter separat. Ställ in {{setting:ai_artifact_security}} på strict för att kräva ett klick för förhandsvisningar i inlägg."
@@ -199,8 +198,6 @@ sv:
     ai_discord_allowed_guilds: "Discord-gemenskaper (servrar) där boten får söka"
     ai_translation_enabled: "Aktivera AI-översättningsfunktionen"
     ai_reviewable_action_suggestions_enabled: "Skapa åtgärdsförslag för objekt i kön för granskning."
-    ai_reviewable_action_decision_model: "Skicka objekt i kön för granskning, även flaggat privat innehåll, till den här beslutsmodellen för åtgärdsförslag. Lämna tomt för att inaktivera."
-    ai_reviewable_action_min_confidence: "Lägsta konfidensnivå för att visa ett föreslaget granskningsbeslut, från 0 till 1."
     ai_dsa_classification_decision_model: "Välj vilken modell som ska föreslå gemenskapsregler och kategorier vid DSA-klassificering. Lämna tomt för att inaktivera förslagen."
     ai_translation_locale_detector_decision_model: "Beslutsmodell som identifierar innehållets språk innan det översätts. Innehåll på språk som den inte kan identifiera med tillräcklig säkerhet lämnas till språkidentifieringsagenten. Lämna tomt för att låta agenten identifiera alla språk."
     ai_translation_category_scope: "Välj vilka kategorier AI-översättning får använda. Alternativen för att ta med eller utesluta kategorier använder {{setting:ai_translation_categories}}. Privata meddelanden styrs av {{setting:ai_translation_personal_messages}}."
@@ -348,6 +345,11 @@ sv:
       title: "😲 Förvåning"
       description: "Inlägg som har klassificerats som uttryck för förvåning med den valda metoden för känsloklassificering."
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "Godkännande av nya ämnen"
+        must_approve_users: "Godkännande av konto"
+        invite_only: "Endast med inbjudan"
     ask_ai_reports:
       no_model: "Konfigurera en standardmodell för AI innan du skapar rapporter."
       no_asks: "Det finns inga frågor under den här perioden som matchar rapportinställningarna."
@@ -432,8 +434,6 @@ sv:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1786,6 +1786,11 @@ sv:
         disabled: "AI-översättningsfunktionen är inte fullständigt konfigurerad."
         all_posts_translated: "Alla inlägg i det här ämnet är redan översatta."
     concepts:
+      activity_report:
+        dashboard_label: "Begrepp"
+        metrics:
+          views: "Visningar"
+          posts: "Inlägg"
       filter:
         description: "Filtrera ämnen efter upptäckta begrepp"
         concepts_any: "Ta med ämnen som matchar minst ett av de här begreppen"

@@ -774,11 +774,11 @@ it:
             linkable_type:
               invalid: "non è valido"
         api_key:
-          base:
-            at_least_one_granular_scope: "deve essere selezionato almeno uno"
           attributes:
             expires_at:
               in_the_past: "deve essere in data futura."
+          base:
+            at_least_one_granular_scope: "deve essere selezionato almeno uno"
       <<: *errors
   uncategorized_category_name: "Senza categoria"
   general_category_name: "Generale"
@@ -808,8 +808,6 @@ it:
     invalid_date: "La data è in un formato non valido. Utilizza il formato YYYY-MM-DD"
   category:
     topic_prefix: "Definizione della categoria %{category}"
-    replace_paragraph: "(Sostituisci questo primo paragrafo con una breve descrizione della tua nuova categoria. Questa guida verrà mostrata nell'area di scelta categoria, quindi rimani sotto i 200 caratteri.)"
-    post_template: "%{replace_paragraph}\n\nUsa i seguenti paragrafi per una descrizione più estesa o per stabilire delle regole o linee guida per la categoria:\n\n- Perché la gente dovrebbe usare questa categoria? A che serve? \n\n- In cosa esattamente questa categoria è diversa dalle altre categorie già esistenti? \n\n- Cosa dovrebbero contenere gli argomenti in questa categoria? \n\n- C'è bisogno di questa categoria? Possiamo fonderla con un'altra categoria o sottocategoria?\n"
     errors:
       not_found: "Categoria non trovata!"
       uncategorized_parent: "La categoria predefinita \"Senza categoria\" non può avere una categoria superiore"
@@ -4400,13 +4398,6 @@ it:
                 label: "Registrazione"
               invite_only:
                 label: "Solo su invito"
-          must_approve_users:
-            description: "Vuoi approvare gli account dei membri?"
-            choices:
-              "no":
-                label: "No, i nuovi membri possono iscriversi immediatamente"
-              "yes":
-                label: "Sì, i nuovi membri devono essere approvati dai moderatori"
   search_logs:
     graph_title: "Conteggio Ricerche"
   onebox:

@@ -156,6 +156,9 @@ fi:
     emotion_surprise:
       title: "😲 Yllätys"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Vain kutsusta"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -612,6 +615,11 @@ fi:
       updated: "päivitetty"
       set: "aseta"
       removed: "poistettu"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Katseluita"
+          posts: "Viestejä"
     errors:
       quota_exceeded: "Olet ylittänyt tämän mallin kiintiön. Odota %{relative_time} ja yritä sitten uudelleen."
       no_query_specified: Kyselyparametri on pakollinen, määritä se.

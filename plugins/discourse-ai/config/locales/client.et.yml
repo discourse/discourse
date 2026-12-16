@@ -38,12 +38,19 @@ et:
             canned_reply:
               label: "Vasta"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spämm"
       review_bulk:
         refresh: "Värskenda"
         columns:
           user: "Kasutaja"
+          reason: "Põhjus"
           created: "Loodud"
           status: "Staatus"
+      review_scan:
+        pagination:
+          previous: "Eelmine"
+          next: "Järgmine"
       copied: "Kopeeritud"
       ai_decoded_transcript:
         type: "Tüüp"
@@ -272,6 +279,15 @@ et:
         topic_columns:
           topic: "Teema"
           relevance: "Asjakohasus"
+        activity:
+          views: "Vaatamisi"
+          posts: "Postitust"
+          topics: "Teemasid"
+          neutral: "Neutraalne"
+          top_topics: "Parimad teemad"
+          participant_posts:
+            one: "%{count} postitus"
+            other: "%{count} postitust"
         hierarchy:
           topics_count:
             one: "%{count} teema"

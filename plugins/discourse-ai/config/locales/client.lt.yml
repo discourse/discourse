@@ -144,15 +144,22 @@ lt:
               label: "Slėpti temą"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "Individualūs nurodymai"
+        outcome_spam: "Šlamštas"
       review_bulk:
         refresh: "Atnaujinti"
         columns:
           user: "Narys"
-          reason: "Pažymėta kaip"
+          reason: "Priežastis"
           created: "Sukurta"
           status: "Statusas"
         status:
           applying: "Pritaikoma…"
+      review_scan:
+        pagination:
+          previous: "Buvęs"
+          next: "Kitas"
       copied: "Nukopijuota"
       ai_decoded_transcript:
         tool: "Įrankis"
@@ -266,6 +273,7 @@ lt:
             enabled_features: "Įjungtos funkcijos"
             automation: "Automatizavimas"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Individualūs nurodymai"
           setting_groups:
             settings: "Nustatymai"
         image_caption:
@@ -539,6 +547,23 @@ lt:
         secondary_badge: "Antrinis"
         promote_to_tag:
           tag_name: "Žymos pavadinimas"
+        activity:
+          views: "Peržiūros"
+          posts: "Pranešimai"
+          topics: "Temos"
+          neutral: "Neutrali"
+          top_topics: "Top temos"
+          add_to_dashboard: "Pridėti prie skydelio"
+          participant_posts:
+            one: "%{count} pranešimas"
+            few: "%{count} pranešimai"
+            many: "%{count} pranešimų"
+            other: "%{count} pranešimų"
+          participant_reactions:
+            one: "%{count} reakcija"
+            few: "%{count} reakcijos"
+            many: "%{count} reakcijų"
+            other: "%{count} reakcijų"
         hierarchy:
           topics_count:
             one: "%{count} tema"

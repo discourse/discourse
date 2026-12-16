@@ -37,12 +37,19 @@ sq:
             canned_reply:
               label: "Përgjigju"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Rifresko"
         columns:
           user: "User"
+          reason: "Arsye"
           created: "Krijuar"
           status: "Status"
+      review_scan:
+        pagination:
+          previous: "I kaluar"
+          next: "Vazhdo përpara"
       copied: "Kopjuar"
       ai_decoded_transcript:
         type: "Lloji"
@@ -273,6 +280,13 @@ sq:
           primary: "Kryesor"
           relevance: "Rëndësia"
         primary_badge: "Kryesor"
+        activity:
+          views: "Shikimet"
+          posts: "Postime"
+          topics: "Topics"
+          participant_posts:
+            one: "%{count} postim"
+            other: "%{count} postime"
         hierarchy:
           topics_count:
             one: "%{count} temë"

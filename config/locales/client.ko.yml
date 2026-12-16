@@ -3173,6 +3173,8 @@ ko:
       save_error: 카테고리 저장 중에 오류가 발생했습니다.
       validations:
         icon_required: "아이콘 선택."
+      description_mode:
+        simple: "단순 모드"
       icon_search_placeholder: "검색…"
       description: "설명"
       background_color: "색상"
@@ -3186,8 +3188,6 @@ ko:
       no_description: "이 카테고리에 대한 설명을 추가하세요."
       change_in_category_topic: "설명 수정"
       latest_topics: "최신 글"
-      description_expand: "더 보기"
-      description_collapse: "간략히 보기"
       already_used: "이 색은 다른 카테고리에서 사용 중입니다"
       security: "보안"
       security_add_group: "그룹 추가"
@@ -4350,6 +4350,9 @@ ko:
         impersonate_all_users: 모든 사용자 가장
         user_placeholder: 아이디 입력
         description_placeholder: 이 키의 용도가 무엇인가요?
+        ip:
+          site: "사이트 기본값"
+          default_label: "사이트 기본값:"
         save: 저장
         revoked: 취소됨
         expires: 만료
@@ -4358,12 +4361,8 @@ ko:
         expiry:
           title: 만료
           never: 알림 받지 않기
-        not_shown_again: 이 키는 다시 표시되지 않습니다. 계속하기 전에 사본을 만드세요.
         continue: 계속
         scopes:
-          description: |
-            범위를 사용할 때 API 키를 특정 엔드포인트 세트로 제한할 수 있습니다.
-            허용할 파라미터를 정의할 수도 있습니다. 여러 값을 구분하려면 쉼표를 사용하세요.
           title: 범위
           granular: 세분화
           read_only: 읽기 전용
@@ -4784,6 +4783,7 @@ ko:
             text: "헤더 다음"
           footer:
             text: "Footer"
+          email: "이메일"
           embedded_scss:
             text: "임베디드 CSS"
           color_definitions:
@@ -4894,7 +4894,10 @@ ko:
         details_title: "이메일 세부정보 표시"
         test_email_address: "테스트용 이메일 주소"
         sent_test: "전송되었습니다!"
-        preview_digest_desc: "비활성 사용자에게 전송할 요약 메일 콘텐츠 미리보기"
+        preview_types:
+          digest: "요약"
+        preview_default_theme: "사이트 기본값"
+        preview_subject: "제목"
         refresh: "새로고침"
         send_digest_label: "이 결과를 다음에 전송:"
         send_digest: "전송"
@@ -4902,7 +4905,6 @@ ko:
         html: "html"
         text: "텍스트"
         html_preview: "이메일 콘텐츠 미리보기"
-        no_result: "요약할 결과가 없습니다."
         incoming_emails:
           from_address: "보내는 사람"
           to_addresses: "받는 사람"
@@ -4970,6 +4972,8 @@ ko:
           modal_title: "상세 정보"
           no_previous: "이전 값이 없습니다."
           deleted: "새 값이 없습니다. 기록이 삭제되었습니다."
+          api_key_allowed_ips_default: "사이트 기본값"
+          api_key_allowed_ips_none: "없음"
           actions:
             delete_user: "회원 삭제"
             change_trust_level: "신뢰 레벨 변경"
@@ -5169,6 +5173,9 @@ ko:
               key: "최대"
             type:
               key: "유형"
+        localizations:
+          title: "번역"
+          unknown_source_language: "알수없음"
       impersonate:
         title: "가장"
         help: "이 툴을 사용하면 디버깅을 위해 사용자 계정으로 로그인할 수 있습니다. 사용이 끝나면 로그아웃해야 합니다."

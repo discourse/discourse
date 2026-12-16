@@ -602,8 +602,6 @@ id:
     invalid_date: "Format tanggal tidak valid, gunakan YYYY-MM-DD"
   category:
     topic_prefix: "Tentang kategori %{category}"
-    replace_paragraph: "(Ganti paragraf pertama ini dengan deskripsi singkat tentang kategori baru Anda. Panduan ini akan muncul di area pemilihan kategori, jadi cobalah membuatnya di bawah 200 karakter.)"
-    post_template: "%{replace_paragraph}\n\nGunakan paragraf berikut untuk deskripsi yang lebih panjang, atau untuk menetapkan pedoman atau aturan kategori:\n\n- Mengapa orang harus menggunakan kategori ini? Untuk apa ini?\n\n- Bagaimana tepatnya ini berbeda dari kategori lain yang sudah kita miliki?\n\n- Topik apa yang harus ada dalam kategori ini secara umum?\n\n- Apakah kita membutuhkan kategori ini? Bisakah kita menggabungkan dengan kategori lain, atau subkategori?\n"
     errors:
       not_found: "Kategori tidak ditemukan!"
       uncategorized_parent: "Tidak dikategorikan tidak boleh memiliki kategori induk"

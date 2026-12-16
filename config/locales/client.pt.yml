@@ -3983,6 +3983,8 @@ pt:
       save_error: Ocorreu um erro ao guardar a categoria.
       validations:
         icon_required: "Selecione um ícone."
+      description_mode:
+        simple: "Modo Simples"
       icon_search_placeholder: "Pesquisar…"
       description: "Descrição"
       style: "Estilo"
@@ -3999,8 +4001,6 @@ pt:
       delete_error: "Ocorreu um erro ao eliminar a categoria."
       no_description: "Por favor adicione uma descrição para esta categoria."
       latest_topics: "Tópicos recentes"
-      description_expand: "Mostrar mais"
-      description_collapse: "Mostrar menos"
       already_used: "Esta cor já foi usada para outra categoria"
       security: "Segurança"
       security_add_group: "Adicionar um grupo"
@@ -4900,8 +4900,6 @@ pt:
           title: "Componentes"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos"
             templates:
               title: "Templates"
         email_logs:
@@ -5143,6 +5141,9 @@ pt:
         impersonate_all_users: Personificar qualquer usuário
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
+        ip:
+          site: "Padrão do site"
+          default_label: "Padrão do site:"
         save: Guardar
         revoked: Revogado
         expires: Expira
@@ -5151,12 +5152,8 @@ pt:
         expiry:
           title: Expira
           never: Nunca
-        not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
         scopes:
-          description: |
-            Ao usar escopos, você pode restringir uma chave de API a um conjunto específico de endpoints.
-            Você também pode definir quais parâmetros serão permitidos. Use vírgulas para separar valores múltiplos.
           title: Escopos
           global: Global
           resource: Recurso
@@ -5514,6 +5511,7 @@ pt:
             text: "Depois do Cabeçalho"
           footer:
             text: "Rodapé"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporado"
           color_definitions:
@@ -5601,14 +5599,16 @@ pt:
         user: "Utilizador"
         test_email_address: "endereço de email para testar"
         sent_test: "enviado!"
-        preview_digest_desc: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos."
+        preview_types:
+          digest: "Resumo"
+        preview_default_theme: "Padrão do site"
+        preview_subject: "Assunto"
         refresh: "Atualizar"
         send_digest_label: "Enviar este resultado para:"
         send_digest: "Enviar"
         format: "Formato"
         html: "html"
         text: "texto"
-        no_result: "Não foram encontrados resultados para resumo."
         incoming_emails:
           from_address: "De"
           to_addresses: "Para"
@@ -5668,6 +5668,8 @@ pt:
           modal_title: "Detalhes"
           no_previous: "Não há valor anterior."
           deleted: "Não há nenhum valor novo. O registo foi removido."
+          api_key_allowed_ips_default: "Padrão do site"
+          api_key_allowed_ips_none: "Nenhuma"
           actions:
             delete_user: "remover utilizador"
             change_trust_level: "modificar Nível de Confiança"
@@ -5810,6 +5812,9 @@ pt:
               key: "máximo"
             type:
               key: "tipo"
+        localizations:
+          title: "Traduções"
+          unknown_source_language: "Desconhecido"
       impersonate:
         title: "Personificar"
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."
@@ -6135,6 +6140,8 @@ pt:
         default_categories:
           modal_yes: "Sim"
           modal_no: "Não, apenas aplicar a mudança daqui em diante"
+        ip_address_list:
+          remove_entry: "Remover %{entry}"
         file_types_list:
           add_image_types: "Imagens"
       badges:

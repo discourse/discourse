@@ -3071,6 +3071,7 @@ pt_BR:
       logging_in_as: Entrando como %{email}
       confirm_button: Terminar de entrar
     code_login:
+      login_title: "Entrar com um código"
       email_label: "E-mail"
       continue_button: "Continuar"
       check_your_email: "Confira seu e-mail"
@@ -3080,7 +3081,7 @@ pt_BR:
       resend_countdown: "Reenviar código (%{count}s)"
       code_resent: "Enviamos um novo código."
       use_different_email: "Usar um endereço de e-mail diferente"
-      use_password_instead: "Entrar com sua senha"
+      use_password_instead: "Usar senha em vez disso"
       email_me_code: "Enviar um código de uso único por e-mail para entrar"
       signup_title: "Criar sua conta"
       signup_email_instructions: "Digite seu e-mail para participar desta comunidade."
@@ -3930,6 +3931,7 @@ pt_BR:
       select_all: "Selecionar tudo"
       clear_all: "Limpar tudo"
       too_short: "Seu termo de pesquisa é muito curto."
+      request_failed: "Houve um problema ao carregar os resultados da sua pesquisa. Tente novamente."
       open_advanced: "Abrir pesquisa avançada"
       clear_search: "Limpar pesquisa"
       sort_or_bulk_actions: "Ordenar ou selecionar vários resultados"
@@ -5347,6 +5349,16 @@ pt_BR:
         groups_required: "Selecione pelo menos um grupo para este modo de aprovação."
       name: "Nome da categoria"
       name_and_style: "Nome e estilo da categoria"
+      description_mode:
+        topic: "Modo de tópico"
+        simple: "Modo simples"
+        topic_help: "Usar um tópico Sobre dedicado como descrição da categoria. Ideal para descrições mais longas, em que você pode querer discussões e outros recursos de tópico."
+        simple_help: "Escrever a descrição da categoria diretamente nestas configurações. Ideal para descrições curtas que não precisam de um tópico dedicado."
+        topic_after_create: "Depois de criar esta categoria, você será direcionado(a) ao tópico Sobre para escrever sua descrição."
+        topic_after_save: "Um tópico Sobre será criado quando você salvar esta categoria."
+        edit_topic: "Editar tópico Sobre"
+        editor_label: "Descrição da categoria"
+        placeholder: "Escreva uma breve descrição da sua categoria e as diretrizes de uso. A descrição será exibida na área de seleção de categorias."
       choose_style: "Escolher estilo da categoria (estilo atual: %{style})"
       choose_style_with_icon: "Escolher estilo da categoria (atualmente o ícone \"%{name}\")"
       choose_style_with_emoji: "Escolher estilo da categoria (atualmente o emoji \"%{name}\")"
@@ -5382,9 +5394,6 @@ pt_BR:
       change_in_category_topic: "Editar descrição"
       latest_topics: "Últimos tópicos"
       view_all_topics: "Visualizar todos os tópicos (%{number})"
-      description_updated: "Descrição atualizada"
-      description_expand: "Exibir mais"
-      description_collapse: "Exibir menos"
       already_used: "Esta cor já foi usada para outra categoria"
       color_palette: "Paleta de cores"
       security: "Segurança"
@@ -7445,8 +7454,8 @@ pt_BR:
               title: "Configurações do servidor"
               header_description: "Defina as configurações para os e-mails enviados para os seus membros"
             preview_summary:
-              title: "Pré-visualizar resumo"
-              header_description: "Pré-visualizar o conteúdo dos e-mails de resumo enviados para usuários(as) inativos(as)."
+              title: "Pré-visualizar e-mail"
+              header_description: "Pré-visualizar e-mails de saída usando um(a) usuário(a) e um idioma selecionados"
             advanced_test:
               title: "Teste avançado"
               header_description: "Veja como o Discourse processa os e-mails recebidos"
@@ -7498,7 +7507,7 @@ pt_BR:
           header_description: "Os plugins aprimoram a sua comunidade com recursos adicionais. Confira abaixo os plugins pré-instalados e os personalizados."
         api_keys:
           title: "Chaves de API"
-          header_description: "Com o recurso de chaves de API, você pode integrar o Discourse com sistemas externos e automatizar ações de forma segura. Os(as) administradores(as) podem criar chaves com escopos específicos para controlar o acesso a recursos e dados confidenciais. Com o escopo, essa funcionalidade é limitada, melhorando a segurança."
+          header_description: "Gerenciar chaves de acesso externo à API."
           keywords: "token|escopo"
         webhooks:
           title: "Webhooks"
@@ -8150,7 +8159,7 @@ pt_BR:
         no_custom_groups: "Crie um novo grupo personalizado"
       api_keys:
         title: "Chaves de API"
-        description: "Com o recurso de chaves de API, você pode integrar o Discourse com sistemas externos e automatizar ações de forma segura. Os(as) administradores(as) podem criar chaves com escopos específicos para controlar o acesso a recursos e dados confidenciais. Com o escopo, essa funcionalidade é limitada, melhorando a segurança."
+        description: "Gerenciar chaves de acesso externo à API."
         add: "Adicionar chave de API"
         edit: "Editar"
         save: "Salvar"
@@ -8166,9 +8175,16 @@ pt_BR:
         delete: Excluir permanentemente
         no_api_keys: "Você ainda não tem chaves de API."
         filtered_by_username: "Exibindo chaves de API de %{username}"
+        filtered_by_uses_default: "Chaves ativas usando a lista de IPs padrão"
         show_all: "Exibir todas as chaves"
         no_keys_for_user: "Nenhuma chave de API para esta conta."
+        no_keys_using_default: "Nenhuma chave ativa usa a lista de IPs padrão."
         load_more: "Carregar mais chaves"
+        ip_access:
+          title: "Acesso por IP"
+          any: "Qualquer"
+          restricted: "Restrito"
+          blocked: "Bloqueado"
       api:
         generate_master: "Gerar chave mestra de API"
         none: "Não existem chaves API ativas no momento."
@@ -8197,6 +8213,39 @@ pt_BR:
         single_user: "Usuário(a) único(a)"
         user_placeholder: Insira o nome do(a) usuário(a)
         description_placeholder: Para que esta chave será usada?
+        allowed_ips: IPs permitidos
+        ip:
+          title: "Acesso por IP"
+          site: "Padrão do site"
+          only: "Somente IPs específicos"
+          extend: "Padrão do site + IPs específicos"
+          block: "Bloquear todos os pedidos"
+          default_label: "Padrão do site:"
+          edit_default: "Editar padrão"
+          required: "Adicione um endereço IP ou intervalo CIDR."
+          any: "Qualquer endereço IP"
+          blocked: "Todos os pedidos bloqueados."
+          confirm_site: "Substituir os IPs desta chave pelo padrão do site?"
+          save_site: "Usar padrão do site"
+          confirm_create_blocked: "O padrão do site bloqueia todos os pedidos. Criar esta chave mesmo assim?"
+          create_blocked: "Criar chave bloqueada"
+          invalid: "Lista inválida. Todos os pedidos bloqueados."
+          repair: "Bloqueado por uma entrada inválida. Edite a lista ou escolha o padrão do site."
+          default_empty_blocked: "O padrão do site está vazio. Todos os pedidos bloqueados."
+          default_invalid_blocked: "O padrão do site é inválido. Todos os pedidos bloqueados."
+          default_empty_own_only: "O padrão do site está vazio. Somente os IPs desta chave se aplicam."
+          default_invalid_own_only: "O padrão do site é inválido. Somente os IPs desta chave se aplicam."
+          unrestricted_default: "O padrão permite qualquer IP. Escolha \"Somente IPs específicos\" para restringir o acesso."
+          unrestricted_entries: "Estes intervalos permitem todos os IPs."
+          combined_any: "Juntos, estes intervalos permitem qualquer IP."
+          entries:
+            one: "%{count} entrada"
+            other: "%{count} entradas"
+          confirm_blocked: "Isso interromperá todos os pedidos que usam esta chave."
+          confirm_any: "Isso permitirá pedidos de qualquer endereço IP."
+          save_blocked: "Bloquear todos os pedidos"
+          save_any: "Permitir todos os IPs"
+          saved: "Acesso por IP atualizado"
         save: Salvar
         new_key: Nova chave
         revoked: Revogado(a)
@@ -8215,14 +8264,12 @@ pt_BR:
           expires_at: Expira em
           timezone: "Os horários estão no seu fuso horário local (%{zone})"
           future: Escolha uma data e um horário no futuro.
-          never_warning: Esta chave continuará funcionando até ser revogada. Defina uma data de expiração para que uma chave vazada ou esquecida pare de funcionar automaticamente.
+          never_warning: Esta chave permanece ativa até ser revogada.
         delete: Excluir permanentemente
-        not_shown_again: Esta chave não será exibida novamente. Faça uma cópia antes de continuar.
+        not_shown_again: Copie esta chave agora. Você não poderá vê-la novamente.
         continue: Continuar
         scopes:
-          description: |
-            Ao usar escopos, é possível restringir uma chave de API a um conjunto específico de pontos de extremidade.
-            Você também pode definir quais parâmetros serão permitidos. Use vírgulas para separar diversos valores.
+          description: "Selecione os endpoints e os parâmetros opcionais. Separe os valores com vírgulas."
           title: Escopos
           one_or_more: Pelo menos um escopo deve ser selecionado.
           granular: Ganular
@@ -9050,6 +9097,19 @@ pt_BR:
           footer:
             text: "Rodapé"
             title: "HTML básico a ser renderizado na parte inferior da página"
+          email: "E-mail"
+          email_header_text:
+            text: "Texto do cabeçalho"
+            title: "Cabeçalho opcional do e-mail em texto simples. Deixe em branco para gerar o texto a partir do cabeçalho HTML. As chaves de tradução são substituídas automaticamente."
+          email_footer_text:
+            text: "Texto do rodapé"
+            title: "Rodapé opcional do e-mail em texto simples. Deixe em branco para gerar o texto a partir do rodapé HTML. As chaves de tradução e a URL de cancelamento de inscrição são substituídas automaticamente."
+          email_header:
+            text: "Cabeçalho do e-mail"
+            title: "HTML básico a ser renderizado no topo de todos os e-mails enviados. Um link de cancelamento de inscrição e quaisquer chaves de tradução do tema são substituídos automaticamente"
+          email_footer:
+            text: "Rodapé do e-mail"
+            title: "HTML básico a ser renderizado no final de todos os e-mails enviados. Um link de cancelamento de inscrição e quaisquer chaves de tradução do tema são substituídos automaticamente"
           embedded_scss:
             text: "CSS incorporado"
             title: "CSS a ser incluído quando comentários do Discourse forem incorporados em outro site"
@@ -9220,13 +9280,16 @@ pt_BR:
           reset_confirm: "Tem certeza de que deseja redefinir para o padrão %{fieldName} e perder todas as suas alterações?"
           save_error_with_reason: "Suas alterações não foram salvas. %{error}"
           instructions: "Personalize o modelo no qual todos os e-mails em HTML são renderizados e estilize usando CSS."
+          theme_fields_git_guidance: "Para um tema instalado a partir do Git, edite email/header.html e email/footer.html no repositório dele. Os arquivos opcionais email/header.txt e email/footer.txt substituem as versões em texto simples."
+          theme_fields_description: "O cabeçalho e o rodapé do e-mail são fornecidos pelo tema padrão do site e inseridos usando espaços reservados neste modelo HTML."
+          theme_fields_edit: "Editar o cabeçalho e o rodapé do e-mail em %{themeName}"
       email:
         title: "E-mails"
         description: "Personalize os modelos usados para criar e-mails, pré-visualize e-mails de resumo que serão enviados e visualize registros de e-mail"
         settings: "Configurações"
         templates: "Modelos"
         templates_title: "Modelos de e-mail"
-        preview_digest: "Pré-visualizar resumo"
+        preview_digest: "Pré-visualizar e-mail"
         advanced_test:
           title: "Teste avançado"
           desc: "Veja como o Discourse processa os e-mails recebidos. Para conseguir processar o e-mail corretamente, cole abaixo a mensagem original inteira do e-mail."
@@ -9252,7 +9315,32 @@ pt_BR:
         send_test: "Enviar e-mail de teste"
         sent_test: "enviou!"
         delivery_method: "Método de entrega"
-        preview_digest_desc: "Pré-visualizar o conteúdo dos e-mails de resumo enviados para usuários(as) inativos(as)."
+        preview_digest_desc: "Pré-visualizar os e-mails enviados usando um usuário e um idioma selecionados."
+        preview_type: "Tipo de mensagem"
+        preview_types:
+          digest: "Resumo"
+          password_reset: "Link de redefinição de senha"
+          password_reset_code: "Código de redefinição de senha"
+          email_login_code: "Código para entrar por e-mail"
+          signup: "Ativação de conta"
+          activation_reminder: "Lembrete de ativação de conta"
+          email_login: "Link para entrar por e-mail"
+          admin_login: "Link para entrar como administrador(a)"
+          account_created: "Conta criada"
+          confirm_new_email: "Confirmar novo endereço de e-mail"
+          test_email: "E-mail de teste"
+          template: "Modelo: %{name}"
+        preview_saved_template: "Pré-visualizar modelo salvo"
+        preview_user_locale: "Idioma do(a) usuário(a) selecionado(a)"
+        preview_theme: "Tema da marca"
+        preview_default_theme: "Padrão do site"
+        preview_stale: "As seleções foram alteradas. Atualize a pré-visualização antes de enviar."
+        preview_missing_translations:
+          one: "Chave de tradução do tema ausente: %{keys}"
+          other: "Chaves de tradução do tema ausentes: %{keys}"
+        preview_locale: "Idioma da pré-visualização"
+        template_preview_notice: "As pré-visualizações de modelos não resolvem os tokens de substituição. Links, conteúdo dinâmico e HTML especializado podem ser diferentes das mensagens enviadas."
+        preview_subject: "Assunto"
         refresh: "Atualizar"
         send_digest_label: "Enviar este resultado para:"
         send_digest: "Enviar"
@@ -9262,7 +9350,7 @@ pt_BR:
         text: "texto"
         html_preview: "Prévia do conteúdo do e-mail"
         last_seen_user: "Usuário(a) visto(a) por último:"
-        no_result: "Nenhum resultado encontrado para o resumo."
+        no_result: "Nenhuma pré-visualização disponível."
         reply_key: "Tecla de resposta"
         post_link_with_smtp: "Detalhes de postagem e SMTP"
         skipped_reason: "Motivo da omissão"
@@ -9348,6 +9436,9 @@ pt_BR:
           no_previous: "Não há valor anterior."
           deleted: "Não há valor novo. O registro foi excluído."
           filter_date_time: "Filtrar data e hora"
+          api_key_allowed_ips: "IPs permitidos"
+          api_key_allowed_ips_default: "Padrão do site"
+          api_key_allowed_ips_none: "Nenhum"
           actions:
             permanently_delete_post_revisions: "excluir revisões de postagem permanentemente"
             mcp_client_updated: "atualizar cliente OAuth MCP"
@@ -9663,6 +9754,20 @@ pt_BR:
               description: "Para os campos de entrada, você pode especificar o tipo de entrada que deve ser esperada (texto|e-mail|data|númbero|url|tel|cor)"
         preview_modal:
           title: "Pré-visualizar o Modelo"
+        localizations:
+          title: "Traduções"
+          description: "Traduza o texto que as pessoas veem ao preencher este formulário. A estrutura do formulário e a postagem resultante continuam usando o modelo original."
+          source_language: "Idioma de origem"
+          source_language_description: "Selecione o idioma do modelo de formulário acima antes de adicionar traduções."
+          unknown_source_language: "Desconhecido"
+          language: "Idioma da tradução"
+          translation_text: "Texto traduzido (JSON)"
+          instructions: "Novas traduções começam com o texto do modelo de origem. Substitua os valores de texto pelas suas traduções, mas mantenha os IDs dos campos e as chaves das opções inalterados. Remova as entradas que você deseja deixar no idioma de origem."
+          add: "Adicionar tradução"
+          remove: "Remover tradução"
+          invalid_language: "Escolha um idioma de tradução diferente do idioma de origem."
+          duplicate_language: "Este idioma já tem uma tradução."
+          invalid_translations: "Digite um objeto JSON com IDs de campos e texto traduzido não vazio. Use \"Remover tradução\" para excluir uma tradução existente."
         field_placeholders:
           validations: "insira validações aqui"
           id: "inserir a id aqui"
@@ -10431,6 +10536,14 @@ pt_BR:
           already_listed: "Já está na lista"
           color: "Cor %{position}"
           new_color: "Nova cor"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "O endereço IP não pode ficar em branco."
+          invalid_entry: '"%{entry}" não é um endereço IP nem um intervalo CIDR.'
+          list_label: "Endereços IP permitidos"
+          placeholder: "IP ou CIDR, por exemplo, 192.0.2.1 ou 2001:db8::/32"
+          remove_entry: "Remover %{entry}"
+          too_many: "Limite: %{max} entradas. Agrupe endereços com CIDR."
         json_schema:
           edit: Iniciar editor
           modal_title: "Editar %{name}"
@@ -10450,6 +10563,20 @@ pt_BR:
           allowed_user_locales:
             prompt: "Quem tiver o idioma salvo removido usará o padrão do site. As escolhas salvas serão mantidas e usadas novamente se esses idiomas forem permitidos mais tarde. Deseja continuar?"
             confirm: "Sim, atualizar idiomas da interface"
+          api_key_default_allowed_ips:
+            prompt: "Alterar o padrão para chaves de API? Os IPs específicos de cada chave continuam valendo."
+            prompt_with_count:
+              one: "Alterar o padrão para %{count} chave ativa? Os IPs específicos de cada chave continuam valendo."
+              other: "Alterar o padrão para %{count} chaves ativas? Os IPs específicos de cada chave continuam valendo."
+            clear: "Limpar o padrão? Somente os IPs definidos em chaves individuais continuarão funcionando."
+            clear_with_count:
+              one: "Limpar o padrão para %{count} chave ativa? Somente os IPs definidos na chave continuarão funcionando."
+              other: "Limpar o padrão para %{count} chaves ativas? Somente os IPs definidos em chaves individuais continuarão funcionando."
+            open: "Permitir que chaves de API que usam o padrão sejam usadas a partir de qualquer endereço IP?"
+            open_with_count:
+              one: "Permitir %{count} chave ativa a partir de qualquer endereço IP?"
+              other: "Permitir %{count} chaves ativas a partir de qualquer endereço IP?"
+            confirm: "Atualizar padrão"
           min_password_length:
             prompt: "Você está prestes a mudar sua política de senha. Isso afetará todos(as) os(as) usuários(as) que mudarem de senha de agora em diante. Deseja mesmo prosseguir?"
             confirm: "Sim, atualizar política de senha"

@@ -2059,12 +2059,12 @@ id:
         delete: "Hapus"
       validations:
         icon_required: "Pilih ikon."
+      description_mode:
+        simple: "Mode sederhana"
       description: "Deskripsi"
       color_validations:
         cant_be_empty: "tidak boleh kosong"
       latest_topics: "Topik Terbaru"
-      description_expand: "Tampilkan lebih banyak"
-      description_collapse: "Tampilkan lebih sedikit"
       permissions:
         reply: "Balas"
         create: "Buat"
@@ -2724,6 +2724,9 @@ id:
         revoke: "Cabut"
         show_details: Detil
         description: Deskripsi
+        ip:
+          site: "Bawaan situs"
+          default_label: "Bawaan situs:"
         save: Simpan
         never_expires: Tidak pernah
         expiry:
@@ -2899,6 +2902,7 @@ id:
           disable: "Nonaktifkan"
           add: "Menambahkan"
           empty: "Tidak ada item"
+          email: "Email"
           all_filter: "Semua"
           active_filter: "Aktif"
         schema:
@@ -2930,6 +2934,10 @@ id:
         user: "Pengguna"
         test_email_address: "alamat email uji coba"
         sent_test: "terkirim!"
+        preview_types:
+          digest: "Ringkasan"
+        preview_default_theme: "Bawaan situs"
+        preview_subject: "Judul"
         refresh: "Segarkan"
         html: "html"
         incoming_emails:
@@ -2973,6 +2981,8 @@ id:
           show: "Tunjukkan"
           modal_title: "Detil"
           deleted: "Tidak ada nilai baru. Catatan telah dihapus."
+          api_key_allowed_ips_default: "Bawaan situs"
+          api_key_allowed_ips_none: "Tidak ada"
           actions:
             suspend_user: "tangguhkan pengguna"
             delete_post: "hapus postingan"
@@ -3032,6 +3042,8 @@ id:
               key: "tipe"
               type: "string"
               description: "Untuk bidang input, Anda dapat menentukan jenis masukan yang diharapkan (teks|email|tanggal|nomor|url|tel|warna)"
+        localizations:
+          unknown_source_language: "Tidak diketahui"
         field_placeholders:
           id: "masukkan-id-di-sini"
         edit_category:

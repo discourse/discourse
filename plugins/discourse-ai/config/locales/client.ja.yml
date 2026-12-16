@@ -212,15 +212,23 @@ ja:
               description: "システムユーザーが作成した投稿のタグ付けを許可します。"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "カスタム指示"
+        outcome_not_spam: "迷惑ではない"
+        outcome_spam: "迷惑"
       review_bulk:
         refresh: "更新"
         columns:
           user: "ユーザー"
-          reason: "通報:"
+          reason: "理由"
           created: "作成"
           status: "ステータス"
       dsa_classification:
         suggest: "AI で提案"
+      review_scan:
+        pagination:
+          previous: "変更前"
+          next: "次へ"
       ai_decoded_transcript:
         thinking: "思考中"
         tool: "ツール"
@@ -358,6 +366,7 @@ ja:
             enabled_features: "有効な機能"
             automation: "自動化"
         review_queue:
+          ai_reviewable_action_custom_instructions: "カスタム指示"
           setting_groups:
             settings: "設定"
         image_caption:
@@ -790,6 +799,16 @@ ja:
           tag_name: "タグ名"
         views:
           list: "リスト"
+        activity:
+          views: "ビュー"
+          posts: "投稿"
+          topics: "トピック"
+          negative: "ネガティブ"
+          neutral: "ニュートラル"
+          positive: "ポジティブ"
+          top_topics: "人気のトピック"
+          participant_posts:
+            other: "投稿 %{count} 件"
         hierarchy:
           topics_count:
             other: "%{count}トピック"

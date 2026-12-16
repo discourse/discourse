@@ -3321,7 +3321,6 @@ ar:
       resend_countdown: "إعادة إرسال الرمز (%{count} ث)"
       code_resent: "أرسلنا رمزًا جديدًا"
       use_different_email: "استخدام عنوان بريد إلكتروني مختلف"
-      use_password_instead: "تسجيل الدخول باستخدام كلمة مرورك بدلًا من ذلك"
       email_me_code: "إرسال رمز تسجيل دخول لمرة واحدة إلى بريدي الإلكتروني"
       signup_title: "عملية إنشاء حسابك"
       user_fields_title: "أوشكت على الانتهاء"
@@ -5896,6 +5895,8 @@ ar:
         icon_required: "تحديد أيقونة."
         groups_required: "يرجى تحديد مجموعة واحدة على الأقل لوضع نمط الموافقة هذا."
       name: "اسم الفئة"
+      description_mode:
+        simple: "الوضع البسيط"
       icon_search_placeholder: "البحث…"
       description: "الوصف"
       logo: "صورة شعار الفئة"
@@ -5926,9 +5927,6 @@ ar:
       no_description: "يُرجى إضافة وصف لهذه الفئة."
       change_in_category_topic: "عدّل الوصف"
       latest_topics: "أحدث الموضوعات"
-      description_updated: "تم تحديث الوصف"
-      description_expand: "عرض المزيد"
-      description_collapse: "عرض أقل"
       already_used: "هذا اللون مستخدم بالفعل في فئة أخرى"
       color_palette: "لوحة الألوان"
       security: "الأمان"
@@ -7876,9 +7874,6 @@ ar:
             server_settings:
               title: "إعدادات الخادم"
               header_description: "ضبط إعدادات البريد الإلكتروني المرسلة إلى أعضاء مجتمعك"
-            preview_summary:
-              title: "معاينة الملخص"
-              header_description: "معاينة محتوى الرسائل الإلكترونية التلخيصية المُرسَلة إلى الأعضاء غير النشطين"
             advanced_test:
               title: "الاختبار المتقدم"
               header_description: "انظر الطريقة التي يعالج بها نظام Discourse رسائل البريد الإلكتروني المستلمة"
@@ -7930,7 +7925,6 @@ ar:
           header_description: "تعمل المكوِّنات الإضافية على تعزيز مجتمعك من خلال توفير ميزات إضافية. فيما يلي قائمة بالمكوِّنات الإضافية المثبتة مسبقًا والمخصصة."
         api_keys:
           title: "مفاتيح API"
-          header_description: "تتيح لك ميزة مفاتيح API دمج Discourse بأمان مع الأنظمة الخارجية وأتمتة الإجراءات. يمكن للمسؤولين إنشاء مفاتيح ذات مجالات محدَّدة للتحكم في الوصول إلى الموارد والبيانات الحساسة. تحدّ المجالات من الوظائف، ما يضمن تعزيز مستوى الأمان."
           keywords: "الرمز|المجال"
         webhooks:
           title: "خطافات الويب"
@@ -8480,7 +8474,6 @@ ar:
         no_custom_groups: "إنشاء مجموعة مخصَّصة جديدة"
       api_keys:
         title: "مفاتيح واجهة برمجة التطبيقات"
-        description: "تتيح لك ميزة مفاتيح API دمج Discourse بأمان مع الأنظمة الخارجية وأتمتة الإجراءات. يمكن للمسؤولين إنشاء مفاتيح ذات مجالات محدَّدة للتحكم في الوصول إلى الموارد والبيانات الحساسة. تحدّ المجالات من الوظائف، ممّا يضمن تعزيز الأمان."
         add: "إضافة مفتاح API"
         edit: "تعديل"
         save: "حفظ"
@@ -8493,6 +8486,9 @@ ar:
         revoked: "تم الإلغاء"
         delete: الحذف بشكلٍ دائم
         no_api_keys: "ليس لديك أي مفاتيح API حتى الآن."
+        ip_access:
+          any: "أي"
+          restricted: "مقيَّد"
       api:
         generate_master: "إنشاء مفتاح API رئيسى"
         none: "لا توجد مفاتيح API نشطة حاليًا."
@@ -8521,6 +8517,9 @@ ar:
         single_user: "مستخدم فردي"
         user_placeholder: أدخِل اسم المستخدم
         description_placeholder: ما الذي سيتم استخدام هذا المفتاح فيه؟
+        ip:
+          site: "الوضع الافتراضي للموقع"
+          default_label: "الوضع الافتراضي للموقع:"
         save: حفظ
         revoked: تم الإلغاء
         expires: وقت الانتهاء
@@ -8531,12 +8530,8 @@ ar:
           never: أبدًا
           until: "حتى %{date}"
         delete: الحذف بشكلٍ دائم
-        not_shown_again: لن يتم عرض هذا المفتاح مرة أخرى. تأكَّد من أخذ نسخة قبل المتابعة.
         continue: متابعة
         scopes:
-          description: |
-            عند استخدام النطاقات، يمكنك تقييد مفتاح API على مجموعة محدَّدة من نقاط النهاية.
-            يمكنك أيضًا تحديد المعلمات التي سيتم السماح بها. استخدم الفاصلات للفصل بين القيم المتعددة.
           title: النطاقات
           one_or_more: يجب اختيار مجال واحد على الأقل.
           granular: متعددة المستويات
@@ -9376,6 +9371,7 @@ ar:
           footer:
             text: "التذييل"
             title: "كود HTML أساسي ليتم عرضه في أسفل الصفحة"
+          email: "البريد الإلكتروني"
           embedded_scss:
             text: "CSS المدمج"
             title: "ورقة أنماط CSS تُدرج عند تضمين تعليقات Discourse في موقع خارجي"
@@ -9564,7 +9560,6 @@ ar:
         settings: "الإعدادات"
         templates: "القوالب"
         templates_title: "قوالب البريد الإلكتروني"
-        preview_digest: "معاينة الملخص"
         advanced_test:
           title: "الاختبار المتقدم"
           desc: "استعرض كيف استقبلت عمليات Discourse الرسائل الإلكترونية. لتتمكن من معالجة الرسالة الإلكترونية بشكلٍ صحيح، يُرجى لصق الرسالة الإلكترونية الأصلية بالكامل أدناه."
@@ -9590,7 +9585,10 @@ ar:
         send_test: "إرسال رسالة إلكترونية للاختبار"
         sent_test: "تم الإرسال!"
         delivery_method: "طريقة التسليم"
-        preview_digest_desc: "معاينة محتوى الرسائل الإلكترونية التلخيصية المُرسَلة إلى الأعضاء غير النشطين."
+        preview_types:
+          digest: "الملخص"
+        preview_default_theme: "الوضع الافتراضي للموقع"
+        preview_subject: "الموضوع"
         refresh: "تحديث"
         send_digest_label: "إرسال هذه النتيجة إلى:"
         send_digest: "إرسال"
@@ -9600,7 +9598,6 @@ ar:
         text: "النص"
         html_preview: "معاينة محتوى الرسالة الإلكترونية"
         last_seen_user: "آخر ظهور لمستخدم:"
-        no_result: "لم يتم العثور على نتائج للملخص."
         reply_key: "مفتاح الرد"
         post_link_with_smtp: "تفاصيل المنشورات وSMTP"
         skipped_reason: "تخطي السبب"
@@ -9683,6 +9680,8 @@ ar:
           no_previous: "لا توجد قيمة سابقة."
           deleted: "لا توجد قيمة جديدة. لقد تم حذف السجل."
           filter_date_time: "تصفية حسب التاريخ والوقت"
+          api_key_allowed_ips_default: "الوضع الافتراضي للموقع"
+          api_key_allowed_ips_none: "لا يوجد"
           actions:
             permanently_delete_post_revisions: "حذف مراجعات المنشور نهائيًا"
             delete_user: "حذف المستخدم"
@@ -9986,6 +9985,10 @@ ar:
               description: "بالنسبة إلى حقول الإدخال، يمكنك تحديد نوع الإدخال المتوقَّع (نص|بريد إلكتروني|تاريخ|رقم|عنوانurl|هاتف|لون)"
         preview_modal:
           title: "معاينة القالب"
+        localizations:
+          title: "الترجمات"
+          unknown_source_language: "غير معروف"
+          remove: "إزالة الترجمة"
         field_placeholders:
           validations: "أدخل قيم التحقق هنا"
           id: "أدخل المعرِّف هنا"
@@ -10733,6 +10736,8 @@ ar:
           modal_no: "لا، تطبيق التغيير من الآن فصاعدًا فقط"
         simple_list:
           add_item: "إضافة عنصر…"
+        ip_address_list:
+          remove_entry: "إزالة %{entry}"
         json_schema:
           edit: تشغيل المحرِّر
           modal_title: "تعديل %{name}"

@@ -2601,6 +2601,8 @@ bs_BA:
       save_error: There was an error saving the category.
       validations:
         icon_required: "Odaberi ikonu."
+      description_mode:
+        simple: "Jednostavan način"
       description: "Description"
       background_color: "Color"
       styles:
@@ -3403,8 +3405,6 @@ bs_BA:
           title: "Komponenti"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Prikaži sadržaj sažetih poruka pošte poslanih neaktivnim korisnicima"
             templates:
               title: "Predlošci"
         email_logs:
@@ -3993,6 +3993,7 @@ bs_BA:
             text: "After Header"
           footer:
             text: "Footer"
+          email: "Email"
           embedded_scss:
             text: "Ugrađeni CSS"
           all_filter: "All"
@@ -4062,14 +4063,15 @@ bs_BA:
         user: "User"
         test_email_address: "email address to test"
         sent_test: "sent!"
-        preview_digest_desc: "Prikaži sadržaj sažetih poruka pošte poslanih neaktivnim korisnicima."
+        preview_types:
+          digest: "Sažetak"
+        preview_subject: "Naslov"
         refresh: "Refresh"
         send_digest_label: "Pošaljite ovaj rezultat na:"
         send_digest: "Pošalji"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "Nisu pronađeni rezultati za sažetak."
         incoming_emails:
           from_address: "Od"
           to_addresses: "Za"
@@ -4136,6 +4138,7 @@ bs_BA:
           modal_title: "Details"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "delete user"
             change_trust_level: "change trust level"
@@ -4295,6 +4298,9 @@ bs_BA:
               key: "required"
             type:
               key: "tip"
+        localizations:
+          title: "Prevodi"
+          unknown_source_language: "Unknown"
       impersonate:
         title: "Impersonate"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."

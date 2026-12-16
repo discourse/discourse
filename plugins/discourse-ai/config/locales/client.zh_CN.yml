@@ -315,27 +315,23 @@ zh_CN:
     discourse_ai:
       title: "AI"
       apply_review_suggestion: "应用 AI 建议： %{action}"
+      review_assessment:
+        custom_instructions: "自定义指令"
+        outcome_not_spam: "非垃圾信息"
+        outcome_spam: "垃圾内容"
       review_bulk:
         title: "AI 建议"
-        description: "这些项目有 AI 建议的操作。 取消勾选您不同意的选项，然后将其余部分一起应用。"
-        more_pending:
-          other: "%{count} 处理完这些问题后，将会出现更多建议。"
         apply:
           other: "应用 %{count} 建议"
         refresh: "刷新"
-        select_all: "选择所有建议"
         select_item: "选择要审核的项目 %{id}"
         untitled: "审核项目 %{id}"
-        confidence: "%{percent}% 置信度"
-        none: "目前没有待审核项目需要 AI 建议。"
         confirm:
           other: "将建议的操作应用于 %{count} 项审核项目？"
-        confirm_destructive:
-          other: "将建议的操作应用于 %{count} 个审核项目？ %{destructive} 个已选操作无法撤消。"
         columns:
           item: "项目"
           user: "用户"
-          reason: "被标记为"
+          reason: "原因"
           created: "创建时间"
           action: "建议的操作"
           status: "状态"
@@ -343,15 +339,15 @@ zh_CN:
           applying: "应用…"
           applied: "已应用"
           handled: "已处理"
-        blocked:
-          needs_input: "需要更多的信息。 打开要审核的项目。"
-          must_claim: "尚未认领。打开项目以认领其主题并申请。"
-          claimed_by_other: "已被其他用户认领。打开物品查看详情。"
       dsa_classification:
         suggest: "通过 AI 提出建议"
         suggested_by_ai: "由 AI 建议"
         updated: "分类已更新"
         no_suggestion: "人工智能无法给出分类建议。"
+      review_scan:
+        pagination:
+          previous: "上一步"
+          next: "下一步"
       copied: "已复制"
       view_raw: "查看原始数据"
       view_decoded: "查看解码结果"
@@ -637,7 +633,8 @@ zh_CN:
             agents: "智能体"
         review_queue:
           name: "查看队列建议"
-          description: "使用决策模型为新的审查项目提出工作人员行动建议。"
+          ai_reviewable_action_decision_model: "决策模型"
+          ai_reviewable_action_custom_instructions: "自定义指令"
           add_model: "添加决策模型"
           no_models: "添加决策模型以开始生成评论队列建议。"
           reviewable_action: "建议进行审查操作"
@@ -1371,6 +1368,19 @@ zh_CN:
         views:
           list: "列表"
           tree: "树"
+        activity:
+          views: "浏览量"
+          posts: "帖子"
+          topics: "话题"
+          negative: "消极"
+          neutral: "中性"
+          positive: "积极"
+          top_topics: "热门话题"
+          add_to_dashboard: "添加到仪表板"
+          participant_posts:
+            other: "%{count} 个帖子"
+          participant_reactions:
+            other: "%{count} 个回应"
         hierarchy:
           percent: "%{value}%"
           topics_count:
@@ -1616,23 +1626,6 @@ zh_CN:
           other: "此模型目前的使用者为 %{settings}。如果配置错误，功能将无法按预期运行。"
         model_description:
           none: "适用于大多数语言模型的常规设置"
-          anthropic-claude-fable-5-1: "Anthropic 针对要求严苛的推理和长期运行的智能体提出的最大能力模型"
-          anthropic-claude-opus-5: "Anthropic 的旗舰产品，专注于复杂智能体编码、深度推理和企业级工作。"
-          anthropic-claude-sonnet-5: "编码、代理和日常知识工作中速度和智能的最佳平衡"
-          anthropic-claude-haiku-4-5-20251001: "适用于高容量和对延迟敏感型工作负载的快速、经济型模型"
-          google-gemini-3-1-pro-preview: "谷歌的Pro模型用于高级推理、复杂问题解决和智能体编码"
-          google-gemini-3-8-flash: "谷歌最智能的 Flash 模型，适用于长期软件工程和自主代理"
-          google_vertex_ai-google-gemini-3-8-flash: "Gemini 3.8 Flash 通过 Vertex AI 实现多模态、智能体和企业级工作负载"
-          open_ai-gpt-5-6-sol: "OpenAI 的旗舰级 GPT-5.6 模型适用于复杂的专业、编码和智能体工作"
-          open_ai-gpt-5-6-terra: "平衡型 GPT-5.6 模型，以更低成本实现强大的智能"
-          open_ai-gpt-5-6-luna: "快速、经济的 GPT-5.6 模型，适用于大批量、定义明确的任务。"
-          open_router-z-ai-glm-5-3-flash: "用于编码和长时间运行代理的快速、低成本多模态推理模型"
-          open_router-deepseek-deepseek-v4-flash-vision-exp: "用于经济编码、推理和图像理解的实验性多模态 DeepSeek 模型"
-          open_router-tencent-hy4-preview: "预览用于编码代理、复杂工具使用和持续多步骤工作的推理模型"
-          open_router-xiaomi-mimo-v2-5: "低成本的全模态模型，用于代理以及图像、音频和视频理解"
-          open_router-moonshotai-kimi-k3: "面向复杂编码、存储库导航和长时间运行代理的前沿多模态模型"
-          open_router-minimax-minimax-m3: "用于持续编码、工具使用和多步骤代理的长上下文多模态模型"
-          open_router-x-ai-grok-4-6: "面向编码、工具使用和长上下文工作负载的前沿多模态推理模型"
         preseeded_model_description: "利用 %{model} 的预配置开源模型"
         configured:
           title: "配置的 LLM"
@@ -1707,7 +1700,6 @@ zh_CN:
           enable_reasoning: "启用推理（仅适用于推理模型）"
           adaptive_thinking: "启用自适应思考（推荐用于 Claude 4.6 模型）"
           enable_thinking: "启用思考（Gemini 2.5模型 - 使用 token 预算）"
-          thinking_level: "思考级别（Gemini 3 模型 - 控制推理深度）"
           gemini_interactions_thinking_level: "思维水平"
           thinking_tokens: "用于思考的 token 数量"
           reasoning_tokens: "用于推理的 token 数量"

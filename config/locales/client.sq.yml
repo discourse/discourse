@@ -3559,8 +3559,6 @@ sq:
       delete_error: "Pati një gabim gjatë fshirjes së kategorisë."
       no_description: "Shto një përshkrim për këtë kategori."
       latest_topics: "Temat e fundit"
-      description_expand: "Shfaq më shumë"
-      description_collapse: "Shfaq më pak"
       already_used: "Kjo ngjyrë është përdorur nga një kategori tjetër"
       security: "Siguria"
       permissions:
@@ -4392,6 +4390,9 @@ sq:
         revoke: "Revoko"
         show_details: Detaje
         description: Përshkrimi
+        ip:
+          site: "Parazgjedhja e faqes"
+          default_label: "Parazgjedhja e faqes:"
         save: Ruaj
         expires: Skadon
         expired: Skaduar
@@ -4620,6 +4621,7 @@ sq:
             text: "CSS"
           footer:
             text: "Fundi i faqes"
+          email: "Email"
           embedded_scss:
             text: "CSS e ngjitur"
           all_filter: "Të Gjithë"
@@ -4680,6 +4682,10 @@ sq:
         user: "User"
         test_email_address: "email address to test"
         sent_test: "u dërgua!"
+        preview_types:
+          digest: "Përmbledhja"
+        preview_default_theme: "Parazgjedhja e faqes"
+        preview_subject: "Subjekti"
         refresh: "Rifresko"
         format: "Formati"
         html: "html"
@@ -4740,6 +4746,8 @@ sq:
           modal_title: "Detaje"
           no_previous: "Nuk ka vlerë të kaluar."
           deleted: "Nuk ka vlerë të re. E dhëna u fshi."
+          api_key_allowed_ips_default: "Parazgjedhja e faqes"
+          api_key_allowed_ips_none: "Asnjë"
           actions:
             delete_user: "fshi anëtarin"
             change_trust_level: "ndrysho nivelin e besimit"
@@ -4833,6 +4841,8 @@ sq:
               key: "i nevojshëm"
             type:
               key: "lloji"
+        localizations:
+          unknown_source_language: "I panjohur"
       impersonate:
         title: "Personifiko"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."

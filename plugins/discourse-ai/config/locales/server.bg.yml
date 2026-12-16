@@ -98,3 +98,8 @@ bg:
           title: "Отхвърли"
     ai_staff_action_logger:
       removed: "премахнато"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Прегледи"
+          posts: "Публикации"

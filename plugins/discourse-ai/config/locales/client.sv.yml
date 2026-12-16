@@ -319,31 +319,25 @@ sv:
     discourse_ai:
       title: "AI"
       apply_review_suggestion: "Utför AI-förslaget: %{action}"
+      review_assessment:
+        custom_instructions: "Anpassade instruktioner"
+        outcome_not_spam: "Ej skräppost"
+        outcome_spam: "Skräppost"
       review_bulk:
         title: "AI-förslag"
-        description: "Dessa objekt har var sitt åtgärdsförslag från AI. Avmarkera de objekt vars förslag du inte håller med om och utför de övriga tillsammans."
-        more_pending:
-          one: "När dessa har hanterats visas ytterligare %{count} förslag."
-          other: "När dessa har hanterats visas ytterligare %{count} förslag."
         apply:
           one: "Utför %{count} föreslagen åtgärd"
           other: "Utför %{count} föreslagna åtgärder"
         refresh: "Uppdatera"
-        select_all: "Markera alla förslag"
         select_item: "Markera granskningsobjekt %{id}"
         untitled: "Granskningsobjekt %{id}"
-        confidence: "Säkerhet: %{percent} %"
-        none: "Det finns inga väntande granskningsobjekt med AI-förslag."
         confirm:
           one: "Utför den föreslagna åtgärden för %{count} granskningsobjekt?"
           other: "Utför de föreslagna åtgärderna för %{count} granskningsobjekt?"
-        confirm_destructive:
-          one: "Utför den föreslagna åtgärden för %{count} granskningsobjekt? %{destructive} av de valda åtgärderna går inte att ångra."
-          other: "Utför de föreslagna åtgärderna för %{count} granskningsobjekt? %{destructive} av de valda åtgärderna går inte att ångra."
         columns:
           item: "Objekt"
           user: "Användare"
-          reason: "Orsak"
+          reason: "Anledning"
           created: "Skapad"
           action: "Föreslagen åtgärd"
           status: "Status"
@@ -351,15 +345,15 @@ sv:
           applying: "Tillämpar…"
           applied: "Utförd"
           handled: "Redan hanterat"
-        blocked:
-          needs_input: "Mer information krävs. Öppna objektet för att utföra åtgärden."
-          must_claim: "Ämnet är inte övertaget. Öppna objektet för att ta över ämnet och utföra åtgärden."
-          claimed_by_other: "Ämnet har tagits över av en annan användare. Öppna objektet för mer information."
       dsa_classification:
         suggest: "Föreslå med AI"
         suggested_by_ai: "AI-förslag"
         updated: "Klassificeringen har uppdaterats"
         no_suggestion: "AI kunde inte föreslå någon klassificering"
+      review_scan:
+        pagination:
+          previous: "Föregående"
+          next: "Nästa"
       copied: "Kopierad"
       view_raw: "Visa rådata"
       view_decoded: "Visa avkodade data"
@@ -660,7 +654,8 @@ sv:
             agents: "Agenter"
         review_queue:
           name: "Förslag på åtgärder i granskningskön"
-          description: "Använder en beslutsmodell för att föreslå åtgärder för nya objekt i granskningskön"
+          ai_reviewable_action_decision_model: "Beslutsmodell"
+          ai_reviewable_action_custom_instructions: "Anpassade instruktioner"
           add_model: "Lägg till en beslutsmodell"
           no_models: "Lägg till en beslutsmodell för att börja generera förslag på åtgärder i granskningskön."
           reviewable_action: "Föreslå granskningsåtgärd"
@@ -1657,6 +1652,22 @@ sv:
           list: "Lista"
           tree: "Trädvy"
           depth_map: "Djupkarta"
+        activity:
+          views: "Visningar"
+          posts: "Inlägg"
+          topics: "Ämnen"
+          negative: "Negativ"
+          neutral: "Neutral"
+          positive: "Positiv"
+          neighbors: "Liknande begrepp"
+          top_topics: "Toppämnen"
+          add_to_dashboard: "Lägg till på översiktspanelen"
+          participant_posts:
+            one: "%{count} inlägg"
+            other: "%{count} inlägg"
+          participant_reactions:
+            one: "%{count} reaktion"
+            other: "%{count} reaktioner"
         hierarchy:
           heading: "Hierarki"
           lineage_label: "Överordnade begrepp"
@@ -1972,23 +1983,6 @@ sv:
           other: "Den här modellen används just nu av följande funktioner: %{settings}. Om den är felkonfigurerad fungerar funktionerna inte som förväntat. "
         model_description:
           none: "Allmänna inställningar som passar de flesta språkmodeller"
-          anthropic-claude-fable-5-1: "Anthropic-modellen med högsta kapacitet för krävande resonemang och agenter för långvariga uppgifter"
-          anthropic-claude-opus-5: "Anthropic-modellen i toppklass för komplex agentbaserad programmering, avancerat resonemang och företagsanvändning"
-          anthropic-claude-sonnet-5: "Bästa balansen mellan snabbhet och intelligens för programmering, AI-agenter och kunskapsarbete i vardagen"
-          anthropic-claude-haiku-4-5-20251001: "Snabb och kostnadseffektiv modell för stor arbetsmängd och tidskritiska uppgifter"
-          google-gemini-3-1-pro-preview: "Googles Pro-modell för avancerat resonemang, komplex problemlösning och agentbaserad programmering"
-          google-gemini-3-8-flash: "Googles mest avancerade Flash-modell för långvarig mjukvaruutveckling och autonoma agenter"
-          google_vertex_ai-google-gemini-3-8-flash: "Gemini 3.8 Flash via Vertex AI för multimodala, agentbaserade uppgifter och företagsanvändning"
-          open_ai-gpt-5-6-sol: "OpenAI:s toppmodell GPT-5.6 för komplext professionellt arbete, programmering och agentbaserade uppgifter"
-          open_ai-gpt-5-6-terra: "Balanserad GPT-5.6-modell med hög kapacitet till lägre kostnad"
-          open_ai-gpt-5-6-luna: "Snabb och kostnadseffektiv GPT-5.6-modell för stor arbetsmängd och väldefinierade uppgifter"
-          open_router-z-ai-glm-5-3-flash: "Snabb och kostnadseffektiv multimodal resonemangsmodell för programmering och agenter för långvariga uppgifter"
-          open_router-deepseek-deepseek-v4-flash-vision-exp: "Experimentell multimodal DeepSeek-modell för kostnadseffektiv programmering, resonemang och bildförståelse"
-          open_router-tencent-hy4-preview: "Förhandsversion av en resonemangsmodell för programmeringsagenter, komplex verktygsanvändning och långvarigt arbete i flera steg"
-          open_router-xiaomi-mimo-v2-5: "Billig multimodal modell för agenter samt förståelse av bilder, ljud och video"
-          open_router-moonshotai-kimi-k3: "Avancerad multimodal modell för komplex programmering, navigering i kodbaser och agenter för långvariga uppgifter"
-          open_router-minimax-minimax-m3: "Multimodal modell med långt kontextfönster för långvarig programmering, verktygsanvändning och agenter som arbetar i flera steg"
-          open_router-x-ai-grok-4-6: "Avancerad multimodal resonemangsmodell för programmering, verktygsanvändning och uppgifter med långa kontextfönster"
         preseeded_model_description: "Förkonfigurerad modell med öppen källkod som använder %{model}"
         configured:
           title: "Konfigurerade LLM:er"
@@ -2063,7 +2057,6 @@ sv:
           enable_reasoning: "Aktivera resonemang (gäller bara resonemangsmodeller)"
           adaptive_thinking: "Aktivera adaptivt resonemang (rekommenderas för Claude 4.6-modeller)"
           enable_thinking: "Aktivera resonemang (Gemini 2.5-modeller - använder tokenbudget)"
-          thinking_level: "Resonemangsnivå (Gemini 3-modeller - styr resonemangets djup)"
           gemini_interactions_thinking_level: "Resonemangsnivå"
           thinking_tokens: "Antal token för tänkande"
           reasoning_tokens: "Antal token för resonemang"

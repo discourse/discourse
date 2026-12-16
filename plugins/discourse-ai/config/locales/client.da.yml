@@ -46,13 +46,19 @@ da:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Genindlæs"
         columns:
           user: "Bruger"
-          reason: "Anmeldt som"
+          reason: "Begrundelse"
           created: "Oprettet"
           status: "Status"
+      review_scan:
+        pagination:
+          previous: "Forrige"
+          next: "Næste"
       copied: "Kopieret"
       ai_decoded_transcript:
         type: "Type"
@@ -324,6 +330,15 @@ da:
         primary_badge: "Primær"
         promote_to_tag:
           tag_name: "Mærke navn"
+        activity:
+          views: "Visninger"
+          posts: "Indlæg"
+          topics: "Emner"
+          neutral: "Neutral"
+          top_topics: "Populære emner"
+          participant_posts:
+            one: "%{count} indlæg"
+            other: "%{count} indlæg"
         hierarchy:
           topics_count:
             one: "%{count} emne"

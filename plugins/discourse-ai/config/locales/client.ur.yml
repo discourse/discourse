@@ -66,15 +66,21 @@ ur:
               label: "موضوع چھپائیں"
     discourse_ai:
       title: "مصنوعی ذہانت"
+      review_assessment:
+        outcome_spam: "سپَیم"
       review_bulk:
         refresh: "تازہ کریں"
         columns:
           user: "رکن"
-          reason: "کے طور پرنشن زد"
+          reason: "وجہ"
           created: "بنایا گیا"
           status: "حیثیت"
         status:
           applying: "لاگو ہو رہا ہے…"
+      review_scan:
+        pagination:
+          previous: "پچھلی"
+          next: "اگلا"
       copied: "کاپی کر لیا"
       view_raw: "خام دیکھیں"
       ai_decoded_transcript:
@@ -376,6 +382,15 @@ ur:
         primary_badge: "بنیادی"
         promote_to_tag:
           tag_name: "ٹیگ کا نام"
+        activity:
+          views: "مشاهدات"
+          posts: "دھاگے"
+          topics: "موضوعات"
+          neutral: "نیوٹرل"
+          top_topics: "ٹاپ ٹاپک"
+          participant_posts:
+            one: "%{count} دھاگہ"
+            other: "%{count} دھاگے"
         hierarchy:
           topics_count:
             one: "%{count} موضوع"

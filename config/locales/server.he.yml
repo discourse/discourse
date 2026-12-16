@@ -821,11 +821,11 @@ he:
             linkable_type:
               invalid: "לא תקף"
         api_key:
-          base:
-            at_least_one_granular_scope: "יש לבחור לפחות אחד"
           attributes:
             expires_at:
               in_the_past: "חייב להיות בעתיד."
+          base:
+            at_least_one_granular_scope: "יש לבחור לפחות אחד"
       <<: *errors
   uncategorized_category_name: "מחוץ לקטגוריה"
   general_category_name: "כללי"
@@ -855,8 +855,6 @@ he:
     invalid_date: "התאריך בתבנית שגויה, נא להשתמש ב־YYYY-MM-DD"
   category:
     topic_prefix: "על הקטגוריה %{category}"
-    replace_paragraph: "(מוטב להחליף את הפסקה הראשונה הזאת בתיאור קצר של הקטגוריה החדשה שלך. הנחיה זו תופיע באזור בחירת הקטגוריה, לכן עדיף להסתפק במלל שלא יעלה על 200 תווים.)"
-    post_template: "%{replace_paragraph}\n\nהשתמשו בפסקאות הבאות לתיאור ארוך יותר, או כדי לגבש הנחיות קטגוריה או חוקים:\n\n- למה להשתמש בקטגוריה זו? למה היא נועדה?\n\n- במה בדיוק היא שונה מקטגוריות אחרות שכבר יש לנו?\n\n- מה בגדול נושאים בקטגוריה זו אמורים להכיל?\n\n- האם אנחנו צריכים את הקטגוריה הזו? אולי נוכל למזג אותה עם קטגוריה אחרת, או תת-קטגוריה?\n"
     errors:
       not_found: "לא נמצאה קטגוריה!"
       uncategorized_parent: "ללא-קטגוריה לא יכול להיות עם קטגוריית אם"
@@ -4801,13 +4799,6 @@ he:
                 label: "הרשמה"
               invite_only:
                 label: "בהזמנה בלבד"
-          must_approve_users:
-            description: "צריך לאשר חשבונות חברים?"
-            choices:
-              "no":
-                label: "לא, חברים חדשים יכולים להצטרף מיידית"
-              "yes":
-                label: "כן, חברים חדשים חייבים לקבל אישור מפקחים"
   search_logs:
     graph_title: "מניין חיפושים"
   onebox:

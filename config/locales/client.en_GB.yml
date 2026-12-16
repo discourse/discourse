@@ -187,6 +187,9 @@ en_GB:
           revert_title: "Reset this colour to Discourse's default colour palette."
         email_style:
           instructions: "Customise the template in which all html emails are rendered, and style using CSS."
+      email:
+        preview_types:
+          digest: "Summary"
       logs:
         staff_actions:
           actions:

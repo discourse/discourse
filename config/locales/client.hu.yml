@@ -4462,6 +4462,8 @@ hu:
         emoji_required: "Válassz egy emojit."
         icon_required: "Válasszon ikont."
       name: "Kategória neve"
+      description_mode:
+        simple: "Egyszerű mód"
       icon_search_placeholder: "Keresés…"
       description: "Leírás"
       logo: "Kategória logója"
@@ -4488,8 +4490,6 @@ hu:
       no_description: "Adjon leírást ehhez a kategóriához."
       change_in_category_topic: "Leírás szerkesztése"
       latest_topics: "Legutóbbi témák"
-      description_expand: "Több megjelenítése"
-      description_collapse: "Kevesebb megjelenítése"
       already_used: "Ezt a színt már egy másik kategória is használja."
       color_palette: "Színpaletta"
       security: "Biztonság"
@@ -6101,9 +6101,6 @@ hu:
             server_settings:
               title: "Kiszolgálóbeállítások"
               header_description: "Konfigurálja a tagjainak küldött e-mailek beállításait"
-            preview_summary:
-              title: "Előnézet összefoglalója"
-              header_description: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése"
             advanced_test:
               title: "Speciális teszt"
               header_description: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket"
@@ -6155,7 +6152,6 @@ hu:
           header_description: "A bővítmények további funkciókkal bővítik közösségedet. Az alábbiakban mind az előre telepített, mind az egyéni bővítmények listája található."
         api_keys:
           title: "API kulcsok"
-          header_description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
           keywords: "token|hatókör"
         webhooks:
           title: "Webhooks"
@@ -6422,7 +6418,6 @@ hu:
         no_custom_groups: "Új egyéni csoport létrehozása"
       api_keys:
         title: "API kulcsok"
-        description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
         add: "API-kulcs hozzáadása"
         edit: "Szerkesztés"
         save: "Mentés"
@@ -6435,6 +6430,8 @@ hu:
         revoked: "Visszavonva"
         delete: Végleges törlés
         no_api_keys: "Még nem rendelkezik API-kulccsal."
+        ip_access:
+          any: "Bármely"
       api:
         generate_master: "Mester API-kulcs létrehozása"
         none: "Jelenleg nincsenek elérhető API kulcsok."
@@ -6463,6 +6460,9 @@ hu:
         single_user: "Egyetlen felhasználó"
         user_placeholder: Felhasználónév megadása
         description_placeholder: Mire fogják használni ezt a kulcsot?
+        ip:
+          site: "Webhely alapértelmezése"
+          default_label: "Webhely alapértelmezése:"
         save: Mentés
         revoked: Visszavonva
         expires: Lejár
@@ -6473,12 +6473,8 @@ hu:
           never: Soha
           until: "Eddig: %{date}"
         delete: Végleges törlés
-        not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
         continue: Folytatás
         scopes:
-          description: |
-            Hatókörök használatakor egy API-kulcsot a végpontok egy adott csoportjára korlátozhat.
-            Azt is meghatározhatja, hogy mely paraméterek lesznek megengedettek. Több érték elválasztásához használj vesszőt.
           title: Hatókör
           one_or_more: Legalább egy hatókört ki kell választani.
           granular: Szemcsés
@@ -7257,6 +7253,7 @@ hu:
           footer:
             text: "Lábléc"
             title: "Az oldal alján megjelenítendő alap HTML kódok"
+          email: "E-mail:"
           embedded_scss:
             text: "Ágyazott CSS"
             title: "A CSS-t akkor kell megadni, ha a Discourse megjegyzései egy másik webhelyen vannak beágyazva"
@@ -7429,7 +7426,6 @@ hu:
         settings: "Beállítások"
         templates: "Sablonok"
         templates_title: "E-mail-sablonok"
-        preview_digest: "Előnézet összefoglalója"
         advanced_test:
           title: "Speciális teszt"
           desc: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket. Az e-mail helyes feldolgozása érdekében a teljes eredeti e-mailt beillesztése alá."
@@ -7455,7 +7451,10 @@ hu:
         send_test: "Teszt e-mail küldése"
         sent_test: "elküldve!"
         delivery_method: "Szálítási módszer"
-        preview_digest_desc: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése."
+        preview_types:
+          digest: "Összefoglaló"
+        preview_default_theme: "Webhely alapértelmezése"
+        preview_subject: "Tárgy"
         refresh: "Frissítés"
         send_digest_label: "Eredmény elküldése:"
         send_digest: "Küldés"
@@ -7465,7 +7464,6 @@ hu:
         text: "szöveges"
         html_preview: "E-mail-tartalom előnézete"
         last_seen_user: "Legutóbb látott felhasználó:"
-        no_result: "Nincsenek összefoglalható találatok."
         reply_key: "Válasz kulcs"
         post_link_with_smtp: "Küldés és SMTP részletek"
         skipped_reason: "Ok kihagyása"
@@ -7548,6 +7546,8 @@ hu:
           no_previous: "Nincsen előzőleges érték"
           deleted: "Nincs új érték. A feljegyzés törölve lett"
           filter_date_time: "Dátum és idő szűrése"
+          api_key_allowed_ips_default: "Webhely alapértelmezése"
+          api_key_allowed_ips_none: "Egyik sem"
           actions:
             permanently_delete_post_revisions: "véglegesen törölni a hozzászólás módosításait"
             delete_user: "felhasználó törlése"
@@ -7840,6 +7840,9 @@ hu:
               description: "A beviteli mezők esetében megadhatja a várható bevitel típusát (szöveg|email|dátum|szám|url|tel|szín)."
         preview_modal:
           title: "Sablon megtekintése"
+        localizations:
+          title: "Fordítások"
+          unknown_source_language: "Ismeretlen"
         field_placeholders:
           validations: "ide írja az ellenőrzéseket"
           id: "itt adja meg az azonosítót"
@@ -8435,6 +8438,8 @@ hu:
           modal_no: "Nem, csak mostantól alkalmazza a változtatást"
         simple_list:
           add_item: "Elem hozzáadása…"
+        ip_address_list:
+          remove_entry: "%{entry} eltávolítás"
         json_schema:
           edit: Szerkesztő indítása
           modal_title: "Szerkesztés: %{name}"
