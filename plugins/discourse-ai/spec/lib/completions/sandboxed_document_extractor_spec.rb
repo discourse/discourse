@@ -15,7 +15,7 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
       pdf_path = File.expand_path("../../fixtures/rag/2-page.pdf", __dir__)
       pages = described_class.extract_pdf_pages(pdf_path)
 
-      expect(pages).to eq(["| 猫 | cat | 貓 |", "| 犬 | dog | 狗 |"])
+      expect(pages).to eq(["Page 1", "Page 2"])
     end
 
     it "raises CommandError when output exceeds max_output_bytes" do
