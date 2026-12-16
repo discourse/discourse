@@ -31,6 +31,7 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables["labels"]).to include("archive" => I18n.t("blog.archive"))
       expect(variables["articles"].map { |article| article["url"] }).to eq([publication.url])
       expect(variables["article"]).to be_nil
+      expect(variables["related_articles"]).to eq([])
     end
 
     it "lists the tags of the blog's public articles, by name" do
@@ -133,6 +134,53 @@ RSpec.describe Blog::TemplateVariables do
         "url" => publication.url,
         "body_html" => be_present,
       )
+    end
+
+    it "lists the articles related to an article as cards" do
+      other =
+        publish_blog_article(
+          Fabricate(:topic, category: blog_category, tags: [tag]),
+          path: "/other",
+        )
+      article = Blog::ArticleVariables.new(publication)
+
+      related = described_class.new(article:, related: -> { [other] }).to_h["related_articles"]
+
+      expect(related).to contain_exactly(
+        include(
+          "title" => other.article.title,
+          "url" => other.url,
+          "tags" => [
+            { "name" => "field-notes", "url" => "https://blog.example.com/tag/field-notes" },
+          ],
+        ),
+      )
+    end
+  end
+
+  describe "#assigns" do
+    fab!(:other) { publish_blog_article(path: "/other") }
+
+    let(:related) { Blog::Publication.where(id: other.id) }
+    let(:assigns) do
+      described_class.new(
+        article: Blog::ArticleVariables.new(publication),
+        related: -> { related },
+      ).assigns
+    end
+
+    def render_layout(source)
+      Blog::TemplateRenderer.render("layout", assigns, theme: { "template_layout" => source })
+    end
+
+    it "leaves related articles unloaded for a template that doesn't show them" do
+      render_layout("{{ article.title }}")
+
+      expect(related).not_to be_loaded
+    end
+
+    it "loads related articles for a template that shows them" do
+      expect(render_layout("{{ related_articles.first.title }}")).to eq(other.article.title)
     end
   end
 end

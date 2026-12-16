@@ -20,12 +20,7 @@ class Blog::BlogTheme::ListSampleArticles
   end
 
   def fetch_publications
-    Blog::Publication
-      .publicly_visible
-      .articles
-      .newest
-      .limit(MAX_SAMPLES)
-      .includes(:published_revision, discussion_topic: %i[first_post user image_upload tags])
+    Blog::Publication.publicly_visible.articles.newest.limit(MAX_SAMPLES).with_article_details
   end
 
   # Without an explicit choice, the newest article is the sample.

@@ -32,7 +32,7 @@ module ::Blog
     end
 
     def blog_render_template(page, content: nil)
-      variables = @template_variables.to_h.merge("assets" => blog_theme_assets)
+      variables = @template_variables.assigns.merge("assets" => blog_theme_assets)
       if content
         variables = variables.merge("content_html" => TemplateRenderer::Html.new(content.to_s))
       end
