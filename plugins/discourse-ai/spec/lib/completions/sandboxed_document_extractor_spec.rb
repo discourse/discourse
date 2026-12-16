@@ -2,29 +2,6 @@
 
 RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
   describe ".extract_text" do
-    it "extracts HTML text in a sandboxed subprocess" do
-      Tempfile.create(%w[sample .html]) do |tempfile|
-        tempfile.write("<html><body><h1>Title</h1><p>Hello world</p></body></html>")
-        tempfile.flush
-
-        result = described_class.extract_text("html", tempfile.path)
-
-        expect(result).to include("Title")
-        expect(result).to include("Hello world")
-      end
-    end
-
-    it "raises CommandError when output exceeds max_output_bytes" do
-      Tempfile.create(%w[large .html]) do |tempfile|
-        tempfile.write("<html><body><p>#{"a" * 4096}</p></body></html>")
-        tempfile.flush
-
-        expect {
-          described_class.extract_text("html", tempfile.path, max_output_bytes: 256)
-        }.to raise_error(Discourse::Utils::CommandError, /output exceeded 256 bytes/)
-      end
-    end
-
     it "raises ArgumentError for unsupported formats" do
       expect { described_class.extract_text("unknown", "/tmp/file") }.to raise_error(
         ArgumentError,
@@ -39,6 +16,15 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
       pages = described_class.extract_pdf_pages(pdf_path)
 
       expect(pages).to eq(["| 猫 | cat | 貓 |", "| 犬 | dog | 狗 |"])
+    end
+
+    it "raises CommandError when output exceeds max_output_bytes" do
+      pdf_path = File.expand_path("../../fixtures/rag/2-page.pdf", __dir__)
+
+      expect { described_class.extract_pdf_pages(pdf_path, max_output_bytes: 8) }.to raise_error(
+        Discourse::Utils::CommandError,
+        /output exceeded 8 bytes/,
+      )
     end
   end
 end
