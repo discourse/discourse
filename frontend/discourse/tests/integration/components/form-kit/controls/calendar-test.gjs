@@ -224,6 +224,16 @@ module(
         );
     });
 
+    test("opens on the nearest allowed month", async function (assert) {
+      await render(
+        <template>
+          <CalendarForm @validation="dateBeforeOrEqual:2025-03-15" />
+        </template>
+      );
+
+      assert.dom(".pika-select-month").hasValue("2");
+    });
+
     test("updated date bounds", async function (assert) {
       const validation = tracked("dateAfterOrEqual:2025-05-01");
 

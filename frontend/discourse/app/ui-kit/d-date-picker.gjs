@@ -112,13 +112,19 @@ export default class DDatePicker extends Component {
     picker.setMaxDate(this.maxDate && new Date(this.maxDate));
   }
 
+  #exceededBound(date) {
+    if (this.minDate && date.isBefore(this.minDate, "day")) {
+      return this.minDate;
+    }
+    if (this.maxDate && date.isAfter(this.maxDate, "day")) {
+      return this.maxDate;
+    }
+  }
+
   #syncSelection(picker) {
     const date = this.value ? moment(this.value) : null;
     // An inline picker would highlight the nearest bound instead
-    const outOfRange =
-      this.containerId &&
-      ((this.minDate && date?.isBefore(this.minDate, "day")) ||
-        (this.maxDate && date?.isAfter(this.maxDate, "day")));
+    const outOfRange = this.containerId && date && this.#exceededBound(date);
     const selection = outOfRange ? null : (date?.toDate() ?? null);
 
     if (selection?.toDateString() !== picker.getDate()?.toDateString()) {
@@ -172,6 +178,14 @@ export default class DDatePicker extends Component {
         );
       }
       this.#syncSelection(picker);
+
+      // Pikaday opens on today's month even if it has no selectable days
+      const opened = this.value ? moment(this.value) : moment();
+      const bound =
+        container && !picker.getDate() && this.#exceededBound(opened);
+      if (bound) {
+        picker.gotoDate(bound);
+      }
     });
   }
 
