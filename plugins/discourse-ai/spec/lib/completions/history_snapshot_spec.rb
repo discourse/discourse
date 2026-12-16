@@ -457,6 +457,55 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect(rebuilt).to include(entries[1][0], source.raw)
   end
 
+  it "stops replaying PM results once someone else can read the private conversation" do
+    bot = Discourse.system_user
+    conversation = Fabricate(:private_message_topic, user:, recipient: bot)
+    request = Fabricate(:post, topic: conversation, user:)
+    pm_post = Fabricate(:private_message_post, user:, raw: "Only between me and a friend")
+    snapshot = described_class.post(request, guardian: user.guardian, bot_usernames: [bot.username])
+    context = DiscourseAi::Agents::BotContext.new(user:, topic: conversation)
+    context.history_snapshot = snapshot
+    reader =
+      DiscourseAi::Agents::Tools::Read.new(
+        { topic_id: pm_post.topic_id },
+        context:,
+        bot_user: bot,
+        llm: DiscourseAi::Completions::Llm.proxy(Fabricate(:llm_model)),
+        agent_options: {
+          "read_private" => true,
+        },
+      )
+    entries = [
+      %w[{"arguments":{}} read tool_call read],
+      [reader.invoke.to_json, "read", "tool", "read"],
+      ["Visible answer", bot.username],
+    ]
+    snapshot.stamp!(entries)
+    reply = Fabricate(:post, topic: conversation, user: bot, raw: "Visible answer")
+    PostCustomPrompt.create!(post_id: reply.id, custom_prompt: entries)
+    latest = Fabricate(:post, topic: conversation, user:)
+    replay = -> do
+      DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(
+        latest,
+        guardian: user.guardian,
+        max_posts: 3,
+        bot_usernames: [bot.username],
+        history_snapshot:
+          described_class.post(latest, guardian: user.guardian, bot_usernames: [bot.username]),
+      ).to_s
+    end
+
+    expect(replay.call).to include(pm_post.raw)
+
+    conversation.update!(subtype: TopicSubtype.moderator_warning)
+    expect(replay.call).not_to include(pm_post.raw)
+
+    conversation.update!(subtype: TopicSubtype.user_to_user)
+    conversation.topic_allowed_users.create!(user: other_user)
+    expect(replay.call).to include(reply.raw)
+    expect(replay.call).not_to include(pm_post.raw)
+  end
+
   def saved_tag_history(topic, tag)
     Fabricate(:post, topic:)
     saved_tool_history(DiscourseAi::Agents::Tools::Read, { topic_id: topic.id }, tag.name)
@@ -464,7 +513,9 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
 
   def saved_tool_history(tool, args, expected)
     snapshot = post_snapshot(source)
-    context = DiscourseAi::Agents::BotContext.new(user:)
+    # PM reads need a conversation that only the reader and a site bot can see
+    Fabricate(:ai_agent, user: bot_user)
+    context = DiscourseAi::Agents::BotContext.new(user:, topic: source.topic)
     context.history_snapshot = snapshot
     reader =
       tool.new(

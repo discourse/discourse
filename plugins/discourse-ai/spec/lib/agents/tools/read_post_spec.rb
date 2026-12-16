@@ -106,6 +106,26 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       expect(result).to include(status: "ok", post_id: hidden_post.id, content: hidden_post.raw)
     end
 
+    it "leaves PMs and whispers out of conversations other people can read" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      admin = Fabricate(:admin)
+      own = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+
+      [Fabricate(:whisper, topic:), Fabricate(:private_message_post, user: admin)].each do |hidden|
+        location = {
+          topic_id: hidden.topic_id,
+          post_number: hidden.post_number,
+          read_private: true,
+          user: admin,
+        }
+        expect(build_tool(**location, conversation: topic).invoke[:status]).to eq("not_found")
+        expect(build_tool(**location, conversation: own).invoke).to include(
+          status: "ok",
+          post_id: hidden.id,
+        )
+      end
+    end
+
     it "uses the originating user only when private reads are enabled" do
       category = Fabricate(:category_with_definition)
       group = Fabricate(:group)
@@ -252,7 +272,8 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
     excerpt_query: nil,
     max_content_tokens: nil,
     read_private: false,
-    user: nil
+    user: nil,
+    conversation: nil
   )
     parameters = { topic_id: topic_id, post_number: post_number }
     parameters[:excerpt_query] = excerpt_query if excerpt_query
@@ -265,7 +286,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       agent_options: {
         "read_private" => read_private,
       },
-      context: DiscourseAi::Agents::BotContext.new(user: user),
+      context: DiscourseAi::Agents::BotContext.new(user: user, topic: conversation),
     )
   end
 end

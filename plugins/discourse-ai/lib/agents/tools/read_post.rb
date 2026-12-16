@@ -74,7 +74,11 @@ module DiscourseAi
           @url = "#{Discourse.base_path}/t/#{topic_id}/#{post_number}"
           post = Post.includes(:topic, :user).find_by(topic_id: topic_id, post_number: post_number)
           topic = post&.topic
-          return not_found unless post && topic && forum_guardian.can_see_post?(post)
+          guardian = forum_guardian
+          return not_found unless post && topic && guardian.can_see_post?(post)
+          if (topic.private_message? || post.whisper?) && leave_out_personal_data?(guardian)
+            return not_found
+          end
 
           @title = topic.title
           @url = post.full_url

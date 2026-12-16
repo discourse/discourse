@@ -63,11 +63,35 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
     end
 
     it "uses the retrying reader's Guardian when attribution belongs to another user" do
+      group = Fabricate(:group)
       user = Fabricate(:user)
-      pm = Fabricate(:private_message_topic, user:, recipient: Fabricate(:user))
-      post = Fabricate(:post, topic: pm, user:)
-      reader = private_reader(pm.id, user: Fabricate(:user), guardian: user.guardian)
+      group.add(user)
+      topic = Fabricate(:topic, category: Fabricate(:private_category, group:))
+      post = Fabricate(:post, topic:)
+      reader = private_reader(topic.id, user: Fabricate(:user), guardian: user.guardian)
       expect(reader.invoke[:content]).to include(post.raw)
+    end
+
+    it "leaves PMs and whispers out of conversations other people can read" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      admin = Fabricate(:admin)
+      pm_post = Fabricate(:private_message_post, user: admin)
+      whisper = Fabricate(:whisper, topic: topic_with_tags)
+      shared = { user: admin, topic: topic_with_tags }
+      own = {
+        user: admin,
+        topic: Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user),
+      }
+
+      expect(private_reader(pm_post.topic_id, **shared).invoke[:description]).to eq(
+        "Topic not found",
+      )
+      shared_content = private_reader(topic_with_tags.id, **shared).invoke[:content]
+      expect(shared_content).to include(post1.raw)
+      expect(shared_content).not_to include(whisper.raw)
+
+      expect(private_reader(pm_post.topic_id, **own).invoke[:content]).to include(pm_post.raw)
+      expect(private_reader(topic_with_tags.id, **own).invoke[:content]).to include(whisper.raw)
     end
 
     it "can read private topics if allowed to" do
@@ -135,7 +159,13 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       SiteSetting.tagging_enabled = true
       SiteSetting.pm_tags_allowed_for_groups = ""
       user = Fabricate(:user)
-      pm = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag_funny])
+      pm =
+        Fabricate(
+          :private_message_topic,
+          user:,
+          recipient: Discourse.system_user,
+          tags: [tag_funny],
+        )
       post = Fabricate(:post, topic: pm, user:)
       reader = private_reader(pm.id, user:, topic: pm)
 

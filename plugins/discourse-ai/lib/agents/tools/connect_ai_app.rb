@@ -38,13 +38,13 @@ module DiscourseAi
         # The result lists the admin's own connected apps, so it's only offered
         # where nobody else reads the reply.
         def self.available_for_context?(context)
-          McpAppSetup.visible?(context&.user) && McpAppSetup.private_conversation?(context)
+          McpAppSetup.visible?(context&.user) && ConversationAudience.private?(context)
         end
 
         def invoke
           refusal = McpAppSetup.denial(user: context.user, phase: :generation)
           return error_response(refusal) if refusal
-          if !McpAppSetup.private_conversation?(context)
+          if !ConversationAudience.private?(context)
             return error_response(I18n.t("discourse_ai.mcp_app_setup.private_only"))
           end
 

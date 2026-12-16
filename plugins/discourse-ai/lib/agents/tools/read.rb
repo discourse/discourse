@@ -57,11 +57,15 @@ module DiscourseAi
 
           topic = Topic.find_by(id: topic_id.to_i)
           return not_found if !topic || !guardian.can_see?(topic)
+          return not_found if topic.private_message? && leave_out_personal_data?(guardian)
 
           @title = topic.title
 
           posts =
             Post.secured(guardian).where(topic_id: topic_id).order(:post_number).limit(MAX_POSTS)
+          if leave_out_personal_data?(guardian)
+            posts = posts.where.not(post_type: Post.types[:whisper])
+          end
 
           post_number = 1
           post_number = post_numbers.first if post_numbers.present?

@@ -22,6 +22,18 @@ module DiscourseAi
           Guardian.new
         end
 
+        # PMs and whispers only go into replies that nobody else reads.
+        # Anonymous readers cannot see either, so they need no filtering.
+        def leave_out_personal_data?(guardian)
+          return false if !guardian.authenticated?
+
+          if !defined?(@private_audience)
+            @private_audience = ConversationAudience.private?(context)
+            read_snapshot&.record_private_audience if @private_audience
+          end
+          !@private_audience
+        end
+
         # anonymous reads do not depend on the requester, so history need not recheck them
         def record_forum_reads(guardian, **ids)
           read_snapshot&.record_forum_reads(**ids) if guardian.authenticated?

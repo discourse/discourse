@@ -68,6 +68,11 @@ module DiscourseAi
         @evidence_scope["forum_reader_id"] = user_id if user_id != @evidence_scope["user_id"]
       end
 
+      # results that only a private conversation may see, such as PMs and whispers
+      def record_private_audience
+        @evidence_scope["private_audience"] = true
+      end
+
       def record_forum_reads(tag_ids: [], pm_topic_ids: [], category_ids: [])
         add_ids(@evidence_scope, "tag_ids", tag_ids)
         add_ids(@evidence_scope, "pm_topic_ids", pm_topic_ids)
@@ -124,7 +129,7 @@ module DiscourseAi
         return unless checkpoint
 
         checkpoint[6] = (checkpoint[6] || metadata).merge(
-          scope.slice(*FORUM_IDS, "forum_reader_id"),
+          scope.slice(*FORUM_IDS, "forum_reader_id", "private_audience"),
         )
       end
 
@@ -174,6 +179,7 @@ module DiscourseAi
 
       def remember_reads(scope)
         FORUM_IDS.each { |key| (@history_reads[key] ||= Set.new).merge(scope[key]) if scope[key] }
+        @history_reads["private_audience"] = true if scope["private_audience"]
       end
 
       def history_reads
@@ -200,6 +206,7 @@ module DiscourseAi
 
       def forum_reads_permitted?(scope)
         return false if scope["forum_reader_id"] && scope["forum_reader_id"] != @guardian.user&.id
+        return false if scope["private_audience"] && !private_reader?
         return false if scope["pm_topic_ids"] && !@guardian.can_tag_pms?
         return false if scope["tag_ids"] && !SiteSetting.tagging_enabled
 
@@ -301,6 +308,14 @@ module DiscourseAi
             @source.chat_channel.direct_message_channel? &&
               (@source.chat_channel.allowed_user_ids - @bots) == [@guardian.user&.id]
           end
+      end
+
+      # the same rule as DiscourseAi::Agents::ConversationAudience.private?
+      def private_reader?
+        return false if !single_reader?
+        return true if @kind != :post
+
+        !DiscourseAi::Agents::ConversationAudience.moderators_can_read?(@source.topic)
       end
 
       def authorization_scope

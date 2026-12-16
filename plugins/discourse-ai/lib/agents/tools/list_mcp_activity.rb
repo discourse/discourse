@@ -50,7 +50,7 @@ module DiscourseAi
         # writes their replies: external bots read conversations with their own
         # API keys.
         def self.available_for_context?(context)
-          !!context&.user&.admin? && McpAppSetup.private_conversation?(context)
+          !!context&.user&.admin? && ConversationAudience.private?(context)
         end
 
         def invoke

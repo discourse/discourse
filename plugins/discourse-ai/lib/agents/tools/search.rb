@@ -139,6 +139,7 @@ module DiscourseAi
               status: parameters[:status],
               max_results: max_results,
               guardian:,
+              audience: leave_out_personal_data?(guardian) ? :shared : :private,
               hyde: SiteSetting.ai_embeddings_semantic_search_use_hyde,
             ) { |tag_ids, pm_topic_ids| record_forum_reads(guardian, tag_ids:, pm_topic_ids:) }
 

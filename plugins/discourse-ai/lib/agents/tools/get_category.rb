@@ -26,7 +26,7 @@ module DiscourseAi
           guardian = context.guardian || context.user.guardian
           return if guardian.user&.id != context.user.id || !guardian.can_create_category?
 
-          member_ids = FindCategory.conversation_member_ids(context)
+          member_ids = ConversationAudience.member_ids(context)
           return unless member_ids&.size == 2 && member_ids.include?(context.user.id)
 
           other_id = member_ids.find { |id| id != context.user.id }

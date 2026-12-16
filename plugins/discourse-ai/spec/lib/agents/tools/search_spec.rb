@@ -53,6 +53,35 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
       expect(results[:rows].first[results[:column_names].index("tags")]).to eq(tag_funny.name)
     end
 
+    it "leaves PMs and whispers out of conversations other people can read" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      public_post = Fabricate(:post, topic: topic_with_tags, raw: "A unicorn grazes on the lawn")
+      whisper = Fabricate(:whisper, topic: topic_with_tags, raw: "A unicorn hides in the barn")
+      pm_post = Fabricate(:private_message_post, user: admin, raw: "A unicorn waits in my inbox")
+      own = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      found_urls = ->(query, conversation) do
+        context = DiscourseAi::Agents::BotContext.new(user: admin, topic: conversation)
+        results =
+          described_class.new(
+            { search_query: query, order: "latest", max_results: 1 },
+            bot_user:,
+            llm:,
+            context:,
+            agent_options: {
+              "search_private" => true,
+            },
+          ).invoke(&progress_blk)
+        results[:rows].map { |row| row[results[:column_names].index("url")] }
+      end
+
+      # the whisper is newest, so it would take the only result slot
+      expect(found_urls.("unicorn", topic_with_tags)).to eq([public_post.relative_url])
+      expect(found_urls.("unicorn in:messages", topic_with_tags)).to be_empty
+
+      expect(found_urls.("unicorn", own)).to eq([whisper.relative_url])
+      expect(found_urls.("unicorn in:messages", own)).to eq([pm_post.relative_url])
+    end
+
     it "can retrieve options from agent correctly" do
       agent_options = {
         "base_query" => "#funny",

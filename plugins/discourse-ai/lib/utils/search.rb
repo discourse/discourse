@@ -20,6 +20,7 @@ module DiscourseAi
         max_results: 20,
         current_user: nil,
         guardian: nil,
+        audience: :private,
         result_style: :compact
       )
         max_results = max_results.to_i
@@ -37,6 +38,8 @@ module DiscourseAi
         search_terms << "before:#{before}" if before.present?
         search_terms << "after:#{after}" if after.present?
         search_terms << "status:#{status}" if status.present?
+        # whispers must go before search keeps one post per topic
+        search_terms << "in:regular" if audience == :shared
 
         metadata_guardian = guardian
         guardian ||= Guardian.new(current_user)
@@ -79,6 +82,8 @@ module DiscourseAi
         results_limit = results_limit - max_semantic_results if should_try_semantic_search
 
         posts = results&.posts || []
+        # filter before the limit so left-out rows don't take result slots
+        posts = posts.reject { |post| post.topic.private_message? } if audience == :shared
         posts = posts[0..results_limit.to_i - 1]
         regular_search_result_post_ids = posts.map(&:id).to_set
 
@@ -103,6 +108,7 @@ module DiscourseAi
 
             semantic_results.each do |post|
               next if topic_ids.include?(post.topic_id)
+              next if audience == :shared && post.topic.private_message?
 
               topic_ids << post.topic_id
               posts << post
