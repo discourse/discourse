@@ -65,16 +65,25 @@ Each job's `build_map` writes `recording-plugins.jsonl.gz` alongside the test
 recordings. The combined map unions those records so dependencies from
 separately checked out plugins survive the final build. The scan looks for
 plugin paths, literal `requires_plugin` calls, Ruby namespace references and
-reads of a plugin's enable setting. Selection follows these references from
-provider to consumer, including transitive consumers, once per plugin.
+reads of a plugin's enable setting. Backend changes follow the whole graph.
+Browser changes follow transitive plugin module imports and stylesheet
+references. Each importing plugin contributes its own browser tests and
+recorded callers of the importing files. A reference inside a test selects
+that test. Settings and endpoint references select recorded callers of the
+referencing file, falling back to its plugin's browser tests if the file has
+no recorded ranges. Older maps retain the broader plugin graph until rebuilt.
 
-For stylesheets and application JavaScript without recorded ranges, the
-fallback is all recorded system and QUnit tests for shared assets. For plugin
-assets it includes the plugin's tests, its consumers' tests and browser tests
-observed executing those plugins. Whole-file readers still run. Missing
-browser tests trigger full selection. New initializers, connectors and route
-maps still trigger full selection. With recorded JavaScript ranges, function
-selection still applies and consumer browser tests are added.
+Shared styles and application JavaScript without recorded ranges select
+all recorded browser tests. For plugin assets the fallback includes the
+owner's browser tests and tests observed executing that plugin. Whole-file
+readers still run. Missing browser coverage for the owner and its callers
+triggers full selection. New initializers, connectors and route maps still
+trigger full selection. Recorded JavaScript keeps function-level selection
+alongside the browser dependencies.
+
+CI runs QUnit separately for each plugin. The path filter budget applies
+per invocation. When a plugin exceeds that budget, its test directory
+replaces its file list. Other plugins keep their selected paths.
 
 CSS selection uses plugin ownership. It does not measure selector usage. Global
 selectors can affect unrelated plugins. Computed imports and integrations

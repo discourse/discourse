@@ -16,6 +16,7 @@ module TestImpact
       end
 
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      browser = Hash.new { |hash, name| hash[name] = Set.new }
       plugins.each do |path|
         directory = File.dirname(path)
         name = File.basename(directory)
@@ -24,16 +25,29 @@ module TestImpact
         Dir.glob(pattern, base: root) do |file|
           next if file.include?("/vendor/") || file.include?("/node_modules/")
           source = File.read(File.join(root, file))
-          source.scan(%r{(?:plugins/|requires_plugin\s+["'])([\w-]+)}) do |provider,|
-            consumers[provider] << name unless provider == name
-          end
+          references = source.scan(%r{(?:plugins/|requires_plugin\s+["'])([\w-]+)}).flatten
           source.scan(/\b(\w+)(?=::)|\b(?:SiteSetting|siteSettings)\.(\w+)/) do |namespace, setting|
             provider = providers[namespace || setting]
-            consumers[provider] << name if provider && provider != name
+            references << provider if provider
+          end
+          references.uniq.each do |provider|
+            next if provider == name
+            consumers[provider] << name
+            if !file.end_with?(".rb") || file.include?("/spec/system/")
+              # A setting or an endpoint can affect its caller without
+              # making every consumer of that caller depend on the provider.
+              imported =
+                source.include?("discourse/plugins/#{provider}/") ||
+                  file.end_with?(".scss", ".css", ".sass")
+              browser[provider] << [file, imported ? "import" : "reference"]
+            end
           end
         end
       end
-      consumers.transform_values { |names| names.to_a.sort }
+      {
+        "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "browser_references" => browser.transform_values { |files| files.to_a.sort },
+      }
     end
   end
 end

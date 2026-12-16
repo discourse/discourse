@@ -142,8 +142,14 @@ RSpec.describe TestImpact::Map do
           "two/plugin.rb" => "module ::Two\nend",
           "two/assets/component.gjs" => 'import Item from "discourse/plugins/one/lib/item"',
           "three/plugin.rb" => "Two::Item",
+          "three/assets/item.js" => 'import "discourse/plugins/two/lib/item"',
+          "one/assets/item.js" => 'import "discourse/plugins/three/lib/item"',
+          "four/test/integration-test.js" => "siteSettings.one_enabled",
           "one/lib/loop.rb" => 'requires_plugin "three"',
           "four/plugin.rb" => "SiteSetting.one_enabled",
+          "four/assets/panel.js" => "this.siteSettings.one_enabled",
+          "other/plugin.rb" => "module ::Other\nend",
+          "other/assets/view.js" => 'import "discourse/plugins/four/panel"',
         }
         sources.each do |name, source|
           path = File.join(dir, "plugins", name)
@@ -153,7 +159,31 @@ RSpec.describe TestImpact::Map do
 
         recording = File.join(dir, "tests.gz")
         Zlib::GzipWriter.open(recording) do |gz|
-          gz.puts(JSON.generate(plugin_consumers: TestImpact::PluginDependencies.scan(dir)))
+          gz.puts(JSON.generate(TestImpact::PluginDependencies.scan(dir)))
+          gz.puts(
+            JSON.generate(
+              spec: "plugins/four/test/integration-test.js",
+              files: {
+                "plugins/four/assets/panel.js" => [[1, 1]],
+              },
+            ),
+          )
+          gz.puts(
+            JSON.generate(
+              spec: "spec/system/integration_spec.rb",
+              files: {
+                "plugins/two/assets/component.gjs" => [[1, 2]],
+              },
+            ),
+          )
+          gz.puts(
+            JSON.generate(
+              spec: "spec/system/unrelated_spec.rb",
+              files: {
+                "plugins/two/assets/unrelated.gjs" => [[1, 2]],
+              },
+            ),
+          )
           %w[one two three four other].each do |name|
             gz.puts(JSON.generate(spec: "plugins/#{name}/test/item-test.gjs", files: {}))
             gz.puts(JSON.generate(spec: "plugins/#{name}/spec/item_spec.rb", files: {}))
@@ -185,7 +215,7 @@ RSpec.describe TestImpact::Map do
       map.select(TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@")))
     end
 
-    it "follows imports, settings and namespaces through cycles and keeps stylesheet readers" do
+    it "follows browser imports through cycles and keeps direct tests and stylesheet readers" do
       selection = changed("plugins/one/assets/item.scss")
 
       expect(selection.unmapped).to be_empty
@@ -193,7 +223,8 @@ RSpec.describe TestImpact::Map do
         "plugins/one/test/item-test.gjs",
         "plugins/two/test/item-test.gjs",
         "plugins/three/test/item-test.gjs",
-        "plugins/four/test/item-test.gjs",
+        "plugins/four/test/integration-test.js",
+        "spec/system/integration_spec.rb",
         "spec/system/page_spec.rb",
         "spec/assets_spec.rb",
       )
@@ -207,9 +238,26 @@ RSpec.describe TestImpact::Map do
         "plugins/one/test/item-test.gjs",
         "plugins/two/test/item-test.gjs",
         "plugins/three/test/item-test.gjs",
-        "plugins/four/test/item-test.gjs",
+        "plugins/four/test/integration-test.js",
+        "spec/system/integration_spec.rb",
         "spec/system/page_spec.rb",
       )
+    end
+
+    it "keeps the broad fallback when combining older plugin recordings" do
+      Dir.mktmpdir("test-impact") do |dir|
+        path = File.join(dir, "recording.gz")
+        Zlib::GzipWriter.open(path) do |gz|
+          gz.puts(JSON.generate(plugin_consumers: { "one" => ["two"] }))
+          gz.puts(JSON.generate(plugin_consumers: {}, browser_references: {}))
+          gz.puts(JSON.generate(spec: "plugins/one/test/a-test.js", files: {}))
+          gz.puts(JSON.generate(spec: "plugins/two/test/b-test.js", files: {}))
+        end
+        legacy = described_class.build([path])
+        changes = TestImpact::Diff.parse(diff("plugins/one/assets/item.css", "@@ -1 +1 @@"))
+
+        expect(legacy.select(changes).specs).to eq(legacy.specs)
+      end
     end
 
     it "falls back to browser tests for a module without executed ranges" do
@@ -231,7 +279,12 @@ RSpec.describe TestImpact::Map do
         "plugins/two/test/item-test.gjs",
         "plugins/three/spec/item_spec.rb",
         "plugins/three/test/item-test.gjs",
+        "plugins/other/test/item-test.gjs",
+        "plugins/other/spec/item_spec.rb",
         "plugins/four/spec/item_spec.rb",
+        "plugins/four/test/integration-test.js",
+        "spec/system/integration_spec.rb",
+        "spec/system/unrelated_spec.rb",
         "plugins/four/test/item-test.gjs",
       )
     end
@@ -667,6 +720,24 @@ RSpec.describe TestImpact::Job do
   it "runs a job whole when the selection is incomplete, and nothing when it selects none" do
     expect(run("backend/core", unmapped: ["Gemfile"]).first).to eq("full")
     expect(run("backend/core", specs: ["spec/system/composer_spec.rb"]).first).to eq("none")
+  end
+
+  it "limits QUnit paths separately for each plugin invocation" do
+    files =
+      %w[one two].flat_map do |plugin|
+        (1..100).map { |id| "plugins/#{plugin}/test/javascripts/integration/feature-#{id}-test.js" }
+      end
+
+    expect(run("frontend/plugins", specs: files)).to match(["list", anything, files])
+  end
+
+  it "runs only the oversized plugin by directory" do
+    files = (1..200).map { |id| "plugins/one/test/javascripts/feature-#{id}-test.js" }
+    other = "plugins/two/test/javascripts/feature-test.js"
+
+    expect(run("frontend/plugins", specs: files + [other])).to match(
+      ["list", anything, ["plugins/one/test", other]],
+    )
   end
 
   it "runs QUnit whole when the files are too many to filter by path" do
