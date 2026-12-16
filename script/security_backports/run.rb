@@ -10,6 +10,9 @@ class SecurityBackports
   class ReleaseChanged < StandardError
   end
 
+  class ChecksPending < StandardError
+  end
+
   REPOSITORY = "discourse/discourse"
   MAIN = "main"
   RELEASE = "release/"
@@ -505,7 +508,7 @@ class SecurityBackports
     end
     blocking = blocking_workflows(pr: pr, release: release)
     if blocking.any?
-      @waiting += 1 if blocking.values.all? { |run| run.nil? || IN_FLIGHT.include?(run["status"]) }
+      @waiting += 1 if waiting_on_ci?(blocking)
       statuses =
         blocking.map do |name, run|
           status = run && (run["conclusion"] || run["status"])
@@ -546,6 +549,10 @@ class SecurityBackports
       next if run && run["status"] == "completed" && run["conclusion"] == "success"
       blocking[name.capitalize] = run
     end
+  end
+
+  def waiting_on_ci?(blocking)
+    blocking.values.all? { |run| run.nil? || IN_FLIGHT.include?(run["status"]) }
   end
 
   def publish_backports(plan, summary:)
@@ -595,6 +602,12 @@ class SecurityBackports
     )
   rescue SkipBackports
     skip_backports
+  rescue ChecksPending
+    report(
+      title: "Waiting for backport CI",
+      summary: "Publication resumes when backport Tests and Linting pass.",
+      pending: true,
+    )
   rescue ReleaseChanged
     message =
       "The release changed during publication. The next release event will retry outstanding backports."
@@ -641,6 +654,7 @@ class SecurityBackports
     raise "Closed backport" unless pr["state"] == "open"
     blocking = blocking_workflows(pr: pr, release: entry.fetch("base"))
     raise ReleaseChanged unless tip(pr.dig("base", "ref")) == entry.fetch("base")
+    raise ChecksPending if blocking.any? && waiting_on_ci?(blocking)
     raise "Backport checks changed" if blocking.any?
     pr
   end
