@@ -30,16 +30,19 @@ RSpec.describe NestedReplies::TreeLoader do
   end
 
   describe "#root_posts_scope" do
-    it "filters only deleted direct leaves for anonymous and ordinary users" do
+    it "keeps deleted roots for anonymous and ordinary users only when a live reply remains" do
       deleted_null_leaf = create_root
       deleted_op_leaf = create_root(reply_to_post_number: 1)
       deleted_root_with_live_child = create_root
       deleted_root_with_deleted_child = create_root(reply_to_post_number: 1)
+      deleted_root_with_live_grandchild = create_root
       live_root_with_deleted_leaf = create_root
       live_root_with_deleted_parent = create_root(reply_to_post_number: 1)
 
       create_child(deleted_root_with_live_child)
       deleted_child = create_child(deleted_root_with_deleted_child)
+      deleted_middle = create_child(deleted_root_with_live_grandchild)
+      create_child(deleted_middle)
       live_deleted_leaf = create_child(live_root_with_deleted_leaf)
       deleted_parent = create_child(live_root_with_deleted_parent)
       deleted_grandchild = create_child(deleted_parent)
@@ -49,7 +52,9 @@ RSpec.describe NestedReplies::TreeLoader do
         deleted_op_leaf,
         deleted_root_with_live_child,
         deleted_root_with_deleted_child,
+        deleted_root_with_live_grandchild,
         deleted_child,
+        deleted_middle,
         live_deleted_leaf,
         deleted_parent,
         deleted_grandchild,
@@ -65,7 +70,7 @@ RSpec.describe NestedReplies::TreeLoader do
 
       expected_ids = [
         deleted_root_with_live_child.id,
-        deleted_root_with_deleted_child.id,
+        deleted_root_with_live_grandchild.id,
         live_root_with_deleted_leaf.id,
         live_root_with_deleted_parent.id,
       ]
@@ -185,6 +190,39 @@ RSpec.describe NestedReplies::TreeLoader do
         )
 
       expect(promoted.map(&:id)).to eq([first_root.id, deleted_pinned_root.id, last_root.id])
+    end
+  end
+
+  describe "root visibility through withdrawn descendants" do
+    it "retains deleted roots with surviving descendants through reparented replies" do
+      root = create_root
+      deleted_child = create_child(root)
+      withdrawn = create_child(deleted_child)
+      surviving_child = create_child(withdrawn)
+
+      empty_root = create_root
+      empty_withdrawn = create_child(empty_root)
+
+      [root, deleted_child, withdrawn, empty_root, empty_withdrawn].each do |post|
+        post.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      end
+
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+      empty_withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      expect(loader.withdrawn_parent_map[withdrawn.post_number]).to eq(deleted_child.post_number)
+
+      expect(
+        loader
+          .apply_visibility(topic.posts.with_deleted.where(id: surviving_child.id))
+          .first
+          .reply_to_post_number,
+      ).to eq(deleted_child.post_number)
+
+      expect(loader.root_posts_scope("old").pluck(:id)).to contain_exactly(root.id)
+      expect(loader.total_root_count).to eq(1)
     end
   end
 

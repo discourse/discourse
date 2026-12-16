@@ -47,6 +47,7 @@ export default class NestedController extends Controller {
   @tracked rootNodes = [];
   @tracked page = 0;
   @tracked hasMoreRoots = false;
+  @tracked totalRootCount = 0;
   @tracked loadingMore = false;
   @tracked sort;
   @tracked effectiveSort;
@@ -298,6 +299,11 @@ export default class NestedController extends Controller {
       this.rootNodes = [...this.rootNodes, ...newNodes];
       this.page = data.page;
       this.hasMoreRoots = data.has_more_roots || false;
+      if (!this.hasMoreRoots) {
+        this.totalRootCount = this.rootNodes.length;
+      } else if (this.totalRootCount < this.rootNodes.length) {
+        this.totalRootCount = this.rootNodes.length;
+      }
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
       if (generation === this.#viewGeneration) {
@@ -389,6 +395,7 @@ export default class NestedController extends Controller {
       rootNodes: this.rootNodes,
       page: this.page,
       hasMoreRoots: this.hasMoreRoots,
+      totalRootCount: this.totalRootCount,
       sort: this.sort,
       effectiveSort: this.effectiveSort,
       messageBusLastId: this.messageBusLastId,
@@ -765,7 +772,7 @@ export default class NestedController extends Controller {
     }
 
     if (newNodes.length > 0) {
-      this.rootNodes = [...newNodes, ...this.rootNodes];
+      this.#prependRoots(newNodes);
     }
   }
 
@@ -950,7 +957,7 @@ export default class NestedController extends Controller {
 
         const node = this.#processNode({ ...postData, children: [] });
         if (data.user_id === this.currentUser?.id) {
-          this.rootNodes = [node, ...this.rootNodes];
+          this.#prependRoots([node]);
         } else {
           this.newRootPostIds = [...this.newRootPostIds, data.id];
         }
@@ -1157,6 +1164,14 @@ export default class NestedController extends Controller {
         break;
       }
     }
+  }
+
+  #prependRoots(nodes) {
+    this.rootNodes = [...nodes, ...this.rootNodes];
+    this.totalRootCount = Math.max(
+      (this.totalRootCount || 0) + nodes.length,
+      this.rootNodes.length
+    );
   }
 
   #processNode(nodeData) {

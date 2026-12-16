@@ -18,7 +18,10 @@ module DiscourseEvents
       def validate_event
         extracted_events = Parser.extract_events(@post)
 
-        return if extracted_events.empty?
+        if extracted_events.empty?
+          validate_event_removal
+          return
+        end
 
         if extracted_events.size > 1
           add_error("only_one_event")
@@ -149,6 +152,18 @@ module DiscourseEvents
       end
 
       private
+
+      def validate_event_removal
+        return if !SiteSetting.discourse_events_enabled || !@post.persisted? || !@post.acting_user
+
+        event = Event.find_by(id: @post.id)
+        return if !event
+
+        event.post = @post
+        return if @post.acting_user.guardian.can_act_on_discourse_post_event?(event)
+
+        add_error("acting_user_not_allowed_to_act_on_this_event")
+      end
 
       def add_error(key, **args)
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))

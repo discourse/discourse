@@ -350,6 +350,8 @@ pt:
         name: "Nome"
         description: "Descrição"
         summary: "Resumo"
+        select_credential: "selecionar"
+        done: "Concluído"
         save: "Guardar"
         remove_parameter: "Remover"
         parameter_required: "Necessário"

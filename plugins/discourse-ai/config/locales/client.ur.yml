@@ -332,6 +332,8 @@ ur:
         name: "نام"
         description: "تفصیل"
         summary: "Summary"
+        select_credential: "منتخب"
+        done: "مکمل"
         save: "محفوظ کریں"
         remove_parameter: "خارج کریں"
         parameter_required: "درکار"

@@ -1958,6 +1958,19 @@ RSpec.describe UsersController do
           )
           expect(json["user_id"]).not_to be_present
         end
+
+        it "does not disclose the existing account when the form is otherwise invalid" do
+          SiteSetting.hide_email_address_taken = true
+
+          post_user(password: "short")
+          taken = response.parsed_body
+
+          post_user(password: "short", email: "fresh@example.com")
+          free = response.parsed_body
+
+          expect(taken["success"]).to eq(false)
+          expect(taken.slice("message", "errors")).to eq(free.slice("message", "errors"))
+        end
       end
     end
 
@@ -5188,6 +5201,31 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
         expect(user.reload.user_profile.location).to eq("xyz")
         expect(block_called).to eq(true)
+      end
+    end
+
+    context "when a moderator edits another user's flair group" do
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          name: "ethics_board",
+          visibility_level: Group.visibility_levels[:owners],
+          flair_icon: "user-secret",
+        )
+      end
+      fab!(:group_member) { Fabricate(:user, refresh_auto_groups: true) }
+
+      before do
+        hidden_group.add(group_member)
+        sign_in(moderator)
+      end
+
+      it "does not apply or reveal the flair of a group the moderator cannot see" do
+        put "/u/#{group_member.username}.json", params: { flair_group_id: hidden_group.id }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["user"]["flair_name"]).to be_nil
+        expect(group_member.reload.flair_group_id).to be_nil
       end
     end
   end

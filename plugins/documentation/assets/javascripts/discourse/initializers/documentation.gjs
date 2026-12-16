@@ -24,6 +24,19 @@ export default {
     const siteSettings = container.lookup("service:site-settings");
 
     withPluginApi((api) => {
+      api.renderInOutlet(
+        "edit-category-type-settings",
+        DocCategoryIndexSettings
+      );
+      api.addSidebarPanel(DocCategorySidebarPanel);
+      api.registerValueTransformer("sidebar-panel", ({ value }) =>
+        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
+      );
+
+      if (!siteSettings.documentation_enabled) {
+        return;
+      }
+
       const currentUser = api.getCurrentUser();
       if (currentUser?.admin) {
         api.setAdminPluginIcon("documentation", "folder");
@@ -83,15 +96,7 @@ export default {
       api.registerCategorySaveProperty("doc_index_topic_id");
       api.registerCategorySaveProperty("doc_index_revision");
       api.registerCategorySaveProperty("doc_index_sections");
-      api.renderInOutlet(
-        "edit-category-type-settings",
-        DocCategoryIndexSettings
-      );
       api.renderInOutlet("category-custom-settings", DocCategorySettingsForm);
-      api.addSidebarPanel(DocCategorySidebarPanel);
-      api.registerValueTransformer("sidebar-panel", ({ value }) =>
-        docSidebar.editorPreview?.sections ? SIDEBAR_DOCS_PANEL : value
-      );
 
       api.registerBehaviorTransformer(
         "post-stream-update-from-json",

@@ -35,6 +35,7 @@ export function processNestedRootResponse({
     rootNodes,
     page: data.page || 0,
     hasMoreRoots: data.has_more_roots || false,
+    totalRootCount: data.total_root_count ?? rootNodes.length,
     sort: data.sort || siteSettings.nested_replies_default_sort || "top",
     effectiveSort:
       data.effective_sort ||
@@ -114,6 +115,7 @@ export function processNestedContextResponse({
     rootNodes: [chainTip],
     page: 0,
     hasMoreRoots: false,
+    totalRootCount: 1,
     newRootPostIds: /** @type {number[]} */ ([]),
     editingTopic: false,
   };

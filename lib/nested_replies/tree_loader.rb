@@ -9,6 +9,7 @@ module NestedReplies
     HOT_PRELOAD_POST_BUDGET = 60
     HOT_PRELOAD_PER_ROOT_BUDGET = 15
     SIBLINGS_PER_ANCESTOR = 5
+    MAX_DELETED_REPLY_DEPTH = 500
 
     POST_INCLUDES = [
       { user: %i[primary_group flair_group uploaded_avatar] },
@@ -39,36 +40,76 @@ module NestedReplies
     end
 
     def root_posts_scope(sort)
+      scope = root_posts_base_scope
+      apply_sort(scope, sort)
+    end
+
+    def total_root_count
+      root_posts_base_scope.count
+    end
+
+    def root_posts_base_scope
       scope =
         topic
           .posts
           .where("posts.reply_to_post_number IS NULL OR posts.reply_to_post_number = 1")
           .where(post_number: 2..) # exclude OP itself
-      scope = apply_root_visibility(scope)
-      apply_sort(scope, sort)
+      apply_root_visibility(scope)
     end
 
     def apply_root_visibility(scope)
       scope = apply_visibility(scope)
       return scope if guardian.is_staff?
 
-      # Keep this lookup correlated so the topic/reply index bounds each root's child search.
-      visible_children =
-        apply_visibility(Post.unscoped.from("posts child_posts"), posts_table: "child_posts")
+      # A deleted root is only worth a placeholder while a live reply remains somewhere
+      # below it. Keep this lookup correlated so the topic/reply index bounds each step,
+      # only descend through deleted replies, and let EXISTS stop at the first live one.
+      visible_replies = ->(from) do
+        apply_visibility(
+          Post.unscoped.from(from),
+          posts_table: "child_posts",
+          apply_viewer_source: false,
+        ).where("child_posts.post_number > 1")
+      end
+
+      direct_replies =
+        visible_replies
+          .call("#{viewer_posts_source} child_posts")
           .where("child_posts.topic_id = posts.topic_id")
           .where("child_posts.reply_to_post_number = posts.post_number")
-          .where("child_posts.post_number > 1")
-          .select("1")
-          .offset(0)
+          .select("child_posts.post_number, child_posts.deleted_at, 1 AS depth")
+
+      deeper_replies =
+        visible_replies
+          .call("deleted_replies")
+          .joins(<<~SQL)
+            JOIN #{viewer_posts_source} child_posts
+              ON child_posts.topic_id = posts.topic_id
+             AND child_posts.reply_to_post_number = deleted_replies.post_number
+          SQL
+          .where("deleted_replies.deleted_at IS NOT NULL")
+          .where("deleted_replies.depth < ?", MAX_DELETED_REPLY_DEPTH)
+          .select("child_posts.post_number, child_posts.deleted_at, deleted_replies.depth + 1")
+
+      live_descendant = <<~SQL
+        EXISTS (
+          WITH RECURSIVE deleted_replies AS (
+            #{direct_replies.to_sql}
+            UNION ALL
+            #{deeper_replies.to_sql}
+          )
+          SELECT 1 FROM deleted_replies WHERE deleted_replies.deleted_at IS NULL
+        )
+      SQL
 
       if guardian.in_own_content_deletion_group?
         scope.where(
-          "posts.deleted_at IS NULL OR (posts.user_id = ? AND posts.deleted_by_id = ?) OR EXISTS (#{visible_children.to_sql})",
+          "posts.deleted_at IS NULL OR (posts.user_id = ? AND posts.deleted_by_id = ?) OR #{live_descendant}",
           guardian.user.id,
           guardian.user.id,
         )
       else
-        scope.where("posts.deleted_at IS NULL OR EXISTS (#{visible_children.to_sql})")
+        scope.where("posts.deleted_at IS NULL OR #{live_descendant}")
       end
     end
 
@@ -216,8 +257,8 @@ module NestedReplies
       source == "posts" ? scope : scope.from("#{source} #{posts_table}")
     end
 
-    def apply_visibility(scope, posts_table: "posts")
-      scope = apply_viewer_post_source(scope, posts_table: posts_table)
+    def apply_visibility(scope, posts_table: "posts", apply_viewer_source: true)
+      scope = apply_viewer_post_source(scope, posts_table: posts_table) if apply_viewer_source
       scope = scope.unscope(where: :deleted_at)
       scope = scope.where("#{posts_table}.post_type IN (?)", visible_post_types)
       if guardian.user&.whisperer?

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "email/sender"
 require "nokogiri"
 
 require_relative "discourse_assign/assignment_permissions"
@@ -136,11 +135,6 @@ class ::Assigner
     @target = target
   end
 
-  def allowed_user_ids
-    @allowed_user_ids ||=
-      DiscourseAssign::AssignmentPermissions.assignable_user_ids(@target).pluck(:id)
-  end
-
   def can_assign_to?(assign_to)
     return true if assign_to.is_a?(Group)
     return true if @assigned_by.id == assign_to.id
@@ -250,7 +244,7 @@ class ::Assigner
 
     @target.assignment.update!(note: note, status: status)
     queue_notification(@target.assignment) if should_notify
-    @target.assignment.publish_topic_assignment
+    DiscourseAssign::AssignmentPublisher.assigned(@target.assignment)
 
     # email is skipped, for now
 
@@ -346,13 +340,13 @@ class ::Assigner
         status: status,
       )
 
-    first_post&.publish_change_to_clients!(:revised, reload_topic: true)
+    DiscourseAssign::AssignmentPublisher.refresh_topic(topic.id, assignment_id: assignment.id)
     queue_notification(assignment) if should_notify
 
     # This assignment should never be notified
     SilencedAssignment.create!(assignment_id: assignment.id) if !should_notify
 
-    assignment.publish_topic_assignment
+    DiscourseAssign::AssignmentPublisher.assigned(assignment)
 
     if assignment.assigned_to_user?
       if !assign_to.user_option.do_nothing_when_assigned?
@@ -375,10 +369,7 @@ class ::Assigner
              SiteSetting.assign_mailer == AssignMailer.levels[:different_users] &&
                @assigned_by.id != assign_to.id
            )
-        if !topic.muted?(assign_to)
-          message = AssignMailer.send_assignment(assign_to.email, topic, @assigned_by)
-          Email::Sender.new(message, :assign_message).send
-        end
+        Jobs.enqueue(:send_assignment_email, assignment_id: assignment.id)
       end
     end
 
@@ -412,13 +403,15 @@ class ::Assigner
     { success: true }
   end
 
-  def unassign(silent: false, deactivate: false)
+  def unassign(silent: false, deactivate: false, reload_topic: true)
     if assignment = @target.assignment
       deactivate ? assignment.update!(active: false) : assignment.destroy!
 
       return if first_post.blank?
 
-      first_post.publish_change_to_clients!(:revised, reload_topic: true)
+      if reload_topic
+        DiscourseAssign::AssignmentPublisher.refresh_topic(topic.id, assignment_id: assignment.id)
+      end
 
       Jobs.enqueue(
         :unassign_notification,
@@ -474,21 +467,7 @@ class ::Assigner
 
       DiscourseEvent.trigger(:unassigned, assignment, acting_user: @assigned_by)
 
-      if allowed_user_ids.present?
-        MessageBus.publish(
-          "/staff/topic-assignment",
-          {
-            type: "unassigned",
-            topic_id: topic.id,
-            post_id: post_target? && @target.id,
-            post_number: post_target? && @target.post_number,
-            assigned_type: assignment.assigned_to.is_a?(User) ? "User" : "Group",
-            assignment_note: nil,
-            assignment_status: nil,
-          },
-          user_ids: allowed_user_ids,
-        )
-      end
+      DiscourseAssign::AssignmentPublisher.unassigned(assignment)
     end
   end
 

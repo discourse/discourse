@@ -18,11 +18,11 @@ RSpec.describe "Doc index unsaved navigation" do
   end
 
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
+  let(:sidebar) { PageObjects::Components::DocCategorySidebar.new }
 
   before do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = true
-    SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
 
@@ -72,6 +72,27 @@ RSpec.describe "Doc index unsaved navigation" do
     editor.save_category
     expect(editor).to have_no_pending_changes
     expect(category.reload.name).to eq("Unrelated category edit")
+    expect(section.reload.title).to eq("Original section")
+  end
+
+  it "asks before following a legacy Docs link from an unsaved sidebar preview" do
+    GlobalSetting.stubs(:docs_path).returns("docs")
+    SiteSetting.documentation_docs_legacy_enabled = true
+    SiteSetting.documentation_homepage = "/about"
+    link.update!(href: "/docs")
+
+    editor.visit_doc_index_tab(category)
+    edit_title("Draft section")
+    sidebar.click_section_link(link.title)
+    click_button I18n.t("js.documentation.category_settings.sidebar_structure_editor.stay")
+    expect(page).to have_current_path("/c/#{category.slug}/edit/documentation")
+    expect(editor).to have_section_title("Draft section")
+
+    sidebar.click_section_link(link.title)
+    click_button I18n.t(
+                   "js.documentation.category_settings.sidebar_structure_editor.discard_and_leave",
+                 )
+    expect(page).to have_current_path("/about")
     expect(section.reload.title).to eq("Original section")
   end
 

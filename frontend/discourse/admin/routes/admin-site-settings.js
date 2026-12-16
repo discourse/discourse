@@ -71,6 +71,9 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
       transition.from.name !== transition.to.name
     ) {
       transition.abort();
+      if (this.siteSettingChangeTracker.isSaving) {
+        return;
+      }
 
       await this.siteSettingChangeTracker.confirmTransition();
 

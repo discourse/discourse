@@ -13,7 +13,7 @@ module DiscourseAi
             description:
               "Permanently deletes an empty category. Categories that still contain topics or subcategories cannot be deleted; the result explains what is left and links to the category's settings so the administrator can handle it.",
             parameters: [
-              *category_parameters(:category_id),
+              *mcp_parameters(:category_id),
               {
                 name: "reason",
                 description: "Short explanation of why the category is being deleted",
@@ -120,7 +120,7 @@ module DiscourseAi
         end
 
         def deletion_blocker
-          blocker = category_operation.deletion_blocker(category, include_topic_count: true)
+          blocker = mcp_operation.deletion_blocker(category, include_topic_count: true)
           return if !blocker
 
           I18n.t(
@@ -134,9 +134,7 @@ module DiscourseAi
         def perform_delete
           name = category.name
           guardian = self.guardian
-          category_operation.destroy!(category, guardian:) do |target|
-            guardian.ensure_can_see!(target)
-          end
+          mcp_operation.destroy!(category, guardian:) { |target| guardian.ensure_can_see!(target) }
 
           {
             status: "success",

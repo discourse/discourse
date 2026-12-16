@@ -3639,6 +3639,15 @@ RSpec.describe SessionController do
         expect(response.status).to eq(422)
       end
 
+      it "returns a 422 if return_sso_url has no host" do
+        ["somewhere.over.rainbow/sso", "/sso", "http://somewhere over.rainbow/sso"].each do |url|
+          @sso.return_sso_url = url
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response.status).to eq(422)
+        end
+      end
+
       it "successfully redirects user to return_sso_url when the user is logged in" do
         sign_in(@user)
 
@@ -3924,6 +3933,26 @@ RSpec.describe SessionController do
         before do
           user_totp.destroy!
           user.reload
+        end
+
+        it "returns the signed provider redirect after an email code login" do
+          SiteSetting.enable_local_logins_via_code = true
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response).to redirect_to("/login")
+
+          code = EmailLoginCode.generate!(email: user.email).code
+          post "/session/login-code/verify.json", params: { email: user.email, code: }, xhr: true
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq("OK")
+          redirect_url = response.parsed_body["redirect_url"]
+          expect(redirect_url).to start_with("#{@sso.return_sso_url}?sso=")
+          expect(redirect_url).to eq(response.cookies["sso_destination_url"])
+          sso = DiscourseConnectProvider.parse(URI(redirect_url).query)
+          expect(sso.external_id).to eq(user.id.to_s)
+          expect(sso.no_2fa_methods).to eq(true)
+          expect(sso.confirmed_2fa).to be_nil
         end
 
         it "redirects the user back to the SSO return url and indicates in the payload that they do not have 2fa methods" do

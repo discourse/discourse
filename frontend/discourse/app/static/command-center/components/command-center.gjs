@@ -5,9 +5,12 @@ import { getOwner } from "@ember/owner";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { emojiReplacementRegex } from "pretty-text/emoji";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
+import { emojiUnescape } from "discourse/lib/text";
+import { escapeExpression } from "discourse/lib/utilities";
 import {
   buildContext,
   executeItem,
@@ -26,14 +29,36 @@ import { sanitizeHexColor } from "discourse/static/command-center/url-utils";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DShortcut from "discourse/ui-kit/d-shortcut";
+import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dDiscourseTags from "discourse/ui-kit/helpers/d-discourse-tags";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
 
 const ASYNC_DEBOUNCE_DELAY = 100;
+const ANON_ASYNC_DEBOUNCE_DELAY = 400;
 const ORDER_LOCK_DELAY = 200;
+const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
+const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
+const EMOJI_EMOTICON_PREFIX_REGEX = /^:[^\s:]+/;
+
+let emojiUnicodePrefixRegex;
+
+function getEmojiUnicodePrefixRegex() {
+  emojiUnicodePrefixRegex ??= new RegExp(`^(?:${emojiReplacementRegex})`);
+  return emojiUnicodePrefixRegex;
+}
+
+function matchEmojiSourceLength(escapedFull, pos) {
+  const slice = escapedFull.slice(pos);
+  const match =
+    slice.match(getEmojiUnicodePrefixRegex()) ||
+    slice.match(EMOJI_SHORTCODE_PREFIX_REGEX) ||
+    slice.match(EMOJI_EMOTICON_PREFIX_REGEX);
+  return match ? match[0].length : 0;
+}
 
 function splitShortcutSequence(shortcut) {
   return shortcut ? shortcut.split(/\s+/).filter(Boolean) : [];
@@ -66,6 +91,154 @@ function squareSwatchStyle(colors) {
   return trustHTML(
     `background: linear-gradient(90deg, ${safeColors[0]} 50%, ${safeColors[1]} 50%)`
   );
+}
+
+function buildTopicMeta(item, taggingEnabled) {
+  const topic = item?.topic;
+  if (!topic) {
+    return null;
+  }
+
+  const categoryBadge = topic.category
+    ? dCategoryLink(topic.category, { link: false })
+    : null;
+  const hasCategory = Boolean(categoryBadge?.toString());
+
+  let tagsList = null;
+  if (taggingEnabled) {
+    if (typeof topic.get === "function") {
+      tagsList = dDiscourseTags(topic, { tagName: "span" });
+    } else if (topic.tags?.length) {
+      tagsList = dDiscourseTags(null, { tags: topic.tags, tagName: "span" });
+    }
+  }
+  const hasTags = Boolean(tagsList?.toString());
+
+  if (!hasCategory && !hasTags) {
+    return null;
+  }
+
+  return {
+    category: hasCategory ? categoryBadge : null,
+    tags: hasTags ? tagsList : null,
+  };
+}
+
+function renderHighlightedEmojiLabel(labelSegments) {
+  if (!labelSegments?.length) {
+    return null;
+  }
+
+  const escapedParts = labelSegments.map((segment) => ({
+    text: escapeExpression(segment.text || ""),
+    match: Boolean(segment.match),
+  }));
+  const escapedFull = escapedParts.map((part) => part.text).join("");
+  const emojiFull = emojiUnescape(escapedFull);
+
+  if (!emojiFull || emojiFull === escapedFull) {
+    return null;
+  }
+
+  if (!escapedParts.some((part) => part.match)) {
+    return trustHTML(emojiFull);
+  }
+
+  const isMatch = new Uint8Array(escapedFull.length);
+  let cursor = 0;
+  for (const part of escapedParts) {
+    if (part.match) {
+      isMatch.fill(1, cursor, cursor + part.text.length);
+    }
+    cursor += part.text.length;
+  }
+
+  const tokens = emojiFull.split(EMOJI_IMG_TAG_REGEX);
+  let pos = 0;
+  let html = "";
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!token) {
+      continue;
+    }
+
+    if (i % 2 === 1) {
+      let spanStart = pos;
+      let spanLength = matchEmojiSourceLength(escapedFull, spanStart);
+
+      while (
+        spanLength > 0 &&
+        emojiUnescape(escapedFull.slice(spanStart, spanStart + spanLength)) ===
+          ""
+      ) {
+        spanStart += spanLength;
+        spanLength = matchEmojiSourceLength(escapedFull, spanStart);
+      }
+
+      let nextPos;
+      if (spanLength > 0) {
+        nextPos = spanStart + spanLength;
+      } else {
+        let nextPlain = "";
+        for (let j = i + 1; j < tokens.length; j += 2) {
+          if (tokens[j]) {
+            nextPlain = tokens[j];
+            break;
+          }
+        }
+        nextPos = nextPlain
+          ? escapedFull.indexOf(nextPlain, spanStart + 1)
+          : escapedFull.length;
+        if (nextPos === -1) {
+          nextPos = escapedFull.length;
+        }
+      }
+
+      let highlighted = false;
+      for (let k = spanStart; k < nextPos; k++) {
+        if (isMatch[k]) {
+          highlighted = true;
+          break;
+        }
+      }
+
+      html += highlighted
+        ? `<mark class="command-center__highlight">${token}</mark>`
+        : token;
+
+      pos = nextPos;
+      continue;
+    }
+
+    const found = escapedFull.indexOf(token, pos);
+    if (found === -1) {
+      html += token;
+      continue;
+    }
+
+    let runStart = 0;
+    while (runStart < token.length) {
+      const matched = isMatch[found + runStart] === 1;
+      let runEnd = runStart + 1;
+      while (
+        runEnd < token.length &&
+        (isMatch[found + runEnd] === 1) === matched
+      ) {
+        runEnd++;
+      }
+
+      const slice = token.slice(runStart, runEnd);
+      html += matched
+        ? `<mark class="command-center__highlight">${slice}</mark>`
+        : slice;
+      runStart = runEnd;
+    }
+
+    pos = found + token.length;
+  }
+
+  return trustHTML(html);
 }
 
 const CommandCenterItemBody = <template>
@@ -109,14 +282,35 @@ const CommandCenterItemBody = <template>
   </span>
   <span class="command-center__item-body">
     <span class="command-center__item-label">
-      {{~#each @item.labelSegments as |segment|~}}
-        {{~#if segment.match~}}
-          <mark class="command-center__highlight">{{segment.text}}</mark>
+      {{~#let
+        (renderHighlightedEmojiLabel @item.labelSegments)
+        as |emojiLabel|
+      ~}}
+        {{~#if emojiLabel~}}
+          {{~emojiLabel~}}
         {{~else~}}
-          {{segment.text}}
+          {{~#each @item.labelSegments as |segment|~}}
+            {{~#if segment.match~}}
+              <mark class="command-center__highlight">{{segment.text}}</mark>
+            {{~else~}}
+              {{segment.text}}
+            {{~/if~}}
+          {{~/each~}}
         {{~/if~}}
-      {{~/each~}}
+      {{~/let~}}
     </span>
+    {{#let (buildTopicMeta @item @taggingEnabled) as |topicMeta|}}
+      {{#if topicMeta}}
+        <span class="command-center__item-topic-meta">
+          {{#if topicMeta.category}}
+            {{topicMeta.category}}
+          {{/if}}
+          {{#if topicMeta.tags}}
+            {{topicMeta.tags}}
+          {{/if}}
+        </span>
+      {{/if}}
+    {{/let}}
     {{#if @item.subtitle}}
       <span class="command-center__item-subtitle">
         {{@item.subtitle}}
@@ -143,6 +337,8 @@ const CommandCenterItemBody = <template>
 export default class CommandCenter extends Component {
   @service a11y;
   @service keyValueStore;
+  @service site;
+  @service siteSettings;
 
   @tracked query = this.args.initialQuery ?? "";
   @tracked scope = this.args.initialScope ?? null;
@@ -153,6 +349,7 @@ export default class CommandCenter extends Component {
 
   context;
   #asyncItemsByProvider = new Map();
+  #lastPointerPosition = null;
   #lockedLayout = null;
   #orderLocked = false;
   #orderLockTimer = null;
@@ -163,7 +360,9 @@ export default class CommandCenter extends Component {
 
   constructor() {
     super(...arguments);
-    this.context = buildContext(getOwner(this));
+    this.context = buildContext(getOwner(this), {
+      composerToolbarEvent: this.args.composerToolbarEvent,
+    });
     this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
 
     if (!this.activeSubMenu) {
@@ -308,6 +507,27 @@ export default class CommandCenter extends Component {
       return i18n("command_center.no_results", { query: trimmed });
     }
     return i18n("command_center.no_items");
+  }
+
+  get showAnonCta() {
+    return !this.context?.currentUser && !this.site.isReadOnly;
+  }
+
+  get canSignUp() {
+    return (
+      !this.site.isReadOnly &&
+      !this.siteSettings.invite_only &&
+      this.siteSettings.allow_new_registrations &&
+      !this.siteSettings.enable_discourse_connect
+    );
+  }
+
+  get anonCtaMessage() {
+    return i18n(
+      this.canSignUp
+        ? "command_center.anon_signup_cta"
+        : "command_center.anon_login_cta"
+    );
   }
 
   @action
@@ -464,18 +684,84 @@ export default class CommandCenter extends Component {
   }
 
   @action
-  onHoverItem(index) {
-    if (!this.activeSubMenu && this.query.trim()) {
-      this.#lockOrder();
+  onPointerEnter(event) {
+    if (
+      event.pointerType === "touch" ||
+      !Number.isFinite(event.clientX) ||
+      !Number.isFinite(event.clientY)
+    ) {
+      return;
     }
-    this.activeIndex = index;
-    this.#selectedItemId = this.flatItems[index]?.id || null;
+
+    this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
   }
 
   @action
-  onResultsPointerMove() {
+  onPointerLeave(event) {
+    if (event.pointerType === "touch") {
+      return;
+    }
+
+    this.#lastPointerPosition = null;
+  }
+
+  @action
+  onPointerMove(event) {
+    if (
+      event.pointerType === "touch" ||
+      !Number.isFinite(event.clientX) ||
+      !Number.isFinite(event.clientY)
+    ) {
+      return;
+    }
+
+    const last = this.#lastPointerPosition;
+    if (!last) {
+      this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
+      return;
+    }
+
+    if (
+      Math.abs(event.clientX - last.x) < 1 &&
+      Math.abs(event.clientY - last.y) < 1
+    ) {
+      return;
+    }
+
+    this.#lastPointerPosition = { x: event.clientX, y: event.clientY };
+
+    const target =
+      event.target instanceof Element
+        ? event.target
+        : event.target?.parentElement;
+    if (!target?.closest(".command-center__results")) {
+      return;
+    }
+
     if (!this.activeSubMenu && this.query.trim()) {
       this.#lockOrder();
+    }
+
+    const itemElement = target.closest(
+      ".command-center__item[data-flat-index]"
+    );
+    if (!itemElement) {
+      return;
+    }
+
+    const index = Number(itemElement.dataset.flatIndex);
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= this.flatItems.length
+    ) {
+      return;
+    }
+
+    const itemId = this.flatItems[index]?.id || null;
+    if (this.activeIndex !== index || this.#selectedItemId !== itemId) {
+      this.activeIndex = index;
+      this.#selectedItemId = itemId;
     }
   }
 
@@ -532,14 +818,25 @@ export default class CommandCenter extends Component {
     this.#focusInput();
   }
 
+  @action
+  showCreateAccount() {
+    this.args.closeModal?.();
+    getOwner(this).lookup("route:application")?.send("showCreateAccount");
+  }
+
+  @action
+  showLogin() {
+    this.args.closeModal?.();
+    getOwner(this).lookup("route:application")?.send("showLogin");
+  }
+
   #scheduleAsyncSearch() {
     this.#cancelAsyncSearch();
     this.isLoading = true;
-    this.#searchTimer = discourseDebounce(
-      this,
-      this.#runAsyncSearch,
-      ASYNC_DEBOUNCE_DELAY
-    );
+    const delay = this.context?.currentUser
+      ? ASYNC_DEBOUNCE_DELAY
+      : ANON_ASYNC_DEBOUNCE_DELAY;
+    this.#searchTimer = discourseDebounce(this, this.#runAsyncSearch, delay);
   }
 
   async #runAsyncSearch() {
@@ -815,7 +1112,13 @@ export default class CommandCenter extends Component {
   }
 
   <template>
-    <div class="command-center" ...attributes>
+    <div
+      class="command-center"
+      ...attributes
+      {{on "pointerenter" this.onPointerEnter}}
+      {{on "pointerleave" this.onPointerLeave}}
+      {{on "pointermove" this.onPointerMove}}
+    >
       <div class="command-center__input-row">
         <div class="command-center__input-group">
           {{dIcon "magnifying-glass" class="command-center__input-icon"}}
@@ -829,7 +1132,7 @@ export default class CommandCenter extends Component {
                 @title="command_center.back_to_parent"
               />
               <span class="command-center__scope-label">
-                {{this.activeSubMenu.label}}
+                {{dReplaceEmoji this.activeSubMenu.label}}
               </span>
             </span>
           {{else if this.scopeLabel}}
@@ -878,12 +1181,11 @@ export default class CommandCenter extends Component {
         class="command-center__results"
         id="command-center-listbox"
         role="listbox"
-        {{on "pointermove" this.onResultsPointerMove}}
       >
         {{#if (and this.isLoading (not this.hasResults))}}
           <DConditionalLoadingSpinner @condition={{true}} />
         {{else if this.hasResults}}
-          {{#each this.groupedResults as |group|}}
+          {{#each this.groupedResults key="key" as |group|}}
             <div
               aria-label={{group.label}}
               class="command-center__group"
@@ -892,7 +1194,7 @@ export default class CommandCenter extends Component {
             >
               <div class="command-center__group-label">{{group.label}}</div>
               {{! eslint-disable ember/template-require-context-role }}
-              {{#each group.items as |item|}}
+              {{#each group.items key="id" as |item|}}
                 {{#if item.url}}
                   <a
                     aria-selected={{if
@@ -908,14 +1210,17 @@ export default class CommandCenter extends Component {
                       )
                     }}
                     data-command-id={{item.id}}
+                    data-flat-index={{item.flatIndex}}
                     href={{item.url}}
                     id="command-center-option-{{item.flatIndex}}"
                     role="option"
                     tabindex="-1"
                     {{on "click" (fn this.onSelectItem item)}}
-                    {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
-                    <CommandCenterItemBody @item={{item}} />
+                    <CommandCenterItemBody
+                      @item={{item}}
+                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                    />
                   </a>
                 {{else}}
                   <button
@@ -932,14 +1237,17 @@ export default class CommandCenter extends Component {
                       )
                     }}
                     data-command-id={{item.id}}
+                    data-flat-index={{item.flatIndex}}
                     id="command-center-option-{{item.flatIndex}}"
                     role="option"
                     tabindex="-1"
                     type="button"
                     {{on "click" (fn this.onSelectItem item)}}
-                    {{on "mouseenter" (fn this.onHoverItem item.flatIndex)}}
                   >
-                    <CommandCenterItemBody @item={{item}} />
+                    <CommandCenterItemBody
+                      @item={{item}}
+                      @taggingEnabled={{this.siteSettings.tagging_enabled}}
+                    />
                   </button>
                 {{/if}}
               {{/each}}
@@ -950,6 +1258,32 @@ export default class CommandCenter extends Component {
           <p class="command-center__empty">{{this.emptyMessage}}</p>
         {{/if}}
       </div>
+
+      {{#if this.showAnonCta}}
+        <div class="command-center__anon-cta">
+          <p class="command-center__anon-cta-text">{{this.anonCtaMessage}}</p>
+          <div class="command-center__anon-cta-actions">
+            {{#if this.canSignUp}}
+              <DButton
+                class="btn-primary btn-small command-center__anon-signup"
+                @action={{this.showCreateAccount}}
+                @label="sign_up"
+              />
+              <DButton
+                class="btn-flat btn-small command-center__anon-login"
+                @action={{this.showLogin}}
+                @label="log_in"
+              />
+            {{else}}
+              <DButton
+                class="btn-primary btn-small command-center__anon-login"
+                @action={{this.showLogin}}
+                @label="log_in"
+              />
+            {{/if}}
+          </div>
+        </div>
+      {{/if}}
     </div>
   </template>
 }

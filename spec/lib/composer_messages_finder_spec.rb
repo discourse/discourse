@@ -427,12 +427,14 @@ RSpec.describe ComposerMessagesFinder do
     fab!(:user_1) { Fabricate(:user, last_seen_at: 3.years.ago) }
     fab!(:user_2) { Fabricate(:user, last_seen_at: 2.years.ago) }
     fab!(:user_3) { Fabricate(:user, last_seen_at: 6.months.ago) }
+    fab!(:viewer) { Fabricate(:user, trust_level: TrustLevel[2]) }
 
     before { SiteSetting.pm_warn_user_last_seen_months_ago = 24 }
 
     it "returns users that have not been seen recently" do
       users =
         ComposerMessagesFinder.user_not_seen_in_a_while(
+          Guardian.new(viewer),
           [user_1.username, user_2.username, user_3.username],
         )
       expect(users).to contain_exactly(user_1.username, user_2.username)
@@ -442,6 +444,7 @@ RSpec.describe ComposerMessagesFinder do
       SiteSetting.pm_warn_user_last_seen_months_ago = 30
       users =
         ComposerMessagesFinder.user_not_seen_in_a_while(
+          Guardian.new(viewer),
           [user_1.username, user_2.username, user_3.username],
         )
       expect(users).to contain_exactly(user_1.username)

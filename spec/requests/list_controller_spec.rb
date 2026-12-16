@@ -87,6 +87,30 @@ RSpec.describe ListController do
       expect(response.parsed_body["topic_list"]["filter_new_topic_ids"]).to eq([unread.id])
     end
 
+    it "applies the selected subset when the query uses the whole filter budget" do
+      sign_in(user)
+      unread = Fabricate(:topic, highest_post_number: 2)
+      Fabricate(
+        :topic_user,
+        user: user,
+        topic: unread,
+        last_read_post_number: 1,
+        notification_level: 2,
+      )
+      Fabricate(:topic)
+
+      get "/filter.json",
+          params: {
+            q: Array.new(20, "status:open").join(" "),
+            subset: "new-replies",
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
+        [unread.id],
+      )
+    end
+
     it "ignores unknown subsets and disables subset filtering with unified New" do
       sign_in(user)
       %w[unsupported new-replies].each do |subset|
@@ -1108,6 +1132,22 @@ RSpec.describe ListController do
       expect(response.body).to include(visible_first_post.raw)
     end
 
+    it "does not expose a whispered first post" do
+      whisper =
+        Fabricate(
+          :post,
+          topic:,
+          post_type: Post.types[:whisper],
+          raw: "whispered first post latest RSS secret",
+        )
+
+      get "/latest.rss"
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(topic.title)
+      expect(response.body).not_to include(whisper.raw)
+    end
+
     it "renders latest RSS" do
       get "/latest.rss"
       expect(response.status).to eq(200)
@@ -1434,6 +1474,30 @@ RSpec.describe ListController do
           deleted_moderated_child_topic.id,
         )
       end
+    end
+
+    it "does not expose whisper content from deleted topics in the category RSS feed" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      whispered_topic = Fabricate(:topic_with_op, category:, user:)
+      whisper =
+        Fabricate(
+          :post,
+          topic: whispered_topic,
+          user: admin,
+          post_type: Post.types[:whisper],
+          raw: "Staff only: the supplier contract number is ZEBRA-4471.",
+        )
+
+      sign_in(user)
+
+      delete "/t/#{whispered_topic.id}.json"
+      expect(response.status).to eq(200)
+
+      get "/c/#{category.slug}/#{category.id}.rss", params: { status: "deleted" }
+
+      expect(response.status).to eq(200)
+      expect(response.body).to include(whispered_topic.title)
+      expect(response.body).not_to include(whisper.raw)
     end
   end
 
@@ -2441,6 +2505,28 @@ RSpec.describe ListController do
       expect(response.parsed_body["topic_list"]["topics"]).to be_empty
     ensure
       Regexp.timeout = original_timeout
+    end
+
+    it "keeps anonymous repeated filters from adding unbounded subqueries" do
+      query = Array.new(20) { |index| "tag:#{tag.name},other#{index}" }.join(" ")
+
+      sql_queries = track_sql_queries { get "/filter.json", params: { q: query } }
+
+      expect(response.status).to eq(200)
+      expect(sql_queries.map { |sql| sql.scan('FROM "topic_tags"').size }.max).to eq(20)
+    end
+
+    it "accepts dashboard-style filters with more than 20 categories" do
+      categories = Fabricate.times(21, :category)
+      matching_topic = Fabricate(:topic, category: categories.last)
+      query = "status:open created-after:2000-01-01 =category:#{categories.map(&:slug).join(",")}"
+
+      get "/filter.json", params: { q: query }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_list"]["topics"].map { |entry| entry["id"] }).to eq(
+        [matching_topic.id],
+      )
     end
 
     it "returns category definition topics if `show_category_definitions_in_topic_lists` site setting is enabled" do

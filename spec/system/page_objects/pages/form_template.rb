@@ -13,13 +13,38 @@ module PageObjects
         self
       end
 
+      def visit_edit(template)
+        page.visit("/admin/customize/form-templates/#{template.id}")
+        self
+      end
+
       # Form Template Index
       def has_form_template_table?
         page.has_selector?("table.form-templates__table")
       end
 
-      def click_view_form_template
-        find(".form-templates__table tr:first-child .btn-view-template").click
+      def click_view_form_template(name: nil)
+        find(".form-templates__table tbody tr", text: name, match: :first).find(
+          ".btn-view-template",
+        ).click
+      end
+
+      def click_edit_from_view_modal
+        find(".customize-form-template-view-modal .d-modal__footer .btn-primary").click
+      end
+
+      def has_preview_label?(text)
+        has_css?(
+          ".customize-form-template-view-modal .form-template-field__label",
+          exact_text: text,
+        )
+      end
+
+      def has_no_preview_label?(text)
+        has_no_css?(
+          ".customize-form-template-view-modal .form-template-field__label",
+          exact_text: text,
+        )
       end
 
       def click_toggle_preview
@@ -110,6 +135,74 @@ module PageObjects
 
       def has_preview_button_with_state?(disabled:)
         find_button("Preview", disabled:)
+      end
+
+      def has_no_localizations_section?
+        has_no_css?(".form-templates__localizations")
+      end
+
+      def has_source_locale?(locale)
+        has_css?("#form-template-source-locale option[value='#{locale}']:checked", visible: :all)
+      end
+
+      def has_unknown_source_locale?
+        source_locale.has_no_value?
+      end
+
+      def select_source_locale(locale)
+        source_locale.select(locale)
+      end
+
+      def click_add_localization
+        find(".form-templates__add-localization").click
+      end
+
+      def select_new_localization_locale(locale)
+        select =
+          find(
+            "#{localization_row_selector(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)} select",
+          )
+        PageObjects::Components::DNativeSelect.new(select).select(locale)
+      end
+
+      def click_remove_localization_for_locale(locale)
+        find(localization_row_selector(locale)).find(".form-templates__localization-remove").click
+      end
+
+      def fill_in_localization(locale, text)
+        find(localization_row_selector(locale)).find("textarea").fill_in(with: text)
+      end
+
+      def type_in_localization(locale, text)
+        find(localization_row_selector(locale)).find("textarea").send_keys(text)
+      end
+
+      def has_focused_localization_text?(locale)
+        has_css?("#{localization_row_selector(locale)} textarea:focus")
+      end
+
+      def has_localization_text?(locale, text)
+        has_css?("#{localization_row_selector(locale)} textarea") do |input|
+          input.value.include?(text)
+        end
+      end
+
+      def has_localization_error?(locale)
+        has_css?("#{localization_row_selector(locale)} .alert-error")
+      end
+
+      def has_no_localization_row?(locale)
+        has_no_css?(localization_row_selector(locale))
+      end
+
+      private
+
+      def source_locale
+        PageObjects::Components::DNativeSelect.new("#form-template-source-locale")
+      end
+
+      def localization_row_selector(locale)
+        ".form-templates__localization-row:has(option[value='#{locale}']:checked)"
       end
     end
   end

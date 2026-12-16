@@ -225,6 +225,8 @@ sr:
         name: "Ime foruma"
         description: "Opis"
         summary: "Rezime"
+        select_credential: "odaberi"
+        done: "Gotovo"
         save: "Sačuvaj"
         remove_parameter: "Ukloni"
         parameter_required: "Potrebno"

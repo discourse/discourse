@@ -234,6 +234,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"

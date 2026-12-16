@@ -5098,6 +5098,17 @@ RSpec.describe PostsController do
           expect(response.body).to eq(visible_raw)
         end
       end
+
+      it "prevents anonymous access to the revision preceding a hidden revision" do
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: "moderator-redacted secret")
+        post.revise(post.user, raw: "Visible version")
+        post.revisions.find_by(number: 3).hide!
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        expect(response).to be_forbidden
+      end
     end
 
     context "with a hidden post" do

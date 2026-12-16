@@ -12,6 +12,10 @@ ru:
           chat: Чат
         sections:
           chat_general: "Основное"
+          chat_access: "Доступ и права"
+          chat_messages: "Сообщения и редактирование"
+          chat_moderation: "Модерация и ограничения частоты"
+          chat_retention: "Хранение и архивирование"
         units:
           messages:
             one: "сообщение"
@@ -20,6 +24,7 @@ ru:
             other: "сообщений"
         chat_preferred_index:
           channels: "Каналы"
+          direct_messages: "Личные сообщения"
           my_threads: "Мои цепочки сообщений"
         chat_archive_destination_topic_status:
           archived: "Архивные"
@@ -62,6 +67,8 @@ ru:
           many: "%{formatted_number} сообщений чата"
           other: "%{formatted_number} сообщения чата"
     chat:
+      new_chat: "Новый чат"
+      homepage_option: "Канал чата"
       edit_category:
         tab_title: "Чат"
         channel: "Канал"
@@ -91,13 +98,21 @@ ru:
       pinned_messages:
         title: "Закрепленные сообщения"
         close: "Закрыть закрепленные сообщения"
+        dismiss: "Закрыть баннер закреплённых сообщений для себя"
+        show: "Показать баннер закреплённых сообщений"
         pinned_by_you: "Закреплено тобой"
         pinned_by_user: "Закреплено пользователем %{username}"
+        message_unpinned: "Сообщение откреплено"
       pinned_bar:
         title: "Закреплена"
+        jump_to_pinned: "Перейти к закреплённому сообщению"
       no_pinned_messages: "В этом канале нет закрепленных сообщений."
       pin_message: "Закрепить сообщение"
       unpin_message: "Открепить сообщение"
+      broadcast_to_channel: "Отправить в канал #%{channelName}"
+      remove_broadcast_from_channel: "Удалить из канала #%{channelName}"
+      broadcast_to_dm: "Также отправить в основной чат"
+      remove_broadcast_from_dm: "Удалить из основного чата"
       pinned: "Закреплена"
       browse_all_channels: "Просмотреть все каналы"
       see_in: "Смотреть в:"
@@ -118,6 +133,7 @@ ru:
           other: "Точно удалить эти %{count} сообщения?"
       channel_settings:
         title: "Настройки канала"
+        page_title: "Настройки канала %{channel}"
         star_channel: "Помеченные каналы"
         unstar_channel: "Убрать Избранное"
         close_channel: "Закрыть канал"
@@ -127,6 +143,16 @@ ru:
         archive_channel: "Архивировать канал"
         delete_channel: "Удалить канал"
         danger_zone:
+          title: "Опасная зона"
+          archive_title: "Архивировать этот канал"
+          archive_description: "Переместить сообщения этого канала в тему и сделать канал доступным только для чтения."
+          close_title: "Закрыть этот канал"
+          close_description: "Запретить участникам отправлять новые сообщения. Канал можно снова открыть в любой момент."
+          open_title: "Открыть канал снова"
+          open_description: "Разрешить участникам снова отправлять сообщения в этот канал."
+          delete_title: "Удалить этот канал"
+          delete_description: "После удаления этот канал и все его сообщения восстановить будет нельзя."
+          leave_title: "Покинуть этот канал"
           leave_description: "Вы перестанете получать сообщения и уведомления с этого канала. Вы можете присоединиться снова в любое время."
         join_channel: "Подписаться на канал"
         leave_channel: "Покинуть канал"
@@ -174,6 +200,8 @@ ru:
       muted: "Отключённый"
       joined: "подписан"
       empty_state:
+        direct_message_cta: "Начать личное сообщение или групповой чат"
+        direct_message: "Также можно начать личное сообщение или групповой чат с одним или несколькими пользователями."
         title: "Каналы не обнаружены"
         my_threads: "У вас пока нет цепочек сообщений. Здесь появятся цепочки сообщений, в которых вы участвуете."
       email_frequency:
@@ -298,6 +326,33 @@ ru:
         header: "Заголовок чата"
         composer: "Редактор чата"
         channels_list: "Список каналов чата"
+      screen_reader:
+        new_message: "%{username}: %{message}"
+        new_messages:
+          one: "%{count} новое сообщение"
+          few: "%{count} новых сообщения"
+          many: "%{count} новых сообщений"
+          other: "%{count} нового сообщения"
+        new_image:
+          one: "%{username} отправил(а) %{count} изображение"
+          few: "%{username} отправил(а) %{count} изображения"
+          many: "%{username} отправил(а) %{count} изображений"
+          other: "%{username} отправил(а) %{count} изображения"
+        new_attachment:
+          one: "%{username} отправил(а) %{count} вложение"
+          few: "%{username} отправил(а) %{count} вложения"
+          many: "%{username} отправил(а) %{count} вложений"
+          other: "%{username} отправил(а) %{count} вложения"
+        new_message_with_image:
+          one: "%{username}: %{message} (с %{count} изображением)"
+          few: "%{username}: %{message} (с %{count} изображениями)"
+          many: "%{username}: %{message} (с %{count} изображениями)"
+          other: "%{username}: %{message} (с %{count} изображения)"
+        new_message_with_attachment:
+          one: "%{username}: %{message} (с %{count} вложением)"
+          few: "%{username}: %{message} (с %{count} вложениями)"
+          many: "%{username}: %{message} (с %{count} вложениями)"
+          other: "%{username}: %{message} (с %{count} вложения)"
       no_direct_message_channels: "Вы еще не начали общение через прямые сообщения!"
       no_direct_message_channels_cta: "Начать разговор"
       no_public_channels: "Вы еще не присоединились ни к одному каналу!"
@@ -305,8 +360,13 @@ ru:
       kicked_from_channel: "У вас больше нет доступа к этому каналу."
       chat_notifications_title: "Уведомления чата"
       personalization_title: "Персонализация"
+      accessibility_title: "Специальные возможности"
       ignore_channel_wide_mention:
         title: "Игнорировать на канале массовые упоминания"
+      announce_new_messages:
+        title: "Озвучивать новые сообщения для программ чтения с экрана"
+      new_message_sound:
+        title: "Воспроизводить звук при новых сообщениях, когда вкладка с чатом активна"
       show_thread_title_prompts:
         title: "Показывать подсказки к заголовку цепочки сообщений"
         description: "Показывать подсказки при выборе заголовка для цепочки сообщений"
@@ -325,8 +385,11 @@ ru:
         read_only: "Канал в режиме «только для чтения», вы не можете отправлять новые сообщения."
       placeholder_silenced: "В настоящее время вы не можете отправлять сообщения."
       remove_upload: "Удалить файл"
+      preview_upload: "Открыть предпросмотр файла %{filename}"
       react: "Реакция с помощью эмодзи"
       reply: "Ответить"
+      message_actions: "Действия с сообщением"
+      more_message_actions: "Другие действия с сообщением"
       edit: "Изменить"
       copy_link: "Копировать ссылку"
       copy_text: "Копировать текст"
@@ -334,6 +397,8 @@ ru:
       message_too_long: "Сообщение слишком длинное, оно должно содержать не более %{count} симв."
       retry_staged_message:
         title: "Ошибка сети"
+        rate_limited_title: "Слишком много сообщений"
+        rate_limited_waiting: "Слишком много сообщений, подождите немного"
         action: "Отправить ещё раз?"
       bookmark_message: "Закладка"
       bookmark_message_edit: "Редактировать закладку"
@@ -350,13 +415,28 @@ ru:
         other: "У вас %{count} непрочитанного обсуждения"
       scroll_to_bottom: "Прокрутка вниз"
       scroll_to_new_messages: "Новые сообщения"
+      new_messages:
+        one: "%{count} новое сообщение"
+        few: "%{count} новых сообщения"
+        many: "%{count} новых сообщений"
+        other: "%{count} нового сообщения"
       sound:
         title: "Звук уведомления"
+        preview: "Воспроизвести выбранный звук для предпросмотра"
       sounds:
         none: "Нет"
+        classic: "Классический и чистый"
+        soft: "Мягкая маримба"
+        retro: "Ретро 8-бит"
+        bubble: "Игривые пузырьки"
+        ethereal: "Воздушный хрусталь"
       title: "чат"
       title_capitalized: "Чат"
       chat_with_user: "Чат с %{username}"
+      disabled:
+        title: "Вы отключили чат"
+        body: "Включите его снова, чтобы просматривать каналы и сообщения."
+        cta: "Мои настройки чата"
       upload: "Прикрепить файл"
       upload_to_channel: "Загрузить в канал «%{title}»"
       upload_to_thread: "Загрузить в цепочку сообщений"
@@ -365,6 +445,7 @@ ru:
         few: "%{count} файла"
         many: "%{count} файла"
         other: "%{count} файла"
+      youtube: "YouTube"
       you_flagged: "Вы пожаловались на это сообщение"
       exit: "выйти из чата"
       channel_status:
@@ -389,6 +470,7 @@ ru:
         filter_input_placeholder: Поиск канала по названию
         filter_joined_all: "Все"
         filter_joined_joined: "Регистрация"
+        filter_joined_not_joined: "Не участвую"
       chat_message_separator:
         today: Сегодня
         yesterday: Вчера
@@ -440,6 +522,8 @@ ru:
         input_placeholder: Укажите название
         slug_description: Слаг канала используется в URL-адресе вместо названия канала.
         name: Название канала
+        slug: Слаг канала
+        emoji: Эмодзи канала
         reset_emoji: Сбросить эмодзи
       channel_edit_description_modal:
         input_placeholder: Добавить описание
@@ -463,7 +547,24 @@ ru:
           few: "%{count} участника"
           many: "%{count} участников"
           other: "%{count} участников"
+        empty_state:
+          title: "Это начало канала «%{channelName}»"
+          joined_title: "Вы первыми присоединились к каналу «%{channelName}»"
+          direct_message_title: "Начните разговор с пользователем %{name}"
+          guest_tip: "Вы читаете как гость. Разговор начнётся, как только участники напишут первые сообщения — присоединяйтесь, чтобы стать одним из них."
+          joined_tip: "Напишите первое сообщение и начните разговор."
+          members_here:
+            one: "Здесь <strong>%{count} участник</strong>"
+            few: "Здесь <strong>%{count} участника</strong>"
+            many: "Здесь <strong>%{count} участников</strong>"
+            other: "Здесь <strong>%{count} участника</strong>"
+          no_other_members: "Других участников пока нет"
         preview_card:
+          guest_title: "Присоединяйтесь к каналу «%{channelName}», чтобы начать общение"
+          guest_body: "Читать могут все. Зарегистрируйтесь, чтобы писать сообщения, ставить реакции и отвечать — это займёт около 30 секунд."
+          join_body: "Вы сможете писать сообщения и отвечать, а канал появится в списке каналов."
+          no_access_title: "Вы не можете присоединиться к каналу «%{channelName}»"
+          no_access_body: "Сейчас этот канал закрыт для новых участников."
           log_in: "Войти"
           sign_up: "Регистрация"
       create_channel:
@@ -530,17 +631,26 @@ ru:
         create: "Создать канал"
         description: "Описание"
         name: "Название канала"
+        slug: "Слаг канала"
         title: "Новый канал"
         type: "Тип"
         types:
           category: "Категория"
           topic: "Тема"
         emoji:
+          label: "Эмодзи канала"
           reset: "Сбросить эмодзи"
       reviewable:
         type: "Сообщение чата"
         message_in_channel: "Канал"
       reactions:
+        add: "Отреагировать эмодзи %{emoji}"
+        remove: "Удалить реакцию %{emoji}"
+        counted:
+          one: "Реакция %{emoji}, %{count} человек"
+          few: "Реакция %{emoji}, %{count} человека"
+          many: "Реакция %{emoji}, %{count} человек"
+          other: "Реакция %{emoji}, %{count} человека"
         only_you: "<span>Вы отреагировали с эмодзи</span>:%{emoji}:"
         you_and_single_user: "<span>Вы и %{username} отреагировали с эмодзи </span>:%{emoji}:"
         you_and_multiple_users: "<span>Вы, %{commaSeparatedUsernames} и %{username} отреагировали с эмодзи </span>:%{emoji}:"
@@ -563,16 +673,22 @@ ru:
           many: "<span>%{commaSeparatedUsernames} и еще %{count} отреагировали с эмодзи </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} и еще %{count} отреагировали с эмодзи </span>:%{emoji}:"
       composer:
+        formatting: "Форматирование"
         toggle_toolbar: "Переключить панель инструментов"
+        formatting_bar: "Панель форматирования"
         rich_text: "Форматированный текст"
         italic_text: "текст, выделенный курсивом"
         bold_text: "Жирный"
         code_text: "Код"
         send: "Отправить"
+        broadcast_label: "Также отправить в канал #%{channelName}"
+        broadcast_label_dm: "Также отправить в основной чат ЛС"
       quote:
         original_channel: 'Первоначально отправлено в <a href="%{channelLink}">%{channel}</a>'
         copy_success: "Цитата из чата скопирована в буфер обмена"
         default_thread_title: "Цепочка сообщений"
+        transcript_label: "Стенограмма"
+        transcript_region: "Стенограмма из канала %{channel}"
       notification_levels:
         never: "Никогда"
         mention: "Только для упоминаний"
@@ -593,6 +709,12 @@ ru:
         muted_until_hint: "блокировка до %{until}"
         mute_options:
           "off": "Выключено"
+          15_minutes: "На 15 минут"
+          1_hour: "На 1 час"
+          8_hours: "На 8 часов"
+          24_hours: "На 24 часа"
+          until_unmuted: "Пока не включу обратно"
+          current: "До %{until}"
         threading_enabled: "Включено"
         threading_disabled: "Отключено"
         muted_on: "Включено"
@@ -617,6 +739,7 @@ ru:
         short_title: Искать
         title: Поиск чата
         aria_label: "Перейти к поиску чата"
+        channel_aria_label: "Искать в этом канале"
         no_results: "Ничего не найдено"
         sort:
           relevance: "По соответствию"
@@ -627,21 +750,39 @@ ru:
       direct_messages:
         title: "Прямые сообщения"
         aria_label: "Перейти к прямым сообщениям"
+        new: "Новое личное сообщение"
         new_group: "Новый групповой чат"
         create: "Создать"
         leave: "Покинуть канал"
         close: "Закрыть канал"
         cannot_create: "Вы не можете отправлять прямые сообщения."
       channel_list:
+        apply_filters: "Применить фильтры к каналам"
         title: "Каналы"
         aria_label: "Перейти к списку каналов"
         options:
+          title: "Параметры списка каналов"
           filter: "Фильтр"
+          sort: "Сортировка"
+          current_filter: "Фильтр: %{filter}"
+          current_sort: "Сортировка: %{sort}"
         filter:
+          title: "Фильтровать каналы:"
           all: "Все каналы"
+          active: "Только активные"
+          active_description: "Новая активность за последние дни: %{days}"
+          unread: "Непрочитанные"
           mentions: "Упоминания"
         sort:
+          title: "Сортировать каналы:"
+          alphabetical: "По алфавиту"
+          recent_activity: "По последней активности"
           priority: "Приоритет"
+          priority_description: "Упоминания, затем непрочитанные, затем недавняя активность; внутри каждой группы — по алфавиту"
+          priority_description_dms: "Упоминания, затем непрочитанные, затем недавняя активность"
+        empty:
+          filtered: "Нет каналов, соответствующих этому фильтру."
+          show_all: "Показать все каналы"
       incoming_webhooks:
         back: "Назад"
         channel_placeholder: "Выберите канал"
@@ -720,6 +861,11 @@ ru:
           few: "%{count} дня"
           many: "%{count} дней"
           other: "%{count} дня"
+        long:
+          one: "%{chatSettingsLink} установлено, что сообщения канала будут сохраняться в течение %{count} дней."
+          few: "%{chatSettingsLink} настроены на хранение сообщений канала в течение %{count} дней."
+          many: "%{chatSettingsLink} настроены на хранение сообщений канала в течение %{count} дней."
+          other: "%{chatSettingsLink} настроены на хранение сообщений канала в течение %{count} дня."
       flags:
         off_topic: "Это сообщение не имеет отношения к текущему обсуждению, как указано в названии канала, и, вероятно, его следует переместить в другое место."
         inappropriate: "Это сообщение содержит контент, который обоснованно можно считать оскорбительным или нарушающим <a href=\"%{basePath}/guidelines\">рекомендации для сообщества</a>."
@@ -729,6 +875,8 @@ ru:
         notify_moderators: "Это сообщение требует внимания персонала по причине, не указанной выше."
       flagging:
         action: "Пожаловаться на сообщение"
+      anonymous_flagging:
+        description: "Чтобы сообщить о незаконном контенте, напишите на <a href='mailto:%{email}?subject=Незаконный контент: %{channel_title}&body=Это сообщение чата %{url} содержит незаконный контент.'>%{email}</a>"
       thread:
         title: "Название"
         view_thread: Просмотреть цепочку
@@ -738,6 +886,8 @@ ru:
           many: "%{count} ответов"
           other: "%{count} ответа"
         label: Цепочка
+        broadcast_also_sent_to: "Отправлено в"
+        broadcast_sent_from_thread: "Отправлено из обсуждения"
         close: "Закрыть цепочку"
         original_message:
           started_by: "Кем начата"
@@ -783,8 +933,14 @@ ru:
           custom: "Пользовательские реакции"
       command_center:
         group: "Чат"
+        channel_subtitle: "Канал чата"
+        dm_subtitle: "Личное сообщение"
         new_message: "Новое сообщение в чате"
+        toggle_drawer: "Включить/выключить панель чата"
+        chat_with_user: "Чат с пользователем @%{username}"
         chat_with_group: "Чат с %{group}"
+        user_cannot_chat: "Чат недоступен для пользователя @%{username}."
+        group_cannot_chat: "Чат недоступен для группы «%{group}»."
     notifications:
       chat_invitation: "пригласил вас присоединиться к каналу чата"
       chat_invitation_html: "<span>Пользователь %{username}</span> <span> пригласил вас присоединиться к каналу</span>"
@@ -800,6 +956,11 @@ ru:
           direct_html: '<span>Пользователь %{username}</span> <span>упомянул вас на канале «%{channel}»</span>'
           other_plain: 'упомянул(а) %{identifier} в канале «%{channel}»'
           other_html: '<span>%{username}</span> <span>упомянул(а) %{identifier} в канале «%{channel}»</span>'
+        direct_message_chat_mention:
+          direct: "упомянул(а) вас в личном сообщении"
+          direct_html: "<span>%{username}</span> <span>упомянул(а) вас в личном сообщении</span>"
+          other_plain: "упомянул(а) %{identifier} в личном сообщении"
+          other_html: "<span>%{username}</span> <span>упомянул(а) %{identifier} в личном сообщении</span>"
         chat_message: "Новое сообщение в чате"
         chat_quoted: "Пользователь %{username} процитировал ваше сообщение в чате"
       titles:
@@ -843,6 +1004,7 @@ ru:
           composer_bold: "%{shortcut} Жирный (только в редакторе)"
           composer_italic: "%{shortcut} Курсив (только в редакторе)"
           composer_code: "%{shortcut} Код (только в редакторе)"
+          composer_formatting_bar: "%{shortcut} Показать/скрыть панель форматирования (только редактор)"
           drawer_toggle: "%{shortcut} Включить/выключить панель чата"
           drawer_close: "%{shortcut} Закрыть панель чата"
           mark_all_channels_read: "%{shortcut} Пометить все каналы прочитанными"
@@ -871,6 +1033,9 @@ ru:
         chat:
           title: Чат
     sidebar:
+      start_new_dm:
+        text: Начать личный или групповой чат
+        title: Новое личное сообщение или групповой чат
       panels:
         chat:
           label: "Чат"
@@ -879,24 +1044,61 @@ ru:
         requires_chat: "Для работы требуется включить плагин чата."
       nodes:
         "action:send_chat_message": "Отправить сообщение в чат"
+        "action:chat_approval": "Одобрение в чате"
         "trigger:chat_message_created": "Сообщение в чате создано"
+      node_descriptions:
+        "action:send_chat_message": "Отправляет сообщение в канал чата или личное сообщение одному или нескольким пользователям"
+        "action:chat_approval": "Отправить запрос на одобрение в канал чата и дождаться ответа"
+        "trigger:chat_message_created": "Срабатывает при создании нового сообщения в чате"
       chat_message_created:
         channel_id: "Канал"
+        channel_id_description: "Оставьте пустым, чтобы триггер срабатывал во всех каналах чата."
       send_chat_message:
+        target: "Куда отправить"
         targets:
           channel: "Канал"
+          user: "Пользователи (каждому отдельное личное сообщение)"
+          group: "Группа (одно общее личное сообщение для всех)"
         channel_id: "Канал"
+        thread_id: "ID цепочки сообщений"
+        thread_id_description: "Отвечать в этой цепочке сообщений, а не в основном канале. Оставьте поле пустым, чтобы отправить сообщение в канал."
         target_usernames: "Получатели"
+        target_usernames_description: "Пользователи, которым нужно отправить сообщение. Чтобы выбрать их из каждого элемента, используйте выражение вида $trigger.user.username."
         message: "Сообщение"
         actor_username: "Отправитель"
+        actor_username_description: "Сообщения отправляются от имени этого пользователя, и все видят его автором. При отправке в канал пользователь должен быть его участником."
       chat_approval:
         message: "Сообщение"
         buttons: "Кнопки"
+        buttons_description: "Добавьте от одной до десяти кнопок ответа."
+        add_button: "Добавить кнопку"
+        label: "Текст кнопки"
+        label_description: "Текст, отображаемый на кнопке."
+        label_placeholder: "Текст кнопки"
         value: "Значение"
+        value_description: "Значение, которое возвращает рабочий процесс при нажатии этой кнопки."
+        value_placeholder: "Возвращаемое значение"
         style: "Стиль"
+        style_description: "Выберите стиль кнопки или оставьте поле пустым, чтобы сохранить стандартный вид кнопки чата."
+        style_none: "Без стиля"
         style_default: "Домашнюю страницу"
         style_primary: "Основная"
+        style_danger: "Опасное действие"
         style_success: "Успех"
+        style_flat: "Плоская"
+        style_transparent: "Прозрачная"
         icon: "Значок"
+        icon_description: "Выберите значок, который будет отображаться перед текстом кнопки."
+        approve_label: "Текст кнопки одобрения"
+        approve_label_description: "Если оставить пустым, по умолчанию используется «Одобрить»."
+        deny_label: "Текст кнопки отклонения"
+        deny_label_description: "Если оставить пустым, по умолчанию используется «Отклонить»."
         channel_id: "Канал"
+        channel_id_description: "Канал чата, в который будет отправлено сообщение с запросом на одобрение."
         timeout_minutes: "Тайм-аут (минуты)"
+        timeout_minutes_description: "Оставьте пустым, чтобы не ограничивать время ожидания."
+        timeout_action: "По истечении времени ожидания"
+        timeout_action_description: "Что делать, если время ожидания одобрения истекло."
+        timeout_action_continue: "Продолжить рабочий процесс"
+        timeout_action_deny: "Продолжить как при отклонении"
+        timeout_action_fail: "Завершить рабочий процесс с ошибкой"

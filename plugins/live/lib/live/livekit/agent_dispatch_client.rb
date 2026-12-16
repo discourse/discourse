@@ -28,7 +28,6 @@ module Live
               roomAdmin: true,
               room: name,
             },
-            timeout: 5,
           )
         return { ok: true, data: {} } if method == "DeleteDispatch" && response.status == 404
         return { ok: true, data: JSON.parse(response.body) } if response.status == 200

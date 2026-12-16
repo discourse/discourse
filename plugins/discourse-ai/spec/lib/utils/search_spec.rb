@@ -37,6 +37,25 @@ RSpec.describe DiscourseAi::Utils::Search do
     c
   end
 
+  it "omits tags from search rows when the requester cannot see PM tags" do
+    SiteSetting.tagging_enabled = true
+    SiteSetting.pm_tags_allowed_for_groups = ""
+    pm = Fabricate(:private_message_topic, user:, tags: [tag_funny])
+    post = Fabricate(:post, topic: pm, user:)
+
+    expect(described_class.format_row(topic: pm, post:, guardian: user.guardian)).not_to have_key(
+      :tags,
+    )
+  end
+
+  it "keeps public tag names on PM results for custom tools without an Agent Guardian" do
+    SiteSetting.tagging_enabled = true
+    pm = Fabricate(:private_message_topic, user:, tags: [tag_funny, tag_hidden])
+    post = Fabricate(:post, topic: pm, user:)
+
+    expect(described_class.format_row(topic: pm, post:)[:tags]).to eq(tag_funny.name)
+  end
+
   describe ".perform_search" do
     it "returns search results with correct format" do
       post = Fabricate(:post, topic: topic_with_tags)

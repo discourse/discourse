@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module UpcomingChanges
+  WHATS_NEW_STATUSES = %i[beta stable permanent].freeze
+
   # Some upcoming changes make no sense to display to admins,
   # for example ones related to Horizon theme makes no sense to
   # display if Horizon is not installed or is disabled, a change
@@ -565,6 +567,7 @@ module UpcomingChanges
   def self.clear_caches!
     Discourse.cache.delete(current_statuses_cache_key)
     Discourse.cache.delete(permanent_upcoming_changes_cache_key)
+    Discourse.cache.delete(whats_new_upcoming_changes_cache_key)
     DiscourseUpdates.clear_latest_new_feature_created_at_cache
   end
 
@@ -582,18 +585,19 @@ module UpcomingChanges
     Discourse
       .cache
       .fetch(current_statuses_cache_key) do
-        results = DB.query(<<-SQL, status_changed: UpcomingChangeEvent.event_types[:status_changed])
-          WITH latest_status_changes AS (
-            SELECT upcoming_change_name, MAX(created_at) as created_at
-            FROM upcoming_change_events
-            WHERE event_type = :status_changed
-            GROUP BY upcoming_change_name
-            ORDER BY MAX(created_at) DESC
-          )
-          SELECT latest_status_changes.upcoming_change_name, latest_status_changes.created_at, upcoming_change_events.event_data->>'new_value' as new_value, (upcoming_change_events.event_data->>'was_conditionally_displayed')::boolean as was_conditionally_displayed
-          FROM latest_status_changes
-          INNER JOIN upcoming_change_events ON upcoming_change_events.upcoming_change_name = latest_status_changes.upcoming_change_name AND upcoming_change_events.created_at = latest_status_changes.created_at
-          ORDER BY latest_status_changes.created_at DESC
+        results = DB.query(<<~SQL, status_changed: UpcomingChangeEvent.event_types[:status_changed])
+          SELECT DISTINCT ON (upcoming_change_name)
+            upcoming_change_name,
+            created_at,
+            event_data->>'new_value' AS new_value,
+            (event_data->>'was_conditionally_displayed')::boolean AS was_conditionally_displayed,
+            -- Permanent events without a whats_new_at key predate What's New listing Beta changes.
+            event_data->>'new_value' = 'permanent' AND
+              event_data->'whats_new_at' IS NULL AS legacy_permanent,
+            (event_data->>'whats_new_at')::timestamp AS whats_new_at
+          FROM upcoming_change_events
+          WHERE event_type = :status_changed
+          ORDER BY upcoming_change_name, created_at DESC, id DESC
         SQL
 
         results.each_with_object({}) do |result, statuses|
@@ -601,6 +605,8 @@ module UpcomingChanges
             status: result.new_value,
             changed_at: result.created_at,
             was_conditionally_displayed: result.was_conditionally_displayed,
+            legacy_permanent: result.legacy_permanent,
+            whats_new_at: result.whats_new_at,
           }
         end
       end
@@ -614,14 +620,26 @@ module UpcomingChanges
   # to save time in other places in the codebase when we have to figure out
   # whether a change is permanent or not.
   def self.permanent_upcoming_changes
+    cached_upcoming_changes(permanent_upcoming_changes_cache_key, [:permanent])
+  end
+
+  def self.whats_new_upcoming_changes_cache_key
+    "upcoming_changes_whats_new::#{Discourse.git_version}"
+  end
+
+  def self.whats_new_upcoming_changes
+    cached_upcoming_changes(whats_new_upcoming_changes_cache_key, WHATS_NEW_STATUSES)
+  end
+
+  private_class_method def self.cached_upcoming_changes(cache_key, filter_statuses)
     Discourse
       .cache
-      .fetch(permanent_upcoming_changes_cache_key) do
+      .fetch(cache_key) do
         result =
           UpcomingChanges::List.call(
             guardian: Discourse.system_user.guardian,
             options: {
-              filter_statuses: [:permanent],
+              filter_statuses:,
             },
           )
 

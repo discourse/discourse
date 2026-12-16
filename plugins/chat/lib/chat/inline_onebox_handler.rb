@@ -3,6 +3,8 @@
 module Chat
   class InlineOneboxHandler
     def self.handle(url, route)
+      return if MessageOneboxes.viewer_permissions?
+
       if route[:message_id].present?
         message = Chat::Message.find_by(id: route[:message_id])
         return if !message
@@ -13,13 +15,7 @@ module Chat
 
         thread = message.thread
 
-        title =
-          I18n.t(
-            "chat.onebox.inline_to_message",
-            message_id: message.id,
-            chat_channel: chat_channel.name,
-            username: user.username,
-          )
+        title = message_title(message)
       else
         chat_channel = Chat::Channel.find_by(id: route[:channel_id])
         return if !chat_channel
@@ -51,6 +47,19 @@ module Chat
       return if thread.present? && !guardian.can_see_chat_thread?(thread)
 
       { url: url, title: title }
+    end
+
+    def self.message_title(message)
+      if message.chat_channel.direct_message_channel?
+        return I18n.t("chat.onebox.inline_to_direct_message", username: message.user.username)
+      end
+
+      I18n.t(
+        "chat.onebox.inline_to_message",
+        chat_channel: message.chat_channel.name,
+        message_id: message.id,
+        username: message.user.username,
+      )
     end
   end
 end

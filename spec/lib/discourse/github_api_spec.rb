@@ -93,7 +93,7 @@ RSpec.describe Discourse::GithubApi do
       end
     end
 
-    it "maps Faraday timeouts/connection failures to its own Error" do
+    it "maps HTTP timeouts/connection failures to its own Error" do
       stub_request(:get, "https://api.github.com/x").to_timeout
       expect { client.get("/x") }.to raise_error(described_class::Error)
     end

@@ -2700,6 +2700,15 @@ ro:
         few: "%{count} de răspunsuri"
         other: "%{count} răspunsuri"
       collapse: "Colaps"
+      minimap:
+        aria_value_op: "Postare originală"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixat"
+        replies_count:
+          one: "%{count} răspuns"
+          few: "%{count} de răspunsuri"
+          other: "%{count} răspunsuri"
       no_replies: "Nici un răspuns încă."
       deleted_post_placeholder: "[șters]"
       ignored_post_placeholder: "[ignorat]"
@@ -3921,6 +3930,7 @@ ro:
       scopes:
         admin: "Administrator"
       actions:
+        insert_link: "Inserează legătură"
         create_topic: "Discuție nouă"
         log_out: "Ieșire"
         reply_to_topic: "Răspunde la subiect"
@@ -3929,12 +3939,10 @@ ro:
         tracking_regular: "Utilizator frecvent"
         tracking_muted: "Silențios"
       subtitles:
-        discovery: "Descoperă"
         category: "Categorie"
         tag: "Etichetă"
         user: "Utilizator"
         group: "Grup"
-        topic: "Subiect"
         admin_page: "Administrator"
         admin_theme: "Temă"
         admin_report: "Raport"

@@ -1,0 +1,49 @@
+name: Security Backports
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, edited, reopened, closed, labeled, unlabeled]
+  workflow_run:
+    workflows: [Tests, Linting]
+    types: [requested, in_progress, completed]
+    branches: ["backport/*/*", "release/*"]
+  push: { branches: [main], paths: [versions.json] }
+  workflow_call:
+
+jobs:
+  backport:
+    if: |
+      github.repository == 'discourse/discourse' && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository &&
+          (github.event.action == 'completed' ||
+            (github.event.action == 'requested' && startsWith(github.event.workflow_run.head_branch, 'release/')) ||
+            (github.event.action == 'in_progress' && startsWith(github.event.workflow_run.head_branch, 'backport/')))) ||
+        (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository &&
+          (!github.event.label || github.event.label.name == 'skip-backport') &&
+          (
+          (github.base_ref == 'main' && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
+          (github.event.action == 'closed' && startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
+        ))
+      )
+    concurrency: { group: security-backports, queue: max }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { actions: read, checks: write, contents: read, pull-requests: read }
+    steps:
+      - name: Check out trusted scripts from main
+        uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          token: ${{ secrets.GH_PUSH_TOKEN }}
+          filter: blob:none
+          sparse-checkout: script/security_backports
+      - name: Process security backports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
+        run: |
+          git config user.name "Discourse CI"
+          git config user.email "ci@ci.invalid"
+          ruby script/security_backports/run.rb

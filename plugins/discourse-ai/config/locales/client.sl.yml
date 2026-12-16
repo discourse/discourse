@@ -256,6 +256,8 @@ sl:
         name: "Ime"
         description: "Opis"
         summary: "Povzetek"
+        select_credential: "izberi"
+        done: "Končano"
         save: "Shrani"
         remove_parameter: "Odstrani"
         parameter_required: "Zahtevano"

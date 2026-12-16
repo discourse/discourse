@@ -298,6 +298,8 @@ hu:
         name: "Név"
         description: "Leírás"
         summary: "Összefoglaló"
+        select_credential: "kiválasztás"
+        done: "Kész"
         script: "Parancsfájl"
         save: "Mentés"
         remove_parameter: "Eltávolítás"

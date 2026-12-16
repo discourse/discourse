@@ -3651,6 +3651,17 @@ hu:
         one: "%{count} válasz"
         other: "%{count} válasz"
       collapse: "Összecsukás"
+      minimap:
+        aria_value_op: "Eredeti bejegyzés"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiemelt"
+        replies_count:
+          one: "%{count} válasz"
+          other: "%{count} válasz"
+        likes_count:
+          one: "%{count} kedvelés"
+          other: "%{count} kedvelés"
       no_replies: "Még nincsenek hozzászólások."
       deleted_post_placeholder: "[törölve]"
       ignored_post_placeholder: "[figyelmen kívül hagyott]"
@@ -5540,6 +5551,8 @@ hu:
       scopes:
         admin: "Adminisztrátor"
       actions:
+        insert_link: "Hivatkozás beszúrása"
+        upload_file: "Fájl feltöltése"
         create_topic: "Új téma"
         color_mode: "Színmód"
         log_out: "Kijelentkezés"
@@ -5549,12 +5562,10 @@ hu:
         tracking_regular: "Átlagos"
         tracking_muted: "Némítás"
       subtitles:
-        discovery: "Felfedezés"
         category: "Kategória"
         tag: "Címke"
         user: "Felhasználó"
         group: "Csoport"
-        topic: "Téma"
         admin_page: "Adminisztrátor"
         admin_theme: "Téma"
         admin_report: "Jelentés"

@@ -458,8 +458,14 @@ export default class LiveWebrtcService extends Service {
     });
 
     this.#presencePending = new PresencePendingPeers({
+      // Pending peers came from an early offer, which a reconnecting member's
+      // listing doesn't confirm.
       onExpired: (roomId, userId) => {
-        if (!this.#meshSignals.shouldMaintainPeerConnection(roomId, userId)) {
+        if (
+          !this.#meshSignals.shouldMaintainPeerConnection(roomId, userId, {
+            allowReconnecting: false,
+          })
+        ) {
           this.#peerManager.destroy(roomId, userId);
         }
       },
@@ -1712,11 +1718,13 @@ export default class LiveWebrtcService extends Service {
     return this.#mediaAllowedIn(room, room?.screen_share_allowed);
   }
 
+  // Matches the server's cap, which counts only present members.
   videoPublisherCount(roomId) {
     const room = this.liveRooms?.roomById(roomId);
     return (room?.active_participants || []).filter(
       (participant) =>
-        participant?.is_video_on || participant?.is_screen_sharing
+        !participant?.reconnecting &&
+        (participant?.is_video_on || participant?.is_screen_sharing)
     ).length;
   }
 

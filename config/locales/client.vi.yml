@@ -3417,6 +3417,15 @@ vi:
       collapsed_replies:
         other: "%{count} trả lời"
       collapse: "Thu gọn"
+      minimap:
+        aria_value_op: "Tút gốc"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Đã ghim"
+        replies_count:
+          other: "%{count} trả lời"
+        likes_count:
+          other: "%{count} lượt thích"
       category_settings:
         convert_existing: "Chuyển đổi các bài viết hiện có"
         convert_existing_description: "Các bài viết hiện có trong chuyên mục này sẽ không sử dụng phản hồi phân cấp cho đến khi được chuyển đổi. Chạy tính năng này một lần để chuyển sang giao diện phản hồi phân cấp."
@@ -5200,6 +5209,8 @@ vi:
       scopes:
         admin: "Quản trị viên"
       actions:
+        insert_link: "Chèn link"
+        upload_file: "Tải lên tệp"
         create_topic: "Chủ đề Mới"
         color_mode: "Đổi chế độ"
         log_out: "Đăng Xuất"
@@ -5209,12 +5220,10 @@ vi:
         tracking_regular: "Tích Cực"
         tracking_muted: "Đã phớt lờ"
       subtitles:
-        discovery: "Khám phá"
         category: "Danh mục"
         tag: "Thẻ"
         user: "Người dùng"
         group: "Nhóm"
-        topic: "Chủ đề"
         admin_page: "Quản trị viên"
         admin_theme: "Giao diện"
         admin_upcoming_change: "Thay đổi sắp tới"

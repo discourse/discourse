@@ -565,7 +565,6 @@ export default class CreateInviteWithRoles extends Component {
 
           {{#if this.isAdminInvite}}
             <PluginOutlet
-              @connectorTagName="div"
               @name="create-invite-admin-mode"
               @outletArgs={{lazyHash
                 invite=this.invite

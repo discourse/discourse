@@ -1165,6 +1165,7 @@ pl_PL:
               unable_to_unlist: "Przepraszamy, nie możesz utworzyć zastrzeżonego tematu."
             featured_link:
               invalid: "Link jest nieprawidłowy, powinien zawierać http:// lub https://."
+              not_allowed: "nie jest dozwolony w tej kategorii."
         user:
           attributes:
             password:
@@ -3802,8 +3803,19 @@ pl_PL:
     challenge_expired: "Upłynęło zbyt wiele czasu od wykonania wyzwania 2FA i nie jest ono już ważne. Spróbuj ponownie."
     challenge_not_completed: "Nie ukończyłeś wyzwania 2FA, aby wykonać tę czynność. Ukończ wyzwanie 2FA i spróbuj ponownie."
     actions:
+      create_api_key:
+        all_users: "Potwierdź uwierzytelnianie dwuskładnikowe, aby utworzyć klucz API dla wszystkich użytkowników."
+        single_user: "Potwierdź uwierzytelnianie dwuskładnikowe, aby utworzyć klucz API dla @%{username}."
+        expires: "Klucz wygasa dnia %{date}."
+        never_expires: "Klucz nigdy nie traci ważności."
+        browser_required: "Utworzenie tego klucza API wymaga uwierzytelniania dwuskładnikowego. Zaloguj się do interfejsu administratora w przeglądarce, aby kontynuować."
+      restore_api_key:
+        description: "Potwierdź uwierzytelnianie dwuskładnikowe, aby przywrócić klucz API zaczynający się od %{key}."
+        browser_required: "Przywrócenie tego klucza API wymaga uwierzytelniania dwuskładnikowego. Zaloguj się do interfejsu administratora w przeglądarce, aby kontynuować."
       grant_admin:
         description: "Aby zapewnić dodatkowe środki bezpieczeństwa, musisz potwierdzić swój kod 2FA, zanim %{username} uzyska dostęp administratora."
+      grant_bot_admin:
+        description: "Aby zapewnić dodatkowe środki bezpieczeństwa, musisz potwierdzić uwierzytelnianie dwuskładnikowe, zanim @%{username} otrzyma dostęp administratora dla %{timeframe}."
       discourse_connect_provider:
         description: "%{hostname} poprosił Cię o potwierdzenie Twojego 2FA. Zostaniesz przekierowany z powrotem na stronę, gdy potwierdzisz swoją weryfikację dwuetapową."
       confirm_session:
@@ -4020,17 +4032,59 @@ pl_PL:
     no_token: |
       Przepraszamy, ten link do pobrania backupu został wcześniej użyty lub wygasł.
   bot_roles:
+    browser_required: "Zaloguj się jako administrator w przeglądarce, aby zarządzać rolami botów. Klucze API nie umożliwiają nadawania, zmieniania ani odwoływania ról botów."
+    stale_grant: "Rola bota uległa zmianie. Odśwież stronę i spróbuj ponownie."
+    invalid_deadline: "Wybierz datę i godzinę zakończenia w przyszłości."
     timeframes:
-      day: "1 dzień"
-      week: "1 tydzień"
+      day: "dzień"
+      week: "tydzień"
+      month: "miesiąc"
+      custom: "niestandardowy przedział czasowy"
+      custom_until: "niestandardowy przedział czasowy kończący się dnia %{date}"
       forever: "zawsze"
     confirm:
+      title: "Potwierdź dostęp administratora"
+      description: "Czy na pewno chcesz, aby bot %{username} był administratorem %{timeframe}?"
+      ends: "Dostęp zakończy się około %{date}."
       grant: "Przyznaj uprawnienia administratora"
       cancel: "Anuluj"
+      complete: "%{username} ma teraz dostęp administratora."
+      return: "Wróć do miejsca, w którym zacząłeś"
+      expired: "Ten link potwierdzający wygasł lub został zastąpiony. Poproś ponownie o dostęp administratora."
+      default_timing: "Okres ważności rozpoczyna się od momentu potwierdzenia. Ten link wygasa za 3 godziny, a zastępuje go nowsze żądanie."
+      custom_timing: "Ten link wygasa o żądanej godzinie zakończenia lub za 3 godziny, w zależności od tego, co nastąpi wcześniej. Zastępuje go nowsze żądanie."
     audit:
+      timeframe: "Okres czasu: %{timeframe}"
+      ends: "Kończy się: %{date}"
+      granted_by: "Przyznano przez: %{username}"
+      changed: "Zmieniono ramy czasowe"
+      confirmation:
+        email: "Potwierdzono: e-mail"
+        two_factor: "Potwierdzono: uwierzytelnianie dwuskładnikowe"
+      reason:
+        expired: "Powód: wygasło"
+        revoked: "Powód: cofnięto"
+        orphaned: "Powód: bot nie pełni już tej roli"
+      no_keys: "Ten bot nie utworzył żadnych kluczy API, gdy był administratorem."
+      keys:
+        one: "Ten bot utworzył %{count} klucz API, gdy był administratorem:"
+        few: "Ten bot utworzył %{count} klucze API, gdy był administratorem:"
+        many: "Ten bot utworzył %{count} kluczy API, gdy był administratorem:"
+        other: "Ten bot utworzył %{count} kluczy API, gdy był administratorem:"
+      key: "#%{id} %{description} (%{status})"
       active: "aktywny"
       revoked: "unieważniono"
       expired: "wygasło"
+  bot_admin_confirmation_mailer:
+    title: "Potwierdź dostęp administratora bota"
+    subject_template: "[%{email_prefix}] Potwierdź dostęp administratora dla bota"
+    subject_template_improved: "%{email_prefix}: Potwierdź dostęp administratora dla bota"
+    text_body_template: |
+      Potwierdź, że chcesz przyznać botowi **%{username}** dostęp administratora dla **%{timeframe}**.
+
+      %{timing}
+
+      [Potwierdź dostęp administratora](%{confirm_url})
   admin_confirmation_mailer:
     title: "Potwierdzenie admina"
     subject_template: "[%{email_prefix}] Potwierdź nowe konto admina"

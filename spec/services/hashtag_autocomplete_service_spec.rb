@@ -82,8 +82,9 @@ RSpec.describe HashtagAutocompleteService do
     end
 
     it "disambiguates category slugs with Unicode case-folded tag names" do
-      category1.update_column(:slug, "fußball")
-      expect(PrettyText.cook("#fussball", user_id: user.id)).to include(category1.name)
+      category = Fabricate(:category, name: "Football")
+      category.update_column(:slug, "fußball")
+      expect(PrettyText.cook("#fussball", user_id: user.id)).to include(category.name)
 
       expect(service.hashtags_for("tag", ["fussball"])).to eq(["#fussball::tag"])
     end

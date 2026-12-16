@@ -386,11 +386,9 @@ fi:
         read:
           read_private:
             name: "Lue yksityisiä"
-            description: "Salli pääsy kaikkiin ketjuihin, joihin käyttäjällä on pääsy (sisältää oletuksena vain julkiset ketjut)"
         search:
           search_private:
             name: "Hae yksityisiä"
-            description: "Sisällytä hakutuloksiin kaikki ketjut, joihin käyttäjällä on pääsy (vain julkiset ketjut sisällytetään oletuksena)"
           max_results:
             name: "Tulosten enimmäismäärä"
             description: "Hakuun sisällytettävien tulosten enimmäismäärä – jos tämä on tyhjä, oletussääntöjä käytetään ja määrää skaalataan käytettävän mallin mukaan. Korkein arvo on 100."

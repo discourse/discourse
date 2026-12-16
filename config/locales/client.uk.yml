@@ -4742,6 +4742,23 @@ uk:
       focused_path: "Сфокусований шлях відповіді"
       return_to_branch: "Повернутися до гілки %{username}"
       all_replies: "Всі відповіді"
+      minimap:
+        aria_value_op: "Оригінальна публікація"
+        op: "OP"
+        bottom: "Кінець"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Закріплені"
+        replies_count:
+          one: "%{count} відповідь"
+          few: "%{count} відповіді"
+          many: "%{count} відповідей"
+          other: "%{count} відповідь"
+        likes_count:
+          one: "%{count} вподобання"
+          few: "%{count} вподобання"
+          many: "%{count} вподобання"
+          other: "%{count} вподобання"
       category_settings:
         default_nested_view: "Використовувати вкладений вигляд за замовчуванням для тем цієї категорії"
         convert_existing: "Перетворити існуючі теми"
@@ -7107,6 +7124,8 @@ uk:
       scopes:
         admin: "Адміністратор"
       actions:
+        insert_link: "Вставити посилання"
+        upload_file: "Завантажити файл"
         create_topic: "Нова тема"
         edit_category: "Редагувати категорію"
         new_message: "Нове особисте повідомлення"
@@ -7123,12 +7142,10 @@ uk:
         tracking_muted: "Приглушені"
         close_topic: "Закрити тему"
       subtitles:
-        discovery: "Відкриття"
         category: "Категорія"
         tag: "Теґ"
         user: "Користувач"
         group: "Група"
-        topic: "Тема"
         command: "Команда"
         admin_page: "Адміністратор"
         admin_theme: "Кольорова схема"

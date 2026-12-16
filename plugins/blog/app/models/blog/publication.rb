@@ -79,7 +79,19 @@ module ::Blog
     after_save :retain_cover_uploads,
                if: -> { saved_change_to_cover_upload_id? || saved_change_to_draft_metadata? }
 
+    RELATED_LIMIT = 3
+    SHARES_A_TAG_FIRST = <<~SQL.squish
+      blog_publications.discussion_topic_id IN (
+        SELECT topic_id FROM topic_tags WHERE tag_id IN (?)
+      ) DESC
+    SQL
+
     scope :newest, -> { order(published_at: :desc, id: :desc) }
+    # Everything a card or an article page reads.
+    scope :with_article_details,
+          -> do
+            includes(:published_revision, discussion_topic: %i[first_post user image_upload tags])
+          end
     # Standalone pages, like Privacy or Contact, stay out of listings and the feed.
     scope :articles, -> { where(page: false) }
     scope :pages, -> { where(page: true) }
@@ -108,6 +120,19 @@ module ::Blog
         .where(published: true, discussion_topic_id: topics.select(:id))
         .where("blog_publications.published_at <= ?", Time.current)
         .where(posts: { hidden: false, deleted_at: nil, post_type: Post.types[:regular] })
+    end
+
+    # A few other articles on the same blog: those sharing a public tag first, then
+    # the newest of the rest.
+    def self.related_to(publication)
+      return none if publication.page?
+      tag_ids = publication.article.public_tags.pluck(:id)
+      articles
+        .where(blog_id: publication.blog_id)
+        .where.not(id: publication.id)
+        .order(sanitize_sql_array([SHARES_A_TAG_FIRST, tag_ids]))
+        .newest
+        .limit(RELATED_LIMIT)
     end
 
     def self.for_topic(topic)

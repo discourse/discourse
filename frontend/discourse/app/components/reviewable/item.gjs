@@ -34,6 +34,7 @@ import { showAlert } from "discourse/lib/post-action-feedback";
 import { survivingPenalty } from "discourse/lib/reviewable-penalty";
 import { resolveReviewableComponent } from "discourse/lib/reviewable-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
@@ -227,8 +228,11 @@ export default class ReviewableItem extends Component {
   }
 
   get primaryBundles() {
-    return (this.args.reviewable?.bundled_actions ?? []).filter(
-      (bundle) => !bundle.secondary
+    const { reviewable } = this.args;
+    return applyValueTransformer(
+      "reviewable-primary-bundles",
+      (reviewable?.bundled_actions ?? []).filter((bundle) => !bundle.secondary),
+      { reviewable }
     );
   }
 
@@ -413,7 +417,7 @@ export default class ReviewableItem extends Component {
   }
 
   @action
-  async perform(performableAction) {
+  async perform(performableAction, { actionParams } = {}) {
     if (this.updating) {
       return;
     }
@@ -431,20 +435,17 @@ export default class ReviewableItem extends Component {
         modalClass: actionModalClass,
       })
     ) {
-      return this._performConfirmed(
-        performableAction,
-        {},
-        {
-          modalClass: actionModalClass,
-        }
-      );
+      return this._performConfirmed(performableAction, actionParams, {
+        modalClass: actionModalClass,
+      });
     }
 
     if (message) {
       if (await this.#claimReviewable()) {
         const confirmOptions = {
           message,
-          didConfirm: () => this._performConfirmed(performableAction),
+          didConfirm: () =>
+            this._performConfirmed(performableAction, actionParams),
           // Claiming happens before the prompt, so release it if nothing is performed.
           didCancel: () => this.#unclaimAutomaticReviewable(),
         };
@@ -460,13 +461,14 @@ export default class ReviewableItem extends Component {
         this.modal.show(actionModalClass, {
           model: {
             reviewable: this.args.reviewable,
-            performConfirmed: this._performConfirmed,
+            performConfirmed: (selected, data) =>
+              this._performConfirmed(selected, { ...actionParams, ...data }),
             action: performableAction,
           },
         });
       }
     } else {
-      return this._performConfirmed(performableAction);
+      return this._performConfirmed(performableAction, actionParams);
     }
   }
 
@@ -1007,6 +1009,11 @@ export default class ReviewableItem extends Component {
                   {{/if}}
                 {{/if}}
               </div>
+            {{else}}
+              <PluginOutlet
+                @name="reviewable-before-actions"
+                @outletArgs={{lazyHash reviewable=@reviewable disabled=true}}
+              />
             {{/if}}
           {{/unless}}
 

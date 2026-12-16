@@ -7,6 +7,7 @@
 es:
   site_settings:
     discourse_automation_enabled: "Activar el plugin discourse-automation"
+    discourse_automation_max_recursion_depth: "Profundidad máxima de recursión de las automatizaciones"
   discourse_automation:
     staff_action_logs:
       empty_value: "(vacío)"
@@ -45,6 +46,7 @@ es:
         description: Cuando se cree o edite una categoría se activará la automatización
       recurring:
         title: Recurrente
+        invalid_interval: El intervalo debe ser un número positivo.
       point_in_time:
         title: Fecha y hora
         description: Cuando se alcance la fecha, se activará la automatización

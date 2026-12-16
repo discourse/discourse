@@ -3300,6 +3300,17 @@ pt:
         one: "%{count} resposta"
         other: "%{count} respostas"
       collapse: "Colapsar"
+      minimap:
+        aria_value_op: "Artigo original"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostas"
+        likes_count:
+          one: "%{count} curtiu"
+          other: "%{count} curtiram"
       no_replies: "Ainda sem respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorados]"
@@ -4601,6 +4612,7 @@ pt:
       scopes:
         admin: "Administração"
       actions:
+        insert_link: "Inserir hiperligação"
         create_topic: "Novo Tópico"
         log_out: "Sair"
         reply_to_topic: "Responder ao tópico"
@@ -4609,12 +4621,10 @@ pt:
         tracking_regular: "Habitual"
         tracking_muted: "Silenciado"
       subtitles:
-        discovery: "Descobrir"
         category: "Categoria"
         tag: "Etiqueta"
         user: "Utilizador"
         group: "Grupo"
-        topic: "Tópico"
         admin_page: "Administração"
         admin_theme: "Tema"
         active: "Ativo"

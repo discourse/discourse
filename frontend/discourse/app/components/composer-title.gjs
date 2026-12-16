@@ -248,7 +248,6 @@ export default class ComposerTitle extends Component {
       />
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="after-composer-title-input"
         @outletArgs={{lazyHash composer=@composer}}
       />

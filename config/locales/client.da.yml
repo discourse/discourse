@@ -2919,6 +2919,16 @@ da:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastgjort"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} Synes om"
+          other: "%{count} Synes om"
       no_replies: "Ingen svar, endnu."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorerede]"
@@ -4370,6 +4380,8 @@ da:
       scopes:
         admin: "Admin"
       actions:
+        insert_link: "Indsæt link"
+        upload_file: "Overfør en fil"
         create_topic: "Nyt emne"
         log_out: "Log ud"
         reply_to_topic: "Besvar emne"
@@ -4382,7 +4394,6 @@ da:
         tag: "Mærke"
         user: "Bruger"
         group: "Gruppe"
-        topic: "Emne"
         admin_page: "Admin"
         admin_theme: "Tema"
         admin_report: "Rapport"

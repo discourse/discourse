@@ -28,11 +28,13 @@ class TopicCategoryChangeValidator
 
     return success(category) if category.blank? || tag_names.blank?
 
-    allowed_tag_names = DiscourseTagging.filter_allowed_tags(guardian, category:).map(&:name)
-    invalid_tag_names = tag_names - allowed_tag_names
+    allowed_tag_names =
+      DiscourseTagging.filter_allowed_tags(guardian, category:, only_tag_names: tag_names).map(
+        &:name
+      )
+    invalid_tag_names = Tag.where_name(tag_names).pluck(:name) - allowed_tag_names
     hidden_tag_names = DiscourseTagging.hidden_tag_names(guardian)
     invalid_tag_names -= hidden_tag_names if !tags_changed
-    invalid_tag_names = Tag.where_name(invalid_tag_names).pluck(:name)
     return success(category) if invalid_tag_names.empty?
 
     error =

@@ -32,6 +32,19 @@ RSpec.describe Blog::ThemeExporter do
       end
     end
 
+    it "round-trips the theme's assets through the importer" do
+      files = { "fonts/body.woff2" => "font bytes".b, "logo.png" => "image bytes".b }
+      theme["assets"] = Blog::ThemeAssets.store(files, user: Fabricate(:admin))
+
+      Tempfile.create(%w[blog-theme .zip]) do |file|
+        file.binmode
+        file.write(archive)
+        file.flush
+
+        expect(Blog::ThemeImporter.read_archive(file.path).assets).to eq(files)
+      end
+    end
+
     it "round-trips every editable field through the importer" do
       Tempfile.create(%w[blog-theme .zip]) do |file|
         file.binmode

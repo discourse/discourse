@@ -55,6 +55,11 @@ const TOOL_GROUPS = {
     "SettingContext",
     "ListMcpActivity",
     "ConnectAiApp",
+    "GetSourceVersion",
+    "ReadSource",
+    "SearchSource",
+    "ListAuthoringGuides",
+    "ReadAuthoringGuide",
   ],
   appearance: [
     "ActivateAppearanceChange",

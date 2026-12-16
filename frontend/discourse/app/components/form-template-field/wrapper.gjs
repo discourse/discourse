@@ -15,9 +15,30 @@ import TagChooserField from "./tag-chooser.gjs";
 import TextareaField from "./textarea.gjs";
 import UploadField from "./upload.gjs";
 
+function displayAttributes(attributes, translation) {
+  if (!translation) {
+    return attributes;
+  }
+
+  const display = { ...attributes };
+  for (const key of ["label", "description", "placeholder", "none_label"]) {
+    if (Object.hasOwn(translation, key)) {
+      display[key] = translation[key];
+    }
+  }
+  return display;
+}
+
+function fieldTranslation(translations, id) {
+  return translations && Object.hasOwn(translations, id)
+    ? translations[id]
+    : undefined;
+}
+
 const FormTemplateField = <template>
   <@component
-    @attributes={{@content.attributes}}
+    @attributes={{displayAttributes @content.attributes @translation}}
+    @choiceLabels={{@translation.choices}}
     @choices={{@content.choices}}
     @id={{@content.id}}
     @onChange={{@onChange}}
@@ -33,6 +54,9 @@ export default class FormTemplateFieldWrapper extends Component {
 
   /** @type {unknown} */
   @tracked error = null;
+
+  /** @type {import("discourse/models/form-template").FormTemplateTranslations | undefined} */
+  @tracked translations;
 
   /** @type {unknown} */
   @tracked parsedTemplate = null;
@@ -79,6 +103,7 @@ export default class FormTemplateFieldWrapper extends Component {
   @action
   refreshTemplate() {
     this.parsedTemplate = null;
+    this.translations = undefined;
     if (Array.isArray(this.args?.id) && this.args?.id.length === 0) {
       return;
     }
@@ -88,13 +113,18 @@ export default class FormTemplateFieldWrapper extends Component {
 
   async #fetchTemplate(id) {
     const sequence = ++this.#templateLoadSequence;
-    const response = await FormTemplate.findById(id);
-    const templateContent = await response.form_template.template;
-    return this.#loadTemplate(templateContent, id, sequence);
+    const { form_template: template } = await FormTemplate.findById(id);
+    return this.#loadTemplate(
+      template.template,
+      template.field_translations,
+      id,
+      sequence
+    );
   }
 
   async #loadTemplate(
     templateContent,
+    translations,
     id = this.args.id,
     sequence = ++this.#templateLoadSequence
   ) {
@@ -110,6 +140,7 @@ export default class FormTemplateFieldWrapper extends Component {
         return;
       }
       this.parsedTemplate = load(templateContent);
+      this.translations = translations;
       this.args.onSelectFormTemplate?.(this.parsedTemplate, id);
     } catch (e) {
       this.error = e;
@@ -128,6 +159,7 @@ export default class FormTemplateFieldWrapper extends Component {
             @content={{content}}
             @initialValue={{get this.initialValues content.id}}
             @onChange={{this.onChange}}
+            @translation={{fieldTranslation this.translations content.id}}
             @uppyComposerUpload={{@uppyComposerUpload}}
           />
         {{/each}}

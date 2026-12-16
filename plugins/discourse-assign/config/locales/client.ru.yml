@@ -7,6 +7,11 @@
 ru:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Назначение тем и сообщений и снятие назначения."
       site_settings:
         categories:
           discourse_assign: "Плагин Discourse «Назначение»"
@@ -31,11 +36,15 @@ ru:
       status_change: "Изменен статус назначения для %{who} %{when}"
     discourse_assign:
       add_unassigned_filter: "Добавить в раздел фильтр 'Неназначенные'"
+      additional_assign_allowed_groups: "Дополнительные группы с правом назначения"
+      additional_assign_allowed_groups_description: "Участники этих групп могут назначать темы в этой категории. Группы, которым назначение разрешено глобально, показаны здесь, и удалить их нельзя. Настройки родительской категории не применяются к подкатегориям."
       cant_act: "Вы не можете работать с жалобами, назначенными другому сотруднику"
       cant_act_unclaimed: "Вы должны зарезервировать эту тему прежде чем рассматривать жалобу."
       topic_search_placeholder: "Поиск тем по заголовку или содержанию сообщения"
       sidebar_name_filter_placeholder: "Имя / псевдоним"
       assigned: "Назначенные"
+      group_no_assignments_title: "Нет назначений"
+      group_no_assignments_body: "У этой группы сейчас нет активных назначений."
       group_everyone: "Все"
       assigned_to: "Назначено:"
       assigned_topic_to: "Назначил(а) тему пользователю <a href='%{path}'>%{username}</a>"
@@ -140,8 +149,20 @@ ru:
           label: "Назначено:"
     topics:
       bulk:
+        unassign: "Снять назначение с тем"
+        assign: "Назначить темы"
         assign_description: "Назначьте выбранные темы следующему пользователю:"
         unassign_description: "Вы хотите отменить назначение выбранных тем?"
+        confirm_assign_topics:
+          one: "Назначить %{count} тему"
+          few: "Назначить %{count} темы"
+          many: "Назначить %{count} тем"
+          other: "Назначить %{count} темы"
+        confirm_unassign_topics:
+          one: "Снять назначение с %{count} темы"
+          few: "Снять назначение с %{count} тем"
+          many: "Снять назначение с %{count} тем"
+          other: "Снять назначение с %{count} темы"
     discourse_automation:
       scriptables:
         random_assign:
@@ -195,24 +216,42 @@ ru:
       topic: "Тема"
       post: "Публикация"
     discourse_workflows:
+      node_unavailable:
+        requires_assign: "Для этого нужно включить плагин Assign"
       nodes:
+        "action:assign_topic": "Назначить тему или сообщение"
+        "action:check_assignment": "Проверить назначение"
         "trigger:assigned": "Назначенные"
         "trigger:unassigned": "Неназначенные"
+      node_descriptions:
+        "action:assign_topic": "Назначает тему или сообщение либо снимает назначение"
+        "action:check_assignment": "Проверяет, назначен ли пользователь или группа ответственным за тему или сообщение"
+        "trigger:assigned": "Срабатывает при назначении темы или сообщения"
+        "trigger:unassigned": "Срабатывает при снятии назначения с темы или сообщения"
       assign_topic:
         resource: "Ресурс"
         resources:
           topic: "Тема"
           post: "Публикация"
+        operation: "Операция"
         operations:
           assign: "Назначить"
           unassign: "Снять ответственного"
         topic_id: "ID темы"
         post_id: "ID сообщения"
         assignee: "Назначенный"
+        replace_existing: "Заменить существующее назначение"
       check_assignment:
+        target_type: "Тип объекта"
         target_types:
           topic: "Тема"
           post: "Публикация"
         topic_id: "ID темы"
         post_id: "ID сообщения"
         assignee: "Назначенный"
+      assigned:
+        topic_assignments_only: "Срабатывать, только когда назначается тема, а не отдельное сообщение"
+        topic_assignments_only_description: "Только назначения тем"
+      unassigned:
+        topic_assignments_only: "Срабатывать, только если назначение относится к теме, а не к отдельному сообщению"
+        topic_assignments_only_description: "Только назначения тем"

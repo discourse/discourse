@@ -299,6 +299,8 @@ ug:
         name: "ئىسمى"
         description: "چۈشەندۈرۈش"
         summary: "خۇلاسە"
+        select_credential: "تاللا"
+        done: "تامام"
         script: "قوليازما"
         save: "ساقلا"
         remove_parameter: "چىقىرىۋەت"

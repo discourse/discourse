@@ -4690,6 +4690,23 @@ lt:
       focused_path: "Sutelktas atsakymo kelias"
       return_to_branch: "Grįžti į %{username} šaką"
       all_replies: "Visi atsakymai"
+      minimap:
+        aria_value_op: "Originalus įrašas"
+        op: "OP"
+        bottom: "Pabaigos mygtukas"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Prisegta"
+        replies_count:
+          one: "%{count} atsakymas"
+          few: "%{count} atsakymai"
+          many: "%{count} atsakymai"
+          other: "%{count} atsakymai"
+        likes_count:
+          one: "%{count} patinka"
+          few: "%{count} patinka"
+          many: "%{count} patinka"
+          other: "%{count} patinka"
       category_settings:
         default_nested_view: "Šios kategorijos temoms kaip numatytąjį nustatymą naudoti įterptąjį vaizdą"
         convert_existing: "Konvertuoti esamas temas"
@@ -7033,6 +7050,7 @@ lt:
       scopes:
         admin: "Administratorius"
       actions:
+        insert_link: "Įterpti nuorodą"
         create_topic: "Nauja tema"
         edit_category: "Redaguoti kategoriją"
         toggle_bulk_select: "Perjungti masinį pasirinkimą"
@@ -7047,12 +7065,10 @@ lt:
         tracking_regular: "Nuolatinės"
         tracking_muted: "Nutyldita"
       subtitles:
-        discovery: "Atradimas"
         category: "Kategorija"
         tag: "Žymėti"
         user: "Narys"
         group: "Grupė"
-        topic: "Tema"
         command: "Komanda"
         admin_page: "Administratorius"
         admin_theme: "Tema"
