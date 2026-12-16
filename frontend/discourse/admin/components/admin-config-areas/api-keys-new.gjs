@@ -272,13 +272,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.expiryOptions as |option|}}
-                      <select.Option
-                        @value={{option.id}}
-                      >{{option.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.expiryOptions}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.expiry "custom")}}
