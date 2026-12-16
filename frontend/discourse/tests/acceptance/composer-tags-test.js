@@ -374,6 +374,8 @@ acceptance("Composer - Tags (compact on mobile)", function (needs) {
     await visit("/new-topic?tags=public,other");
 
     assert.dom(".tags-input .d-select__chips-more").hasText("2");
-    assert.dom(".tags-input .d-select__trigger .d-select__chip").doesNotExist();
+    assert
+      .dSelect(".tags-input .d-select")
+      .hasChips([], "only the count shows");
   });
 });

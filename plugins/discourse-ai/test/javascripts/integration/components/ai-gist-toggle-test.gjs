@@ -46,7 +46,7 @@ module("Integration | Component | AiGistToggle", function (hooks) {
       assert.dSelect(TOGGLE).hasValue("table");
       assert.dom(TOGGLE).hasAria("label", layoutName("compact"));
       assert.dom(`${TOGGLE} .d-icon-discourse-table`).exists();
-      assert.dom(`${TOGGLE} .d-select__value`).doesNotExist();
+      assert.dSelect(TOGGLE).hasLabel("");
       assert.dom(`${TOGGLE} .d-select__caret`).doesNotExist();
     });
 

@@ -206,8 +206,8 @@ module("Integration | Component | ValueList", function (hooks) {
         "a list that allows only its choices takes no typed value"
       );
     assert
-      .dom(".d-select__empty")
-      .hasText(
+      .dSelect(add)
+      .hasEmptyMessage(
         i18n("admin.site_settings.value_list.not_a_choice", { value: "zed" }),
         "and says why"
       );
@@ -218,8 +218,8 @@ module("Integration | Component | ValueList", function (hooks) {
       .dSelect(add)
       .hasNoCreateOption("a value can't hold the list's separator");
     assert
-      .dom(".d-select__empty")
-      .hasText(
+      .dSelect(add)
+      .hasEmptyMessage(
         i18n("admin.site_settings.compact_list.not_allowed"),
         "and says why"
       );
@@ -360,8 +360,8 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await dSelect(".value-list .d-select").open();
     assert
-      .dom(".d-select__empty")
-      .hasText(
+      .dSelect(".value-list .d-select")
+      .hasEmptyMessage(
         i18n("d_select.type_to_add"),
         "with every choice held, it asks for a typed value"
       );

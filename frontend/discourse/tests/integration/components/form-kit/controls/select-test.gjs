@@ -509,7 +509,7 @@ module(
         </template>
       );
 
-      assert.dom(fieldOf().querySelector(".d-select__input")).doesNotExist();
+      assert.dSelect(selectRoot()).hasNoSearchField();
     });
 
     test("@multiple submits an array of the options' own values", async function (assert) {

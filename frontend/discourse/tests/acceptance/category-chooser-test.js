@@ -46,7 +46,7 @@ acceptance("CategoryChooser - new select controls", function (needs) {
     await dSelect("#reply-control .category-input .d-select-category").open();
 
     assert
-      .dom(".d-select__option[data-value='1']")
-      .hasAttribute("aria-disabled", "true");
+      .dSelect("#reply-control .category-input .d-select-category")
+      .hasDisabledOption(1);
   });
 });

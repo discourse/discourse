@@ -105,8 +105,8 @@ module(
       const groups = dSelect(".policy-builder-form__groups .d-select");
       await groups.open();
       assert
-        .dom(".d-select__option[data-name='everyone']")
-        .doesNotExist("everyone is not offered");
+        .dSelect(groups)
+        .hasNoOptionName("everyone", "everyone is not offered");
       await groups.selectByName("team");
       await groups.close();
 
@@ -115,8 +115,8 @@ module(
       );
       await addGroups.open();
       assert
-        .dom(".d-select__option[data-name='moderators']")
-        .doesNotExist("automatic groups are not offered");
+        .dSelect(addGroups)
+        .hasNoOptionName("moderators", "automatic groups are not offered");
       await addGroups.selectByName("team");
       await addGroups.close();
 

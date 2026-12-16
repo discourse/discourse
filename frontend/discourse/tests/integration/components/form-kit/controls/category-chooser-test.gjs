@@ -14,13 +14,7 @@ const CONTROL = ".form-kit__control-category-chooser";
 
 /** The text the empty control offers, whichever variant renders it. */
 function placeholderText() {
-  return (
-    dSelect(CONTROL)
-      .root()
-      .querySelector(".d-select__placeholder")
-      ?.textContent.trim() ??
-    dSelect(CONTROL).combobox().getAttribute("placeholder")
-  );
+  return dSelect(CONTROL).placeholder();
 }
 
 /** The text of the elements an ARIA id-reference attribute points at. */

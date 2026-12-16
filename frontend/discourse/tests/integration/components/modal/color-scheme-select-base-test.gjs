@@ -54,10 +54,10 @@ module(
         .dom(`${SUMMARY} .d-select-color-palette__badge`)
         .doesNotExist("the base isn't in use");
       assert.dom(`${LIST} input`).hasAria("label", "Other palettes");
-      assert.dSelect(LIST).hasOptions([17, -4, 16], "the base isn't listed");
       assert
-        .dom(`${LIST} [data-value='17'] .d-select__option-description`)
-        .hasText("Active");
+        .dSelect(LIST)
+        .hasOptions([17, -4, 16], "the base isn't listed")
+        .hasOptionDescription(17, "Active");
 
       await dSelect(LIST).select(-4);
 

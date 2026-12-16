@@ -63,14 +63,6 @@ function select(scope = "") {
 }
 
 /** The held selection a closed single trigger shows, whichever variant renders it. */
-function shownValue(scope = "") {
-  const target = select(scope);
-  const presented = target
-    .root()
-    .querySelector(".d-select__value, .d-select__presentation");
-  return presented?.textContent.trim() || target.searchField().value;
-}
-
 /** Server rows for the categories the client already knows, as the search endpoint returns them. */
 function serverRow(category) {
   return {
@@ -335,10 +327,9 @@ module(
           </template>
         );
 
-        assert.true(
-          shownValue().includes("feature"),
-          "a held id renders its category"
-        );
+        assert
+          .dSelect(select())
+          .hasLabel("feature", "a held id renders its category");
 
         await select().select(1);
 
@@ -847,7 +838,7 @@ module(
         await select().search("Parent Category");
 
         assert.strictEqual(
-          accessibleName(find(".d-select__option.--action-footer")),
+          accessibleName(select().optionElement("category-descendants-1001")),
           "Everything in Parent Category"
         );
         const category = Category.findById(1001);
@@ -1218,17 +1209,17 @@ module(
         await select().open();
         await select().search("markup");
 
-        const description = select()
-          .optionElement(9801)
-          .querySelector(".d-select__option-description");
-        assert.dom("b", description).doesNotExist("no element is created");
-        assert.true(description.textContent.trim().startsWith("<b>bold</b>"));
+        assert
+          .dom("b", select().optionElement(9801))
+          .doesNotExist("no element is created");
+        const { description } = select().option(9801);
+        assert.true(description.startsWith("<b>bold</b>"));
         assert.strictEqual(
-          description.textContent.trim().length,
+          description.length,
           201,
           "200 characters and an ellipsis"
         );
-        assert.true(description.textContent.trim().endsWith("…"));
+        assert.true(description.endsWith("…"));
       });
 
       test("descriptions go through the category-description-text transformer", async function (assert) {
@@ -1263,14 +1254,14 @@ module(
         );
 
         assert.deepEqual(
-          findAll(".plain .d-select__chip .badge-category__name").map((el) =>
+          findAll(".plain .badge-category__name").map((el) =>
             el.textContent.trim()
           ),
           ["Sub Category"]
         );
         assert.deepEqual(
-          findAll(".ancestors .d-select__chip .badge-category__name").map(
-            (el) => el.textContent.trim()
+          findAll(".ancestors .badge-category__name").map((el) =>
+            el.textContent.trim()
           ),
           ["Parent Category", "Sub Category"]
         );
@@ -1291,11 +1282,11 @@ module(
           </template>
         );
 
-        const [parent, child] = findAll(
-          ".d-select__chip .badge-category__wrapper"
-        ).map((badge) => badge.getBoundingClientRect());
+        const chip = select().chipElement(1002);
+        const [parent, child] = [
+          ...chip.querySelectorAll(".badge-category__wrapper"),
+        ].map((badge) => badge.getBoundingClientRect());
         // The fixture is scaled, so rects are converted back to CSS pixels.
-        const chip = find(".d-select__chip");
         const scale = chip.getBoundingClientRect().width / chip.offsetWidth;
 
         assert.true(
@@ -1438,9 +1429,14 @@ module(
           "category-descendants-1002",
           "1003",
         ]);
-        assert
-          .dom(".d-select__option.--action-footer")
-          .exists({ count: 2 }, "both footers are group footers");
+        assert.deepEqual(
+          select()
+            .options()
+            .filter((option) => option.kind === "action")
+            .map((option) => option.value),
+          ["category-descendants-1001", "category-descendants-1002"],
+          "both footers are group footers"
+        );
         assert.dom(".d-select__divider").doesNotExist("no dividers");
       });
 
@@ -1948,7 +1944,7 @@ module(
           <template><Host @multiple={{true}} @value={{held}} /></template>
         );
 
-        assert.dom(".d-select__chip[data-value='9900']").includesText("Remote");
+        assert.dom(dSelect().chipElement(9900)).includesText("Remote");
       });
     });
 
@@ -1992,14 +1988,11 @@ module(
         );
         await dSelect().open();
         await dSelect().search("markup");
-        const description = dSelect()
-          .optionElement(9801)
-          .querySelector(".d-select__option-description");
         assert
-          .dom("b", description)
+          .dom("b", dSelect().optionElement(9801))
           .doesNotExist("description markup stays text");
         assert.strictEqual(
-          description.textContent.trim(),
+          dSelect().option(9801).description,
           `prefix <b>bold</b> "${"x".repeat(300)}`.slice(0, 200) + "…",
           "decode and cut transformed text"
         );
@@ -2020,7 +2013,7 @@ module(
           </template>
         );
         assert
-          .dom(".d-select__chip .topic-count")
+          .dom(".topic-count", dSelect().root())
           .doesNotExist("chips do not show counts");
         await dSelect().open();
         await dSelect().search("Parent Category");
@@ -2731,7 +2724,7 @@ module(
       );
 
       assert
-        .dom(".d-select__value")
+        .dom(dSelect().root())
         .includesText(
           remote.name,
           "the real held category name replaces the unresolved fallback"

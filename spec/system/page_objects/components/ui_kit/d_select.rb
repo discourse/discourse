@@ -297,8 +297,8 @@ module PageObjects
           page.has_no_css?(root_selector) { |element| names_match?(element, names) }
         end
 
-        # The held label: a typeahead's input value, or the trigger's shown text. A multi-select
-        # holds chips instead, so this raises there; check them with `have_chips`.
+        # The held label: the text a typeahead's input or the trigger shows. A multi-select holds
+        # chips instead, so this raises there. Check them with `have_chips`.
         def has_label?(text)
           refuse_label_on_multiple
           page.has_css?(root_selector) { label == text.to_s }
@@ -546,19 +546,16 @@ module PageObjects
           find(option_selector) { |row| row["data-value"] == value.to_s }
         end
 
+        # The held chip for `value`, as an element, for checks on the chip's own markup. Waits
+        # for it, like `find`. Use `have_no_chip` for absence.
+        def chip_element(value)
+          find(chip_selector) { |chip| chip["data-value"] == value.to_s }
+        end
+
         # The held chips, in the order they are shown: the open panel's field or strip when the
         # select keeps them there, otherwise the trigger's own. A read, like `options`.
         def chips
-          surface =
-            case open_panel && root["data-selection-removal"]
-            when "strip"
-              "#{linked_panel_selector} .d-select__strip-item"
-            when "panel-chips"
-              "#{linked_panel_selector} .d-select__chips.--field .d-select__chip"
-            else
-              "#{root_selector} .d-select__chip"
-            end
-          all("#{surface}[data-value]", minimum: 0, wait: 0).map do |chip|
+          all("#{chip_selector}[data-value]", minimum: 0, wait: 0).map do |chip|
             label = chip.first(".d-select__chip-label, .d-select__strip-label", minimum: 0, wait: 0)
             Chip.new(
               value: chip["data-value"],
@@ -604,6 +601,15 @@ module PageObjects
 
         def has_no_listbox?
           page.has_no_css?(in_panel("[role='listbox']"))
+        end
+
+        # Waits for a search field: a typeahead's input, or an open panel's filter.
+        def has_search_field?
+          page.has_css?(search_field_selector)
+        end
+
+        def has_no_search_field?
+          page.has_no_css?(search_field_selector)
         end
 
         # The listbox is windowed by `DVirtualList`: only a slice of rows is mounted, so
@@ -783,10 +789,12 @@ module PageObjects
           root.first("[role='combobox']", minimum: 0, wait: 0) || field || root
         end
 
-        # The held label: a typeahead's input value, or the trigger's shown text.
+        # The held label: the text a typeahead's input or the trigger shows.
         def label
           input = root.first(".d-select__input", minimum: 0, wait: 0)
-          return input.value.to_s if input
+          # A typeahead shows a `:selection` block's label beside its input until it is focused.
+          presented = root.first(".d-select__presentation", minimum: 0, wait: 0)
+          return input.value.to_s if input && !presented
 
           shown =
             root.first(
@@ -897,6 +905,22 @@ module PageObjects
 
         def root_selector
           ".d-select#{hook_selector("select-id", root["data-select-id"])}"
+        end
+
+        def chip_selector
+          case open_panel && root["data-selection-removal"]
+          when "strip"
+            "#{linked_panel_selector} .d-select__strip-item"
+          when "panel-chips"
+            "#{linked_panel_selector} .d-select__chips.--field .d-select__chip"
+          else
+            "#{root_selector} .d-select__chip"
+          end
+        end
+
+        def search_field_selector
+          own = list? ? ".d-select__filter" : ".d-select__input"
+          "#{root_selector} #{own}, #{linked_panel_selector} .d-select__filter"
         end
 
         def linked_panel_selector

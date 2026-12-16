@@ -816,7 +816,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
     await expandPermissionMenu();
 
     assert.deepEqual(
-      findAll(".d-select__option, .d-select__divider").map((row) =>
+      findAll("[role='option'], .d-select__divider").map((row) =>
         row.classList.contains("d-select__divider") ? "|" : row.dataset.value
       ),
       ["view", "edit", "|", "remove"],

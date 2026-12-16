@@ -232,7 +232,7 @@ module(
         .dom(".one .d-select__presentation .badge-category__name")
         .hasText(category.name, "the held topic's category shows beside it");
       assert
-        .dom(".many .d-select__chip .badge-category__name")
+        .dom(".many .badge-category__name")
         .doesNotExist("chips stay short");
     });
 

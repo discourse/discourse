@@ -100,14 +100,11 @@ module(
       );
 
       assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "a chip for each held template");
-      assert
-        .dom(".d-select__chip:nth-of-type(1)")
-        .includesText("Workshop review");
-      assert
-        .dom(".d-select__chip:nth-of-type(2)")
-        .includesText("Parts compatibility");
+        .dSelect()
+        .hasChipNames(
+          ["Workshop review", "Parts compatibility"],
+          "a chip for each held template"
+        );
 
       await dSelect().select(3);
 

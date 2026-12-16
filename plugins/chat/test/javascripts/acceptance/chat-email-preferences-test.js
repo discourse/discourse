@@ -117,9 +117,12 @@ acceptance(
       await visit("/u/eviltrout/preferences/notifications");
       await dSelect(".chat-sound").open();
 
-      assert
-        .dom(".d-select__option.--none")
-        .hasText(i18n("chat.sounds.none"), "the none row comes first");
+      const [first] = dSelect(".chat-sound").options();
+      assert.deepEqual(
+        [first.kind, first.label],
+        ["none", i18n("chat.sounds.none")],
+        "the none row comes first"
+      );
     });
   }
 );

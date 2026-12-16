@@ -395,9 +395,12 @@ module(
           assert
             .dSelect(".single .d-select-tag-filter")
             .hasPlaceholder("tag level");
-          assert
-            .dom(".single .d-select-category-filter .d-select__placeholder")
-            .doesNotHaveTextContaining("tag level", "not the category drop");
+          assert.false(
+            dSelect(".single .d-select-category-filter")
+              .placeholder()
+              .includes("tag level"),
+            "not the category drop"
+          );
           await dSelect(".intersection .d-select-tag-filter").open();
           assert.dom("[role='option']").exists("the intersection drop is open");
           assert.true(

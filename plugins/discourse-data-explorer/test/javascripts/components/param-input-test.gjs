@@ -453,7 +453,7 @@ module("Component | ParamInput", function (hooks) {
         assert
           .dom("[data-name='flag'] .d-select")
           .hasAttribute("role", "combobox", "a static select is drawn");
-        assert.dom("[data-name='flag'] .d-select__input").doesNotExist();
+        assert.dSelect("[data-name='flag'] .d-select").hasNoSearchField();
       }
       const offered = (await formKit().field("flag").options()).filter(
         (value) => value !== NO_VALUE_OPTION

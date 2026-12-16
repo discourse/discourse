@@ -60,6 +60,10 @@ describe "UiKit | DSelect page layout" do
     # The overlay carries an inline matched width and a max-width; the cap once won, so a wide
     # field opened a narrower dropdown.
     visit "/styleguide/molecules/select?group=content"
+    # A typeahead shows its selection block beside the input while it isn't focused.
+    expect(PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")).to have_label(
+      "Hubble Space Telescope",
+    )
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
     expect(grouped).to have_option("mont-blanc")

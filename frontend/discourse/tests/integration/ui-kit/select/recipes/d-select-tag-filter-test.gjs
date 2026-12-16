@@ -305,6 +305,7 @@ module(
         );
 
         const color = (selector) => getComputedStyle(find(selector)).color;
+        // eslint-disable-next-line no-restricted-syntax -- checks the parts' own colours
         for (const part of [".d-select__placeholder", ".d-select__caret"]) {
           assert.strictEqual(
             color(`.list-controls > .d-select ${part}`),

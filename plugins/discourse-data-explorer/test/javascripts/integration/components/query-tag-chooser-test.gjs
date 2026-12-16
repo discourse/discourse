@@ -76,13 +76,10 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__chip[data-value='custom']").hasClass("--locked");
+      assert.dSelect().hasLockedValue("custom").hasNoLockedValue("Ops");
       assert
-        .dom(".d-select__chip[data-value='custom']")
+        .dom(dSelect().chipElement("custom"))
         .includesText(i18n("explorer.automatic_tag_mandatory"));
-      assert
-        .dom(".d-select__chip[data-value='Ops']")
-        .doesNotHaveClass("--locked");
     });
 
     test("creates new tags, but never a reserved one", async function (assert) {

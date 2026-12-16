@@ -859,20 +859,19 @@ module(
       assert
         .dom(".upcoming-change__groups-description")
         .hasText(i18n("admin.upcoming_changes.staff_always_included"));
-      const remove =
-        ".d-select__chip[data-value='staff'] .d-select__chip-remove";
+      const select = dSelect();
       assert
-        .dom(".d-select__chip[data-value='staff']")
-        .hasClass("--locked", "the staff chip is locked");
+        .dSelect(select)
+        .hasLockedValue("staff", "the staff chip is locked");
 
-      await click(remove);
+      await click(
+        select.chipElement("staff").querySelector(".d-select__chip-remove")
+      );
       await dSelect().press("Backspace");
       await dSelect().press("Backspace");
 
       assert.strictEqual(saves, 0, "nothing was saved");
-      assert
-        .dom(".d-select__chip[data-value='staff']")
-        .exists("staff is still held");
+      assert.dSelect(select).hasChip("staff", "staff is still held");
       assert
         .dom(".upcoming-change__save-groups")
         .isDisabled("there is no change to save");

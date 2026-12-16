@@ -250,7 +250,7 @@ module(
             />
           </template>
         );
-        assert.dom(".d-select__chip").includesText("ui", "a held name renders");
+        assert.dSelect().hasChipName("ui", "a held name renders");
 
         await dSelect().selectByName("bug");
 
@@ -530,9 +530,7 @@ module(
 
         assert.dom(".d-select__trigger").doesNotHaveClass("--typeahead");
         await dSelect().open();
-        assert
-          .dom(".d-select__panel input")
-          .exists("the search is in the panel");
+        assert.dSelect().hasSearchField("the search is in the panel");
       });
     });
 

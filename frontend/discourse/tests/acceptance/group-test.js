@@ -116,10 +116,8 @@ acceptance(
       await dSelect(SWITCHER).open();
 
       assert
-        .dom(".d-select__filter")
-        .exists("it can be searched, however short");
-      assert
         .dSelect(SWITCHER)
+        .hasSearchField("it can be searched, however short")
         .hasOptionLabels([i18n("groups.index.all"), "discourse", "support"]);
 
       await dSelect(SWITCHER).selectByText("support");

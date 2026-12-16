@@ -78,11 +78,12 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__chip[data-value='fr']").includesText("French");
-      assert
-        .dom(".d-select__chip[data-value='pt_BR']")
-        .includesText("Portuguese");
-      assert.dom(".d-select__chip [lang]").doesNotExist();
+      const select = dSelect();
+      assert.dom(select.chipElement("fr")).includesText("French");
+      assert.dom(select.chipElement("pt_BR")).includesText("Portuguese");
+      for (const chip of select.chips()) {
+        assert.dom("[lang]", select.chipElement(chip.value)).doesNotExist();
+      }
     });
 
     test("finds a locale by either name, ignoring accents", async function (assert) {

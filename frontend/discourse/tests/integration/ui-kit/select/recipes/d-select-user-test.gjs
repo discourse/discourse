@@ -279,7 +279,9 @@ module(
       assert.deepEqual(requests, [
         { usernames: "SAM,support_team,ghost", include_groups: "true" },
       ]);
-      const chips = findAll(".d-select__chip");
+      const chips = dSelect()
+        .chips()
+        .map((chip) => dSelect().chipElement(chip.value));
       assert.dom(".d-user-option__username", chips[0]).hasText("Sam");
       assert.dom("img.avatar", chips[0]).exists("a held user shows its avatar");
       assert.dom(chips[1]).includesText("Support_Team");
@@ -485,7 +487,10 @@ module(
       assert.deepEqual(onChange.lastCall.args[0], ["someone@example.com"]);
       assert.strictEqual(onChange.lastCall.args[1][0].type, "email");
       assert
-        .dom(".d-select__chip .d-email-option .sr-only")
+        .dom(
+          ".d-email-option .sr-only",
+          select.chipElement("someone@example.com")
+        )
         .hasText(i18n("select_user.email_type"), "the chip says it's an email");
     });
 
@@ -502,7 +507,7 @@ module(
         </template>
       );
       assert
-        .dom(".d-select__chip .d-group-option .sr-only")
+        .dom(".d-group-option .sr-only", dSelect().chipElement("team"))
         .hasText(i18n("select_user.group_type"), "the chip says it's a group");
 
       const select = dSelect();
@@ -519,8 +524,11 @@ module(
           "a different full name is the description"
         );
       assert
-        .dom(".d-select__option-description", optionNamed("Support_Team"))
-        .doesNotExist("a full name equal to the name isn't repeated");
+        .dSelect(select)
+        .hasNoOptionDescription(
+          "Support_Team",
+          "a full name equal to the name isn't repeated"
+        );
     });
 
     test("pastes a list of names, resolved in one request", async function (assert) {
@@ -550,7 +558,13 @@ module(
         [{ usernames: "sam,bob,ghost" }],
         "the pasted names are looked up together"
       );
-      assert.dom(".d-select__chip img.avatar").exists({ count: 2 });
+      assert.deepEqual(
+        ["sam", "bob", "ghost"].map((name) =>
+          Boolean(select.chipElement(name).querySelector("img.avatar"))
+        ),
+        [true, true, false],
+        "the users found show their avatars"
+      );
     });
 
     test("user paste boundary: a pasted list leaves out excluded users, in any case", async function (assert) {
@@ -598,7 +612,7 @@ module(
       await dSelect().paste("bob, ghost");
       await select.close();
 
-      const chip = find(".d-select__chip[data-name='ghost']");
+      const chip = select.chipElement("ghost");
       assert
         .dom(".d-icon-triangle-exclamation", chip)
         .exists("the chip carries a warning icon");
@@ -609,7 +623,7 @@ module(
           "and says it was not found"
         );
       assert
-        .dom(".d-select__chip[data-name='bob']")
+        .dom(select.chipElement("bob"))
         .doesNotIncludeText(i18n("select_user.unknown_type"));
     });
 
@@ -635,14 +649,15 @@ module(
         await dSelect().paste("ann@example.com");
         await select.close();
 
+        const chip = select.chipElement("ann@example.com");
         assert
-          .dom(".d-select__chip .d-email-option")
+          .dom(".d-email-option", chip)
           .exists(
             { count: emails ? 1 : 0 },
             `emails ${emails}: the email chip count`
           );
         assert
-          .dom(".d-select__chip")
+          .dom(chip)
           .includesText(
             emails
               ? i18n("select_user.email_type")

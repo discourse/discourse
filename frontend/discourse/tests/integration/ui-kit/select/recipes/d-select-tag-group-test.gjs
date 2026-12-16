@@ -170,9 +170,9 @@ module(
           </template>
         );
 
-        assert.dom(".multiple-host .d-select__chip").includesText("Retired");
         assert
-          .dom(".multiple-host .d-select__chip")
+          .dom(dSelect(".multiple-host .d-select").chipElement("Retired"))
+          .includesText("Retired")
           .doesNotIncludeText("Unknown item");
         assert.dom(".single-host .d-select__trigger").includesText("Retired");
         assert

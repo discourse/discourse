@@ -50,8 +50,8 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
     await waitFor(".d-select__skeleton");
 
     assert
-      .dom(".d-select__empty")
-      .doesNotExist("an unanswered device list never reads as empty");
+      .dSelect(SELECT)
+      .hasNoEmptyMessage("an unanswered device list never reads as empty");
 
     listing.resolve([SYSTEM_DEFAULT, DESK_MIC]);
     await Promise.all([rendered, opened]);
@@ -131,7 +131,7 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
     await dSelect(SELECT).open();
 
     assert
-      .dom(".d-select__option[data-value='unplugged-mic'] .d-pill")
+      .dom(".d-pill", dSelect(SELECT).optionElement("unplugged-mic"))
       .hasText(i18n("live.devices.no_permission"), "and so does its row");
   });
 
@@ -149,13 +149,13 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
       )
       .hasDisabledOption("unplugged-mic", "it can't be picked again");
     assert
-      .dom(".d-select__option[data-value='unplugged-mic'] .d-pill")
+      .dom(".d-pill", dSelect(SELECT).optionElement("unplugged-mic"))
       .hasText(
         i18n("live.devices.unavailable"),
         "its row is marked unavailable"
       );
     assert
-      .dom(".d-select__option[data-value='desk-mic'] .d-pill")
+      .dom(".d-pill", dSelect(SELECT).optionElement("desk-mic"))
       .doesNotExist("a listed row is not");
   });
 

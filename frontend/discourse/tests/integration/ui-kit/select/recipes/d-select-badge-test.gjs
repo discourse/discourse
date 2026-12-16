@@ -201,10 +201,7 @@ module(
           "markup is dropped, spacing kept"
         );
       assert
-        .dom(
-          ".d-select__option-description a, .d-select__option-description b",
-          select.optionElement(1)
-        )
+        .dom("a, b", select.optionElement(1))
         .doesNotExist("no markup is drawn");
       assert
         .dSelect(select)
@@ -273,6 +270,7 @@ module(
       for (const id of [1, 2]) {
         const descriptionStart = select
           .optionElement(id)
+          // eslint-disable-next-line no-restricted-syntax -- measures where the description starts
           .querySelector(".d-select__option-description")
           .getBoundingClientRect().left;
 

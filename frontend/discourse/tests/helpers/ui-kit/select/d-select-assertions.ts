@@ -124,7 +124,10 @@ export class DSelectAssertions {
     return this;
   }
 
-  /** Reads the desktop typeahead input or the visible trigger label. */
+  /**
+   * Checks the held label: the text a typeahead's input or the trigger shows. Fails on a
+   * multi-select, which holds chips.
+   */
   hasLabel(text: string, message?: string): this {
     if (this.#dom.isMultiple) {
       this.context.pushResult({
@@ -140,7 +143,8 @@ export class DSelectAssertions {
     const root = this.#dom.root;
     const input = root.querySelector<HTMLInputElement>(".d-select__input");
     const description = this.#message(`has label ${text}`, message);
-    if (input) {
+    // A typeahead shows a `:selection` block's label beside its input until it is focused.
+    if (input && !root.querySelector(".d-select__presentation")) {
       this.context.dom(input).hasValue(text, description);
     } else {
       this.context
@@ -278,6 +282,14 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the select has no search field, as a static select or a closed button select. */
+  hasNoSearchField(message?: string): this {
+    this.context
+      .dom(this.#dom.filter)
+      .doesNotExist(this.#message("has no search field", message));
+    return this;
+  }
+
   /** Checks this row isn't marked selected, or without a value, that no row is. */
   hasNoSelectedOption(value?: unknown, message?: string): this {
     if (value != null) {
@@ -376,6 +388,14 @@ export class DSelectAssertions {
       text,
       this.#message(`has placeholder ${text}`, message)
     );
+    return this;
+  }
+
+  /** Checks the select has a search field: a typeahead's input, or an open panel's filter. */
+  hasSearchField(message?: string): this {
+    this.context
+      .dom(this.#dom.filter)
+      .exists(this.#message("has a search field", message));
     return this;
   }
 

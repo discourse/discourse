@@ -237,7 +237,7 @@ module(
           <template><BreadCrumbs @categories={{this.categories}} /></template>
         );
 
-        assert.dom(`${TOP} .d-select__placeholder`).hasText("breadcrumb level");
+        assert.dSelect(TOP).hasPlaceholder("breadcrumb level");
       });
 
       test("a subcategory drop leaves out categories muted through their parent", async function (assert) {

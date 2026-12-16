@@ -79,9 +79,12 @@ module(
         .dom(".d-select-color-palette__preview", row(4))
         .hasAttribute("style", /--tertiary--preview: #2a8a4a/);
       assert.dom(row(4)).includesText("Clover");
-      assert
-        .dom(".d-select__option-description")
-        .doesNotExist("no palette is marked in use unless the caller says so");
+      assert.true(
+        dSelect()
+          .options()
+          .every((option) => !option.description),
+        "no palette is marked in use unless the caller says so"
+      );
     });
 
     test("color palettes: marks the palettes in use, not the held one", async function (assert) {
@@ -98,19 +101,23 @@ module(
       );
       await dSelect().open();
 
-      const badge = row(3).querySelector(".d-select__option-description");
-      assert.dom(badge).hasText("Active");
-      assert
-        .dom(row(3))
-        .hasAttribute(
-          "aria-describedby",
-          new RegExp(badge.id),
-          "read as the row's description, not its name"
-        );
+      assert.dSelect().hasOptionDescription(3, "Active");
+      assert.true(
+        row(3)
+          .getAttribute("aria-describedby")
+          .split(" ")
+          .some(
+            (id) => document.getElementById(id)?.textContent.trim() === "Active"
+          ),
+        "read as the row's description, not its name"
+      );
       assert.dom(row(3)).hasAttribute("data-name", "Solarized Light");
       assert
-        .dom(".d-select__option-description", row(2))
-        .doesNotExist("the held palette isn't marked for being held");
+        .dSelect()
+        .hasNoOptionDescription(
+          2,
+          "the held palette isn't marked for being held"
+        );
     });
 
     test("color palettes: the closed field shows the held palette's colors, name and strip", async function (assert) {

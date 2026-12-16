@@ -130,6 +130,7 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select).to be_open
     expect(page.evaluate_script("window.dSelectClicks")).to eq(0)
     expect(default_select).to have_no_empty_message
+    expect(default_select).to have_search_field
     default_select.search("zzz")
     no_results = I18n.t("js.d_select.no_results_for", query: "zzz")
     expect(default_select).to have_empty_message(no_results)
@@ -158,6 +159,7 @@ describe "UiKit | DSelect page object by value" do
     using_wait_time(0) { expect(multi.has_chip_names?(*names.reverse)).to eq(false) }
     expect(multi).to have_chip("301")
     expect(multi).to have_chip_name("James Webb Space Telescope")
+    expect(multi.chip_element("301")).to have_text("Hubble Space Telescope")
     multi.remove("301")
     multi.remove("302")
     expect(multi).to have_no_chip("301")
@@ -169,6 +171,7 @@ describe "UiKit | DSelect page object by value" do
       expect(multi.has_no_chip_name?("Voyager 1")).to eq(false)
       expect(multi.has_chip_names?("Voyager 1", "Hubble Space Telescope")).to eq(false)
       expect(multi.has_no_chip_names?("Voyager 1")).to eq(false)
+      expect { multi.chip_element("301") }.to raise_error(Capybara::ElementNotFound)
     end
     multi.close
     default_select.select("scheduled")
@@ -176,6 +179,11 @@ describe "UiKit | DSelect page object by value" do
 
     static = select_at("sg-static")
     static.close
+    expect(static).to have_no_search_field
+    using_wait_time(0) do
+      expect(static.has_search_field?).to eq(false)
+      expect(default_select.has_no_search_field?).to eq(false)
+    end
     expect(static.query).to eq("")
     expect(static.root).to match_css("[aria-expanded='false']")
     static.select("mentions")

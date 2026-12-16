@@ -55,8 +55,12 @@ module(
         .hasText("3:00 PM", "the zone's current time");
       assert.dom(".d-select-timezone__offset", saoPaulo).hasText("GMT-3");
       assert
-        .dom(".d-select__option-description", saoPaulo)
-        .hasText("Brasilia Standard Time", "the zone's common name");
+        .dSelect(select)
+        .hasOptionDescription(
+          "America/Sao_Paulo",
+          "Brasilia Standard Time",
+          "the zone's common name"
+        );
     });
 
     test("time zones: marks a zone that is already tomorrow or still yesterday", async function (assert) {

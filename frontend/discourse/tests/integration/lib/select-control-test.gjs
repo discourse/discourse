@@ -91,7 +91,7 @@ module("Integration | Lib | select-control", function (hooks) {
     );
 
     const root = find(".d-select");
-    assert.dom(".d-select .d-select__input").doesNotExist();
+    assert.dSelect(root).hasNoSearchField();
     assert.strictEqual(selectControl(root), root, "from the root");
     assert.strictEqual(selectControl(find(".host")), root, "from a container");
     assertFocusable(assert, root, root);

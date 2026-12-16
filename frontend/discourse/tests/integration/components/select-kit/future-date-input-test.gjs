@@ -26,6 +26,7 @@ function tomorrowRowParts() {
   const row = dSelect(".future-date-input .d-select").optionElement("tomorrow");
   return [
     row.querySelector(".d-select__option-content > *").getBoundingClientRect(),
+    // eslint-disable-next-line no-restricted-syntax -- measures where the description sits
     row.querySelector(".d-select__option-description").getBoundingClientRect(),
   ];
 }

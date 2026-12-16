@@ -49,7 +49,7 @@ module("Integration | Component | ComposerUserSelector", function (hooks) {
 
     assert.dom("[role='option']").doesNotExist();
     assert
-      .dom(".d-select__empty")
-      .hasText(i18n("select_user.type_to_search_with_groups"));
+      .dSelect()
+      .hasEmptyMessage(i18n("select_user.type_to_search_with_groups"));
   });
 });

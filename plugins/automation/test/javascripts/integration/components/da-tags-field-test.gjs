@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, find, render } from "@ember/test-helpers";
+import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -82,9 +82,7 @@ module("Integration | Component | DaTagsField", function (hooks) {
       assert.deepEqual(this.field.metadata.value, ["monkey"]);
 
       await tagChooser.close();
-      await click(
-        ".tags-field .d-select__chip[data-name='monkey'] .d-select__chip-remove"
-      );
+      await tagChooser.removeByName("monkey");
 
       assert.strictEqual(this.field.metadata.value, undefined);
     });

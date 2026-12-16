@@ -129,8 +129,8 @@ module(
       const included = dSelect("#leaderboard-edit__included-groups");
       await included.open();
       assert
-        .dom(".d-select__option[data-name='everyone']")
-        .doesNotExist("everyone is not offered");
+        .dSelect(included)
+        .hasNoOptionName("everyone", "everyone is not offered");
       await included.selectByName("sales");
       await included.close();
 

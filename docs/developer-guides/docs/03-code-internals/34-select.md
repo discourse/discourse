@@ -955,18 +955,18 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`, `by_identifier("my-select", within: ".my-form")`.
 
-| Task                                | QUnit driver                                                                        | System spec                                                                               |
-| ----------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           | `open`, `close`, `clear`, `focus`                                                         |
-| Type in or paste into the search    | `search(text)`, `paste(text)`                                                       | `search(text)`, `paste(text)`                                                             |
-| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` | `select(value)`, `select_by_name(name)`, `select_by_text(text)`, `select_by_index(index)` |
-| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                | `select_none`, `select_create(text)`                                                      |
-| Remove a held value                 | `remove(value)`, `removeByName(name)`                                               | `remove(value)`, `remove_by_name(name)`                                                   |
-| Press keys in the select            | `press(key)`                                                                        | `press(*keys)`                                                                            |
-| Read the held value and name        | `value()`, `name()`                                                                 | `value`, `name`                                                                           |
-| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                      | `query`, `placeholder`, `accessible_name`                                                 |
-| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                             | `options`, `option(value)`, `chips`                                                       |
-| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`        | `root`, `combobox`, `search_field`, `listbox`, `option_element(value)`                    |
+| Task                                | QUnit driver                                                                                       | System spec                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                          | `open`, `close`, `clear`, `focus`                                                             |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                      | `search(text)`, `paste(text)`                                                                 |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                | `select(value)`, `select_by_name(name)`, `select_by_text(text)`, `select_by_index(index)`     |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                               | `select_none`, `select_create(text)`                                                          |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                              | `remove(value)`, `remove_by_name(name)`                                                       |
+| Press keys in the select            | `press(key)`                                                                                       | `press(*keys)`                                                                                |
+| Read the held value and name        | `value()`, `name()`                                                                                | `value`, `name`                                                                               |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     | `query`, `placeholder`, `accessible_name`                                                     |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            | `options`, `option(value)`, `chips`                                                           |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` | `root`, `combobox`, `search_field`, `listbox`, `option_element(value)`, `chip_element(value)` |
 
 | Check                    | `assert.dSelect()`                                                                                                                      | System spec                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -975,6 +975,7 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         | `be_open`, `be_closed`, `be_disabled`, `be_enabled`                                                                                                               |
 | The clear button         | `hasClear`, `hasNoClear`                                                                                                                | `have_clear`, `have_no_clear`                                                                                                                                     |
 | The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` | `have_chips(*values)`, `have_chip_names(*names)`, `have_chip`, `have_no_chip`, `have_chip_name`, `have_no_chip_name`, `have_locked_value`, `have_no_locked_value` |
+| The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    | `have_search_field`, `have_no_search_field`                                                                                                                       |
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            | `have_listbox`, `have_no_listbox`                                                                                                                                 |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          | `have_option`, `have_no_option`, `have_option_name`, `have_no_option_name`                                                                                        |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms                                     |
@@ -1015,8 +1016,14 @@ one of those elements to `assert.dom()` or to a Capybara matcher. `root` is the 
 element. `combobox` is the element with the combobox role, for checks on what assistive technology
 reaches, such as its ARIA attributes or focus. `searchField` is the field a search types into, for
 its value or for raw input events. On a typeahead the two are the same input; on a button select
-or a list they are not. `optionElement` is one listed row. Each fails when its element is missing.
+or a list they are not. `optionElement` is one listed row, and `chipElement` one held chip. Each
+fails when its element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions and
 matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
 `not_to have_option`: the negated form waits the whole Capybara timeout before it passes.
+
+A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
+rows, descriptions, chips, the label, the placeholder, the empty message and the search field.
+Reach the part through the helpers instead. A test that measures one of these parts, such as where
+a description sits, can turn the rule off for that line and say why.

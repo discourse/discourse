@@ -14,7 +14,7 @@ const PERMISSIONS = [
 
 /** The listed rows in order: option values, with `|` for each divider. */
 function listedRows() {
-  return findAll(".d-select__option, .d-select__divider").map((row) =>
+  return findAll("[role='option'], .d-select__divider").map((row) =>
     row.classList.contains("d-select__divider") ? "|" : row.dataset.value
   );
 }

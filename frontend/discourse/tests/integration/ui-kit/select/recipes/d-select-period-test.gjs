@@ -310,9 +310,7 @@ module(
       );
       const select = dSelect();
 
-      assert
-        .dom(".d-select__value", select.root())
-        .includesText("Month", "the period is held");
+      assert.dom(select.root()).includesText("Month", "the period is held");
       assert.dSelect(select).hasNoClear("there is no clear button");
 
       await select.focus();

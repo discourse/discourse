@@ -1403,10 +1403,10 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom(".value-probe").hasAttribute("data-value", "a.com|b.com|c.com");
 
     await dSelect(control).search("*.d.com");
-    assert.dSelect(control).hasNoCreateOption("a wildcard host can't be added");
     assert
-      .dom(".d-select__empty")
-      .hasText(
+      .dSelect(control)
+      .hasNoCreateOption("a wildcard host can't be added")
+      .hasEmptyMessage(
         i18n("admin.site_settings.host_list.not_allowed"),
         "says why instead of reporting no results"
       );
@@ -1614,8 +1614,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
 
     await dSelect(control).search("x|y");
     assert
-      .dom(".d-select__empty")
-      .hasText(
+      .dSelect(control)
+      .hasEmptyMessage(
         i18n("admin.site_settings.compact_list.not_allowed"),
         "says why instead of reporting no results"
       );
@@ -1677,9 +1677,11 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       "f00",
       "a held value shows only itself"
     );
-    assert
-      .dom(`${colors} .d-select__chip [style]`)
-      .doesNotExist("with nothing coloured beside it");
+    for (const chip of dSelect(colors).chips()) {
+      assert
+        .dom("[style]", dSelect(colors).chipElement(chip.value))
+        .doesNotExist(`${chip.value} has nothing coloured beside it`);
+    }
 
     await dSelect(colors).remove("0f0");
     await dSelect(colors).open();

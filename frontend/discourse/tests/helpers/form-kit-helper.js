@@ -436,14 +436,8 @@ class Field {
     }
 
     if (this.dSelectElement) {
-      const chip = [
-        ...this.dSelectElement.querySelectorAll(".d-select__chip"),
-      ].find((element) => element.dataset.name === name);
-      if (!chip) {
-        throw new Error(`Selected tag ${name} not found`);
-      }
       const control = this.dSelectControl;
-      await control.remove(chip.dataset.value);
+      await control.removeByName(name);
       await control.close();
       return;
     }

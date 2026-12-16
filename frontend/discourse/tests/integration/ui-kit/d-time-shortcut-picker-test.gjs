@@ -134,6 +134,7 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
     };
 
     assert.true(
+      // eslint-disable-next-line no-restricted-syntax -- measures the parts against each other
       Math.abs(middle(".d-select__caret") - middle(".d-select__value")) < 1,
       "the caret and the unit label share a vertical centre"
     );

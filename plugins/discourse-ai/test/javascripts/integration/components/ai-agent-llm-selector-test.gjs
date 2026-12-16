@@ -505,13 +505,15 @@ module(
       await renderSelector(this);
 
       await dSelect(".agent-llm-selector__agent-dropdown").open();
-      assert.dom(".d-select__filter").exists("searches four agents");
+      assert
+        .dSelect(".agent-llm-selector__agent-dropdown")
+        .hasSearchField("searches four agents");
       await dSelect(".agent-llm-selector__agent-dropdown").close();
 
       await dSelect(".agent-llm-selector__llm-dropdown").open();
       assert
-        .dom(".d-select__filter")
-        .doesNotExist("lists three models without a search field");
+        .dSelect(".agent-llm-selector__llm-dropdown")
+        .hasNoSearchField("lists three models without a search field");
     });
 
     test("composer menus show their icons and no heading", async function (assert) {

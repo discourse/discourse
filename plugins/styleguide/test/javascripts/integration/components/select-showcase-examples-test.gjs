@@ -28,10 +28,9 @@ module("Styleguide | Integration | select showcase examples", function (hooks) {
     // The create row leads the list.
     await bag.selectByIndex(0);
 
-    assert
-      .dom(".d-select__chip", bag.root())
-      .exists({ count: 5 }, "the new item joins the packed ones");
-    assert.dom(".d-select__chip:last-child", bag.root()).includesText("bell");
+    const chips = bag.chips();
+    assert.strictEqual(chips.length, 5, "the new item joins the packed ones");
+    assert.true(chips.at(-1).label.includes("bell"));
   });
 
   test("the pace guide row counts openings without changing the pace", async function (assert) {

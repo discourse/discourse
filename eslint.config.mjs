@@ -1,5 +1,9 @@
 import DiscourseRecommended from "@discourse/lint-configs/eslint";
 
+/** DSelect parts the test helpers read, matched as a selector inside a string. */
+const DSELECT_HELPER_PARTS =
+  "/d-select__(option|option-description|empty|placeholder|value|input|filter|chip|clear)(?![\\w-])/";
+
 export default [
   ...DiscourseRecommended,
   {
@@ -86,6 +90,30 @@ export default [
         {
           selector: "Program",
           message: "Write this module in TypeScript (.ts or .gts).",
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "frontend/discourse/tests/**/*.{js,gjs,ts,gts}",
+      "plugins/*/test/**/*.{js,gjs,ts,gts}",
+      "themes/*/test/**/*.{js,gjs,ts,gts}",
+    ],
+    ignores: [
+      // The helpers map the markup, and the engine's own tests pin it.
+      "frontend/discourse/tests/helpers/**",
+      "frontend/discourse/tests/integration/ui-kit/select/d-select/**",
+      "frontend/discourse/tests/integration/ui-kit/select/d-select-list/**",
+      "frontend/discourse/tests/unit/ui-kit/select/**",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `Literal[value=${DSELECT_HELPER_PARTS}], TemplateElement[value.raw=${DSELECT_HELPER_PARTS}]`,
+          message:
+            "Read DSelect rows, descriptions, chips, labels, placeholders, empty messages and search fields with dSelect() and assert.dSelect(). The select guide's Testing section lists them.",
         },
       ],
     },

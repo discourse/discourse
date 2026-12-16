@@ -77,7 +77,7 @@ module(
         assert.dSelect(LAYOUT).hasValue("table");
         assert.dom(LAYOUT).hasAria("label", layoutName("table"));
         assert.dom(`${LAYOUT} .d-icon-discourse-table`).exists();
-        assert.dom(`${LAYOUT} .d-select__value`).doesNotExist();
+        assert.dSelect(LAYOUT).hasLabel("");
       });
 
       test("lists both layouts with their icons", async function (assert) {

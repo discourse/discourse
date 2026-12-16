@@ -526,10 +526,10 @@ acceptance(
       const domains = dSelect(".group-form-automatic-membership-automatic");
       await domains.search("a.com|b.com");
 
-      assert.dSelect(domains).hasOptions([], "nothing to add");
       assert
-        .dom(".d-select__empty")
-        .hasText(
+        .dSelect(domains)
+        .hasOptions([], "nothing to add")
+        .hasEmptyMessage(
           i18n("admin.groups.manage.membership.email_domains.not_allowed")
         );
     });

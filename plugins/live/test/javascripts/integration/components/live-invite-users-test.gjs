@@ -40,8 +40,8 @@ module("Integration | Component | Modal | LiveInviteUsers", function (hooks) {
     const users = dSelect(".live-invite-modal .d-select");
     await users.search("b");
     assert
-      .dom(`.d-select__option[data-name='${currentUser.username}']`)
-      .doesNotExist("the current user is not offered");
+      .dSelect(users)
+      .hasNoOptionName(currentUser.username, "the current user is not offered");
     await users.selectByName("bob");
     await users.close();
     await click(".live-invite-modal__send");

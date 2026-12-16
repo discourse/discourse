@@ -169,8 +169,8 @@ module(
           assert.strictEqual(root.getAttribute("aria-label"), label, scope);
           assert.strictEqual(root.dataset.value, "", `${scope} holds nothing`);
           assert
-            .dom(".d-select__placeholder", root)
-            .hasText(level, `${scope} shows the level`);
+            .dSelect(select(scope))
+            .hasPlaceholder(level, `${scope} shows the level`);
         }
       });
 
@@ -236,11 +236,11 @@ module(
         );
 
         assert
-          .dom(".d-select__placeholder", select(".top").root())
-          .hasText("any category", "the call site's text");
+          .dSelect(select(".top"))
+          .hasPlaceholder("any category", "the call site's text");
         assert
-          .dom(".d-select__placeholder", select(".sub").root())
-          .hasText("pick a child", "one parent's drop, customized");
+          .dSelect(select(".sub"))
+          .hasPlaceholder("pick a child", "one parent's drop, customized");
       });
 
       test("adjacent levels have distinct accessible names", async function (assert) {
@@ -320,7 +320,7 @@ module(
           select().root().getAttribute("aria-label"),
           "Narrow topics"
         );
-        assert.dom(".d-select__placeholder").hasText("anywhere");
+        assert.dSelect(select()).hasPlaceholder("anywhere");
       });
 
       test("an extension renames both shortcuts, held or listed", async function (assert) {

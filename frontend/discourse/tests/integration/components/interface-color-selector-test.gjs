@@ -57,7 +57,7 @@ module("Integration | Component | InterfaceColorSelector", function (hooks) {
           i18n("sidebar.footer.interface_color_selector.title")
         );
       assert.dom(`${SELECTOR} .d-icon-circle-half-stroke`).exists();
-      assert.dom(`${SELECTOR} .d-select__value`).doesNotExist();
+      assert.dSelect(SELECTOR).hasLabel("");
       assert.dom(`${SELECTOR} .d-select__caret`).doesNotExist();
     });
 

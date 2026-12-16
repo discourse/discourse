@@ -78,7 +78,7 @@ module("Integration | Component | HouseAdsListSetting", function (hooks) {
 
     const ads = ".house-ads-chooser";
     assert.dom(".select-kit").doesNotExist();
-    assert.dom(`${ads} .d-select__chip`).exists({ count: 1 });
+    assert.strictEqual(dSelect(ads).chips().length, 1);
     assert
       .dom(dSelect(ads).combobox())
       .hasAria("labelledby", /house-ads-topic_list_top-label/);
