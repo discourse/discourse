@@ -99,6 +99,7 @@ class BackportBranch
         inputs: inputs,
       )
     commit = git("commit-tree", tree, *parents, "-m", "Backport source: #{@source}", "-m", metadata)
+    yield if block_given?
     git("push", "origin", "#{commit}:#{@ref}")
     nil
   end

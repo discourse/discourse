@@ -113,6 +113,7 @@ class SecurityBackports
   end
 
   def skip_backports
+    published = Array(@recovery).filter_map { |entry| verify_published(entry) }
     pulls = api("pulls?state=open&per_page=100", paginate: true)
     pulls.each do |pr|
       match = pr.dig("head", "ref").to_s.match(BACKPORT)
@@ -134,15 +135,6 @@ class SecurityBackports
         body: "#{pr["body"]}\n\n#{CLOSED_BY_SKIP}",
       )
     end
-    published =
-      Array(@recovery).filter_map do |entry|
-        number = entry["number"]
-        next unless number
-        pr = api("pulls/#{number}")
-        next unless pr["merged"]
-        verify_tree(entry: entry, sha: pr.fetch("merge_commit_sha"))
-        "#{entry.fetch("version")} (##{number})"
-      end
     summary = "The `skip-backport` label disables automatic backports."
     summary += " Already published to #{published.join(", ")}." if published.any?
     report(
@@ -335,7 +327,9 @@ class SecurityBackports
   end
 
   def synchronize(branch:, pr:, version:, head:, base:, main:, approved: nil)
-    branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved)
+    branch.synchronize(main: main, previous: pr&.dig("head", "sha"), approved: approved) do
+      check_label!
+    end
     title = "#{@source.fetch("title")} [backport #{version}]"
     body =
       "Backport of ##{@number} to #{base}.\n\n---\n\n#{@source["body"].to_s.gsub(CLOSED_BY_SKIP, "")}"
@@ -382,7 +376,14 @@ class SecurityBackports
         end
       if closed && closed["draft"] && branch.generated?(closed.dig("head", "sha"))
         check_label!
-        pr = api("pulls/#{closed.fetch("number")}", method: "PATCH", bot: true, state: "open")
+        pr =
+          api(
+            "pulls/#{closed.fetch("number")}",
+            method: "PATCH",
+            bot: true,
+            state: "open",
+            body: closed.fetch("body").rstrip.delete_suffix(CLOSED_BY_SKIP).rstrip,
+          )
       end
     end
     if existing.any? && (!pr || !managed?(pr: pr, version: version))
@@ -480,6 +481,10 @@ class SecurityBackports
   end
 
   def publish_backports(plan, summary:)
+    @recovery.each do |entry|
+      next if versions.include?(entry.fetch("version"))
+      verify_published(entry)
+    end
     @recovery = plan
     report(title: "Publishing backports", summary: summary)
     raise ReleaseChanged unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
@@ -562,6 +567,15 @@ class SecurityBackports
     raise ReleaseChanged unless tip(pr.dig("base", "ref")) == entry.fetch("base")
     raise "Backport checks changed" if blocking.any?
     pr
+  end
+
+  def verify_published(entry)
+    number = entry["number"]
+    return unless number
+    pr = api("pulls/#{number}")
+    return unless pr["merged"]
+    verify_tree(entry: entry, sha: pr.fetch("merge_commit_sha"))
+    "#{entry.fetch("version")} (##{number})"
   end
 
   def verify_tree(entry:, sha:)
