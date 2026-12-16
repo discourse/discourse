@@ -203,8 +203,12 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(source: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        ToolHelpers.text_and_structured(source: SourceSupport.version)
+        ToolHelpers.text_and_structured(source: read!(guardian: request_context.guardian))
+      end
+
+      def self.read!(guardian:)
+        guardian.ensure_is_admin!
+        SourceSupport.version
       end
     end
 
