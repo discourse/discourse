@@ -954,7 +954,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Task                                | Driver                                                                              |
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           |
-| Type in the search                  | `search(text)`                                                                      |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                       |
 | Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` |
 | Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                |
 | Remove a held value                 | `remove(value)`, `removeByName(name)`                                               |
@@ -990,9 +990,14 @@ Each check returns the checker, so checks on one select can chain:
 a longer chain takes more lines than separate checks.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
-`search` types into a closed typeahead without clicking it, and opens a select whose search field
-is in its list first. Checks and reads of the rows need an open select and fail on a closed one,
-so open it first. A negative check can't pass because the list is closed.
+`search` and `paste` type into a closed typeahead without clicking it, and open a select whose
+search field is in its list first. Checks and reads of the rows need an open select and fail on a
+closed one, so open it first. A negative check can't pass because the list is closed.
+
+`search` and `paste` wait for the select to settle. To check what it shows before it answers,
+pass `{ settle: false }`: the text goes into a search field that is already there, and `paste`
+returns its event at once. `defaultPrevented` on that event says whether the select took the
+paste.
 
 A windowed list mounts only the rows in view. Lists render every row in tests unless a test turns
 windowing on. On a windowed list, a check that needs every row (an absence or the whole list)

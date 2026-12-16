@@ -12,6 +12,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import discourseLater from "discourse/lib/later";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -1180,6 +1181,113 @@ module(
         assert.strictEqual(clicks, 0, "typing alone opens it");
         assert.dSelect(select).isOpen();
         assert.dSelect(select).hasOptions([2]);
+      });
+
+      test("search without settling types at once and returns nothing to wait for", async function (assert) {
+        await render(<template><DSelect @options={{ITEMS}} /></template>);
+        const select = dSelect();
+
+        assert.strictEqual(
+          select.search("ban", { settle: false }),
+          undefined,
+          "nothing to await"
+        );
+        assert.strictEqual(select.query(), "ban", "the text is in the field");
+
+        await settled();
+        assert.dSelect(select).isOpen().hasOptions([2]);
+      });
+
+      test("paste hands its text to the select's parser and settles", async function (assert) {
+        const onChange = sinon.spy();
+        // Answers on a run-loop timer, which only settling waits for.
+        const parsePaste = (text) =>
+          new Promise((resolve) =>
+            discourseLater(
+              () =>
+                resolve(
+                  text
+                    .split("|")
+                    .map((name) => ITEMS.find((item) => item.name === name))
+                ),
+              10
+            )
+          );
+        await render(
+          <template>
+            <div class="typeahead">
+              <DSelect
+                @multiple={{true}}
+                @onChange={{onChange}}
+                @options={{ITEMS}}
+                @parsePaste={{parsePaste}}
+              />
+            </div>
+            <div class="button">
+              <DSelect
+                @multiple={{true}}
+                @onChange={{onChange}}
+                @options={{ITEMS}}
+                @parsePaste={{parsePaste}}
+                @variant="button"
+              />
+            </div>
+          </template>
+        );
+
+        const event = await dSelect(".typeahead .d-select").paste(
+          "Apple|Banana"
+        );
+        assert.true(event.defaultPrevented, "the select takes the paste");
+        assert.deepEqual(onChange.lastCall.args[0], [1, 2]);
+
+        await dSelect(".button .d-select").paste("Banana");
+        assert.deepEqual(
+          onChange.lastCall.args[0],
+          [2],
+          "a button select is opened and pasted into its panel's field"
+        );
+      });
+
+      test("paste without settling returns the event before the parser answers", async function (assert) {
+        const onChange = sinon.spy();
+        let answer;
+        const parsePaste = () => new Promise((resolve) => (answer = resolve));
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{ITEMS}}
+              @parsePaste={{parsePaste}}
+            />
+          </template>
+        );
+        const select = dSelect();
+
+        const event = select.paste("Apple", { settle: false });
+        assert.true(event.defaultPrevented, "the event comes back at once");
+        assert.true(onChange.notCalled, "nothing is added yet");
+
+        answer([ITEMS[0]]);
+        await settled();
+        assert.deepEqual(onChange.lastCall.args[0], [1]);
+      });
+
+      test("an unsettled search or paste needs a search field already there", async function (assert) {
+        await render(
+          <template><DSelect @options={{ITEMS}} @variant="button" /></template>
+        );
+        const select = dSelect();
+
+        assert.throws(
+          () => select.search("ban", { settle: false }),
+          /has no search field/
+        );
+        assert.throws(
+          () => select.paste("Banana", { settle: false }),
+          /has no search field/
+        );
       });
 
       test("actions work in the mobile modal", async function (assert) {
