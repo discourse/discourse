@@ -68,7 +68,7 @@ module PageObjects
       def select_category(category)
         expand_category_filter
         if category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
-          category_filter.select_value(category.id)
+          category_filter.select(category.id)
         else
           category_filter.select_row_by_value(category.id)
         end

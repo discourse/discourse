@@ -124,7 +124,7 @@ module PageObjects
 
       def has_selected_template?(template_name)
         if SiteSetting.enable_new_select_controls
-          return form_template_select.has_selected_names?(*template_name.split(","))
+          return form_template_select.has_name?(*template_name.split(","))
         end
 
         has_css?(".select-category-template .select-kit-header[data-name='#{template_name}']")
@@ -152,7 +152,7 @@ module PageObjects
 
       def select_form_template(template_name)
         if SiteSetting.enable_new_select_controls
-          return form_template_select.select_name(template_name)
+          return form_template_select.select_by_name(template_name)
         end
 
         find(".select-category-template").click

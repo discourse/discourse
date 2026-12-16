@@ -55,9 +55,9 @@ describe "Admin Site Setting Topic Selector Component" do
       expect(settings_page).to have_n_results(1)
 
       topic_picker.search(topic.id)
-      topic_picker.select_value(topic.id)
+      topic_picker.select(topic.id)
 
-      expect(topic_picker).to have_selected_name("Moderator guide")
+      expect(topic_picker).to have_name("Moderator guide")
 
       banner.click_save
 
@@ -69,7 +69,7 @@ describe "Admin Site Setting Topic Selector Component" do
       settings_page.visit
       settings_page.type_in_search("moderator guide topic")
 
-      expect(topic_picker).to have_selected_name("Moderator guide")
+      expect(topic_picker).to have_name("Moderator guide")
     end
   end
 end

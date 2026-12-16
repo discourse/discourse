@@ -117,7 +117,7 @@ module PageObjects
       def select_filter(key, label)
         selector = ".d-filter-controls__dropdown--#{key}"
         if find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector).select_name(label)
+          PageObjects::Components::UiKit::DSelect.at(selector).select_by_name(label)
         else
           find(selector).select(label)
         end

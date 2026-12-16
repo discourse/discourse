@@ -49,14 +49,14 @@ describe "Composer tags with the new select controls" do
 
   def type_new_tag(name)
     tag_chooser.search(name)
-    expect(tag_chooser).to have_option_value("tag-name:#{name}")
-    tag_chooser.press_in_controller(:enter)
+    expect(tag_chooser).to have_option("tag-name:#{name}")
+    tag_chooser.press(:enter)
     expect(page).to have_chip(name)
   end
 
   def pick_create_row(name)
     tag_chooser.search(name)
-    tag_chooser.select_value("tag-name:#{name}")
+    tag_chooser.select("tag-name:#{name}")
     expect(page).to have_chip(name)
   end
 
@@ -97,7 +97,7 @@ describe "Composer tags with the new select controls" do
     )
     expect(composer).to be_opened
 
-    tag_chooser.select_name(tag.name)
+    tag_chooser.select_by_name(tag.name)
     expect(page).to have_chip(tag.name)
     tag_chooser.close
 
@@ -130,7 +130,7 @@ describe "Composer tags with the new select controls" do
     open_new_topic(as: user)
 
     tag_chooser.search(numeric_tag.name)
-    tag_chooser.select_value(numeric_tag.id)
+    tag_chooser.select(numeric_tag.id)
     expect(page).to have_chip(numeric_tag.name)
     tag_chooser.close
 
@@ -146,8 +146,8 @@ describe "Composer tags with the new select controls" do
 
     open_new_topic(as: admin)
 
-    tag_chooser.select_name(tag.name)
-    tag_chooser.select_name(other_tag.name)
+    tag_chooser.select_by_name(tag.name)
+    tag_chooser.select_by_name(other_tag.name)
     tag_chooser.close
     pick_create_row("draft-new-one")
     pick_create_row("draft-new-two")
@@ -249,7 +249,7 @@ describe "Composer tags with the new select controls" do
     topic_page.visit_topic(topic)
     topic_page.click_topic_edit_title
 
-    edit_tag_chooser.select_name(other_tag.name)
+    edit_tag_chooser.select_by_name(other_tag.name)
     expect(page).to have_css("#topic-title .d-select-tag .d-select__chip", text: other_tag.name)
     edit_tag_chooser.close
     topic_page.click_topic_title_submit_edit

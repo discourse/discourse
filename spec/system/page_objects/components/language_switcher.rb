@@ -58,7 +58,7 @@ module PageObjects
 
       def select_language(locale)
         if SiteSetting.enable_new_select_controls
-          select.select_value(locale)
+          select.select(locale)
         else
           menu.expand
           page.find(language_selector(locale)).click

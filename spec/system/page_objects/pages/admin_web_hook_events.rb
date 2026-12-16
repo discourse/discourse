@@ -11,9 +11,7 @@ module PageObjects
       def filter_by_status(status)
         if SiteSetting.enable_new_select_controls
           return(
-            PageObjects::Components::UiKit::DSelect.at(".delivery-status-filters").select_value(
-              status,
-            )
+            PageObjects::Components::UiKit::DSelect.at(".delivery-status-filters").select(status)
           )
         end
 

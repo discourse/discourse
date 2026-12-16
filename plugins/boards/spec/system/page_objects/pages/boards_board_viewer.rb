@@ -242,7 +242,7 @@ module PageObjects
         if card_detail_d_select?
           chooser = card_detail_d_select
           chooser.search(tag_name)
-          chooser.select_name(tag_name)
+          chooser.select_by_name(tag_name)
           chooser.close
           return self
         end
@@ -260,7 +260,7 @@ module PageObjects
         if card_detail_d_select?
           chooser = card_detail_d_select
           chooser.search(tag_name)
-          chooser.select_name(tag_name)
+          chooser.select_by_name(tag_name)
           chooser.close
           return self
         end
@@ -275,7 +275,7 @@ module PageObjects
       end
 
       def has_card_detail_tag?(tag_name)
-        return card_detail_d_select.has_selected_name?(tag_name) if card_detail_d_select?
+        return card_detail_d_select.has_name?(tag_name) if card_detail_d_select?
 
         tag_chooser =
           PageObjects::Components::SelectKit.new(".discourse-boards-card-detail-modal .tag-chooser")

@@ -44,7 +44,7 @@ module PageObjects
             return(
               PageObjects::Components::UiKit::DSelect.at(
                 "[data-menu-option-id='sortChannels']",
-              ).select_value(sort)
+              ).select(sort)
             )
           end
 
@@ -62,7 +62,7 @@ module PageObjects
             return(
               PageObjects::Components::UiKit::DSelect.at(
                 "[data-menu-option-id='filterChannels']",
-              ).select_value(filter)
+              ).select(filter)
             )
           end
 

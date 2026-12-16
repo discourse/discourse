@@ -68,7 +68,7 @@ module PageObjects
       def select_categories(*categories)
         filter = category_filter
         if filter.is_a?(PageObjects::Components::UiKit::DSelect)
-          categories.each { |category| filter.select_value(category.id) }
+          categories.each { |category| filter.select(category.id) }
         else
           filter.expand
           categories.each { |category| filter.select_row_by_value(category.id) }

@@ -46,7 +46,7 @@ module PageObjects
            ).matches_css?(".d-select", wait: 0)
           filter = PageObjects::Components::UiKit::DSelect.at(".staff-action-logs-action-filter")
           filter.search(name)
-          filter.select_value(action.to_s)
+          filter.select(action.to_s)
         else
           filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
           filter.search(name)

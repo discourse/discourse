@@ -21,7 +21,7 @@ module PageObjects
 
       def select_status(status)
         if SiteSetting.enable_new_select_controls
-          PageObjects::Components::UiKit::DSelect.at(SELECTOR).select_value(status)
+          PageObjects::Components::UiKit::DSelect.at(SELECTOR).select(status)
         else
           select_kit.expand
           select_kit.select_row_by_value(status)

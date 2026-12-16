@@ -96,10 +96,10 @@ RSpec.describe "Archive channel" do
             tag_chooser =
               PageObjects::Components::UiKit::DSelect.at(".chat-to-topic-selector .d-select-tag")
             tag_chooser.search(tag.name)
-            tag_chooser.select_name(tag.name)
+            tag_chooser.select_by_name(tag.name)
             tag_chooser.close
 
-            expect(tag_chooser).to have_selected_name(tag.name)
+            expect(tag_chooser).to have_name(tag.name)
 
             click_button(I18n.t("js.chat.channel_archive.title"))
 

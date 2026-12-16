@@ -36,7 +36,7 @@ describe "Group members" do
 
       picker = PageObjects::Components::UiKit::DSelect.at(".modal-container .d-select-user")
       picker.search(user.username)
-      picker.select_value(user.username)
+      picker.select(user.username)
       picker.close
       page.find(".modal-container button.add.btn-primary").click
 

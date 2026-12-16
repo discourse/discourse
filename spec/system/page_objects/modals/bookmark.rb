@@ -39,9 +39,7 @@ module PageObjects
       def select_relative_time_interval(interval)
         if SiteSetting.enable_new_select_controls
           return(
-            PageObjects::Components::UiKit::DSelect.at(".relative-time-intervals").select_value(
-              interval,
-            )
+            PageObjects::Components::UiKit::DSelect.at(".relative-time-intervals").select(interval)
           )
         end
 
@@ -52,7 +50,7 @@ module PageObjects
 
       def select_auto_delete_preference(preference)
         if SiteSetting.enable_new_select_controls
-          return auto_delete_preference_select.select_value(preference)
+          return auto_delete_preference_select.select(preference)
         end
 
         select_kit = PageObjects::Components::SelectKit.new("#bookmark-auto-delete-preference")
@@ -62,7 +60,7 @@ module PageObjects
 
       def has_auto_delete_preference?(preference)
         if SiteSetting.enable_new_select_controls
-          return auto_delete_preference_select.has_selected_value?(preference)
+          return auto_delete_preference_select.has_value?(preference)
         end
 
         select_kit = PageObjects::Components::SelectKit.new("#bookmark-auto-delete-preference")

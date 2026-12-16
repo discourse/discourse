@@ -317,7 +317,7 @@ describe "Composer Form Templates" do
 
   def pick_form_template(name)
     if SiteSetting.enable_new_select_controls
-      form_template_select.select_name(name)
+      form_template_select.select_by_name(name)
     else
       form_template_chooser.select_row_by_name(name)
     end
@@ -325,7 +325,7 @@ describe "Composer Form Templates" do
 
   def expect_held_form_template(name)
     if SiteSetting.enable_new_select_controls
-      expect(form_template_select).to have_selected_name(name)
+      expect(form_template_select).to have_name(name)
     else
       expect(form_template_chooser).to have_selected_name(name)
     end

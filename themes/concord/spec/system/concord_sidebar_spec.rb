@@ -69,7 +69,7 @@ RSpec.describe "Concord sidebar" do
     if SiteSetting.enable_new_select_controls
       chooser = PageObjects::Components::UiKit::DSelect.at("#{selector} .d-select")
       chooser.search(group.name)
-      chooser.select_value(group.id)
+      chooser.select(group.id)
       chooser.close
     else
       chooser = PageObjects::Components::SelectKit.new("#{selector} .select-kit")
@@ -85,7 +85,7 @@ RSpec.describe "Concord sidebar" do
     if SiteSetting.enable_new_select_controls
       chooser = PageObjects::Components::UiKit::DSelect.at("#{selector} .d-select")
       chooser.search(name)
-      chooser.select_name(name)
+      chooser.select_by_name(name)
       expect(page).to have_css("#{selector} .d-select[data-value='#{name}']")
     else
       chooser = PageObjects::Components::SelectKit.new("#{selector} .select-kit")

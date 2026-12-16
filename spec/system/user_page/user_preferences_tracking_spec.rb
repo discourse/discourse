@@ -54,8 +54,8 @@ RSpec.describe "User preferences tracking page" do
 
       visit "/u/#{user.username}/preferences/tracking"
 
-      expect(watched_tags).to have_selected_names("javascript", "ruby")
-      expect(muted_tags).to have_selected_names("python", "golang")
+      expect(watched_tags).to have_name("javascript", "ruby")
+      expect(muted_tags).to have_name("python", "golang")
     end
 
     it "saves a tracked tag and hides tags chosen in another level with the new select controls" do
@@ -63,13 +63,13 @@ RSpec.describe "User preferences tracking page" do
 
       visit "/u/#{user.username}/preferences/tracking"
 
-      expect(watched_tags).to have_selected_names("javascript")
+      expect(watched_tags).to have_name("javascript")
 
       tracked_tags.search("ruby")
-      tracked_tags.select_name("ruby")
+      tracked_tags.select_by_name("ruby")
       tracked_tags.close
 
-      expect(tracked_tags).to have_selected_names("ruby")
+      expect(tracked_tags).to have_name("ruby")
 
       muted_tags.open
       expect(muted_tags).to have_option_name("python")

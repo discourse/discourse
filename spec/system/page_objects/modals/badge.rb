@@ -10,7 +10,7 @@ module PageObjects
       end
 
       def select_badge(badge_name)
-        return badge_select.select_name(badge_name) if SiteSetting.enable_new_select_controls
+        return badge_select.select_by_name(badge_name) if SiteSetting.enable_new_select_controls
 
         within(modal) do
           grantable_badges_dropdown.expand

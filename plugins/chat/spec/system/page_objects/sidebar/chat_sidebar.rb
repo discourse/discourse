@@ -72,7 +72,7 @@ module PageObjects
           return(
             PageObjects::Components::UiKit::DSelect.at(
               "[data-menu-option-id='filterChannels']",
-            ).select_value(filter)
+            ).select(filter)
           )
         end
 
@@ -91,7 +91,7 @@ module PageObjects
           return(
             PageObjects::Components::UiKit::DSelect.at(
               "[data-menu-option-id='sortChannels']",
-            ).select_value(sort)
+            ).select(sort)
           )
         end
 
@@ -223,7 +223,7 @@ module PageObjects
       # Requires open_notification_settings to be called first
       def set_notification_level(level)
         if SiteSetting.enable_new_select_controls
-          notification_level_select.select_value(level)
+          notification_level_select.select(level)
           has_no_css?(".chat-channel-sidebar-link-menu__notification-level")
         else
           find(".chat-channel-sidebar-link-menu__notification-level-#{level}").click
@@ -236,7 +236,7 @@ module PageObjects
       # Requires open_notification_settings to be called first
       def has_notification_level?(level)
         if SiteSetting.enable_new_select_controls
-          notification_level_select.has_selected_value?(level)
+          notification_level_select.has_value?(level)
         else
           has_css?(".chat-channel-sidebar-link-menu__notification-level-#{level}.-selected")
         end

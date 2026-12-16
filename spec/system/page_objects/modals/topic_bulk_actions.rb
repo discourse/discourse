@@ -51,7 +51,7 @@ module PageObjects
           return(
             PageObjects::Components::UiKit::DSelect.at(
               "#{section} .future-date-input .d-select",
-            ).select_value(value)
+            ).select(value)
           )
         end
 

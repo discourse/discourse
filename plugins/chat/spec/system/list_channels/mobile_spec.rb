@@ -224,7 +224,7 @@ RSpec.describe "List channels | mobile", mobile: true do
 
           channel_row.long_press
           level.open_trigger
-          level.select_value("never")
+          level.select("never")
 
           expect(page).to have_no_css(".chat-channel-sidebar-link-menu__notification-level")
           expect(category_channel_1.membership_for(current_user).reload.notification_level).to eq(

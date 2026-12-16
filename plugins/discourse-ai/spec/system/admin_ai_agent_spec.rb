@@ -63,7 +63,7 @@ RSpec.describe "Admin AI agent configuration" do
 
       groups = PageObjects::Components::UiKit::DSelect.at("#control-allowed_group_ids .d-select")
       groups.search("research")
-      groups.select_name("researchers")
+      groups.select_by_name("researchers")
       groups.close
       form.submit
 

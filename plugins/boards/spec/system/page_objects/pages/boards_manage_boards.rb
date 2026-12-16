@@ -77,7 +77,7 @@ module PageObjects
         if has_css?("#{selector}.d-select", wait: 0)
           chooser = PageObjects::Components::UiKit::DSelect.at(selector)
           chooser.search(tag_name)
-          chooser.select_name(tag_name)
+          chooser.select_by_name(tag_name)
           chooser.close
           return self
         end
@@ -122,7 +122,7 @@ module PageObjects
         if find("#{selector}, #{new_selector}").matches_css?(".d-select", wait: 0)
           chooser = PageObjects::Components::UiKit::DSelect.at(new_selector)
           chooser.search(tag_name)
-          chooser.select_name(tag_name)
+          chooser.select_by_name(tag_name)
           chooser.close
           return self
         end

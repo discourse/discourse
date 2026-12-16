@@ -18,7 +18,7 @@ module PageObjects
       # Filters the list through whichever tag drop the panel renders.
       def filter_by_tag_name(name)
         if d_select_tag_drop?
-          d_select_tag_drop.select_name(name)
+          d_select_tag_drop.select_by_name(name)
         else
           tag_drop.expand
           tag_drop.select_row_by_name(name)
@@ -28,7 +28,7 @@ module PageObjects
 
       def filter_by_tag_value(value)
         if d_select_tag_drop?
-          d_select_tag_drop.select_value(value)
+          d_select_tag_drop.select(value)
         else
           tag_drop.expand
           tag_drop.select_row_by_value(value)

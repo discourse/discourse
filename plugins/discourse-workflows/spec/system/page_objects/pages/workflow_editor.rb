@@ -376,7 +376,7 @@ module PageObjects
             select = PageObjects::Components::UiKit::DSelect.at("#{container} .d-select")
             select.open
             select.search(search) if search
-            select.select_value(value)
+            select.select(value)
             select.close
           else
             select = PageObjects::Components::SelectKit.new("#{container} #{legacy}")

@@ -16,7 +16,7 @@ module PageObjects
       def fill_in_category(category)
         selector = ".admin-embedding-host-form__category"
         if find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector).select_name(category.name)
+          PageObjects::Components::UiKit::DSelect.at(selector).select_by_name(category.name)
         else
           dropdown = PageObjects::Components::SelectKit.new(selector)
           dropdown.expand

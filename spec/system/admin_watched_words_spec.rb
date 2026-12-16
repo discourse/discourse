@@ -91,10 +91,10 @@ describe "Admin Watched Words" do
       ww_page.enter_word("hello")
 
       tag_chooser.search("brand-new")
-      tag_chooser.select_name("brand-new")
+      tag_chooser.select_by_name("brand-new")
       tag_chooser.close
 
-      expect(tag_chooser).to have_selected_names("brand-new")
+      expect(tag_chooser).to have_name("brand-new")
 
       find(".watched-words-detail .btn-primary").click
 

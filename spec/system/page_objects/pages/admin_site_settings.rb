@@ -292,7 +292,7 @@ module PageObjects
       def has_tags_in_setting?(setting_name, tags)
         tag_chooser = tag_list_setting(setting_name)
         if tag_chooser.is_a?(PageObjects::Components::UiKit::DSelect)
-          return tag_chooser.has_selected_names?(*tags.map(&:name))
+          return tag_chooser.has_name?(*tags.map(&:name))
         end
 
         tag_names = tags.map(&:name).sort

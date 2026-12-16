@@ -27,7 +27,7 @@ module PageObjects
         if find(".tag-chooser, .d-select-tag").matches_css?(".d-select", wait: 0)
           tag_chooser = PageObjects::Components::UiKit::DSelect.at(".d-select-tag")
           tag_chooser.search(tag_name)
-          tag_chooser.select_name(tag_name)
+          tag_chooser.select_by_name(tag_name)
           tag_chooser.close
         else
           tag_chooser = PageObjects::Components::SelectKit.new(".tag-chooser")
@@ -48,7 +48,7 @@ module PageObjects
         if SiteSetting.enable_new_select_controls
           words = PageObjects::Components::UiKit::DSelect.by_identifier("watched-words")
           words.search(word)
-          words.select_name(word)
+          words.select_by_name(word)
           words.close
         else
           # TODO (select-kit-replacement-cleanup)

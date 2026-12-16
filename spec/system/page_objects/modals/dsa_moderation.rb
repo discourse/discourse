@@ -47,7 +47,7 @@ module PageObjects
       end
 
       def select_rule(ground)
-        return rule_select.select_name(ground) if SiteSetting.enable_new_select_controls
+        return rule_select.select_by_name(ground) if SiteSetting.enable_new_select_controls
 
         open_rule_menu
         find(".dsa-classification-option", text: ground).click
@@ -77,7 +77,7 @@ module PageObjects
       end
 
       def select_category(category)
-        return category_select.select_name(category) if SiteSetting.enable_new_select_controls
+        return category_select.select_by_name(category) if SiteSetting.enable_new_select_controls
 
         within(full_modal_selector) do
           find("[data-name='category'] .form-kit__control-menu-trigger").click
@@ -151,7 +151,7 @@ module PageObjects
       end
 
       def has_selected_rule?(ground)
-        return rule_select.has_selected_name?(ground) if SiteSetting.enable_new_select_controls
+        return rule_select.has_name?(ground) if SiteSetting.enable_new_select_controls
 
         has_css?(
           "#{full_modal_selector} [data-name='community_rule'] .d-button-label",
@@ -192,9 +192,7 @@ module PageObjects
       end
 
       def has_selected_category?(category)
-        if SiteSetting.enable_new_select_controls
-          return category_select.has_selected_name?(category)
-        end
+        return category_select.has_name?(category) if SiteSetting.enable_new_select_controls
 
         has_css?(
           "#{full_modal_selector} [data-name='category'] .d-button-label",

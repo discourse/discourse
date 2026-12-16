@@ -36,7 +36,7 @@ module PageObjects
         open
         self.search(search) if search
         values.each do |value|
-          @new_controls ? @driver.select_value(value) : @driver.select_row_by_value(value)
+          @new_controls ? @driver.select(value) : @driver.select_row_by_value(value)
         end
         close_after_pick
       end
@@ -45,7 +45,7 @@ module PageObjects
         open
         # A short old list has no search field.
         search(name) if @new_controls || has_css?("#{@root} .filter-input", wait: 0)
-        @new_controls ? @driver.select_name(name) : @driver.select_row_by_name(name)
+        @new_controls ? @driver.select_by_name(name) : @driver.select_row_by_name(name)
         close_after_pick
       end
 
@@ -64,11 +64,11 @@ module PageObjects
       end
 
       def has_selected_name?(name)
-        @driver.has_selected_name?(name)
+        @new_controls ? @driver.has_name?(name) : @driver.has_selected_name?(name)
       end
 
       def has_selected_value?(value)
-        @driver.has_selected_value?(value)
+        @new_controls ? @driver.has_value?(value) : @driver.has_selected_value?(value)
       end
 
       def pick_none
@@ -89,11 +89,11 @@ module PageObjects
       end
 
       def has_option_value?(value)
-        @driver.has_option_value?(value)
+        @new_controls ? @driver.has_option?(value) : @driver.has_option_value?(value)
       end
 
       def has_no_option_value?(value)
-        @driver.has_no_option_value?(value)
+        @new_controls ? @driver.has_no_option?(value) : @driver.has_no_option_value?(value)
       end
 
       private

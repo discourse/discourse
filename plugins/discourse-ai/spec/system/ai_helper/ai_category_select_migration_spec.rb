@@ -29,7 +29,7 @@ RSpec.describe "Category suggestion selection authority" do
     sign_in(user)
     visit "/new-topic"
     composer.fill_title("Growing tomatoes in a small garden")
-    chooser.select_value(category.id)
+    chooser.select(category.id)
   end
 
   def track_category_request_cancellation
@@ -68,19 +68,19 @@ RSpec.describe "Category suggestion selection authority" do
       click_without_settling("#reply-control .category-input .d-select-category")
       click_without_settling("[role='option'][data-value='#{other_category.id}']")
 
-      expect(chooser).to have_selected_name(other_category.name)
+      expect(chooser).to have_name(other_category.name)
       expect(page).to have_css("body[data-category-suggestion-aborted='true']")
     end
   end
 
   it "announces an empty result as well as showing the existing toast" do
     DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:categories).returns([])
-    chooser.select_value("ai-category-suggest")
+    chooser.select("ai-category-suggest")
 
     message = I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions")
     expect(page).to have_css("#a11y-announcements-polite", text: message, visible: :all)
     expect(toasts).to have_error(message)
-    expect(chooser).to have_selected_name(category.name)
+    expect(chooser).to have_name(category.name)
   end
 
   it "uses the existing error popup when the request fails" do
@@ -96,10 +96,10 @@ RSpec.describe "Category suggestion selection authority" do
           )
         end,
       )
-      chooser.select_value("ai-category-suggest")
+      chooser.select("ai-category-suggest")
 
       expect(PageObjects::Components::Dialog.new).to have_content("Category suggestion failed")
-      expect(chooser).to have_selected_name(category.name)
+      expect(chooser).to have_name(category.name)
     ensure
       browser_page.unroute(pattern)
     end

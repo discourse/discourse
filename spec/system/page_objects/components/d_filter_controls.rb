@@ -22,14 +22,14 @@ module PageObjects
 
       def select_dropdown_option(text, dropdown_id: nil)
         selector = dropdown_selector(dropdown_id)
-        return d_select(selector).select_name(text) if d_select?(selector)
+        return d_select(selector).select_by_name(text) if d_select?(selector)
 
         component.find(selector).select(text)
       end
 
       def select_dropdown_value(value, dropdown_id: nil)
         selector = dropdown_selector(dropdown_id)
-        return d_select(selector).select_value(value) if d_select?(selector)
+        return d_select(selector).select(value) if d_select?(selector)
 
         component.find(selector).find("option[value='#{value}']").select_option
       end
@@ -72,7 +72,7 @@ module PageObjects
 
       def has_dropdown_value?(text, dropdown_id: nil)
         selector = dropdown_selector(dropdown_id)
-        return d_select(selector).has_selected_name?(text) if d_select?(selector)
+        return d_select(selector).has_name?(text) if d_select?(selector)
 
         component.has_css?("#{selector} option:checked", text: text)
       end

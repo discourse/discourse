@@ -59,14 +59,14 @@ RSpec.describe "Admin tag list site setting" do
 
       tag_chooser = settings_page.tag_list_setting("digest_suppress_tags")
       tag_chooser.search(tag_1.name)
-      tag_chooser.select_name(tag_1.name)
+      tag_chooser.select_by_name(tag_1.name)
       tag_chooser.search("no-such-tag")
-      tag_chooser.press_in_controller(:enter)
+      tag_chooser.press(:enter)
 
       tag_chooser.search(tag_2.name)
-      tag_chooser.select_name(tag_2.name)
+      tag_chooser.select_by_name(tag_2.name)
 
-      expect(tag_chooser).to have_selected_names(tag_1.name, tag_2.name)
+      expect(tag_chooser).to have_name(tag_1.name, tag_2.name)
       expect(settings_page.find_setting("digest_suppress_tags")).to have_css(
         ".setting-controls__ok",
       )

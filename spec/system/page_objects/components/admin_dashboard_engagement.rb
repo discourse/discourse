@@ -75,7 +75,7 @@ module PageObjects
       def select_whos_posting_category(category)
         expand_whos_posting_category_filter
         if whos_posting_category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
-          whos_posting_category_filter.select_value(category.id)
+          whos_posting_category_filter.select(category.id)
         else
           whos_posting_category_filter.select_row_by_value(category.id)
         end

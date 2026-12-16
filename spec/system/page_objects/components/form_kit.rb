@@ -172,16 +172,16 @@ module PageObjects
           picker.expand
           picker.select_icon(value)
         when "d-select"
-          d_select.select_value(value)
+          d_select.select(value)
         when "d-select-multi"
           if component["data-control-type"] == "custom"
             # A custom field's several values are picked by name, as with its old renderer.
             picker = d_select
             picker.search(value)
-            picker.select_name(value)
+            picker.select_by_name(value)
             picker.close
           else
-            d_select.select_value(value)
+            d_select.select(value)
           end
         when "multi-select"
           if component["data-control-type"] == "select"
@@ -201,7 +201,7 @@ module PageObjects
         when "category-chooser"
           if component.has_css?(".form-kit__control-category-chooser.d-select", wait: 0)
             picker = UiKit::DSelect.at(category_chooser_selector)
-            picker.select_value(value)
+            picker.select(value)
             picker.close
           else
             picker = PageObjects::Components::SelectKit.new(category_chooser_selector)
@@ -213,7 +213,7 @@ module PageObjects
           if tag_chooser_d_select?
             picker = tag_chooser_d_select
             picker.search(value)
-            picker.select_name(value)
+            picker.select_by_name(value)
             picker.close
             return
           end
@@ -293,7 +293,7 @@ module PageObjects
       def has_selected_names?(*names)
         if control_type == "tag-chooser"
           if tag_chooser_d_select?
-            tag_chooser_d_select.has_selected_names?(*names)
+            tag_chooser_d_select.has_name?(*names)
           else
             PageObjects::Components::SelectKit.new(tag_chooser_selector).has_selected_names?(*names)
           end

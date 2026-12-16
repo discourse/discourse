@@ -177,7 +177,7 @@ module PageObjects
           # Opens through the query input: the trigger's centre can land on a chip's remove button.
           chooser.open
           chooser.search(name)
-          chooser.select_name(name)
+          chooser.select_by_name(name)
           chooser.close
         else
           chooser.expand
@@ -191,7 +191,7 @@ module PageObjects
       def remove_synonym(name)
         chooser = synonyms_chooser
         if chooser.is_a?(PageObjects::Components::UiKit::DSelect)
-          chooser.remove_name(name)
+          chooser.remove_by_name(name)
         else
           chooser.expand
           find(".select-kit-body .selected-content button[data-name='#{name}']").click

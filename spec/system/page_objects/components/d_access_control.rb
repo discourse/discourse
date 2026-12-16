@@ -65,7 +65,7 @@ module PageObjects
         if SiteSetting.enable_new_select_controls
           chooser = PageObjects::Components::UiKit::DSelect.at(new_grantee_chooser_selector)
           chooser.search(search) if search
-          chooser.select_value(name)
+          chooser.select(name)
           return
         end
 

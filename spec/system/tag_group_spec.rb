@@ -228,7 +228,7 @@ describe "Tag Groups" do
       tag_groups_page.visit_tag_group(ats)
 
       expect(page).to have_css(".group-tags-list .d-select-tag .d-select__chip", count: 2)
-      expect(tag_groups_page.tags_chooser.chip_labels).to contain_exactly("cats", "bats")
+      expect(tag_groups_page.tags_chooser.chips.map(&:label)).to contain_exactly("cats", "bats")
       expect(page).to have_css(".parent-tag-section .d-select-tag[data-name='parent-tag']")
       expect(page).to have_no_css(".parent-tag-section .d-select-tag .d-select__chip")
 
@@ -239,17 +239,17 @@ describe "Tag Groups" do
       tags_chooser = tag_groups_page.tags_chooser
       tags_chooser.open
       tags_chooser.search("cats")
-      tags_chooser.select_name("cats")
+      tags_chooser.select_by_name("cats")
       tags_chooser.search("new-tag-one")
-      tags_chooser.select_value("tag-name:new-tag-one")
+      tags_chooser.select("tag-name:new-tag-one")
       tags_chooser.search("new-tag-two")
-      tags_chooser.select_value("tag-name:new-tag-two")
+      tags_chooser.select("tag-name:new-tag-two")
       tags_chooser.close
 
       parent_tag_chooser = tag_groups_page.parent_tag_chooser
       parent_tag_chooser.open
       parent_tag_chooser.search("parent-tag")
-      parent_tag_chooser.select_name("parent-tag")
+      parent_tag_chooser.select_by_name("parent-tag")
       parent_tag_chooser.close
 
       tag_groups_page.select_visible_permission
@@ -277,13 +277,13 @@ describe "Tag Groups" do
       expect(tag_groups_page).to have_tag_in_group("bats")
 
       tags_chooser = tag_groups_page.tags_chooser
-      tags_chooser.remove_name("bats")
+      tags_chooser.remove_by_name("bats")
       expect(tag_groups_page).to have_no_tag_in_group("bats")
       tags_chooser.open
       tags_chooser.search("rats")
-      tags_chooser.select_name("rats")
+      tags_chooser.select_by_name("rats")
       tags_chooser.search("new-animal-one")
-      tags_chooser.select_value("tag-name:new-animal-one")
+      tags_chooser.select("tag-name:new-animal-one")
       tags_chooser.close
 
       tag_groups_page.select_visible_permission

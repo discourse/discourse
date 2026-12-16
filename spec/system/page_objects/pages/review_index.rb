@@ -20,7 +20,7 @@ module PageObjects
         select = filter_select("review-filter-claimed-by-label")
         if select.is_a?(PageObjects::Components::UiKit::DSelect)
           select.search(username)
-          select.select_value(username)
+          select.select(username)
         else
           select.expand
           select.search(username)
@@ -30,7 +30,10 @@ module PageObjects
       end
 
       def has_reason?(name)
-        filter_select("review-filter-score-type-label").has_selected_name?(name)
+        select = filter_select("review-filter-score-type-label")
+        return select.has_name?(name) if select.is_a?(PageObjects::Components::UiKit::DSelect)
+
+        select.has_selected_name?(name)
       end
 
       def expand_filters
@@ -46,7 +49,7 @@ module PageObjects
       def select_filter(label_id, name)
         select = filter_select(label_id)
         if select.is_a?(PageObjects::Components::UiKit::DSelect)
-          select.select_name(name)
+          select.select_by_name(name)
         else
           select.select_row_by_name(name)
         end

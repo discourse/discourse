@@ -135,9 +135,7 @@ module PageObjects
       def select_status(value)
         dropdown = find(".d-filter-controls__dropdown")
         if dropdown.matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(".d-filter-controls__dropdown").select_value(
-            value,
-          )
+          PageObjects::Components::UiKit::DSelect.at(".d-filter-controls__dropdown").select(value)
         else
           PageObjects::Components::DNativeSelect.new(dropdown).select(value)
         end

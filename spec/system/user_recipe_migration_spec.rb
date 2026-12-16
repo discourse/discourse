@@ -21,9 +21,9 @@ describe "User and group recipe migration" do
     recipients = PageObjects::Components::UiKit::DSelect.at("#reply-control .d-select-user")
     recipients.search(recipient.username)
     screenshot_marker(label: "d-select-user-rows", only: :desktop)
-    recipients.select_value(recipient.username)
+    recipients.select(recipient.username)
     recipients.search(team.name)
-    recipients.select_value(team.name)
+    recipients.select(team.name)
     recipients.close
     screenshot_marker(label: "d-select-user-chips", only: :desktop)
 
@@ -55,7 +55,7 @@ describe "User and group recipe migration" do
       PageObjects::Components::UiKit::DSelect.at("#review-filter-user-label ~ .d-select")
     flagged_user.search(recipient.username)
     screenshot_marker(label: "d-select-user-review-filter", only: :desktop)
-    flagged_user.select_value(recipient.username)
+    flagged_user.select(recipient.username)
     find(".reviewable-filters .refresh").click
 
     expect(page).to have_current_path(/username=#{recipient.username}/)
@@ -68,11 +68,11 @@ describe "User and group recipe migration" do
     section = ".admin-config-area-about__contact-information-section"
     user = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select-user")
     user.search(recipient.username)
-    user.select_value(recipient.username)
+    user.select(recipient.username)
 
     group = PageObjects::Components::UiKit::DSelect.at("#{section} .d-select-group")
     group.search(team.name)
-    group.select_value(team.id)
+    group.select(team.id)
     screenshot_marker(label: "d-select-user-group-triggers", only: :desktop)
 
     config_area.contact_information_section.submit

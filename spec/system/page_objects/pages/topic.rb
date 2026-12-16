@@ -479,7 +479,7 @@ module PageObjects
            )
           PageObjects::Components::UiKit::DSelect.at(
             ".convert-to-public-topic .d-select-category",
-          ).select_value(category.id)
+          ).select(category.id)
         else
           move_to_public_modal.find(".category-chooser").click
           find(".category-row[data-value=\"#{category.id}\"]").click

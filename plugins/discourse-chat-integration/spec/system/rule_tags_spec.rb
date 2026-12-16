@@ -83,7 +83,7 @@ RSpec.describe "Chat Integration Rule Tags" do
       expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")
 
       d_tag_chooser.search("bug")
-      d_tag_chooser.select_name("bug")
+      d_tag_chooser.select_by_name("bug")
       d_tag_chooser.close
 
       expect(page).to have_css(".d-select-tag .d-select__chip[data-name='support']")

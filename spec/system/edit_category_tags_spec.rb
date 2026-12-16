@@ -65,21 +65,21 @@ describe "Edit Category Tags" do
 
       allowed_tags_chooser.open
       allowed_tags_chooser.search("tag1")
-      allowed_tags_chooser.select_name("tag1")
+      allowed_tags_chooser.select_by_name("tag1")
       allowed_tags_chooser.close
 
       allowed_tag_groups_chooser.open
       allowed_tag_groups_chooser.search("My Group")
-      allowed_tag_groups_chooser.select_name("My Group")
+      allowed_tag_groups_chooser.select_by_name("My Group")
       allowed_tag_groups_chooser.close
 
       find(".add-required-tag-group").click
       required_tag_group_chooser.open
       required_tag_group_chooser.search("My Group")
-      required_tag_group_chooser.select_name("My Group")
+      required_tag_group_chooser.select_by_name("My Group")
       required_tag_group_chooser.close
 
-      expect(required_tag_group_chooser).to have_selected_name("My Group")
+      expect(required_tag_group_chooser).to have_name("My Group")
 
       category_page.save_settings
 
@@ -93,7 +93,7 @@ describe "Edit Category Tags" do
 
       page.refresh
 
-      expect(required_tag_group_chooser).to have_selected_name("My Group")
+      expect(required_tag_group_chooser).to have_name("My Group")
 
       visit "/new-topic?category_id=#{category.id}"
       composer.fill_title("Test topic with restricted tags")

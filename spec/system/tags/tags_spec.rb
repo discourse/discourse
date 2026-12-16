@@ -461,7 +461,7 @@ describe "Tags" do
         category_page.visit(category_for_tags)
 
         discovery.tag_drop.search(rare_tag.name)
-        discovery.tag_drop.select_name(rare_tag.name)
+        discovery.tag_drop.select_by_name(rare_tag.name)
 
         expect(page).to have_current_path(
           "/tags/c/#{category_for_tags.slug}/#{category_for_tags.id}/#{rare_tag.slug}/#{rare_tag.id}",
@@ -473,9 +473,9 @@ describe "Tags" do
 
         visit "/latest"
         expect(discovery.topic_list).to have_topic(topic_with_one_tag)
-        expect(discovery.tag_drop).to have_selected_value("")
+        expect(discovery.tag_drop).to have_value("")
 
-        discovery.tag_drop.select_value("no-tags")
+        discovery.tag_drop.select("no-tags")
         expect(page).to have_current_path("/tag/none")
         expect(discovery.topic_list).to have_topic(topic_with_no_tags)
         expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
@@ -483,12 +483,12 @@ describe "Tags" do
         category_page.visit(category)
         expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
 
-        discovery.tag_drop.select_name("tag-three")
+        discovery.tag_drop.select_by_name("tag-three")
 
         expect(page).to have_current_path(
           "/tags/c/#{category.slug}/#{category.id}/#{tag_three.slug}/#{tag_three.id}",
         )
-        expect(discovery.tag_drop).to have_selected_name("tag-three")
+        expect(discovery.tag_drop).to have_name("tag-three")
         expect(discovery.topic_list).to have_topic(topic_in_category_with_tag)
       end
 
@@ -517,19 +517,19 @@ describe "Tags" do
         expect(discovery.tag_drop).to have_option_name("bulbasaur")
         expect(discovery.tag_drop).to have_no_selected_option
 
-        discovery.tag_drop.select_name("bulbasaur")
+        discovery.tag_drop.select_by_name("bulbasaur")
         expect(page).to have_current_path("/tag/#{bulbasaur.slug}/#{bulbasaur.id}")
         expect(discovery.tag_drop).to have_selected_option_name("bulbasaur")
 
-        discovery.tag_drop.select_value("all-tags")
+        discovery.tag_drop.select("all-tags")
         expect(page).to have_current_path("/")
-        expect(discovery.tag_drop).to have_option_value("no-tags")
+        expect(discovery.tag_drop).to have_option("no-tags")
         expect(discovery.tag_drop).to have_no_selected_option
         discovery.tag_drop.close
 
-        discovery.tag_drop.select_value("no-tags")
+        discovery.tag_drop.select("no-tags")
         expect(page).to have_current_path("/tag/none")
-        expect(discovery.tag_drop).to have_option_value("all-tags")
+        expect(discovery.tag_drop).to have_option("all-tags")
         expect(discovery.tag_drop).to have_selected_option_name("No tags")
       end
     end
@@ -539,7 +539,7 @@ describe "Tags" do
         chooser.open
         names.each do |name|
           chooser.search(name)
-          chooser.select_name(name)
+          chooser.select_by_name(name)
         end
         chooser.close
       end
@@ -562,7 +562,7 @@ describe "Tags" do
         topic_page.click_topic_edit_title
         expect(topic_page).to have_topic_title_editor
 
-        title_tag_chooser.remove_name("tag-two")
+        title_tag_chooser.remove_by_name("tag-two")
         pick_tags(title_tag_chooser, "tag-three")
         topic_page.click_topic_title_submit_edit
 
@@ -576,7 +576,7 @@ describe "Tags" do
 
         title_tag_chooser.open
         title_tag_chooser.search("tag-four")
-        expect(title_tag_chooser).to have_no_option_value("tag-name:tag-four")
+        expect(title_tag_chooser).to have_no_option("tag-name:tag-four")
         expect(title_tag_chooser).to have_no_option_name("tag-four")
         title_tag_chooser.close
 
@@ -589,7 +589,7 @@ describe "Tags" do
 
         title_tag_chooser.open
         title_tag_chooser.search("tag-four")
-        title_tag_chooser.select_value("tag-name:tag-four")
+        title_tag_chooser.select("tag-name:tag-four")
         title_tag_chooser.close
 
         topic_page.click_topic_title_submit_edit
@@ -625,7 +625,7 @@ describe "Tags" do
         topic_page.click_topic_edit_title
         expect(topic_page).to have_topic_title_editor
 
-        title_tag_chooser.remove_name("tag-two")
+        title_tag_chooser.remove_by_name("tag-two")
         pick_tags(title_tag_chooser, "tag-three")
 
         topic_page.click_topic_title_submit_edit

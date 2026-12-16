@@ -16,7 +16,7 @@ module PageObjects
       def select_trigger(trigger)
         # TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout.
         if SiteSetting.enable_new_select_controls
-          Components::UiKit::DSelect.at(".triggerables").open.select_value(trigger)
+          Components::UiKit::DSelect.at(".triggerables").open.select(trigger)
         else
           dropdown = Components::SelectKit.new(".triggerables")
           dropdown.select_row_by_value(trigger)

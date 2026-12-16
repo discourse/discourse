@@ -16,7 +16,7 @@ describe "Category recipe migration details" do
     picker = PageObjects::Components::UiKit::DSelect.at(".category-breadcrumb__category-selector")
     picker.open
     picker.search("Tomatoes")
-    expect(picker).to have_option_value(child.id)
+    expect(picker).to have_option(child.id)
   end
 
   it "reaches every child of a long lazy level by scrolling" do

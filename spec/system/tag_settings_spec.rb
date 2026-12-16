@@ -186,13 +186,13 @@ describe "Tag Settings" do
       sign_in(admin)
       tag_settings_page.visit(tag_1)
 
-      expect(tag_settings_page.tag_dropdown).to have_selected_name(tag_1.name)
+      expect(tag_settings_page.tag_dropdown).to have_name(tag_1.name)
       tag_settings_page.tag_dropdown.search(tag_2.name)
-      tag_settings_page.tag_dropdown.select_name(tag_2.name)
+      tag_settings_page.tag_dropdown.select_by_name(tag_2.name)
 
       expect(page).to have_current_path("/tag/#{tag_2.slug_for_url}/#{tag_2.id}/edit/general")
       expect(tag_settings_page).to have_name_value(tag_2.name)
-      expect(tag_settings_page.tag_dropdown).to have_selected_name(tag_2.name)
+      expect(tag_settings_page.tag_dropdown).to have_name(tag_2.name)
 
       tag_settings_page.visit(tag_1)
       expect(tag_settings_page).to have_synonym(synonym.name)
@@ -224,11 +224,11 @@ describe "Tag Settings" do
         tags_page.visit_tag(tag_2)
 
         tags_page.tags_dropdown.search(synonym_tag.name)
-        tags_page.tags_dropdown.select_name(synonym_tag.name)
+        tags_page.tags_dropdown.select_by_name(synonym_tag.name)
 
         expect(topic_list).to have_topic(target_tagged_topic)
         expect(page).to have_current_path("/tag/#{target_tag.name}/#{target_tag.id}")
-        expect(tags_page.tags_dropdown).to have_selected_name(target_tag.name)
+        expect(tags_page.tags_dropdown).to have_name(target_tag.name)
 
         category = Fabricate(:category)
         target_tagged_topic.update!(category: category)
@@ -236,13 +236,13 @@ describe "Tag Settings" do
         page.visit("/tags/c/#{category.slug}/#{category.id}/#{tag_2.name}")
 
         tags_page.tags_dropdown.search(synonym_tag.name)
-        tags_page.tags_dropdown.select_name(synonym_tag.name)
+        tags_page.tags_dropdown.select_by_name(synonym_tag.name)
 
         expect(topic_list).to have_topic(target_tagged_topic)
         expect(page).to have_current_path(
           "/tags/c/#{category.slug}/#{category.id}/#{target_tag.name}/#{target_tag.id}",
         )
-        expect(tags_page.tags_dropdown).to have_selected_name(target_tag.name)
+        expect(tags_page.tags_dropdown).to have_name(target_tag.name)
       end
     end
   end

@@ -299,7 +299,7 @@ module PageObjects
       def switch_category(category_name)
         chooser = category_chooser
         if chooser.is_a?(Components::UiKit::DSelect)
-          chooser.select_name(category_name)
+          chooser.select_by_name(category_name)
         else
           chooser.expand
           chooser.select_row_by_name(category_name)
@@ -510,7 +510,7 @@ module PageObjects
         if page.has_css?("#{@composer_id} .d-select-user", wait: 0)
           recipients = PageObjects::Components::UiKit::DSelect.at("#{@composer_id} .d-select-user")
           recipients.search(username)
-          recipients.select_value(username)
+          recipients.select(username)
           recipients.close
           return
         end

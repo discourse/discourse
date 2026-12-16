@@ -69,27 +69,27 @@ module PageObjects
       end
 
       def select_agent(name)
-        return agent_select.select_name(name) if SiteSetting.enable_new_select_controls
+        return agent_select.select_by_name(name) if SiteSetting.enable_new_select_controls
 
         agent_selector.expand
         agent_selector.select_row_by_name(name)
       end
 
       def select_llm(name)
-        return llm_select.select_name(name) if SiteSetting.enable_new_select_controls
+        return llm_select.select_by_name(name) if SiteSetting.enable_new_select_controls
 
         llm_selector.expand
         llm_selector.select_row_by_name(name)
       end
 
       def has_selected_agent?(name)
-        return agent_select.has_selected_name?(name) if SiteSetting.enable_new_select_controls
+        return agent_select.has_name?(name) if SiteSetting.enable_new_select_controls
 
         agent_selector.has_selected_name?(name)
       end
 
       def has_selected_llm?(name)
-        return llm_select.has_selected_name?(name) if SiteSetting.enable_new_select_controls
+        return llm_select.has_name?(name) if SiteSetting.enable_new_select_controls
 
         llm_selector.has_selected_name?(name)
       end

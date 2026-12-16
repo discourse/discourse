@@ -76,7 +76,7 @@ module PageObjects
             PageObjects::Components::UiKit::DSelect.at(
               '.schema-field[data-name="categories"] .d-select',
             )
-          categories.each { |category| selector.select_value(category.id) }
+          categories.each { |category| selector.select(category.id) }
           selector.close
           return self
         end

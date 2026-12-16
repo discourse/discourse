@@ -36,15 +36,15 @@ describe "UiKit | DSelect page object by value" do
     expect(other.input_blurred?).to eq(true)
     opened.close
 
-    default_select.select_value("published")
-    expect(default_select).to have_selected_value("published")
-    expect(default_select).to have_selected_name("Published")
+    default_select.select("published")
+    expect(default_select).to have_value("published")
+    expect(default_select).to have_name("Published")
     expect(default_select.value).to eq("published")
-    inner.select_name("Archived")
-    expect(default_select).to have_selected_value("archived")
-    expect(default_select).to have_no_selected_name("Published")
-    expect(default_select).to have_option_value("draft")
-    expect(default_select).to have_no_option_value("missing")
+    inner.select_by_name("Archived")
+    expect(default_select).to have_value("archived")
+    expect(default_select).to have_no_name("Published")
+    expect(default_select).to have_option("draft")
+    expect(default_select).to have_no_option("missing")
     expect(default_select).to have_option_name("Scheduled")
     expect(default_select).to have_no_option_name("Missing")
     expect(default_select.option_values).to eq(%w[draft published archived scheduled])
@@ -53,51 +53,51 @@ describe "UiKit | DSelect page object by value" do
     default_select.close
     expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
-    multi.select_value("301")
-    multi.select_value("305")
-    expect(multi).to have_selected_value("301,305")
-    expect(multi).to have_selected_name("Hubble Space Telescope,Voyager 1")
+    multi.select("301")
+    multi.select("305")
+    expect(multi).to have_value("301,305")
+    expect(multi).to have_name("Hubble Space Telescope,Voyager 1")
     multi.remove("301")
-    expect(multi).to have_selected_value("305")
+    expect(multi).to have_value("305")
     multi.close
-    default_select.select_value("scheduled")
-    expect(multi).to have_selected_value("305")
+    default_select.select("scheduled")
+    expect(multi).to have_value("305")
 
     static = select_at("sg-static")
     static.close
     expect(static.trigger).to match_css("[aria-expanded='false']")
-    static.select_value("mentions")
-    expect(static).to have_selected_value("mentions")
+    static.select("mentions")
+    expect(static).to have_value("mentions")
 
     # Hooks with punctuation compare literally rather than as selector syntax.
     literal = "both'\"quotes\\and[brackets],"
     multi.remove("305")
-    expect(multi).to have_option_value("302")
+    expect(multi).to have_option("302")
     page.execute_script(
       "arguments[0].setAttribute('data-value', arguments[1]); arguments[0].setAttribute('data-name', arguments[1]);",
-      multi.options.find { |option| option["data-value"] == "302" },
+      find("#{multi.option_selector}[data-value='302']"),
       literal,
     )
     expect(multi).to have_option_name(literal)
-    multi.select_name(literal)
-    expect(multi).to have_selected_value("302")
+    multi.select_by_name(literal)
+    expect(multi).to have_value("302")
 
     # Negative matchers wait for a value that is still going away.
     page.execute_script(
       "setTimeout(() => arguments[0].setAttribute('data-value', ''), 200);",
       static.trigger,
     )
-    expect(static).to have_no_selected_value("mentions")
+    expect(static).to have_no_value("mentions")
 
     visit "/styleguide/molecules/select?group=selection"
     clearable = select_at("sg-clearable")
-    expect(clearable).to have_selected_value("303")
+    expect(clearable).to have_value("303")
     clearable.clear
-    expect(clearable).to have_selected_value("")
+    expect(clearable).to have_value("")
     toggle = select_at("sg-toggle")
     toggle.search("Matter")
-    expect(toggle).to have_option_value("matterhorn")
-    expect(toggle).to have_no_option_value("zugspitze")
+    expect(toggle).to have_option("matterhorn")
+    expect(toggle).to have_no_option("zugspitze")
     toggle.close
     maximum = select_at("sg-maximum")
     maximum.open
@@ -106,8 +106,8 @@ describe "UiKit | DSelect page object by value" do
     visit "/styleguide/molecules/select?group=data"
     # Row 60 of 5,000 is not mounted when the list opens.
     large = select_at("sg-large-list")
-    large.select_value(60)
-    expect(large).to have_selected_value("60")
+    large.select(60)
+    expect(large).to have_value("60")
 
     form = PageObjects::Components::FormKit.new("[data-test-select-form] .form-kit")
     expect(form.field("mountain")).to have_value("aconcagua")
@@ -121,7 +121,7 @@ describe "UiKit | DSelect page object by value" do
     visit "/styleguide/molecules/select?group=start"
     default_select = select_at("sg-default")
     default_select.search("arch")
-    default_select.select_value("archived")
-    expect(default_select).to have_selected_value("archived")
+    default_select.select("archived")
+    expect(default_select).to have_value("archived")
   end
 end

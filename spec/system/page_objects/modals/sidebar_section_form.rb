@@ -67,7 +67,7 @@ module PageObjects
       def add_language(locale)
         find(".sidebar-section-translations__add-language").click
         if d_select?(LAST_LANGUAGE_SELECT)
-          d_select(LAST_LANGUAGE_SELECT).select_value(locale)
+          d_select(LAST_LANGUAGE_SELECT).select(locale)
         else
           PageObjects::Components::DNativeSelect.new(translation_language_selects.last).select(
             locale,
@@ -145,7 +145,7 @@ module PageObjects
 
       def has_locale_option?(locale)
         if d_select?(LAST_LANGUAGE_SELECT)
-          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_option_value?(locale) }
+          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_option?(locale) }
         end
 
         page.has_css?(
@@ -156,7 +156,7 @@ module PageObjects
 
       def has_no_locale_option?(locale)
         if d_select?(LAST_LANGUAGE_SELECT)
-          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_no_option_value?(locale) }
+          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_no_option?(locale) }
         end
 
         page.has_no_css?(
@@ -183,7 +183,7 @@ module PageObjects
 
       def has_selected_translation_language?(locale)
         select = language_select_selector(locale)
-        return d_select(select).has_selected_value?(locale) if d_select?(select)
+        return d_select(select).has_value?(locale) if d_select?(select)
 
         page.has_css?(
           "#{translation_language_selector(locale)} " \
@@ -281,9 +281,7 @@ module PageObjects
       end
 
       def has_source_language?(locale)
-        if d_select?(SOURCE_LOCALE_SELECT)
-          return d_select(SOURCE_LOCALE_SELECT).has_selected_value?(locale)
-        end
+        return d_select(SOURCE_LOCALE_SELECT).has_value?(locale) if d_select?(SOURCE_LOCALE_SELECT)
 
         page.has_css?(
           ".sidebar-section-form__source-locale-select option[value='#{locale}']:checked",
@@ -297,7 +295,7 @@ module PageObjects
 
       def select_source_language(locale)
         if d_select?(SOURCE_LOCALE_SELECT)
-          d_select(SOURCE_LOCALE_SELECT).select_value(locale)
+          d_select(SOURCE_LOCALE_SELECT).select(locale)
         else
           PageObjects::Components::DNativeSelect.new(SOURCE_LOCALE_SELECT).select(locale)
         end

@@ -45,7 +45,7 @@ module PageObjects
 
       def select_revise_reason(value)
         if find(REVISE_REASON).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(REVISE_REASON).select_value(value)
+          PageObjects::Components::UiKit::DSelect.at(REVISE_REASON).select(value)
         else
           PageObjects::Components::SelectKit.new(REVISE_REASON).select_row_by_value(value)
         end

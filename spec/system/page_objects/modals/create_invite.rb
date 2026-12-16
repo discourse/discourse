@@ -53,7 +53,7 @@ module PageObjects
           topic_picker =
             PageObjects::Components::UiKit::DSelect.at(".create-invite-modal .d-select-topic")
           topic_picker.search(topic.id)
-          topic_picker.select_value(topic.id)
+          topic_picker.select(topic.id)
           return
         end
         topic_picker = PageObjects::Components::SelectKit.new(".topic-chooser")

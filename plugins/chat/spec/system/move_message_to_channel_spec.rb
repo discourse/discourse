@@ -11,7 +11,7 @@ RSpec.describe "Move message to channel" do
   def pick_destination(channel)
     chooser = ".chat-modal-move-message-to-channel__channel-chooser"
     if SiteSetting.enable_new_select_controls
-      PageObjects::Components::UiKit::DSelect.at(chooser).open.select_value(channel.id)
+      PageObjects::Components::UiKit::DSelect.at(chooser).open.select(channel.id)
     else
       find(chooser).click
       find("[data-value='#{channel.id}']").click

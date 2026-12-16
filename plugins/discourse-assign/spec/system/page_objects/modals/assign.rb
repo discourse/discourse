@@ -5,7 +5,7 @@ module PageObjects
     class Assign < PageObjects::Modals::Base
       def select_suggested_assignee(assignee)
         if new_controls?
-          new_assignee_chooser.select_value(assignee.username)
+          new_assignee_chooser.select(assignee.username)
         else
           assignee_chooser.select_row_by_value(assignee.username)
         end
@@ -15,7 +15,7 @@ module PageObjects
         assignee = assignee.is_a?(Group) ? assignee.name : assignee.username
         if new_controls?
           new_assignee_chooser.search(assignee)
-          new_assignee_chooser.select_value(assignee)
+          new_assignee_chooser.select(assignee)
         else
           assignee_chooser.search(assignee)
           assignee_chooser.select_row_by_value(assignee)
@@ -34,7 +34,7 @@ module PageObjects
 
       def status=(status)
         if new_controls?
-          PageObjects::Components::UiKit::DSelect.at("#assign-status").select_value(status)
+          PageObjects::Components::UiKit::DSelect.at("#assign-status").select(status)
         else
           find("#assign-status").click
           find("[data-value='#{status}']").click

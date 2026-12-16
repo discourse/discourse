@@ -66,7 +66,7 @@ module PageObjects
         selector = ".groups-form-default-notification-level"
         select = level_select(selector)
         if select.is_a?(PageObjects::Components::UiKit::DSelect)
-          select.select_value(level)
+          select.select(level)
         else
           find(selector).click
           page.find(".notifications-tracking-btn[data-level-id='#{level}']").click
@@ -82,7 +82,10 @@ module PageObjects
       end
 
       def has_visibility_level?(level)
-        level_select(".groups-form-visibility-level").has_selected_value?(level)
+        select = level_select(".groups-form-visibility-level")
+        return select.has_value?(level) if select.is_a?(PageObjects::Components::UiKit::DSelect)
+
+        select.has_selected_value?(level)
       end
 
       private
@@ -90,7 +93,7 @@ module PageObjects
       def select_level(selector, level)
         select = level_select(selector)
         if select.is_a?(PageObjects::Components::UiKit::DSelect)
-          select.select_value(level)
+          select.select(level)
         else
           select.expand
           select.select_row_by_value(level)

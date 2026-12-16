@@ -29,7 +29,7 @@ describe "Category pickers with the new select controls" do
 
     composer.fill_title("Growing tomatoes on a small balcony")
     composer.fill_content("Which varieties do well in containers on a sunny balcony?")
-    picker("#reply-control .category-input .d-select-category").select_value(tomatoes.id)
+    picker("#reply-control .category-input .d-select-category").select(tomatoes.id)
     composer.submit
 
     expect(topic_page).to have_topic_title("Growing tomatoes on a small balcony")
@@ -39,7 +39,7 @@ describe "Category pickers with the new select controls" do
 
     topic_page.visit_topic(topic)
     page.find(".edit-topic", visible: false).click
-    picker(".edit-category__wrapper .d-select-category").select_value(gardening.id)
+    picker(".edit-category__wrapper .d-select-category").select(gardening.id)
     find("#topic-title .submit-edit").click
 
     expect(page).to have_no_css("#topic-title .submit-edit")
@@ -47,13 +47,13 @@ describe "Category pickers with the new select controls" do
 
     visit "/latest"
 
-    top_breadcrumb.select_value(gardening.id)
+    top_breadcrumb.select(gardening.id)
     expect(page).to have_current_path(gardening.url)
 
-    picker(".category-breadcrumb__subcategory-selector").select_value("no-categories")
+    picker(".category-breadcrumb__subcategory-selector").select("no-categories")
     expect(page).to have_current_path("#{gardening.url}/none")
 
-    picker(".category-breadcrumb__subcategory-selector").select_value(tomatoes.id)
+    picker(".category-breadcrumb__subcategory-selector").select(tomatoes.id)
     expect(page).to have_current_path(tomatoes.url)
   end
 
@@ -78,8 +78,8 @@ describe "Category pickers with the new select controls" do
 
       # Searching the top level reaches every category, subcategories included.
       top_breadcrumb.search("Tomatoes")
-      expect(top_breadcrumb).to have_option_value(tomatoes.id)
-      top_breadcrumb.select_value(tomatoes.id)
+      expect(top_breadcrumb).to have_option(tomatoes.id)
+      top_breadcrumb.select(tomatoes.id)
       expect(page).to have_current_path(tomatoes.url)
 
       # A subcategory muted through its parent is left out.
@@ -98,8 +98,8 @@ describe "Category pickers with the new select controls" do
 
       subcategories = picker(".category-breadcrumb__subcategory-selector")
       subcategories.open
-      expect(subcategories).to have_option_value(peppers.id)
-      expect(subcategories).to have_no_option_value(tomatoes.id)
+      expect(subcategories).to have_option(peppers.id)
+      expect(subcategories).to have_no_option(tomatoes.id)
     end
   end
 end

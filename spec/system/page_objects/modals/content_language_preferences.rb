@@ -47,7 +47,7 @@ module PageObjects
       def has_understood_language_option?(locale)
         if understood_languages_d_select?
           d_select = understood_languages_d_select.open
-          result = d_select.has_option_value?(locale)
+          result = d_select.has_option?(locale)
           d_select.close
           return result
         end
@@ -85,7 +85,7 @@ module PageObjects
 
       def add_understood_language(locale)
         if understood_languages_d_select?
-          understood_languages_d_select.select_value(locale).close
+          understood_languages_d_select.select(locale).close
         else
           understood_languages_dropdown.expand
           understood_languages_dropdown.select_row_by_value(locale)

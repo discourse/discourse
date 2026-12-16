@@ -54,7 +54,7 @@ describe "Granting Badges" do
 
         badge_modal.badge_select.clear
 
-        expect(badge_modal.badge_select).to have_no_selected_name(badge_to_grant.name)
+        expect(badge_modal.badge_select).to have_no_name(badge_to_grant.name)
         expect(badge_modal).to have_grant_disabled
       end
     end

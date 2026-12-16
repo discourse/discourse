@@ -139,7 +139,7 @@ module PageObjects
       def add_group(group_name)
         if new_select_controls?
           group_selector.search(group_name)
-          group_selector.select_value(group_name)
+          group_selector.select(group_name)
           group_selector.close
         else
           open_group_selector
@@ -149,7 +149,7 @@ module PageObjects
       end
 
       def remove_group(group_name)
-        return group_selector.remove_trigger_chip(group_name) if new_select_controls?
+        return group_selector.remove(group_name) if new_select_controls?
         find_item(@setting_name).find(group_chip_selector(group_name)).click
       end
 

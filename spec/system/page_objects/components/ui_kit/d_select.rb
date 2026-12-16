@@ -35,16 +35,39 @@ module PageObjects
         # Note this scopes *lookups*; it does not make every method mobile-capable. `open` still
         # clicks an input inside the trigger, which on mobile lives in the modal instead — use
         # `open_trigger` there.
-        def self.by_identifier(identifier)
+        #
+        # `within` narrows the trigger to one part of the page, for a call site that shows up more
+        # than once. The panel is then found through the trigger's own link.
+        def self.by_identifier(identifier, within: nil)
           unless SAFE_IDENTIFIER.match?(identifier)
             raise ArgumentError, "unsafe DSelect identifier: #{identifier.inspect}"
           end
 
-          new(
-            "[data-identifier='#{identifier}'][data-trigger]",
-            panel: "[data-identifier='#{identifier}'][data-content]",
-          )
+          trigger = "[data-identifier='#{identifier}'][data-trigger]"
+          return new("#{within} #{trigger}", root_mode: true) if within
+
+          new(trigger, panel: "[data-identifier='#{identifier}'][data-content]")
         end
+
+        # One listed row, as `options` and `option` read it.
+        Option =
+          Struct.new(
+            :value,
+            :name,
+            :label,
+            :description,
+            :kind,
+            :selected,
+            :disabled,
+            :active,
+            :locked,
+            :position,
+            :set_size,
+            keyword_init: true,
+          )
+
+        # One held chip, as `chips` reads it.
+        Chip = Struct.new(:value, :name, :label, :locked, keyword_init: true)
 
         def trigger
           element = find(@root)
@@ -95,17 +118,16 @@ module PageObjects
           self
         end
 
-        def expanded?
-          if trigger.matches_css?(".--typeahead", wait: 0)
-            input[:"aria-expanded"] == "true"
-          else
-            trigger[:"aria-expanded"] == "true"
-          end
+        # Waits for the select to be open. Use `closed?` for the negative: `not_to be_open`
+        # waits out the whole timeout before it passes.
+        def open?
+          page.has_css?(expanded_selector("true"))
         end
 
-        # Prefixes a selector with this instance's overlay, so a page hosting several selects
-        # never reads another one's panel. Falls back to the bare selector when the instance
-        # was built without a panel root.
+        def closed?
+          page.has_css?(expanded_selector("false"))
+        end
+
         def in_panel(selector)
           return "#{root_selector} #{selector}" if list?
 
@@ -114,17 +136,32 @@ module PageObjects
           @panel ? "#{@panel} #{selector}" : selector
         end
 
-        def select_value(value)
+        def select(value)
           select_hook("value", value)
         end
 
-        def select_name(name)
+        def select_by_name(name)
           select_hook("name", name)
+        end
+
+        # Types `text` and picks the row that shows it. A multi-select stays open, so several calls
+        # chain without reopening.
+        def select_by_text(text)
+          search(text)
+          find("#{linked_panel_selector} [role='listbox'] [role='option']", text: text).click
+          self
         end
 
         def select_none
           open_for_value
           find("#{linked_panel_selector} [role='option'].--none").click
+          self
+        end
+
+        # Types `text` and picks the row that creates it.
+        def select_create(text)
+          search(text)
+          find("#{linked_panel_selector} [role='option'].--create").click
           self
         end
 
@@ -152,28 +189,8 @@ module PageObjects
         end
 
         # Removes a held item by its label, for callers that know a tag's name but not its id.
-        def remove_name(name)
+        def remove_by_name(name)
           remove_by("name", name)
-        end
-
-        def remove_trigger_chip(value)
-          remove_trigger_chip_by("value", value)
-          self
-        end
-
-        def remove_panel_chip(value)
-          remove_panel_chip_by("value", value)
-          self
-        end
-
-        def remove_strip_item(value)
-          remove_strip_item_by("value", value)
-          self
-        end
-
-        def remove_selected_row(value)
-          remove_selected_row_by("value", value)
-          self
         end
 
         def value
@@ -236,43 +253,52 @@ module PageObjects
           values
         end
 
-        def has_selected_value?(value)
-          page.has_css?("#{root_selector}#{hook_selector("value", value)}")
+        # The held value, joined with commas when there are several. An array is matched in
+        # held order.
+        def has_value?(value)
+          page.has_css?("#{root_selector}#{hook_selector("value", joined(value))}")
         end
 
-        def has_no_selected_value?(value)
-          page.has_no_css?("#{root_selector}#{hook_selector("value", value)}")
+        def has_no_value?(value)
+          page.has_no_css?("#{root_selector}#{hook_selector("value", joined(value))}")
         end
 
-        def has_selected_name?(name)
-          page.has_css?("#{root_selector}#{hook_selector("name", name)}")
+        def has_no_selection?
+          has_value?("")
         end
 
-        def has_no_selected_name?(name)
-          page.has_no_css?("#{root_selector}#{hook_selector("name", name)}")
+        # The held label. Several labels match in any order, because labels resolve one by one.
+        def has_name?(*names)
+          page.has_css?(root_selector) { |element| names_match?(element, names) }
         end
 
-        # Order-insensitive match on a multi-select's whole selection. `has_selected_name?`
-        # compares the root's joined `data-name` verbatim, so it only fits a single selection.
-        # Waits because selection labels can resolve a beat after the value is set.
-        def has_selected_names?(*names)
-          expected = names.map(&:to_s).sort
-          page.has_css?(root_selector) do |element|
-            element["data-name"].to_s.split(",").sort == expected
-          end
+        def has_no_name?(*names)
+          page.has_no_css?(root_selector) { |element| names_match?(element, names) }
         end
 
         # Whether a held value shows as one that can't be removed, as a chip or strip item.
         def has_locked_value?(value)
-          locked = ".--locked#{hook_selector("value", value)} [aria-disabled='true'] .d-icon-lock"
-          page.has_css?("#{root_selector} #{locked}, #{linked_panel_selector} #{locked}")
+          page.has_css?(locked_selector(value))
         end
 
-        def has_option_value?(value)
+        def has_no_locked_value?(value)
+          page.has_no_css?(locked_selector(value))
+        end
+
+        # The held chips' values, in order.
+        def has_chips?(*values)
+          page.has_css?(root_selector) { chip_values == values.flatten.map(&:to_s) }
+        end
+
+        def has_no_chips?(*values)
+          page.has_no_css?(root_selector) { chip_values == values.flatten.map(&:to_s) }
+        end
+
+        def has_option?(value)
           option_match?("value", value)
         end
 
-        def has_no_option_value?(value)
+        def has_no_option?(value)
           option_match?("value", value, negative: true)
         end
 
@@ -288,12 +314,20 @@ module PageObjects
           option_match?("value", value, disabled: true)
         end
 
+        def has_no_disabled_option?(value)
+          option_match?("value", value, disabled: true, negative: true)
+        end
+
         # Whether the open panel marks the option labelled `name` as the current selection.
         def has_selected_option_name?(name)
           option_match?("name", name, selected: true)
         end
 
-        # Checks only the mounted window of the list, which covers every row of a short list.
+        def has_no_selected_option_name?(name)
+          option_match?("name", name, selected: true, negative: true)
+        end
+
+        # Whether the open panel marks no option as the current selection.
         def has_no_selected_option?
           open_for_value
           page.has_no_css?("#{linked_panel_selector} [role='option'][aria-selected='true']")
@@ -304,61 +338,74 @@ module PageObjects
           in_panel("[role='listbox'] [role='option']")
         end
 
+        # The mounted rows of the open panel, in order; none when it is closed. A read, not a
+        # check: it doesn't wait, so assert with the `has_` methods.
         def options
-          all(option_selector, minimum: 0)
+          panel = first(linked_panel_selector, minimum: 0, wait: 0)
+          return [] unless panel
+
+          page
+            .evaluate_script(<<~JS, panel)
+            [...arguments[0].querySelectorAll('[role="listbox"] [role="option"][data-value]')].map((row) => {
+              const copy = row.cloneNode(true);
+              copy
+                .querySelectorAll('.d-select__option-description, .d-select__option-locked-hint, [aria-hidden="true"], svg')
+                .forEach((part) => part.remove());
+              const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+              const number = (name) => (row.hasAttribute(name) ? Number(row.getAttribute(name)) : null);
+              const kind = ["none", "create"].find((name) => row.classList.contains(`--${name}`)) ??
+                (row.matches(".--action-header, .--action-footer") ? "action" : "option");
+              const description = row.querySelector(".d-select__option-description");
+              return {
+                value: row.dataset.value ?? "",
+                name: row.dataset.name ?? "",
+                label: text(copy),
+                description: description ? text(description) : null,
+                kind,
+                selected: row.getAttribute("aria-selected") === "true",
+                disabled: row.getAttribute("aria-disabled") === "true",
+                active: row.classList.contains("--active"),
+                locked: row.classList.contains("--locked"),
+                position: number("aria-posinset"),
+                set_size: number("aria-setsize"),
+              };
+            })
+          JS
+            .map { |row| Option.new(**row.transform_keys(&:to_sym)) }
         end
 
-        # Single-select: open, filter, and click the matching option (closes the overlay).
-        def select(name)
-          input.click
-          input.send_keys(name)
-          find(option_selector, text: name).click
-          self
+        # One mounted row by value, or nil.
+        def option(value)
+          options.find { |row| row.value == value.to_s }
         end
 
+        # The held chips, in the order they are shown: the open panel's field or strip when the
+        # select keeps them there, otherwise the trigger's own. A read, like `options`.
         def chips
-          trigger.all(".d-select__chip", minimum: 0)
+          surface =
+            case open_panel && trigger["data-selection-removal"]
+            when "strip"
+              "#{linked_panel_selector} .d-select__strip-item"
+            when "panel-chips"
+              "#{linked_panel_selector} .d-select__chips.--field .d-select__chip"
+            else
+              "#{root_selector} .d-select__chip"
+            end
+          all("#{surface}[data-value]", minimum: 0, wait: 0).map do |chip|
+            label = chip.first(".d-select__chip-label, .d-select__strip-label", minimum: 0, wait: 0)
+            Chip.new(
+              value: chip["data-value"],
+              name: chip["data-name"],
+              label: (label || chip).text.strip,
+              locked: chip.matches_css?(".--locked", wait: 0),
+            )
+          end
         end
 
-        def chip_labels
-          chips.map { |chip| chip.find(".d-select__chip-label").text }
-        end
-
-        def remove_buttons
-          trigger.all(".d-select__chip-remove", minimum: 0)
-        end
-
-        # Opens the overlay, types a filter, and clicks the matching option. The multi
-        # overlay stays open across an add, so several calls chain without reopening.
-        def add(name)
-          input.click
-          input.send_keys(name)
-          find(
-            in_panel("[role='listbox'][aria-multiselectable='true'] [role='option']"),
-            text: name,
-          ).click
-        end
-
-        def focus_input
-          input.click
-        end
-
-        # Sends keys to whatever element currently holds focus (a chip or the input).
+        # Sends keys to the select's own input, or to its trigger when it has none.
         def press(*keys)
-          page.send_keys(*keys)
-        end
-
-        # The elements this instance owns live in two disjoint subtrees: the host trigger, and
-        # the portaled overlay. A focus predicate has to accept either, because the typeahead
-        # input sits in the trigger on desktop and inside the modal on mobile.
-        def owned_scopes
-          [@root, @panel || (@root_mode ? linked_panel_selector : nil)].compact
-        end
-
-        # A selector matching `descendant:focus` in either subtree this instance owns, as a
-        # single CSS list so one waiting matcher covers both.
-        def owned_focus_selector(descendant)
-          owned_scopes.map { |scope| "#{scope} #{descendant}:focus" }.join(", ")
+          controller.send_keys(*keys)
+          self
         end
 
         # Whether focus rests on THIS instance's query input.
@@ -375,158 +422,6 @@ module PageObjects
         # tell "not yet" from "never", so asserting focus is elsewhere needs the absence matcher.
         def input_blurred?
           page.has_no_css?(owned_focus_selector(".d-select__input"))
-        end
-
-        # The label of the chip whose remove button holds focus, or nil when no chip takes focus
-        # — the browser-truthful way to assert where roving landed. Waits for the focus move for
-        # the same reason as `input_focused?` before reading the label back.
-        def focused_chip_label
-          return nil unless page.has_css?(owned_focus_selector(".d-select__chip-remove"))
-
-          page.evaluate_script(<<~JS)
-            (function () {
-              const el = document.activeElement;
-              if (!el || !el.classList.contains("d-select__chip-remove")) {
-                return null;
-              }
-              if (!#{owned_scopes.to_json}.some((scope) => el.closest(scope))) {
-                return null;
-              }
-              const chip = el.closest(".d-select__chip");
-              const label = chip && chip.querySelector(".d-select__chip-label");
-              return label ? label.textContent.trim() : null;
-            })()
-          JS
-        end
-
-        def remove_button_tabindexes
-          remove_buttons.map { |button| button[:tabindex] }
-        end
-
-        # The query input for a panel-searchable (`button`) variant, which renders inside the
-        # overlay rather than in the trigger.
-        def panel_input
-          find(in_panel(".d-select__filter"))
-        end
-
-        def panel_input_focused?
-          page.has_css?(owned_focus_selector(".d-select__filter"))
-        end
-
-        # Whether DOM focus rests anywhere in this instance's overlay, the panel itself included.
-        # Waiting matchers rather than an `activeElement` sample, for the reason `input_focused?`
-        # documents: focus moves a beat after the keystroke that causes it.
-        def panel_focused?
-          panel = owned_scopes[1]
-          panel ? page.has_css?("#{panel}:focus, #{panel} :focus") : false
-        end
-
-        def panel_blurred?
-          panel = owned_scopes[1]
-          panel ? page.has_no_css?("#{panel}:focus, #{panel} :focus") : true
-        end
-
-        # Whether focus rests on the windowed list's scroll viewport — the element a browser
-        # with keyboard-focusable scrollers will adopt as a tab stop when the list carries no
-        # focusable descendants of its own. Paired with the waiting negative, since asserting
-        # focus is elsewhere through `has_css?` costs a full timeout on every run.
-        def list_scroller_focused?
-          page.has_css?(in_panel(".d-virtual-list:focus"))
-        end
-
-        def list_scroller_blurred?
-          page.has_no_css?(in_panel(".d-virtual-list:focus"))
-        end
-
-        # The `tabindex` the windowed list's scroll viewport carries, or nil for none.
-        def list_scroller_tabindex
-          find(in_panel(".d-virtual-list"))[:tabindex]
-        end
-
-        def trigger_focused?
-          page.has_css?("#{@root}:focus")
-        end
-
-        # Whether focus rests on a control the consumer yielded into the panel's `:footer`, or on
-        # the error state's retry action. Both live in the portaled panel rather than the trigger,
-        # so they are only reachable once the panel participates in the tab sequence.
-        def footer_control_focused?
-          page.has_css?(in_panel(".d-select__footer button:focus"))
-        end
-
-        def retry_focused?
-          page.has_css?(in_panel(".d-select__retry:focus"))
-        end
-
-        # Whether DOM focus rests anywhere this instance owns — the trigger subtree or the panel.
-        # The waiting negative is the useful direction: it is how a test asserts Tab left the
-        # widget entirely without paying a full timeout for a `has_css?` that will never match.
-        def widget_focused?
-          page.has_css?(owned_scopes.map { |scope| "#{scope}:focus, #{scope} :focus" }.join(", "))
-        end
-
-        def widget_blurred?
-          page.has_no_css?(
-            owned_scopes.map { |scope| "#{scope}:focus, #{scope} :focus" }.join(", "),
-          )
-        end
-
-        # Stamps `data-tab-oracle` on the host-document tab stops immediately before and after
-        # this instance's trigger, so a test can name where Tab *should* land without hard-coding
-        # a neighbouring example's markup.
-        #
-        # Must run while the overlay is CLOSED. The overlay is portaled to the end of the
-        # document, so once open its own controls enumerate as host tab stops and the neighbour
-        # this computes is no longer the one the user would reach.
-        #
-        # Returns the enumeration for the caller to sanity-check, since a page whose trigger has
-        # no following tab stop would satisfy a "focus left the widget" assertion vacuously.
-        def mark_tab_order_oracle
-          page.evaluate_script(<<~JS)
-            (function () {
-              const SELECTOR = [
-                "a[href]",
-                "button:not([disabled])",
-                "input:not([disabled])",
-                "select:not([disabled])",
-                "textarea:not([disabled])",
-                "summary",
-                "[tabindex]:not([tabindex='-1'])",
-              ].join(", ");
-
-              document
-                .querySelectorAll("[data-tab-oracle]")
-                .forEach((el) => el.removeAttribute("data-tab-oracle"));
-
-              const trigger = document.querySelector(#{@root.to_json});
-              if (!trigger) {
-                return null;
-              }
-
-              const tabbables = [...document.querySelectorAll(SELECTOR)].filter((el) => {
-                if (el.closest("[aria-hidden='true']")) {
-                  return false;
-                }
-                return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-              });
-
-              const index = tabbables.indexOf(trigger);
-              if (index === -1) {
-                return null;
-              }
-
-              const before = tabbables[index - 1];
-              const after = tabbables[index + 1];
-              if (before) {
-                before.setAttribute("data-tab-oracle", "before");
-              }
-              if (after) {
-                after.setAttribute("data-tab-oracle", "after");
-              }
-
-              return { hasBefore: !!before, hasAfter: !!after };
-            })()
-          JS
         end
 
         def listbox
@@ -547,12 +442,6 @@ module PageObjects
         def option_count
           page.assert_selector(in_panel("[role='listbox'], .d-select__empty"))
           options.size
-        end
-
-        # Whether the "keep filtering" hint is showing, i.e. a paginated source stopped at its
-        # cap with more results behind it. A client source renders in full and never shows it.
-        def narrow_hint?
-          page.has_css?(in_panel(".d-select__narrow"), wait: 0)
         end
 
         # The listbox is windowed by `DVirtualList`: only a slice of rows is mounted, so
@@ -617,6 +506,34 @@ module PageObjects
           max_loaded_index
         end
 
+        # A windowed keyboard jump reconciles asynchronously (scroll, then refocus on the next
+        # runloop), so the active option moves a beat after the keystroke. Polls until the
+        # active index changes away from `previous` and returns it, failing if it never moves.
+        def active_index_after_change(previous, timeout: 5)
+          deadline = Time.now + timeout
+          loop do
+            current = active_option_index
+            return current if current && current != previous
+            raise "the active option never moved from #{previous.inspect}" if Time.now > deadline
+            sleep 0.05
+          end
+        end
+
+        private
+
+        # The elements this instance owns live in two disjoint subtrees: the host trigger, and
+        # the portaled overlay. A focus predicate has to accept either, because the typeahead
+        # input sits in the trigger on desktop and inside the modal on mobile.
+        def owned_scopes
+          [@root, @panel || (@root_mode ? linked_panel_selector : nil)].compact
+        end
+
+        # A selector matching `descendant:focus` in either subtree this instance owns, as a
+        # single CSS list so one waiting matcher covers both.
+        def owned_focus_selector(descendant)
+          owned_scopes.map { |scope| "#{scope} #{descendant}:focus" }.join(", ")
+        end
+
         # The absolute `data-index` of the option the combobox controller currently points at
         # via `aria-activedescendant`, or nil when the descendant is absent or not a mounted
         # option — the browser-truthful way to assert where a windowed keyboard jump landed.
@@ -638,53 +555,34 @@ module PageObjects
           JS
         end
 
-        # Whether DOM focus rests on a mounted listbox option (focus-mode surfaces move real
-        # focus into the list). Distinguishes a landed jump from focus dropped to `<body>`.
-        def focused_option_index
-          page.evaluate_script(<<~JS)
-            (function () {
-              const el = document.activeElement;
-              if (!el || el.getAttribute("role") !== "option") {
-                return null;
-              }
-              if (!#{owned_scopes.to_json}.some((scope) => el.closest(scope))) {
-                return null;
-              }
-              const index = Number(el.dataset.index);
-              return Number.isInteger(index) ? index : null;
-            })()
-          JS
+        # A typeahead reports its state on its input; every other select on its trigger.
+        def expanded_selector(state)
+          "#{root_selector}:not(.--typeahead)[aria-expanded='#{state}'], " \
+            "#{root_selector}.--typeahead .d-select__input[aria-expanded='#{state}']"
         end
 
-        # Sends keys to the combobox controller (the trigger input, or the trigger div for a
-        # select-only combobox). The `static` variant puts `role="combobox"` on the trigger root
-        # itself, so a descendant-only lookup would never find it.
-        def press_in_controller(*keys)
-          # trigger already waited; wait: 0 only skips a 5s wait for a false.
-          root = trigger
-          controller =
-            if root.matches_css?("[role='combobox']", wait: 0)
-              root
-            else
-              root.find("[role='combobox']")
-            end
-          controller.send_keys(*keys)
+        def joined(value)
+          value.is_a?(Array) ? value.join(",") : value
         end
 
-        # A windowed keyboard jump reconciles asynchronously (scroll, then refocus on the next
-        # runloop), so the active option moves a beat after the keystroke. Polls until the
-        # active index changes away from `previous` and returns it, failing if it never moves.
-        def active_index_after_change(previous, timeout: 5)
-          deadline = Time.now + timeout
-          loop do
-            current = active_option_index
-            return current if current && current != previous
-            raise "the active option never moved from #{previous.inspect}" if Time.now > deadline
-            sleep 0.05
-          end
+        def names_match?(element, names)
+          return element["data-name"].to_s == names.first.to_s if names.size == 1
+
+          element["data-name"].to_s.split(",").sort == names.flatten.map(&:to_s).sort
         end
 
-        private
+        def locked_selector(value)
+          locked = ".--locked#{hook_selector("value", value)} [aria-disabled='true'] .d-icon-lock"
+          "#{root_selector} #{locked}, #{linked_panel_selector} #{locked}"
+        end
+
+        def chip_values
+          chips.map(&:value)
+        end
+
+        def open_panel
+          !list? && first(linked_panel_selector, minimum: 0, wait: 0)
+        end
 
         def hook_selector(hook, value)
           string = value.to_s

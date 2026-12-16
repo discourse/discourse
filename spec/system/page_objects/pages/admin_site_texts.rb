@@ -28,9 +28,7 @@ module PageObjects
       def select_locale(locale_short_name)
         if SiteSetting.enable_new_select_controls
           return(
-            PageObjects::Components::UiKit::DSelect.at(".locale-search").select_value(
-              locale_short_name,
-            )
+            PageObjects::Components::UiKit::DSelect.at(".locale-search").select(locale_short_name)
           )
         end
 
@@ -42,7 +40,7 @@ module PageObjects
 
       def select_theme(theme)
         expand_filters
-        return theme_select.select_value(theme.id) if SiteSetting.enable_new_select_controls
+        return theme_select.select(theme.id) if SiteSetting.enable_new_select_controls
 
         selector = PageObjects::Components::SelectKit.new(".theme-search")
         selector.expand
@@ -88,7 +86,7 @@ module PageObjects
 
       def has_selected_theme?(theme)
         if SiteSetting.enable_new_select_controls
-          return theme_select.has_selected_name?("#{theme.name} ##{theme.id}")
+          return theme_select.has_name?("#{theme.name} ##{theme.id}")
         end
 
         has_css?(

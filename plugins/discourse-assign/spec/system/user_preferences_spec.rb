@@ -51,16 +51,16 @@ describe "Assign | User Preferences" do
       it "saves the 'when assigned' tracking user preference" do
         visit "/my/preferences/tracking"
 
-        expect(when_assigned).to have_selected_value("watch_topic")
+        expect(when_assigned).to have_value("watch_topic")
 
-        when_assigned.select_value("track_topic")
+        when_assigned.select("track_topic")
         page.find("button.save-changes").click
 
         expect(page).to have_css(".save-button .saved")
 
         page.refresh
 
-        expect(when_assigned).to have_selected_value("track_topic")
+        expect(when_assigned).to have_value("track_topic")
       end
     end
   end

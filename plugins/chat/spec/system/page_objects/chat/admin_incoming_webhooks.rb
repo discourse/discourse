@@ -43,7 +43,7 @@ module PageObjects
 
       def pick_channel(channel)
         if SiteSetting.enable_new_select_controls
-          channel_select.select_value(channel.id)
+          channel_select.select(channel.id)
         else
           channel_select.select_row_by_value(channel.id)
           channel_select.collapse

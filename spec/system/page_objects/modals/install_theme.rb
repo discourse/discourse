@@ -42,7 +42,7 @@ module PageObjects
         if SiteSetting.enable_new_select_controls
           PageObjects::Components::UiKit::DSelect.at(
             "#{MODAL_CLASS} .install-theme-content__placeholder-type .d-select",
-          ).select_value(type)
+          ).select(type)
           return self
         end
 

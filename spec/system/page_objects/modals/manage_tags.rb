@@ -86,7 +86,7 @@ module PageObjects
         if selector.is_a?(PageObjects::Components::UiKit::DSelect)
           tag_names.each do |name|
             selector.search(name)
-            selector.select_name(name)
+            selector.select_by_name(name)
           end
           selector.close
           return

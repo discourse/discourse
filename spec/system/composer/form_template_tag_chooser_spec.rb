@@ -69,7 +69,7 @@ describe "Composer Form Template" do
 
       find(".form-template-field__multi-select[name='cat-breed']").select("PERSIAN")
 
-      expect(composer_tag_chooser).to have_selected_names(tag1.name)
+      expect(composer_tag_chooser).to have_name(tag1.name)
 
       preview = find(".d-editor-preview")
       expect(preview).to have_content("PERSIAN")
@@ -80,10 +80,10 @@ describe "Composer Form Template" do
       open_composer_in_category
 
       composer_tag_chooser.search(tag2.name)
-      composer_tag_chooser.select_name(tag2.name)
+      composer_tag_chooser.select_by_name(tag2.name)
       composer_tag_chooser.close
 
-      expect(composer_tag_chooser).to have_selected_names(tag2.name)
+      expect(composer_tag_chooser).to have_name(tag2.name)
       expect(page).to have_select("cat-breed", selected: "SIAMESE")
       expect(find(".d-editor-preview")).to have_content("SIAMESE")
     end

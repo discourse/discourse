@@ -310,7 +310,7 @@ RSpec.describe "Styleguide Smoke Test" do
     icon_only = PageObjects::Components::UiKit::DSelect.by_identifier("sg-icon-only")
     icon_only.open_trigger
     screenshot_marker(label: "styleguide-select-icon-only", only: :desktop)
-    icon_only.select_value("right")
+    icon_only.select("right")
     expect(page).to have_css(".select-examples__aligned[data-alignment='right']")
 
     visit "/styleguide/molecules/select?group=showcases"

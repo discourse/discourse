@@ -25,14 +25,14 @@ describe "Reviewable queued post tags" do
     review_page.visit_reviewable(reviewable)
     review_page.click_edit_post_button
 
-    expect(tag_chooser).to have_selected_names("cool", "neat")
+    expect(tag_chooser).to have_name("cool", "neat")
 
-    tag_chooser.remove_name("neat")
+    tag_chooser.remove_by_name("neat")
     tag_chooser.search("fresh")
-    tag_chooser.select_name("fresh")
+    tag_chooser.select_by_name("fresh")
     tag_chooser.close
 
-    expect(tag_chooser).to have_selected_names("cool", "fresh")
+    expect(tag_chooser).to have_name("cool", "fresh")
 
     review_page.save_post_edit
 

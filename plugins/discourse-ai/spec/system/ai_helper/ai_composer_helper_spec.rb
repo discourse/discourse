@@ -445,7 +445,7 @@ RSpec.describe "AI Composer helper" do
       page.find(".edit-topic", visible: false).click
       edit_tag_chooser.open
 
-      expect(edit_tag_chooser).to have_no_option_value("ai-tag-suggest")
+      expect(edit_tag_chooser).to have_no_option("ai-tag-suggest")
 
       SiteSetting.ai_embeddings_enabled = true
       response =
@@ -456,14 +456,14 @@ RSpec.describe "AI Composer helper" do
       page.find(".edit-topic", visible: false).click
 
       edit_tag_chooser.open
-      edit_tag_chooser.select_value("ai-tag-suggest")
+      edit_tag_chooser.select("ai-tag-suggest")
 
-      expect(edit_tag_chooser).to have_option_value("ai-tag-exit")
+      expect(edit_tag_chooser).to have_option("ai-tag-exit")
       expect(edit_tag_chooser).to have_option_name(cloud.name)
       expect(edit_tag_chooser).to have_no_option_name(video.name)
       expect(edit_tag_chooser).to have_no_option_name(music.name)
 
-      edit_tag_chooser.select_name(cloud.name)
+      edit_tag_chooser.select_by_name(cloud.name)
 
       expect(page).to have_css(
         ".edit-tags__wrapper .d-select-tag .d-select__chip",
@@ -481,7 +481,7 @@ RSpec.describe "AI Composer helper" do
       composer.fill_content(input)
 
       composer_tag_chooser.open
-      composer_tag_chooser.select_value("ai-tag-suggest")
+      composer_tag_chooser.select("ai-tag-suggest")
 
       expect(toasts).to have_error(
         I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
@@ -491,11 +491,11 @@ RSpec.describe "AI Composer helper" do
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
 
       composer_tag_chooser.open
-      composer_tag_chooser.select_value("ai-tag-suggest")
-      expect(composer_tag_chooser).to have_option_value("ai-tag-exit")
-      composer_tag_chooser.select_name(cloud.name)
+      composer_tag_chooser.select("ai-tag-suggest")
+      expect(composer_tag_chooser).to have_option("ai-tag-exit")
+      composer_tag_chooser.select_by_name(cloud.name)
 
-      expect(composer_tag_chooser).to have_selected_name(cloud.name)
+      expect(composer_tag_chooser).to have_name(cloud.name)
     end
   end
 
@@ -596,7 +596,7 @@ RSpec.describe "AI Composer helper" do
       page.find(".edit-topic", visible: false).click
       edit_category_chooser.open
 
-      expect(edit_category_chooser).to have_no_option_value("ai-category-suggest")
+      expect(edit_category_chooser).to have_no_option("ai-category-suggest")
 
       SiteSetting.ai_embeddings_enabled = true
       DiscourseAi::AiHelper::SemanticCategorizer
@@ -608,10 +608,10 @@ RSpec.describe "AI Composer helper" do
       page.find(".edit-topic", visible: false).click
 
       edit_category_chooser.open
-      edit_category_chooser.select_value("ai-category-suggest")
+      edit_category_chooser.select("ai-category-suggest")
 
-      expect(edit_category_chooser).to have_selected_name(category_2.name)
-      expect(edit_category_chooser).not_to be_expanded
+      expect(edit_category_chooser).to have_name(category_2.name)
+      expect(edit_category_chooser).to be_closed
     end
 
     it "shows a toast when the composer gets no category suggestions, then applies the best one" do
@@ -622,7 +622,7 @@ RSpec.describe "AI Composer helper" do
       composer.fill_content(input)
 
       composer_category_chooser.open
-      composer_category_chooser.select_value("ai-category-suggest")
+      composer_category_chooser.select("ai-category-suggest")
 
       expect(toasts).to have_error(
         I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
@@ -634,10 +634,10 @@ RSpec.describe "AI Composer helper" do
         .returns(suggested(category, category_2))
 
       composer_category_chooser.open
-      composer_category_chooser.select_value("ai-category-suggest")
+      composer_category_chooser.select("ai-category-suggest")
 
-      expect(composer_category_chooser).to have_selected_name(category.name)
-      expect(composer_category_chooser).not_to be_expanded
+      expect(composer_category_chooser).to have_name(category.name)
+      expect(composer_category_chooser).to be_closed
     end
   end
 end

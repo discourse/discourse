@@ -28,7 +28,7 @@ module PageObjects
       def set_triggerables(triggerable)
         # TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout.
         if SiteSetting.enable_new_select_controls
-          PageObjects::Components::UiKit::DSelect.at(".triggerables").open.select_value(triggerable)
+          PageObjects::Components::UiKit::DSelect.at(".triggerables").open.select(triggerable)
         else
           select_kit = PageObjects::Components::SelectKit.new(".triggerables")
           select_kit.expand
@@ -43,7 +43,7 @@ module PageObjects
           PageObjects::Components::UiKit::DSelect
             .at(".fields-section .field:not(.group-field) .d-select")
             .open
-            .select_value(badge.id)
+            .select(badge.id)
         else
           select_kit = PageObjects::Components::SelectKit.new(".fields-section .combo-box")
           select_kit.expand
@@ -57,7 +57,7 @@ module PageObjects
           PageObjects::Components::UiKit::DSelect
             .at(".fields-section .group-field .d-select")
             .open
-            .select_value(group.id)
+            .select(group.id)
         else
           select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
           select_kit.expand

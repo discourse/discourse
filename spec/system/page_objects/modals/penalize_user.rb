@@ -40,9 +40,7 @@ module PageObjects
       def set_future_date(date)
         if SiteSetting.enable_new_select_controls
           return(
-            PageObjects::Components::UiKit::DSelect.at(".future-date-input .d-select").select_value(
-              date,
-            )
+            PageObjects::Components::UiKit::DSelect.at(".future-date-input .d-select").select(date)
           )
         end
 

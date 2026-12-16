@@ -68,7 +68,7 @@ module PageObjects
         if SiteSetting.enable_new_select_controls
           UiKit::DSelect.at(
             "#{WIZARD_SELECTOR}__font-group:first-of-type #{WIZARD_SELECTOR}__font-picker",
-          ).select_value(font_key)
+          ).select(font_key)
           return
         end
 

@@ -134,7 +134,7 @@ module PageObjects
       def filter_by_status(status)
         selector = "#{FEATURES_PAGE} .d-filter-controls__dropdown"
         if page.find(selector).matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(selector).select_value(status)
+          PageObjects::Components::UiKit::DSelect.at(selector).select(status)
         else
           page.find(selector).find("option[value='#{status}']").select_option
         end

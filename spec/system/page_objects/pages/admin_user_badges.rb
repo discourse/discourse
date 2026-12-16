@@ -47,7 +47,7 @@ module PageObjects
 
       def grant_badge(name)
         if SiteSetting.enable_new_select_controls
-          badge_select.select_name(name)
+          badge_select.select_by_name(name)
         else
           badge_dropdown = PageObjects::Components::SelectKit.new(".user-badges .combo-box")
           badge_dropdown.expand

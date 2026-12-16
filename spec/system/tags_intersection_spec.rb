@@ -76,21 +76,21 @@ describe "Tags intersection" do
     it "navigates when adding and removing tags, and to the canonical tag URL at one tag" do
       visit("/tags/intersection/sour/tangy")
       expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-      expect(chooser.chip_labels).to eq(%w[sour tangy])
+      expect(chooser.chips.map(&:label)).to eq(%w[sour tangy])
 
       chooser.search("sweet")
-      chooser.select_name("sweet")
+      chooser.select_by_name("sweet")
 
       expect(page).to have_current_path("/tags/intersection/sour/tangy/sweet")
       expect(discovery.topic_list).to have_topics(count: 2)
 
-      chooser.remove_name("tangy")
+      chooser.remove_by_name("tangy")
 
       expect(page).to have_current_path("/tags/intersection/sour/sweet")
 
       visit("/tags/intersection/sour/tangy")
 
-      chooser.remove_name("tangy")
+      chooser.remove_by_name("tangy")
 
       expect(page).to have_current_path("/tag/#{tag.slug}/#{tag.id}")
       expect(discovery.topic_list).to have_topic(tagged_topic)
@@ -109,22 +109,22 @@ describe "Tags intersection" do
         visit("/tags/intersection/#{cap_tag.slug}/#{cap_tag2.slug}")
 
         expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-        expect(chooser.chip_labels).to eq(%w[Spicy Bitter])
+        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Bitter])
         expect(discovery.topic_list).to have_topics(count: 2)
 
         chooser.search("Savory")
-        chooser.select_name("Savory")
+        chooser.select_by_name("Savory")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Bitter/Savory")
         expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 3)
-        expect(chooser.chip_labels).to eq(%w[Spicy Bitter Savory])
+        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Bitter Savory])
         expect(discovery.topic_list).to have_topics(count: 2)
 
-        chooser.remove_name("Bitter")
+        chooser.remove_by_name("Bitter")
 
         expect(page).to have_current_path("/tags/intersection/Spicy/Savory")
         expect(page).to have_css(".d-select-tag-filter .d-select__chip", count: 2)
-        expect(chooser.chip_labels).to eq(%w[Spicy Savory])
+        expect(chooser.chips.map(&:label)).to eq(%w[Spicy Savory])
       end
     end
   end

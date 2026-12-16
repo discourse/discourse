@@ -10,7 +10,7 @@ module PageObjects
 
       def has_navigation_menu_categories_preference?(*categories)
         if find(".category-selector, .d-select-category").matches_css?(".d-select", wait: 0)
-          PageObjects::Components::UiKit::DSelect.at(".d-select-category").has_selected_names?(
+          PageObjects::Components::UiKit::DSelect.at(".d-select-category").has_name?(
             *categories.map(&:name),
           )
         else

@@ -25,7 +25,7 @@ module PageObjects
         end
 
         def select_scope(value)
-          PageObjects::Components::UiKit::DSelect.at("#{MODAL} .d-select").select_value(value)
+          PageObjects::Components::UiKit::DSelect.at("#{MODAL} .d-select").select(value)
           self
         end
 

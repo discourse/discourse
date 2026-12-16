@@ -19,12 +19,12 @@ describe "UiKit | DSelect scrolling" do
     large.open
     expect(page).to have_css(large.option_selector)
     expect(large.max_loaded_index).to be < 50
-    expect(large.options.first[:"aria-setsize"]).to eq("5000")
+    expect(large.options.first.set_size).to eq(5000)
 
-    large.press_in_controller(:page_down)
+    large.press(:page_down)
     paged_down = large.active_index_after_change(nil)
     expect(paged_down).to be > 0
-    large.press_in_controller(:page_up)
+    large.press(:page_up)
     expect(large.active_index_after_change(paged_down)).to be < paged_down
 
     page_offset = page.evaluate_script("window.scrollY")
