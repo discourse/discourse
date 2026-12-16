@@ -11,7 +11,7 @@ describe "UiKit | DSelect silent source does not probe" do
   before do
     SiteSetting.styleguide_enabled = true
     sign_in(admin)
-    visit "/styleguide/molecules/select?group=states"
+    visit "/styleguide/molecules/select?group=data"
   end
 
   it "settles after one fetch, with no sentinel to trigger another" do

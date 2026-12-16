@@ -2,6 +2,8 @@ import { i18n } from "discourse-i18n";
 import KeyboardClearingSelectExample from "../../examples/molecules/select/keyboard/clearing.gjs";
 import MobileSelectExample from "../../examples/molecules/select/keyboard/mobile.gjs";
 import OpenBehaviourSelectExample from "../../examples/molecules/select/keyboard/open-behaviour.gjs";
+import RequiredSelectExample from "../../examples/molecules/select/keyboard/required.gjs";
+import requiredSelectSource from "../../examples/molecules/select/keyboard/required?source=file";
 import TabOrderSelectExample from "../../examples/molecules/select/keyboard/tab-order.gjs";
 import KeyboardTranscriptSelectExample from "../../examples/molecules/select/keyboard/transcript.gjs";
 import KeyboardWalkthroughSelectExample from "../../examples/molecules/select/keyboard/walkthrough.gjs";
@@ -199,5 +201,14 @@ export default <template>
         </li>
       </ul>
     </:note>
+  </StyleguideExample>
+
+  <StyleguideExample
+    @code={{requiredSelectSource}}
+    @description={{i18n "styleguide.sections.select.required_description"}}
+    @title={{i18n "styleguide.sections.select.required_example"}}
+    @tryThis={{i18n "styleguide.sections.select.required_try_this"}}
+  >
+    <div class="select-examples__control"><RequiredSelectExample /></div>
   </StyleguideExample>
 </template>

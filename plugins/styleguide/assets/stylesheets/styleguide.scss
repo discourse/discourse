@@ -641,6 +641,34 @@
     min-width: 0;
   }
 
+  &__widths {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  &__widths > label,
+  label#{&}__pair-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__width-max {
+    max-width: var(--form-kit-max-input);
+  }
+
+  &__width-medium {
+    max-width: var(--form-kit-medium-input);
+  }
+
+  &__single-list {
+    max-width: var(--form-kit-max-input);
+  }
+
+  &__rare {
+    font-style: italic;
+  }
+
   &__script-sample {
     min-width: 2em;
     color: var(--token-color-text-subtle);

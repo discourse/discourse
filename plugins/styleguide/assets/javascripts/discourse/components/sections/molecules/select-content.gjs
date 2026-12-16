@@ -17,12 +17,12 @@ import FooterSelectExample from "../../examples/molecules/select/content/footer.
 import footerSelectSource from "../../examples/molecules/select/content/footer?source=file";
 import GlyphSelectExample from "../../examples/molecules/select/content/glyph.gjs";
 import glyphSelectSource from "../../examples/molecules/select/content/glyph?source=file";
+import GroupDividersSelectExample from "../../examples/molecules/select/content/group-dividers.gjs";
+import groupDividersSelectSource from "../../examples/molecules/select/content/group-dividers?source=file";
 import GroupFooterSelectExample from "../../examples/molecules/select/content/group-footer.gjs";
 import groupFooterSelectSource from "../../examples/molecules/select/content/group-footer?source=file";
 import GroupedSelectExample from "../../examples/molecules/select/content/grouped.gjs";
 import groupedSelectSource from "../../examples/molecules/select/content/grouped?source=file";
-import HeldMarkSelectExample from "../../examples/molecules/select/content/held-mark.gjs";
-import heldMarkSelectSource from "../../examples/molecules/select/content/held-mark?source=file";
 import RowIconsSelectExample from "../../examples/molecules/select/content/row-icons.gjs";
 import rowIconsSelectSource from "../../examples/molecules/select/content/row-icons?source=file";
 import SelectionBlockSelectExample from "../../examples/molecules/select/content/selection.gjs";
@@ -115,14 +115,16 @@ export default <template>
   </StyleguideExample>
 
   <StyleguideExample
-    @code={{heldMarkSelectSource}}
+    @code={{groupDividersSelectSource}}
     @description={{i18n
-      "styleguide.sections.select.content.held_mark_description"
+      "styleguide.sections.select.content.group_dividers_description"
     }}
-    @title={{i18n "styleguide.sections.select.content.held_mark_example"}}
-    @tryThis={{i18n "styleguide.sections.select.content.held_mark_try_this"}}
+    @title={{i18n "styleguide.sections.select.content.group_dividers_example"}}
+    @tryThis={{i18n
+      "styleguide.sections.select.content.group_dividers_try_this"
+    }}
   >
-    <div class="select-examples__control"><HeldMarkSelectExample /></div>
+    <div class="select-examples__control"><GroupDividersSelectExample /></div>
   </StyleguideExample>
 
   <StyleguideExample

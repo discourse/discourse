@@ -136,7 +136,7 @@ describe "UiKit | DSelect page object by value" do
   end
 
   it "finds rows that are not mounted, and collects every window in order" do
-    visit "/styleguide/molecules/select?group=limits"
+    visit "/styleguide/molecules/select?group=data"
     large = select_at("sg-large-list")
 
     large.select_value(60)

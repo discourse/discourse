@@ -12,16 +12,22 @@ import PlacementSelectExample from "../../examples/molecules/select/appearance/p
 import placementSelectSource from "../../examples/molecules/select/appearance/placement?source=file";
 import ValueIconSelectExample from "../../examples/molecules/select/appearance/value-icon.gjs";
 import valueIconSelectSource from "../../examples/molecules/select/appearance/value-icon?source=file";
+import WidthsSelectExample from "../../examples/molecules/select/appearance/widths.gjs";
+import widthsSelectSource from "../../examples/molecules/select/appearance/widths?source=file";
 import CursorPagedSelectExample from "../../examples/molecules/select/data/cursor-paged.gjs";
 import cursorPagedSelectSource from "../../examples/molecules/select/data/cursor-paged?source=file";
 import DebounceSelectExample from "../../examples/molecules/select/data/debounce.gjs";
 import debounceSelectSource from "../../examples/molecules/select/data/debounce?source=file";
 import FormFieldSelectExample from "../../examples/molecules/select/data/form-field.gjs";
 import formFieldSelectSource from "../../examples/molecules/select/data/form-field?source=file";
+import FormKitSelectExample from "../../examples/molecules/select/data/form-kit.gjs";
+import formKitSelectSource from "../../examples/molecules/select/data/form-kit?source=file";
 import MinimumCharactersSelectExample from "../../examples/molecules/select/data/minimum-characters.gjs";
 import minimumCharactersSelectSource from "../../examples/molecules/select/data/minimum-characters?source=file";
 import PagedSelectExample from "../../examples/molecules/select/data/paged.gjs";
 import pagedSelectSource from "../../examples/molecules/select/data/paged?source=file";
+import PasteSelectExample from "../../examples/molecules/select/data/paste.gjs";
+import pasteSelectSource from "../../examples/molecules/select/data/paste?source=file";
 import LargeCategoryListSelectExample from "../../examples/molecules/select/limits/large-category-list.gjs";
 import largeCategoryListSelectSource from "../../examples/molecules/select/limits/large-category-list?source=file";
 import LargeListSelectExample from "../../examples/molecules/select/limits/large-list.gjs";
@@ -38,6 +44,8 @@ import ListPaginatedExample from "../../examples/molecules/select/list/paginated
 import listPaginatedSource from "../../examples/molecules/select/list/paginated?source=file";
 import ListPanelExample from "../../examples/molecules/select/list/panel.gjs";
 import listPanelSource from "../../examples/molecules/select/list/panel?source=file";
+import SingleListSelectExample from "../../examples/molecules/select/list/single.gjs";
+import singleListSelectSource from "../../examples/molecules/select/list/single?source=file";
 import ClearableSelectExample from "../../examples/molecules/select/selection/clearable.gjs";
 import clearableSelectSource from "../../examples/molecules/select/selection/clearable?source=file";
 import ClearableMultipleSelectExample from "../../examples/molecules/select/selection/clearable-multiple.gjs";
@@ -52,10 +60,14 @@ import LockedValuesStripSelectExample from "../../examples/molecules/select/sele
 import lockedValuesStripSelectSource from "../../examples/molecules/select/selection/locked-values-strip?source=file";
 import MaximumSelectExample from "../../examples/molecules/select/selection/maximum.gjs";
 import maximumSelectSource from "../../examples/molecules/select/selection/maximum?source=file";
+import MinimumSelectExample from "../../examples/molecules/select/selection/minimum.gjs";
+import minimumSelectSource from "../../examples/molecules/select/selection/minimum?source=file";
 import NoneSelectExample from "../../examples/molecules/select/selection/none.gjs";
 import noneSelectSource from "../../examples/molecules/select/selection/none?source=file";
 import PanelChipsSelectExample from "../../examples/molecules/select/selection/panel-chips.gjs";
 import panelChipsSelectSource from "../../examples/molecules/select/selection/panel-chips?source=file";
+import PickEventsSelectExample from "../../examples/molecules/select/selection/pick-events.gjs";
+import pickEventsSelectSource from "../../examples/molecules/select/selection/pick-events?source=file";
 import StaticToggleListSelectExample from "../../examples/molecules/select/selection/static-toggle-list.gjs";
 import staticToggleListSelectSource from "../../examples/molecules/select/selection/static-toggle-list?source=file";
 import ToggleListSelectExample from "../../examples/molecules/select/selection/toggle-list.gjs";
@@ -83,6 +95,7 @@ import StyleguideGroups from "../../styleguide-groups.gjs";
 import StyleguideSubnav from "../../styleguide-subnav.gjs";
 import SelectComparison from "./select-comparison.gjs";
 import SelectContent from "./select-content.gjs";
+import SelectExtensions from "./select-extensions.gjs";
 import SelectHero from "./select-hero.gjs";
 import SelectKeyboard from "./select-keyboard.gjs";
 import SelectRecipes from "./select-recipes.gjs";
@@ -91,13 +104,12 @@ import SelectShowcases from "./select-showcases.gjs";
 const GROUPS = [
   "start",
   "data",
-  "states",
   "appearance",
   "content",
   "selection",
   "keyboard",
-  "limits",
   "list",
+  "extensions",
   "showcases",
 ];
 
@@ -284,9 +296,24 @@ export default class Select extends Component {
               <FormFieldSelectExample />
             </div>
           </StyleguideExample>
-        </Group>
-
-        <Group @id="states">
+          <StyleguideExample
+            @code={{formKitSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.form_kit_description"
+            }}
+            @title={{i18n "styleguide.sections.select.form_kit_example"}}
+            @tryThis={{i18n "styleguide.sections.select.form_kit_try_this"}}
+          >
+            <div class="select-examples__control"><FormKitSelectExample /></div>
+          </StyleguideExample>
+          <StyleguideExample
+            @code={{pasteSelectSource}}
+            @description={{i18n "styleguide.sections.select.paste_description"}}
+            @title={{i18n "styleguide.sections.select.paste_example"}}
+            @tryThis={{i18n "styleguide.sections.select.paste_try_this"}}
+          >
+            <div class="select-examples__control"><PasteSelectExample /></div>
+          </StyleguideExample>
           <StyleguideExample
             class="--wide"
             @code={{asyncUpdateSelectSource}}
@@ -356,6 +383,44 @@ export default class Select extends Component {
           >
             <div class="select-examples__control"><ErrorSelectExample /></div>
           </StyleguideExample>
+          <StyleguideExample
+            @code={{largeListSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.large_list_description"
+            }}
+            @title={{i18n "styleguide.sections.select.large_list_example"}}
+            @tryThis={{i18n "styleguide.sections.select.large_list_try_this"}}
+          >
+            <:default>
+              <div class="select-examples__control">
+                <LargeListSelectExample />
+              </div>
+            </:default>
+            <:note>
+              {{~i18n "styleguide.sections.select.large_list_note"~}}
+            </:note>
+          </StyleguideExample>
+          <StyleguideExample
+            @code={{largeCategoryListSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.large_category_list_description"
+            }}
+            @title={{i18n
+              "styleguide.sections.select.large_category_list_example"
+            }}
+            @tryThis={{i18n
+              "styleguide.sections.select.large_category_list_try_this"
+            }}
+          >
+            <:default>
+              <div class="select-examples__control">
+                <LargeCategoryListSelectExample />
+              </div>
+            </:default>
+            <:note>
+              {{~i18n "styleguide.sections.select.large_category_list_note"~}}
+            </:note>
+          </StyleguideExample>
         </Group>
 
         <Group @id="appearance">
@@ -420,6 +485,16 @@ export default class Select extends Component {
             <div class="select-examples__control">
               <EventsSelectExample />
             </div>
+          </StyleguideExample>
+          <StyleguideExample
+            @code={{widthsSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.widths_description"
+            }}
+            @title={{i18n "styleguide.sections.select.widths_example"}}
+            @tryThis={{i18n "styleguide.sections.select.widths_try_this"}}
+          >
+            <div class="select-examples__control"><WidthsSelectExample /></div>
           </StyleguideExample>
         </Group>
 
@@ -559,50 +634,30 @@ export default class Select extends Component {
             <div class="select-examples__control"><DisabledSelectExample
               /></div>
           </StyleguideExample>
+          <StyleguideExample
+            @code={{minimumSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.minimum_description"
+            }}
+            @title={{i18n "styleguide.sections.select.minimum_example"}}
+            @tryThis={{i18n "styleguide.sections.select.minimum_try_this"}}
+          >
+            <div class="select-examples__control"><MinimumSelectExample /></div>
+          </StyleguideExample>
+          <StyleguideExample
+            @code={{pickEventsSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.pick_events_description"
+            }}
+            @title={{i18n "styleguide.sections.select.pick_events_example"}}
+            @tryThis={{i18n "styleguide.sections.select.pick_events_try_this"}}
+          >
+            <div class="select-examples__control"><PickEventsSelectExample
+              /></div>
+          </StyleguideExample>
         </Group>
 
         <Group @id="keyboard"><SelectKeyboard /></Group>
-
-        <Group @id="limits">
-          <StyleguideExample
-            @code={{largeListSelectSource}}
-            @description={{i18n
-              "styleguide.sections.select.large_list_description"
-            }}
-            @title={{i18n "styleguide.sections.select.large_list_example"}}
-            @tryThis={{i18n "styleguide.sections.select.large_list_try_this"}}
-          >
-            <:default>
-              <div class="select-examples__control">
-                <LargeListSelectExample />
-              </div>
-            </:default>
-            <:note>
-              {{~i18n "styleguide.sections.select.large_list_note"~}}
-            </:note>
-          </StyleguideExample>
-          <StyleguideExample
-            @code={{largeCategoryListSelectSource}}
-            @description={{i18n
-              "styleguide.sections.select.large_category_list_description"
-            }}
-            @title={{i18n
-              "styleguide.sections.select.large_category_list_example"
-            }}
-            @tryThis={{i18n
-              "styleguide.sections.select.large_category_list_try_this"
-            }}
-          >
-            <:default>
-              <div class="select-examples__control">
-                <LargeCategoryListSelectExample />
-              </div>
-            </:default>
-            <:note>
-              {{~i18n "styleguide.sections.select.large_category_list_note"~}}
-            </:note>
-          </StyleguideExample>
-        </Group>
 
         <Group @id="list">
           <StyleguideExample
@@ -677,7 +732,20 @@ export default class Select extends Component {
           >
             <ListPanelExample />
           </StyleguideExample>
+          <StyleguideExample
+            @code={{singleListSelectSource}}
+            @description={{i18n
+              "styleguide.sections.select.list_single_description"
+            }}
+            @title={{i18n "styleguide.sections.select.list_single_example"}}
+            @tryThis={{i18n "styleguide.sections.select.list_single_try_this"}}
+          >
+            <div class="select-examples__control"><SingleListSelectExample
+              /></div>
+          </StyleguideExample>
         </Group>
+
+        <Group @id="extensions"><SelectExtensions /></Group>
 
         <Group @id="showcases"><SelectShowcases /></Group>
       </StyleguideGroups>

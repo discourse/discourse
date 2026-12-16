@@ -11,7 +11,7 @@ describe "UiKit | DSelectCategory with 10,000 categories" do
   before do
     SiteSetting.styleguide_enabled = true
     sign_in(admin)
-    visit "/styleguide/molecules/select?group=limits"
+    visit "/styleguide/molecules/select?group=data"
     click_button(I18n.t("js.styleguide.sections.select.large_category_list_load"))
     expect(page).to have_css("[data-identifier='sg-large-category-list'][data-trigger]")
   end

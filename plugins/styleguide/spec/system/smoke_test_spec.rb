@@ -291,7 +291,7 @@ RSpec.describe "Styleguide Smoke Test" do
   end
 
   it "shows the large virtualized list at the top and scrolled deep into the list" do
-    visit "/styleguide/molecules/select?group=limits"
+    visit "/styleguide/molecules/select?group=data"
     expect(styleguide).to have_heading("Select")
 
     large_list = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
@@ -360,7 +360,7 @@ RSpec.describe "Styleguide Smoke Test" do
   end
 
   it "shows the muted source-error state" do
-    visit "/styleguide/molecules/select?group=states"
+    visit "/styleguide/molecules/select?group=data"
     expect(styleguide).to have_heading("Select")
 
     # A button-variant trigger has no inline input, so open it directly rather than via the

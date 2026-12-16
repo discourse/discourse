@@ -19,7 +19,7 @@ describe "UiKit | DSelect windowed client list" do
   end
 
   it "windows a huge list, pages through it, and reopens on a deep selection" do
-    visit "/styleguide/molecules/select?group=limits"
+    visit "/styleguide/molecules/select?group=data"
     combobox = PageObjects::Components::UiKit::DSelect.by_identifier("sg-large-list")
 
     combobox.open
