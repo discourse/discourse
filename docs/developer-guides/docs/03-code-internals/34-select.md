@@ -951,21 +951,51 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` accepts a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`.
 
-| Task                               | Driver                                                      |
-| ---------------------------------- | ----------------------------------------------------------- |
-| Open, close, clear                 | `open()`, `close()`, `clear()`                              |
-| Type in the search                 | `search(text)`                                              |
-| Pick by value, label or shown text | `select(value)`, `selectByName(name)`, `selectByText(text)` |
-| Pick the none or create row        | `selectNone()`, `selectCreate(text)`                        |
-| Remove a held value                | `remove(value)`, `removeByName(name)`                       |
-| Press keys in the select           | `press(key)`                                                |
-| Read the listed rows and the chips | `options()`, `option(value)`, `chips()`                     |
+| Task                                | Driver                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           |
+| Type in the search                  | `search(text)`                                                                      |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                               |
+| Press keys in the select            | `press(key)`                                                                        |
+| Read the held value and name        | `value()`, `name()`                                                                 |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                      |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                             |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`        |
 
-| Check                   | `assert.dSelect()`                          |
-| ----------------------- | ------------------------------------------- |
-| The held value or label | `hasValue`, `hasName`, `hasNoSelection`     |
-| Open or closed          | `isOpen`, `isClosed`                        |
-| A listed row            | `hasOption`, `hasNoOption`, `hasOptionName` |
-| The held chips          | `hasChips(values)`                          |
+| Check                    | `assert.dSelect()`                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                        |
+| Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                      |
+| Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                            |
+| The clear button         | `hasClear`, `hasNoClear`                                                                                                   |
+| The held chips           | `hasChips(values)`, `hasLockedValue`, `hasNoLockedValue`                                                                   |
+| The listbox              | `hasListbox`, `hasNoListbox`                                                                                               |
+| A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                             |
+| A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three |
+| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`                                                                            |
+| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                           |
+
+A check for something that is there or not, such as a row or the clear button, has a negative
+form. A check that states a whole value, such as the held value, the label or the whole list, has
+none: check for the value you expect. `hasLabel` fails on a multi-select, which holds chips
+instead of one label.
+
+Actions open the select when they need its list, so `select` and `remove` work on a closed one.
+`search` types into a closed typeahead without clicking it, and opens a select whose search field
+is in its list first. Checks and reads of the rows need an open select and fail on a closed one,
+so open it first. A negative check can't pass because the list is closed.
+
+A windowed list mounts only the rows in view. Lists render every row in tests unless a test turns
+windowing on. On a windowed list, a check that needs every row (an absence or the whole list)
+fails until a search narrows it.
+
+For a check the helpers don't cover, such as an ARIA attribute, focus or a row's own markup, pass
+one of those elements to `assert.dom()`. `root` is the select's outer element. `combobox` is the
+element with the combobox role, for checks on what assistive technology reaches, such as its ARIA
+attributes or focus. `searchField` is the field a search types into, for its value or for raw
+input events. On a typeahead the two are the same input; on a button select or a list they are
+not. `optionElement` is one listed row. Each fails when its element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions.

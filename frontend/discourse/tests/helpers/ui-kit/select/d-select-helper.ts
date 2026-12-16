@@ -24,7 +24,7 @@ export class DSelect {
   async clear(): Promise<void> {
     await click(
       this.#required(
-        this.element().querySelector(".d-select__clear"),
+        this.root().querySelector(".d-select__clear"),
         "clear button"
       )
     );
@@ -37,15 +37,15 @@ export class DSelect {
     }
   }
 
-  /** Returns the resolved trigger root. */
-  element(): HTMLElement {
+  /** The select's outer element: its trigger, or a `DSelectList` itself. */
+  root(): HTMLElement {
     return this.#dom.root;
   }
 
   /** Clicking the trigger root opens every variant; an open select is a no-op. */
   async open(): Promise<void> {
     if (!this.#dom.panel) {
-      await click(this.element());
+      await click(this.root());
     }
   }
 
@@ -59,9 +59,19 @@ export class DSelect {
     return this.#dom.readChips();
   }
 
-  /** The element that carries the combobox role, for checks the helpers don't cover. */
+  /**
+   * The element with the combobox role, for checks the helpers don't cover. Fails when no
+   * element has the role, such as a closed button select, so a check through it also proves
+   * the role.
+   */
   combobox(): HTMLElement {
-    return this.#dom.combobox;
+    const element = this.#dom.namedControl;
+    if (element.getAttribute("role") !== "combobox") {
+      throw new Error(
+        `DSelect ${this.description} has no element with the combobox role`
+      );
+    }
+    return element;
   }
 
   /** Focuses the select's own input, or its trigger when it has no input. */
@@ -69,11 +79,30 @@ export class DSelect {
     await focus(this.#dom.controller);
   }
 
+  /** The open panel's listbox, for checks on it such as its ARIA. Fails when none shows. */
+  listbox(): HTMLElement {
+    return this.#required(this.#dom.listbox, "the listbox") as HTMLElement;
+  }
+
+  /** The held name; a multi-select's names are joined with commas. `""` when nothing is held. */
+  name(): string {
+    return this.root().dataset.name ?? "";
+  }
+
   /** Reads one listed row by value, or `null` when it isn't listed. Requires an open select. */
   option(value: unknown): DSelectOptionRead | null {
     return (
       this.options().find((option) => option.value === String(value)) ?? null
     );
+  }
+
+  /**
+   * The listed row for a value, as an element, for checks on the row itself (its own markup,
+   * full text or classes). Requires an open select, and fails when no row has that value, so a
+   * check scoped to the row never falls back to the whole page. Check absence with `hasNoOption`.
+   */
+  optionElement(value: unknown): HTMLElement {
+    return this.#dom.optionElement(value);
   }
 
   /** Reads the listed rows in order. Requires an open select. */
@@ -116,8 +145,28 @@ export class DSelect {
 
   /** Replaces the query, including a typeahead's resting selection label. */
   async search(text: string): Promise<void> {
-    await this.open();
-    await fillIn(this.#required(this.#dom.filter, "filter input"), text);
+    // A typeahead opens from typing, the way a user starts a search, so only a select whose
+    // search field lives in its panel is opened first.
+    const input =
+      this.root().querySelector<HTMLInputElement>(".d-select__input");
+    if (!input) {
+      await this.open();
+    }
+    await fillIn(this.searchField(), text);
+  }
+
+  /**
+   * The field a search types into: a typeahead's input, a button select's panel search or a
+   * list's filter. Fails when the select has none, such as a static or closed button select.
+   */
+  searchField(): HTMLInputElement {
+    const field = this.#dom.filter;
+    if (!field) {
+      throw new Error(
+        `DSelect ${this.description} has no search field; open a button select first`
+      );
+    }
+    return field;
   }
 
   /** Selects an option by its stable value hook. */
@@ -161,6 +210,11 @@ export class DSelect {
   }
 
   /** Gives failed actions a diagnostic naming the select and missing target. */
+  /** The held value; a multi-select's values are joined with commas. `""` when nothing is held. */
+  value(): string {
+    return this.root().dataset.value ?? "";
+  }
+
   #required(element: Element | null | undefined, target: string): Element {
     if (!element) {
       throw new Error(
@@ -171,10 +225,10 @@ export class DSelect {
   }
 
   async #removeBy(hook: "value" | "name", key: unknown): Promise<void> {
-    switch (this.element().dataset.selectionRemoval) {
+    switch (this.root().dataset.selectionRemoval) {
       case "trigger-chips":
         return this.#removeChip(
-          this.element(),
+          this.root(),
           ".d-select__chip",
           hook,
           key,

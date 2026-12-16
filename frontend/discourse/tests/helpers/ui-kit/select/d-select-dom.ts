@@ -1,5 +1,8 @@
 import { findAll } from "@ember/test-helpers";
 import { computeAccessibleName } from "dom-accessibility-api";
+import { correctedAccessibleName } from "discourse/lib/load-accessible-name";
+
+const accessibleName = correctedAccessibleName(computeAccessibleName);
 
 /**
  * What a test can point a select helper at: a selector, the select's root or any element inside
@@ -8,7 +11,7 @@ import { computeAccessibleName } from "dom-accessibility-api";
 export type DSelectTarget =
   | string
   | HTMLElement
-  | { element(): HTMLElement; readonly description: string };
+  | { root(): HTMLElement; readonly description: string };
 
 /** What a test reads from one listed row. */
 export interface DSelectOptionRead {
@@ -66,18 +69,21 @@ export default class DSelectDOM {
     identifier: string,
     scope: DSelectScope = {}
   ): DSelectDOM {
-    const within = DSelectDOM.#scopeElement(scope.within);
     const description = `identifier "${identifier}"${
       scope.within == null
         ? ""
         : ` within ${DSelectDOM.#describe(scope.within)}`
     }`;
-    const roots = Array.from(
-      within.querySelectorAll<HTMLElement>(
-        `.d-select[data-identifier="${CSS.escape(identifier)}"]`
-      )
-    );
-    return new DSelectDOM(DSelectDOM.#single(roots, description), description);
+    const element = () =>
+      DSelectDOM.#single(
+        Array.from(
+          DSelectDOM.#scopeElement(scope.within).querySelectorAll<HTMLElement>(
+            `.d-select[data-identifier="${CSS.escape(identifier)}"]`
+          )
+        ),
+        description
+      );
+    return new DSelectDOM({ root: element, description });
   }
 
   /** Reads an element's opening tag, so a failure says which element it was given. */
@@ -161,8 +167,7 @@ export default class DSelectDOM {
   /** Selector or element description used in diagnostics. */
   readonly description: string;
 
-  /** The trigger root, including when the supplied selector targets its input. */
-  readonly root: HTMLElement;
+  #resolve: () => HTMLElement;
 
   /**
    * Accepts a selector, a trigger root or any element inside it, or a driver. A selector must
@@ -170,23 +175,36 @@ export default class DSelectDOM {
    */
   constructor(target: DSelectTarget = ".d-select", description?: string) {
     if (typeof target === "string") {
-      this.description = description ?? target;
-      const roots = findAll(target)
-        .map((element) => element.closest<HTMLElement>(".d-select"))
-        .filter((root): root is HTMLElement => root != null);
-      this.root = DSelectDOM.#single(roots, this.description);
+      const named = description ?? target;
+      this.description = named;
+      // Looked up on every use, so a driver kept across a re-render finds the new root.
+      this.#resolve = () =>
+        DSelectDOM.#single(
+          findAll(target)
+            .map((element) => element.closest<HTMLElement>(".d-select"))
+            .filter((root): root is HTMLElement => root != null),
+          named
+        );
     } else if (target instanceof HTMLElement) {
       this.description = description ?? DSelectDOM.#describe(target);
-      this.root = DSelectDOM.#single(
+      const root = DSelectDOM.#single(
         [target.closest<HTMLElement>(".d-select")].filter(
-          (root): root is HTMLElement => root != null
+          (found): found is HTMLElement => found != null
         ),
         this.description
       );
+      this.#resolve = () => root;
     } else {
       this.description = description ?? target.description;
-      this.root = target.element();
+      this.#resolve = () => target.root();
     }
+    // Fails at once on a target that leads to no select or to several.
+    this.#resolve();
+  }
+
+  /** The trigger root, including when the supplied selector targets its input. */
+  get root(): HTMLElement {
+    return this.#resolve();
   }
 
   /** Whether this root is a persistent list rather than an overlay trigger. */
@@ -208,6 +226,19 @@ export default class DSelectDOM {
     );
   }
 
+  /** Whether the select holds several values; a list says so on its listbox. */
+  get isMultiple(): boolean {
+    if (this.isList) {
+      return this.listbox?.getAttribute("aria-multiselectable") === "true";
+    }
+    return this.root.classList.contains("--multiple");
+  }
+
+  /** The open panel's listbox, or `null` when the select is closed or shows no rows to pick. */
+  get listbox(): HTMLElement | null {
+    return this.panel?.querySelector<HTMLElement>('[role="listbox"]') ?? null;
+  }
+
   /** Resolves the linked panel independently of whether it contains a listbox. */
   get panel(): HTMLElement | null {
     if (this.isList) {
@@ -223,11 +254,14 @@ export default class DSelectDOM {
 
   /** The combobox's accessible name, as assistive technology computes it. */
   get accessibleName(): string {
-    return computeAccessibleName(this.combobox);
+    return accessibleName(this.namedControl);
   }
 
-  /** The element that carries the select's combobox role and accessible name. */
-  get combobox(): HTMLElement {
+  /**
+   * The element that carries the select's role and accessible name: the combobox, or a button
+   * select's trigger. Falls back to the search field, then the root.
+   */
+  get namedControl(): HTMLElement {
     if (this.root.getAttribute("role") === "combobox") {
       return this.root;
     }
@@ -265,6 +299,19 @@ export default class DSelectDOM {
   }
 
   /**
+   * Whether a windowed list leaves some of its rows unmounted: its sizer counts more items than
+   * it holds rows.
+   */
+  leavesRowsUnmounted(panel: HTMLElement): boolean {
+    const sizer = panel.querySelector<HTMLElement>(".d-virtual-list__sizer");
+    if (!sizer) {
+      return false;
+    }
+    const mounted = sizer.querySelectorAll(":scope > [data-index]").length;
+    return mounted < Number(sizer.dataset.itemCount ?? 0);
+  }
+
+  /**
    * Reads the held chips, in the order they are shown: the open panel's field or strip when the
    * select keeps them there, otherwise the trigger's (or the list's) own chips.
    */
@@ -295,6 +342,19 @@ export default class DSelectDOM {
     }));
   }
 
+  /** The listed row for `value`. Requires an open select, and fails when no row has it. */
+  optionElement(value: unknown): HTMLElement {
+    const row = this.options(this.#openPanel()).find(
+      (option) => option.dataset.value === String(value)
+    );
+    if (!row) {
+      throw new Error(
+        `DSelect ${this.description} lists no option with value ${String(value)}`
+      );
+    }
+    return row;
+  }
+
   /**
    * Reads the listed rows of the open panel, in order.
    *
@@ -302,13 +362,7 @@ export default class DSelectDOM {
    * @throws When the select is closed, since a closed select lists nothing.
    */
   readOptions(): DSelectOptionRead[] {
-    const panel = this.panel;
-    if (!panel) {
-      throw new Error(
-        `DSelect ${this.description} is closed; open it before reading its options`
-      );
-    }
-    return this.options(panel).map((row) => {
+    return this.options(this.#openPanel()).map((row) => {
       const position = row.getAttribute("aria-posinset");
       const setSize = row.getAttribute("aria-setsize");
       const description = row.querySelector(".d-select__option-description");
@@ -326,5 +380,15 @@ export default class DSelectDOM {
         setSize: setSize == null ? null : Number(setSize),
       };
     });
+  }
+
+  #openPanel(): HTMLElement {
+    const panel = this.panel;
+    if (!panel) {
+      throw new Error(
+        `DSelect ${this.description} is closed; open it before reading its options`
+      );
+    }
+    return panel;
   }
 }

@@ -17,9 +17,7 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
-import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
@@ -936,7 +934,10 @@ module(
     });
 
     test("a context reload while open announces the new list", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const state = contextState();
       const load = (filter, opts) =>
         opts.context.categoryId === 1
@@ -945,7 +946,6 @@ module(
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect
             @load={{load}}
             @loadContext={{hash categoryId=state.categoryId}}
@@ -955,12 +955,14 @@ module(
       );
       await dSelect().open();
 
+      announce.resetHistory();
       state.categoryId = 2;
       await settled();
 
-      assert
-        .dom("#a11y-announcements-polite")
-        .hasText("3 results", "the same query, reloaded, is counted again");
+      assert.true(
+        announce.calledWith("3 results"),
+        "the same query, reloaded, is counted again"
+      );
     });
   }
 );
@@ -977,23 +979,16 @@ function pressEnter(selector) {
 }
 
 /** Waits for the polite region to say something, without settling. */
-async function politeIncludes(text) {
-  await waitUntil(
-    () =>
-      document
-        .querySelector("#a11y-announcements-polite")
-        ?.textContent.includes(text),
-    { timeout: 3000, timeoutMessage: `polite region never said "${text}"` }
-  );
-}
-
 module(
   "Integration | ui-kit | select | DSelect | Enter while loading",
   function (hooks) {
     setupRenderingTest(hooks);
 
     test("Enter during a pending query selects nothing and says so", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const pending = deferred();
       const onChange = sinon.spy();
       const asked = [];
@@ -1008,10 +1003,7 @@ module(
       };
 
       await render(
-        <template>
-          <A11yLiveRegions />
-          <DSelect @load={{load}} @onChange={{onChange}} />
-        </template>
+        <template><DSelect @load={{load}} @onChange={{onChange}} /></template>
       );
       await click("[role='combobox']");
       const typing = fillIn("[role='combobox']", "ba");
@@ -1022,10 +1014,11 @@ module(
         pressEnter("[role='combobox']");
 
         assert.true(onChange.notCalled, "a retained row is never selected");
-        await politeIncludes("Still loading");
-        assert
-          .dom("#a11y-announcements-polite")
-          .includesText("Still loading", "the held Enter is announced");
+        await waitUntil(() => announce.calledWithMatch("Still loading"));
+        assert.true(
+          announce.calledWithMatch("Still loading"),
+          "the held Enter is announced"
+        );
       } finally {
         pending.resolve([{ id: 3, name: "Bacon" }]);
         await typing;
@@ -1042,7 +1035,10 @@ module(
     });
 
     test("the button variant's filter holds Enter while loading", async function (assert) {
-      disableClearA11yAnnouncementsInTests();
+      const announce = sinon.stub(
+        this.owner.lookup("service:a11y"),
+        "announce"
+      );
       const pending = deferred();
       const onChange = sinon.spy();
       const asked = [];
@@ -1053,7 +1049,6 @@ module(
 
       await render(
         <template>
-          <A11yLiveRegions />
           <DSelect @load={{load}} @onChange={{onChange}} @variant="button" />
         </template>
       );
@@ -1063,10 +1058,11 @@ module(
         await waitUntil(() => asked.includes("ba"));
         pressEnter(".d-select__filter");
         assert.true(onChange.notCalled, "nothing is picked");
-        await politeIncludes("Still loading");
-        assert
-          .dom("#a11y-announcements-polite")
-          .includesText("Still loading", "the held Enter is announced");
+        await waitUntil(() => announce.calledWithMatch("Still loading"));
+        assert.true(
+          announce.calledWithMatch("Still loading"),
+          "the held Enter is announced"
+        );
       } finally {
         pending.resolve([]);
         await typing;
@@ -1258,7 +1254,10 @@ module(
 
     for (const list of [false, true]) {
       test(`Enter before the first page lands says it is still loading${list ? ", also in DSelectList" : ""}`, async function (assert) {
-        disableClearA11yAnnouncementsInTests();
+        const announce = sinon.stub(
+          this.owner.lookup("service:a11y"),
+          "announce"
+        );
         const pending = deferred();
         const onChange = sinon.spy();
         const load = () => pending.promise;
@@ -1266,7 +1265,6 @@ module(
         // DSelectList loads as it renders, so neither waits for the held page here.
         const rendering = render(
           <template>
-            <A11yLiveRegions />
             {{#if list}}
               <DSelectList
                 @load={{load}}
@@ -1285,10 +1283,11 @@ module(
           await waitUntil(() => find(".d-select__listbox.--loading"));
           pressEnter(input);
           assert.true(onChange.notCalled);
-          await politeIncludes("Still loading");
-          assert
-            .dom("#a11y-announcements-polite")
-            .includesText("Still loading", "even with no row to hold");
+          await waitUntil(() => announce.calledWithMatch("Still loading"));
+          assert.true(
+            announce.calledWithMatch("Still loading"),
+            "even with no row to hold"
+          );
         } finally {
           pending.resolve([{ id: 1, name: "Apple" }]);
           await rendering;

@@ -14,6 +14,28 @@ export class DSelectAssertions {
     this.#dom = new DSelectDOM(target);
   }
 
+  /** The combobox's `aria-expanded`, or `null` for a list, which has none. */
+  get #expanded(): string | null {
+    return this.#dom.namedControl.getAttribute("aria-expanded");
+  }
+
+  /** Whether the control a user would reach is disabled: a typeahead's input, or the root. */
+  get #disabled(): boolean {
+    const root = this.#dom.root;
+    const input = root.querySelector<HTMLInputElement>(".d-select__input");
+    return input
+      ? input.disabled
+      : root.getAttribute("aria-disabled") === "true";
+  }
+
+  /** The values of the held chips that can't be removed. */
+  get #lockedValues(): string[] {
+    return this.#dom
+      .readChips()
+      .filter((chip) => chip.locked)
+      .map((chip) => chip.value);
+  }
+
   /** Checks the combobox's accessible name, as assistive technology computes it. */
   hasAccessibleName(name: string, message?: string): void {
     this.context.strictEqual(
@@ -66,6 +88,17 @@ export class DSelectAssertions {
 
   /** Reads the desktop typeahead input or the visible trigger label. */
   hasLabel(text: string, message?: string): void {
+    if (this.#dom.isMultiple) {
+      this.context.pushResult({
+        result: false,
+        actual: "a multi-select",
+        expected: "one held label",
+        message: this.#message(
+          `holds chips, not one label; check them with hasChips${message ? `: ${message}` : ""}`
+        ),
+      });
+      return;
+    }
     const root = this.#dom.root;
     const input = root.querySelector<HTMLInputElement>(".d-select__input");
     const description = this.#message(`has label ${text}`, message);
@@ -82,20 +115,68 @@ export class DSelectAssertions {
     }
   }
 
-  /** Reads the held selection's names from the root hook. */
-  hasName(name: string, message?: string): void {
+  /** Checks the open panel shows a listbox, not only an empty or loading state. */
+  hasListbox(message?: string): void {
     this.context
-      .dom(this.#dom.root)
-      .hasAttribute(
-        "data-name",
-        name,
-        this.#message(`has name ${name}`, message)
-      );
+      .dom(this.#dom.listbox)
+      .exists(this.#message("has a listbox", message));
+  }
+
+  /** Checks a held value shows as one that can't be removed, as a chip or strip item. */
+  hasLockedValue(value: unknown, message?: string): void {
+    this.context.true(
+      this.#lockedValues.includes(String(value)),
+      this.#message(`has locked value ${String(value)}`, message)
+    );
+  }
+
+  /** Checks the held name. Several names match in any order, because names resolve one by one. */
+  hasName(name: string | readonly string[], message?: string): void {
+    const names = typeof name === "string" ? [name] : [...name];
+    const description = this.#message(`has name ${names.join(", ")}`, message);
+    if (names.length === 1) {
+      this.context
+        .dom(this.#dom.root)
+        .hasAttribute("data-name", names[0], description);
+      return;
+    }
+    this.context.deepEqual(
+      (this.#dom.root.dataset.name ?? "").split(",").sort(),
+      names.sort(),
+      description
+    );
+  }
+
+  /** Checks this trigger has no clear button. */
+  hasNoClear(message?: string): void {
+    this.context
+      .dom(this.#dom.root.querySelector(".d-select__clear"))
+      .doesNotExist(this.#message("has no clear button", message));
   }
 
   /** Checks the open panel offers no create row. */
   hasNoCreateOption(message?: string): void {
     this.#kindCheck("create", false, undefined, message);
+  }
+
+  /** Checks no listed row with this value is disabled; an unlisted value passes. */
+  hasNoDisabledOption(value: unknown, message?: string): void {
+    this.#unmarkedOption("value", value, "aria-disabled", message);
+  }
+
+  /** Checks no listbox shows: the select is closed, or its panel has no rows to pick. */
+  hasNoListbox(message?: string): void {
+    this.context
+      .dom(this.#dom.listbox)
+      .doesNotExist(this.#message("has no listbox", message));
+  }
+
+  /** Checks a held value doesn't show as locked. */
+  hasNoLockedValue(value: unknown, message?: string): void {
+    this.context.false(
+      this.#lockedValues.includes(String(value)),
+      this.#message(`has no locked value ${String(value)}`, message)
+    );
   }
 
   /** Checks the open panel offers the none row. */
@@ -110,11 +191,35 @@ export class DSelectAssertions {
 
   /** Absence checks still require an open panel. */
   hasNoOption(value: unknown, message?: string): void {
-    this.#withPanel((panel) => {
-      this.context
-        .dom(this.#findOption(panel, "value", value))
-        .doesNotExist(this.#message(`has no option ${String(value)}`, message));
+    this.#noOption("value", value, message);
+  }
+
+  /** Checks the open panel lists no row with this label. */
+  hasNoOptionName(name: string, message?: string): void {
+    this.#noOption("name", name, message);
+  }
+
+  /** Checks this row isn't marked selected, or without a value, that no row is. */
+  hasNoSelectedOption(value?: unknown, message?: string): void {
+    if (value != null) {
+      this.#unmarkedOption("value", value, "aria-selected", message);
+      return;
+    }
+    this.#withEveryOption((panel) => {
+      this.context.deepEqual(
+        this.#dom
+          .options(panel)
+          .filter((row) => row.getAttribute("aria-selected") === "true")
+          .map((row) => row.dataset.value),
+        [],
+        this.#message("has no selected option", message)
+      );
     }, message);
+  }
+
+  /** Checks the row with this label isn't marked selected; an unlisted label passes. */
+  hasNoSelectedOptionName(name: string, message?: string): void {
+    this.#unmarkedOption("name", name, "aria-selected", message);
   }
 
   /** An empty root value hook denotes no held selection. */
@@ -135,7 +240,7 @@ export class DSelectAssertions {
 
   /** Compares the open panel's visible row labels, in order. */
   hasOptionLabels(labels: readonly string[], message?: string): void {
-    this.#withPanel(() => {
+    this.#withEveryOption(() => {
       this.context.deepEqual(
         this.#dom.readOptions().map((option) => option.label),
         [...labels],
@@ -151,7 +256,7 @@ export class DSelectAssertions {
 
   /** Compares the complete rendered option order, with expected values stringified. */
   hasOptions(values: readonly unknown[], message?: string): void {
-    this.#withPanel((panel) => {
+    this.#withEveryOption((panel) => {
       this.context.deepEqual(
         this.#dom.options(panel).map((option) => option.dataset.value),
         values.map(String),
@@ -174,6 +279,11 @@ export class DSelectAssertions {
     this.#option("value", value, message, "aria-selected");
   }
 
+  /** Checks the row with this label is marked selected. */
+  hasSelectedOptionName(name: string, message?: string): void {
+    this.#option("name", name, message, "aria-selected");
+  }
+
   /** Reads the held selection's stringified values from the root hook. */
   hasValue(value: unknown, message?: string): void {
     this.context
@@ -187,9 +297,10 @@ export class DSelectAssertions {
 
   /** An unmounted panel denotes a closed select. */
   isClosed(message?: string): void {
+    const closed = this.#dom.panel === null && this.#expanded !== "true";
     this.context.pushResult({
-      result: this.#dom.panel === null,
-      actual: this.#dom.panel !== null,
+      result: closed,
+      actual: !closed,
       expected: false,
       message: this.#message("is closed", message),
     });
@@ -197,25 +308,20 @@ export class DSelectAssertions {
 
   /** Supports native disabled inputs and control variants' disabled trigger state. */
   isDisabled(message?: string): void {
-    const root = this.#dom.root;
-    const disabled =
-      root.classList.contains("--disabled") ||
-      root.getAttribute("aria-disabled") === "true" ||
-      root.querySelector<HTMLInputElement>(".d-select__input")?.disabled ===
-        true;
-    this.context.pushResult({
-      result: disabled,
-      actual: disabled,
-      expected: true,
-      message: this.#message("is disabled", message),
-    });
+    this.context.true(this.#disabled, this.#message("is disabled", message));
+  }
+
+  /** The opposite of `isDisabled`. */
+  isEnabled(message?: string): void {
+    this.context.false(this.#disabled, this.#message("is enabled", message));
   }
 
   /** A mounted linked panel denotes an open select, including empty states. */
   isOpen(message?: string): void {
+    const open = this.#dom.panel !== null && this.#expanded !== "false";
     this.context.pushResult({
-      result: this.#dom.panel !== null,
-      actual: this.#dom.panel !== null,
+      result: open,
+      actual: open,
       expected: true,
       message: this.#message("is open", message),
     });
@@ -241,7 +347,7 @@ export class DSelectAssertions {
     text: string | undefined,
     message?: string
   ): void {
-    this.#withPanel(() => {
+    const check = () => {
       const row = this.#dom
         .readOptions()
         .find((option) => option.kind === kind);
@@ -256,12 +362,27 @@ export class DSelectAssertions {
           message
         ),
       });
-    }, message);
+    };
+    if (expected) {
+      this.#withPanel(check, message);
+    } else {
+      this.#withEveryOption(check, message);
+    }
   }
 
   /** Even caller-supplied messages retain the select's identity. */
   #message(check: string, message?: string): string {
     return `DSelect ${this.#dom.description}: ${message ?? check}`;
+  }
+
+  #noOption(hook: "value" | "name", value: unknown, message?: string): void {
+    this.#withEveryOption((panel) => {
+      this.context
+        .dom(this.#findOption(panel, hook, value))
+        .doesNotExist(
+          this.#message(`has no option ${hook} ${String(value)}`, message)
+        );
+    }, message);
   }
 
   /** Shares existence and ARIA checks while preserving one result per public check. */
@@ -283,6 +404,51 @@ export class DSelectAssertions {
       } else {
         assertion.exists(description);
       }
+    }, message);
+  }
+
+  /** Checks the row for `value` isn't marked with `attribute`; an unlisted row passes. */
+  #unmarkedOption(
+    hook: "value" | "name",
+    value: unknown,
+    attribute: string,
+    message?: string
+  ): void {
+    this.#withEveryOption((panel) => {
+      const marked =
+        this.#findOption(panel, hook, value)?.getAttribute(attribute) ===
+        "true";
+      this.context.false(
+        marked,
+        this.#message(
+          `has no option ${hook} ${String(value)} with ${attribute}="true"`,
+          message
+        )
+      );
+    }, message);
+  }
+
+  /**
+   * Runs a check that needs every row: an absence or the whole list. A windowed list mounts only
+   * some of its rows, so the check fails instead until a search narrows the list to what fits.
+   */
+  #withEveryOption(
+    check: (panel: HTMLElement) => void,
+    message?: string
+  ): void {
+    this.#withPanel((panel) => {
+      if (this.#dom.leavesRowsUnmounted(panel)) {
+        this.context.pushResult({
+          result: false,
+          actual: "some rows unmounted",
+          expected: "every row mounted",
+          message: this.#message(
+            `lists a windowed set with rows unmounted, so this check can't see them all; search to narrow it first${message ? `: ${message}` : ""}`
+          ),
+        });
+        return;
+      }
+      check(panel);
     }, message);
   }
 

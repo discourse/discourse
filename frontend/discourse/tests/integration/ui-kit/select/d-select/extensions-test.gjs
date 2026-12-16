@@ -18,8 +18,6 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import A11yLiveRegions from "discourse/components/a11y/live-regions";
-import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
   EngineProbe,
@@ -400,10 +398,6 @@ async function duringUpdate(gate, clicking, whilePending) {
   }
 }
 
-function politeText() {
-  return find("#a11y-announcements-polite")?.textContent ?? "";
-}
-
 class AsyncUpdateHost extends Component {
   @tracked value = this.args.value ?? (this.args.multiple ? [] : null);
 
@@ -414,7 +408,6 @@ class AsyncUpdateHost extends Component {
   }
 
   <template>
-    <A11yLiveRegions />
     <EngineProbe
       @icon={{@icon}}
       @iconOnly={{@iconOnly}}
@@ -464,8 +457,10 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    let announce;
     hooks.beforeEach(function () {
-      disableClearA11yAnnouncementsInTests();
+      // Records what the select asks to announce, without the live regions' real-time holds.
+      announce = sinon.stub(this.owner.lookup("service:a11y"), "announce");
     });
 
     /** Items plus a row whose update waits on `gate`, then selects `pick`. */
@@ -926,17 +921,17 @@ module(
 
       await openApple(items);
       await duringUpdate(gate, click(requireOption("Suggest")), async () => {
-        await waitUntil(() => politeText().includes("Updating selection"), {
+        await waitUntil(() => announce.calledWithMatch("Updating selection"), {
           timeout: 2000,
         });
         assert.true(
-          politeText().includes("Updating selection…"),
+          announce.calledWithMatch("Updating selection…"),
           "the start is announced while the update is pending"
         );
       });
 
       assert.true(
-        politeText().includes("Selected Banana"),
+        announce.calledWithMatch("Selected Banana"),
         "the outcome names the selected item"
       );
     });
@@ -952,19 +947,16 @@ module(
       await click(optionWithText("Set"));
 
       assert.true(
-        politeText().includes("Selected Banana"),
+        announce.calledWithMatch("Selected Banana"),
         "a programmatic set is announced"
       );
       assert.false(
-        politeText().includes("Updating selection"),
+        announce.calledWithMatch("Updating selection"),
         "a synchronous update never announces a start"
       );
 
       await click("[role='combobox']");
-      const announce = sinon.spy(
-        getOwner(this).lookup("service:a11y"),
-        "announce"
-      );
+      announce.resetHistory();
       await click(optionWithText("Repick"));
 
       assert.true(
@@ -983,7 +975,7 @@ module(
         .dom("input[role='combobox']")
         .hasValue("Banana", "the hand pick applied");
       assert.false(
-        politeText().includes("Selected"),
+        announce.calledWithMatch("Selected"),
         "a hand pick is not announced"
       );
     });
@@ -1008,11 +1000,11 @@ module(
       await click(optionWithText("Clear all"));
 
       assert.true(
-        politeText().includes("Selection cleared"),
+        announce.calledWithMatch("Selection cleared"),
         "the clear is announced once, not as a removal"
       );
       assert.false(
-        politeText().includes("Removed"),
+        announce.calledWithMatch("Removed"),
         "no single removal is announced"
       );
     });
@@ -1023,10 +1015,13 @@ module(
       await openApple(items);
       await click(optionWithText("Check"));
 
-      assert.false(politeText().includes("Selected"), "nothing was selected");
-      assert.false(politeText().includes("cleared"), "nothing was cleared");
       assert.false(
-        politeText().includes("Updating selection"),
+        announce.calledWithMatch("Selected"),
+        "nothing was selected"
+      );
+      assert.false(announce.calledWithMatch("cleared"), "nothing was cleared");
+      assert.false(
+        announce.calledWithMatch("Updating selection"),
         "an update that ends before the delay announces no start"
       );
     });
