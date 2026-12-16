@@ -4,7 +4,7 @@
 # for the body and subject
 module Email
   class MessageBuilder
-    attr_reader :template_args, :reply_by_email_key
+    attr_reader :template_args, :reply_by_email_key, :html_body_source
 
     ALLOW_REPLY_BY_EMAIL_HEADER = "X-Discourse-Allow-Reply-By-Email"
     INSTRUCTIONS_SEPARATOR = "---\n"
@@ -176,6 +176,15 @@ module Email
       DiscoursePluginRegistry.apply_modifier(:message_builder_subject, subject, @opts, @to)
     end
 
+    def theme_renderer
+      @theme_renderer ||=
+        ThemeRenderer.new(
+          unsubscribe_url: @template_args[:unsubscribe_url],
+          locale: @template_args[:locale],
+          preview_theme_id: @template_args[:preview_theme_id],
+        )
+    end
+
     def html_part
       locals =
         if html_override = @opts[:html_override]
@@ -189,6 +198,8 @@ module Email
           return
         end
 
+      locals[:email_theme_renderer] = theme_renderer
+
       html =
         UserNotificationRenderer.render(template: "layouts/email_template", format: :html, locals:)
       html = DiscoursePluginRegistry.apply_modifier(:message_builder_html_part, html, @opts, @to)
@@ -200,13 +211,44 @@ module Email
     end
 
     def body
-      body = template_body
+      @html_body_source = nil
+
+      if @opts[:template]
+        args =
+          @template_args.merge(
+            optional_re: "",
+            optional_pm: "",
+            optional_cat: format_category,
+            optional_tags: ->(_) { format_tag_hashtags },
+          )
+        key = "#{@opts[:template]}.text_body_template"
+        body = I18n.t(key, args).dup
+
+        # Only the copy cooked as Markdown needs escaped interpolation values.
+        unless @opts[:html_override]
+          html_args = args.dup
+          html_args[:inviter_name] = escaped_template_arg(:inviter_name) if args.key?(:inviter_name)
+          if @opts.key?(:body_topic_title)
+            html_args[:topic_title] = ERB::Util.html_escape(@opts[:body_topic_title])
+          elsif args.key?(:topic_title)
+            html_args[:topic_title] = escaped_template_arg(:topic_title)
+          end
+          html_args[:message] = @opts[:html_message] if @opts[:html_message]
+          if html_args != args
+            source = I18n.t(key, html_args).dup
+            @html_body_source = finish_body(source) if source != body
+          end
+        end
+      else
+        body = @opts[:body].dup
+      end
+
       if rule = @opts[:community_rule]
         guideline = Dsa::ModerationGuideline.email_text(rule:, locale: email_locale)
         body = "#{body.rstrip}\n\n#{guideline}"
       end
-      body = append_body_footer(body)
-      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
+
+      finish_body(body)
     end
 
     def build_args
@@ -415,6 +457,11 @@ module Email
         body << @template_args[:unsubscribe_instructions]
       end
       body
+    end
+
+    def finish_body(body)
+      body = append_body_footer(body)
+      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
     end
 
     def moderation_notice_html(rule)

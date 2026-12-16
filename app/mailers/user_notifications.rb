@@ -10,15 +10,11 @@ class UserNotifications < ActionMailer::Base
   include Email::BuildEmailHelper
 
   def signup(user, opts = {})
-    build_user_email_token_by_template("user_notifications.signup", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.signup", user, opts)
   end
 
   def activation_reminder(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.activation_reminder",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.activation_reminder", user, opts)
   end
 
   def signup_after_approval(user, opts = {})
@@ -127,19 +123,11 @@ class UserNotifications < ActionMailer::Base
   end
 
   def confirm_old_email(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email", user, opts)
   end
 
   def confirm_old_email_add(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email_add",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email_add", user, opts)
   end
 
   def confirm_new_email(user, opts = {})
@@ -152,7 +140,7 @@ class UserNotifications < ActionMailer::Base
         end
       ),
       user,
-      opts[:email_token],
+      opts,
     )
   end
 
@@ -160,24 +148,20 @@ class UserNotifications < ActionMailer::Base
     build_user_email_token_by_template(
       user.has_password? ? "user_notifications.forgot_password" : "user_notifications.set_password",
       user,
-      opts[:email_token],
+      opts,
     )
   end
 
   def email_login(user, opts = {})
-    build_user_email_token_by_template("user_notifications.email_login", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.email_login", user, opts)
   end
 
   def admin_login(user, opts = {})
-    build_user_email_token_by_template("user_notifications.admin_login", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.admin_login", user, opts)
   end
 
   def account_created(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.account_created",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.account_created", user, opts)
   end
 
   def account_deleted(email, reviewable, community_rule: nil)
@@ -282,7 +266,9 @@ class UserNotifications < ActionMailer::Base
   end
 
   def digest(user, opts = {})
-    I18n.with_locale(user_locale(user)) do
+    locale = opts[:locale].presence || user_locale(user)
+
+    I18n.with_locale(locale) do
       build_summary_for(user)
       if !opts[:skip_unsubscribe_links]
         @unsubscribe_key = UnsubscribeKey.create_key_for(@user, UnsubscribeKey::DIGEST_TYPE)
@@ -430,6 +416,8 @@ class UserNotifications < ActionMailer::Base
             @unsubscribe_key && "#{Discourse.base_url}/email/unsubscribe/#{@unsubscribe_key}",
           topic_ids: topics_for_digest.map(&:id),
           post_ids: topics_for_digest.filter_map { |topic| topic.first_post&.id },
+          locale:,
+          preview_theme_id: opts[:preview_theme_id],
         }
 
         opts[:recipient_user] = user
@@ -873,7 +861,7 @@ class UserNotifications < ActionMailer::Base
       if translation_override_exists
         body_topic_title =
           topic_title_text.gsub(/[!"\#$%&'()*+,\-.\/:;<=>?@\[\]\\^_`{|}~]/) { |char| "\\#{char}" }
-        topic_title_text = ERB::Util.html_escape(body_topic_title)
+        html_message = message.gsub("%{topic_title}") { ERB::Util.html_escape(body_topic_title) }
       end
       message = message.gsub("%{topic_title}") { topic_title_text }
     else
@@ -954,6 +942,7 @@ class UserNotifications < ActionMailer::Base
     }
 
     email_opts[:body_topic_title] = body_topic_title if body_topic_title
+    email_opts[:html_message] = html_message if html_message
     email_opts[:recipient_user] = user
     email_opts[:html_override] = html unless translation_override_exists
 
@@ -1032,13 +1021,14 @@ class UserNotifications < ActionMailer::Base
 
   private
 
-  def build_user_email_token_by_template(template, user, email_token)
+  def build_user_email_token_by_template(template, user, opts)
     build_email(
       user.email,
-      template: template,
-      locale: user_locale(user),
-      email_token: email_token,
+      template:,
+      locale: opts[:locale].presence || user_locale(user),
+      email_token: opts[:email_token],
       recipient_user: user,
+      preview_theme_id: opts[:preview_theme_id],
     )
   end
 
