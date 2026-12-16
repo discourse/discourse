@@ -55,6 +55,7 @@ const TOOL_GROUPS = {
     "SettingContext",
     "ListMcpActivity",
     "ConnectAiApp",
+    "GetSetupGuide",
     "GetSourceVersion",
     "ReadSource",
     "SearchSource",
