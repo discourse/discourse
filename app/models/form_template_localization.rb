@@ -29,8 +29,8 @@ class FormTemplateLocalization < ActiveRecord::Base
     fields.each_with_object({}) do |field, overlay|
       next if !field.is_a?(Hash)
 
-      id = field["id"].to_s
-      next if id.include?("\0")
+      id = translation_key(field["id"])
+      next if id.nil?
 
       copy = translations[id]
       next if !copy.is_a?(Hash)
@@ -59,7 +59,8 @@ class FormTemplateLocalization < ActiveRecord::Base
 
     if CHOICE_TYPES.include?(type) && field["tag_group"].blank? && field["choices"].is_a?(Array) &&
          copy["choices"].is_a?(Hash)
-      choices = copy["choices"].slice(*field["choices"].filter_map { |choice| choice_key(choice) })
+      choices =
+        copy["choices"].slice(*field["choices"].filter_map { |choice| translation_key(choice) })
       choices.select! { |_, value| valid_text?(value) }
       overlay["choices"] = choices if choices.present?
     end
@@ -67,59 +68,28 @@ class FormTemplateLocalization < ActiveRecord::Base
     overlay
   end
 
-  def choice_key(choice)
-    case choice
+  def translation_key(value)
+    case value
     when Float, Integer
-      js_number_key(choice)
+      browser_number_key(value.to_f)
     when String
-      choice if !choice.include?("\0")
+      value if !value.include?("\0")
     when TrueClass, FalseClass
-      choice.to_s
+      value.to_s
     end
   end
 
-  def js_number_key(value)
-    number = value.to_f
+  # JavaScript uses decimal notation for magnitudes in [1e-6, 1e21).
+  def browser_number_key(number)
     return if !number.finite?
     return "0" if number.zero?
 
-    sign = number.negative? ? "-" : ""
-    raw = number.abs.to_s
-    if raw.include?("e")
-      mantissa, exponent = raw.split("e")
-      digits = mantissa.delete(".")
-      decimal_position = (mantissa.index(".") || mantissa.length) + exponent.to_i
-    elsif raw.include?(".")
-      integer_part, fractional_part = raw.split(".")
-      if integer_part == "0"
-        leading_zeros = fractional_part[/\A0*/].length
-        digits = fractional_part[leading_zeros..]
-        decimal_position = -leading_zeros
-      else
-        digits = integer_part + fractional_part
-        decimal_position = integer_part.length
-      end
+    if number.abs >= 1e-6 && number.abs < 1e21
+      BigDecimal(number.to_s).to_s("F").delete_suffix(".0")
     else
-      digits = raw
-      decimal_position = raw.length
+      mantissa, exponent = number.to_s.split("e")
+      "#{mantissa.delete_suffix(".0")}e#{exponent.sub("-0", "-")}"
     end
-
-    digits = digits.sub(/0+\z/, "")
-    length = digits.length
-    formatted =
-      if length <= decimal_position && decimal_position <= 21
-        digits + ("0" * (decimal_position - length))
-      elsif decimal_position > 0 && decimal_position <= 21
-        "#{digits[0, decimal_position]}.#{digits[decimal_position..]}"
-      elsif decimal_position > -6 && decimal_position <= 0
-        "0.#{"0" * (-decimal_position)}#{digits}"
-      else
-        significand = length == 1 ? digits : "#{digits[0]}.#{digits[1..]}"
-        exponent = decimal_position - 1
-        "#{significand}e#{exponent >= 0 ? "+" : ""}#{exponent}"
-      end
-
-    "#{sign}#{formatted}"
   end
 
   def valid_text?(value)
