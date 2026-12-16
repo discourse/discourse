@@ -164,6 +164,8 @@ module DiscourseAi
             Tools::SettingContext,
             Tools::ReadSiteSetting,
             Tools::GetSourceVersion,
+            Tools::ReadSource,
+            Tools::SearchSource,
             Tools::ListAuthoringGuides,
             Tools::ReadAuthoringGuide,
             Tools::ListUpcomingChanges,

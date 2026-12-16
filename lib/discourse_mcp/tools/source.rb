@@ -217,10 +217,21 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[path],
-          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
+          path:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: 1000,
+              description: "Repository-relative path of a tracked source file",
+            ),
           mode: SourceSupport::INPUT_MODE,
-          start_line: SchemaDefinition.integer(minimum: 1),
-          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
+          start_line:
+            SchemaDefinition.integer(minimum: 1, description: "First line to read, starting at 1"),
+          max_lines:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: 400,
+              description: "Number of lines to read, up to 400 (default 150)",
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -235,19 +246,30 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        path = SourceSupport.path(arguments.fetch("path"))
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments["path"],
+            guardian: request_context.guardian,
+            mode: arguments["mode"],
+            start_line: arguments["start_line"],
+            max_lines: arguments["max_lines"],
+          ),
+        )
+      end
+
+      def self.read!(path, guardian:, mode: nil, start_line: nil, max_lines: nil)
+        guardian.ensure_is_admin!
+        path = SourceSupport.path(path)
         source = SourceSupport.version
-        mode = arguments.fetch("mode", "committed")
+        mode = mode || "committed"
         lines = SourceSupport.read(path, mode, source[:source_revision]).lines
-        start_line = [arguments.fetch("start_line", 1).to_i, 1].max
-        selected =
-          lines.drop(start_line - 1).first(arguments.fetch("max_lines", 150).to_i.clamp(1, 400))
+        start_line = [(start_line || 1).to_i, 1].max
+        selected = lines.drop(start_line - 1).first((max_lines || 150).to_i.clamp(1, 400))
         if selected.join.bytesize > SourceSupport::MAX_BYTES
           raise ToolError, I18n.t("mcp.errors.source_too_large")
         end
         next_line = start_line + selected.size
-        ToolHelpers.text_and_structured(
+        {
           source: source,
           path: path,
           mode: mode,
@@ -263,7 +285,7 @@ module DiscourseMcp
                 nil
               end
             ),
-        )
+        }
       end
     end
 
@@ -272,9 +294,19 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: SchemaDefinition.string(min_length: 3, max_length: 200),
+          query:
+            SchemaDefinition.string(
+              min_length: 3,
+              max_length: 200,
+              description: "Literal text to find, 3 to 200 characters",
+            ),
           mode: SourceSupport::INPUT_MODE,
-          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50),
+          max_results:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: 50,
+              description: "Number of matches to return, up to 50 (default 20)",
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -285,10 +317,21 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
+        ToolHelpers.text_and_structured(
+          search!(
+            arguments["query"],
+            guardian: request_context.guardian,
+            mode: arguments["mode"],
+            max_results: arguments["max_results"],
+          ),
+        )
+      end
+
+      def self.search!(query, guardian:, mode: nil, max_results: nil)
+        guardian.ensure_is_admin!
         source = SourceSupport.version
-        mode = arguments.fetch("mode", "committed")
-        command = ["grep", "-n", "-I", "-F", "--no-color", "-e", arguments.fetch("query")]
+        mode = mode || "committed"
+        command = ["grep", "-n", "-I", "-F", "--no-color", "-e", query]
         command << source[:source_revision] if mode == "committed"
         output, truncated =
           SourceSupport.git(
@@ -298,7 +341,7 @@ module DiscourseMcp
             truncate: true,
             literal_pathspecs: false,
           )
-        limit = arguments.fetch("max_results", 20).to_i.clamp(1, 50)
+        limit = (max_results || 20).to_i.clamp(1, 50)
         matches =
           output.lines.filter_map do |line|
             line = line.delete_prefix("#{source[:source_revision]}:") if mode == "committed"
@@ -330,12 +373,12 @@ module DiscourseMcp
                 ),
             }
           end
-        ToolHelpers.text_and_structured(
+        {
           source: source,
           mode: mode,
           matches: matches.first(limit),
           truncated: truncated || matches.size > limit,
-        )
+        }
       end
     end
   end
