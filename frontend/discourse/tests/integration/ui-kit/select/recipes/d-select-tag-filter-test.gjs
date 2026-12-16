@@ -8,9 +8,7 @@ import { resetTagSourceCache } from "discourse/lib/tag-source";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import dSelect, {
-  DSelect as SelectDriver,
-} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTagFilter, {
   ALL_TAGS_ID,
@@ -741,7 +739,7 @@ module(
         await render(
           <template><DSelectTagFilter @value={{currentTag.value}} /></template>
         );
-        const select = new SelectDriver();
+        const select = dSelect();
         await select.open();
         assert
           .dSelect(select)
@@ -758,7 +756,7 @@ module(
       test("typing searches all tags", async function (assert) {
         const requests = stubSearch();
         await render(<template><DSelectTagFilter /></template>);
-        await new SelectDriver().search("bu");
+        await dSelect().search("bu");
         assert.strictEqual(
           requests.at(-1).q,
           "bu",
@@ -1086,7 +1084,7 @@ module(
             />
           </template>
         );
-        await new SelectDriver(".d-select").search("bu");
+        await dSelect(".d-select").search("bu");
 
         assert.dSelect().hasPlaceholder(i18n("tagging.selector_tags"));
       });

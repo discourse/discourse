@@ -4,7 +4,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import TopicControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/topic-control";
 
 const TOPICS = [
@@ -127,7 +127,7 @@ module(
 
     test("stores an array of topic ids, searching every archetype", async function (assert) {
       await renderControl(this, []);
-      const select = new DSelect(".topic-selector");
+      const select = dSelect(".topic-selector");
 
       await pick(select, "cube", "Cube challenge");
       assert.deepEqual(this.field.value, [280], "stores the first selection");
@@ -154,7 +154,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect(".topic-selector");
+      const select = dSelect(".topic-selector");
 
       await select.search("cube");
       assert.deepEqual(

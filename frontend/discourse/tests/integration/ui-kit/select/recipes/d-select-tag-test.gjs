@@ -16,10 +16,7 @@ import sinon from "sinon";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { paste as pasteTags } from "discourse/tests/helpers/qunit-helpers";
-import dSelect, {
-  DSelect,
-} from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -895,7 +892,7 @@ module(
           0,
           "resolution does not open the search"
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert.deepEqual(
           (
@@ -1025,7 +1022,7 @@ module(
             />
           </template>
         );
-        await new DSelect().search("available");
+        await dSelect().search("available");
         assert
           .dSelect()
           .hasOptionLabels(
@@ -1109,7 +1106,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         for (const term of ["EXISTING!", "HELD!", "..."]) {
           await select.search(term);
           assert
@@ -1147,7 +1144,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert.strictEqual(
           select.options().length,
@@ -1177,7 +1174,7 @@ module(
         tagging.tag_count_badge = "%{count} uses";
         try {
           await render(<template><DSelectTag @multiple={{true}} /></template>);
-          await new DSelect().open();
+          await dSelect().open();
 
           assert
             .dom("[role='option'] .discourse-tag-count")
@@ -1214,7 +1211,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert.dSelect().hasPlaceholder(
           i18n("tagging.choose_for_topic_required_group", {
@@ -1266,7 +1263,7 @@ module(
         assert
           .dom(".custom-held")
           .hasText("held", "selection block is forwarded");
-        await new DSelect().open();
+        await dSelect().open();
         assert.dom(".custom-row").hasText("row", "item block is forwarded");
         assert
           .dom(".custom-row.has-option")
@@ -1284,7 +1281,7 @@ module(
             <DSelectTag @multiple={{true}} @onChange={{onChange}} />
           </template>
         );
-        await new DSelect().open();
+        await dSelect().open();
 
         assert.dSelect().hasOptionName("row", "the panel is open");
         assert
@@ -1367,7 +1364,7 @@ module(
             "the group is unknown until a search runs"
           );
 
-        await new DSelect().open();
+        await dSelect().open();
         assert.dSelect().hasPlaceholder(
           i18n("tagging.choose_for_topic_required_group", {
             count: 2,
@@ -1390,7 +1387,7 @@ module(
         stubRequiredGroup({ blankOnly: true });
 
         await render(<template><DSelectTag @multiple={{true}} /></template>);
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         const group = i18n("tagging.choose_for_topic_required_group", {
           count: 2,
@@ -1483,7 +1480,7 @@ module(
             />
           </template>
         );
-        await new DSelect().open();
+        await dSelect().open();
         assert
           .dom(".d-select__limit")
           .hasText(
@@ -1519,7 +1516,7 @@ module(
             <DSelectTag @allowCreate={{true}} @multiple={{true}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert
           .dom(".discourse-tag-count", optionNamed("bug"))
@@ -1540,7 +1537,7 @@ module(
             <DSelectTag @allowCreate={{true}} @multiple={{true}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         await select.search("fre");
 
@@ -1590,7 +1587,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         await select.paste(" ALPHA | | fresh-tag | BETA | ");
         assert.deepEqual(
@@ -1637,7 +1634,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), "BUG|ui");
+        await dSelect().paste("BUG|ui");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.id, tag.name, tag.isNew]),
@@ -1678,7 +1675,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), "Bug|ui");
+        await dSelect().paste("Bug|ui");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.id),
@@ -1704,7 +1701,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), "BUG|ui");
+        await dSelect().paste("BUG|ui");
         assert.deepEqual(
           onChange.lastCall.args[0],
           ["bug", "ui"],
@@ -1729,7 +1726,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), "bug|made-up");
+        await dSelect().paste("bug|made-up");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.name),
           ["bug"],
@@ -1738,7 +1735,7 @@ module(
 
         allowCreate.value = true;
         await settled();
-        await pasteTags(dSelect().searchField(), "bug|made-up");
+        await dSelect().paste("bug|made-up");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.name, tag.isNew]),
           [
@@ -1762,7 +1759,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), "bug|locked");
+        await dSelect().paste("bug|locked");
 
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => tag.name),
@@ -1786,7 +1783,7 @@ module(
           </template>
         );
 
-        await pasteTags(dSelect().searchField(), names.join("|"));
+        await dSelect().paste(names.join("|"));
 
         assert.deepEqual(
           onChange.args.map(([tags]) => tags.map((tag) => tag.name)),
@@ -1819,7 +1816,7 @@ module(
             />
           </template>
         );
-        const pasted = pasteTags(dSelect().searchField(), "fresh|other");
+        const pasted = dSelect().paste("fresh|other");
         try {
           await waitUntil(() => find(".d-select__pending-icon"));
           exclude.value = ["fresh"];
@@ -1851,7 +1848,7 @@ module(
             {{/if}}
           </template>
         );
-        const pasted = pasteTags(dSelect().searchField(), "ui|perf");
+        const pasted = dSelect().paste("ui|perf");
         try {
           await waitUntil(() => find(".d-select__pending-icon"));
           state.value = false;
@@ -1988,7 +1985,7 @@ module(
             "a translated existing row prevents duplicate creation"
           );
         await dSelect().search("");
-        await pasteTags(dSelect().searchField(), "STRATEGY|newtag");
+        await dSelect().paste("STRATEGY|newtag");
         assert.deepEqual(
           onChange.lastCall.args[0].map((tag) => [tag.id, tag.name]),
           [
@@ -2016,7 +2013,7 @@ module(
           </template>
         );
         await dSelect().open();
-        await pasteTags(dSelect().searchField(), "new-one|new-two");
+        await dSelect().paste("new-one|new-two");
         assert.deepEqual(
           value.value.map((tag) => tag.name),
           ["other"],

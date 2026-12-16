@@ -3,7 +3,7 @@ import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Badge from "discourse/models/badge";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge";
 
 /** One badge of each kind the recipe has to draw. */
@@ -33,7 +33,7 @@ async function openWithDescriptions(options) {
       <DSelectBadge @descriptions={{true}} @options={{options}} />
     </template>
   );
-  const select = new DSelect();
+  const select = dSelect();
   await select.open();
   return select;
 }
@@ -51,7 +51,7 @@ module(
       const options = badges();
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dom(select.optionElement(1)).includesText("Spark");
@@ -132,7 +132,7 @@ module(
         "the held image follows the variable"
       );
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       assert.deepEqual(
         size(select.optionElement(1).querySelector(".d-select__glyph .d-icon")),
@@ -162,7 +162,7 @@ module(
         </template>
       );
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.select(2);
       await select.selectNone();
 
@@ -173,7 +173,7 @@ module(
       const options = badges();
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.search("light");
 
       assert.dSelect(select).hasOptions(["4"]);
@@ -211,7 +211,7 @@ module(
         .hasNoOptionDescription(2, "a badge without a description shows none");
 
       await render(<template><DSelectBadge @options={{options}} /></template>);
-      const plain = new DSelect();
+      const plain = dSelect();
       await plain.open();
       assert
         .dSelect(plain)

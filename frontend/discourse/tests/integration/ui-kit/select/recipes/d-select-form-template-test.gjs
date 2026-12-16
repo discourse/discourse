@@ -3,7 +3,7 @@ import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import { i18n } from "discourse-i18n";
 
@@ -31,7 +31,7 @@ module(
 
     test("form templates: lists them by name", async function (assert) {
       await render(<template><DSelectFormTemplate /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.dSelect().hasOptions([3, 4, 2, 1]);
     });
@@ -44,7 +44,7 @@ module(
           <DSelectFormTemplate @formTemplateIds={{ids.value}} />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
       assert
         .dSelect()
         .hasOptions(
@@ -75,7 +75,7 @@ module(
 
       assert.dSelect().hasLabel("Repair question");
 
-      await new DSelect().select(3);
+      await dSelect().select(3);
 
       assert.deepEqual(changes, [3], "the picked template's id, not a list");
       assert.dSelect().hasLabel("Gig report");
@@ -109,7 +109,7 @@ module(
         .dom(".d-select__chip:nth-of-type(2)")
         .includesText("Parts compatibility");
 
-      await new DSelect().select(3);
+      await dSelect().select(3);
 
       assert.deepEqual(changes, [[1, 4, 3]]);
     });
@@ -123,10 +123,10 @@ module(
       );
 
       assert
-        .dom(new DSelect(".single .d-select").combobox())
+        .dom(dSelect(".single .d-select").combobox())
         .hasAria("label", "Form template");
       assert
-        .dom(new DSelect(".several .d-select").combobox())
+        .dom(dSelect(".several .d-select").combobox())
         .hasAria("label", "Form templates")
         .hasAttribute("placeholder", "Select form templates");
     });
@@ -135,7 +135,7 @@ module(
       this.formTemplates = [];
 
       await render(<template><DSelectFormTemplate /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert
         .dSelect()
@@ -148,7 +148,7 @@ module(
 
     test("form templates: a search with no match still says so", async function (assert) {
       await render(<template><DSelectFormTemplate /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("tandem");
 

@@ -7,7 +7,7 @@ import Form from "discourse/form-kit/components/fk/form";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
 import { i18n } from "discourse-i18n";
@@ -51,7 +51,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       assert
         .dom(".d-select__limit")
@@ -90,7 +90,7 @@ module(
           </template>
         );
 
-        await new DSelect().selectByText("Kind");
+        await dSelect().selectByText("Kind");
 
         assert.deepEqual(onChange.lastCall.args[0], ["Area", "Kind"]);
       });
@@ -103,7 +103,7 @@ module(
             <DSelectTagGroup @multiple={{true}} @value={{held}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         const options = select.options();
@@ -133,7 +133,7 @@ module(
               />
             </template>
           );
-          await new DSelect().selectByText("Kind");
+          await dSelect().selectByText("Kind");
 
           assert.strictEqual(
             onChange.lastCall.args[0],
@@ -147,7 +147,7 @@ module(
         await render(
           <template><DSelectTagGroup @multiple={{true}} /></template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         assert.dSelect(select).hasOptionName("Kind", "the panel is open");
@@ -346,7 +346,7 @@ module(
         assert
           .dom(".custom-selection")
           .hasText("Selected Local area", "selection block is forwarded");
-        await new DSelect().open();
+        await dSelect().open();
         assert
           .dom(".custom-item")
           .exists({ count: 2 }, "item blocks are forwarded");
@@ -359,7 +359,7 @@ module(
         assert
           .dom(".custom-footer")
           .hasText("Footer", "footer block is forwarded");
-        await new DSelect().close();
+        await dSelect().close();
         await triggerKeyEvent(".d-select__trigger", "keydown", "Backspace");
         assert.strictEqual(
           value.value,
@@ -398,7 +398,7 @@ module(
             </Form>
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert
           .dom("[role='option'].x-select-tag-group")

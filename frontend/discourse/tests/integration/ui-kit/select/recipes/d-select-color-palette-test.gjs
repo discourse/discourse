@@ -3,7 +3,7 @@ import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
 
 /** A palette as the call sites pass it, with the colors its preview reads. */
@@ -57,7 +57,7 @@ function headings() {
 }
 
 function row(id) {
-  return new DSelect().optionElement(id);
+  return dSelect().optionElement(id);
 }
 
 module(
@@ -73,7 +73,7 @@ module(
           <DSelectColorPalette @palettes={{palettes}} @value={{3}} />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert
         .dom(".d-select-color-palette__preview", row(4))
@@ -96,7 +96,7 @@ module(
           />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       const badge = row(3).querySelector(".d-select__option-description");
       assert.dom(badge).hasText("Active");
@@ -133,7 +133,7 @@ module(
           <DSelectColorPalette @palettes={{full}} @value={{7}} />
         </template>
       );
-      assert.strictEqual(swatchColors(new DSelect().root()).length, 4);
+      assert.strictEqual(swatchColors(dSelect().root()).length, 4);
     });
 
     test("color palettes: a list mixing light and dark ones is grouped, light first, and a list of one kind has no headings, as the palettes change", async function (assert) {
@@ -174,7 +174,7 @@ module(
           <DSelectColorPalette @palettes={{palettes.value}} />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       for (const {
         name,
@@ -196,7 +196,7 @@ module(
       await render(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("clo");
 
@@ -223,7 +223,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.select(2);
       await select.selectByName("Light (default)");
 
@@ -237,7 +237,7 @@ module(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
       );
 
-      assert.dom(new DSelect().combobox()).hasAria("label", "Color palette");
+      assert.dom(dSelect().combobox()).hasAria("label", "Color palette");
     });
 
     test("color palettes: a held palette leaves the field as tall as an empty one, in any font or size", async function (assert) {
@@ -288,7 +288,7 @@ module(
       await render(
         <template><DSelectColorPalette @palettes={{palettes}} /></template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.deepEqual(
         swatchColors(row(7)),
@@ -331,7 +331,7 @@ module(
           </div>
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
       // The rows report their width on the next frame.
       await settledAfterFrame();
 

@@ -5,7 +5,7 @@ import BadgeTitle from "discourse/components/badge-title";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 module("Integration | Component | BadgeTitle", function (hooks) {
   setupRenderingTest(hooks);
@@ -121,7 +121,7 @@ module("Integration | Component | BadgeTitle", function (hooks) {
           <BadgeTitle @selectableUserBadges={{selectableUserBadges}} />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert
         .dSelect()
@@ -130,10 +130,10 @@ module("Integration | Component | BadgeTitle", function (hooks) {
           "the badges are listed by badge, without the page's none placeholder"
         );
       assert
-        .dom("img", new DSelect().optionElement(103))
+        .dom("img", dSelect().optionElement(103))
         .hasAttribute("src", "/images/pictured.png");
 
-      await new DSelect().select(103);
+      await dSelect().select(103);
       await click(".badge-title .btn-primary");
 
       assert.deepEqual(saved, ["43"], "the user badge behind it is saved");
@@ -152,7 +152,7 @@ module("Integration | Component | BadgeTitle", function (hooks) {
 
       assert.dom(".d-select__trigger").includesText("Test");
 
-      await new DSelect().clear();
+      await dSelect().clear();
       await click(".badge-title .btn-primary");
 
       assert.deepEqual(saved, ["0"]);

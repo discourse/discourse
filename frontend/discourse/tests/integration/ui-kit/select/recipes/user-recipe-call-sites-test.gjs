@@ -25,7 +25,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const USERS = [
@@ -111,7 +111,7 @@ module(
         assert.dom(".d-select").exists();
         assert.dom(".select-kit").doesNotExist();
 
-        const select = new DSelect();
+        const select = dSelect();
         await pick(select, "te", "team");
         await select.search("bo");
         await select.select("bob");
@@ -133,7 +133,7 @@ module(
           <template><ComposerUserSelector @focusTarget="usernames" /></template>
         );
 
-        assert.dom(new DSelect().combobox()).isFocused();
+        assert.dom(dSelect().combobox()).isFocused();
       });
     });
 
@@ -149,7 +149,7 @@ module(
         );
         assert.dom(".d-select.invite-user-input").exists();
         assert.dom(".select-kit").doesNotExist();
-        const select = new DSelect(".invite-user-input");
+        const select = dSelect(".invite-user-input");
         assert.dom(".send-invite").isDisabled();
 
         await pick(select, "eviltrout@example.com");
@@ -181,8 +181,8 @@ module(
         await render(
           <template><InvitePanel @inviteModel={{user}} /></template>
         );
-        await pick(new DSelect(".invite-user-input"), "eviltrout@example.com");
-        const groups = new DSelect(".group-chooser, .d-select-group");
+        await pick(dSelect(".invite-user-input"), "eviltrout@example.com");
+        const groups = dSelect(".group-chooser, .d-select-group");
         await groups.select(10);
         await click(".send-invite");
 
@@ -211,7 +211,7 @@ module(
         );
         await click(".edit-link-options");
 
-        const select = new DSelect(
+        const select = dSelect(
           ".form-kit__field[data-name='inviteToGroups'] .d-select"
         );
         await select.open();
@@ -247,7 +247,7 @@ module(
         const group = { name: "team", addMembers: sinon.stub().resolves() };
 
         await showModal(this.owner, GroupAddMembers, group);
-        const select = new DSelect(".group-add-members .d-select");
+        const select = dSelect(".group-add-members .d-select");
         await pick(select, "bo", "bob");
         await pick(select, "new@example.com");
         await click(".add");
@@ -284,7 +284,7 @@ module(
           .dSelect("#member-selector")
           .hasAccessibleName(i18n("groups.members.title"));
 
-        await pick(new DSelect(".d-select:has(#member-selector)"), "bo", "bob");
+        await pick(dSelect(".d-select:has(#member-selector)"), "bo", "bob");
         assert.deepEqual(controller.updateUsernames.lastCall.args[0], ["bob"]);
       });
     });
@@ -306,7 +306,7 @@ module(
         };
 
         await showModal(this.owner, ChangeOwnerModal, model);
-        const select = new DSelect();
+        const select = dSelect();
         await pick(select, "bo", "bob");
         assert.dom(".change-ownership-modal .btn-primary").isEnabled();
 
@@ -326,7 +326,7 @@ module(
         const model = { actingUser: this.currentUser };
 
         await showModal(this.owner, IgnoreDurationModal, model);
-        const select = new DSelect(".tracking-controls .d-select");
+        const select = dSelect(".tracking-controls .d-select");
         await pick(select, "bo", "bob");
         assert.dSelect(select).hasValue("bob");
 
@@ -370,7 +370,7 @@ module(
         );
         const pickers = findAll(".reviewable-filter .d-select-user");
         assert.deepEqual(
-          pickers.map((picker) => new DSelect(picker).accessibleName()),
+          pickers.map((picker) => dSelect(picker).accessibleName()),
           [
             i18n("review.filtered_claimed_by"),
             i18n("review.filtered_flagged_by"),
@@ -379,7 +379,7 @@ module(
           ]
         );
 
-        const claimedBy = new DSelect(".claimed-by .d-select");
+        const claimedBy = dSelect(".claimed-by .d-select");
         await pick(claimedBy, "bo", "bob");
         assert.strictEqual(requests.at(-1).can_review, "true");
         assert.deepEqual(controller.updateFilterClaimedBy.lastCall.args[0], [
@@ -388,7 +388,7 @@ module(
         await claimedBy.clear();
         assert.deepEqual(controller.updateFilterClaimedBy.lastCall.args[0], []);
 
-        await pick(new DSelect(".user-selector"), "al", "alice");
+        await pick(dSelect(".user-selector"), "al", "alice");
         assert.strictEqual(
           requests.at(-1).can_review,
           undefined,
@@ -415,7 +415,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect(".advanced-search-posted-by .d-select");
+        const select = dSelect(".advanced-search-posted-by .d-select");
         assert
           .dSelect(select)
           .hasAccessibleName(i18n("search.advanced.posted_by.aria_label"));
@@ -449,13 +449,13 @@ module(
         await render(
           <template><PreferencesUsers @controller={{controller}} /></template>
         );
-        const muted = new DSelect(".user-mute .d-select");
+        const muted = dSelect(".user-mute .d-select");
         await pick(muted, "bo", "bob");
         assert.deepEqual(controller.onChangeMutedUsernames.lastCall.args[0], [
           "bob",
         ]);
 
-        const allowed = new DSelect(".user-allow-pm .d-select");
+        const allowed = dSelect(".user-allow-pm .d-select");
         await pick(allowed, "al", "alice");
         assert.deepEqual(
           controller.onChangeAllowedPmUsernames.lastCall.args[0],
@@ -488,7 +488,7 @@ module(
         );
 
         for (const list of [".user-mute", ".user-allow-pm"]) {
-          const select = new DSelect(`${list} .d-select`);
+          const select = dSelect(`${list} .d-select`);
           await select.open();
           await select.search("al");
           assert
@@ -525,7 +525,7 @@ module(
           ".admin-embedding-posts-and-topics-form__embed_by_username";
         assert.dSelect(picker).hasValue("alice");
 
-        await pick(new DSelect(picker), "bo", "bob");
+        await pick(dSelect(picker), "bo", "bob");
         await formKit().submit();
 
         assert.deepEqual(controller.save.lastCall.args[0].embed_by_username, [
@@ -547,7 +547,7 @@ module(
         await render(
           <template><AdminEmbeddingHostForm @host={{host}} /></template>
         );
-        const picker = new DSelect(".admin-embedding-host-form__post_author");
+        const picker = dSelect(".admin-embedding-host-form__post_author");
         await pick(picker, "bo", "bob");
         await formKit().submit();
         assert.strictEqual(save.lastCall.args[0].user, "bob");
@@ -573,11 +573,7 @@ module(
         await render(<template><AdminConfigAreasApiKeysNew /></template>);
         await formKit().field("description").fillIn("A key");
         await formKit().field("user_mode").select("single");
-        await pick(
-          new DSelect(".form-kit__field-custom .d-select"),
-          "bo",
-          "bob"
-        );
+        await pick(dSelect(".form-kit__field-custom .d-select"), "bo", "bob");
         await formKit().submit();
 
         assert.strictEqual(data.key.username, "bob");
@@ -616,8 +612,8 @@ module(
           </template>
         );
         const [user, group] = findAll(".form-kit__field-custom .d-select");
-        await pick(new DSelect(user), "bo", "bob");
-        await new DSelect(group).select(11);
+        await pick(dSelect(user), "bo", "bob");
+        await dSelect(group).select(11);
         await formKit().submit();
 
         assert.strictEqual(data.contact_information.contact_username, "bob");
@@ -665,7 +661,7 @@ module(
               />
             </template>
           );
-          const select = new DSelect(".form-kit__field-custom .d-select");
+          const select = dSelect(".form-kit__field-custom .d-select");
           const chips = select.chips().map((chip) => chip.label);
           // A chip reads as its group's name when its text includes it.
           assert.deepEqual(

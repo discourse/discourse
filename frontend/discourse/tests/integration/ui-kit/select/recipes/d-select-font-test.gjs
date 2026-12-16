@@ -1,7 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
 
 /** Listed out of order, so sorting shows. */
@@ -40,7 +40,7 @@ module(
           </template>
         );
 
-        const select = new DSelect(".d-select");
+        const select = dSelect(".d-select");
         assert
           .dSelect(select)
           .hasName("Arial", `${name}: the held font's name`);
@@ -90,7 +90,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect(".d-select");
+      const select = dSelect(".d-select");
       await select.open();
 
       assert.dSelect(select).hasOptionNames(["Times New Roman", "Arial"]);
@@ -113,11 +113,9 @@ module(
       );
 
       assert
-        .dom(new DSelect(".d-select:not(.named)").combobox())
+        .dom(dSelect(".d-select:not(.named)").combobox())
         .hasAria("label", "Font");
-      assert
-        .dom(new DSelect(".named").combobox())
-        .hasAria("label", "Heading font");
+      assert.dom(dSelect(".named").combobox()).hasAria("label", "Heading font");
     });
   }
 );

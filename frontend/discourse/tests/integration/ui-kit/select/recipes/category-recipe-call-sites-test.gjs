@@ -23,7 +23,7 @@ import Site from "discourse/models/site";
 import GroupManageCategories from "discourse/templates/group/manage/categories";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect as SelectDriver } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import {
   ALL_CATEGORIES_ID,
@@ -36,7 +36,7 @@ const SUB = ".category-breadcrumb__subcategory-selector";
 
 /** The breadcrumb drop matching `selector`. */
 function drop(selector) {
-  return new SelectDriver(`${selector}.d-select, ${selector} .d-select`);
+  return dSelect(`${selector}.d-select, ${selector} .d-select`);
 }
 
 /** Opens the breadcrumb drop matching `selector` and picks the row for `value`. */
@@ -311,7 +311,7 @@ module(
             />
           </template>
         );
-        const picker = new SelectDriver(
+        const picker = dSelect(
           ".tracking-controls__watched-categories .d-select"
         );
         await picker.open();
@@ -355,7 +355,7 @@ module(
               />
             </template>
           );
-          const picker = new SelectDriver(
+          const picker = dSelect(
             ".tracking-controls__watched-categories .d-select"
           );
           await picker.open();
@@ -388,9 +388,7 @@ module(
             <GroupManageCategories @controller={{controller}} />
           </template>
         );
-        const picker = new SelectDriver(
-          ".control-group:nth-of-type(2) .d-select"
-        );
+        const picker = dSelect(".control-group:nth-of-type(2) .d-select");
         await picker.open();
         assert.dSelect(picker).hasOption(1, "its own category is listed");
         assert
@@ -405,7 +403,7 @@ module(
        * The message is `container`'s class, after `prefix` when one is given.
        */
       function assertNamedByCaption(assert, container, caption, prefix) {
-        const picker = new SelectDriver(container.querySelector(".d-select"));
+        const picker = dSelect(container.querySelector(".d-select"));
         assert
           .dSelect(picker)
           .hasAccessibleName(
@@ -615,7 +613,7 @@ module(
         assert.dom(".d-select-category").exists({ count: 2 });
         for (const field of findAll(".d-select-category")) {
           assert.strictEqual(
-            new SelectDriver(field).chips().length,
+            dSelect(field).chips().length,
             2,
             "two chips are drawn"
           );
@@ -666,7 +664,7 @@ module(
             </Form>
           </template>
         );
-        await new SelectDriver().select(3);
+        await dSelect().select(3);
 
         assert.dom(".value-probe").hasAttribute("data-value", "1|2|3");
       });
@@ -682,7 +680,7 @@ module(
             />
           </template>
         );
-        await new SelectDriver("#search-in-category").select(26);
+        await dSelect("#search-in-category").select(26);
 
         assert.strictEqual(change.lastCall.args[0].trim(), "#feature:spec");
       });
@@ -706,7 +704,7 @@ module(
             />
           </template>
         );
-        const picker = new SelectDriver("#search-in-category");
+        const picker = dSelect("#search-in-category");
         await picker.search("readable");
 
         assert.dSelect(picker).hasOptions(["9901"]);

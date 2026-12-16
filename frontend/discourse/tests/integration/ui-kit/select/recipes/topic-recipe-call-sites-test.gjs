@@ -12,7 +12,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const TOPICS = [
@@ -100,7 +100,7 @@ module(
         );
 
         assert.deepEqual(lookups, [[3]], "the held topic is looked up");
-        const select = new DSelect();
+        const select = dSelect();
         assert.dSelect(select).hasName("Dogs are great");
         assert.dSelect(select).hasAccessibleName("Welcome topic");
 
@@ -162,7 +162,7 @@ module(
         );
         await click(".edit-link-options");
 
-        const select = new DSelect(
+        const select = dSelect(
           ".form-kit__field[data-name='inviteToTopic'] .d-select"
         );
         assert
@@ -193,7 +193,7 @@ module(
         );
         await click(".advanced-mode-btn");
 
-        const select = new DSelect(
+        const select = dSelect(
           ".form-kit__field[data-name='inviteToTopic'] .d-select"
         );
         assert
@@ -226,7 +226,7 @@ module(
         assert
           .dom(".choose-topic .d-select.--list")
           .doesNotExist("a field, not a list that resizes the modal");
-        const select = new DSelect(".choose-topic .d-select");
+        const select = dSelect(".choose-topic .d-select");
         assert
           .dSelect(select)
           .hasAccessibleName(i18n("choose_topic.title.search"));
@@ -258,7 +258,7 @@ module(
             />
           </template>
         );
-        await new DSelect(".choose-topic .d-select").open();
+        await dSelect(".choose-topic .d-select").open();
 
         assert.deepEqual(searches, [{ term: " status:public" }]);
         assert.strictEqual(optionTitles().length, 3);
@@ -302,7 +302,7 @@ module(
         assert
           .dom(".choose-message .d-select.--list")
           .doesNotExist("a field, not a list that resizes the modal");
-        const select = new DSelect(".choose-message .d-select");
+        const select = dSelect(".choose-message .d-select");
         await select.open();
         await select.search("birds");
         await select.select(8);

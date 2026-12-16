@@ -17,7 +17,7 @@ import GroupManageTags from "discourse/templates/group/manage/tags";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import { DSelect as SelectDriver } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const ROWS = [
@@ -119,7 +119,7 @@ module(
             />
           </template>
         );
-        await new SelectDriver(
+        await dSelect(
           ".tracking-controls__watched-tags .d-select"
         ).selectByName("bug");
 
@@ -209,7 +209,7 @@ module(
               </Form>
             </template>
           );
-          await new SelectDriver().selectByName("戦略");
+          await dSelect().selectByName("戦略");
           assert
             .dom(".value-probe")
             .hasAttribute(
@@ -234,7 +234,7 @@ module(
               </Form>
             </template>
           );
-          await new SelectDriver().selectByName("ui");
+          await dSelect().selectByName("ui");
           assert
             .dom(".value-probe")
             .hasAttribute(
@@ -256,7 +256,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver("#search-with-tags").selectByName("戦略");
+          await dSelect("#search-with-tags").selectByName("戦略");
           assert.true(
             change.calledWithExactly("tags:strategy"),
             "the query uses a stored tag name"
@@ -286,7 +286,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".d-select-tag-filter").selectByName("alias");
+          await dSelect(".d-select-tag-filter").selectByName("alias");
           assert.true(
             this.routeToUrl.calledOnceWithExactly(
               "/tags/c/support/7/all/canonical-slug/9"
@@ -305,7 +305,7 @@ module(
           await render(
             <template><BreadCrumbs @categories={{this.categories}} /></template>
           );
-          await new SelectDriver(".d-select-tag-filter").open();
+          await dSelect(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .hasText("x5", "outside a category, a tag shows its count");
@@ -320,7 +320,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".d-select-tag-filter").open();
+          await dSelect(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .hasText("x5", "so does the intersection filter");
@@ -333,7 +333,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".d-select-tag-filter").open();
+          await dSelect(".d-select-tag-filter").open();
           assert
             .dom(".discourse-tag-count", optionNamed("alpha"))
             .doesNotExist("in a category, it shows none");
@@ -352,7 +352,7 @@ module(
               />
             </template>
           );
-          const filter = new SelectDriver(".d-select-tag-filter");
+          const filter = dSelect(".d-select-tag-filter");
           await filter.selectByText(i18n("tagging.selector_no_tags"));
           assert.true(
             this.routeToUrl.calledWithExactly("/tags/c/support/7/none/none"),
@@ -398,7 +398,7 @@ module(
           assert
             .dom(".single .d-select-category-filter .d-select__placeholder")
             .doesNotHaveTextContaining("tag level", "not the category drop");
-          await new SelectDriver(".intersection .d-select-tag-filter").open();
+          await dSelect(".intersection .d-select-tag-filter").open();
           assert.dom("[role='option']").exists("the intersection drop is open");
           assert.true(
             findAll("[role='option']").every((row) =>
@@ -432,16 +432,16 @@ module(
             </template>
           );
 
-          await new SelectDriver(".intersection .d-select-tag-filter").open();
+          await dSelect(".intersection .d-select-tag-filter").open();
           const intersectionRows = findAll("[role='option']");
           assert.true(intersectionRows.length > 0, "the intersection is open");
           assert.true(
             intersectionRows.every((row) => row.classList.contains("x-filter")),
             "the intersection's rows"
           );
-          await new SelectDriver(".intersection .d-select-tag-filter").close();
+          await dSelect(".intersection .d-select-tag-filter").close();
 
-          await new SelectDriver(".single .d-select-tag-filter").open();
+          await dSelect(".single .d-select-tag-filter").open();
           const dropRows = findAll("[role='option']");
           assert.true(dropRows.length > 0, "the tag drop is open");
           assert.true(
@@ -461,7 +461,7 @@ module(
               />
             </template>
           );
-          const filter = new SelectDriver(".d-select-tag-filter");
+          const filter = dSelect(".d-select-tag-filter");
           assert.dSelect(filter).hasName("ui,perf");
           await filter.selectByName("alpha");
           assert.true(
@@ -483,12 +483,12 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".d-select-tag-filter").remove("perf");
+          await dSelect(".d-select-tag-filter").remove("perf");
           assert.true(
             this.routeTo.calledWithExactly("/tag/translated-ui/2"),
             "the main tag uses its slug and id"
           );
-          await new SelectDriver(".d-select-tag-filter").remove("ui");
+          await dSelect(".d-select-tag-filter").remove("ui");
           assert.true(
             this.routeTo.calledWithExactly("/tag/perf"),
             "a name-only additional tag uses the legacy name route"
@@ -504,7 +504,7 @@ module(
               />
             </template>
           );
-          await new SelectDriver(".d-select-tag-filter").remove("perf");
+          await dSelect(".d-select-tag-filter").remove("perf");
           assert.true(
             this.routeTo.calledOnceWithExactly("/tags"),
             "no tags means the tags index"
@@ -533,7 +533,7 @@ module(
             findAllTags.called,
             "the new branch does not fetch all tags"
           );
-          const select = new SelectDriver(".tag-settings-title__select");
+          const select = dSelect(".tag-settings-title__select");
           await select.search("translated");
           await select.selectByName("translated");
           assert.true(
@@ -565,7 +565,7 @@ module(
        * The message is `container`'s class, after `prefix` when one is given.
        */
       function assertNamedByCaption(assert, container, caption, prefix) {
-        const picker = new SelectDriver(container.querySelector(".d-select"));
+        const picker = dSelect(container.querySelector(".d-select"));
         assert
           .dSelect(picker)
           .hasAccessibleName(

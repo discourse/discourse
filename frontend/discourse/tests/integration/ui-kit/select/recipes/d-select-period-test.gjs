@@ -5,7 +5,7 @@ import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 
 const noop = () => {};
@@ -23,7 +23,7 @@ function textOf(element) {
 
 /** What assistive technology reads for a row: its name, then its description when it has one. */
 function readOut(period) {
-  const option = new DSelect().optionElement(period);
+  const option = dSelect().optionElement(period);
   const nameId = option.getAttribute("aria-labelledby");
   const descriptionId = option.getAttribute("aria-describedby");
   return {
@@ -51,7 +51,7 @@ module(
 
     test("period: lists the site's periods, each with the dates it covers", async function (assert) {
       await render(<template><DSelectPeriod @value="monthly" /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert
         .dSelect()
@@ -82,7 +82,7 @@ module(
     test("period: the field is named for filtering and says the held period with its dates", async function (assert) {
       await render(<template><DSelectPeriod @value="weekly" /></template>);
 
-      const select = new DSelect();
+      const select = dSelect();
       const trigger = select.root();
       assert
         .dom(trigger)
@@ -98,7 +98,7 @@ module(
       await render(
         <template><DSelectPeriod @fullDay={{true}} @value="daily" /></template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.strictEqual(readOut("daily").description, "November 30th");
       assert.strictEqual(readOut("weekly").description, "Nov 23 – Nov 30");
@@ -116,7 +116,7 @@ module(
         .dom(".d-select__trigger .d-icon-calendar-days")
         .doesNotExist("without dates it is a plain choice");
 
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.deepEqual(readOut("monthly"), {
         name: "Month",
@@ -137,7 +137,7 @@ module(
           <DSelectPeriod @onChange={{onChange}} @value={{value.value}} />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.select("yearly");
 
       assert.deepEqual(changes, ["yearly"]);
@@ -155,7 +155,7 @@ module(
           <DSelectPeriod @onCustomRange={{noop}} @value="monthly" />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.deepEqual(
         [
@@ -183,7 +183,7 @@ module(
           <DSelectPeriod @periods={{periods}} @value="weekly" />
         </template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.dSelect().hasOptions(periods);
     });
@@ -207,7 +207,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dSelect().hasOptions(["monthly", "weekly", "custom"]);
@@ -254,7 +254,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
 
       assert.dSelect(select).hasLabel("Custom Nov 1, 2026 – Nov 15, 2026");
 
@@ -285,7 +285,7 @@ module(
           <DSelectPeriod @onCustomRange={{onCustomRange}} @value="weekly" />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.select("custom");
 
       await fillRange("2026-11-20", "2026-11-10");
@@ -308,7 +308,7 @@ module(
           <DSelectPeriod @onChange={{onChange}} @value="monthly" />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
 
       assert
         .dom(".d-select__value", select.root())

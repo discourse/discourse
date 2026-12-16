@@ -21,7 +21,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 
 const tree = {
@@ -840,17 +840,15 @@ module(
       const optional = `${inputFields.fields.enum_field.selector} .d-select`;
       const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
 
-      assert
-        .dom(new DSelect(optional).combobox())
-        .hasAria("label", "enum_field");
-      assert.dom(new DSelect(required).combobox()).hasAria("required", "true");
+      assert.dom(dSelect(optional).combobox()).hasAria("label", "enum_field");
+      assert.dom(dSelect(required).combobox()).hasAria("required", "true");
 
-      await new DSelect(optional).select("cool");
-      await new DSelect(optional).clear();
+      await dSelect(optional).select("cool");
+      await dSelect(optional).clear();
 
       assert.dSelect(required).hasLabel("awesome");
       assert.dSelect(required).hasNoClear("required enums can't be cleared");
-      await new DSelect(required).select("nice");
+      await dSelect(required).select("nice");
 
       await click(tree.nodes[1].element);
       assert.dSelect(required).hasLabel("cool");
@@ -1187,7 +1185,7 @@ module(
 
       await renderEditor(setting, { sendTagIds: true });
 
-      const tags = new DSelect(`${inputFields.fields.tags.selector} .d-select`);
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
       await tags.select(1);
       await tags.close();
 
@@ -1227,7 +1225,7 @@ module(
 
       await renderEditor(setting);
 
-      const tags = new DSelect(`${inputFields.fields.tags.selector} .d-select`);
+      const tags = dSelect(`${inputFields.fields.tags.selector} .d-select`);
       await tags.select(1);
       await tags.close();
 
@@ -1464,7 +1462,7 @@ module(
       });
 
       await renderEditor(setting);
-      const groups = new DSelect(
+      const groups = dSelect(
         `${inputFields.fields.group_ids.selector} .d-select`
       );
       await groups.open();

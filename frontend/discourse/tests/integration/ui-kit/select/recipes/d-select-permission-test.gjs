@@ -2,7 +2,7 @@ import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
@@ -39,7 +39,7 @@ module(
         </template>
       );
 
-      const select = new DSelect();
+      const select = dSelect();
       assert.dom(select.combobox()).includesText("Editor");
 
       await select.open();
@@ -62,7 +62,7 @@ module(
           />
         </template>
       );
-      await new DSelect().select("view");
+      await dSelect().select("view");
 
       assert.deepEqual(emitted, ["view"]);
     });
@@ -71,7 +71,7 @@ module(
       await render(
         <template><DSelectPermission @options={{PERMISSIONS}} /></template>
       );
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.deepEqual(listedRows(), ["view", "edit"], "no Remove without it");
     });
@@ -92,7 +92,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.deepEqual(listedRows(), ["view", "edit", "|", "remove"]);
@@ -122,7 +122,7 @@ module(
           <DSelectPermission @onRemove={{onRemove}} @options={{PERMISSIONS}} />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       const remove = select.optionElement("remove");
 
@@ -147,7 +147,7 @@ module(
       await render(
         <template><DSelectPermission @options={{options}} /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dSelect(select).hasDisabledOption("view");
@@ -170,7 +170,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dom(select.optionElement("remove")).includesText("Revoke access");
@@ -194,9 +194,7 @@ module(
           />
         </template>
       );
-      const [named, custom] = findAll(".d-select").map(
-        (root) => new DSelect(root)
-      );
+      const [named, custom] = findAll(".d-select").map((root) => dSelect(root));
 
       assert.true(
         named.accessibleName().startsWith(i18n("select_permission.permission")),
@@ -219,7 +217,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dSelect(select).isClosed();

@@ -3,7 +3,7 @@ import { find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
@@ -34,7 +34,7 @@ module(
 
     test("lists the site's groups by full name, a different name as the description", async function (assert) {
       await render(<template><DSelectGroup /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dSelect(select).hasOptions([1, 11, 0, 12, 10]);
@@ -89,7 +89,7 @@ module(
 
       for (const { name, groups, values, labelled } of cases) {
         await render(<template><DSelectGroup @options={{groups}} /></template>);
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         assert.dSelect(select).hasOptions(values, `${name}: options`);
@@ -115,7 +115,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       everyone.value = false;
@@ -146,7 +146,7 @@ module(
       ];
 
       await render(<template><DSelectGroup /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       await select.search("CREW");
@@ -184,7 +184,7 @@ module(
         .dom(".d-select__trigger")
         .includesText("Support crew", "a numeric string selects its group");
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.selectByText("sales");
       assert.strictEqual(onChange.lastCall.args[0], 12);
 
@@ -212,7 +212,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       assert.strictEqual(
         select.chips()[0].label,
         "Support crew",
@@ -234,7 +234,7 @@ module(
           />
         </template>
       );
-      const resolved = new DSelect();
+      const resolved = dSelect();
       assert.strictEqual(
         resolved.chips().length,
         2,
@@ -269,7 +269,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       const [first] = select.options();
@@ -287,7 +287,7 @@ module(
           <DSelectGroup @maximum={{1}} @multiple={{true}} @value={{array 10}} />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert
@@ -338,7 +338,7 @@ module(
 
       assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dom(".d-select__caret").hasClass("d-icon-angle-right");

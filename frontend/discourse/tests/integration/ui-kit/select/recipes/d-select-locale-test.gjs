@@ -1,7 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 
 /** A locale as the site settings service lists it. */
@@ -33,7 +33,7 @@ module(
     test("lists the site's locales by name, each with its own name below", async function (assert) {
       await render(<template><DSelectLocale @value="fr" /></template>);
 
-      const select = new DSelect();
+      const select = dSelect();
       assert
         .dSelect(select)
         .hasLabel("French", "the held locale shows by its interface name");
@@ -56,18 +56,18 @@ module(
 
     test("marks only each locale's own name with its language", async function (assert) {
       await render(<template><DSelectLocale @noneOption={{true}} /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert
-        .dom("[lang]", new DSelect().optionElement("pt_BR"))
+        .dom("[lang]", dSelect().optionElement("pt_BR"))
         .hasAttribute("lang", "pt-BR")
         .hasText("Português (Brasil)", "the interface name isn't marked");
       assert
-        .dom("[lang]", new DSelect().optionElement("fr"))
+        .dom("[lang]", dSelect().optionElement("fr"))
         .hasAttribute("lang", "fr")
         .hasText("Français");
       assert
-        .dom("[lang]", new DSelect().optionElement(""))
+        .dom("[lang]", dSelect().optionElement(""))
         .doesNotExist("the none option isn't a language");
     });
 
@@ -87,7 +87,7 @@ module(
 
     test("finds a locale by either name, ignoring accents", async function (assert) {
       await render(<template><DSelectLocale /></template>);
-      const select = new DSelect();
+      const select = dSelect();
 
       await select.search("francais");
       assert.dSelect(select).hasOptions(["fr"], "by its own name, unaccented");
@@ -118,7 +118,7 @@ module(
       const locales = [ENGLISH, PORTUGUESE_BR];
 
       await render(<template><DSelectLocale @locales={{locales}} /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.dSelect().hasOptions(["en", "pt_BR"]);
     });
@@ -132,7 +132,7 @@ module(
           <DSelectLocale @onChange={{onChange}} @value="en" />
         </template>
       );
-      await new DSelect().select("pt_BR");
+      await dSelect().select("pt_BR");
 
       assert.deepEqual(emitted, ["pt_BR"]);
     });
@@ -150,11 +150,11 @@ module(
     test("is named Language, or Languages when it holds several", async function (assert) {
       await render(<template><DSelectLocale /></template>);
 
-      assert.dom(new DSelect().combobox()).hasAria("label", "Language");
+      assert.dom(dSelect().combobox()).hasAria("label", "Language");
 
       await render(<template><DSelectLocale @multiple={{true}} /></template>);
 
-      assert.dom(new DSelect().combobox()).hasAria("label", "Languages");
+      assert.dom(dSelect().combobox()).hasAria("label", "Languages");
     });
   }
 );

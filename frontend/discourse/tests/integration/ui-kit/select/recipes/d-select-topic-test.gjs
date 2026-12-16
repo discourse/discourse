@@ -3,7 +3,7 @@ import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
 import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-topic-list";
 
@@ -69,7 +69,7 @@ module(
       const requests = stubTopicSearch();
 
       await render(<template><DSelectTopic /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       assert.deepEqual(requests, [], "nothing is searched");
       assert.deepEqual(optionTitles(), []);
@@ -126,7 +126,7 @@ module(
         await render(
           <template><DSelectTopic @archetype={{archetype}} /></template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         await select.search("dogs");
 
@@ -150,7 +150,7 @@ module(
       const exclude = [3];
 
       await render(<template><DSelectTopic @exclude={{exclude}} /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("e");
 
@@ -163,7 +163,7 @@ module(
       await render(
         <template><DSelectTopic @additionalFilters="status:public" /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.deepEqual(requests, [{ term: " status:public" }]);
@@ -194,7 +194,7 @@ module(
       ]);
 
       await render(<template><DSelectTopic /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("e");
 
@@ -243,7 +243,7 @@ module(
       stubTopicSearch([{ ...TOPICS[0], category_id: subcategory.id }]);
 
       await render(<template><DSelectTopic /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("dogs");
 
@@ -297,7 +297,7 @@ module(
           <div style="width: 300px"><DSelectTopicList /></div>
         </template>
       );
-      await new DSelect(".d-select.--list").search("birds");
+      await dSelect(".d-select.--list").search("birds");
 
       const [open, closed] = findAll("[role='option']");
       const box = (selector, row) =>
@@ -330,8 +330,8 @@ module(
         </template>
       );
 
-      assert.dom(new DSelect(".one").combobox()).hasAria("label", "Topic");
-      assert.dom(new DSelect(".many").combobox()).hasAria("label", "Topics");
+      assert.dom(dSelect(".one").combobox()).hasAria("label", "Topic");
+      assert.dom(dSelect(".many").combobox()).hasAria("label", "Topics");
       assert.dSelect(".one").hasPlaceholder("Type a topic title, URL or ID");
     });
 
@@ -406,12 +406,12 @@ module(
         </template>
       );
 
-      const single = new DSelect(".one");
+      const single = dSelect(".one");
       await single.open();
       await single.search("cats");
       await single.select(5);
 
-      const multiple = new DSelect(".many");
+      const multiple = dSelect(".many");
       await multiple.open();
       await multiple.search("birds");
       await multiple.select(8);
@@ -431,7 +431,7 @@ module(
 
     /** The list. */
     function list() {
-      return new DSelect(".d-select.--list");
+      return dSelect(".d-select.--list");
     }
 
     test("one held topic is replaced by a pick", async function (assert) {

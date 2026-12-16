@@ -4,7 +4,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { DSelect } from "discourse/tests/helpers/ui-kit/select/d-select-helper";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { extendSelects } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -83,7 +83,7 @@ module(
       const requests = stubUserSearch();
 
       await render(<template><DSelectUser /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bo");
 
@@ -105,7 +105,7 @@ module(
       stubUserSearch();
 
       await render(<template><DSelectUser /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bo");
 
@@ -125,7 +125,7 @@ module(
       stubUserSearch();
 
       await render(<template><DSelectUser /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bo");
 
@@ -152,7 +152,7 @@ module(
       await render(
         <template><DSelectUser @topicId={{topicId.value}} /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.deepEqual(requests, [
@@ -191,7 +191,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
 
       for (const includeStaged of [false, true]) {
         staged.value = includeStaged;
@@ -217,7 +217,7 @@ module(
       );
 
       await render(<template><DSelectUser @value="zoe" /></template>);
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.dSelect(select).hasOptions(["zoe", "alice", "bob"]);
@@ -293,7 +293,7 @@ module(
           "not as an unknown item"
         );
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bob");
       await select.select("bob");
@@ -313,7 +313,7 @@ module(
           <DSelectUser @multiple={{true}} @value={{array "bob"}} />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bo");
 
@@ -356,7 +356,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("sam");
 
@@ -389,7 +389,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("a");
 
@@ -429,7 +429,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("team");
       await select.select("team");
@@ -474,7 +474,7 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("someone@example.com");
 
@@ -505,7 +505,7 @@ module(
         .dom(".d-select__chip .d-group-option .sr-only")
         .hasText(i18n("select_user.group_type"), "the chip says it's a group");
 
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("tea");
 
@@ -537,11 +537,11 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       requests.length = 0;
 
-      const event = await new DSelect().paste("@sam, bob\nghost");
+      const event = await dSelect().paste("@sam, bob\nghost");
 
       assert.true(event.defaultPrevented);
       assert.deepEqual(held.value, ["sam", "bob", "ghost"]);
@@ -569,12 +569,12 @@ module(
           />
         </template>
       );
-      await new DSelect().open();
-      await new DSelect().paste("sam, bob");
+      await dSelect().open();
+      await dSelect().paste("sam, bob");
 
       assert.deepEqual(held.value, ["sam"], "the excluded user is left out");
 
-      const event = await new DSelect().paste("@bob, @Bob");
+      const event = await dSelect().paste("@bob, @Bob");
       assert.true(event.defaultPrevented, "a list of excluded users is taken");
       assert.deepEqual(held.value, ["sam"], "and adds nothing");
     });
@@ -593,9 +593,9 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
-      await new DSelect().paste("bob, ghost");
+      await dSelect().paste("bob, ghost");
       await select.close();
 
       const chip = find(".d-select__chip[data-name='ghost']");
@@ -630,9 +630,9 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
-        await new DSelect().paste("ann@example.com");
+        await dSelect().paste("ann@example.com");
         await select.close();
 
         assert
@@ -659,17 +659,17 @@ module(
       await render(
         <template><DSelectUser @multiple={{multiple.value}} /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
-      assert.false((await new DSelect().paste("sam")).defaultPrevented);
+      assert.false((await dSelect().paste("sam")).defaultPrevented);
 
       await select.close();
       multiple.value = false;
       await settled();
       await select.open();
 
-      assert.false((await new DSelect().paste("sam, bob")).defaultPrevented);
+      assert.false((await dSelect().paste("sam, bob")).defaultPrevented);
     });
 
     test("shows a user's status only when asked", async function (assert) {
@@ -688,7 +688,7 @@ module(
       await render(
         <template><DSelectUser @showStatus={{showStatus.value}} /></template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bob");
 
@@ -733,7 +733,7 @@ module(
       );
 
       await render(<template><DSelectUser /></template>);
-      await new DSelect().open();
+      await dSelect().open();
 
       for (const { name, id, text, icons } of [
         {
@@ -749,7 +749,7 @@ module(
           icons: 0,
         },
       ]) {
-        const row = new DSelect().optionElement(id);
+        const row = dSelect().optionElement(id);
         assert.dom(row).hasText(text, `${name}: the row's text`);
         assert
           .dom(".d-icon-envelope", row)
@@ -775,7 +775,7 @@ module(
           <DSelectUser @searchParams={{hash canReview=true}} />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
       await select.search("bob");
 
@@ -814,7 +814,7 @@ module(
           <DSelectUser @extraOptions={{special}} @includeGroups="visible" />
         </template>
       );
-      const select = new DSelect();
+      const select = dSelect();
       await select.open();
 
       assert.strictEqual(select.options()[0].value, "author");
@@ -866,7 +866,7 @@ module(
             <DSelectUser @includeGroups="visible" @load={{load}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         assert.deepEqual(terms, [""], "the loader answers the empty query");
@@ -889,7 +889,7 @@ module(
             <DSelectUser @exclude={{array "ALICE"}} @load={{load}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         await select.search("a");
 
@@ -928,7 +928,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         const row = optionNamed("anonymous_users");
 
@@ -978,7 +978,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         assert
@@ -1020,7 +1020,7 @@ module(
             <DSelectUser @includeGroups="visible" @load={{load}} />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
 
         const row = optionNamed("anonymous_users");
@@ -1052,7 +1052,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.select("staff");
         const group = onChange.lastCall.args[1];
         await select.open();
@@ -1101,7 +1101,7 @@ module(
             />
           </template>
         );
-        const select = new DSelect();
+        const select = dSelect();
         await select.open();
         assert.dSelect(select).hasOptions(["a-group"]);
 
