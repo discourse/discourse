@@ -15,7 +15,7 @@ const DAY_OFFSETS = new Map([
   ["ArrowDown", 7],
 ]);
 
-function dayButtonDate(button) {
+export function dayButtonDate(button) {
   const { pikaYear, pikaMonth, pikaDay } = button.dataset;
   return new Date(pikaYear, pikaMonth, pikaDay);
 }

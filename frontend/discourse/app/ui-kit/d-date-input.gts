@@ -8,7 +8,10 @@ import { modifier } from "ember-modifier";
 import type { MomentInput } from "moment";
 import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import type { CapabilitiesService } from "discourse/services/capabilities";
-import { handleDayKeyDown } from "discourse/ui-kit/d-date-picker";
+import {
+  dayButtonDate,
+  handleDayKeyDown,
+} from "discourse/ui-kit/d-date-picker";
 import { i18n } from "discourse-i18n";
 
 /** Legacy global supplied by the application, without introducing a module import. */
@@ -128,7 +131,6 @@ function parseCalendarDate(text: string, format: string) {
   const date = [
     moment(value, format),
     moment(value, moment.ISO_8601),
-    moment(value, moment.RFC_2822),
     moment(value, "L"),
   ].find((candidate) => {
     const { unusedTokens, unusedInput } = candidate.parsingFlags();
@@ -315,14 +317,7 @@ export default class DDateInput extends Component<DDateInputSignature> {
         const pick = event.key === "Enter" || event.key === " ";
 
         if (pick && target.matches("td:not(.is-selected) > .pika-day")) {
-          const { pikaYear, pikaMonth, pikaDay } = target.dataset;
-          picker.setDate(
-            moment([
-              Number(pikaYear),
-              Number(pikaMonth),
-              Number(pikaDay),
-            ]).toDate()
-          );
+          picker.setDate(dayButtonDate(target));
         }
 
         if (pick || isEscape(event) || event.key === "Tab") {

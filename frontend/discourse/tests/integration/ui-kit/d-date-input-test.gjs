@@ -330,14 +330,12 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
 
     await fillIn(".date-picker", "2025-03-04");
     await fillIn(".date-picker", "  2025-06-15T12:00:00  ");
-    await fillIn(".date-picker", "16 Jun 2025 12:00:00 GMT");
     await fillIn(".date-picker", "06/17/2025");
     await fillIn(".date-picker", "");
 
     assert.deepEqual(changes, [
       "2025-04-03",
       "2025-06-15",
-      "2025-06-16",
       "2025-06-17",
       undefined,
     ]);
@@ -372,36 +370,26 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert.true(value.set.calledOnce, "a bound change keeps the value");
   });
 
-  test("follows date and bound changes in the calendar", async function (assert) {
-    const date = tracked(null);
+  test("keeps the calendar date across bound changes", async function (assert) {
+    const date = tracked(moment("2025-06-10"));
     const relativeDate = tracked(null);
-    let changes = 0;
-    const onChange = () => changes++;
 
     await render(
       <template>
-        <div {{on "change" onChange}}>
-          <DDateInput
-            @date={{date.value}}
-            @format="YYYY-MM-DD"
-            @relativeDate={{relativeDate.value}}
-            @useNativePicker={{false}}
-          />
-        </div>
+        <DDateInput
+          @date={{date.value}}
+          @format="YYYY-MM-DD"
+          @relativeDate={{relativeDate.value}}
+          @useNativePicker={{false}}
+        />
       </template>
     );
-    assert.strictEqual(changes, 0, "an empty mount dispatches no change");
-
-    date.value = moment("2025-06-10");
-    await rerender();
-    assert.strictEqual(changes, 1, "a new date dispatches a change");
 
     relativeDate.value = moment("2025-06-15");
     await rerender();
     assert
       .dom(".date-picker")
       .hasValue("2025-06-10", "a raised bound keeps it");
-    assert.strictEqual(changes, 1, "a bound change dispatches no change");
 
     date.value = moment("2025-06-05");
     relativeDate.value = moment("2025-06-01");

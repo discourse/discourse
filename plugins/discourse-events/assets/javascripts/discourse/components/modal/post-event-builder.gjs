@@ -1299,7 +1299,6 @@ export default class PostEventBuilder extends Component {
                     <DDateInput
                       @date={{this.recurrenceUntil}}
                       @onChange={{this.setRecurrenceUntil}}
-                      @timezone={{@model.event.timezone}}
                     />
                   </form.Container>
                 {{/if}}
