@@ -272,27 +272,12 @@ class Post < ActiveRecord::Base
   end
 
   def publish_change_to_clients!(type, opts = {})
-    # special failsafe for posts missing topics consistency checks should fix,
-    # but message is safe to skip
-    return unless topic
+    if %i[created revised].include?(type) && DB.transaction_open?
+      publish_change_after_commit(id, type, opts.dup)
+      return
+    end
 
-    skip_topic_stats = opts.delete(:skip_topic_stats)
-
-    message = {
-      id: id,
-      post_number: post_number,
-      updated_at: Time.now,
-      user_id: user_id,
-      last_editor_id: last_editor_id,
-      type: type,
-      version: version,
-    }
-
-    message[:username] = user&.username if type == :created
-    message.merge!(opts)
-
-    publish_message!("/topic/#{topic_id}", message)
-    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+    publish_change_now!(type, **opts)
   end
 
   def publish_message!(channel, message, opts = {})
@@ -1338,7 +1323,38 @@ class Post < ActiveRecord::Base
     SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
   end
 
+  protected
+
+  def publish_change_now!(type, skip_topic_stats: false, **opts)
+    return unless topic
+
+    message = {
+      id: id,
+      post_number: post_number,
+      updated_at: Time.now,
+      user_id: user_id,
+      last_editor_id: last_editor_id,
+      type: type,
+      version: version,
+    }
+
+    message[:username] = user&.username if type == :created
+    message.merge!(opts)
+
+    publish_message!("/topic/#{topic_id}", message)
+    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+  end
+
   private
+
+  def publish_change_after_commit(post_id, type, opts)
+    DB.after_commit do
+      posts = type == :revised ? Post.with_deleted : Post.all
+      posts.find_by(id: post_id)&.publish_change_now!(type, **opts)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Failed to publish a committed post change")
+    end
+  end
 
   def enforce_interactive_bot_post_limits
     return unless user&.interactive_bot? && !user.staff?
