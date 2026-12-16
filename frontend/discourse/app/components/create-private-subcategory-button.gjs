@@ -6,6 +6,15 @@ import DButton from "discourse/ui-kit/d-button";
 
 export default class CreatePrivateSubcategoryButton extends Component {
   @service modal;
+  @service siteSettings;
+
+  get canCreateSubcategory() {
+    const category = this.args.category;
+    return (
+      category?.can_manage_private_space &&
+      category.ancestors.length < this.siteSettings.max_category_nesting
+    );
+  }
 
   @action
   openModal() {
@@ -15,7 +24,7 @@ export default class CreatePrivateSubcategoryButton extends Component {
   }
 
   <template>
-    {{#if @category.can_manage_private_space}}
+    {{#if this.canCreateSubcategory}}
       <DButton
         class="btn-default create-private-subcategory"
         @action={{this.openModal}}
