@@ -2512,6 +2512,25 @@ RSpec.describe TopicsController do
       context "with tags" do
         before { SiteSetting.tagging_enabled = true }
 
+        it "adds a parent required by the destination when resubmitting the same tag ID" do
+          parent = Fabricate(:tag)
+          topic.tags = [tag]
+          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
+          destination =
+            Fabricate(
+              :category,
+              allowed_tag_groups: [group.name],
+              allow_global_tags: false,
+              minimum_required_tags: 2,
+            )
+
+          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.category).to eq(destination)
+          expect(topic.tags).to contain_exactly(tag, parent)
+        end
+
         describe "tagging by name" do
           it "adds, creates, and removes tags by name, skipping revisions for unchanged tags" do
             expect do
