@@ -490,6 +490,28 @@ describe FinalDestination::HTTP do
       end
     end
 
+    it "stops reading a response whose chunk framing runs past the cap" do
+      server = TCPServer.new("127.0.0.1", 0)
+      flooder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n")
+          trailer = "X-Junk: #{"a" * 64.kilobytes}\r\n"
+          loop { client.write(trailer) }
+        rescue IOError, SystemCallError
+        ensure
+          client&.close
+        end
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.max_body_bytes = 1.kilobyte
+
+      expect { http.start { |h| h.get("/") } }.to raise_error(FinalDestination::ResponseTooLarge)
+    ensure
+      flooder&.kill
+      server&.close
+    end
+
     it "reads a larger body when the caller raises the cap" do
       stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|
