@@ -37,11 +37,15 @@ export default class Revision extends Component {
     }));
   }
 
+  get layoutLabel() {
+    return i18n(
+      `post.revisions.displays.${this.args.isUnified ? "unified" : "split"}`
+    );
+  }
+
   get layoutTitle() {
     return i18n("post.revisions.displays.current_layout", {
-      layout: i18n(
-        `post.revisions.displays.${this.args.isUnified ? "unified" : "split"}`
-      ),
+      layout: this.layoutLabel,
     });
   }
 
@@ -227,13 +231,12 @@ export default class Revision extends Component {
           />
         {{else}}
           <DMenu
-            @icon={{if @isUnified "far-square" "table-columns"}}
             @identifier="revision-layout"
             @inline={{true}}
             @title={{this.layoutTitle}}
             @triggerClass="btn-default revision-display__layout-trigger"
           >
-            <:trigger>{{dIcon "angle-down"}}</:trigger>
+            <:trigger>{{this.layoutLabel}} {{dIcon "angle-down"}}</:trigger>
             <:content as |menu|>
               <DDropdownMenu as |dropdown|>
                 {{#each this.layoutOptions as |option|}}

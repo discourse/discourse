@@ -5524,7 +5524,7 @@ en:
           content: "Content"
           layout: "Layout"
           current_layout: "Layout: %{layout}"
-          rendered: "Rendered"
+          rendered: "Rich"
           raw: "Raw"
           unified: "Unified"
           split: "Side by side"
