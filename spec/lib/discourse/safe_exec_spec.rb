@@ -332,4 +332,116 @@ RSpec.describe Discourse::SafeExec do
       expect(output).to eq("x" * 1024)
     end
   end
+
+  describe ".fork" do
+    it "returns the serialized result of a block executed in a sandboxed child" do
+      result = described_class.fork(timeout: 5) { { "ok" => true, "pages" => %w[a b] } }
+
+      expect(result).to eq({ "ok" => true, "pages" => %w[a b] })
+    end
+
+    it "propagates StandardError raised inside the block as ExecutionError" do
+      expect {
+        described_class.fork(timeout: 5) { raise ArgumentError, "bad input" }
+      }.to raise_error(described_class::ExecutionError, /ArgumentError: bad input/)
+    end
+
+    it "scrubs truncated multibyte error messages from the child" do
+      expect {
+        described_class.fork(timeout: 5) { raise ArgumentError, "é" * 3000 }
+      }.to raise_error(described_class::ExecutionError) { |error|
+        expect(error.message.valid_encoding?).to eq(true)
+      }
+    end
+
+    it "raises ExecutionError when the child exits cleanly without writing a response" do
+      expect { described_class.fork(timeout: 5) { exit!(0) } }.to raise_error(
+        described_class::ExecutionError,
+        /Invalid sandbox response/,
+      )
+    end
+
+    it "raises ExecutionError when the child writes a non-Hash payload to stdout" do
+      expect {
+        described_class.fork(timeout: 5) do
+          $stdout.write("W")
+          $stdout.flush
+          exit!(0)
+        end
+      }.to raise_error(described_class::ExecutionError, /Invalid sandbox response/)
+    end
+
+    it "raises TimeoutError when the block exceeds the wall-clock timeout" do
+      expect { described_class.fork(timeout: 0.2, cpu_seconds: 5) { sleep 5 } }.to raise_error(
+        described_class::TimeoutError,
+      )
+    end
+
+    it "does not run parent at_exit hooks when a forked child times out" do
+      Tempfile.create("safe-exec-at-exit") do |marker|
+        marker_path = marker.path
+        File.delete(marker_path)
+        parent_pid = Process.pid
+
+        at_exit { File.write(marker_path, "ran") if Process.pid != parent_pid }
+
+        expect {
+          described_class.fork(
+            write: [File.dirname(marker_path)],
+            file_size_bytes: 1024,
+            timeout: 0.2,
+            cpu_seconds: 5,
+          ) { sleep 5 }
+        }.to raise_error(described_class::TimeoutError)
+        expect(File.exist?(marker_path)).to eq(false)
+      end
+    end
+
+    it "raises OutputTooLargeError when serialized output exceeds max_output_bytes" do
+      expect {
+        described_class.fork(timeout: 5, max_output_bytes: 1024) { "x" * 4096 }
+      }.to raise_error(described_class::OutputTooLargeError)
+    end
+
+    it "enforces memory_headroom_bytes on Linux" do
+      skip "Linux /proc/self/status is required" if !File.readable?("/proc/self/status")
+
+      expect {
+        described_class.fork(timeout: 5, memory_headroom_bytes: 128 * 1024 * 1024) do
+          chunks = []
+          loop { chunks << ("x" * (32 * 1024 * 1024)) }
+        end
+      }.to raise_error(described_class::ExecutionError)
+    end
+
+    it "denies reading files outside the Landlock allowlist" do
+      skip "Landlock is not supported" if !described_class.landlock_supported?
+
+      Tempfile.create("safe-exec-fork") do |tempfile|
+        tempfile.write("secret")
+        tempfile.close
+
+        expect { described_class.fork(timeout: 5) { File.read(tempfile.path) } }.to raise_error(
+          described_class::ExecutionError,
+          /Errno::EACCES/,
+        )
+
+        expect(
+          described_class.fork(read: [tempfile.path], timeout: 5) { File.read(tempfile.path) },
+        ).to eq("secret")
+      end
+    end
+
+    it "denies network access and child processes when Landlock is supported" do
+      skip "Landlock is not supported" if !described_class.landlock_supported?
+
+      expect { described_class.fork(timeout: 5) { UDPSocket.new } }.to raise_error(
+        described_class::ExecutionError,
+      )
+
+      expect {
+        described_class.fork(timeout: 5) { Process.wait(Process.spawn("/bin/true")) }
+      }.to raise_error(described_class::ExecutionError)
+    end
+  end
 end
