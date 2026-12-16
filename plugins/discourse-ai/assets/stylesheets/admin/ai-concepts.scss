@@ -682,20 +682,16 @@ a.ai-concept-pill {
     margin-left: auto;
   }
 
+  // Full-width map with the details below it.
   &__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 20em;
-    align-items: start;
+    display: flex;
+    flex-direction: column;
     gap: var(--space-3);
-
-    @media (width <= 900px) {
-      grid-template-columns: 1fr;
-    }
   }
 
   &__canvas {
     position: relative;
-    min-height: 32em;
+    height: clamp(20rem, 65vh, 44rem);
     border: 1px solid var(--content-border-color);
     border-radius: var(--d-border-radius);
     background: var(--secondary);
@@ -705,7 +701,7 @@ a.ai-concept-pill {
   &__svg {
     display: block;
     width: 100%;
-    height: 36em;
+    height: 100%;
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -843,14 +839,48 @@ a.ai-concept-pill {
     border: 1px solid var(--primary-low-mid);
   }
 
+  &__rank-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    columns: 16em 3;
+    column-gap: var(--space-6);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-1) 0;
+      border-bottom: 1px solid var(--content-border-color);
+      break-inside: avoid;
+    }
+  }
+
   &__rank-name {
     padding: 0;
     text-align: left;
+    min-width: 0;
   }
 
   &__rank-value {
-    text-align: right;
+    margin-left: auto;
+    color: var(--primary-medium);
     font-variant-numeric: tabular-nums;
+  }
+
+  &__details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+    gap: var(--space-4) var(--space-6);
+    align-items: start;
+  }
+
+  &__details-col > h4:first-child {
+    margin-top: 0;
+  }
+
+  &__filter-link {
+    margin-top: var(--space-3);
   }
 
   h4 {
