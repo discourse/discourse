@@ -87,7 +87,6 @@ pt_BR:
     ai_ask_ai_report_max_asks: "Número máximo de perguntas analisadas por relatório. Usa todas as perguntas do período selecionado ou as mais recentes até este limite, o que for menor. Relatórios maiores exigem mais contexto do modelo e podem custar mais."
     ai_ask_ai_report_recipient_groups: "Grupos que recebem as MPs automáticas do relatório semanal e podem ser incluídos nas MPs de relatórios manuais. Os relatórios incluem as perguntas de usuários. Deixe em branco para manter os relatórios automáticos apenas no painel de controle."
     discourse_ai_enabled: "Ative o plugin de IA do Discourse."
-    enable_ai_bot_starred_conversations: "Permitir que os usuários marquem conversas com o bot de IA com estrela e exibi-las em uma seção \"Com estrela\" da barra lateral."
     ai_default_llm_model: "O modelo de linguagem padrão para recursos e agentes de IA que não especificam o seu próprio"
     ai_artifact_security: "O sistema de artefatos de IA gera IFRAMEs com código executável. with runnable code. O modo restrito obriga o(a) usuário(a) a clicar mais uma vez para executar o código. O modo Lax permite que ele(a) forneça uma execução automática de artefatos com IA para exibição automática. o modo desativado destiva o sistema de artefatos."
     ai_artifact_authoring_allowed_groups: "Grupos confiáveis que podem criar e revisar artefatos de IA nas próprias postagens editáveis. Sem nenhum grupo selecionado, apenas administradores podem criá-los diretamente. O código do artefato pode identificar quem está visualizando com sessão iniciada e usar o armazenamento do artefato em nome dessas pessoas. Isso não concede direitos de compartilhamento independente. Defina {{setting:ai_artifact_security}} como strict para exigir um clique nas pré-visualizações dentro das postagens."
@@ -210,8 +209,9 @@ pt_BR:
     ai_discord_allowed_guilds: "As guildas do Discord (servidores) nas quais o bot tem permissão para pesquisar"
     ai_translation_enabled: "Ativar o recurso de tradução por IA"
     ai_reviewable_action_suggestions_enabled: "Gerar sugestões de ação para itens pendentes na fila de revisão."
-    ai_reviewable_action_decision_model: "Enviar itens de revisão pendentes, incluindo conteúdo privado sinalizado, para este modelo de decisão para obter sugestões de ação. Deixe em branco para desativar."
-    ai_reviewable_action_min_confidence: "Confiança mínima necessária para exibir uma ação de revisão sugerida, de 0 a 1."
+    ai_reviewable_action_decision_model: "O modelo recebe os itens pendentes, incluindo conteúdo privado sinalizado. Para respostas, ele também pode receber trechos públicos do mesmo tópico. Os logs de auditoria de IA podem reter esses trechos. Deixe em branco para desativar."
+    ai_reviewable_action_min_confidence: "Em 0,90, qualquer um dos veredictos precisa de 90% de confiança. Uma penalidade deve atingir o mesmo mínimo de forma independente."
+    ai_reviewable_action_custom_instructions: "Para análises futuras. Exemplo: membros costumam colar rascunhos traduzidos. Digitar rápido, por si só, não é spam."
     ai_dsa_classification_decision_model: "Escolher o modelo usado para sugerir regras da comunidade e categorias durante a classificação DSA. Deixe em branco para desativar as sugestões."
     ai_translation_locale_detector_decision_model: "Modelo de decisão que detecta o idioma do conteúdo antes de ele ser traduzido. O conteúdo em um idioma que ele não consegue identificar com confiança é deixado para o agente detector de idioma. Deixe em branco para detectar todos os idiomas com o agente."
     ai_translation_category_scope: "Escolher quais categorias a tradução por IA pode usar. As opções de inclusão e exclusão usam {{setting:ai_translation_categories}}. Mensagens pessoais são controladas por {{setting:ai_translation_personal_messages}}."
@@ -266,6 +266,9 @@ pt_BR:
       flagged_by_toxicity: O plugin de IA sinalizou isto após classificar como tóxico.
       flagged_by_nsfw: O plugin de IA sinalizou isto após classificar pelo menos uma das imagens anexas como NSFW.
   reports:
+    concept_activity:
+      title: "Atividade de conceitos"
+      description: "Quais conceitos inferidos as pessoas visualizaram e sobre os quais fizeram postagens no período, com o sentimento das postagens, conceitos vizinhos e principais participantes."
     sentiment_analysis:
       title: "Análise de sentimento"
       description: "Este relatório fornece análise de sentimento para a postagem agrupados por categorias, com pontuações positivas, negativas e neutras para cada postagem e categoria."
@@ -359,6 +362,25 @@ pt_BR:
       title: "😲 Surpresa"
       description: "Postagens classificadas com a emoção surpresa usando o back-end de classificação de emoções selecionado."
   discourse_ai:
+    review_queue:
+      approve_user: "Aprovar usuário(a)"
+      fast_typing_time: "Digitação rápida (%{seconds} s)"
+      reasons:
+        fast_typer: "Digitação rápida"
+        suspect_user: "Perfil suspeito"
+        auto_silence_regex: "Padrão de primeira postagem"
+        watched_word: "Palavra em acompanhamento"
+        email_spam: "Cabeçalho de spam no e-mail"
+        email_auth_res_enqueue: "Autenticação de e-mail"
+        post_count: "Primeiras postagens"
+        group: "Aprovação do grupo"
+        new_topics_unless_allowed_groups: "Aprovação de novo tópico"
+        category: "Aprovação da categoria"
+        staged: "Usuário(a) encenado(a)"
+        must_approve_users: "Aprovação de conta"
+        invite_only: "Apenas convites"
+        contains_media: "Mídia incorporada"
+        queued_by_staff: "Enviado à fila pela equipe"
     ask_ai_reports:
       no_model: "Configure um modelo de linguagem de IA padrão antes de gerar relatórios."
       no_asks: "Não há perguntas correspondentes às configurações do relatório neste período."
@@ -428,6 +450,9 @@ pt_BR:
         edit_tag: "Atualizar tag"
         find_category: "Encontrar categorias"
         get_category: "Obter configurações da categoria"
+        get_source_version: "Obter versão do código-fonte"
+        list_authoring_guides: "Listar guias de criação"
+        read_authoring_guide: "Ler guia de criação"
         list_categories: "Listar categorias"
         list_tags: "Listar etiquetas"
         set_category_permissions: "Definir permissões da categoria"
@@ -450,8 +475,6 @@ pt_BR:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1108,6 +1131,9 @@ pt_BR:
         read_site_setting: "Ler configuração do site"
         list_upcoming_changes: "Listar alterações previstas"
         list_mcp_activity: "Listar a atividade dos seus agentes de IA"
+        discourse_source_version: "Obter versão do código-fonte"
+        discourse_list_authoring_guides: "Listar guias de criação"
+        discourse_read_authoring_guide: "Ler guia de criação"
         change_site_setting: "Alterar configuração do site"
         generate_appearance_change: "Criando paletas"
         save_appearance_change: "Salvar alteração de aparência"
@@ -1187,6 +1213,9 @@ pt_BR:
         read_site_setting: "Ler o valor atual de uma configuração do site"
         list_upcoming_changes: "Listar as alterações previstas disponíveis e o status de implementação de cada uma"
         list_mcp_activity: "Listar os agentes de IA que você conectou via MCP e o que eles fizeram recentemente"
+        discourse_source_version: "Informar a versão do Discourse e a revisão do Git deste site"
+        discourse_list_authoring_guides: "Listar as habilidades de criação e os guias para desenvolvedores do site"
+        discourse_read_authoring_guide: "Ler uma habilidade de criação ou um guia para desenvolvedores"
         change_site_setting: "Alterar o valor de uma configuração do site"
         generate_appearance_change: "Criar paletas legíveis e escolher fontes a partir de cores da marca ou de um site"
         save_appearance_change: "Salvar paletas ou um novo tema sem publicá-los"
@@ -1285,6 +1314,9 @@ pt_BR:
           one: "%{count} destino encontrado"
           other: "%{count} destinos encontrados"
         read_site_setting: "Lendo configuração do site %{setting_name}"
+        discourse_source_version: "Verificou a versão do Discourse do site"
+        discourse_list_authoring_guides: "Listou os guias de criação"
+        discourse_read_authoring_guide: "Leu o guia de criação %{path}"
         list_upcoming_changes: "Listando alterações previstas"
         list_mcp_activity:
           one: "Listando a atividade dos seus agentes de IA do último dia"
@@ -1537,6 +1569,12 @@ pt_BR:
       list_mcp_activity:
         errors:
           not_allowed: "Apenas administradores podem visualizar a atividade de agentes de IA."
+      get_source_version:
+        errors:
+          not_allowed: "Somente administradores podem verificar a versão do código-fonte do site."
+      authoring_guides:
+        errors:
+          not_allowed: "Somente administradores podem ler os guias de criação do site."
       list_upcoming_changes:
         errors:
           not_allowed: "Somente administradores podem visualizar as alterações previstas."
@@ -1832,6 +1870,11 @@ pt_BR:
         disabled: "O recurso de tradução por IA não está totalmente configurado."
         all_posts_translated: "Todas as postagens neste tópico já foram traduzidas."
     concepts:
+      activity_report:
+        dashboard_label: "Conceitos"
+        metrics:
+          views: "Visualizações"
+          posts: "Postagens"
       filter:
         description: "Filtrar tópicos por conceito inferido"
         concepts_any: "Incluir tópicos que correspondam a qualquer um destes conceitos"

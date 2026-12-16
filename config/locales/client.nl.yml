@@ -4628,6 +4628,8 @@ nl:
         icon_required: "Selecteer een pictogram."
         groups_required: "Selecteer minstens één groep voor deze goedkeuringsmodus."
       name: "Categorienaam"
+      description_mode:
+        simple: "Simpele modus"
       icon_search_placeholder: "Zoeken…"
       description: "Beschrijving"
       logo: "Logoafbeelding categorie"
@@ -4654,9 +4656,6 @@ nl:
       no_description: "Voeg een beschrijving toe voor deze categorie."
       change_in_category_topic: "Beschrijving bewerken"
       latest_topics: "Nieuwste topics"
-      description_updated: "Beschrijving bijgewerkt"
-      description_expand: "Meer weergeven"
-      description_collapse: "Minder weergeven"
       already_used: "Deze kleur is al in gebruik door een andere categorie"
       color_palette: "Kleurenpalet"
       security: "Beveiliging"
@@ -6302,9 +6301,6 @@ nl:
             server_settings:
               title: "Serverinstellingen"
               header_description: "Configureer instellingen voor e-mails die naar je leden worden verzonden"
-            preview_summary:
-              title: "Voorbeeld van samenvatting"
-              header_description: "Bekijk een voorbeeld van de samenvattings-e-mails die naar inactieve leden worden gestuurd"
             advanced_test:
               title: "Geavanceerde test"
               header_description: "Bekijk hoe Discourse ontvangen e-mails verwerkt"
@@ -6356,7 +6352,6 @@ nl:
           header_description: "Plug-ins verbeteren je community met extra functies. Zowel vooraf geïnstalleerde als aangepaste plug-ins worden hieronder vermeld."
         api_keys:
           title: "API-sleutels"
-          header_description: "Met de functie API-sleutels kun je Discourse veilig integreren met externe systemen en handelingen automatiseren. Beheerders kunnen sleutels met specifieke bereiken maken om de toegang tot bronnen en gevoelige gegevens te controleren. Bereiken beperken de functionaliteit en zorgen voor een betere beveiliging."
           keywords: "token|bereik"
         webhooks:
           title: "Webhooks"
@@ -6628,7 +6623,6 @@ nl:
         no_custom_groups: "Een nieuwe aangepaste groep maken"
       api_keys:
         title: "API-sleutels"
-        description: "Met de functie API-sleutels kun je Discourse veilig integreren met externe systemen en handelingen automatiseren. Beheerders kunnen sleutels met specifieke bereiken maken om de toegang tot bronnen en gevoelige gegevens te controleren. Bereiken beperken de functionaliteit en zorgen voor een betere beveiliging."
         add: "API-sleutel toevoegen"
         edit: "Bewerken"
         save: "Opslaan"
@@ -6641,6 +6635,8 @@ nl:
         revoked: "Ingetrokken"
         delete: Permanent verwijderen
         no_api_keys: "Je hebt nog geen API-sleutels."
+        ip_access:
+          any: "Alle"
       api:
         generate_master: "Master-API-sleutel genereren"
         none: "Er zijn op dit moment geen actieve API-sleutels."
@@ -6669,6 +6665,9 @@ nl:
         single_user: "Enkele gebruiker"
         user_placeholder: Voer gebruikersnaam in
         description_placeholder: Waar wordt deze sleutel voor gebruikt?
+        ip:
+          site: "Standaard voor website"
+          default_label: "Standaard voor website:"
         save: Opslaan
         revoked: Ingetrokken
         expires: Verloopt
@@ -6679,12 +6678,8 @@ nl:
           never: Nooit
           until: "Tot %{date}"
         delete: Permanent verwijderen
-        not_shown_again: Deze sleutel wordt niet meer weergegeven. Zorg dat je een kopie maakt voordat je verder gaat.
         continue: Doorgaan
         scopes:
-          description: |
-            Bij het gebruik van bereiken kun je een API-sleutel beperken tot een bepaalde groep eindpunten.
-            Je kunt ook definiëren welke parameters worden toegestaan. Gebruik komma's om meerdere waarden te scheiden.
           title: Scopes
           one_or_more: Er moet minimaal één bereik worden geselecteerd.
           granular: Granulair
@@ -7475,6 +7470,7 @@ nl:
           footer:
             text: "Voettekst"
             title: "Basis-HTML die onderaan de pagina moet worden weergegeven"
+          email: "E-mailadres"
           embedded_scss:
             text: "Ingebedde CSS"
             title: "CSS die moet worden opgenomen wanneer Discourse-reacties worden ingesloten op een andere site"
@@ -7647,7 +7643,6 @@ nl:
         settings: "Instellingen"
         templates: "Sjablonen"
         templates_title: "E-mailsjablonen"
-        preview_digest: "Voorbeeld van samenvatting"
         advanced_test:
           title: "Geavanceerde test"
           desc: "Zie hoe Discourse ontvangen e-mails verwerkt. Plak hieronder het volledige oorspronkelijke e-mailbericht zodat de e-mail goed wordt verwerkt."
@@ -7673,7 +7668,10 @@ nl:
         send_test: "Test-e-mail verzenden"
         sent_test: "verzonden!"
         delivery_method: "Verzendmethode"
-        preview_digest_desc: "Bekijk een voorbeeld van de e-mailsamenvattingen die naar inactieve leden worden gestuurd."
+        preview_types:
+          digest: "Samenvatting"
+        preview_default_theme: "Standaard voor website"
+        preview_subject: "Onderwerp"
         refresh: "Vernieuwen"
         send_digest_label: "Dit resultaat verzenden naar:"
         send_digest: "Verzenden"
@@ -7683,7 +7681,6 @@ nl:
         text: "tekst"
         html_preview: "Voorbeeld van e-mailinhoud"
         last_seen_user: "Gebruiker laatst gezien:"
-        no_result: "Geen resultaten gevonden voor samenvatting."
         reply_key: "Antwoordsleutel"
         post_link_with_smtp: "Plaatsings- en SMTP-gegevens"
         skipped_reason: "Reden van overslaan"
@@ -7766,6 +7763,8 @@ nl:
           no_previous: "Er is geen vorige waarde"
           deleted: "Geen nieuwe waarde. De record was verwijderd."
           filter_date_time: "Filteren op datum en tijd"
+          api_key_allowed_ips_default: "Standaard voor website"
+          api_key_allowed_ips_none: "Geen"
           actions:
             permanently_delete_post_revisions: "berichtrevisies permanent verwijderen"
             delete_user: "gebruiker verwijderen"
@@ -8058,6 +8057,9 @@ nl:
               description: "Voor invoervelden kun je het type invoer bepalen dat wordt verwacht (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Voorbeeld weergeven"
+        localizations:
+          title: "Vertalingen"
+          unknown_source_language: "Onbekend"
         field_placeholders:
           validations: "voer hier validaties in"
           id: "voer-hier--de-ID-in"
@@ -8654,6 +8656,8 @@ nl:
           modal_no: "Nee, wijziging alleen vanaf nu toepassen"
         simple_list:
           add_item: "Item toevoegen…"
+        ip_address_list:
+          remove_entry: "%{entry} verwijderen"
         json_schema:
           edit: Editor starten
           modal_title: "%{name} bewerken"

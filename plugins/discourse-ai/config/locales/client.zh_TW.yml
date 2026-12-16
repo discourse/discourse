@@ -244,15 +244,23 @@ zh_TW:
               description: "允許為系統使用者創建的貼文添加標簽。"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "自訂指令"
+        outcome_not_spam: "非垃圾資訊"
+        outcome_spam: "垃圾資訊"
       review_bulk:
         refresh: "重新整理"
         columns:
           user: "使用者"
-          reason: "檢舉為"
+          reason: "原因"
           created: "建立時間"
           status: "狀態"
         status:
           applying: "套用中…"
+      review_scan:
+        pagination:
+          previous: "上一個"
+          next: "下一步"
       copied: "已複製"
       view_raw: "檢視原始內容"
       view_decoded: "檢視解碼後內容"
@@ -438,6 +446,7 @@ zh_TW:
             automation: "自動化"
             agents: "智能體"
         review_queue:
+          ai_reviewable_action_custom_instructions: "自訂指令"
           setting_groups:
             settings: "設置"
         image_caption:
@@ -1080,6 +1089,18 @@ zh_TW:
         primary_badge: "主要"
         promote_to_tag:
           tag_name: "標記名稱"
+        activity:
+          views: "觀看"
+          posts: "新發表的貼文"
+          topics: "主題"
+          negative: "負面"
+          neutral: "中性色"
+          positive: "正面"
+          top_topics: "熱門主題"
+          participant_posts:
+            other: "%{count} 篇貼文"
+          participant_reactions:
+            other: "%{count} 個反應"
         hierarchy:
           topics_count:
             other: "%{count} 個話題"
@@ -1343,7 +1364,6 @@ zh_TW:
           enable_reasoning: "啟用推理（僅適用于推理模型）"
           adaptive_thinking: "啟用自適應思考（推薦用于 Claude 4.6 模型）"
           enable_thinking: "啟用思考（Gemini 2.5模型 - 使用 token 預算）"
-          thinking_level: "思考級別（Gemini 3 模型 - 控制推理深度）"
           gemini_interactions_thinking_level: "思維水平"
           thinking_tokens: "用于思考的 token 數量"
           reasoning_tokens: "用于推理的 token 數量"

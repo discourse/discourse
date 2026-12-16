@@ -4180,6 +4180,8 @@ fi:
       save_error: Alueen tallennuksessa tapahtui virhe.
       validations:
         icon_required: "Valitse kuvake."
+      description_mode:
+        simple: "Piilota lisäasetukset"
       icon_search_placeholder: "Hae…"
       description: "Kuvaus"
       logo_description: "Suositeltu kuvasuhde on 1:1 ja vähimmäiskoko 200 pikseliä. Jos tämä jätetään tyhjäksi, kuvaa ei näytetä."
@@ -4199,8 +4201,6 @@ fi:
       no_description: "Lisää alueelle kuvaus."
       change_in_category_topic: "Muokkaa kuvausta"
       latest_topics: "Tuoreimmat ketjut"
-      description_expand: "Näytä lisää"
-      description_collapse: "Näytä vähemmän"
       already_used: "Tämä väri on jo käytössä toisella alueella"
       color_palette: "Väripaletti"
       security: "Turvallisuus"
@@ -5634,9 +5634,6 @@ fi:
             server_settings:
               title: "Palvelimen asetukset"
               header_description: "Määritä jäsenillesi lähetettävien sähköpostien asetukset"
-            preview_summary:
-              title: "Esikatsele yhteenveto"
-              header_description: "Esikatsele ei-aktiivisille käyttäjille lähetettyjen yhteenvetosähköpostien sisältöä"
             advanced_test:
               title: "Edistynyt testi"
               header_description: "Katso, miten Discourse käsittelee vastaanotettuja sähköposteja"
@@ -5688,7 +5685,6 @@ fi:
           header_description: "Lisäosat parantavat yhteisöäsi lisäominaisuuksilla. Sekä esiasennetut että mukautetut lisäosat on listattu alla."
         api_keys:
           title: "API-avaimet"
-          header_description: "API-avainten avulla voit integroida turvallisesti Discoursen ulkoisiin järjestelmiin ja automatisoida toimintoja. Ylläpitäjät voivat luoda avaimia tietyillä laajuuksilla hallitakseen pääsyä resursseihin ja arkaluontoisiin tietoihin. Laajuudet rajoittavat toimintoja ja näin ollen parantavat turvallisuutta."
           keywords: "tunnus|laajuus"
         webhooks:
           title: "Webhookit"
@@ -5944,7 +5940,6 @@ fi:
         no_custom_groups: "Luo uusi mukautettu ryhmä"
       api_keys:
         title: "API-avaimet"
-        description: "API-avainten avulla voit integroida turvallisesti Discoursen ulkoisiin järjestelmiin ja automatisoida toimintoja. Ylläpitäjät voivat luoda avaimia tietyillä laajuuksilla hallitakseen pääsyä resursseihin ja arkaluontoisiin tietoihin. Laajuudet rajoittavat toimintoja ja näin ollen parantavat turvallisuutta."
         add: "Lisää API-avain"
         edit: "Muokkaa"
         save: "Tallenna"
@@ -5956,6 +5951,8 @@ fi:
         revoked: "Peruttu"
         delete: Poista pysyvästi
         no_api_keys: "Sinulla ei ole vielä API-avaimia."
+        ip_access:
+          any: "Mikä tahansa"
       api:
         generate_master: "Luo API-rajapinnan pääavain"
         none: "Aktiivisia API-avaimia ei ole tällä hetkellä."
@@ -5984,6 +5981,9 @@ fi:
         single_user: "Yksittäinen käyttäjä"
         user_placeholder: Anna käyttäjätunnus
         description_placeholder: Mitä tällä avaimella voi tehdä?
+        ip:
+          site: "Sivuston oletus"
+          default_label: "Sivuston oletus:"
         save: Tallenna
         revoked: Peruttu
         expires: Vanhenee
@@ -5993,11 +5993,8 @@ fi:
           title: Vanhenee
           never: Ei koskaan
         delete: Poista pysyvästi
-        not_shown_again: Tätä avainta ei näytetä uudelleen. Kopioi se ennen jatkamista.
         continue: Jatka
         scopes:
-          description: |
-            Kun käytät näkyvyysalueita, voit rajoittaa API-avaimen tiettyyn joukkoon päätepisteitä. Voit myös määritellä mitkä parametrit ovat sallittuja. Erota eri arvot pilkuilla.
           title: Näkyvyysalueet
           one_or_more: Vähintään yksi soveltamisala on valittava.
           granular: Rakeinen
@@ -6761,6 +6758,7 @@ fi:
           footer:
             text: "Alatunniste"
             title: "Perus-HTML, joka renderöidään sivun alareunaan"
+          email: "Sähköpostiosoite"
           embedded_scss:
             text: "Upotettu CSS"
             title: "CSS, joka sisällytetään, kun Discoursen kommentteja upotetaan toiselle sivustolle"
@@ -6929,7 +6927,6 @@ fi:
         settings: "Asetukset"
         templates: "Mallit"
         templates_title: "Sähköpostimallit"
-        preview_digest: "Esikatsele yhteenveto"
         advanced_test:
           title: "Edistynyt testi"
           desc: "Katso miten Discourse käsittelee saapuvia sähköposteja. Jotta sähköposti voidaan käsitellä oikein, liitä alle alkuperäinen sähköpostiviesti kokonaisuudessaan."
@@ -6955,7 +6952,10 @@ fi:
         send_test: "Lähetä testisähköposti"
         sent_test: "lähetetty!"
         delivery_method: "Toimitustapa"
-        preview_digest_desc: "Esikatsele ei-aktiivisille käyttäjille lähetettyjen yhteenvetosähköpostien sisältöä."
+        preview_types:
+          digest: "Yhteenveto"
+        preview_default_theme: "Sivuston oletus"
+        preview_subject: "Otsikko"
         refresh: "Päivitä"
         send_digest_label: "Lähetä tämä tulos:"
         send_digest: "Lähetä"
@@ -6965,7 +6965,6 @@ fi:
         text: "teksti"
         html_preview: "Sähköpostin sisällön esikatselu"
         last_seen_user: "Käyttäjän edellinen kirjautuminen:"
-        no_result: "Tuloksia ei löydetty yhteenvetoa varten."
         reply_key: "Vastausavain"
         post_link_with_smtp: "Viesti- ja SMTP-tiedot"
         skipped_reason: "Ohituksen syy"
@@ -7048,6 +7047,8 @@ fi:
           no_previous: "Aikaisempaa arvoa ei ole."
           deleted: "Uutta arvoa ei ole. Tietue poistettiin."
           filter_date_time: "Suodata päivämäärää ja aikaa"
+          api_key_allowed_ips_default: "Sivuston oletus"
+          api_key_allowed_ips_none: "Ei valittu"
           actions:
             permanently_delete_post_revisions: "poista viestin revisiot pysyvästi"
             delete_user: "poista käyttäjä"
@@ -7331,6 +7332,9 @@ fi:
               description: "Voit määrittää syöttökentille odotettavan syötteen tyypin (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Mallin esikatselu"
+        localizations:
+          title: "Käännökset"
+          unknown_source_language: "Tuntematon"
         field_placeholders:
           validations: "anna validoinnit tässä"
           id: "syötä-tunnus-tähän"

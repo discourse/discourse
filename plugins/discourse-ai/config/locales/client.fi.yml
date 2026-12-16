@@ -163,15 +163,23 @@ fi:
               description: "Kun tämä määritetään, se asettaa ylärajan mallin luomien saneiden enimmäismäärälle. Noudattaa LLM:n tuotossaneiden enimmäisrajaa."
     discourse_ai:
       title: "Tekoäly"
+      review_assessment:
+        custom_instructions: "Mukautetut ohjeet"
+        outcome_not_spam: "Ei roskapostia"
+        outcome_spam: "Roskaposti"
       review_bulk:
         refresh: "Päivitä"
         columns:
           user: "Käyttäjä"
-          reason: "Liputettu merkinnällä"
+          reason: "Syy"
           created: "Luotu"
           status: "Tila"
       dsa_classification:
         suggest: "Ehdota tekoälyllä"
+      review_scan:
+        pagination:
+          previous: "Edellinen"
+          next: "Seuraava"
       copied: "Kopioitiin"
       ai_decoded_transcript:
         tool: "Työkalu"
@@ -280,6 +288,7 @@ fi:
           setting_groups:
             automation: "Automaatio"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Mukautetut ohjeet"
           setting_groups:
             settings: "Asetukset"
         image_caption:
@@ -685,6 +694,17 @@ fi:
           tag_name: "Tunnisteen nimi"
         views:
           list: "Luettelo"
+        activity:
+          views: "Katseluita"
+          posts: "Viestejä"
+          topics: "Aiheet"
+          negative: "Negatiivinen"
+          neutral: "Neutraali"
+          positive: "Positiivinen"
+          top_topics: "Suositut ketjut"
+          participant_posts:
+            one: "ensimmäisen %{count} viestin"
+            other: "ensimmäisen %{count} viestin"
         hierarchy:
           topics_count:
             one: "%{count} ketju"

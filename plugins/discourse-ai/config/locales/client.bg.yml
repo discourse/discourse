@@ -43,12 +43,19 @@ bg:
               label: "Отговорете"
     discourse_ai:
       title: "ИИ"
+      review_assessment:
+        outcome_spam: "Спам"
       review_bulk:
         refresh: "Обнови"
         columns:
           user: "Потребител"
+          reason: "Причина"
           created: "Създадени"
           status: "Статус"
+      review_scan:
+        pagination:
+          previous: "Предишни"
+          next: "Напред"
       copied: "Копирано"
       ai_decoded_transcript:
         type: "Тип"
@@ -298,6 +305,14 @@ bg:
           primary: "Основен"
           relevance: "Приложимост"
         primary_badge: "Основен"
+        activity:
+          views: "Прегледи"
+          posts: "Публикации"
+          topics: "Теми"
+          top_topics: "Най-добри теми"
+          participant_posts:
+            one: "%{count} публикация"
+            other: "%{count} публикации"
         hierarchy:
           topics_count:
             one: "%{count} тема"

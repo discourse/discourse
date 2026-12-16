@@ -2372,8 +2372,6 @@ sr:
       delete_error: "Dogodila se greška pri brisanju kategorije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
       latest_topics: "Poslednje teme"
-      description_expand: "Pokaži više"
-      description_collapse: "Pokaži manje"
       already_used: "Ova boja se koristi u drugoj kategoriji."
       security: "Sigurnost"
       permissions:
@@ -3288,6 +3286,9 @@ sr:
         revoke: "Povuci"
         show_details: Detalji
         description: Opis
+        ip:
+          site: "Podrazumevana vrednost sajta"
+          default_label: "Podrazumevana vrednost sajta:"
         save: Sačuvaj
         never_expires: Nikad
         expiry:
@@ -3481,6 +3482,7 @@ sr:
             text: "CSS"
           footer:
             text: "Footer"
+          email: "E-mail"
           all_filter: "sve"
           active_filter: "Aktivno"
         schema:
@@ -3528,6 +3530,10 @@ sr:
         user: "Korisnik"
         test_email_address: "email adresa za test"
         sent_test: "poslato!"
+        preview_types:
+          digest: "Rezime"
+        preview_default_theme: "Podrazumevana vrednost sajta"
+        preview_subject: "Predmet"
         refresh: "Osveži"
         format: "Format"
         html: "html"
@@ -3577,6 +3583,8 @@ sr:
           modal_title: "Detalji"
           no_previous: "Nema prethodne vrednosti."
           deleted: "Nema nove vrednosti. Zapis je obrisan."
+          api_key_allowed_ips_default: "Podrazumevana vrednost sajta"
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "obriši korisnika"
             change_trust_level: "promeni nivo poverenja"
@@ -3652,6 +3660,8 @@ sr:
               key: "potrebno"
             type:
               key: "tip"
+        localizations:
+          unknown_source_language: "Nepoznato"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavite kao određeni korisnički nalog za potrebe ispravljanja grešaka. Moraćete se odjaviti kad završite."

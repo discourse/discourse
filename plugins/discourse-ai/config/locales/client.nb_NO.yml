@@ -38,12 +38,19 @@ nb_NO:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Last inn siden på nytt"
         columns:
           user: "Bruker"
+          reason: "Begrunnelse"
           created: "Opprettet"
           status: "Status"
+      review_scan:
+        pagination:
+          previous: "Forrige"
+          next: "Neste"
       copied: "Kopiert"
       ai_decoded_transcript:
         type: "Type"
@@ -289,6 +296,14 @@ nb_NO:
           primary: "Primær"
           relevance: "Relevanse"
         primary_badge: "Primær"
+        activity:
+          views: "Visninger"
+          posts: "Innlegg"
+          topics: "Emner"
+          top_topics: "Mest populære emner"
+          participant_posts:
+            one: "%{count} innlegg"
+            other: "%{count} innlegg"
         hierarchy:
           topics_count:
             one: "%{count} emne"

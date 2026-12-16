@@ -10,7 +10,6 @@ zh_TW:
       name: "點子"
       title: "點子"
   site_settings:
-    enable_ideas_category_type_setup: "在分類建立設定中啟用「點子」分類類型選項。"
     topic_voting_enabled: '允許使用者對話題投票？'
     topic_voting_enable_vote_limits: '依信任等級限制每位使用者的投票數'
     topic_voting_tl0_vote_limit: '允許TL0 使用者有多少票可用？'

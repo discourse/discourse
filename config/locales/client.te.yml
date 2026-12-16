@@ -3497,8 +3497,6 @@ te:
       delete_error: "ఈ వర్గం తొలగించేప్పుడు దొషం."
       no_description: "ఈ వర్గానికి వివరణ రాయండి"
       latest_topics: "తాజా విషయాలు"
-      description_expand: "మరిన్ని చూపించండి"
-      description_collapse: "తక్కువ చూపించండి"
       already_used: "ఈ రంగు వేరే వర్గం వాడింది"
       security: "సెక్యూరిటీ"
       security_add_group: "సమూహాన్ని జోడించండి"
@@ -4820,12 +4818,8 @@ te:
         expiry:
           title: గడువు ముగుస్తుంది
           never: ఎప్పటికీ వద్దు
-        not_shown_again: ఈ కీ మళ్లీ ప్రదర్శించబడదు. కొనసాగించడానికి ముందు మీరు కాపీని తీసుకున్నారని నిర్ధారించుకోండి.
         continue: కొనసాగించండి
         scopes:
-          description: |
-            స్కోప్‌లను ఉపయోగిస్తున్నప్పుడు, మీరు API కీని నిర్దిష్ట ముగింపు పాయింట్‌లకు పరిమితం చేయవచ్చు.
-            మీరు ఏ పారామితులు అనుమతించబడతారో కూడా నిర్వచించవచ్చు. బహుళ విలువలను వేరు చేయడానికి కామాలను ఉపయోగించండి.
           title: పరిధులు
           granular: కణిక
           read_only: చదవడానికి మాత్రమే
@@ -5375,6 +5369,7 @@ te:
             text: "శీర్షిక తర్వాత"
           footer:
             text: "ఫుటరు"
+          email: "ఈమెయిల్"
           embedded_scss:
             text: "ఎంబెడెడ్ CSS"
           embedded_header:
@@ -5488,7 +5483,9 @@ te:
         details_title: "ఇమెయిల్ వివరాలను చూపించండి"
         test_email_address: "పరీక్షించుటు ఈమెయిల్ "
         sent_test: "పంపబడింది!"
-        preview_digest_desc: "నిష్క్రియ సభ్యులకు పంపిన సారాంశ ఇమెయిల్‌ల కంటెంట్‌ను ప్రివ్యూ చేయండి."
+        preview_types:
+          digest: "సారాంశం"
+        preview_subject: "సబ్జెక్టు"
         refresh: "రిఫ్రెష్ చేయండి"
         send_digest_label: "ఈ ఫలితాన్ని వీరికి పంపండి:"
         send_digest: "పంపండి"
@@ -5497,7 +5494,6 @@ te:
         html: "html"
         text: "వచనం"
         html_preview: "ఇమెయిల్ కంటెంట్ ప్రివ్యూ"
-        no_result: "సారాంశం కోసం ఫలితాలు కనుగొనబడలేదు."
         incoming_emails:
           from_address: "నుండి"
           to_addresses: "కు"
@@ -5570,6 +5566,7 @@ te:
           modal_title: "వివరాలు"
           no_previous: "గత విలువ లేదు"
           deleted: "కొత్త విలువ లేదు. రికార్డు తొలగించబడింది"
+          api_key_allowed_ips_none: "ఏదీ లేదు"
           actions:
             permanently_delete_post_revisions: "పోస్ట్ పునర్విమర్శలను శాశ్వతంగా తొలగించండి"
             delete_user: "సభ్యుని తొలగించండి"
@@ -5816,6 +5813,8 @@ te:
               description: "ఇన్‌పుట్ ఫీల్డ్‌ల కోసం, మీరు ఆశించాల్సిన ఇన్‌పుట్ రకాన్ని పేర్కొనవచ్చు (టెక్స్ట్|ఇమెయిల్|తేదీ|సంఖ్య|url|టెల్|రంగు)"
         preview_modal:
           title: "ప్రివ్యూ టెంప్లేట్"
+        localizations:
+          title: "అనువాదాలు"
         field_placeholders:
           validations: "ధృవీకరణలను ఇక్కడ నమోదు చేయండి"
           id: "id ఇక్కడ నమోదు చేయండి"

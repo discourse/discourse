@@ -2026,6 +2026,8 @@ sw:
       create_long: "Tengeneza kategoria mpya"
       creation_error: Tatizo limetokea wakati wa kutengeneza kategoria.
       save_error: Hitilafu imetokea wakati wa kuhifadhi kategoria.
+      description_mode:
+        simple: "Hali-tumizi rahisi"
       description: "Maelezo"
       background_color: "Rangi"
       color_validations:
@@ -2687,8 +2689,6 @@ sw:
           title: "Mandhari"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya"
             templates:
               title: "Violezo"
         email_logs:
@@ -3138,6 +3138,7 @@ sw:
             text: "Baada ya Kichwa"
           footer:
             text: "Kijachini"
+          email: "Barua Pepe"
           embedded_scss:
             text: "CSS Iliyoambatanishwa"
           all_filter: "Vyote"
@@ -3203,14 +3204,15 @@ sw:
         user: "Mtumiaji"
         test_email_address: "barua pepe ya kujaribisha"
         sent_test: "imetumwa!"
-        preview_digest_desc: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya."
+        preview_types:
+          digest: "Muhtasari"
+        preview_subject: "Hoja"
         refresh: "Rudisha Tena"
         send_digest_label: "Tuma majibu haya kwa:"
         send_digest: "Tuma"
         format: "umbizo"
         html: "html"
         text: "neno"
-        no_result: "Hakuna majibu yaliyopatikana kwa ajili ya jarida."
         incoming_emails:
           from_address: "Kutoka"
           to_addresses: "Kwenda"
@@ -3274,6 +3276,7 @@ sw:
           modal_title: "Taarifa"
           no_previous: "Hakuna namba ya zamani."
           deleted: "Hakuna namba mpya. Rekodi imefutwa."
+          api_key_allowed_ips_none: "Hakuna"
           actions:
             delete_user: "futa mtumiaji"
             change_trust_level: "badili kiwango cha uaminifu"
@@ -3394,6 +3397,8 @@ sw:
               key: "muhimu"
             type:
               key: "aina"
+        localizations:
+          unknown_source_language: "Haijulikani"
       impersonate:
         title: "Iga Utambulisho"
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."

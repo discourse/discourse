@@ -38,12 +38,19 @@ th:
             canned_reply:
               label: "ตอบ"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "ขยะ"
       review_bulk:
         refresh: "รีเฟรช"
         columns:
           user: "ผู้ใช้"
+          reason: "เหตุผล"
           created: "สร้างแล้ว"
           status: "สถานะ"
+      review_scan:
+        pagination:
+          previous: "ก่อนหน้า"
+          next: "ต่อไป"
       copied: "คัดลอกแล้ว"
       ai_decoded_transcript:
         type: "ชนิด"
@@ -248,6 +255,12 @@ th:
           relevance: "เกี่ยวข้อง"
         promote_to_tag:
           tag_name: "ชื่อแท็ก"
+        activity:
+          views: "ดู"
+          posts: "โพส"
+          topics: "หัวข้อ"
+          participant_posts:
+            other: "%{count} โพส"
         hierarchy:
           topics_count:
             other: "%{count}กระทู้"

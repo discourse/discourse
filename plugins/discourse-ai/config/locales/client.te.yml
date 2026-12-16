@@ -40,12 +40,19 @@ te:
             canned_reply:
               label: "ప్రత్యుత్తరం ఇవ్వండి"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "స్పామ్"
       review_bulk:
         refresh: "రిఫ్రెష్ చేయండి"
         columns:
           user: "సభ్యుడు"
+          reason: "కారణం"
           created: "సృష్టించిన"
           status: "స్థితి"
+      review_scan:
+        pagination:
+          previous: "గత"
+          next: "తదుపరి"
       ai_decoded_transcript:
         type: "రకం"
         error: "లోపం"
@@ -283,6 +290,15 @@ te:
         primary_badge: "ప్రాథమిక"
         promote_to_tag:
           tag_name: "ట్యాగ్ పేరు"
+        activity:
+          views: "వీక్షణలు"
+          posts: "పోస్ట్‌లు"
+          topics: "విషయాలు"
+          neutral: "తటస్థ"
+          top_topics: "అగ్ర విషయాలు"
+          participant_posts:
+            one: "%{count} పోస్ట్"
+            other: "%{count} పోస్ట్‌లు"
         hierarchy:
           topics_count:
             one: "%{count} విషయం"

@@ -4499,6 +4499,8 @@ sk:
       save_error: Nastala chyba počas ukladania kategórie
       validations:
         icon_required: "Vyberte ikonu."
+      description_mode:
+        simple: "Jednoduchý režim"
       icon_search_placeholder: "Hľadať…"
       description: "Popis"
       logo_description: "Odporúčaný pomer strán 1:1 s minimálnou veľkosťou 200px. Ak zostane prázdny, nezobrazí sa žiadny obrázok."
@@ -4518,8 +4520,6 @@ sk:
       no_description: "Prosím, pridajte popis k tejto kategórii."
       change_in_category_topic: "Upraviť popis"
       latest_topics: "Najnovšie témy"
-      description_expand: "Zobraziť viac"
-      description_collapse: "Zobraziť menej"
       already_used: "Táto farba je už použitá inou kategóriou"
       color_palette: "Paleta farieb"
       security: "Bezpečnosť"
@@ -6035,9 +6035,6 @@ sk:
             server_settings:
               title: "Nastavenia servera"
               header_description: "Konfigurácia nastavení pre e-maily odosielané členom"
-            preview_summary:
-              title: "Súhrn ukážky"
-              header_description: "Náhľad obsahu súhrnných emailov zaslaných neaktívnym používateľom"
             advanced_test:
               title: "Pokročilý test"
               header_description: "Pozrite sa, ako Discourse spracováva prijaté e-maily"
@@ -6089,7 +6086,6 @@ sk:
           header_description: "Pluginy vylepšujú vašu komunitu o ďalšie funkcie. Nižšie sú uvedené predinštalované aj vlastné pluginy."
         api_keys:
           title: "Kľúče API"
-          header_description: "Funkcia kľúčov API umožňuje bezpečne integrovať Discourse s externými systémami a automatizovať akcie. Správcovia môžu vytvárať kľúče so špecifickým rozsahom na kontrolu prístupu k zdrojom a citlivým údajom. Rozsahy obmedzujú funkčnosť, čím zabezpečujú zvýšenú bezpečnosť."
           keywords: "token|scope"
         webhooks:
           title: "Webhooky"
@@ -6365,7 +6361,6 @@ sk:
         no_custom_groups: "Vytvorte novú vlastnú skupinu"
       api_keys:
         title: "Kľúče API"
-        description: "Funkcia kľúčov API umožňuje bezpečne integrovať Discourse s externými systémami a automatizovať akcie. Správcovia môžu vytvárať kľúče so špecifickým rozsahom na kontrolu prístupu k zdrojom a citlivým údajom. Rozsahy obmedzujú funkčnosť, čím zabezpečujú zvýšenú bezpečnosť."
         add: "Pridanie kľúča API"
         edit: "Upraviť"
         save: "Uložiť"
@@ -6377,6 +6372,8 @@ sk:
         revoked: "Odvolané"
         delete: Natrvalo odstrániť
         no_api_keys: "Zatiaľ nemáte žiadne kľúče API."
+        ip_access:
+          any: "Akékoľvek"
       api:
         generate_master: "Vygenerovať Master API kľúč"
         none: "V súčasnosti neexistujú žiadne aktívne API kľúče."
@@ -6405,6 +6402,9 @@ sk:
         single_user: "Jediný používateľ"
         user_placeholder: Zadajte používateľské meno
         description_placeholder: Na čo sa bude tento kľúč používať?
+        ip:
+          site: "Predvolené nastavenie stránky"
+          default_label: "Predvolené nastavenie stránky:"
         save: Uložiť
         revoked: Odvolané
         expires: Platnosť vyprší
@@ -6415,12 +6415,8 @@ sk:
           never: Nikdy
           until: "Do %{date}"
         delete: Natrvalo odstrániť
-        not_shown_again: Tento kľúč sa už nezobrazí. Pred pokračovaním sa uistite, že ste si urobili kópiu.
         continue: Pokračovať
         scopes:
-          description: |
-            Pri používaní rozsahov môžete obmedziť kľúč API na konkrétnu sadu koncových bodov.
-            Môžete tiež definovať, ktoré parametre budú povolené. Na oddelenie viacerých hodnôt použite čiarky.
           title: Rozsahy
           one_or_more: Musí byť vybraný aspoň jeden rozsah.
           granular: Granulovaný
@@ -7188,6 +7184,7 @@ sk:
           footer:
             text: "Päta"
             title: "Základné HTML, ktoré sa má vykresliť v spodnej časti stránky"
+          email: "Email"
           embedded_scss:
             text: "Vnorené CSS"
             title: "CSS, ktorý sa má zahrnúť, keď sú komentáre Discourse vložené do inej stránky"
@@ -7358,7 +7355,6 @@ sk:
         settings: "Nastavenia"
         templates: "Šablóny"
         templates_title: "E-mailové šablóny"
-        preview_digest: "Súhrn ukážky"
         advanced_test:
           title: "Pokročilý test"
           desc: "Pozrite si, ako diskurz Discourse spracováva prijaté e-maily. Aby bolo možné e-mail správne spracovať, vložte nižšie celú pôvodnú e-mailovú správu."
@@ -7384,7 +7380,10 @@ sk:
         send_test: "Odoslať testovací e-mail"
         sent_test: "odoslané!"
         delivery_method: "Spôsob doručenia"
-        preview_digest_desc: "Náhľad obsahu súhrnných emailov zaslaných neaktívnym používateľom."
+        preview_types:
+          digest: "Zhrnutie"
+        preview_default_theme: "Predvolené nastavenie stránky"
+        preview_subject: "Predmet"
         refresh: "Obnoviť"
         send_digest_label: "Tento výsledok pošlite na adresu:"
         send_digest: "Odoslať"
@@ -7394,7 +7393,6 @@ sk:
         text: "text"
         html_preview: "Náhľad obsahu e-mailu"
         last_seen_user: "Naposledy videný používateľ:"
-        no_result: "Nenašli sa žiadne výsledky pre súhrn."
         reply_key: "Kľúč na odpoveď"
         post_link_with_smtp: "Podrobnosti o príspevkoch a SMTP"
         skipped_reason: "Preskočiť dôvod"
@@ -7476,6 +7474,8 @@ sk:
           modal_title: "Detaily"
           no_previous: "Neexistuje predchádzajúca hodnota"
           deleted: "Žiadna nová hodnota. Záznam bol vymazaný."
+          api_key_allowed_ips_default: "Predvolené nastavenie stránky"
+          api_key_allowed_ips_none: "Žiadny"
           actions:
             permanently_delete_post_revisions: "natrvalo odstrániť revízie príspevkov"
             delete_user: "odstrániť používateľa"
@@ -7761,6 +7761,9 @@ sk:
               description: "Pre vstupné polia môžete určiť typ vstupu, ktorý sa má očakávať (text|email|dátum|číslo|url|tel|farba)"
         preview_modal:
           title: "Šablóna náhľadu"
+        localizations:
+          title: "Preklady"
+          unknown_source_language: "Neznáma"
         field_placeholders:
           validations: "tu zadajte overenia"
           id: "tu-zadajte-dentifikátor"

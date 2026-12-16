@@ -48,15 +48,21 @@ cs:
             canned_reply:
               label: "Odpověď"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Aktualizovat"
         columns:
           user: "Uživatel"
-          reason: "Nahlášeno jako"
+          reason: "Reason"
           created: "Vytvořený"
           status: "Stav"
       dsa_classification:
         suggest: "Navrhnout s AI"
+      review_scan:
+        pagination:
+          previous: "Předchozí"
+          next: "Další"
       copied: "Zkopírováno"
       ai_decoded_transcript:
         tool: "Nástroj"
@@ -378,6 +384,17 @@ cs:
           tag_name: "Název štítku"
         views:
           list: "Seznam"
+        activity:
+          views: "Zobrazení"
+          posts: "Příspěvky"
+          topics: "Témata"
+          neutral: "Neutrální"
+          top_topics: "Nejlepší témata"
+          participant_posts:
+            one: "%{count} příspěvek"
+            few: "%{count} příspěvků"
+            many: "%{count} příspěvky"
+            other: "%{count} příspěvky"
         hierarchy:
           topics_count:
             one: "%{count} téma"

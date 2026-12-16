@@ -3028,8 +3028,6 @@ et:
           title: "Komponendid"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Passiivsetele kasutajatele meilitud saadetiste sisu eelvaatlus"
             templates:
               title: "Mallid"
         email_logs:
@@ -3502,6 +3500,7 @@ et:
             text: "Pärast päist"
           footer:
             text: "Jalus"
+          email: "E-post"
           embedded_scss:
             text: "Sängitatud CSS"
           all_filter: "Kõik"
@@ -3568,14 +3567,15 @@ et:
         user: "Kasutaja"
         test_email_address: "testitav meiliaadress"
         sent_test: "saadetud!"
-        preview_digest_desc: "Passiivsetele kasutajatele meilitud saadetiste sisu eelvaatlus."
+        preview_types:
+          digest: "Kokkuvõte"
+        preview_subject: "Teema"
         refresh: "Värskenda"
         send_digest_label: "Saada see tulemus:"
         send_digest: "Saada"
         format: "Formaat"
         html: "html"
         text: "tekst"
-        no_result: "Referaadile ei leitud ühtegi tulemust."
         incoming_emails:
           from_address: "Kellelt"
           to_addresses: "Kellele"
@@ -3639,6 +3639,7 @@ et:
           modal_title: "Detailid"
           no_previous: "Varasem väärtus puudub."
           deleted: "Uus väärtus puudub. Kirje kustutati."
+          api_key_allowed_ips_none: "Pole"
           actions:
             delete_user: "kustuta kasutaja"
             change_trust_level: "muuda usaldustaset"
@@ -3754,6 +3755,8 @@ et:
               key: "maksimum"
             type:
               key: "tüüp"
+        localizations:
+          unknown_source_language: "Teadmata"
       impersonate:
         title: "Kehasta"
         help: "Kasuta seda töövahendit kasutajakonto ülevõtmiseks silumise eesmärgil. Tühistamiseks pead välja logima."

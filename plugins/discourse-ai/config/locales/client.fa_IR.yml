@@ -64,12 +64,19 @@ fa_IR:
               label: "پاسخ کاربر"
     discourse_ai:
       title: "هوش مصنوعی"
+      review_assessment:
+        outcome_spam: "هرز‌نامه"
       review_bulk:
         refresh: "تازه‌سازی"
         columns:
           user: "کاربر"
+          reason: "دلیل"
           created: "ساخته شده"
           status: "وضعیت"
+      review_scan:
+        pagination:
+          previous: "پیشین"
+          next: "بعدی"
       copied: "کپی شد"
       ai_decoded_transcript:
         tool: "ابزار"
@@ -350,6 +357,14 @@ fa_IR:
           tag_name: "نام برچسب"
         views:
           list: "فهرست"
+        activity:
+          views: "بازدید"
+          posts: "فرسته‌ها"
+          topics: "موضوعات"
+          top_topics: "برترین موضوعات"
+          participant_posts:
+            one: "%{count} فرسته"
+            other: "%{count} نوشته"
         hierarchy:
           topics_count:
             one: "%{count} موضوع"

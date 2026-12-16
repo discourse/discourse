@@ -1132,13 +1132,13 @@ sv:
             base:
               too_many_sidebar_urls: "Högst %{limit} poster tillåts. Du angav %{count} i stället."
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "måste vara i framtiden."
           base:
             at_least_one_granular_scope: "minst ett måste väljas"
             read_only_scope: "måste vara den globala läsbehörigheten"
             all_users_scope_requires_parameters: "Om nyckeln gäller alla användare måste omfånget %{scope_name} begränsas till specifika värden för %{parameters}."
-          attributes:
-            expires_at:
-              in_the_past: "måste vara i framtiden."
       <<: *errors
   uncategorized_category_name: "Ej kategoriserad"
   general_category_name: "Allmänt"
@@ -1168,8 +1168,6 @@ sv:
     invalid_date: "Datumet har fel format. Använd YYYY-MM-DD"
   category:
     topic_prefix: "Om kategorin %{category}"
-    replace_paragraph: "(Byt ut det här första stycket mot en sammanfattad beskrivning av din nya kategori. Den här vägledningen kommer att dyka upp i kategorins urvalsområde, så försök att hålla det kortare än 200 tecken.)"
-    post_template: "%{replace_paragraph}\n\nAnvänd följande paragrafer för en längre beskrivning, eller för att etablera regler eller riktlinjer för kategorin:\n\n- Varför ska medlemmar använda den här kategorin? Vad är den till för?\n\n- Exakt hur är den olik befintliga kategorier?\n\n- Vad borde ämnen i den här kategorin generellt innehålla?\n\n- Behövs den här kategorin? Kan vi sammanfoga den med en annan kategori, eller underkategori?\n"
     errors:
       not_found: "Kategorin hittades inte!"
       self_lockout: "Du håller på att ändra kategoribehörigheterna så att du förlorar åtkomsten. Vill du fortsätta?"
@@ -3039,7 +3037,6 @@ sv:
     show_preview_for_form_templates: "Aktivera förhandsvisning av formulärmallar"
     lazy_load_categories_groups: "Läs in kategoriinformation efter hand, bara för användare i dessa grupper. Det förbättrar prestandan på webbplatser med många kategorier."
     enable_auto_grid_images: "Omsluter automatiskt bilder med [grid]-taggar när 3 eller fler bilder laddas upp i skrivfältet."
-    enable_new_checkbox_style: "Aktivera den nya utformningen av kryssrutorna i FormKit."
     enable_composer_redesign: "Aktivera den omgjorda inläggsredigeraren."
     enable_new_reordering_controls: "Använd gemensamma reglage för att ändra ordning i listinställningar, administrationslistor, kolumnerna i användarkatalogen och länkar i sidopanelen. Då får alla samma draghandtag, flyttmeny och stöd för tangentbord."
     enable_main_outlet_grid_layout_change: "Placera inläggsredigeraren i huvudlayoutens rutnät så att teman kan placera den i en kolumn och använd en smalare sidopanel."
@@ -3093,12 +3090,9 @@ sv:
     nested_replies_backfill_batch_size: "Största antal ämnen som kontrolleras per omgång när statistiken för nästlade svar kompletteras i efterhand. Ange 0 om automatisk komplettering ska inaktiveras. Manuell förberedelse av statistiken behandlar ändå minst ett ämne per omgång."
     nested_replies_stats_maintenance_enabled: "Håll statistiken för trådade svar uppdaterad även när trådade svar är inaktiverade."
     nested_replies_cap_nesting_depth: "Begränsa indenteringen av svar till det högsta visuella djupet. När funktionen är aktiverad placeras svar på den djupaste nivån på samma nivå som inlägget de svarar på, i stället för under det."
-    enable_new_defaults_for_trust_level_3_requirements: "Vi har uppdaterat standardkraven för förtroendenivå tre så att de passar bättre för medlemmar i stora och aktiva gemenskaper. Om du tidigare har ändrat de här inställningarna påverkar den kommande ändringen dem inte."
-    floating_dismiss_topics_on_mobile: "Visar en flytande knapp för ”Markera som lästa...” i ämneslistan på mobiler. Knappen blir då lättare att komma åt och frigör utrymme högst upp i listan"
     rename_faq_to_guidelines: "Den här ändringen byter namn på sidan Vanliga frågor och svar till Riktlinjer. Sidan Vanliga frågor och svar finns fortfarande på /faq. Inställningen {{setting:faq_url}} fungerar som tidigare."
     enable_category_hashtag_cards: "Visa ett flytande kategorikort när pekaren förs över en kategoritagg, om användaren har behörighet att visa kategorin."
     enable_simplified_category_creation: "Aktiverar ett förenklat flöde för att skapa kategorier, med färre alternativ och ett tydligare gränssnitt."
-    reporting_improvements: "Förbättringar av navigering, design och användbarhet i Discourse-administratörens rapporter."
     modernize_foundation_theme: "Den här ändringen introducerar designändringar i Discourse-temat Foundation."
     enable_horizon_high_context_topic_cards: "Visar mer innehåll i ämneskorten i temat Horizon, till exempel utdrag ur ämnen, taggar och utökad information från insticksmoduler."
     granular_anonymous_and_logged_in_groups_permissions: "Gör att behörigheter för webbplatsinställningar som bygger på grupper tolkar 'everyone' som 'alla inloggade användare'. Aktiverar också specialgrupperna 'anonymous_users' och 'logged_in_users', så att administratörer uttryckligen kan ange behörigheter för anonyma besökare respektive inloggade användare."
@@ -4554,6 +4548,7 @@ sv:
       one: "Se upp: Vi skickar maximalt %{count} e-postmedd. per dag. Kontrollera webbplatsen för att se vilka andra som eventuellt hålls tillbaka."
       other: "Se upp: Vi skickar maximalt %{count} e-postmedd. per dag. Kontrollera webbplatsen för att se vilka andra som eventuellt hålls tillbaka. PS. Tack för att du är populär!"
     in_reply_to: "Som svar till"
+    header_instructions_closed: "Ämnet är stängt."
     reply_by_email: "[Gå till ämnet](%{base_url}%{url}) eller svara på det här e-postmeddelandet för att ge ditt svar."
     reply_by_email_pm: "[Gå till meddelandet](%{base_url}%{url}) eller svara på det här e-postmeddelandet för att svara %{participants}."
     reply_by_email_button_only: "[Visa ämnet](%{base_url}%{url})"
@@ -5701,13 +5696,6 @@ sv:
                 label: "Öppen registrering"
               invite_only:
                 label: "Endast med inbjudan"
-          must_approve_users:
-            description: "Vill du godkänna nya medlemskonton?"
-            choices:
-              "no":
-                label: "Nej, nya medlemmar kan gå med direkt"
-              "yes":
-                label: "Ja, moderatorer måste godkänna nya medlemmar"
   search_logs:
     graph_title: "Sökningar"
   onebox:

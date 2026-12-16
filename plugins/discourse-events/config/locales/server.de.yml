@@ -96,7 +96,6 @@ de:
     sidebar_show_upcoming_events: "Zeige den Link für anstehende Ereignisse in der Seitenleiste unter „Mehr“."
     calendar_first_day_of_week: "Lege den ersten Wochentag für die Kalenderanzeige fest. Zur Auswahl stehen Samstag, Sonntag oder Montag."
     calendar_upcoming_events_default_category: "Kategorie für neue Veranstaltungen, die über den Kalender der anstehenden Veranstaltungen erstellt werden. Wenn leer oder wenn das Mitglied in dieser Kategorie keine Themen erstellen kann, wird {{setting:default_composer_category}} verwendet."
-    enable_events_category_type_setup: "Aktiviert die Option „Ereignisse“ als Kategorietyp bei der Einrichtung der Kategorieerstellung."
     enable_improved_event_reminders: "Ermöglicht es Mitgliedern zu wählen, ob Erinnerungen an Veranstaltungen als persönliche Nachrichten, als Benachrichtigungen oder gar nicht gesendet werden."
     livestream_allowed_hosts: "Hosts, die als Livestream für Ereignisse genutzt werden können."
     livestream_allowed_hosts_invalid: "Diese Einträge sind keine Hosts: %{hosts}. Gib den Host allein ein (zum Beispiel zoom.us), wodurch alle URLs auf diesem Host und seinen Subdomains zugelassen werden."

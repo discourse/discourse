@@ -3233,6 +3233,8 @@ hy:
       save_error: 'Կատեգորիան պահելիս տեղի է ունեցել սխալ:'
       validations:
         icon_required: "Ընտրեք պատկերակ."
+      description_mode:
+        simple: "Հասարակ ռեժիմ"
       icon_search_placeholder: "Որոնել…"
       description: "Նկարագրույթուն"
       background_color: "Գույն"
@@ -3245,8 +3247,6 @@ hy:
       delete_error: "Այս կատեգորիան ջնջելիս սխալ է տեղի ունեցել:"
       no_description: "Խնդրում ենք այս կատեգորիայի համար ավելացնել նկարագրություն:"
       latest_topics: "Վերջին թեմաները"
-      description_expand: "Ցույց տալ ավելին"
-      description_collapse: "Ցույց տալ ավելի քիչ"
       already_used: "Այս գույնը օգտագործվել է մեկ այլ կատեգորիայի կողմից"
       security: "Անվտանգություն"
       permissions:
@@ -4309,6 +4309,9 @@ hy:
         impersonate_all_users: Ներկայանալ որպես օգտատեր
         user_placeholder: Մուտքագրեք օգտանունը
         description_placeholder: 'Ինչի՞ համար է օգտագործվելու այս բանալին:'
+        ip:
+          site: "Լռելյայն գունային սխեման"
+          default_label: "Լռելյայն գունային սխեման:"
         save: Պահպանել
         revoked: Հետկանչված
         expires: Ժամկետը լրանում է
@@ -4318,7 +4321,6 @@ hy:
           title: Ժամկետը լրանում է
           never: Երբեք
           until: "Մինչև %{date}"
-        not_shown_again: 'Այս բանալին՝ էլ երբեք չի ցուցադրվի: Համոզվեք, որ պատճենահանել եք՝ նախքան շարունակելը:'
         continue: Շարունակել
         scopes:
           action: Գործողություն
@@ -4699,6 +4701,7 @@ hy:
             text: "Վերնամասից Հետո"
           footer:
             text: "Հատակ"
+          email: "Էլ. հասցե"
           embedded_scss:
             text: "Զետեղված CSS"
           all_filter: "Բոլորը"
@@ -4785,7 +4788,10 @@ hy:
         user: "Օգտատեր"
         test_email_address: "փորձարկման էլ. հասցեն"
         sent_test: "ուղարկված է!"
-        preview_digest_desc: "Նախադիտել ոչ ակտիվ օգտատերերին ուղարկված ամփոփիչ էլ. նամակների բովանդակությունը:"
+        preview_types:
+          digest: "Ամփոփումը"
+        preview_default_theme: "Լռելյայն գունային սխեման"
+        preview_subject: "Թեմա"
         refresh: "Թարմացնել"
         send_digest_label: "Ուղարկել այս արդյունքը դեպի՝ "
         send_digest: "Ուղարկել"
@@ -4793,7 +4799,6 @@ hy:
         html: "html"
         text: "տեքստ"
         html_preview: "Էլփոստի Բովանդակության Նախադիտում"
-        no_result: "Ամփոփման համար արդյուքներ չեն գտնվել:"
         incoming_emails:
           from_address: "Ում կողմից"
           to_addresses: "Ում"
@@ -4860,6 +4865,8 @@ hy:
           modal_title: "Մանրամասներ"
           no_previous: "Նախորդ արժեք չկա:"
           deleted: "Նոր արժեք չկա: Գրառումը ջնջվել է:"
+          api_key_allowed_ips_default: "Լռելյայն գունային սխեման"
+          api_key_allowed_ips_none: "Ոչ մի"
           actions:
             delete_user: "ջնջել օգտատիրոջը"
             change_trust_level: "փոխել վստահության մակարդակը"
@@ -5026,6 +5033,9 @@ hy:
               type: "ամբողջ թիվ"
             type:
               key: "տիպը"
+        localizations:
+          title: "Թարգմանություններ"
+          unknown_source_language: "Անհայտ"
       impersonate:
         title: "Մուտք գործել ինչպես օգտատերը"
         help: "Օգտագործեք այս գործիքը՝ վրիպազերծման նպատակով օգտատիրոջ հաշիվը նմանակելու համար: Դուք պետք է ավարտելուց հետո դուրս գրվեք:"

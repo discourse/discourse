@@ -185,6 +185,9 @@ ja:
     emotion_surprise:
       title: "😲 驚き"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "招待のみ"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -213,8 +216,6 @@ ja:
           name: "画像の生成..."
         image_generation_custom:
           name: "カスタム"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -657,6 +658,11 @@ ja:
       errors:
         disabled: "AI 翻訳機能が完全に構成されていません。"
         all_posts_translated: "このトピックの投稿はすべて翻訳済みです。"
+    concepts:
+      activity_report:
+        metrics:
+          views: "ビュー"
+          posts: "投稿"
     llm_credit_allocation:
       limit_exceeded_user: "このコミュニティーは今日の AI クレジット上限に達しました。%{reset_time} 以降にもう一度お試しいただくか、詳細についてサイト管理者にお問い合わせください。"
       limit_exceeded_admin: "AI クレジットの上限に達しました。%{reset_time} 以降にもう一度お試しください。"

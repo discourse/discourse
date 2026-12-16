@@ -163,15 +163,23 @@ sk:
               description: "Ak je zadané, nastavuje hornú hranicu maximálneho počtu tokenov, ktoré môže model vygenerovať. Rešpektuje limit maximálneho počtu výstupných tokenov LLM."
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "Vlastné pokyny"
+        outcome_not_spam: "Nie spam"
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Obnoviť"
         columns:
           user: "Používateľ"
-          reason: "Označené ako"
+          reason: "Dôvod"
           created: "Vytvorené"
           status: "Stav"
       dsa_classification:
         suggest: "Navrhnúť s AI"
+      review_scan:
+        pagination:
+          previous: "Predchádzajúci"
+          next: "Ďalej"
       copied: "Skopírované"
       ai_decoded_transcript:
         tool: "Nástroj"
@@ -275,6 +283,7 @@ sk:
           setting_groups:
             automation: "Automatizácia"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Vlastné pokyny"
           setting_groups:
             settings: "Nastavení"
         image_caption:
@@ -687,6 +696,19 @@ sk:
           tag_name: "Názov značky"
         views:
           list: "Zoznam"
+        activity:
+          views: "Zobrazenia"
+          posts: "Príspevky"
+          topics: "Témy"
+          negative: "Negatívne"
+          neutral: "Neutrálna"
+          positive: "Pozitívne"
+          top_topics: "Top témy"
+          participant_posts:
+            one: "jeden príspevok"
+            few: "%{count} príspevky"
+            many: "%{count} príspevkov"
+            other: "%{count} príspevkov"
         hierarchy:
           topics_count:
             one: "%{count} téma"

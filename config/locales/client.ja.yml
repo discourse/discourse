@@ -4153,6 +4153,8 @@ ja:
       validations:
         icon_required: "アイコンを選択する."
       name: "カテゴリ名"
+      description_mode:
+        simple: "シンプルモード"
       icon_search_placeholder: "検索…"
       description: "説明"
       logo: "カテゴリのロゴ画像"
@@ -4179,8 +4181,6 @@ ja:
       no_description: "このカテゴリの説明を追加してください。"
       change_in_category_topic: "説明を編集する"
       latest_topics: "最新のトピック"
-      description_expand: "もっと表示"
-      description_collapse: "表示を減らす"
       already_used: "この色は他のカテゴリで使用されています。"
       color_palette: "色パレット"
       security: "セキュリティ"
@@ -5712,9 +5712,6 @@ ja:
             server_settings:
               title: "サーバーの設定"
               header_description: "メンバーに送信されるメールの設定を構成します"
-            preview_summary:
-              title: "要約をプレビュー"
-              header_description: "非アクティブユーザーに送信される要約メールのコンテンツをプレビューします"
             advanced_test:
               title: "高度なテスト"
               header_description: "Discourse が受信したメールを処理する方法を表示します"
@@ -5766,7 +5763,6 @@ ja:
           header_description: "プラグインは追加機能によってコミュニティーの機能を強化します。以下には、事前インストール済みのプラグインとカスタムプラグインがリストされています。"
         api_keys:
           title: "API キー"
-          header_description: "API キー機能を使用すると、Discourse を外部のシステムと安全に統合し、操作を自動化できます。管理者はリソースと機密データへのアクセスを制御するために、特定の範囲でキーを作成できます。機能は範囲によって制限されるため、セキュリティが強化されます。"
           keywords: "トークン|範囲"
         webhooks:
           title: "Webhook"
@@ -6020,7 +6016,6 @@ ja:
         no_custom_groups: "新しいカスタムグループを作成する"
       api_keys:
         title: "API キー"
-        description: "API キー機能を使用すると、Discourse を外部のシステムと安全に統合し、操作を自動化できます。管理者はリソースと機密データへのアクセスを制御するために、特定の範囲でキーを作成できます。機能は範囲によって制限されるため、セキュリティが強化されます。"
         add: "API キーを追加"
         edit: "編集"
         save: "保存"
@@ -6032,6 +6027,8 @@ ja:
         revoked: "取り消し済み"
         delete: 永久に削除
         no_api_keys: "API キーはまだありません。"
+        ip_access:
+          any: "すべて"
       api:
         generate_master: "マスター API キーを生成"
         none: "現在アクティブな API キーが存在しません。"
@@ -6060,6 +6057,9 @@ ja:
         single_user: "単一ユーザー"
         user_placeholder: ユーザー名を入力
         description_placeholder: このキーは何に使用されますか？
+        ip:
+          site: "サイトのデフォルト"
+          default_label: "サイトのデフォルト:"
         save: 保存
         revoked: 取り消し済み
         expires: 有効期限
@@ -6069,12 +6069,8 @@ ja:
           title: 有効期限
           never: 送信しない
         delete: 永久に削除
-        not_shown_again: このキーは二度と表示されません。続行する前に必ずコピーしてください。
         continue: 続行
         scopes:
-          description: |
-            スコープを使用する場合、API キーを特定のエンドポイントのセットに制限できます。
-            また、どのパラメーターが許可されるかを定義することもできます。複数の値はカンマ区切りで指定してください。
           title: スコープ
           one_or_more: 範囲を 1 つ以上選択する必要があります。
           granular: 詳細
@@ -6847,6 +6843,7 @@ ja:
           footer:
             text: "フッター"
             title: "ページの下部にレンダリングされる基本的な HTML"
+          email: "メールアドレス"
           embedded_scss:
             text: "埋め込み CSS"
             title: "Discourse コメントが別のサイトに埋め込まれる場合に含められる CSS"
@@ -7015,7 +7012,6 @@ ja:
         settings: "設定"
         templates: "テンプレート"
         templates_title: "メールのテンプレート"
-        preview_digest: "要約をプレビュー"
         advanced_test:
           title: "高度なテスト"
           desc: "Discourse が受信したメールをどのように処理するのかご覧ください。メールを正しく処理できるようにするには、元のメールメッセージ全体を以下に貼り付けてください。"
@@ -7041,7 +7037,10 @@ ja:
         send_test: "テストメールを送信する"
         sent_test: "送信完了！"
         delivery_method: "送信方法"
-        preview_digest_desc: "非アクティブユーザーに送信される要約メールのコンテンツをプレビューします。"
+        preview_types:
+          digest: "要約"
+        preview_default_theme: "サイトのデフォルト"
+        preview_subject: "件名"
         refresh: "更新"
         send_digest_label: "この結果の送信先:"
         send_digest: "送信"
@@ -7051,7 +7050,6 @@ ja:
         text: "テキスト"
         html_preview: "メールコンテンツのプレビュー"
         last_seen_user: "最終アクセスユーザー:"
-        no_result: "要約の結果は見つかりませんでした。"
         reply_key: "返信キー"
         post_link_with_smtp: "投稿と SMTP の詳細"
         skipped_reason: "理由をスキップ"
@@ -7134,6 +7132,8 @@ ja:
           no_previous: "変更前の値がありません。"
           deleted: "変更後の値がありません。レコードが削除されました。"
           filter_date_time: "日時をフィルタ"
+          api_key_allowed_ips_default: "サイトのデフォルト"
+          api_key_allowed_ips_none: "なし"
           actions:
             permanently_delete_post_revisions: "投稿のリビジョンを永久に削除"
             delete_user: "ユーザーの削除"
@@ -7424,6 +7424,9 @@ ja:
               description: "入力フィールドの場合、予期される入力のタイプを指定できます(text|email|date|number|url|tel|color)"
         preview_modal:
           title: "テンプレートのプレビュー"
+        localizations:
+          title: "翻訳"
+          unknown_source_language: "不明"
         field_placeholders:
           validations: "ここに検証を入力してください"
           id: "ID をここに入力"
@@ -7987,6 +7990,8 @@ ja:
           modal_no: "いいえ。今後のみに変更を適用する"
         simple_list:
           add_item: "項目を追加…"
+        ip_address_list:
+          remove_entry: "%{entry} を削除"
         json_schema:
           edit: エディタを起動
           modal_title: "%{name} の編集"
