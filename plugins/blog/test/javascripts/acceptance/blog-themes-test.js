@@ -383,8 +383,9 @@ acceptance("Blog themes", function (needs) {
     );
     const view = codeEditorView('[data-name="template_layout"]');
 
-    assert.true(
-      (await typeAndComplete(view, "{{ si", "site")).includes("site"),
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ si", "site"),
+      ["site"],
       "top-level variables"
     );
     await typeAndComplete(view, "{{ content", "content_html");
@@ -404,10 +405,9 @@ acceptance("Blog themes", function (needs) {
       ["title"],
       "list elements resolve through first"
     );
-    assert.true(
-      (await typeAndComplete(view, "{{ rel", "related_articles")).includes(
-        "related_articles"
-      ),
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ rel", "related_articles"),
+      ["related_articles"],
       "the articles related to the one on the page"
     );
 
