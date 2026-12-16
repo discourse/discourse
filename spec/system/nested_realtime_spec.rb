@@ -456,7 +456,7 @@ RSpec.describe "Nested view real-time updates" do
           )
         end
 
-      10.times do |index|
+      15.times do |index|
         Fabricate(
           :post,
           topic: topic,
@@ -582,7 +582,7 @@ RSpec.describe "Nested view real-time updates" do
           )
         end
 
-      10.times do |index|
+      15.times do |index|
         Fabricate(
           :post,
           topic: topic,
