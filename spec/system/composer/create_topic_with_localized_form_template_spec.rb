@@ -66,11 +66,11 @@ RSpec.describe "Creating a topic with a localized form template" do
             },
             choices: {
               High: {
-                text: "Priorité",
+                text: "Élevée",
                 source: "High",
               },
               Low: {
-                text: "Priorité",
+                text: "Faible",
                 source: "Low",
               },
             },
@@ -89,7 +89,7 @@ RSpec.describe "Creating a topic with a localized form template" do
     sign_in(user)
   end
 
-  it "lets the user read translated copy and preview and post the original headings and option values" do
+  it "lets the user fill in the form and post it in their language, with untranslated text in the original" do
     category_page.visit(category)
     category_page.create_first_topic
 
@@ -100,7 +100,7 @@ RSpec.describe "Creating a topic with a localized form template" do
 
     impact = composer.form_template_control("impact")
     expect(impact).to have_css("option", text: "Sélectionnez un impact", visible: :all)
-    expect(impact).to have_css("option", exact_text: "Priorité", count: 2, visible: :all)
+    expect(impact).to have_css("option", exact_text: "Faible", visible: :all)
     impact.find("option[value='Low']", visible: :all).select_option
     composer.form_template_control("platforms").select("Ordinateur")
     composer.form_template_control("platforms").select("Mobile")
@@ -108,7 +108,7 @@ RSpec.describe "Creating a topic with a localized form template" do
     composer.fill_form_template_field("input", "The result was missing from the report.")
 
     expected =
-      /Summary\s+The result was missing from the report\.\s+Impact\s+Low\s+Platforms\s+Desktop\s+Mobile/
+      /Résumé\s+The result was missing from the report\.\s+Impact\s+Faible\s+Platforms\s+Ordinateur\s+Mobile/
     expect(composer.preview).to have_text(expected)
 
     composer.create
