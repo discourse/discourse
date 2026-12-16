@@ -6,9 +6,8 @@ import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
 import FieldsSelectExample from "discourse/plugins/styleguide/discourse/components/examples/molecules/select/content/fields";
 import SettingsOverFieldsSelectExample from "discourse/plugins/styleguide/discourse/components/examples/molecules/select/content/settings-over-fields";
-import HeldMarkSelectExample, {
-  markSiteDefault,
-} from "discourse/plugins/styleguide/discourse/components/examples/molecules/select/extensions/held-mark";
+import HeldMarkSelectExample from "discourse/plugins/styleguide/discourse/components/examples/molecules/select/extensions/held-mark";
+import markSiteDefault from "discourse/plugins/styleguide/discourse/components/examples/molecules/select/extensions/held-mark-extension";
 
 const t = (key, options) => i18n(`styleguide.sections.select.${key}`, options);
 
@@ -67,11 +66,7 @@ module(
     });
 
     test("a plugin's mark reaches the closed trigger and survives a search", async function (assert) {
-      withPluginApi((api) =>
-        api.registerValueTransformer("d-select-extensions", ({ value }) => {
-          markSiteDefault(value);
-        })
-      );
+      withPluginApi((api) => markSiteDefault(api));
       await render(<template><HeldMarkSelectExample /></template>);
 
       assert

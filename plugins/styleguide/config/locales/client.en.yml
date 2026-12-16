@@ -325,6 +325,8 @@ en:
             attributes_description: "An `optionAttributes` step adds classes and a title to a row's element. It can't change what the option is or does, so it suits marks that are only visual."
             attributes_try_this: "Scroll to the rare birds at the end of the list and hover one."
             attributes_rare: "Rarely seen"
+            code_extension: "The extension, registered from an initializer"
+            code_call_site: "The select it reaches"
           form_kit_mountain: "Mountain"
           form_kit_locale: "Language"
           form_kit_description: "FormKit's `select` field renders DSelect for you. Pass `@options` for a list, or `@recipe` for a recipe; the field wires the value, label, description and validation. With `enable_new_select_controls` off, a field with plain `@options` falls back to a native select, and a recipe field still renders its recipe."

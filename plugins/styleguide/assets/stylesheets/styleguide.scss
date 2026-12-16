@@ -272,6 +272,16 @@
     }
   }
 
+  &__code-label {
+    margin: 0 0 var(--space-2);
+
+    &:not(:first-child) {
+      margin-block-start: var(--space-4);
+    }
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
   &__code {
     grid-row: 6;
     min-width: 0;
