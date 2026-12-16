@@ -64,7 +64,7 @@ export default class Revisions extends Component {
       id="revisions"
       ...attributes
     >
-      {{#unless @isUnified}}
+      {{#unless (or @isUnified @diffHidden)}}
         <div class="revision-comparison-labels">
           <span>{{i18n "post.revisions.displays.before"}}</span>
           <span>{{i18n "post.revisions.displays.after"}}</span>
@@ -79,7 +79,7 @@ export default class Revisions extends Component {
             </div>
           </div>
 
-          {{#if (or @mobileView @isUnified)}}
+          {{#if @isUnified}}
             &rarr;&nbsp;
           {{/if}}
 
@@ -194,7 +194,7 @@ export default class Revisions extends Component {
             }}
           </span>
 
-          {{#if (or @mobileView @isUnified)}}
+          {{#if @isUnified}}
             &rarr;&nbsp;
           {{/if}}
 

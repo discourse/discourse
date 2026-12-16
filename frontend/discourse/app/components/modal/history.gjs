@@ -273,6 +273,9 @@ export default class History extends Component {
         },
       };
       html = await sanitizeAsync(html, opts);
+      if (bodyDiff !== this.bodyDiffHTML) {
+        return;
+      }
     }
     this.bodyDiff = html;
   }

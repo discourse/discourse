@@ -5530,15 +5530,6 @@ en:
           split: "Side by side"
           before: "Before"
           after: "After"
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
-            button: "Raw"
 
       raw_email:
         displays:

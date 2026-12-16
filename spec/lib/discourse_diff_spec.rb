@@ -89,6 +89,14 @@ RSpec.describe DiscourseDiff do
 
       expect(fragment.css("ins").map(&:text)).to eq(["first\n", "second\n"])
     end
+
+    it "highlights whole added and removed lines like edited words" do
+      fragment =
+        Nokogiri::HTML5.fragment(DiscourseDiff.new("gone\nkept\n", "kept\nnew\n").inline_markdown)
+
+      expect(fragment.css("del > span").map(&:text)).to eq(["gone"])
+      expect(fragment.css("ins > span").map(&:text)).to eq(["new"])
+    end
   end
 
   describe "inline_html" do

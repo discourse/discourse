@@ -96,6 +96,8 @@ class DiscourseDiff
       if operation == :common
         html << "<span>#{previous}</span>"
       else
+        previous = highlight_lines(previous) if operation == :delete
+        current = highlight_lines(current) if operation == :add
         tokenize_line(previous).each { |line| html << "<del>#{line}</del>" }
         tokenize_line(current).each { |line| html << "<ins>#{line}</ins>" }
       end
@@ -248,8 +250,7 @@ class DiscourseDiff
       else
         target = operation == :delete ? previous : current
         if unified
-          # Each line gets its own marker, so highlights cannot span line breaks.
-          target << text.gsub(/[^\r\n]+/) { |word| "<span>#{word}</span>" }
+          target << highlight_lines(text)
         else
           tag = operation == :delete ? "del" : "ins"
           target << "<#{tag}>#{text}</#{tag}>"
@@ -257,6 +258,11 @@ class DiscourseDiff
       end
     end
     [previous, current]
+  end
+
+  # Each line gets its own marker, so highlights cannot span line breaks.
+  def highlight_lines(text)
+    text.gsub(/[^\r\n]+/) { |line| "<span>#{line}</span>" }
   end
 
   class HtmlTokenizer < Nokogiri::XML::SAX::Document

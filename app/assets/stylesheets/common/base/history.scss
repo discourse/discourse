@@ -132,7 +132,7 @@
     gap: 0 var(--gap-width);
   }
 
-  .mobile-view & {
+  .mobile-view &:is(.--mode-inline, .--mode-inline-markdown) {
     .-tag-revisions {
       display: block;
     }
