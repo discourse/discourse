@@ -3229,8 +3229,7 @@ HTML
     end
 
     it "links to a thumbnail image if the video source is valid" do
-      thumbnail =
-        Fabricate(:upload, original_filename: "#{@video_upload.sha1}.png", extension: "png")
+      thumbnail = Fabricate(:video_thumbnail, upload: @video_upload).thumbnail_upload
 
       html = <<~HTML
         <p></p><div class="video-placeholder-container" data-video-src="#{@video_upload.url}"></div><p></p>
