@@ -307,9 +307,9 @@ RSpec.describe "Styleguide Smoke Test" do
     visit "/styleguide/molecules/select?group=content"
     expect(styleguide).to have_heading("Select")
 
-    # Resting: the :selection block renders the compact avatar + name summary.
+    # Resting: the :selection block renders the compact glyph + name summary.
     expect(page).to have_css(
-      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation .select-examples__avatar",
+      "[data-identifier='sg-selection'][data-trigger] .d-select__presentation .select-examples__craft",
     )
     page.scroll_to(find("[data-identifier='sg-selection'][data-trigger]"), align: :center)
     screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
@@ -317,7 +317,7 @@ RSpec.describe "Styleguide Smoke Test" do
     # Open: the custom markup gives way to the plain editable label in the filter input.
     selection = PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")
     selection.open_trigger
-    expect(page).to have_css(selection.option_selector, text: "Maya Alvarez")
+    expect(page).to have_css(selection.option_selector, text: "Hubble Space Telescope")
     expect(page).to have_no_css(
       "[data-identifier='sg-selection'][data-trigger] .d-select__presentation",
     )
@@ -336,22 +336,22 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-footer", only: :desktop)
   end
 
-  it "shows the picker gallery, a category row with its badge, count and lock, and the palettes" do
+  it "shows the picker gallery, a trail row with its badge, count and lock, and the frame colours" do
     visit "/styleguide/molecules/select?group=showcases"
     expect(styleguide).to have_heading("Select")
     screenshot_marker(label: "styleguide-select-pickers", only: :desktop)
 
-    # The category row is the page's most visible custom row and the one shaped to match core's
-    # own: the badge carries the topic count and the restricted lock, with the description on a
-    # second line.
-    categories = PageObjects::Components::UiKit::DSelect.by_identifier("sg-categories")
-    categories.open_trigger
-    expect(page).to have_css(categories.in_panel(".select-showcases__category-status .topic-count"))
-    expect(page).to have_css(categories.in_panel(".select-showcases__category-desc"))
-    screenshot_marker(label: "styleguide-select-category", only: :desktop)
-    categories.close
+    # The trail row is the page's most involved custom row: the badge carries the ride count and
+    # the closed marker, with the description on a second line.
+    trails = PageObjects::Components::UiKit::DSelect.by_identifier("sg-trails")
+    trails.open_trigger
+    expect(page).to have_css(trails.in_panel(".select-showcases__trail-rides"))
+    expect(page).to have_css(trails.in_panel(".select-showcases__trail-closed"))
+    expect(page).to have_css(trails.in_panel(".select-showcases__trail-desc"))
+    screenshot_marker(label: "styleguide-select-trail", only: :desktop)
+    trails.close
 
-    colors = PageObjects::Components::UiKit::DSelect.by_identifier("sg-colors")
+    colors = PageObjects::Components::UiKit::DSelect.by_identifier("sg-frame-colors")
 
     colors.open_trigger
 

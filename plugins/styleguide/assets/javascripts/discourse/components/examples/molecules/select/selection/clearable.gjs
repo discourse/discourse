@@ -3,10 +3,10 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { PEOPLE } from "../../../../../lib/select-fixtures.js";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
 
 export default class ClearableSelectExample extends Component {
-  @tracked value = 103;
+  @tracked value = 303;
 
   @action
   onChange(value) {
@@ -18,9 +18,11 @@ export default class ClearableSelectExample extends Component {
       @clearMode="button"
       @identifier="sg-clearable"
       @onChange={{this.onChange}}
-      @options={{PEOPLE}}
+      @options={{SPACECRAFT}}
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.assign_to")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.choose_spacecraft"
+        )
       }}
       @value={{this.value}}
     />

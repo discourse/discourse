@@ -15,6 +15,8 @@ import FieldsSelectExample from "../../examples/molecules/select/content/fields.
 import fieldsSelectSource from "../../examples/molecules/select/content/fields?source=file";
 import FooterSelectExample from "../../examples/molecules/select/content/footer.gjs";
 import footerSelectSource from "../../examples/molecules/select/content/footer?source=file";
+import GlyphSelectExample from "../../examples/molecules/select/content/glyph.gjs";
+import glyphSelectSource from "../../examples/molecules/select/content/glyph?source=file";
 import GroupFooterSelectExample from "../../examples/molecules/select/content/group-footer.gjs";
 import groupFooterSelectSource from "../../examples/molecules/select/content/group-footer?source=file";
 import GroupedSelectExample from "../../examples/molecules/select/content/grouped.gjs";
@@ -31,8 +33,6 @@ import StatusIconSelectExample from "../../examples/molecules/select/content/sta
 import statusIconSelectSource from "../../examples/molecules/select/content/status-icon?source=file";
 import StickySelectExample from "../../examples/molecules/select/content/sticky.gjs";
 import stickySelectSource from "../../examples/molecules/select/content/sticky?source=file";
-import TopicGlyphSelectExample from "../../examples/molecules/select/content/topic-glyph.gjs";
-import topicGlyphSelectSource from "../../examples/molecules/select/content/topic-glyph?source=file";
 import WholePickerSelectExample from "../../examples/molecules/select/content/whole-picker.gjs";
 import wholePickerSelectSource from "../../examples/molecules/select/content/whole-picker?source=file";
 import StyleguideExample from "../../styleguide-example.gjs";
@@ -61,12 +61,12 @@ export default <template>
   </StyleguideExample>
 
   <StyleguideExample
-    @code={{topicGlyphSelectSource}}
+    @code={{glyphSelectSource}}
     @description={{i18n "styleguide.sections.select.content.glyph_description"}}
     @title={{i18n "styleguide.sections.select.content.glyph_example"}}
     @tryThis={{i18n "styleguide.sections.select.content.glyph_try_this"}}
   >
-    <div class="select-examples__control"><TopicGlyphSelectExample /></div>
+    <div class="select-examples__control"><GlyphSelectExample /></div>
   </StyleguideExample>
 
   <StyleguideExample

@@ -12,11 +12,11 @@ RSpec.describe "DSelect showcases" do
   end
 
   it "lets the user exercise rich, asynchronous, and action-oriented selects" do
-    expect(showcases).to have_resolved_reviewers(count: 7)
-    expect(showcases.reviewer_chips_wrapped?).to eq(true)
+    expect(showcases).to have_resolved_equipment(count: 7)
+    expect(showcases.equipment_chips_wrapped?).to eq(true)
 
-    showcases.open_reviewers
-    expect(showcases).to have_disabled_reviewer("Taylor Kim")
+    showcases.open_equipment
+    expect(showcases).to have_disabled_equipment("Mass spectrometer")
 
     # Dismiss before moving on. Leaving this panel open and clicking straight into the next
     # picker is something a reader cannot do either — the first click would only dismiss the
@@ -25,17 +25,17 @@ RSpec.describe "DSelect showcases" do
     showcases.close_open_panel
     expect(showcases).to have_no_open_panel
 
-    showcases.create_tag("architecture")
-    expect(showcases).to have_selected_tag("architecture")
-    expect(showcases.tag_picker_expanded?).to eq(true)
+    showcases.add_gear("bell")
+    expect(showcases).to have_packed_gear("bell")
+    expect(showcases.ride_bag_expanded?).to eq(true)
 
-    showcases.close_tag_picker
-    expect(showcases).to have_notification_selection("Watching")
-    showcases.open_notifications
-    expect(showcases).to have_notification_icons
+    showcases.close_ride_bag
+    expect(showcases).to have_ride_pace_selection("Endurance")
+    showcases.open_ride_pace
+    expect(showcases).to have_ride_pace_icons
     showcases.close_open_panel
-    showcases.use_notification_action
-    expect(showcases).to have_notification_selection("Watching")
-    expect(showcases).to have_notification_action_count(1)
+    showcases.open_pace_guide
+    expect(showcases).to have_ride_pace_selection("Endurance")
+    expect(showcases).to have_pace_guide_count(1)
   end
 end

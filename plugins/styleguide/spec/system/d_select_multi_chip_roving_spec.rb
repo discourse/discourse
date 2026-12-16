@@ -23,9 +23,9 @@ describe "UiKit | DSelect multi-select chip roving" do
 
   # Seeds three chips via the typeahead, leaving focus in the input.
   def add_three_chips
-    combobox.add("Maya Alvarez")
-    combobox.add("Devon Park")
-    combobox.add("Sora Tanaka")
+    combobox.add("Hubble Space Telescope")
+    combobox.add("James Webb Space Telescope")
+    combobox.add("Voyager 1")
     expect(combobox.chips.size).to eq(3)
   end
 
@@ -42,7 +42,7 @@ describe "UiKit | DSelect multi-select chip roving" do
     combobox.press(:left)
     combobox.press(:escape)
     expect(combobox).to have_no_listbox
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
+    expect(combobox.focused_chip_label).to eq("Voyager 1")
 
     # ArrowDown is the reopen gesture: jump to the input and open the options.
     combobox.press(:down)
@@ -52,47 +52,47 @@ describe "UiKit | DSelect multi-select chip roving" do
     combobox.focus_input
     # ArrowLeft at the start of the (empty) query enters the chip nearest the input.
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
+    expect(combobox.focused_chip_label).to eq("Voyager 1")
 
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Devon Park")
+    expect(combobox.focused_chip_label).to eq("James Webb Space Telescope")
 
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Maya Alvarez")
+    expect(combobox.focused_chip_label).to eq("Hubble Space Telescope")
 
     # ArrowLeft at the far (left) edge stays put.
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Maya Alvarez")
+    expect(combobox.focused_chip_label).to eq("Hubble Space Telescope")
 
     # ArrowRight walks back toward the input and steps off its edge into the input.
     combobox.press(:right)
-    expect(combobox.focused_chip_label).to eq("Devon Park")
+    expect(combobox.focused_chip_label).to eq("James Webb Space Telescope")
     combobox.press(:right)
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
+    expect(combobox.focused_chip_label).to eq("Voyager 1")
     combobox.press(:right)
     expect(combobox.input_focused?).to eq(true)
 
     # Enter is the button's NATIVE activation — the case a synthetic keydown can't cover.
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Sora Tanaka")
+    expect(combobox.focused_chip_label).to eq("Voyager 1")
     combobox.press(:enter)
-    expect(combobox.chip_labels).to eq(["Maya Alvarez", "Devon Park"])
+    expect(combobox.chip_labels).to eq(["Hubble Space Telescope", "James Webb Space Telescope"])
     expect(combobox.input_focused?).to eq(true)
 
     # Backspace removes a focused chip and moves focus to the previous chip (Primer behavior).
-    combobox.add("Sora Tanaka")
+    combobox.add("Voyager 1")
     combobox.focus_input
     combobox.press(:left)
     combobox.press(:left)
-    expect(combobox.focused_chip_label).to eq("Devon Park")
+    expect(combobox.focused_chip_label).to eq("James Webb Space Telescope")
     combobox.press(:backspace)
-    expect(combobox.chip_labels).to eq(["Maya Alvarez", "Sora Tanaka"])
-    expect(combobox.focused_chip_label).to eq("Maya Alvarez")
+    expect(combobox.chip_labels).to eq(["Hubble Space Telescope", "Voyager 1"])
+    expect(combobox.focused_chip_label).to eq("Hubble Space Telescope")
 
     combobox.focus_input
     combobox.press(:left)
     combobox.press(:delete)
-    expect(combobox.chip_labels).to eq(["Maya Alvarez"])
+    expect(combobox.chip_labels).to eq(["Hubble Space Telescope"])
 
     # Removing the last chip by keyboard returns focus to the input.
     combobox.focus_input

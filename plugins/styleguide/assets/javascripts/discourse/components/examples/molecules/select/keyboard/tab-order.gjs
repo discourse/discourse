@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { TIMEZONES } from "../../../../../lib/select-fixtures.js";
+import { OBSERVATORIES } from "../../../../../lib/select-fixtures.js";
 
 /**
  * A panel that owns controls of its own — the `button` variant's filter, plus a footer action —
@@ -32,11 +32,11 @@ export default class TabOrderSelectExample extends Component {
     <DSelect
       @identifier="sg-tab-order"
       @onChange={{this.onChange}}
-      @options={{TIMEZONES}}
+      @options={{OBSERVATORIES}}
       @texts={{hash
         ariaLabel=(i18n "styleguide.sections.select.tab_order_label")
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_timezone"
+          "styleguide.sections.select.placeholders.choose_observatory"
         )
       }}
       @value={{this.value}}

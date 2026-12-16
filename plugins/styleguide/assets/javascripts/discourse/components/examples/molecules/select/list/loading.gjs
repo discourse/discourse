@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { i18n } from "discourse-i18n";
-import { delay, TIMEZONES } from "../../../../../lib/select-fixtures.js";
+import { delay, OBSERVATORIES } from "../../../../../lib/select-fixtures.js";
 
 export default class ListLoadingExample extends Component {
   @tracked value = [];
@@ -11,8 +11,8 @@ export default class ListLoadingExample extends Component {
   @action
   async load(filter, { signal }) {
     await delay(signal, 1500);
-    return TIMEZONES.filter((zone) =>
-      zone.name.toLowerCase().includes(filter.toLowerCase())
+    return OBSERVATORIES.filter((site) =>
+      site.name.toLowerCase().includes(filter.toLowerCase())
     );
   }
 
@@ -27,13 +27,13 @@ export default class ListLoadingExample extends Component {
       @load={{this.load}}
       @onChange={{this.onChange}}
       @texts={{hash
-        ariaLabel=(i18n "styleguide.sections.select.list_timezones_label")
+        ariaLabel=(i18n "styleguide.sections.select.list_observatories_label")
         searchPlaceholder=(i18n
-          "styleguide.sections.select.placeholders.search_cities"
+          "styleguide.sections.select.placeholders.search_observatories"
         )
       }}
       @value={{this.value}}
-      @valueRecords={{TIMEZONES}}
+      @valueRecords={{OBSERVATORIES}}
     />
   </template>
 }

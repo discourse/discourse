@@ -3,12 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { notificationLevels } from "../../../../../lib/select-fixtures.js";
+import { trackingModes } from "../../../../../lib/select-fixtures.js";
 
 export default class DisabledSelectExample extends Component {
-  @tracked value = "watching";
+  @tracked value = "sidereal";
 
-  items = notificationLevels();
+  items = trackingModes();
 
   @action
   onChange(value) {
@@ -25,11 +25,11 @@ export default class DisabledSelectExample extends Component {
       @options={{this.items}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_notification_level"
+          "styleguide.sections.select.placeholders.choose_tracking_mode"
         )
       }}
       @value={{this.value}}
-      @valueField="level"
+      @valueField="mode"
       @variant="static"
     />
   </template>

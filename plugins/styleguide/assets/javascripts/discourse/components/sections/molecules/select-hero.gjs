@@ -1,15 +1,13 @@
 import Component from "@glimmer/component";
-import { cached, tracked } from "@glimmer/tracking";
+import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { service } from "@ember/service";
-import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
-  categories,
-  notificationLevels,
-  TAGS,
+  BIRDS,
+  SPACECRAFT,
+  trackingModes,
 } from "../../../lib/select-fixtures.js";
 
 /**
@@ -24,47 +22,40 @@ import {
  * All three rest filled, because a filled trigger is what a user sees almost all of the time.
  */
 export default class SelectHero extends Component {
-  @service store;
+  @tracked birdValue = ["swift", "barn-owl"];
+  @tracked spacecraftValue = 305;
+  @tracked trackingValue = "sidereal";
 
-  @tracked categoryValue = "feature-requests";
-  @tracked notificationValue = "watching";
-  @tracked tagValue = ["theming", "accessibility"];
+  spacecraft = SPACECRAFT;
 
-  tags = TAGS;
-
-  @cached
-  get categories() {
-    return categories(this.store);
-  }
-
-  get notificationLevels() {
-    return notificationLevels();
-  }
-
-  get tagItems() {
-    return this.tags.map((tag) => ({
-      ...tag,
+  get birdItems() {
+    return BIRDS.map((bird) => ({
+      ...bird,
       // Never the bare number: a trailing "12483" would be announced as part of the option's
-      // name, so the row would read "design-system 12483".
-      countLabel: i18n("styleguide.sections.select.hero.tag_topics", {
-        count: tag.count,
+      // name, so the row would read "Robin 12483".
+      countLabel: i18n("styleguide.sections.select.hero.bird_sightings", {
+        count: bird.count,
       }),
     }));
   }
 
-  @action
-  updateCategory(value) {
-    this.categoryValue = value;
+  get trackingModes() {
+    return trackingModes();
   }
 
   @action
-  updateNotification(value) {
-    this.notificationValue = value;
+  updateBirds(value) {
+    this.birdValue = value;
   }
 
   @action
-  updateTags(value) {
-    this.tagValue = value;
+  updateSpacecraft(value) {
+    this.spacecraftValue = value;
+  }
+
+  @action
+  updateTracking(value) {
+    this.trackingValue = value;
   }
 
   <template>
@@ -80,50 +71,74 @@ export default class SelectHero extends Component {
       <div class="select-hero__row">
         <div class="select-hero__field">
           <span aria-hidden="true" class="select-hero__label">
-            {{i18n "styleguide.sections.select.hero.category"}}
+            {{i18n "styleguide.sections.select.hero.spacecraft"}}
           </span>
           <DSelect
-            @identifier="sg-hero-category"
-            @onChange={{this.updateCategory}}
-            @options={{this.categories}}
+            @identifier="sg-hero-spacecraft"
+            @labelField="name"
+            @onChange={{this.updateSpacecraft}}
+            @options={{this.spacecraft}}
             @texts={{hash
-              ariaLabel=(i18n "styleguide.sections.select.hero.category")
-              placeholder=(i18n "styleguide.sections.select.hero.category")
+              ariaLabel=(i18n "styleguide.sections.select.hero.spacecraft")
+              placeholder=(i18n "styleguide.sections.select.hero.spacecraft")
             }}
-            @value={{this.categoryValue}}
-            @valueField="slug"
+            @value={{this.spacecraftValue}}
           >
-            {{! A category is a badge, not a string — no argument can express it. }}
+            {{! A craft is a glyph and a name, which no argument can draw. }}
             <:selection as |option|>
-              {{~dCategoryBadge option.record~}}
+              <span class="select-examples__row --glyph">
+                <svg
+                  aria-hidden="true"
+                  class="select-examples__craft --small"
+                  style={{option.record.glyphStyle}}
+                  viewBox="0 0 48 48"
+                >
+                  <use
+                    href="/plugins/styleguide/images/glyph.svg#select-craft"
+                  ></use>
+                </svg>
+                {{option.label}}
+              </span>
             </:selection>
             <:option as |option|>
-              {{~dCategoryBadge option.record~}}
+              <span class="select-examples__row --glyph">
+                <svg
+                  aria-hidden="true"
+                  class="select-examples__craft --small"
+                  style={{option.record.glyphStyle}}
+                  viewBox="0 0 48 48"
+                >
+                  <use
+                    href="/plugins/styleguide/images/glyph.svg#select-craft"
+                  ></use>
+                </svg>
+                <span class="select-examples__primary">{{option.label}}</span>
+              </span>
             </:option>
           </DSelect>
         </div>
 
         <div class="select-hero__field select-hero__field--wide">
           <span aria-hidden="true" class="select-hero__label">
-            {{i18n "styleguide.sections.select.hero.tags"}}
+            {{i18n "styleguide.sections.select.hero.birds"}}
           </span>
           <DSelect
-            @identifier="sg-hero-tags"
+            @identifier="sg-hero-birds"
             @labelField="label"
             @multiple={{true}}
-            @onChange={{this.updateTags}}
-            @options={{this.tagItems}}
+            @onChange={{this.updateBirds}}
+            @options={{this.birdItems}}
             @texts={{hash
-              ariaLabel=(i18n "styleguide.sections.select.hero.tags")
-              placeholder=(i18n "styleguide.sections.select.hero.tags")
+              ariaLabel=(i18n "styleguide.sections.select.hero.birds")
+              placeholder=(i18n "styleguide.sections.select.hero.birds")
             }}
-            @value={{this.tagValue}}
+            @value={{this.birdValue}}
             @valueField="slug"
           >
-            {{! No selection block: the chip is a tag name, which is exactly the default. }}
+            {{! No selection block: the chip is the bird's name, which is exactly the default. }}
             <:option as |option|>
               <span class="select-examples__row --glyph">
-                {{dIcon "tag"}}
+                {{dIcon option.record.icon}}
                 <span class="select-examples__primary">{{option.label}}</span>
                 <span
                   class="select-examples__meta"
@@ -135,19 +150,19 @@ export default class SelectHero extends Component {
 
         <div class="select-hero__field">
           <span aria-hidden="true" class="select-hero__label">
-            {{i18n "styleguide.sections.select.hero.notifications"}}
+            {{i18n "styleguide.sections.select.hero.tracking"}}
           </span>
           <DSelect
             @iconField="icon"
-            @identifier="sg-hero-notifications"
+            @identifier="sg-hero-tracking"
             @labelField="title"
-            @onChange={{this.updateNotification}}
-            @options={{this.notificationLevels}}
+            @onChange={{this.updateTracking}}
+            @options={{this.trackingModes}}
             @texts={{hash
-              ariaLabel=(i18n "styleguide.sections.select.hero.notifications")
+              ariaLabel=(i18n "styleguide.sections.select.hero.tracking")
             }}
-            @value={{this.notificationValue}}
-            @valueField="level"
+            @value={{this.trackingValue}}
+            @valueField="mode"
             @variant="static"
           />
         </div>

@@ -22,7 +22,7 @@ export default class StaticToggleListSelectExample extends Component {
       @texts={{hash
         caption=(i18n "styleguide.sections.select.static_toggle_label")
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_topics"
+          "styleguide.sections.select.placeholders.choose_subjects"
         )
       }}
       @value={{this.value}}

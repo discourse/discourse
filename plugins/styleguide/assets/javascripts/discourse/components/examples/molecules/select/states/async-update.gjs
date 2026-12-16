@@ -5,11 +5,11 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
-import { delay, LOCALES, TAGS } from "../../../../../lib/select-fixtures.js";
+import { BIRDS, delay, MOUNTAINS } from "../../../../../lib/select-fixtures.js";
 
 export default class AsyncUpdateSelectExample extends Component {
-  @tracked value = LOCALES[0].id;
-  @tracked tags = [];
+  @tracked value = MOUNTAINS[0].id;
+  @tracked birds = [];
 
   get options() {
     return [
@@ -27,20 +27,20 @@ export default class AsyncUpdateSelectExample extends Component {
         },
         { onSelect: this.clearIfInvalid }
       ),
-      ...LOCALES,
+      ...MOUNTAINS,
     ];
   }
 
-  get tagOptions() {
+  get birdOptions() {
     return [
       selectOption(
         {
           slug: "suggest",
-          label: i18n("styleguide.sections.select.async_update_suggest_tags"),
+          label: i18n("styleguide.sections.select.async_update_suggest_birds"),
         },
-        { onSelect: this.suggestTags }
+        { onSelect: this.suggestBirds }
       ),
-      ...TAGS,
+      ...BIRDS,
     ];
   }
 
@@ -55,20 +55,20 @@ export default class AsyncUpdateSelectExample extends Component {
   }
 
   @action
-  onTagsChange(value) {
-    this.tags = value;
+  onBirdsChange(value) {
+    this.birds = value;
   }
 
   @action
   suggest(_record, control) {
-    this.#update(control, (scope) => scope.select(LOCALES[1]));
+    this.#update(control, (scope) => scope.select(MOUNTAINS[1]));
   }
 
   @action
-  suggestTags(_record, control) {
+  suggestBirds(_record, control) {
     this.#update(control, (scope) => {
-      scope.select(TAGS[0]);
-      scope.select(TAGS[1]);
+      scope.select(BIRDS[0]);
+      scope.select(BIRDS[1]);
     });
   }
 
@@ -94,7 +94,7 @@ export default class AsyncUpdateSelectExample extends Component {
               "styleguide.sections.select.async_update_single_label"
             )
             placeholder=(i18n
-              "styleguide.sections.select.placeholders.choose_language"
+              "styleguide.sections.select.placeholders.choose_mountain"
             )
           }}
           @value={{this.value}}
@@ -102,20 +102,20 @@ export default class AsyncUpdateSelectExample extends Component {
       </div>
       <div class="select-examples__pair-item">
         <DSelect
-          @identifier="sg-async-update-tags"
+          @identifier="sg-async-update-birds"
           @labelField="label"
           @multiple={{true}}
-          @onChange={{this.onTagsChange}}
-          @options={{this.tagOptions}}
+          @onChange={{this.onBirdsChange}}
+          @options={{this.birdOptions}}
           @texts={{hash
             ariaLabel=(i18n
               "styleguide.sections.select.async_update_multi_label"
             )
             placeholder=(i18n
-              "styleguide.sections.select.placeholders.choose_tags"
+              "styleguide.sections.select.placeholders.choose_birds"
             )
           }}
-          @value={{this.tags}}
+          @value={{this.birds}}
           @valueField="slug"
         />
       </div>

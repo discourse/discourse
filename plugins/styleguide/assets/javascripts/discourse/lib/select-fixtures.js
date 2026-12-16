@@ -5,6 +5,11 @@ import { i18n } from "discourse-i18n";
 /**
  * Fixtures for the `DSelect` styleguide page.
  *
+ * Every subject here is made up, or at least not something Discourse already has a select for:
+ * spacecraft, birds, disciplines, observatories, mountains and observations rather than people,
+ * tags, groups, time zones, locales and topics. A recipe covers each of those, and an example
+ * about them would get copied instead of the recipe being used.
+ *
  * The page is the only surface rendering `DSelect`, so its data is what a reader judges the
  * component by. Placeholder content ("Orange", "Option 1…5000") makes even a correct component
  * look unfinished, so the sets below are shaped to be worth reading.
@@ -22,20 +27,18 @@ import { i18n } from "discourse-i18n";
  * assertion still passes while its intent has moved — so each one names the spec that depends
  * on it. Every constraint below is live; do not add one here that nothing consumes.
  *
- *   LOCALES.length >= 15            large enough to scroll a panel
+ *   MOUNTAINS.length >= 15          large enough to scroll a panel
  *   ASYNC_BUTTON_DELAY === 1200     d_select_no_probe_spec: its `wait: 10` and `sleep 4` budget
- *   TOPIC_COUNT === 5000            d_select_bounded_reveal_spec: aria-setsize "5000", and
+ *   OBSERVATION_COUNT === 5000      d_select_windowed_list_spec: aria-setsize "5000", and
  *                                   reveal_to_index(4999) must reach exactly 4999
- *   "#4242" ends exactly one topic  d_select_cursor_source_spec: filtering must narrow to a
- *                                   single row. Any second occurrence breaks `count: 1`
- *   PAGE_SIZE === 50 over 5000      d_select_cursor_source_spec: the first response must be
+ *   "#4242" ends exactly one        d_select_paged_sources_spec: filtering must narrow to a
+ *   observation                     single row. Any second occurrence breaks `count: 1`
+ *   PAGE_SIZE === 50 over 5000      d_select_paged_sources_spec: the first response must be
  *                                   incomplete, so the source reports setsize -1 while paging
- *   PEOPLE has username "maya"      d_select_showcases_spec: chip label assertion
- *   Taylor Kim is away AND not      d_select_showcases_spec: the reviewer source lists an away
- *   pre-selected                    person as a disabled option
- *   TAGS excludes "architecture"    d_select_showcases_spec: the create-a-tag flow needs it to
- *                                   be genuinely absent
- *   LOCALES spans >= 2 scripts      smoke_test_spec: `.d-select__group-header` minimum: 2
+ *   EQUIPMENT has code "SEM-1"      d_select_showcases_spec: chip label assertion
+ *   The mass spectrometer is booked d_select_showcases_spec: the equipment source lists a
+ *   AND not pre-selected            booked instrument as a disabled option
+ *   MOUNTAINS spans >= 2 scripts    smoke_test_spec: `.d-select__group-header` minimum: 2
  */
 
 /** Rejects when `signal` aborts, otherwise resolves after `ms`. */
@@ -63,162 +66,165 @@ export function delay(signal, ms = 750) {
 
 const ASYNC_BUTTON_DELAY = 1200;
 const PAGE_SIZE = 50;
-const TOPIC_COUNT = 5000;
+const OBSERVATION_COUNT = 5000;
 
-/* Interface languages. Endonyms are literals, not display strings, so they are not translated,
-   and they carry three writing systems and two RTL scripts. That makes RTL and non-Latin the
-   page's ordinary content instead of a quarantined "hostile input" demo. Examples spread across
-   these sets rather than defaulting to one, so neighbouring cards never look alike. */
-export const LOCALES = [
-  { id: "en", name: "English (US)", script: "latin" },
-  { id: "es", name: "Español", script: "latin" },
-  { id: "pt-BR", name: "Português (Brasil)", script: "latin" },
-  { id: "fr", name: "Français", script: "latin" },
-  { id: "de", name: "Deutsch", script: "latin" },
-  { id: "it", name: "Italiano", script: "latin" },
-  { id: "nl", name: "Nederlands", script: "latin" },
-  { id: "pl", name: "Polski", script: "latin" },
-  { id: "tr", name: "Türkçe", script: "latin" },
-  { id: "ru", name: "Русский", script: "cyrillic" },
-  { id: "ja", name: "日本語", script: "cjk" },
-  { id: "ko", name: "한국어", script: "cjk" },
-  { id: "zh-CN", name: "简体中文", script: "cjk" },
-  { id: "ar", name: "العربية", script: "rtl" },
-  { id: "he", name: "עברית", script: "rtl" },
+/* Mountains, each named in its own language and script. The names are literals, not display
+   strings, so they are not translated, and they carry four writing systems including right-to-left
+   ones. That makes non-Latin text the page's ordinary content instead of a quarantined "hostile
+   input" demo. */
+export const MOUNTAINS = [
+  { id: "mont-blanc", name: "Mont Blanc", script: "latin" },
+  { id: "matterhorn", name: "Matterhorn", script: "latin" },
+  { id: "aconcagua", name: "Aconcagua", script: "latin" },
+  { id: "kilimanjaro", name: "Kilimanjaro", script: "latin" },
+  { id: "zugspitze", name: "Zugspitze", script: "latin" },
+  { id: "agri-dagi", name: "Ağrı Dağı", script: "latin" },
+  { id: "pico-da-neblina", name: "Pico da Neblina", script: "latin" },
+  { id: "rysy", name: "Rysy", script: "latin" },
+  { id: "etna", name: "Etna", script: "latin" },
+  { id: "elbrus", name: "Эльбрус", script: "cyrillic" },
+  { id: "kazbek", name: "Казбек", script: "cyrillic" },
+  { id: "fuji", name: "富士山", script: "cjk" },
+  { id: "hallasan", name: "한라산", script: "cjk" },
+  { id: "taishan", name: "泰山", script: "cjk" },
+  { id: "hermon", name: "جبل الشيخ", script: "rtl" },
+  { id: "meron", name: "הר מירון", script: "rtl" },
 ];
 
-/* Letter avatars are not an option because the avatar proxy is disabled under
-   `Rails.env.test?`, so screenshots would capture blanks.
+/* Glyphs are drawn from an SVG rather than loaded as images, so screenshots never capture a blank
+   while an image loads.
 
-   Optional fields are deliberately uneven — a couple carry a status, one carries no title at
-   all, one name is long enough to wrap. A set where every row has every field is the tell of a
-   mock; real member lists are ragged. */
-export const PEOPLE = [
+   Optional fields are deliberately uneven: a couple carry a status, one has no mission at all, one
+   name is long enough to wrap. A set where every row has every field is the tell of a mock. */
+export const SPACECRAFT = [
   {
-    id: 101,
-    username: "maya",
-    name: "Maya Alvarez",
-    title: "Design lead",
-    avatarColors: ["#E8734A", "#F4C7A1", "#743F93"],
+    id: 301,
+    code: "hubble",
+    name: "Hubble Space Telescope",
+    mission: "Optical observatory",
+    glyphColors: ["#1F3B73", "#8FB3E8", "#E8C170"],
   },
   {
-    id: 102,
-    username: "devon",
-    name: "Devon Park",
-    title: "Frontend",
-    avatarColors: ["#3C6FD1", "#E5B990", "#183F7A"],
+    id: 302,
+    code: "webb",
+    name: "James Webb Space Telescope",
+    mission: "Infrared observatory",
+    glyphColors: ["#6B3A1F", "#E8A55B", "#F4D98B"],
   },
   {
-    id: 103,
-    username: "ines",
-    name: "Inés Rojas",
-    title: "Accessibility",
-    avatarColors: ["#5A8F52", "#C98665", "#315E38"],
-    status: "On leave until Friday",
+    id: 303,
+    code: "juno",
+    name: "Juno",
+    mission: "Jupiter orbiter",
+    glyphColors: ["#7A4B2A", "#D9A877", "#F1E1C4"],
+    status: "In safe mode until Friday",
+    statusIcon: "triangle-exclamation",
   },
   {
-    id: 104,
-    username: "kwame",
-    name: "Kwame Boateng",
-    title: "Security",
-    avatarColors: ["#C4453F", "#6F412D", "#F3C96B"],
+    id: 304,
+    code: "perseverance",
+    name: "Perseverance",
+    mission: "Mars rover",
+    glyphColors: ["#8C2F1B", "#D2694A", "#F0B08F"],
   },
   {
-    id: 105,
-    username: "sora",
-    name: "Sora Tanaka",
-    title: "Performance",
-    avatarColors: ["#6B54B8", "#E1B28F", "#393070"],
+    id: 305,
+    code: "voyager",
+    name: "Voyager 1",
+    mission: "Interstellar probe",
+    glyphColors: ["#22223B", "#6C6C9C", "#C9C9E8"],
   },
   {
-    id: 106,
-    username: "noor",
-    name: "Noor Haddad",
-    title: "Documentation",
-    avatarColors: ["#C79A22", "#B97855", "#356B75"],
+    id: 306,
+    code: "horizons",
+    name: "New Horizons",
+    mission: "Kuiper belt flyby",
+    glyphColors: ["#3D2C5E", "#A88BD6", "#E7D9FA"],
   },
   {
-    id: 107,
-    username: "taylor",
-    name: "Taylor Kim",
-    title: "Support",
-    avatarColors: ["#5E6B78", "#E4B897", "#2D4658"],
-    // Not pre-selected, and away: the reviewer source lists an away person as disabled.
-    away: true,
+    id: 307,
+    code: "opportunity",
+    name: "Opportunity",
+    mission: "Mars rover",
+    glyphColors: ["#5E6B78", "#C77A5B", "#E9C4A8"],
+    // Not pre-selected anywhere, and retired, so the fleet lists it disabled.
+    retired: true,
   },
   {
-    id: 108,
-    username: "lucia",
-    name: "Lucía Ferrer",
-    title: "Community",
-    avatarColors: ["#BE4A7E", "#DFA582", "#6A2449"],
+    id: 308,
+    code: "rosetta",
+    name: "Rosetta",
+    mission: "Comet orbiter",
+    glyphColors: ["#2F4F4F", "#7FA7A0", "#D7E8E3"],
   },
   // The long-name row. Nothing else on the page forces a two-line name to wrap inside a row or
   // truncate inside a chip.
   {
-    id: 109,
-    username: "annelies",
-    name: "Annelies van der Meer-Okonkwo",
-    title: "Internationalisation",
-    avatarColors: ["#1F8A8A", "#F0C8A7", "#114E5A"],
-    status: "Reviewing translations",
+    id: 309,
+    code: "soho",
+    name: "Solar and Heliospheric Observatory",
+    mission: "Solar observatory",
+    glyphColors: ["#7A3E00", "#F29E38", "#FFE08A"],
+    status: "Recalibrating instruments",
+    statusIcon: "gauge",
   },
   {
-    id: 110,
-    username: "rafa",
-    name: "Rafa Ortiz",
-    avatarColors: ["#7D4A9E", "#C98763", "#40305B"],
+    id: 310,
+    code: "ingenuity",
+    name: "Ingenuity",
+    glyphColors: ["#4A4A4A", "#B5B5B5", "#E6E6E6"],
   },
   {
-    id: 111,
-    username: "wei",
-    name: "Wei Zhang",
-    title: "Infrastructure",
-    avatarColors: ["#B8860B", "#E0B18E", "#5D3D20"],
+    id: 311,
+    code: "chandra",
+    name: "Chandra X-ray Observatory",
+    mission: "X-ray observatory",
+    glyphColors: ["#16325C", "#5D8ED9", "#BCD4F5"],
   },
   {
-    id: 112,
-    username: "amara",
-    name: "Amara Nwosu",
-    title: "Trust and safety",
-    avatarColors: ["#2E7D4F", "#74452F", "#E5B84B"],
-    status: "Back Monday",
+    id: 312,
+    code: "parker",
+    name: "Parker Solar Probe",
+    mission: "Solar probe",
+    glyphColors: ["#5C1A1A", "#E0683C", "#FFC266"],
+    status: "Perihelion on Monday",
+    statusIcon: "sun",
   },
-].map(({ avatarColors, ...person }) => ({
-  ...person,
-  avatarStyle: trustHTML(
-    `--avatar-background: ${avatarColors[0]}; --avatar-head: ${avatarColors[1]}; --avatar-body: ${avatarColors[2]}`
+].map(({ glyphColors, ...craft }) => ({
+  ...craft,
+  glyphStyle: trustHTML(
+    `--glyph-sky: ${glyphColors[0]}; --glyph-planet: ${glyphColors[1]}; --glyph-ring: ${glyphColors[2]}`
   ),
 }));
 
 /* Deliberately uneven: four, three and one. Equal groups make a header look decorative, because
-   a reader cannot tell the grouping from the ordering. Taylor is the sole support member and is
-   away, so listed disabled, and the smallest group is also the one that proves a disabled option
+   a reader cannot tell the grouping from the ordering. Opportunity is the only retired craft, so
+   it is listed disabled, and the smallest group is also the one that proves a disabled option
    still renders under a header. */
-export const TEAM_MEMBERS = [
-  { ...PEOPLE[0], team: "design" },
-  { ...PEOPLE[7], team: "design" },
-  { ...PEOPLE[8], team: "design" },
-  { ...PEOPLE[11], team: "design" },
-  { ...PEOPLE[1], team: "engineering" },
-  { ...PEOPLE[4], team: "engineering" },
-  { ...PEOPLE[10], team: "engineering" },
-  { ...PEOPLE[6], team: "support" },
-].map((member) =>
-  selectOption(member, { disabled: member.away ? true : undefined })
+export const FLEET = [
+  { ...SPACECRAFT[0], kind: "observatories" },
+  { ...SPACECRAFT[1], kind: "observatories" },
+  { ...SPACECRAFT[8], kind: "observatories" },
+  { ...SPACECRAFT[10], kind: "observatories" },
+  { ...SPACECRAFT[2], kind: "planetary" },
+  { ...SPACECRAFT[3], kind: "planetary" },
+  { ...SPACECRAFT[5], kind: "planetary" },
+  { ...SPACECRAFT[6], kind: "retired" },
+].map((craft) =>
+  selectOption(craft, { disabled: craft.retired ? true : undefined })
 );
 
-/** Team labels, translated. A function rather than a constant so `i18n` runs at render.
+/** Fleet group labels, translated. A function rather than a constant so `i18n` runs at render.
  *  Keyed under the section rather than under a group, because more than one group renders it. */
-export function teamLabels() {
+export function fleetLabels() {
   return {
-    design: i18n("styleguide.sections.select.teams.design"),
-    engineering: i18n("styleguide.sections.select.teams.engineering"),
-    support: i18n("styleguide.sections.select.teams.support"),
+    observatories: i18n("styleguide.sections.select.fleet.observatories"),
+    planetary: i18n("styleguide.sections.select.fleet.planetary"),
+    retired: i18n("styleguide.sections.select.fleet.retired"),
   };
 }
 
-/** Display names for the writing systems `LOCALES` are grouped by. */
+/** Display names for the writing systems `MOUNTAINS` are grouped by. */
 export function scriptLabels() {
   return {
     latin: i18n("styleguide.sections.select.scripts.latin"),
@@ -228,151 +234,117 @@ export function scriptLabels() {
   };
 }
 
-/* Tags. Counts run from five digits to one so a trailing count column has visibly different
-   widths rather than four rows of the same number, and one slug is long enough to truncate.
-   Deliberately excludes "architecture" — the create-a-tag flow creates exactly that. */
-export const TAGS = [
-  { slug: "design-system", label: "design-system", count: 12483 },
-  { slug: "accessibility", label: "accessibility", count: 3094 },
-  { slug: "performance", label: "performance", count: 871 },
-  { slug: "onboarding", label: "onboarding", count: 455 },
-  { slug: "theming", label: "theming", count: 242 },
-  { slug: "migrations", label: "migrations", count: 130 },
-  { slug: "release-notes", label: "release-notes", count: 76 },
-  { slug: "localization", label: "localization", count: 41 },
-  { slug: "self-hosted", label: "self-hosted", count: 28 },
-  { slug: "plugin-development", label: "plugin-development", count: 17 },
+/* Lab instruments for the equipment booking showcase. Codes are short on purpose, so a held
+   set fits in chips while the row shows the full name and where the instrument lives. */
+const EQUIPMENT = [
   {
-    slug: "backwards-compatibility-policy",
-    label: "backwards-compatibility-policy",
-    count: 9,
+    id: 201,
+    code: "SEM-1",
+    name: "Scanning electron microscope",
+    room: "Imaging lab",
+    icon: "crosshairs",
   },
-  { slug: "rfc", label: "rfc", count: 3 },
+  {
+    id: 202,
+    code: "CEN-2",
+    name: "Benchtop centrifuge",
+    room: "Wet lab B",
+    icon: "rotate",
+  },
+  {
+    id: 203,
+    code: "PIP-4",
+    name: "Pipette set",
+    room: "Wet lab A",
+    icon: "eye-dropper",
+  },
+  {
+    id: 204,
+    code: "INC-1",
+    name: "Incubator",
+    room: "Cell culture",
+    icon: "temperature-three-quarters",
+  },
+  {
+    id: 205,
+    code: "PRN-3",
+    name: "Resin 3D printer",
+    room: "Workshop",
+    icon: "cube",
+  },
+  {
+    id: 206,
+    code: "OSC-2",
+    name: "Oscilloscope",
+    room: "Electronics bench",
+    icon: "signal",
+  },
+  // Not pre-selected, and booked: the source lists a booked instrument as disabled.
+  {
+    id: 207,
+    code: "MS-1",
+    name: "Mass spectrometer",
+    room: "Analytics",
+    icon: "flask",
+    booked: true,
+  },
+  {
+    id: 208,
+    code: "FUM-1",
+    name: "Fume hood",
+    room: "Wet lab A",
+    icon: "sliders",
+  },
+  {
+    id: 209,
+    code: "SPC-1",
+    name: "Spectrophotometer",
+    room: "Analytics",
+    icon: "chart-bar",
+  },
+  {
+    id: 210,
+    code: "TEL-1",
+    name: "Rooftop telescope",
+    room: "Observatory",
+    icon: "moon",
+  },
 ];
 
-/* Discourse's default category palette, so the page reads as one forum rather than a swatch
-   test. The same colours back the topic bullets below. */
-const CATEGORY_PALETTE = {
-  blue: "0088CC",
-  grey: "808281",
-  orange: "E45735",
-  green: "9EB83B",
-  red: "BF1E2E",
-  teal: "12A89D",
-};
+/* Birds and how often each was sighted. Counts run from five digits to one so a trailing count
+   column has visibly different widths, and one name is long enough to truncate. */
+/* Birds with sighting counts. `icon` is where each one is usually seen. */
+export const BIRDS = [
+  { slug: "robin", label: "Robin", count: 12483, icon: "seedling" },
+  { slug: "barn-owl", label: "Barn owl", count: 3094, icon: "moon" },
+  { slug: "kingfisher", label: "Kingfisher", count: 871, icon: "water" },
+  { slug: "grey-heron", label: "Grey heron", count: 455, icon: "water" },
+  { slug: "swift", label: "Swift", count: 242, icon: "wind" },
+  { slug: "nightjar", label: "Nightjar", count: 130, icon: "moon" },
+  { slug: "goldcrest", label: "Goldcrest", count: 76, icon: "tree" },
+  { slug: "hoopoe", label: "Hoopoe", count: 41, icon: "sun" },
+  { slug: "waxwing", label: "Waxwing", count: 28, icon: "tree" },
+  { slug: "bearded-tit", label: "Bearded tit", count: 17, icon: "leaf" },
+  {
+    slug: "black-throated-blue-warbler",
+    label: "Black-throated blue warbler",
+    count: 9,
+    icon: "tree",
+  },
+  { slug: "wryneck", label: "Wryneck", count: 3, icon: "tree" },
+];
 
-/**
- * Categories, as real `Category` records so the badge renderer behaves exactly as it does in
- * the app. Needs a store, so this is a function.
- *
- * Fabricated rather than read from `site.categories`: the test database seeds only
- * "Uncategorized", and `Fabricate(:category)` skips the definition topic, so real records would
- * leave the demo empty in CI and in every screenshot.
- */
-export function categories(store) {
-  return [
-    {
-      id: 1201,
-      name: "Feature requests",
-      slug: "feature-requests",
-      color: CATEGORY_PALETTE.blue,
-      description_excerpt:
-        "Ideas for what Discourse should do next, and discussion of the trade-offs.",
-      topic_count: 12483,
-    },
-    {
-      id: 1202,
-      name: "Support",
-      slug: "support",
-      color: CATEGORY_PALETTE.orange,
-      description_excerpt:
-        "Something is broken and you would like help working out why.",
-      topic_count: 3094,
-    },
-    {
-      id: 1203,
-      name: "Documentation",
-      slug: "documentation",
-      color: CATEGORY_PALETTE.grey,
-      description_excerpt: "Guides, references, and how-to articles.",
-      topic_count: 455,
-    },
-    {
-      id: 1204,
-      name: "Plugin development",
-      slug: "plugin-development",
-      color: CATEGORY_PALETTE.green,
-      // No excerpt: a category without a description is ordinary, and the row has to survive it
-      // without collapsing.
-      topic_count: 130,
-    },
-    {
-      id: 1205,
-      name: "Staff",
-      slug: "staff",
-      color: CATEGORY_PALETTE.red,
-      description_excerpt: "Private category for site staff.",
-      topic_count: 41,
-      read_restricted: true,
-    },
-  ].map((attrs) => store.createRecord("category", attrs));
-}
-
-/* User groups. The trailing element here is a pill rather than a number, which is a different
-   shape from the tag and topic rows and the one most admin pickers need. */
-export const USER_GROUPS = [
-  {
-    id: 1,
-    name: "admins",
-    fullName: "Admins",
-    icon: "shield-halved",
-    memberCount: 4,
-    automatic: true,
-  },
-  {
-    id: 2,
-    name: "moderators",
-    fullName: "Moderators",
-    icon: "shield-halved",
-    memberCount: 11,
-    automatic: true,
-  },
-  {
-    id: 3,
-    name: "staff",
-    fullName: "Staff",
-    icon: "users",
-    memberCount: 15,
-    automatic: true,
-  },
-  {
-    id: 11,
-    name: "design_system",
-    fullName: "Design system",
-    icon: "palette",
-    memberCount: 9,
-  },
-  {
-    id: 12,
-    name: "translators",
-    fullName: "Translators",
-    icon: "language",
-    memberCount: 63,
-  },
-  {
-    id: 13,
-    name: "beta_testers",
-    fullName: "Beta testers",
-    icon: "flask",
-    memberCount: 428,
-  },
-  {
-    id: 14,
-    name: "plugin_authors",
-    fullName: "Plugin authors",
-    icon: "puzzle-piece",
-    memberCount: 137,
-  },
+/* Research disciplines. The trailing element here is a pill rather than a number, which is a
+   different shape from the bird and observation rows. Core disciplines can't be dropped, which is
+   what the locked-value examples lean on. */
+export const DISCIPLINES = [
+  { id: 1, name: "Astronomy", icon: "moon", projects: 4, core: true },
+  { id: 2, name: "Chemistry", icon: "flask", projects: 11, core: true },
+  { id: 3, name: "Electronics", icon: "plug", projects: 15, core: true },
+  { id: 11, name: "Cartography", icon: "earth-americas", projects: 9 },
+  { id: 12, name: "Optics", icon: "eye", projects: 63 },
+  { id: 13, name: "Robotics", icon: "robot", projects: 428 },
+  { id: 14, name: "Field work", icon: "location-dot", projects: 137 },
 ];
 
 function currentOffsetMinutes(timeZone, now) {
@@ -405,74 +377,59 @@ function offsetLabel(offsetMinutes) {
   return `${sign}${hours}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}`;
 }
 
-/* Multiple cities per offset keep the divider example from separating every row. */
+/* Observatories, each in its real time zone so the local time and offset are computed, not made
+   up. Several share an offset, which keeps the divider example from separating every row. */
 const TIMEZONE_NOW = new Date();
 
-export const TIMEZONES = [
-  { id: "honolulu", name: "Honolulu", timeZone: "Pacific/Honolulu" },
-  { id: "papeete", name: "Papeete", timeZone: "Pacific/Tahiti" },
-  { id: "rarotonga", name: "Rarotonga", timeZone: "Pacific/Rarotonga" },
-  { id: "los-angeles", name: "Los Angeles", timeZone: "America/Los_Angeles" },
-  { id: "phoenix", name: "Phoenix", timeZone: "America/Phoenix" },
-  { id: "vancouver", name: "Vancouver", timeZone: "America/Vancouver" },
-  { id: "chicago", name: "Chicago", timeZone: "America/Chicago" },
-  { id: "lima", name: "Lima", timeZone: "America/Lima" },
-  { id: "winnipeg", name: "Winnipeg", timeZone: "America/Winnipeg" },
-  { id: "new-york", name: "New York", timeZone: "America/New_York" },
+export const OBSERVATORIES = [
+  { id: "mauna-kea", name: "Mauna Kea", timeZone: "Pacific/Honolulu" },
+  { id: "haleakala", name: "Haleakalā", timeZone: "Pacific/Honolulu" },
+  { id: "mount-wilson", name: "Mount Wilson", timeZone: "America/Los_Angeles" },
+  { id: "lick", name: "Lick", timeZone: "America/Los_Angeles" },
+  { id: "palomar", name: "Palomar", timeZone: "America/Los_Angeles" },
+  { id: "kitt-peak", name: "Kitt Peak", timeZone: "America/Phoenix" },
+  { id: "lowell", name: "Lowell", timeZone: "America/Phoenix" },
+  { id: "mcdonald", name: "McDonald", timeZone: "America/Chicago" },
+  { id: "yerkes", name: "Yerkes", timeZone: "America/Chicago" },
+  { id: "green-bank", name: "Green Bank", timeZone: "America/New_York" },
+  { id: "arecibo", name: "Arecibo", timeZone: "America/Puerto_Rico" },
+  { id: "paranal", name: "Paranal", timeZone: "America/Santiago" },
+  { id: "la-silla", name: "La Silla", timeZone: "America/Santiago" },
+  { id: "cerro-tololo", name: "Cerro Tololo", timeZone: "America/Santiago" },
   {
-    id: "santo-domingo",
-    name: "Santo Domingo",
-    timeZone: "America/Santo_Domingo",
+    id: "el-leoncito",
+    name: "El Leoncito",
+    timeZone: "America/Argentina/San_Juan",
   },
-  { id: "toronto", name: "Toronto", timeZone: "America/Toronto" },
   {
-    id: "buenos-aires",
-    name: "Buenos Aires",
-    timeZone: "America/Argentina/Buenos_Aires",
+    id: "roque-de-los-muchachos",
+    name: "Roque de los Muchachos",
+    timeZone: "Atlantic/Canary",
   },
-  { id: "montevideo", name: "Montevideo", timeZone: "America/Montevideo" },
-  { id: "sao-paulo", name: "São Paulo", timeZone: "America/Sao_Paulo" },
-  { id: "accra", name: "Accra", timeZone: "Africa/Accra" },
-  { id: "dakar", name: "Dakar", timeZone: "Africa/Dakar" },
-  { id: "reykjavik", name: "Reykjavík", timeZone: "Atlantic/Reykjavik" },
-  { id: "lagos", name: "Lagos", timeZone: "Africa/Lagos" },
-  { id: "lisbon", name: "Lisbon", timeZone: "Europe/Lisbon" },
-  { id: "london", name: "London", timeZone: "Europe/London" },
-  { id: "berlin", name: "Berlin", timeZone: "Europe/Berlin" },
-  {
-    id: "johannesburg",
-    name: "Johannesburg",
-    timeZone: "Africa/Johannesburg",
-  },
-  { id: "paris", name: "Paris", timeZone: "Europe/Paris" },
-  { id: "istanbul", name: "Istanbul", timeZone: "Europe/Istanbul" },
-  { id: "nairobi", name: "Nairobi", timeZone: "Africa/Nairobi" },
-  { id: "riyadh", name: "Riyadh", timeZone: "Asia/Riyadh" },
-  { id: "colombo", name: "Colombo", timeZone: "Asia/Colombo" },
-  { id: "kolkata", name: "Kolkata", timeZone: "Asia/Kolkata" },
-  { id: "mumbai", name: "Mumbai", timeZone: "Asia/Kolkata" },
-  { id: "beijing", name: "Beijing", timeZone: "Asia/Shanghai" },
-  { id: "perth", name: "Perth", timeZone: "Australia/Perth" },
-  { id: "singapore", name: "Singapore", timeZone: "Asia/Singapore" },
-  { id: "osaka", name: "Osaka", timeZone: "Asia/Tokyo" },
-  { id: "seoul", name: "Seoul", timeZone: "Asia/Seoul" },
-  { id: "tokyo", name: "Tokyo", timeZone: "Asia/Tokyo" },
-  { id: "brisbane", name: "Brisbane", timeZone: "Australia/Brisbane" },
-  { id: "guam", name: "Guam", timeZone: "Pacific/Guam" },
-  {
-    id: "port-moresby",
-    name: "Port Moresby",
-    timeZone: "Pacific/Port_Moresby",
-  },
-  { id: "auckland", name: "Auckland", timeZone: "Pacific/Auckland" },
-  { id: "suva", name: "Suva", timeZone: "Pacific/Fiji" },
-  { id: "tarawa", name: "Tarawa", timeZone: "Pacific/Tarawa" },
+  { id: "teide", name: "Teide", timeZone: "Atlantic/Canary" },
+  { id: "greenwich", name: "Greenwich", timeZone: "Europe/London" },
+  { id: "jodrell-bank", name: "Jodrell Bank", timeZone: "Europe/London" },
+  { id: "calar-alto", name: "Calar Alto", timeZone: "Europe/Madrid" },
+  { id: "pic-du-midi", name: "Pic du Midi", timeZone: "Europe/Paris" },
+  { id: "effelsberg", name: "Effelsberg", timeZone: "Europe/Berlin" },
+  { id: "sutherland", name: "Sutherland", timeZone: "Africa/Johannesburg" },
+  { id: "byurakan", name: "Byurakan", timeZone: "Asia/Yerevan" },
+  { id: "mount-abu", name: "Mount Abu", timeZone: "Asia/Kolkata" },
+  { id: "hanle", name: "Hanle", timeZone: "Asia/Kolkata" },
+  { id: "devasthal", name: "Devasthal", timeZone: "Asia/Kolkata" },
+  { id: "xinglong", name: "Xinglong", timeZone: "Asia/Shanghai" },
+  { id: "fast", name: "FAST", timeZone: "Asia/Shanghai" },
+  { id: "nobeyama", name: "Nobeyama", timeZone: "Asia/Tokyo" },
+  { id: "okayama", name: "Okayama", timeZone: "Asia/Tokyo" },
+  { id: "siding-spring", name: "Siding Spring", timeZone: "Australia/Sydney" },
+  { id: "parkes", name: "Parkes", timeZone: "Australia/Sydney" },
+  { id: "mount-john", name: "Mount John", timeZone: "Pacific/Auckland" },
 ]
-  .map((city) => {
-    const offsetMinutes = currentOffsetMinutes(city.timeZone, TIMEZONE_NOW);
+  .map((site) => {
+    const offsetMinutes = currentOffsetMinutes(site.timeZone, TIMEZONE_NOW);
 
     return {
-      ...city,
+      ...site,
       offsetMinutes,
       offset: offsetLabel(offsetMinutes),
     };
@@ -501,33 +458,36 @@ export function topicVisibilities() {
 }
 
 /**
- * Notification levels as options, translated, with one disabled option and one action.
+ * Telescope tracking modes as options, translated, with one disabled option and one action.
  *
  * A function rather than a constant because the titles and descriptions are translated.
  *
- * @param {Function} [onManage] - run by the action, which selects nothing.
+ * @param {Function} [onCalibrate] - run by the action, which selects nothing.
  */
-export function notificationLevels(onManage) {
-  // Keyed under the section, not a group: the hero, several examples and the notification picker
-  // all render these, so they are data rather than one card's copy.
-  const t = (key) =>
-    i18n(`styleguide.sections.select.notification_levels.${key}`);
+export function trackingModes(onCalibrate) {
+  // Keyed under the section, not a group: the hero and several examples render these, so they are
+  // data rather than one card's copy.
+  const t = (key) => i18n(`styleguide.sections.select.tracking_modes.${key}`);
 
-  const level = (name, icon, settings = {}) =>
+  const mode = (name, icon, settings = {}) =>
     selectOption(
-      { level: name, icon, title: t(name) },
+      { mode: name, icon, title: t(name) },
       { description: t(`${name}_description`), ...settings }
     );
 
   return [
-    level("muted", "d-muted"),
-    level("normal", "d-regular"),
-    level("tracking", "d-tracking"),
-    level("watching", "d-watching"),
-    level("mentions", "at", { disabled: true }),
+    mode("parked", "power-off"),
+    mode("sidereal", "star"),
+    mode("lunar", "far-moon"),
+    mode("solar", "sun"),
+    mode("satellite", "rocket", { disabled: true }),
     selectOption(
-      { level: "manage", title: t("manage") },
-      { description: t("manage_description"), icon: "gear", onSelect: onManage }
+      { mode: "calibrate", title: t("calibrate") },
+      {
+        description: t("calibrate_description"),
+        icon: "crosshairs",
+        onSelect: onCalibrate,
+      }
     ),
   ];
 }
@@ -552,141 +512,88 @@ export function sortOrders() {
   }));
 }
 
-/* Topics. Synthesised rather than "Option N" so the windowed list, both paging demos, the
-   minimum-query demo and the topic picker all read as a real forum. Each bank advances by a
-   different stride so the combinations vary across pages. The `#<id>` suffix keeps every title
-   unique, which is what lets the cursor-source spec narrow to a single row. */
-const TOPIC_VERBS = [
-  "Rethinking",
-  "Debugging",
-  "Migrating",
-  "Documenting",
-  "Benchmarking",
-  "Simplifying",
-  "Auditing",
-  "Rolling out",
-  "Deprecating",
-  "Instrumenting",
-  "Rewriting",
-  "Hardening",
-  "Profiling",
-  "Untangling",
-  "Shipping",
-  "Testing",
-  "Securing",
-  "Localizing",
-  "Redesigning",
-  "Restoring",
-  "Scaling",
-  "Monitoring",
-  "Modernizing",
-  "Extending",
+/* Observations. Synthesised rather than "Option N" so the windowed list, both paging demos and
+   the minimum-query demo all read as a real log. Each bank advances by a different stride so the
+   combinations vary across pages. The `#<id>` suffix keeps every name unique, which is what lets
+   the cursor-source spec narrow to a single row. */
+const OBSERVATION_VERBS = [
+  "Imaging",
+  "Tracking",
+  "Measuring",
+  "Sketching",
+  "Timing",
+  "Photographing",
+  "Mapping",
+  "Logging",
+  "Spotting",
+  "Charting",
+  "Recording",
+  "Filming",
 ];
 
-const TOPIC_OBJECTS = [
-  "the notification pipeline",
-  "category permissions",
-  "the onboarding wizard",
-  "search indexing",
-  "the theme compiler",
-  "webhook delivery",
-  "avatar uploads",
-  "the review queue",
-  "email digests",
-  "sidebar navigation",
-  "chat presence",
-  "the tag hierarchy",
-  "full-page search",
-  "the composer draft store",
-  "onebox previews",
-  "mobile navigation",
-  "the admin sidebar",
-  "topic timers",
-  "bulk user actions",
-  "badge queries",
-  "the plugin outlet API",
-  "theme component settings",
-  "the post revision viewer",
-  "rate-limit telemetry",
-  "the user directory",
-  "category banners",
-  "keyboard navigation",
-  "upload cleanup",
-  "the translation workflow",
-  "real-time topic updates",
-  "the digest scheduler",
-  "group mention rules",
-  "moderation history",
-  "anonymous browsing",
+const OBSERVATION_SUBJECTS = [
+  "the Orion Nebula",
+  "Jupiter's moons",
+  "a lunar eclipse",
+  "the Andromeda Galaxy",
+  "Saturn's rings",
+  "the Pleiades",
+  "a meteor shower",
+  "sunspots",
+  "the International Space Station",
+  "Comet 12P",
+  "the Ring Nebula",
+  "Mars at opposition",
+  "the Milky Way core",
+  "a Venus transit",
+  "the Crab Nebula",
+  "noctilucent clouds",
+  "the aurora",
+  "Mercury at dusk",
+  "a variable star",
+  "the zodiacal light",
 ];
 
-const TOPIC_QUALIFIERS = [
-  "after the 3.5 upgrade",
-  "on very large sites",
-  "without breaking themes",
-  "for self-hosted installs",
-  "under sustained load",
-  "in a multisite cluster",
-  "when the cache is cold",
-  "with strict content security policies",
-  "for keyboard-only navigation",
-  "across light and dark themes",
-  "on unreliable connections",
-  "while preserving old URLs",
-  "with millions of posts",
-  "for multilingual communities",
-  "behind a reverse proxy",
-  "during rolling deploys",
-  "without extra database queries",
-  "on narrow mobile screens",
-  "with custom plugins enabled",
-  "after restoring a backup",
-  "for high-traffic events",
-  "without surprising moderators",
-  "",
+const OBSERVATION_CONDITIONS = [
+  "from the rooftop",
+  "through light cloud",
+  "under a full moon",
+  "with the new filter",
+  "at high altitude",
+  "before dawn",
+  "from a dark-sky site",
+  "in strong wind",
+  "with a borrowed eyepiece",
+  "after the storm",
   "",
   "",
 ];
 
-const TOPIC_CATEGORIES = [
-  { name: "Feature requests", color: CATEGORY_PALETTE.blue },
-  { name: "Support", color: CATEGORY_PALETTE.orange },
-  { name: "Documentation", color: CATEGORY_PALETTE.grey },
-  { name: "Plugin development", color: CATEGORY_PALETTE.green },
-  { name: "Staff", color: CATEGORY_PALETTE.red },
-  { name: "Localization", color: CATEGORY_PALETTE.teal },
-];
+let cachedObservations = null;
 
-let cachedTopics = null;
-
-/**
- * The 5,000-topic set, built once. The previous implementation rebuilt its array on every getter
- * read, and the paged loader read it per request — so a single page fetch allocated 5,000
- * objects.
- */
-export function topics() {
-  if (cachedTopics) {
-    return cachedTopics;
+/** The 5,000-observation set, built once and shared by every example that pages through it. */
+export function observations() {
+  if (cachedObservations) {
+    return cachedObservations;
   }
 
-  cachedTopics = Array.from({ length: TOPIC_COUNT }, (_, index) => {
+  cachedObservations = Array.from({ length: OBSERVATION_COUNT }, (_, index) => {
     const id = index + 1;
-    const verb = TOPIC_VERBS[(index * 5) % TOPIC_VERBS.length];
-    const object = TOPIC_OBJECTS[(index * 7) % TOPIC_OBJECTS.length];
-    const qualifier = TOPIC_QUALIFIERS[(index * 11) % TOPIC_QUALIFIERS.length];
-    const title = [verb, object, qualifier].filter(Boolean).join(" ");
+    const verb = OBSERVATION_VERBS[(index * 5) % OBSERVATION_VERBS.length];
+    const subject =
+      OBSERVATION_SUBJECTS[(index * 7) % OBSERVATION_SUBJECTS.length];
+    const condition =
+      OBSERVATION_CONDITIONS[(index * 11) % OBSERVATION_CONDITIONS.length];
+    const title = [verb, subject, condition].filter(Boolean).join(" ");
 
     return {
       id,
-      // The id suffix is what keeps every title unique.
+      // The id suffix is what keeps every name unique.
       name: `${title} #${id}`,
-      category: TOPIC_CATEGORIES[(index * 5) % TOPIC_CATEGORIES.length],
-      replies: (index * 7) % 143,
-      daysAgo: (index % 90) + 1,
     };
   });
 
-  return cachedTopics;
+  return cachedObservations;
 }
 
 function matches(item, filter, fields = ["name"]) {
@@ -788,19 +695,18 @@ function createDataSource({
   return source;
 }
 
-export function createRetryingGroupApi() {
+export function createRetryingDisciplineApi() {
   return createDataSource({
-    items: USER_GROUPS,
-    fields: ["fullName"],
+    items: DISCIPLINES,
     failOn: "first",
     message: i18n("styleguide.sections.select.request_error"),
     report: "none",
   });
 }
 
-export function createRetryingPeopleApi() {
+export function createRetryingSpacecraftApi() {
   return createDataSource({
-    items: PEOPLE,
+    items: SPACECRAFT,
     failOn: "first",
     report: "none",
     searchDelayMs: 600,
@@ -828,8 +734,8 @@ export const activityFilterApi = createDataSource({
   searchDelayMs: ASYNC_BUTTON_DELAY,
 });
 
-export const cursorTopicApi = createDataSource({
-  items: topics(),
+export const cursorObservationApi = createDataSource({
+  items: observations(),
   report: "hasMore",
   searchDelayMs: 900,
 });
@@ -840,41 +746,37 @@ export const emptyApi = createDataSource({
   searchDelayMs: 400,
 });
 
-export const fastTopicApi = createDataSource({
-  items: topics(),
+export const fastObservationApi = createDataSource({
+  items: observations(),
   report: "total",
   searchDelayMs: 120,
 });
 
-export const localeApi = createDataSource({
-  items: LOCALES,
-  report: "none",
-  searchDelayMs: ASYNC_BUTTON_DELAY,
-});
-
-export const pagedTopicApi = createDataSource({
-  items: topics(),
+export const pagedObservationApi = createDataSource({
+  items: observations(),
   report: "total",
   searchDelayMs: 900,
 });
 
-export const peopleApi = createDataSource({
-  items: PEOPLE,
+export const spacecraftApi = createDataSource({
+  items: SPACECRAFT,
   report: "none",
   searchDelayMs: 400,
 });
 
-export const reviewerApi = createDataSource({
-  items: PEOPLE,
-  fields: ["name", "username", "title"],
+export const equipmentApi = createDataSource({
+  items: EQUIPMENT,
+  fields: ["name", "code", "room"],
   report: "none",
   resolveDelayMs: 500,
   searchDelayMs: 650,
-  settings: (person) => ({ disabled: person.away ? true : undefined }),
+  settings: (instrument) => ({
+    disabled: instrument.booked ? true : undefined,
+  }),
 });
 
-export const timezoneApi = createDataSource({
-  items: TIMEZONES,
+export const observatoryApi = createDataSource({
+  items: OBSERVATORIES,
   report: "none",
   searchDelayMs: 400,
 });

@@ -5,22 +5,19 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
-import {
-  TEAM_MEMBERS,
-  teamLabels,
-} from "../../../../../lib/select-fixtures.js";
+import { FLEET, fleetLabels } from "../../../../../lib/select-fixtures.js";
 
 export default class GroupFooterSelectExample extends Component {
   @tracked value = [];
 
-  /** Ends each team with an action that adds its members; the label names the team. */
+  /** Ends each group with an action that adds all of its craft; the label names the group. */
   @action
   groupFooter(key, options) {
     return selectOption(
       {
-        id: `team:${key}`,
+        id: `kind:${key}`,
         name: i18n("styleguide.sections.select.content.group_footer_label", {
-          team: this.teamLabel(key),
+          group: this.kindLabel(key),
         }),
       },
       { onSelect: (_record, control) => control.selectMany(options) }
@@ -29,7 +26,7 @@ export default class GroupFooterSelectExample extends Component {
 
   @action
   groupHeader(key) {
-    return this.teamLabel(key);
+    return this.kindLabel(key);
   }
 
   @action
@@ -38,31 +35,33 @@ export default class GroupFooterSelectExample extends Component {
   }
 
   @action
-  teamLabel(key) {
-    return teamLabels()[key] ?? key;
+  kindLabel(key) {
+    return fleetLabels()[key] ?? key;
   }
 
   <template>
     <DSelect
-      @groupBy="team"
+      @groupBy="kind"
       @groupFooter={{this.groupFooter}}
       @groupHeader={{this.groupHeader}}
       @identifier="sg-group-footer"
       @labelField="name"
       @multiple={{true}}
       @onChange={{this.onChange}}
-      @options={{TEAM_MEMBERS}}
+      @options={{FLEET}}
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.find_person")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.find_spacecraft"
+        )
       }}
       @value={{this.value}}
     >
       <:groupFooter as |option config group|>
         <span class="select-examples__group-footer">
-          {{dIcon "user-plus"}}
+          {{dIcon "plus"}}
           {{i18n
             "styleguide.sections.select.content.group_footer_label"
-            team=(this.teamLabel group.key)
+            group=(this.kindLabel group.key)
           }}
         </span>
       </:groupFooter>

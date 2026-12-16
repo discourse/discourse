@@ -1,172 +1,55 @@
-import Component from "@glimmer/component";
-import { cached } from "@glimmer/tracking";
-import { action } from "@ember/object";
-import { service } from "@ember/service";
 import { i18n } from "discourse-i18n";
-import { categories } from "../../../lib/select-fixtures.js";
-import BadgesSelectExample from "../../examples/molecules/select/showcases/badges.gjs";
-import badgesSource from "../../examples/molecules/select/showcases/badges?source=file";
-import CategoriesSelectExample from "../../examples/molecules/select/showcases/categories.gjs";
-import categoriesSource from "../../examples/molecules/select/showcases/categories?source=file";
-import ColorsSelectExample from "../../examples/molecules/select/showcases/colors.gjs";
-import colorsSource from "../../examples/molecules/select/showcases/colors?source=file";
-import EmojiSelectExample from "../../examples/molecules/select/showcases/emoji.gjs";
-import emojiSource from "../../examples/molecules/select/showcases/emoji?source=file";
-import GroupsSelectExample from "../../examples/molecules/select/showcases/groups.gjs";
-import groupsSource from "../../examples/molecules/select/showcases/groups?source=file";
-import NotificationsSelectExample from "../../examples/molecules/select/showcases/notifications.gjs";
-import notificationsSource from "../../examples/molecules/select/showcases/notifications?source=file";
-import ReviewersSelectExample from "../../examples/molecules/select/showcases/reviewers.gjs";
-import reviewersSource from "../../examples/molecules/select/showcases/reviewers?source=file";
-import TagsSelectExample from "../../examples/molecules/select/showcases/tags.gjs";
-import tagsSource from "../../examples/molecules/select/showcases/tags?source=file";
+import ElementsSelectExample from "../../examples/molecules/select/showcases/elements.gjs";
+import elementsSource from "../../examples/molecules/select/showcases/elements?source=file";
+import EquipmentSelectExample from "../../examples/molecules/select/showcases/equipment.gjs";
+import equipmentSource from "../../examples/molecules/select/showcases/equipment?source=file";
+import FrameColorsSelectExample from "../../examples/molecules/select/showcases/frame-colors.gjs";
+import frameColorsSource from "../../examples/molecules/select/showcases/frame-colors?source=file";
+import MedalsSelectExample from "../../examples/molecules/select/showcases/medals.gjs";
+import medalsSource from "../../examples/molecules/select/showcases/medals?source=file";
+import RideBagSelectExample from "../../examples/molecules/select/showcases/ride-bag.gjs";
+import rideBagSource from "../../examples/molecules/select/showcases/ride-bag?source=file";
+import RidePaceSelectExample from "../../examples/molecules/select/showcases/ride-pace.gjs";
+import ridePaceSource from "../../examples/molecules/select/showcases/ride-pace?source=file";
+import SensorsSelectExample from "../../examples/molecules/select/showcases/sensors.gjs";
+import sensorsSource from "../../examples/molecules/select/showcases/sensors?source=file";
+import TrailsSelectExample from "../../examples/molecules/select/showcases/trails.gjs";
+import trailsSource from "../../examples/molecules/select/showcases/trails?source=file";
 import StyleguideExample from "../../styleguide-example.gjs";
 
-export default class SelectShowcases extends Component {
-  @service store;
+/**
+ * Pickers built from `DSelect` for made-up subjects. Each one teaches a way to build a picker,
+ * and its note names the recipe or component to use for the real Discourse equivalent, so the
+ * example is never copied in its place.
+ */
+const SHOWCASES = [
+  ["equipment", EquipmentSelectExample, equipmentSource],
+  ["trails", TrailsSelectExample, trailsSource],
+  ["ride_bag", RideBagSelectExample, rideBagSource],
+  ["ride_pace", RidePaceSelectExample, ridePaceSource],
+  ["frame_colors", FrameColorsSelectExample, frameColorsSource],
+  ["elements", ElementsSelectExample, elementsSource],
+  ["sensors", SensorsSelectExample, sensorsSource],
+  ["medals", MedalsSelectExample, medalsSource],
+].map(([key, component, code]) => {
+  const t = (name) => `styleguide.sections.select.showcases.${key}.${name}`;
+  return { key, component, code, t };
+});
 
-  @cached
-  get categories() {
-    return categories(this.store);
-  }
-
-  @action
-  extraCategories() {
-    return [
-      this.store.createRecord("category", {
-        id: 0,
-        name: i18n(
-          "styleguide.sections.select.showcases.categories.uncategorized"
-        ),
-        slug: "uncategorized",
-        color: "0088CC",
-        description_excerpt: i18n(
-          "styleguide.sections.select.showcases.categories.uncategorized_description"
-        ),
-        topic_count: 19,
-      }),
-    ];
-  }
-
-  <template>
+const SelectShowcases = <template>
+  {{#each SHOWCASES key="key" as |showcase|}}
     <StyleguideExample
-      @code={{reviewersSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.reviewers.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.reviewers.title"}}
-      @tryThis={{i18n
-        "styleguide.sections.select.showcases.reviewers.try_this"
-      }}
-    >
-      <div
-        class="select-showcases__control"
-        data-test-select-showcase="reviewers"
-      >
-        <ReviewersSelectExample />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      @code={{categoriesSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.categories.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.categories.title"}}
-      @tryThis={{i18n
-        "styleguide.sections.select.showcases.categories.try_this"
-      }}
-    >
-      <div
-        class="select-showcases__control"
-        data-test-select-showcase="categories"
-      >
-        <CategoriesSelectExample
-          @extraOptions={{this.extraCategories}}
-          @options={{this.categories}}
-        />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      @code={{tagsSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.tags.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.tags.title"}}
-      @tryThis={{i18n "styleguide.sections.select.showcases.tags.try_this"}}
-    >
-      <div class="select-showcases__control" data-test-select-showcase="tags">
-        <TagsSelectExample />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      data-test-select-showcase="notifications"
-      @code={{notificationsSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.notifications.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.notifications.title"}}
-      @tryThis={{i18n
-        "styleguide.sections.select.showcases.notifications.try_this"
-      }}
+      data-test-select-showcase={{showcase.key}}
+      @code={{showcase.code}}
+      @description={{i18n (showcase.t "description")}}
+      @title={{i18n (showcase.t "title")}}
+      @tryThis={{i18n (showcase.t "try_this")}}
     >
       <div class="select-showcases__control">
-        <NotificationsSelectExample />
+        <showcase.component />
       </div>
     </StyleguideExample>
+  {{/each}}
+</template>;
 
-    <StyleguideExample
-      @code={{colorsSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.colors.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.colors.title"}}
-      @tryThis={{i18n "styleguide.sections.select.showcases.colors.try_this"}}
-    >
-      <div class="select-showcases__control">
-        <ColorsSelectExample />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      @code={{emojiSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.emoji.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.emoji.title"}}
-      @tryThis={{i18n "styleguide.sections.select.showcases.emoji.try_this"}}
-    >
-      <div class="select-showcases__control">
-        <EmojiSelectExample />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      @code={{groupsSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.groups.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.groups.title"}}
-      @tryThis={{i18n "styleguide.sections.select.showcases.groups.try_this"}}
-    >
-      <div class="select-showcases__control">
-        <GroupsSelectExample />
-      </div>
-    </StyleguideExample>
-
-    <StyleguideExample
-      @code={{badgesSource}}
-      @description={{i18n
-        "styleguide.sections.select.showcases.badges.description"
-      }}
-      @title={{i18n "styleguide.sections.select.showcases.badges.title"}}
-      @tryThis={{i18n "styleguide.sections.select.showcases.badges.try_this"}}
-    >
-      <div class="select-showcases__control">
-        <BadgesSelectExample />
-      </div>
-    </StyleguideExample>
-  </template>
-}
+export default SelectShowcases;

@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { peopleApi } from "../../../../../lib/select-fixtures.js";
+import { spacecraftApi } from "../../../../../lib/select-fixtures.js";
 
 export default class DebounceSelectExample extends Component {
   @tracked value = null;
@@ -14,7 +14,7 @@ export default class DebounceSelectExample extends Component {
 
   @action
   async load(filter, options) {
-    const items = await peopleApi.search(filter, options);
+    const items = await spacecraftApi.search(filter, options);
     this.queries = [
       ...this.queries,
       { id: (this.#sequence += 1), query: filter },
@@ -46,10 +46,10 @@ export default class DebounceSelectExample extends Component {
       @onChange={{this.onChange}}
       @onShow={{this.resetLog}}
       @placement="top-start"
-      @resolveValue={{peopleApi.find}}
+      @resolveValue={{spacecraftApi.find}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.search_people"
+          "styleguide.sections.select.placeholders.search_spacecraft"
         )
       }}
       @value={{this.value}}

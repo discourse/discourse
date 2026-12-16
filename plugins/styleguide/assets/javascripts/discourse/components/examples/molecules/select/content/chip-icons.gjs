@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
-import { USER_GROUPS } from "../../../../../lib/select-fixtures.js";
+import { DISCIPLINES } from "../../../../../lib/select-fixtures.js";
 
 export default class ChipIconsSelectExample extends Component {
   @tracked value = [1, 3];
@@ -16,10 +16,10 @@ export default class ChipIconsSelectExample extends Component {
     <DSelect
       @iconField="icon"
       @identifier="sg-chip-icons"
-      @labelField="fullName"
+      @labelField="name"
       @multiple={{true}}
       @onChange={{this.onChange}}
-      @options={{USER_GROUPS}}
+      @options={{DISCIPLINES}}
       @value={{this.value}}
     />
   </template>

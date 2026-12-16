@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { PEOPLE } from "../../../../../lib/select-fixtures.js";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
 
 export default class MultipleSelectExample extends Component {
   @tracked value = [];
@@ -18,9 +18,11 @@ export default class MultipleSelectExample extends Component {
       @identifier="sg-multi"
       @multiple={{true}}
       @onChange={{this.onChange}}
-      @options={{PEOPLE}}
+      @options={{SPACECRAFT}}
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.add_people")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.add_spacecraft"
+        )
       }}
       @value={{this.value}}
     />

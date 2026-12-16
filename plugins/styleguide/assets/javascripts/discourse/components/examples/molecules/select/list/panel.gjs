@@ -6,21 +6,23 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { i18n } from "discourse-i18n";
-import { delay, TAGS } from "../../../../../lib/select-fixtures.js";
+import { BIRDS, delay } from "../../../../../lib/select-fixtures.js";
 
-/** Two independent tag lists share a panel and its dismissal. */
+/** Two independent bird lists share a panel and its dismissal. */
 export default class ListSelectExample extends Component {
   @tracked exclude = false;
   @tracked excluded = [];
-  @tracked included = ["design-system"];
+  @tracked included = ["robin"];
 
   data = { exclude: false };
-  tags = TAGS;
+  tags = BIRDS;
 
   @action
   async load(filter, { signal }) {
     await delay(signal, 800);
-    return TAGS.filter((tag) => tag.label.includes(filter.toLowerCase()));
+    return BIRDS.filter((bird) =>
+      bird.label.toLowerCase().includes(filter.toLowerCase())
+    );
   }
 
   @action

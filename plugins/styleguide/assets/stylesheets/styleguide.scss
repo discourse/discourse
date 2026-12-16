@@ -517,8 +517,8 @@
 
 // One control width for the whole page, declared once on the section root. 28rem rather than a
 // per-family value because it is the only figure with a documented bound in both directions:
-// widening past it stops the seven reviewer chips wrapping, which an assertion reads via their
-// offsets, and narrowing it makes the two-line category rows wrap far enough to overlap, so a
+// widening past it stops the seven equipment chips wrapping, which an assertion reads via their
+// offsets, and narrowing it makes the two-line trail rows wrap far enough to overlap, so a
 // row intercepts the click meant for the one below it. Both failures are silent-ish.
 .select-examples {
   --styleguide-control-width: 28rem;
@@ -613,14 +613,14 @@
       }
     }
 
-    // Avatar + two lines + optional trailing badge. Expensive-looking, so used sparingly.
+    // Glyph + two lines + optional trailing badge. Expensive-looking, so used sparingly.
     &.--identity {
       align-items: flex-start;
       gap: 0.75rem;
     }
   }
 
-  &__avatar {
+  &__craft {
     flex: none;
     width: 2rem;
     height: 2rem;
@@ -633,22 +633,17 @@
     }
   }
 
-  // A category colour as a leading dot, for rows where the category is context rather than the
-  // value being chosen.
-  &__bullet {
-    flex: none;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    background: var(--bullet-color, var(--primary-medium));
-  }
-
   &__group-header,
   &__group-footer {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     min-width: 0;
+  }
+
+  &__script-sample {
+    min-width: 2em;
+    color: var(--token-color-text-subtle);
   }
 
   &__footer-count {
@@ -724,6 +719,12 @@
   &__list-panel {
     width: min(28em, 90vw);
 
+    // Two lists share the panel, so each stays short and both span its width.
+    .select-examples__tag-list {
+      --d-select-list-max-height: 12em;
+      width: 100%;
+    }
+
     .form-kit {
       gap: var(--space-4);
       padding: var(--space-4);
@@ -792,18 +793,12 @@
   }
 }
 
-/* Picker rows.
-
-   Only the shapes the shared archetypes cannot express live here: a category row (which follows
-   core's own two-line structure so the two do not drift), and the leading or trailing elements
-   specific to one picker. Everything else uses `.select-examples__row`. */
+/* Showcase rows. Only the shapes the shared `.select-examples__row` archetypes cannot express
+   live here. */
 
 .select-showcases {
-  /* Category rows, shaped like core's `.category-row`: the badge and its counts on one line,
-     the description below. Kept structurally identical so a change to one is obvious in the
-     other. */
-
-  &__category {
+  /* A trail row: the badge and its counts on one line, the description below. */
+  &__trail {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -811,43 +806,43 @@
     width: 100%;
   }
 
-  &__category-status {
-    display: flex;
+  &__trail-badge {
+    display: inline-flex;
     align-items: baseline;
     flex-wrap: wrap;
-    max-width: 100%;
     gap: 0 0.5em;
-
-    // The renderer returns the badge, its count and its read-only marker inside ONE wrapper
-    // element, so the gap has to be applied in here rather than on the row. Core gets this from
-    // `.select-kit .category-row`, which a ui-kit row never matches.
-    .badge-category__wrapper {
-      display: inline-flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0 0.5em;
-      max-width: 100%;
-    }
-
-    .topic-count {
-      color: var(--primary-medium);
-      font-size: var(--font-down-1);
-      font-weight: normal;
-      white-space: nowrap;
-    }
-
-    .read-only {
-      padding: 0.1em 0.5em;
-      border-radius: var(--d-border-radius);
-      background: var(--primary-low-mid);
-      color: var(--secondary);
-      font-size: var(--font-down-1);
-      font-weight: normal;
-      white-space: nowrap;
-    }
+    max-width: 100%;
   }
 
-  &__category-desc {
+  &__trail-grade {
+    flex: none;
+    align-self: center;
+    width: 0.65em;
+    height: 0.65em;
+    border-radius: 2px;
+    background: var(--trail-grade);
+  }
+
+  &__trail-name {
+    font-weight: 600;
+  }
+
+  &__trail-rides {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+    white-space: nowrap;
+  }
+
+  &__trail-closed {
+    padding: 0.1em 0.5em;
+    border-radius: var(--d-border-radius);
+    background: var(--primary-low-mid);
+    color: var(--secondary);
+    font-size: var(--font-down-1);
+    white-space: nowrap;
+  }
+
+  &__trail-desc {
     color: var(--token-color-text-subtle);
     font-size: var(--font-down-1);
     line-height: var(--line-height-large);
@@ -857,36 +852,49 @@
     font-weight: normal;
   }
 
-  &__group-header {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-
-  /* The colour-scheme swatch strip: the value made visible. */
-  &__swatches {
+  &__instrument-icon {
     display: inline-flex;
     flex: none;
-    border-radius: var(--d-border-radius);
-    overflow: hidden;
-    border: 1px solid var(--primary-low);
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--primary-low);
+    color: var(--primary-high);
+  }
+
+  &__colors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   &__swatch {
+    flex: none;
     width: 1rem;
     height: 1rem;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
     background: var(--swatch-color);
   }
 
-  &__shortcode {
-    color: var(--token-color-text-subtle);
-    font-size: var(--font-down-2);
-    margin-inline-start: auto;
+  &__element {
+    display: inline-flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.75em;
+    height: 1.75em;
+    border: 1px solid var(--primary-low-mid);
+    border-radius: var(--d-border-radius);
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
+    font-weight: 600;
   }
 
-  /* "Automatic" is a property, not a measurement, so it reads as a pill rather than as the
+  /* "Built in" is a property, not a measurement, so it reads as a pill rather than as the
      trailing number the other pickers use. */
 
   &__pill {
@@ -900,7 +908,7 @@
     letter-spacing: 0.02em;
   }
 
-  &__badge-icon {
+  &__medal {
     flex: none;
     display: inline-flex;
     align-items: center;

@@ -4,14 +4,14 @@ import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
-  fastTopicApi,
-  pagedTopicApi,
+  fastObservationApi,
+  pagedObservationApi,
 } from "../../../../../lib/select-fixtures.js";
 
 export default class ReloadSelectExample extends Component {
   @tracked value = null;
 
-  api = this.args.speed === "fast" ? fastTopicApi : pagedTopicApi;
+  api = this.args.speed === "fast" ? fastObservationApi : pagedObservationApi;
 
   @action
   onChange(value) {
@@ -26,7 +26,7 @@ export default class ReloadSelectExample extends Component {
       @resolveValue={{this.api.find}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.search_topics"
+          "styleguide.sections.select.placeholders.search_observations"
         )
       }}
       @value={{this.value}}

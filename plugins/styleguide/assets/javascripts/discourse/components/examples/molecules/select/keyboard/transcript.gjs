@@ -5,7 +5,7 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { PEOPLE } from "../../../../../lib/select-fixtures.js";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
 
 const MAX_ENTRIES = 6;
 
@@ -33,10 +33,12 @@ export default class KeyboardTranscriptSelectExample extends Component {
       @identifier="sg-keyboard-transcript"
       @multiple={{true}}
       @onChange={{this.onChange}}
-      @options={{PEOPLE}}
+      @options={{SPACECRAFT}}
       @placement="top-start"
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.add_people")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.add_spacecraft"
+        )
       }}
       @value={{this.value}}
     />

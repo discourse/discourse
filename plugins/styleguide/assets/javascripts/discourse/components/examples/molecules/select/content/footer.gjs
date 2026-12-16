@@ -6,7 +6,7 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   emptyApi,
-  peopleApi,
+  spacecraftApi,
   unavailableApi,
 } from "../../../../../lib/select-fixtures.js";
 
@@ -41,7 +41,7 @@ export default class FooterSelectExample extends Component {
     if (this.args.state === "error") {
       return unavailableApi;
     }
-    return peopleApi;
+    return spacecraftApi;
   }
 
   @action
@@ -58,7 +58,7 @@ export default class FooterSelectExample extends Component {
       @resolveValue={{this.api.find}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.invite_member"
+          "styleguide.sections.select.placeholders.add_to_mission"
         )
       }}
       @value={{this.value}}

@@ -2,13 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
-import { notificationLevels } from "../../../../../lib/select-fixtures.js";
+import { trackingModes } from "../../../../../lib/select-fixtures.js";
 
 export default class ValueIconSelectExample extends Component {
-  @tracked value = "tracking";
+  @tracked value = "lunar";
 
   get items() {
-    return notificationLevels();
+    return trackingModes();
   }
 
   @action
@@ -24,7 +24,7 @@ export default class ValueIconSelectExample extends Component {
       @onChange={{this.onChange}}
       @options={{this.items}}
       @value={{this.value}}
-      @valueField="level"
+      @valueField="mode"
       @variant="static"
     />
   </template>

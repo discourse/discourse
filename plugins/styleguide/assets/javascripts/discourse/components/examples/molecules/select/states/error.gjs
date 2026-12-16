@@ -3,12 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { createRetryingGroupApi } from "../../../../../lib/select-fixtures.js";
+import { createRetryingDisciplineApi } from "../../../../../lib/select-fixtures.js";
 
 export default class ErrorSelectExample extends Component {
   @tracked value = null;
 
-  api = createRetryingGroupApi();
+  api = createRetryingDisciplineApi();
 
   @action
   onChange(value) {
@@ -18,14 +18,14 @@ export default class ErrorSelectExample extends Component {
   <template>
     <DSelect
       @identifier="sg-error"
-      @labelField="fullName"
+      @labelField="name"
       @load={{this.api.search}}
       @onChange={{this.onChange}}
       @onClose={{this.api.reset}}
       @resolveValue={{this.api.find}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_group"
+          "styleguide.sections.select.placeholders.choose_discipline"
         )
       }}
       @value={{this.value}}

@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { LOCALES } from "../../../../../lib/select-fixtures.js";
+import { MOUNTAINS } from "../../../../../lib/select-fixtures.js";
 
 export default class FixedIconSelectExample extends Component {
   @tracked value = null;
@@ -18,10 +18,10 @@ export default class FixedIconSelectExample extends Component {
       @icon="globe"
       @identifier="sg-icon"
       @onChange={{this.onChange}}
-      @options={{LOCALES}}
+      @options={{MOUNTAINS}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_language"
+          "styleguide.sections.select.placeholders.choose_mountain"
         )
       }}
       @value={{this.value}}

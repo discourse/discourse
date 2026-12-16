@@ -28,29 +28,29 @@ describe "UiKit | DSelect page regressions" do
     expect(description).to have_css("code", text: "@value")
     expect(description).to have_no_text("`")
 
-    # The held value must survive the first open. The hero's tag picker dropped its first chip the
+    # The held value must survive the first open. The hero's bird picker dropped its first chip the
     # moment the panel opened, because the item list was rebuilt on every read and the engine
     # reconciled the selection against a set whose identities had changed underneath it.
     # The failing path is a click on the trigger BODY, not on the query input: the hero wrapped each
     # field in a `label`, and a label forwards its clicks to the first labelable descendant — which
     # in a multi-select is the first chip's remove button. So aiming at the control deleted a chip.
     # Clicking the caret did it too, which is why this has to exercise both.
-    tags = PageObjects::Components::UiKit::DSelect.by_identifier("sg-hero-tags")
-    caret = "[data-identifier='sg-hero-tags'][data-trigger] .d-select__caret"
+    birds = PageObjects::Components::UiKit::DSelect.by_identifier("sg-hero-birds")
+    caret = "[data-identifier='sg-hero-birds'][data-trigger] .d-select__caret"
 
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
+    expect(birds.chip_labels).to eq(["Swift", "Barn owl"])
 
     # The middle of the field can be a chip's remove button, so aim at the padding in its corner.
-    tags.trigger.click(x: 4, y: 4)
+    birds.trigger.click(x: 4, y: 4)
     sleep 0.6
-    expect(tags.trigger["aria-expanded"] || tags.input["aria-expanded"]).to eq("true")
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
+    expect(birds.trigger["aria-expanded"] || birds.input["aria-expanded"]).to eq("true")
+    expect(birds.chip_labels).to eq(["Swift", "Barn owl"])
 
-    tags.press(:escape)
+    birds.press(:escape)
     sleep 0.4
     find(caret).click
     sleep 0.6
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
+    expect(birds.chip_labels).to eq(["Swift", "Barn owl"])
   end
 
   # Closing and reopening is the most ordinary thing a reader does, and it was broken: the panel
@@ -177,7 +177,7 @@ describe "UiKit | DSelect page regressions" do
       "start" => %w[sg-default DefaultSelectExample],
       "data" => %w[sg-min-chars MinimumCharactersSelectExample],
       "content" => %w[sg-content-picker WholePickerSelectExample],
-      "showcases" => %w[sg-reviewers ReviewersSelectExample],
+      "showcases" => %w[sg-equipment EquipmentSelectExample],
     }
 
     examples.each do |group, (identifier, component_name)|

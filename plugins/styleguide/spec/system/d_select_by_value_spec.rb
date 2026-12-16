@@ -54,18 +54,18 @@ describe "UiKit | DSelect page object by value" do
     default_select.close
     expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
-    multi.select_value("101")
-    multi.select_value("105")
-    expect(multi).to have_selected_value("101,105")
-    expect(multi).to have_selected_name("Maya Alvarez,Sora Tanaka")
-    multi.remove("101")
-    expect(multi).to have_selected_value("105")
+    multi.select_value("301")
+    multi.select_value("305")
+    expect(multi).to have_selected_value("301,305")
+    expect(multi).to have_selected_name("Hubble Space Telescope,Voyager 1")
+    multi.remove("301")
+    expect(multi).to have_selected_value("305")
 
     # Selecting in one select while another one's panel is open leaves the other alone.
-    multi.search("so")
+    multi.search("voy")
     default_select.select_value("scheduled")
     expect(default_select).to have_selected_value("scheduled")
-    expect(multi).to have_selected_value("105")
+    expect(multi).to have_selected_value("305")
 
     static =
       PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-static'][data-trigger]")
@@ -114,22 +114,25 @@ describe "UiKit | DSelect page object by value" do
   it "clears, searches through a panel filter, and sees options disabled at the cap" do
     visit "/styleguide/molecules/select?group=selection"
     clearable = select_at("sg-clearable")
-    expect(clearable).to have_selected_value("103")
+    expect(clearable).to have_selected_value("303")
     clearable.clear
     expect(clearable).to have_selected_value("")
 
     toggle = select_at("sg-toggle")
-    toggle.search("Fran")
-    expect(toggle).to have_option_value("fr")
-    expect(toggle).to have_no_option_value("de")
+    toggle.search("Matter")
+    expect(toggle).to have_option_value("matterhorn")
+    expect(toggle).to have_no_option_value("zugspitze")
     # A second search replaces the first.
-    toggle.search("Deutsch")
-    expect(toggle).to have_option_value("de")
-    expect(toggle).to have_no_option_value("fr")
+    toggle.search("Zugspitze")
+    expect(toggle).to have_option_value("zugspitze")
+    expect(toggle).to have_no_option_value("matterhorn")
     toggle.close
     expect(toggle.trigger).to match_css("[aria-expanded='false']")
 
-    expect(select_at("sg-maximum")).to have_disabled_option("12")
+    # Opened through its input: the trigger's middle can be a chip's remove button.
+    maximum = select_at("sg-maximum")
+    maximum.open
+    expect(maximum).to have_disabled_option("12")
   end
 
   it "finds rows that are not mounted, and collects every window in order" do
@@ -150,13 +153,13 @@ describe "UiKit | DSelect page object by value" do
     visit "/styleguide/molecules/select?group=data"
     form = PageObjects::Components::FormKit.new("[data-test-select-form] .form-kit")
 
-    expect(form.field("locale")).to have_value("es")
-    form.field("locale").select("fr")
-    expect(form.field("locale")).to have_value("fr")
+    expect(form.field("mountain")).to have_value("aconcagua")
+    form.field("mountain").select("etna")
+    expect(form.field("mountain")).to have_value("etna")
 
-    expect(form.field("locales")).to have_value("en")
-    form.field("locales").select("Deutsch")
-    expect(form.field("locales")).to have_value("en,de")
+    expect(form.field("mountains")).to have_value("mont-blanc")
+    form.field("mountains").select("Zugspitze")
+    expect(form.field("mountains")).to have_value("mont-blanc,zugspitze")
   end
 
   context "with edge cases" do
@@ -166,16 +169,16 @@ describe "UiKit | DSelect page object by value" do
         PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-multi'][data-trigger]")
       literal = "both'\"quotes\\and[brackets],"
 
-      expect(select).to have_option_value("102")
+      expect(select).to have_option_value("302")
       page.execute_script(
         "arguments[0].setAttribute('data-value', arguments[1]); arguments[0].setAttribute('data-name', arguments[1]);",
-        select.options.find { |option| option["data-value"] == "102" },
+        select.options.find { |option| option["data-value"] == "302" },
         literal,
       )
       expect(select).to have_option_value(literal)
       expect(select).to have_option_name(literal)
       select.select_name(literal)
-      expect(select).to have_selected_value("102")
+      expect(select).to have_selected_value("302")
 
       page.execute_script(
         "arguments[0].setAttribute('data-value', arguments[1]);",
@@ -185,14 +188,14 @@ describe "UiKit | DSelect page object by value" do
       select.remove(literal)
       expect(select).to have_selected_value("")
 
-      expect(select).to have_option_value("105")
+      expect(select).to have_option_value("305")
       page.execute_script(
         "arguments[0].setAttribute('data-value', arguments[1]);",
-        select.options.find { |option| option["data-value"] == "105" },
+        select.options.find { |option| option["data-value"] == "305" },
         literal,
       )
       select.select_value(literal)
-      expect(select).to have_selected_value("105")
+      expect(select).to have_selected_value("305")
     end
 
     it "waits for selected hooks and options to lose their previous values" do

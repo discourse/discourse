@@ -4,26 +4,25 @@ import { action } from "@ember/object";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { TAGS } from "../../../../../lib/select-fixtures.js";
 
-export default class TagsSelectExample extends Component {
-  @tracked items = TAGS;
+export default class RideBagSelectExample extends Component {
   @tracked
-  value = [
-    "design-system",
-    "accessibility",
-    "performance",
-    "onboarding",
-    "theming",
-    "migrations",
-  ];
+  items = [
+    ["spare-tube", "Spare tube", 412, "life-ring"],
+    ["mini-pump", "Mini pump", 388, "wind"],
+    ["multi-tool", "Multi-tool", 351, "screwdriver-wrench"],
+    ["rain-jacket", "Rain jacket", 207, "cloud-rain"],
+    ["front-light", "Front light", 199, "lightbulb"],
+    ["energy-bars", "Energy bars", 143, "cookie-bite"],
+    ["tyre-levers", "Tyre levers", 96, "wrench"],
+    ["chain-lube", "Chain lube", 41, "droplet"],
+  ].map(([slug, label, count, icon]) => ({ slug, label, count, icon }));
+  @tracked value = ["spare-tube", "mini-pump", "multi-tool", "front-light"];
 
   @action
   allowCreate(filter, items) {
     const slug = this.#slug(filter);
-    return (
-      slug.length > 0 && !items.some((item) => item.slug.toLowerCase() === slug)
-    );
+    return slug.length > 0 && !items.some((item) => item.slug === slug);
   }
 
   @action
@@ -61,17 +60,17 @@ export default class TagsSelectExample extends Component {
       @allowCreate={{this.allowCreate}}
       @clearMode="button"
       @createOption={{this.createOption}}
-      @identifier="sg-tags"
+      @identifier="sg-ride-bag"
       @labelField="label"
       @multiple={{true}}
       @onChange={{this.update}}
       @options={{this.source}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.showcases.tags.placeholder"
+          "styleguide.sections.select.showcases.ride_bag.placeholder"
         )
         searchPlaceholder=(i18n
-          "styleguide.sections.select.showcases.tags.search_placeholder"
+          "styleguide.sections.select.showcases.ride_bag.search_placeholder"
         )
       }}
       @value={{this.value}}
@@ -80,22 +79,19 @@ export default class TagsSelectExample extends Component {
     >
       <:option as |option|>
         <span class="select-examples__row --glyph">
-          {{#unless option.create}}
-            {{dIcon "tag"}}
-          {{/unless}}
-          <span class="select-examples__primary">
-            {{#if option.create}}
+          {{#if option.create}}
+            {{dIcon "plus"}}
+            <span class="select-examples__primary">
               {{i18n
-                "styleguide.sections.select.showcases.tags.create"
-                tag=option.label
+                "styleguide.sections.select.showcases.ride_bag.create"
+                item=option.label
               }}
-            {{else}}
-              {{option.label}}
-            {{/if}}
-          </span>
-          {{#unless option.create}}
+            </span>
+          {{else}}
+            {{dIcon (if option.record.icon option.record.icon "box-archive")}}
+            <span class="select-examples__primary">{{option.label}}</span>
             <span class="select-examples__meta">{{option.record.count}}</span>
-          {{/unless}}
+          {{/if}}
         </span>
       </:option>
     </DSelect>

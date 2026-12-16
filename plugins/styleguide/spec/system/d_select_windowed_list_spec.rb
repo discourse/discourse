@@ -75,7 +75,7 @@ describe "UiKit | DSelect windowed client list" do
   end
 
   # The short-list half of the reveal, and a different mechanism: every row is mounted here, so
-  # the cursor CAN see the selection; the list must still open scrolled to it. Fifteen locales
+  # the cursor CAN see the selection; the list must still open scrolled to it. Sixteen mountains
   # against a viewport of roughly nine, so a selection near the end is off screen.
   it "opens scrolled to the selection when every row is mounted" do
     visit "/styleguide/molecules/select?group=appearance"
@@ -84,7 +84,7 @@ describe "UiKit | DSelect windowed client list" do
     # A static trigger, so the option is clicked straight out of the list.
     combobox.open_trigger
     expect(page).to have_css(combobox.option_selector, wait: 10)
-    find(combobox.option_selector, text: "Türkçe").click
+    find(combobox.option_selector, text: "Etna").click
     expect(page).to have_no_css(combobox.in_panel("[role='listbox']"))
 
     combobox.open_trigger

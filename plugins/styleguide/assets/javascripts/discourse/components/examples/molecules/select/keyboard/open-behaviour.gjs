@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { LOCALES } from "../../../../../lib/select-fixtures.js";
+import { MOUNTAINS } from "../../../../../lib/select-fixtures.js";
 
 /**
  * One variant, opened either empty or already holding a value, so the three can sit side by side
@@ -22,11 +22,11 @@ export default class OpenBehaviourSelectExample extends Component {
     <DSelect
       @identifier={{@identifier}}
       @onChange={{this.onChange}}
-      @options={{LOCALES}}
+      @options={{MOUNTAINS}}
       @texts={{hash
         ariaLabel=@label
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_language"
+          "styleguide.sections.select.placeholders.choose_mountain"
         )
       }}
       @value={{this.value}}

@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { TIMEZONES } from "../../../../../lib/select-fixtures.js";
+import { OBSERVATORIES } from "../../../../../lib/select-fixtures.js";
 
 const hourCycle = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
@@ -20,7 +20,7 @@ function localTimeIn(timeZone, now) {
 
 export default class ComputedSelectExample extends Component {
   @tracked now = new Date();
-  @tracked value = "london";
+  @tracked value = "greenwich";
 
   #clockTimer = null;
 
@@ -63,7 +63,7 @@ export default class ComputedSelectExample extends Component {
       @onChange={{this.onChange}}
       @onClose={{this.onClose}}
       @onShow={{this.onShow}}
-      @options={{TIMEZONES}}
+      @options={{OBSERVATORIES}}
       @texts={{hash
         placeholder=(i18n
           "styleguide.sections.select.content.computed_placeholder"

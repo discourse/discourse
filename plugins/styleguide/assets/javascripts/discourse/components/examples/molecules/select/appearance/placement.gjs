@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { PEOPLE } from "../../../../../lib/select-fixtures.js";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
 
 export default class PlacementSelectExample extends Component {
   @tracked value = null;
@@ -18,10 +18,12 @@ export default class PlacementSelectExample extends Component {
       @identifier="sg-placement"
       @offset={{16}}
       @onChange={{this.onChange}}
-      @options={{PEOPLE}}
+      @options={{SPACECRAFT}}
       @placement="top"
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.assign_to")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.choose_spacecraft"
+        )
       }}
       @value={{this.value}}
       @variant="button"

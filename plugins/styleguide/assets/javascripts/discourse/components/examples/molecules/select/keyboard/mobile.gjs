@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { TEAM_MEMBERS } from "../../../../../lib/select-fixtures.js";
+import { FLEET } from "../../../../../lib/select-fixtures.js";
 
 export default class MobileSelectExample extends Component {
   @tracked value = null;
@@ -18,9 +18,11 @@ export default class MobileSelectExample extends Component {
       @identifier="sg-keyboard-mobile"
       @labelField="name"
       @onChange={{this.onChange}}
-      @options={{TEAM_MEMBERS}}
+      @options={{FLEET}}
       @texts={{hash
-        placeholder=(i18n "styleguide.sections.select.placeholders.find_person")
+        placeholder=(i18n
+          "styleguide.sections.select.placeholders.find_spacecraft"
+        )
       }}
       @value={{this.value}}
     />

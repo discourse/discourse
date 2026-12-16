@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { PEOPLE } from "../../../../../lib/select-fixtures.js";
+import { SPACECRAFT } from "../../../../../lib/select-fixtures.js";
 
 export default class StatusIconSelectExample extends Component {
   @tracked value = null;
@@ -19,10 +19,10 @@ export default class StatusIconSelectExample extends Component {
       @identifier="sg-status-icons"
       @labelField="name"
       @onChange={{this.onChange}}
-      @options={{PEOPLE}}
+      @options={{SPACECRAFT}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.message_someone"
+          "styleguide.sections.select.placeholders.message_spacecraft"
         )
       }}
       @value={{this.value}}
@@ -32,7 +32,7 @@ export default class StatusIconSelectExample extends Component {
           <span class="select-examples__primary">{{option.label}}</span>
           {{#if option.record.status}}
             <span class="select-examples__status">
-              {{dIcon "circle-info"}}
+              {{dIcon option.record.statusIcon}}
               <span class="sr-only">{{option.record.status}}</span>
             </span>
           {{/if}}

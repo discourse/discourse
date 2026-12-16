@@ -1,13 +1,18 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { LOCALES, scriptLabels } from "../../../../../lib/select-fixtures.js";
+import { MOUNTAINS, scriptLabels } from "../../../../../lib/select-fixtures.js";
 
 export default class GroupedSelectExample extends Component {
   @tracked value = null;
+
+  /** A letter in each script, so the header shows what its rows look like. */
+  @action
+  sample(key) {
+    return { latin: "Aa", cyrillic: "Жж", cjk: "山", rtl: "ع א" }[key];
+  }
 
   @action
   groupHeader(key) {
@@ -25,7 +30,7 @@ export default class GroupedSelectExample extends Component {
       @groupHeader={{this.groupHeader}}
       @identifier="sg-grouped"
       @onChange={{this.onChange}}
-      @options={{LOCALES}}
+      @options={{MOUNTAINS}}
       @texts={{hash
         placeholder=(i18n
           "styleguide.sections.select.content.grouped_placeholder"
@@ -33,9 +38,11 @@ export default class GroupedSelectExample extends Component {
       }}
       @value={{this.value}}
     >
-      <:groupHeader as |option|>
+      <:groupHeader as |option config group|>
         <span class="select-examples__group-header">
-          {{dIcon "language"}}
+          <span aria-hidden="true" class="select-examples__script-sample">
+            {{this.sample group.key}}
+          </span>
           {{option.label}}
         </span>
       </:groupHeader>

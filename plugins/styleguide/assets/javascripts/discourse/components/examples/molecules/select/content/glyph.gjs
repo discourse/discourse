@@ -4,16 +4,16 @@ import { action } from "@ember/object";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
-import { TAGS } from "../../../../../lib/select-fixtures.js";
+import { BIRDS } from "../../../../../lib/select-fixtures.js";
 
-export default class TopicGlyphSelectExample extends Component {
+export default class GlyphSelectExample extends Component {
   @tracked value = null;
 
-  items = TAGS.map((tag) => ({
-    ...tag,
+  items = BIRDS.map((bird) => ({
+    ...bird,
     usesLabel: i18n("styleguide.sections.select.content.glyph_uses", {
-      count: tag.count,
-      formatted: new Intl.NumberFormat().format(tag.count),
+      count: bird.count,
+      formatted: new Intl.NumberFormat().format(bird.count),
     }),
   }));
 
@@ -38,7 +38,7 @@ export default class TopicGlyphSelectExample extends Component {
     >
       <:option as |option|>
         <span class="select-examples__row --glyph">
-          {{dIcon "tag"}}
+          {{dIcon option.record.icon}}
           <span class="select-examples__primary">{{option.label}}</span>
           <span class="select-examples__meta">{{option.record.usesLabel}}</span>
         </span>

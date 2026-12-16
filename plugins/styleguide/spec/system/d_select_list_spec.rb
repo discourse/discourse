@@ -57,7 +57,7 @@ describe "UiKit | DSelectList in a panel" do
     # Shift+Tab from a chip of the first list leaves the panel backward.
     include_list.input.click
     page.send_keys(:left)
-    expect(include_list.focused_chip_label).to eq("design-system")
+    expect(include_list.focused_chip_label).to eq("Robin")
     page.send_keys(%i[shift tab])
     expect(page).to have_css("[data-identifier='sg-select-list'][data-trigger]:focus")
     # Focus leaving the panel closes it.
@@ -66,7 +66,7 @@ describe "UiKit | DSelectList in a panel" do
     expect(page).to have_css("#{panel} .d-select.--list")
 
     # Each list is one Tab stop; Tab leaves the field from a chip too.
-    expect(include_list).to have_selected_name("design-system")
+    expect(include_list).to have_selected_name("Robin")
 
     include_list.input.click
     tab
@@ -94,28 +94,28 @@ describe "UiKit | DSelectList in a panel" do
       true,
     )
 
-    page.send_keys("theming")
-    expect_active("exclude", "theming")
+    page.send_keys("swift")
+    expect_active("exclude", "Swift")
     page.send_keys(:enter)
-    expect(exclude_list).to have_selected_name("theming")
+    expect(exclude_list).to have_selected_name("Swift")
 
     include_list.input.click
-    page.send_keys("access")
-    expect_active("include", "accessibility")
+    page.send_keys("barn")
+    expect_active("include", "Barn owl")
     page.send_keys(:enter)
-    expect(include_list).to have_selected_names("design-system", "accessibility")
-    expect(exclude_list).to have_selected_name("theming")
+    expect(include_list).to have_selected_names("Robin", "Barn owl")
+    expect(exclude_list).to have_selected_name("Swift")
 
     screenshot_marker(label: "dselect-list-panel")
 
-    # Turning exclusion off drops the excluded tags, and the clear button empties everything.
+    # Turning exclusion off drops the excluded birds, and the clear button empties everything.
     toggle_exclude
     expect(page).to have_no_css("#{panel} .select-examples__tag-list.--exclude")
     toggle_exclude
-    expect(exclude_list).to have_no_selected_name("theming")
+    expect(exclude_list).to have_no_selected_name("Swift")
 
     find("#{panel} .btn-flat", text: I18n.t("js.styleguide.sections.select.list_clear")).click
-    expect(include_list).to have_no_selected_name("design-system")
+    expect(include_list).to have_no_selected_name("Robin")
     expect(page).to have_no_css("#{panel} .select-examples__tag-list.--exclude")
     expect(page).to have_no_css("#{panel} input[type='checkbox']:checked", visible: :all)
   end

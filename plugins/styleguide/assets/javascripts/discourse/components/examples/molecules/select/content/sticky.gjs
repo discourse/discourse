@@ -4,12 +4,12 @@ import { action } from "@ember/object";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
-import { topics } from "../../../../../lib/select-fixtures.js";
+import { observations } from "../../../../../lib/select-fixtures.js";
 
 export default class StickySelectExample extends Component {
   @tracked value = null;
 
-  items = topics();
+  items = observations();
 
   @action
   onChange(value) {
@@ -43,7 +43,7 @@ export default class StickySelectExample extends Component {
       @options={{this.items}}
       @texts={{hash
         placeholder=(i18n
-          "styleguide.sections.select.placeholders.choose_topic"
+          "styleguide.sections.select.placeholders.choose_observation"
         )
       }}
       @value={{this.value}}

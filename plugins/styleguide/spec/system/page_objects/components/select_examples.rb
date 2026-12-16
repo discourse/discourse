@@ -9,28 +9,28 @@ module PageObjects
     # wrapper, so an unscoped query reads whichever panel happens to be open. `.d-select__filter`
     # is the sharpest case — every open `button`/`static` panel renders one.
     class SelectExamples < PageObjects::Components::Base
-      REVIEWERS = "[data-test-select-showcase='reviewers']"
-      TAGS = "[data-test-select-showcase='tags']"
-      NOTIFICATIONS = "[data-test-select-showcase='notifications']"
+      EQUIPMENT = "[data-test-select-showcase='equipment']"
+      RIDE_BAG = "[data-test-select-showcase='ride_bag']"
+      RIDE_PACE = "[data-test-select-showcase='ride_pace']"
 
       def panel(identifier)
         "[data-identifier='sg-#{identifier}'][data-content]"
       end
 
-      def has_resolved_reviewers?(count:)
-        has_css?("#{REVIEWERS} .d-select__chip", count: count) &&
-          has_css?("#{REVIEWERS} .d-select__chip-label", text: "maya") &&
-          has_css?("#{REVIEWERS} .d-select__chip-label", text: "Deleted account")
+      def has_resolved_equipment?(count:)
+        has_css?("#{EQUIPMENT} .d-select__chip", count: count) &&
+          has_css?("#{EQUIPMENT} .d-select__chip-label", text: "SEM-1") &&
+          has_css?("#{EQUIPMENT} .d-select__chip-label", text: "Retired instrument")
       end
 
       # The chips wrap only because the control is width-constrained; this asserts the wrap by
       # comparing offsets rather than by measuring, so it stays true across themes.
-      def reviewer_chips_wrapped?
+      def equipment_chips_wrapped?
         page.evaluate_script(<<~JS)
           (() => {
             const chips = [
               ...document.querySelectorAll(
-                "#{REVIEWERS} .d-select__chip"
+                "#{EQUIPMENT} .d-select__chip"
               ),
             ];
             return new Set(chips.map((chip) => chip.offsetTop)).size > 1;
@@ -38,29 +38,29 @@ module PageObjects
         JS
       end
 
-      def open_reviewers
-        find("#{REVIEWERS} .d-select__input").click
+      def open_equipment
+        find("#{EQUIPMENT} .d-select__input").click
       end
 
-      def has_disabled_reviewer?(name)
-        has_css?("#{panel("reviewers")} [role='option'][aria-disabled='true']", text: name)
+      def has_disabled_equipment?(name)
+        has_css?("#{panel("equipment")} [role='option'][aria-disabled='true']", text: name)
       end
 
-      def create_tag(name)
-        find("#{TAGS} .d-select__trigger").click
-        find("#{panel("tags")} .d-select__filter").fill_in(with: name)
-        find("#{panel("tags")} [role='option']", text: "Add “#{name}”").click
+      def add_gear(name)
+        find("#{RIDE_BAG} .d-select__trigger").click
+        find("#{panel("ride-bag")} .d-select__filter").fill_in(with: name)
+        find("#{panel("ride-bag")} [role='option']", text: "Add “#{name}”").click
       end
 
-      def has_selected_tag?(name)
-        has_css?("#{TAGS} .d-select__chip-label", text: name)
+      def has_packed_gear?(name)
+        has_css?("#{RIDE_BAG} .d-select__chip-label", text: name)
       end
 
-      def tag_picker_expanded?
-        find("#{TAGS} .d-select__trigger")["aria-expanded"] == "true"
+      def ride_bag_expanded?
+        find("#{RIDE_BAG} .d-select__trigger")["aria-expanded"] == "true"
       end
 
-      def close_tag_picker
+      def close_ride_bag
         page.send_keys(:escape)
       end
 
@@ -106,18 +106,18 @@ module PageObjects
         find("[data-identifier='sg-divided'][data-trigger]").click
       end
 
-      def open_notifications
-        find("#{NOTIFICATIONS} .d-select__trigger").click
+      def open_ride_pace
+        find("#{RIDE_PACE} .d-select__trigger").click
       end
 
-      def has_notification_icons?
-        return false unless has_css?("#{panel("notifications")} [role='option']", minimum: 1)
+      def has_ride_pace_icons?
+        return false unless has_css?("#{panel("ride-pace")} [role='option']", minimum: 1)
 
         page.evaluate_script(<<~JS)
           (() => {
             const options = [
               ...document.querySelectorAll(
-                "#{panel("notifications")} [role='option']"
+                "#{panel("ride-pace")} [role='option']"
               ),
             ];
             return (
@@ -150,22 +150,19 @@ module PageObjects
         page.has_no_css?("#d-menu-portals [role='listbox']")
       end
 
-      def use_notification_action
-        find("#{NOTIFICATIONS} .d-select__trigger").click
-        find(
-          "#{panel("notifications")} [role='option']",
-          text: "Manage notification settings",
-        ).click
+      def open_pace_guide
+        find("#{RIDE_PACE} .d-select__trigger").click
+        find("#{panel("ride-pace")} [role='option']", text: "Pace guide").click
       end
 
-      def has_notification_selection?(name)
-        has_css?("#{NOTIFICATIONS} .d-select__value", text: name)
+      def has_ride_pace_selection?(name)
+        has_css?("#{RIDE_PACE} .d-select__value", text: name)
       end
 
-      def has_notification_action_count?(count)
+      def has_pace_guide_count?(count)
         has_css?(
-          "#{NOTIFICATIONS} [data-test-notification-event]",
-          text: "The action row was used #{count} time without changing the selection.",
+          "#{RIDE_PACE} [data-test-ride-pace-event]",
+          text: "The pace guide was opened #{count} time without changing the pace.",
         )
       end
     end

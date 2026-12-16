@@ -3,17 +3,19 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { i18n } from "discourse-i18n";
-import { delay, TAGS } from "../../../../../lib/select-fixtures.js";
+import { BIRDS, delay } from "../../../../../lib/select-fixtures.js";
 
 export default class ListHeaderFooterExample extends Component {
   @tracked value = [];
 
-  tags = TAGS;
+  tags = BIRDS;
 
   @action
   async load(filter, { signal }) {
     await delay(signal, 400);
-    return TAGS.filter((tag) => tag.label.includes(filter.toLowerCase()));
+    return BIRDS.filter((bird) =>
+      bird.label.toLowerCase().includes(filter.toLowerCase())
+    );
   }
 
   @action
@@ -30,7 +32,7 @@ export default class ListHeaderFooterExample extends Component {
       @maximum={{3}}
       @onChange={{this.onChange}}
       @texts={{hash
-        ariaLabel=(i18n "styleguide.sections.select.list_tags_label")
+        ariaLabel=(i18n "styleguide.sections.select.list_birds_label")
         searchPlaceholder=(i18n "styleguide.sections.select.list_search")
       }}
       @value={{this.value}}
