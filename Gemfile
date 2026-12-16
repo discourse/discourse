@@ -68,7 +68,6 @@ gem "aws-sdk-sns", require: false
 gem "aws-sdk-sts", require: false
 gem "aws-sdk-mediaconvert", require: false
 gem "aws-sdk-bedrockruntime", require: false
-gem "excon"
 gem "unf", require: false
 
 gem "email_reply_trimmer"
@@ -129,7 +128,7 @@ group :test do
   gem "simplecov", require: false
   gem "test-prof", require: false
   gem "rails-dom-testing", require: false
-  gem "capybara-playwright-driver", require: false
+  gem "mini_capybara_driver", require: false
   gem "puma", require: false
 end
 

@@ -16,6 +16,10 @@ ro:
         close: "Închide"
       fold:
         to: "către"
+      liquid:
+        sections:
+          tags: "etichete"
+          filters: "Filtre"
     user_api_key:
       title: 'Autorizează „%{application_name}”'
       authorize: "Autorizează"
@@ -64,6 +68,7 @@ ro:
         access_permission_editor: "Editor"
         access_permission_owner: "Deținător"
         access_permission_remove: "Elimină"
+        grantee_removed: "%{name} a fost eliminată"
     number:
       format:
         separator: "."
@@ -294,7 +299,7 @@ ro:
       pt:
         name: Portugheză
       pt_BR:
-        name: Portugheză
+        name: Portugheză (Brazilia)
       ro:
         name: Română
       ru:
@@ -1332,6 +1337,18 @@ ro:
       edit: "Editează preferințe"
       new_private_message: "Mesaj nou"
       private_message: "Mesaj"
+      profile_page:
+        visits: "Vizite"
+        visit_days:
+          one: "%{formatted_number} zi"
+          few: "%{formatted_number} de zile"
+          other: "%{formatted_number} zile"
+        replies: "Răspunsuri"
+        more_groups: "+încă %{count}"
+        featured_topic_replies:
+          one: "%{formatted_number} răspuns"
+          few: "%{formatted_number} de răspunsuri"
+          other: "%{formatted_number} răspunsuri"
       private_messages: "Mesaje"
       upcoming_changes:
         for_user:
@@ -2683,6 +2700,15 @@ ro:
         few: "%{count} de răspunsuri"
         other: "%{count} răspunsuri"
       collapse: "Colaps"
+      minimap:
+        aria_value_op: "Postare originală"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixat"
+        replies_count:
+          one: "%{count} răspuns"
+          few: "%{count} de răspunsuri"
+          other: "%{count} răspunsuri"
       no_replies: "Nici un răspuns încă."
       deleted_post_placeholder: "[șters]"
       ignored_post_placeholder: "[ignorat]"
@@ -3885,6 +3911,42 @@ ro:
         multi_tag:
           default: "Subiecte etichetate %{tags}"
         categories: "Toate categoriile"
+    command_center:
+      clear_input: "Șterge căutarea"
+      back_to_parent: "Înapoi"
+      groups:
+        recent: "Recente"
+        navigation: "Navigare"
+        user: "Cont"
+        categories: "categorii"
+        tags: "etichete"
+        users: "Utilizatori"
+        groups: "Grupuri"
+        topics: "Discuții"
+        admin: "Administrator"
+        reports: "Rapoarte"
+        admin_settings: "Setări site"
+        search: "Caută"
+      scopes:
+        admin: "Administrator"
+      actions:
+        insert_link: "Inserează legătură"
+        create_topic: "Discuție nouă"
+        log_out: "Ieșire"
+        reply_to_topic: "Răspunde la subiect"
+        tracking_watching: "Urmărire"
+        tracking_tracking: "Monitorizare"
+        tracking_regular: "Utilizator frecvent"
+        tracking_muted: "Silențios"
+      subtitles:
+        category: "Categorie"
+        tag: "Etichetă"
+        user: "Utilizator"
+        group: "Grup"
+        admin_page: "Administrator"
+        admin_theme: "Temă"
+        admin_report: "Raport"
+        active: "Activă"
   admin_js:
     type_to_filter: "Tastează pentru a filtra…"
     settings: "Opțiuni"
@@ -4145,9 +4207,6 @@ ro:
         trust_levels:
           title: "Niveluri de încredere"
           header_description: "Setările nivelului de încredere îți permit să ajustezi cerințele și notificările pentru sistemul de progres al comunității tale care promovează automat utilizatorii la niveluri de încredere mai înalte, deoarece demonstrează o implicare constantă și pozitivă cu forumul tău"
-        user_api:
-          title: "API utilizator"
-          header_description: "Configurează ce grupuri de utilizatori pot accesa API-ul, precum și ce scopuri sunt permise"
         group_permissions:
           title: "Permisiuni grup"
           header_description: "Toate permisiunile aplicațiilor bazate pe grup sunt gestionate aici, care controlează accesul la diferite funcții din Discourse"
@@ -4510,6 +4569,11 @@ ro:
         impersonate_all_users: Preia identitatea oricărui utilizator
         single_user: "Utilizator unic"
         save: Salvează
+        expired: Expirate
+        never_expires: Niciodată
+        expiry:
+          never: Niciodată
+          until: "Până la %{date}"
         delete: Șterge definitiv
         continue: Continuă
         scopes:
@@ -5316,6 +5380,11 @@ ro:
         not_found: "Utilizatorul nu poate fi găsit."
         invalid: "Scuze, nu poți prelua această identitate."
         error: "Hopa. A apărut o eroare neașteptată."
+      bot_roles:
+        timeframe:
+          custom: "Data și ora personalizată"
+          forever: "Pentru totdeanua"
+        until: "Până la %{date}"
       users:
         title: "Utilizatori"
         description: "Vizualizare și gestionare utilizatorii."

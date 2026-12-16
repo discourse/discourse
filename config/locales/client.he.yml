@@ -30,6 +30,10 @@ he:
         close: "סגירה"
       fold:
         to: "עד"
+      liquid:
+        sections:
+          tags: "תגיות"
+          filters: "מסננים"
     user_api_key:
       title: 'אישור של „%{application_name}”'
       authorize: "אישור"
@@ -74,6 +78,7 @@ he:
         access_permission_owner: "בעלות"
         access_permission_remove: "הסרה"
         add_group: "הוספת משתמש או קבוצה"
+        grantee_removed: "הוסרו %{name}"
         mandatory: "חובה"
         disallowed: "אסור"
     carousel:
@@ -1607,6 +1612,18 @@ he:
         rate_limit_error: "ניתן להוריד ארכיוני חשבון פעם ביום, נא לנסות שוב מחר."
       new_private_message: "הודעה חדשה"
       private_message: "הודעה"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "ביקורים"
+        replies: "תשובות"
+        more_groups: "+%{count} נוסף"
+        trust_level: "דרגת אמון"
+        featured_topic_likes:
+          one: "לייק"
+          two: "שני לייקים"
+          other: "%{formatted_number} לייקים"
       private_messages: "הודעות"
       upcoming_changes:
         title: "שינויים צפויים"
@@ -3111,10 +3128,6 @@ he:
       publish: "פרסום טיוטה משותפת"
       confirm_publish: "לפרסם את הטיוטה הזו?"
       publishing: "נושא מתפרסם…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "נתוני על"
     composer:
       autocomplete:
         username_missing: "תוצאת ההשלמה האוטומטית שנבחרה היא שם משתמש חסר."
@@ -3909,6 +3922,19 @@ he:
         other: "שתי תגובות"
       collapse: "צמצום"
       collapse_parent: "צמצום שרשור ההורה"
+      minimap:
+        aria_value_op: "פוסט מקורי"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "נעוץ"
+        replies_count:
+          one: "תגובה"
+          two: "שתי תגובות"
+          other: "שתי תגובות"
+        likes_count:
+          one: "לייק %{count}"
+          two: "%{count} לייקים"
+          other: "%{count} לייקים"
       no_replies: "עדיין אין תגובות."
       deleted_post_placeholder: "[נמחק]"
       ignored_post_placeholder: "[זכה להתעלמות]"
@@ -4714,6 +4740,7 @@ he:
     category:
       none: "(ללא קטגוריה)"
       all: "כל הקטגוריות"
+      choose: "קטגוריה…"
       edit: "עריכה"
       edit_title: "עריכת הקטגוריה הזאת"
       edit_dialog_title: "עריכה: %{categoryName}"
@@ -5882,6 +5909,49 @@ he:
         categories: "כל הקטגוריות"
     language_switcher:
       title: "החלפת שפת האתר"
+    command_center:
+      clear_input: "פינוי החיפוש"
+      back_to_parent: "חזרה"
+      groups:
+        recent: "לאחרונה"
+        navigation: "ניווט"
+        user: "חשבון"
+        categories: "קטגוריות"
+        tags: "תגיות"
+        users: "משתמשים"
+        groups: "קבוצות"
+        topics: "נושאים"
+        admin: "הנהלה"
+        reports: "דוחות"
+        admin_settings: "הגדרות האתר"
+        search: "חיפוש"
+      scopes:
+        admin: "הנהלה"
+      actions:
+        insert_link: "הוספת קישור"
+        upload_file: "העלאת קובץ"
+        create_topic: "נושא חדש"
+        edit_category: "עריכת קטגוריה"
+        color_mode: "מצב צבע"
+        log_out: "התנתקות"
+        reply_to_topic: "הגב לנושא"
+        bookmark_topic: "סימון נושא"
+        edit_topic_bookmark: "עריכת סימניית נושא"
+        share_topic: "שיתוף נושא"
+        tracking_watching: "צופים"
+        tracking_tracking: "מעקב"
+        tracking_regular: "רגילה"
+        tracking_muted: "בהשתקה"
+      subtitles:
+        category: "קטגוריה"
+        tag: "תגית"
+        user: "משתמש"
+        group: "קבוצה"
+        admin_page: "הנהלה"
+        admin_theme: "תמה"
+        admin_report: "דוח"
+        admin_upcoming_change: "שינוי צפוי"
+        active: "פעיל"
   admin_js:
     type_to_filter: "יש להקליד לסינון…"
     settings: "הגדרות"
@@ -6285,9 +6355,6 @@ he:
         trust_levels:
           title: "דרגות אמון"
           header_description: "הגדרת דרגות האימון מאפשרת לך לכוון את הדרישות וההתראות למערכת ההתקדמות של הקהילה שלך, שמקדמת משתמשים אוטומטית לדרגות אמון גבוהות יותר עקב הפגנת מעורבות עקבית וחיובית מול הפורום"
-        user_api:
-          title: "API של משתמש"
-          header_description: "להגדיר אילו קבוצות משתמשים יכולות לגשת ל־API, לרבות גבולות הרשאות"
         group_permissions:
           title: "הרשאות קבוצתיות"
           header_description: "כל הרשאות היישום הקבוצתיות מנוהלות כאן, הן שולטות בגישה למגוון יכולות ב־Discourse"
@@ -6800,6 +6867,13 @@ he:
         description_placeholder: למה ישמש המפתח הזה?
         save: שמירה
         revoked: נשל
+        expires: תפוג
+        expired: לא בתוקף
+        never_expires: לעולם לא
+        expiry:
+          title: תפוג
+          never: לעולם לא
+          until: "עד %{date}"
         delete: מחיקה לצמיתות
         not_shown_again: המפתח הזה לא יוצג עוד. נא לוודא שהעתקת אותו לפני המשך הפעילות שלך.
         continue: המשך
@@ -8207,6 +8281,12 @@ he:
         not_found: "לא ניתן למצוא את המשתמש הזה."
         invalid: "סליחה, אך אינך מורשה להתחזות למשתמש הזה."
         error: "אופס, אירעה שגיאה בלתי צפויה."
+      bot_roles:
+        timeframe:
+          day: "יום"
+          custom: "תאריך ושעה מותאמים אישית"
+          forever: "לנצח"
+        until: "עד %{date}"
       users:
         title: "משתמשים"
         description: "הצגת וניהול משתמשים."

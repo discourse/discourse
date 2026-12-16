@@ -15,6 +15,10 @@ pt:
         close: "Fechar"
       fold:
         to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -35,6 +39,7 @@ pt:
         access_permission_editor: "Editor"
         access_permission_owner: "Dono(a)"
         access_permission_remove: "Remover"
+        grantee_removed: "Removeu %{name}"
     number:
       format:
         separator: "."
@@ -1358,6 +1363,22 @@ pt:
         rate_limit_error: "Os arquivos da conta podem ser transferidos uma vez por dia, por favor, tente novamente amanhã."
       new_private_message: "Nova Mensagem"
       private_message: "Mensagem"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dias"
+        replies: "Respostas"
+        more_groups: "+%{count} mais"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gosto"
+          other: "%{formatted_number} gostos"
       private_messages: "Mensagens"
       upcoming_changes:
         for_user:
@@ -3279,6 +3300,17 @@ pt:
         one: "%{count} resposta"
         other: "%{count} respostas"
       collapse: "Colapsar"
+      minimap:
+        aria_value_op: "Artigo original"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostas"
+        likes_count:
+          one: "%{count} curtiu"
+          other: "%{count} curtiram"
       no_replies: "Ainda sem respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorados]"
@@ -3916,6 +3948,7 @@ pt:
     category:
       none: "(sem categoria)"
       all: "Todas as categorias"
+      choose: "Categoria…"
       edit: "Editar"
       edit_title: "Editar esta categoria"
       edit_dialog_title: "Editar: %{categoryName}"
@@ -4561,6 +4594,40 @@ pt:
         multi_tag:
           default: "Tópicos etiquetados %{tags}"
         categories: "Todas as categorias"
+    command_center:
+      clear_input: "Limpar pesquisa"
+      back_to_parent: "Anterior"
+      groups:
+        recent: "Recente"
+        navigation: "Navegação"
+        user: "Conta"
+        categories: "categorias"
+        tags: "etiquetas"
+        users: "Utilizadores"
+        groups: "Grupos"
+        topics: "Tópicos"
+        admin: "Administração"
+        reports: "Relatórios"
+        search: "Procurar"
+      scopes:
+        admin: "Administração"
+      actions:
+        insert_link: "Inserir hiperligação"
+        create_topic: "Novo Tópico"
+        log_out: "Sair"
+        reply_to_topic: "Responder ao tópico"
+        tracking_watching: "A vigiar"
+        tracking_tracking: "A Seguir"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciado"
+      subtitles:
+        category: "Categoria"
+        tag: "Etiqueta"
+        user: "Utilizador"
+        group: "Grupo"
+        admin_page: "Administração"
+        admin_theme: "Tema"
+        active: "Ativo"
   admin_js:
     type_to_filter: "Digite para filtrar..."
     settings: "Configurações"
@@ -4784,8 +4851,6 @@ pt:
           title: "Segurança"
         spam:
           title: "Spam"
-        user_api:
-          title: "API de Utlizador"
         dashboard:
           title: "Painel de Administração"
         users:
@@ -5080,6 +5145,12 @@ pt:
         description_placeholder: Para que essa chave será usada?
         save: Guardar
         revoked: Revogado
+        expires: Expira
+        expired: Expirado
+        never_expires: Nunca
+        expiry:
+          title: Expira
+          never: Nunca
         not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
         scopes:
@@ -5744,6 +5815,10 @@ pt:
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."
         not_found: "Esse utilizador não foi encontrado."
         invalid: "Pedimos desculpa, não pode personificar esse utilizador."
+      bot_roles:
+        timeframe:
+          custom: "Data e hora personalizadas"
+          forever: "Para Sempre"
       users:
         title: "Utilizadores"
         create: "Adicionar Utilizador da Admnistração"

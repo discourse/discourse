@@ -45,6 +45,7 @@ ur:
         change:
           title: عنوان
           body: متن
+          author: مصنف
           tags: ٹیگز
         settings_button: سیٹِنگ
       review:
@@ -72,5 +73,6 @@ ur:
       preview: جھلک دیکھیں
       article_settings:
         kind_page: صفحه
+      author: مصنف
       unpublish: اشاعت نہ کریں
       appearance_link: ظاہری شکل

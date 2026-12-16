@@ -192,11 +192,17 @@ lv:
           list_status:
             disabled: "Atslēgt"
             active: "Aktīvs"
+          setup:
+            roles:
+              title:
+                admin: "Administrators"
+                moderator: "Moderātors"
         tool_groups:
           users: "Lietotāji"
         tool_summary:
           more: "+vēl %{count}"
         tools_modal:
+          description: "Apraksts"
           group: "Grupa"
           selected: "izvēlēti (%{count})"
           all_groups: "Visas grupas"
@@ -229,6 +235,8 @@ lv:
         name: "Vārds"
         description: "Apraksts"
         summary: "Kopsavilkums"
+        select_credential: "izvēlēties"
+        done: "Pabeigt"
         save: "Saglabāt"
         remove_parameter: "Atcelt"
         parameter_required: "Nepieciešams"

@@ -10,7 +10,6 @@ zh_TW:
     support:
       name: "支援"
       title: "支援"
-      description: "成員可在此提問，並將回覆標示為解答。"
   discourse_solved:
     category_type:
       allow_accepted_answers:

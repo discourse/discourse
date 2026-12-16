@@ -47,6 +47,16 @@ RSpec.describe "AI Composer helper" do
     )
   end
 
+  it "positions the title suggestion button opposite the envelope for an RTL subject" do
+    SiteSetting.support_mixed_text_direction = true
+    SiteSetting.ai_helper_allowed_in_pm = true
+    message = Fabricate(:private_message_topic, user: user, title: "رسالة خاصة")
+    Fabricate(:post, topic: message, user: user)
+    topic_page.visit_topic(message)
+    topic_page.click_topic_edit_title
+    expect(ai_suggestion_dropdown).to have_title_button_left_of_envelope
+  end
+
   def trigger_composer_helper(content)
     visit("/latest")
     page.find("#create-topic").click

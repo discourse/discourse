@@ -345,6 +345,7 @@ export default class BlogPublicationPanel extends Component {
           ...settings,
           // Form encoding drops empty arrays, so clearing the list needs a string.
           co_authors: (data.co_authors || []).join(","),
+          author: data.author?.[0] || "",
           published_at:
             data.published_at === current?.slice(0, 10)
               ? current

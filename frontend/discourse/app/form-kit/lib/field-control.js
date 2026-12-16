@@ -63,10 +63,6 @@ function getInputControlComponent(inputType, owner) {
 }
 
 export function resolveFieldControl(type, owner) {
-  if (!type) {
-    throw new Error("@type is required on `<form.Field />`.");
-  }
-
   if (type.startsWith("input-")) {
     return getInputControlComponent(type.slice("input-".length), owner);
   }

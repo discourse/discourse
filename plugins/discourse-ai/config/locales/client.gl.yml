@@ -195,6 +195,11 @@ gl:
           list_status:
             disabled: "Desactivado"
             active: "Activo"
+          setup:
+            roles:
+              title:
+                admin: "Administrador"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderación"
           appearance: "Aparencia"
@@ -203,10 +208,13 @@ gl:
           more: "+%{count} máis"
           fewer: "Amosar menos"
         tools_modal:
+          description: "Descrición"
           group: "Grupo"
           selected: "seleccionados (%{count})"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionado"
+          mcp_server_assigned: "Asignado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -239,6 +247,8 @@ gl:
         name: "Nome"
         description: "Descrición"
         summary: "Resumo"
+        select_credential: "seleccionar"
+        done: "Feito"
         save: "Gardar"
         remove_parameter: "Retirar"
         parameter_required: "Obrigatorio"

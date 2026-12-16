@@ -59,10 +59,15 @@ import classPrepend, {
   withPrependsRolledBack,
 } from "discourse/lib/class-prepend";
 import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages";
+import {
+  registerCommandCenterAction,
+  registerCommandCenterProvider,
+} from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
 import { addImageWrapperButton } from "discourse/lib/composer/image-controls";
 import { registerRichEditorExtension } from "discourse/lib/composer/rich-editor-extensions";
+import { registerComposerPickerTab } from "discourse/lib/composer-picker";
 import {
   _INTERNAL_SOURCE_KEY,
   CORE_SOURCE,
@@ -99,10 +104,7 @@ import { registerModelTransformer } from "discourse/lib/model-transformers";
 import { registerNotificationTypeRenderer } from "discourse/lib/notification-types-manager";
 import { registerOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import { addGTMPageChangedCallback } from "discourse/lib/page-tracker";
-import {
-  extraConnectorClass,
-  extraConnectorComponent,
-} from "discourse/lib/plugin-connectors";
+import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { registerTopicFooterButton } from "discourse/lib/register-topic-footer-button";
 import { registerTopicFooterDropdown } from "discourse/lib/register-topic-footer-dropdown";
 import { replaceTagRenderer } from "discourse/lib/render-tag";
@@ -113,6 +115,7 @@ import {
   addLogSearchLinkClickedCallbacks,
   addSearchResultsCallback,
 } from "discourse/lib/search";
+import { deprecateRetiredSelectKitModifyClass } from "discourse/lib/select-kit-retired-families";
 import Sharing from "discourse/lib/sharing";
 import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { addSectionLink as addCustomCommunitySectionLink } from "discourse/lib/sidebar/custom-community-section-links";
@@ -368,6 +371,8 @@ class _PluginApi {
       }
     }
 
+    deprecateRetiredSelectKitModifyClass(klass, resolverName, "modifyClass");
+
     return klass;
   }
 
@@ -401,6 +406,12 @@ class _PluginApi {
         klass.class.reopenClass(changes);
       });
     }
+
+    deprecateRetiredSelectKitModifyClass(
+      klass,
+      resolverName,
+      "modifyClassStatic"
+    );
 
     return klass;
   }
@@ -691,6 +702,13 @@ class _PluginApi {
     this.container
       .lookup("service:keyboard-shortcuts")
       .addShortcut(shortcut, callback, opts);
+  }
+
+  /**
+   * See KeyboardShortcuts.addShortcutHelp documentation.
+   **/
+  addKeyboardShortcutHelp(help) {
+    this.container.lookup("service:keyboard-shortcuts").addShortcutHelp(help);
   }
 
   /**
@@ -1346,29 +1364,6 @@ class _PluginApi {
   }
 
   /**
-   * @deprecated
-   *
-   * Register a Connector class for a particular outlet and connector.
-   *
-   * For example, if the outlet is `user-profile-primary` and your connector
-   * template is called `my-connector.hbs`:
-   *
-   * ```javascript
-   * api.registerConnectorClass('user-profile-primary', 'my-connector', {
-   *   shouldRender(args, component) {
-   *     return component.siteSettings.my_plugin_enabled;
-   *   }
-   * });
-   * ```
-   *
-   * This API is deprecated. See renderInOutlet instead.
-   *
-   **/
-  registerConnectorClass(outletName, connectorName, klass) {
-    extraConnectorClass(`${outletName}/${connectorName}`, klass);
-  }
-
-  /**
    * Register a component to be rendered in a particular outlet.
    *
    * For example, if the outlet is `user-profile-primary`, you could register
@@ -1384,10 +1379,6 @@ class _PluginApi {
    * ```javascript
    * api.renderInOutlet('user-profile-primary', <template>Hello world</template>);
    * ```
-   *
-   * Note that when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1418,9 +1409,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1451,9 +1439,6 @@ class _PluginApi {
    * - the content of the outlet is not overridden when using this API, and unlike the main outlet,
    *   multiple connectors can be registered for the same outlet.
    * - this API only works with wrapper outlets. It won't have any effect on standard outlets.
-   * - when passing a component definition to an outlet like this, the default
-   * `@connectorTagName` of the outlet is not used. If you need a wrapper element, you'll
-   * need to add it to your component's template.
    *
    * @param {string} outletName - Name of plugin outlet to render into
    * @param {Component} klass - Component class definition to be rendered
@@ -1476,6 +1461,28 @@ class _PluginApi {
    **/
   registerTopicFooterButton(buttonOptions) {
     registerTopicFooterButton(buttonOptions);
+  }
+
+  /**
+   * Register a tab in the composer picker (the tabbed emoji/GIF popover used
+   * by the post and chat composers). Use this to add media tabs such as
+   * stickers or animated images alongside the built-in emoji and GIF tabs.
+   *
+   * ```javascript
+   * api.registerComposerPickerTab({
+   *   id: "stickers",
+   *   icon: "sticker",
+   *   title: "my_plugin.stickers.tab",
+   *   // Panel receives @onSelect, @close, @context, @term. Call @onSelect(value)
+   *   // when the user picks something; the host inserts/sends it like the GIF tab.
+   *   component: MyStickerPanel,
+   *   priority: 80,
+   *   enabled: ({ siteSettings }) => siteSettings.my_plugin_stickers_enabled,
+   * });
+   * ```
+   **/
+  registerComposerPickerTab(tab) {
+    registerComposerPickerTab(tab);
   }
 
   /**
@@ -3909,6 +3916,24 @@ class _PluginApi {
     registerFilterTypeSuggester(type, callback);
   }
 
+  /**
+   * Registers a provider that supplies items to the Command Center.
+   *
+   * @param {object} provider
+   */
+  registerCommandCenterProvider(provider) {
+    registerCommandCenterProvider(provider);
+  }
+
+  /**
+   * Registers a single command action for the Command Center.
+   *
+   * @param {object} action
+   */
+  registerCommandCenterAction(action) {
+    registerCommandCenterAction(action);
+  }
+
   // The module may not have been evaluated yet, and registers itself when it is.
   #deferModification(resolverName, retry) {
     deferClassModification(
@@ -3954,7 +3979,20 @@ class _PluginApi {
       return;
     }
 
-    return this.container.factoryFor(normalized) || lazyClassFor(normalized);
+    const factory = this.container.factoryFor(normalized);
+    if (!factory) {
+      // A lazy module can arrive after this lookup. Ember caches failed resolutions
+      // in both the instance registry and its fallback application registry.
+      for (
+        let registry = this.container.registry;
+        registry;
+        registry = registry.fallback
+      ) {
+        registry._failSet.delete(normalized);
+      }
+    }
+
+    return factory || lazyClassFor(normalized);
   }
 
   // Resolves the `model:<name>` class; `stamp` marks it so instances can

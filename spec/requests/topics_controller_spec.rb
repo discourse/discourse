@@ -2512,6 +2512,25 @@ RSpec.describe TopicsController do
       context "with tags" do
         before { SiteSetting.tagging_enabled = true }
 
+        it "adds a parent required by the destination when resubmitting the same tag ID" do
+          parent = Fabricate(:tag)
+          topic.tags = [tag]
+          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
+          destination =
+            Fabricate(
+              :category,
+              allowed_tag_groups: [group.name],
+              allow_global_tags: false,
+              minimum_required_tags: 2,
+            )
+
+          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.category).to eq(destination)
+          expect(topic.tags).to contain_exactly(tag, parent)
+        end
+
         describe "tagging by name" do
           it "adds, creates, and removes tags by name, skipping revisions for unchanged tags" do
             expect do
@@ -3645,6 +3664,215 @@ RSpec.describe TopicsController do
 
         expect(response.status).to eq(200)
         expect(response).not_to redirect_to("/n/#{pm.slug}/#{pm.id}")
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).to have_key("topic_#{pm.id}")
+          expect(preloaded).not_to have_key("nested_topic_#{pm.id}")
+        end
+      end
+
+      it "returns flat topic JSON for private messages even when nested_view=true" do
+        Fabricate(:post, topic: pm, user: pm.user)
+        sign_in(pm.user)
+
+        get "/t/#{pm.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+    end
+
+    context "with nested replies single-request responses and preloading" do
+      fab!(:nested_topic) { Fabricate(:topic, user: user) }
+      fab!(:op) do
+        Fabricate(:post, topic: nested_topic, user: user, post_number: 1, raw: "Original OP body")
+      end
+      fab!(:root_reply) do
+        Fabricate(:post, topic: nested_topic, user: user, raw: "First root reply")
+      end
+      fab!(:child_reply) do
+        Fabricate(
+          :post,
+          topic: nested_topic,
+          user: user,
+          raw: "Nested child reply",
+          reply_to_post_number: root_reply.post_number,
+        )
+      end
+      fab!(:flat_topic) { Fabricate(:topic, user: user) }
+      fab!(:flat_op) { Fabricate(:post, topic: flat_topic, user: user, post_number: 1) }
+
+      before do
+        SiteSetting.nested_replies_enabled = true
+        Fabricate(:nested_topic, topic: nested_topic)
+      end
+
+      it "keeps /t/:id.json backwards-compatible when nested_view param is absent" do
+        get "/t/#{nested_topic.id}.json"
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["is_nested_view"]).to eq(true)
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+
+      it "returns the nested root payload in a single request when nested_view=true" do
+        get "/t/#{nested_topic.id}.json", params: { nested_view: true, sort: "old" }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json).not_to have_key("post_stream")
+        expect(json.dig("topic", "id")).to eq(nested_topic.id)
+        expect(json.dig("op_post", "post_number")).to eq(1)
+        expect(json["roots"].map { |r| r["post_number"] }).to eq([root_reply.post_number])
+        expect(json["sort"]).to eq("old")
+      end
+
+      it "returns the nested context payload for /t/:id/:post_number.json when nested_view=true" do
+        get "/t/#{nested_topic.id}/#{child_reply.post_number}.json",
+            params: {
+              nested_view: true,
+              sort: "new",
+              context: 0,
+            }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json).not_to have_key("post_stream")
+        expect(json.dig("target_post", "post_number")).to eq(child_reply.post_number)
+        expect(json["ancestor_chain"]).to eq([])
+        expect(json["effective_sort"]).to eq("new")
+      end
+
+      it "returns roots when /t/:id/1.json is requested with nested_view=true" do
+        get "/t/#{nested_topic.id}/1.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["roots"]).to be_present
+        expect(json).not_to have_key("target_post")
+      end
+
+      it "returns flat topic JSON for non-nested topics even when nested_view=true" do
+        get "/t/#{flat_topic.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["post_stream"]).to be_present
+        expect(json).not_to have_key("roots")
+      end
+
+      it "marks the nested topic caught up on tracked nested_view=true JSON requests" do
+        reader = Fabricate(:user)
+        sign_in(reader)
+
+        get "/t/#{nested_topic.id}.json", params: { nested_view: true, track_visit: true }
+
+        expect(response.status).to eq(200)
+        Scheduler::Defer.do_all_work
+
+        topic_user = TopicUser.find_by(user: reader, topic: nested_topic)
+        expect(topic_user.last_read_post_number).to eq(child_reply.post_number)
+      end
+
+      it "preserves TopicsController error handling for missing and restricted topics with nested_view=true" do
+        get "/t/999999.json", params: { nested_view: true }
+
+        expect(response.status).to eq(404)
+        expect(response.parsed_body.dig("extras", "html")).to be_present
+
+        group = Fabricate(:group, public_admission: true)
+        private_category = Fabricate(:private_category, group: group)
+        private_topic = Fabricate(:topic, category: private_category)
+        Fabricate(:post, topic: private_topic, post_number: 1)
+        Fabricate(:nested_topic, topic: private_topic)
+        SiteSetting.detailed_404 = true
+        sign_in(Fabricate(:user))
+
+        get "/t/#{private_topic.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(403)
+        expect(CGI.unescapeHTML(response.parsed_body.dig("extras", "html"))).to include(
+          I18n.t("not_in_group.title_topic", group: group.name),
+        )
+      end
+
+      it "preloads nested_topic_ instead of flat topic_ on HTML application loads and keeps meta tags" do
+        reader = Fabricate(:user)
+        sign_in(reader)
+
+        get nested_topic.relative_url
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include("Original OP body")
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).not_to have_key("topic_#{nested_topic.id}")
+          nested_data = JSON.parse(preloaded["nested_topic_#{nested_topic.id}"])
+          expect(nested_data.dig("topic", "id")).to eq(nested_topic.id)
+          expect(nested_data["roots"].map { |r| r["post_number"] }).to eq([root_reply.post_number])
+        end
+
+        Scheduler::Defer.do_all_work
+
+        topic_user = TopicUser.find_by(user: reader, topic: nested_topic)
+        expect(topic_user.last_read_post_number).to eq(child_reply.post_number)
+      end
+
+      it "preloads nested context on HTML loads targeting a specific reply" do
+        sign_in(Fabricate(:user))
+        get "#{nested_topic.relative_url}/#{child_reply.post_number}",
+            params: {
+              context: 0,
+              u: user.username,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).not_to have_key("topic_#{nested_topic.id}")
+          nested_data = JSON.parse(preloaded["nested_topic_#{nested_topic.id}"])
+          expect(nested_data.dig("target_post", "post_number")).to eq(child_reply.post_number)
+          expect(nested_data["ancestor_chain"]).to eq([])
+        end
+        Scheduler::Defer.do_all_work
+        expect(IncomingLink.where(user: user, post: child_reply)).to exist
+      end
+
+      it "limits nested HTML metadata to posts visible to the reader" do
+        sign_in(Fabricate(:user))
+        child_reply.trash!
+
+        get "#{nested_topic.relative_url}/#{child_reply.post_number}"
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(child_reply.raw)
+      end
+
+      it "preloads flat topic_ for non-nested topics on HTML loads" do
+        get flat_topic.relative_url
+
+        expect(response.status).to eq(200)
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).to have_key("topic_#{flat_topic.id}")
+          expect(preloaded).not_to have_key("nested_topic_#{flat_topic.id}")
+        end
+      end
+
+      it "handles post-less nested topics without error" do
+        empty_nested = Fabricate(:topic, user: user)
+        Fabricate(:nested_topic, topic: empty_nested)
+
+        get "/t/#{empty_nested.id}.json", params: { nested_view: true }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["op_post"]).to be_nil
+        expect(json["roots"]).to eq([])
       end
     end
 
@@ -4578,6 +4806,15 @@ RSpec.describe TopicsController do
       expect(response.headers["X-Robots-Tag"]).to eq("noindex")
     end
 
+    it "is included for single post URLs" do
+      Fabricate(:post, topic: topic)
+      Fabricate(:post, topic: topic)
+
+      get "/t/#{topic.slug}/#{topic.id}/2", headers: { "HTTP_USER_AGENT" => "Googlebot" }
+
+      expect(response.headers["X-Robots-Tag"]).to eq("noindex")
+    end
+
     it "is included when allow_index_in_robots_txt is set to false" do
       SiteSetting.allow_index_in_robots_txt = false
 
@@ -5090,6 +5327,88 @@ RSpec.describe TopicsController do
       expect(reply_to_user).to include("id" => post.user_id, "username" => post.user.username)
       expect(reply_to_user).not_to have_key("name")
       expect(response.body).not_to include(post.user.name)
+    end
+
+    def reply_json_for(reply)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [reply.id] }
+
+      expect(response.status).to eq(200)
+      response.parsed_body["post_stream"]["posts"].find { |post_json| post_json["id"] == reply.id }
+    end
+
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      expect(reply_json_for(reply).keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "keeps reply-to details when the parent post is hidden" do
+      parent = Fabricate(:post, topic: topic, user: post_author2, hidden: true)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+
+      sign_in(user)
+
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "runs the same number of queries for one or many replies to a whisper parent" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      replies =
+        [post_author3, post_author4, post_author5].map do |author|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: author,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      sign_in(user)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+
+      queries_for_one =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: [replies.first.id] }
+        end
+      queries_for_many =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+        end
+
+      expect(response.parsed_body["post_stream"]["posts"].flat_map(&:keys)).not_to include(
+        "reply_to_user",
+        "reply_to_post_number",
+      )
+      expect(queries_for_many.count).to eq(queries_for_one.count)
     end
 
     it "applies username and summary filters" do

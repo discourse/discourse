@@ -8,10 +8,7 @@ describe "Admin Search Plugin Pages" do
   before { sign_in(current_user) }
 
   it "can find admin plugin pages in admin search" do
-    # The sidebar does not need to wait for unrelated assets such as mobile stylesheets.
-    page.driver.with_playwright_page do |browser_page|
-      browser_page.goto(URI.join(page.current_url, "/admin").to_s, waitUntil: "domcontentloaded")
-    end
+    visit "/admin"
     sidebar.click_search_input
     search_modal.search("incoming webhooks")
 

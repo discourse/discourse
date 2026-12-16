@@ -179,12 +179,20 @@ sw:
           list_status:
             disabled: "Imezuiwa"
             active: "Amilifu"
+          setup:
+            roles:
+              title:
+                admin: "Kiongozi"
+                moderator: "Msimamizi"
         tool_groups:
           users: "Watumiaji"
         tools_modal:
+          description: "Maelezo"
           group: "Kikundi"
           selected: "(%{count}) imechaguliwa"
           all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -211,6 +219,8 @@ sw:
         name: "Jina"
         description: "Maelezo"
         summary: "Muhtasari"
+        select_credential: "chagua"
+        done: "Imekwisha"
         save: "Hifadhi"
         remove_parameter: "Ondoa"
         parameter_required: "Muhimu na Inahitajika"

@@ -183,6 +183,11 @@ hy:
           list_status:
             disabled: "Անջատված"
             active: "Ակտիվ"
+          setup:
+            roles:
+              title:
+                admin: "Ադմին"
+                moderator: "Մոդերատոր"
         tool_groups:
           moderation: "Մոդերացիա"
           appearance: "Արտաքին տեսք"
@@ -191,10 +196,13 @@ hy:
           more: "+%{count} ավելի"
           fewer: "Ցուցադրել ավելի քիչ"
         tools_modal:
+          description: "Նկարագրություն"
           group: "Խմբավորել"
           selected: "ընտրված (%{count})"
           all_groups: "Բոլոր խմբերը"
           group_count: "%{name} (%{count})"
+          selected_count_label: "ընտրված"
+          mcp_server_assigned: "Վերագրված"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -226,6 +234,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"

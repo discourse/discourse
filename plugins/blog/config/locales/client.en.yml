@@ -144,6 +144,8 @@ en:
         preview_short: Preview draft
         new_theme_short: New theme
         git_source: Git source
+        theme_assets: Fonts and images
+        theme_assets_hint: "These files came with the theme. Use one in the CSS as %{css}, or in a template as %{liquid}, with its path after the assets folder. To change them, import the theme again or pull from Git."
         themes: Themes
         themes_description: Keep multiple designs and iterate without changing the live blog. Readers see the last activated snapshot, not your draft edits or Git updates.
         theme_name: Theme name
@@ -166,11 +168,11 @@ en:
         import_file: ZIP file
         theme_file: Theme file
         choose_theme_file: Choose ZIP file
-        import_file_description: "Choose an exported blog theme ZIP (up to 2 MB). Discourse forum theme exports are not supported."
+        import_file_description: "Choose an exported blog theme ZIP (up to 10 MB). Discourse forum theme exports are not supported."
         export: Export
         export_description: "Download the last saved version as a ZIP file. Save any changes before exporting."
         import_git: Git repository
-        git_description: "Import a public HTTPS repository containing blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css and blog.js, and, for version 2, optional templates/*.liquid overrides at its root. Files are plain, without a build step. Imports create drafts only."
+        git_description: "Import a public HTTPS repository containing blog-theme.json (version, name, accent_color, paper_color, ink_color), optional blog.css and blog.js, and, for version 2, optional templates/*.liquid overrides at its root. Fonts and images go in an assets folder. Files are plain, without a build step. Imports create drafts only."
         repository: Public Git repository URL
         branch: Branch (leave blank for the default)
         active_theme: "Active design: %{name} · revision %{revision}"
@@ -250,6 +252,7 @@ en:
           canonical_url: canonical URL
           cover: cover image
           co_authors: co-authors
+          author: author
           featured: featured flag
           page: standalone page
           tags: tags
@@ -381,6 +384,8 @@ en:
       co_authors_hint:
         Credited beside the author in the byline, and listed on their own
         author pages.
+      author: Author
+      author_hint: Credited first in the byline. Can be a person or a group.
       meta_description: Meta description
       meta_description_hint: The summary search engines and link previews show.
       canonical_url: Canonical URL

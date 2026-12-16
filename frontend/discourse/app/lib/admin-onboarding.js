@@ -1,7 +1,6 @@
 import { ajax } from "discourse/lib/ajax";
 
 export const STEP_COMPLETED_CHANNEL = "/admin-onboarding/step-completed";
-export const CONNECT_AGENT_STEP = "connect_agent";
 export const CREATE_CATEGORY_STEP = "create_category";
 
 /**

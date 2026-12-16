@@ -34,7 +34,16 @@ register_homepage(
 )
 
 after_initialize do
+  register_anonymous_cache_key :blogresponse do
+    Blog::AnonymousResponses.cache_key(@request)
+  end
+
   register_problem_check ProblemCheck::BlogNotReady
+
+  # Automatic groups, like trust levels, are not who wrote an article.
+  register_groups_callback_for_users_search_controller_action(
+    :blog_author_groups,
+  ) { |groups, _user| groups.where(automatic: false) }
   register_seedfu_fixtures(Rails.root.join("plugins/blog/db/fixtures"))
 
   if defined?(Rack::MiniProfiler)

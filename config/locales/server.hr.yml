@@ -47,6 +47,7 @@ hr:
       date_only: "%B %Y %-d"
       long: "%B %Y %H:%M %-d"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Z %Y-%m-%d"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -461,17 +462,6 @@ hr:
     default_descriptions:
       admins: "Odgovorni za konfiguriranje i održavanje ove stranice, s pristupom svim podacima o članovima i aktivnostima"
       moderators: "Odgovorni za odgovaranje na oznake, moderiranje rasprava i pomoć članovima s njihovim računima"
-  education:
-    until_posts:
-      one: "%{count} objava"
-      few: "%{count} objava"
-      other: "%{count} objava"
-    "new-topic": |
-      Hvala na doprinosu u %{site_name}!
-
-      Prije nego što objavite, odaberite kategoriju ili oznaku kako biste grupirali ovu temu s povezanim raspravama kako bi je drugi lakše pronašli.
-
-      Za više savjeta i uputa o sudjelovanju u našoj zajednici, [pogledajte naše smjernice zajednice](%{base_path}/smjernice).
   activerecord:
     attributes:
       category:
@@ -480,6 +470,8 @@ hr:
         title: "Naslov"
         category_id: "Kategorija"
       post:
+        raw: "Tijelo"
+      post_localization:
         raw: "Tijelo"
       user_profile:
         bio_raw: "O meni"
@@ -530,6 +522,10 @@ hr:
         topic_timer:
           attributes:
             execute_at:
+              in_the_past: "mora biti u budućnosti."
+        api_key:
+          attributes:
+            expires_at:
               in_the_past: "mora biti u budućnosti."
       <<: *errors
   uncategorized_category_name: "Nekategorizirano"
@@ -1274,7 +1270,6 @@ hr:
     allow_uncategorized_topics: "Dopusti stvaranje tema bez kategorije. UPOZORENJE: Ako postoje nekategorizirane teme, morate ih ponovno kategorizirati prije nego što ovo isključite."
     allow_duplicate_topic_titles: "Dopusti teme s identičnim, dvostrukim naslovima."
     unique_posts_mins: "Koliko minuta prije nego što korisnik može ponovno objaviti objavu s istim sadržajem"
-    educate_until_posts: "Kada korisnik počne tipkati svojih prvih (n) novih postova, prikaži skočnu ploču za obrazovanje novog korisnika u sastavljaču."
     site_description: "Opišite ovo mjesto jednom rečenicom. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     short_site_description: "Kratak opis u nekoliko riječi. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     contact_email: "Adresa e-pošte ključnog kontakta odgovornog za ovu stranicu. Koristi se za kritične obavijesti, a također se prikazuje na <a href='%{base_path}/about' target='_blank'>/oko</a>. Vidljivo anonimnim korisnicima na javnim stranicama."
@@ -1836,6 +1831,16 @@ hr:
       (Ako *niste* zatražili ovo preuzimanje, trebali biste biti ozbiljno zabrinuti - netko ima administratorski pristup vašoj stranici.)
     no_token: |
       Nažalost, ova veza za preuzimanje sigurnosne kopije već je korištena ili je istekla.
+  bot_roles:
+    timeframes:
+      forever: "zauvijek"
+    confirm:
+      grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
+    audit:
+      active: "aktivno"
+      revoked: "opoziv"
+      expired: "isteklo"
   system_messages:
     reviewables_reminder:
       subject_template: "U redu za pregled postoje stavke koje je potrebno pregledati"

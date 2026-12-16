@@ -2,27 +2,36 @@
 
 class AiReviewableSuggestionSerializer < ApplicationSerializer
   EXCERPT_LENGTH = 240
+  Policy = DiscourseAi::AiModeration::ReviewableSuggestionPolicy
 
   attributes :id,
              :type,
              :version,
+             :suggestion_id,
              :created_at,
              :title,
              :excerpt,
              :username,
              :reasons,
-             :confidence,
+             :assessment,
              :action,
              :blocked_reason
 
-  def suggested_action
-    return @suggested_action if defined?(@suggested_action)
+  delegate :suggestion_id, to: :policy
 
-    suggestion = object.ai_reviewable_suggestion
-    return @suggested_action = nil unless suggestion&.actionable?
+  def assessment
+    result = policy.assessment
+    return result unless result[:action_name]
+    if policy.blocked_reason(bulk: false)
+      return result.except(:action_name).merge(detail: "unavailable")
+    end
+    result.merge(lifts_silence: policy.lifts_silence?)
+  end
 
-    name = suggestion.action_name
-    @suggested_action = object.actions_for(scope).to_a.find { |action| action.action_name == name }
+  def inline_assessment
+    result = assessment.merge(version: object.version)
+    return result unless result[:action_name]
+    result.merge(action.except(:server_action), suggestion_id:)
   end
 
   def title
@@ -38,42 +47,48 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
   end
 
   def username
-    object.target_created_by&.username
+    object.target_user&.username || object.payload&.dig("username")
   end
 
   def reasons
     object
       .scores_for_decision
-      .map(&:reviewable_score_type)
+      .select(&:pending?)
+      .filter_map do |score|
+        if score.reason == "fast_typer" && (time = object.payload&.dig("typing_duration_msecs"))
+          I18n.t(
+            "discourse_ai.review_queue.fast_typing_time",
+            seconds: time.to_i.fdiv(1000).round(1),
+          )
+        elsif DiscourseAi::AiModeration::ReviewQueue::REASONS.include?(score.reason)
+          I18n.t("discourse_ai.review_queue.reasons.#{score.reason}")
+        else
+          ReviewableScore.type_title(ReviewableScore.types.key(score.reviewable_score_type))
+        end
+      end
       .uniq
-      .filter_map { |type| ReviewableScore.type_title(ReviewableScore.types.key(type)) }
-  end
-
-  def confidence
-    object.ai_reviewable_suggestion.confidence
   end
 
   def action
-    {
-      server_action: suggested_action.server_action,
-      label: I18n.t(suggested_action.label),
-      destructive:
-        suggested_action.confirm_destructive.present? ||
-          suggested_action.button_class.to_s.include?("danger"),
-    }
+    candidate = policy.action
+    return unless candidate
+    destructive =
+      Policy.intervention?(candidate) || candidate.confirm_destructive.present? ||
+        candidate.button_class.to_s.include?("danger")
+    { server_action: candidate.server_action, label: action_label, destructive: }
   end
 
-  # Bulk applying sends no extra input, so anything the single-item flow would
-  # prompt for has to be handled from the item itself.
   def blocked_reason
-    return "needs_input" if needs_input?
+    reason = policy.blocked_reason
+    return reason if reason
+    return unless policy.action
     return if SiteSetting.reviewable_claiming == "disabled" || object.topic_id.blank?
 
-    claimed_user_id = @options[:claimed_user_ids][object.topic_id]
-    if claimed_user_id.blank?
-      "must_claim" if SiteSetting.reviewable_claiming == "required"
-    elsif claimed_user_id != scope.user.id
-      "claimed_by_other"
+    claim = @options[:claimed_topics][object.topic_id]
+    if claim
+      "claimed_by_other" if claim.user_id != scope.user.id
+    elsif SiteSetting.reviewable_claiming == "required"
+      "must_claim"
     end
   end
 
@@ -83,9 +98,19 @@ class AiReviewableSuggestionSerializer < ApplicationSerializer
 
   private
 
-  def needs_input?
-    suggested_action.client_action.present? || suggested_action.require_reject_reason.present? ||
-      suggested_action.custom_modal.present? ||
-      (suggested_action.dsa_classification_required && DsaStatementOfRecord.classification_enabled?)
+  def policy
+    @policy ||= Policy.new(object, scope, actions: @options[:actions])
+  end
+
+  def action_label
+    case policy.action.server_action
+    when "approve_user"
+      I18n.t("discourse_ai.review_queue.approve_user")
+    when "approve_post"
+      return I18n.t("reviewables.actions.approve_topic.title") unless object.topic_id
+      I18n.t("reviewables.actions.approve_post.action_title")
+    else
+      I18n.t(policy.action.label)
+    end
   end
 end

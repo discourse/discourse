@@ -15,15 +15,23 @@ module DiscourseAi
 
           metadata = build_client_metadata(server)
 
-          connection =
-            Faraday.new(request: { timeout: server.timeout_seconds }) do |builder|
-              builder.request :json
-              builder.adapter FinalDestination::FaradayAdapter
+          uri = URI(endpoint)
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+              total_timeout: server.timeout_seconds,
+              read_timeout: server.timeout_seconds,
+            ) do |http|
+              http.post(
+                uri.request_uri,
+                JSON.generate(metadata),
+                { "Accept" => "application/json", "Content-Type" => "application/json" },
+              )
             end
 
-          response = connection.post(endpoint, metadata, { "Accept" => "application/json" })
-
-          if response.status != 201 && response.status != 200
+          if response.code.to_i != 201 && response.code.to_i != 200
             message =
               begin
                 parsed = JSON.parse(response.body)
@@ -35,7 +43,7 @@ module DiscourseAi
                   message.presence ||
                     I18n.t(
                       "discourse_ai.mcp_servers.errors.oauth_client_registration_failed",
-                      status: response.status,
+                      status: response.code.to_i,
                     )
           end
 
@@ -79,7 +87,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable")
         end

@@ -20,6 +20,10 @@ fi:
         go: "Siirry"
       fold:
         to: "-"
+      liquid:
+        sections:
+          tags: "tunnisteet"
+          filters: "Suodattimet"
     user_api_key:
       authorize: "Anna käyttöoikeus"
       deny: "Peruuta"
@@ -41,6 +45,7 @@ fi:
         access_permission_editor: "Muokkaaja"
         access_permission_owner: "Isäntä"
         access_permission_remove: "Poista"
+        grantee_removed: "Poistettiin %{name}"
     number:
       format:
         separator: ","
@@ -246,7 +251,7 @@ fi:
       pt:
         name: Portugali
       pt_BR:
-        name: Portugali
+        name: Brasilianportugali
       ro:
         name: Romania
       ru:
@@ -1361,6 +1366,23 @@ fi:
         rate_limit_error: "Tiliarkiston voi ladata kerran vuorokaudessa. Yritä huomenna uudelleen."
       new_private_message: "Uusi viesti"
       private_message: "Viesti"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Vierailuja"
+        visit_days:
+          one: "%{formatted_number} päivä"
+          other: "%{formatted_number} päivää"
+        replies: "Vastaukset"
+        more_groups: "+%{count} muuta"
+        trust_level: "Luottamustaso"
+        featured_topic_replies:
+          one: "%{formatted_number} vastaus"
+          other: "%{formatted_number} vastausta"
+        featured_topic_likes:
+          one: "%{formatted_number} tykkäys"
+          other: "%{formatted_number} tykkäystä"
       private_messages: "Viestit"
       upcoming_changes:
         for_user:
@@ -3399,6 +3421,16 @@ fi:
         one: "%{count} vastaus"
         other: "%{count} vastausta"
       collapse: "Kutista"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiinnitetty"
+        replies_count:
+          one: "%{count} vastaus"
+          other: "%{count} vastausta"
+        likes_count:
+          one: "%{count} tykkäys"
+          other: "%{count} tykkäystä"
       no_replies: "Ei vielä vastauksia."
       deleted_post_placeholder: "[poistettu]"
       ignored_post_placeholder: "[sivuutettu]"
@@ -4104,6 +4136,7 @@ fi:
     category:
       none: "(ei aluetta)"
       all: "Kaikki alueet"
+      choose: "Alue…"
       edit: "Muokkaa"
       edit_title: "Muokkaa tätä aluetta"
       edit_dialog_title: "Muokkaa: %{categoryName}"
@@ -5129,6 +5162,43 @@ fi:
             bookmarks: "Aiheet kategoriassa %{category} ilman tunnisteita, jotka olet lisännyt kirjanmerkkeihin"
             default: "%{filter} aiheet kategoriassa %{category} ilman tunnisteita"
         categories: "Kaikki alueet"
+    command_center:
+      clear_input: "Tyhjennä haku"
+      back_to_parent: "Takaisin"
+      groups:
+        recent: "Tuoreimpia"
+        navigation: "Navigointi"
+        user: "Tili"
+        categories: "alueet"
+        tags: "tunnisteet"
+        users: "Käyttäjiä"
+        groups: "Ryhmät"
+        topics: "Aiheet"
+        admin: "Ylläpitäjä"
+        reports: "Raportit"
+        admin_settings: "Sivustoasetukset"
+        search: "Haku"
+      scopes:
+        admin: "Ylläpitäjä"
+      actions:
+        insert_link: "Lisää linkki"
+        upload_file: "Lataa tiedosto"
+        create_topic: "Uusi ketju"
+        log_out: "Kirjaudu ulos"
+        reply_to_topic: "Vastaa ketjuun"
+        tracking_watching: "Tarkkailu"
+        tracking_tracking: "Seuranta"
+        tracking_regular: "Normaali"
+        tracking_muted: "Vaimennetut"
+      subtitles:
+        category: "Luokka"
+        tag: "Tunniste"
+        user: "Käyttäjä"
+        group: "Ryhmä"
+        admin_page: "Ylläpitäjä"
+        admin_theme: "Värimaailma"
+        admin_report: "Raportti"
+        active: "Aktiivinen"
   admin_js:
     type_to_filter: "Kirjoita suodattaaksesi…"
     settings: "Asetukset"
@@ -5441,9 +5511,6 @@ fi:
         trust_levels:
           title: "Luottamustasot"
           header_description: "Luottamustasoasetusten avulla voit hienosäätää yhteisösi etenemisjärjestelmän vaatimuksia ja ilmoituksia. Etenemisjärjestelmä nostaa käyttäjät automaattisesti korkeammalle luottamustasolle, kun he osoittavat johdonmukaista, positiivista vuorovaikutusta foorumillasi."
-        user_api:
-          title: "Käyttäjä-API"
-          header_description: "Määritä, mitkä käyttäjäryhmät voivat käyttää APIa ja mitkä laajuudet ovat sallittuja"
         group_permissions:
           title: "Ryhmien oikeudet"
           header_description: "Täällä hallitaan kaikkia ryhmäpohjaisia sovellusten käyttöoikeuksia, joilla hallitaan pääsyä Discoursen eri ominaisuuksiin"
@@ -5919,6 +5986,12 @@ fi:
         description_placeholder: Mitä tällä avaimella voi tehdä?
         save: Tallenna
         revoked: Peruttu
+        expires: Vanhenee
+        expired: Vanhentunut
+        never_expires: Ei koskaan
+        expiry:
+          title: Vanhenee
+          never: Ei koskaan
         delete: Poista pysyvästi
         not_shown_again: Tätä avainta ei näytetä uudelleen. Kopioi se ennen jatkamista.
         continue: Jatka
@@ -7277,6 +7350,12 @@ fi:
         help: "Tällä työkalulla voi esiintyä toisena käyttäjänä virheiden paikantamista varten. Sinun täytyy kirjautua ulos, kun olet valmis."
         not_found: "Käyttäjää ei löydy."
         invalid: "Et voi valitettavasti esiintyä tuona käyttäjänä."
+      bot_roles:
+        timeframe:
+          day: "1 päivä"
+          week: "1 viikko"
+          custom: "Mukautettu päivämäärä ja aika"
+          forever: "Ikuisesti"
       users:
         title: "Käyttäjät"
         description: "Tarkastele ja hallitse käyttäjiä."

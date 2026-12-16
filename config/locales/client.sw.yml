@@ -13,6 +13,10 @@ sw:
         close: "Funga"
       fold:
         to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"
@@ -29,6 +33,7 @@ sw:
         access_permission_editor: "Mhariri"
         access_permission_owner: "Mmiliki"
         access_permission_remove: "Ondoa"
+        grantee_removed: "Amemtoa %{name}"
     number:
       format:
         separator: "."
@@ -671,6 +676,15 @@ sw:
       edit: "Hariri Mapendekezo"
       new_private_message: "Ujumbe Mpya"
       private_message: "Ujumbe"
+      profile_page:
+        visits: "Waliotembelea"
+        visit_days:
+          one: "siku %{formatted_number}"
+          other: "siku %{formatted_number}"
+        replies: "Majibu"
+        featured_topic_replies:
+          one: "%{formatted_number} jibu"
+          other: "%{formatted_number} majibu"
       private_messages: "Ujumbe"
       upcoming_changes:
         for_user:
@@ -1605,6 +1619,13 @@ sw:
         one: "%{count} jibu"
         other: "%{count} majibu"
       collapse: "Kunja"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Imebandikwa"
+        replies_count:
+          one: "%{count} jibu"
+          other: "%{count} majibu"
       no_replies: "Bado hakuna majibu."
       pinned_reply: "Imebandikwa"
     share_target:
@@ -2453,6 +2474,36 @@ sw:
         multi_tag:
           default: "Mada zenye lebo %{tags}"
         categories: "Kategoria Zote"
+    command_center:
+      back_to_parent: "Iliyopita"
+      groups:
+        recent: "Hivi Karibuni"
+        navigation: "Abiri"
+        user: "Akaunti"
+        categories: "kategoria"
+        tags: "lebo"
+        users: "Watumiaji"
+        groups: "Makundi"
+        topics: "Mada"
+        admin: "Kiongozi"
+        search: "Tafuta"
+      scopes:
+        admin: "Kiongozi"
+      actions:
+        create_topic: "Mada Mpya"
+        log_out: "Toka"
+        reply_to_topic: "Jibu mada"
+        tracking_watching: "Angalia"
+        tracking_tracking: "Fuatilia"
+        tracking_regular: "Kawaida"
+        tracking_muted: "Kunyamazisha"
+      subtitles:
+        category: "Kikundi"
+        user: "Mtumiaji"
+        group: "Kikundi"
+        admin_page: "Kiongozi"
+        admin_theme: "Mandhari"
+        active: "Amilifu"
   admin_js:
     settings: "Mipangilio"
     admin:
@@ -2595,8 +2646,6 @@ sw:
           title: "Ulinzi"
         spam:
           title: "Barua Taka"
-        user_api:
-          title: "API ya Mtumiaji"
         dashboard:
           title: "Ubao"
         users:
@@ -2819,6 +2868,10 @@ sw:
         show_details: Taarifa
         description: Maelezo
         save: hifadhi
+        never_expires: Kamwe
+        expiry:
+          never: Kamwe
+          until: "Mpaka %{date}"
         continue: Endelea
         scopes:
           action: Kitendo
@@ -3346,6 +3399,10 @@ sw:
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."
         not_found: "Mtumiaji huyo hapatikani."
         invalid: "Samahani hauwezi kuchukua utambulisho wa huyo mtumiaji."
+      bot_roles:
+        timeframe:
+          forever: "Milele"
+        until: "Mpaka %{date}"
       users:
         title: "Watumiaji"
         create: "Ongeza Kiongozi"

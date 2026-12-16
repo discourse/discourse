@@ -20,6 +20,10 @@ hu:
         go: "Ugrás"
       fold:
         to: "–"
+      liquid:
+        sections:
+          tags: "címkék"
+          filters: "Szűrők"
     user_api_key:
       title: '"%{application_name}" engedélyezése'
       authorize: "Engedélyezés"
@@ -56,6 +60,7 @@ hu:
         access_permission_editor: "Szerkesztő"
         access_permission_owner: "Tulajdonos"
         access_permission_remove: "Eltávolítás"
+        grantee_removed: "Eltávolítva %{name}"
     carousel:
       go_to_slide: "%{index} elemre ugrás"
       previous: "Előző elem"
@@ -264,7 +269,7 @@ hu:
       pt:
         name: Portugál
       pt_BR:
-        name: Portugál
+        name: Brazíliai portugál
       ro:
         name: Román
       ru:
@@ -1484,6 +1489,24 @@ hu:
         rate_limit_error: "A fiókarchívumokat naponta egyszer lehet letölteni, kérjük, próbálja meg holnap újra."
       new_private_message: "Új üzenet"
       private_message: "Üzenet"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Látogatás"
+        visit_days:
+          one: "%{formatted_number} nap"
+          other: "%{formatted_number} nap"
+        topics_started: "Elindított témák"
+        replies: "Válaszok"
+        more_groups: "+%{count} további"
+        trust_level: "Bizalmi szint"
+        featured_topic_replies:
+          one: "%{formatted_number} válasz"
+          other: "%{formatted_number} válasz"
+        featured_topic_likes:
+          one: "%{formatted_number} kedvelés"
+          other: "%{formatted_number} kedvelés"
       private_messages: "Üzenetek"
       upcoming_changes:
         title: "Közelgő változások"
@@ -2903,10 +2926,6 @@ hu:
       publish: "Megosztott vázlat közzététele"
       confirm_publish: "Biztos, hogy közzéteszi ezt a vázlatot?"
       publishing: "Téma közzététele…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metaadat"
     composer:
       autocomplete:
         username_missing: "A kiválasztott automatikus kiegészítési találatból hiányzik a felhasználónév."
@@ -3632,6 +3651,17 @@ hu:
         one: "%{count} válasz"
         other: "%{count} válasz"
       collapse: "Összecsukás"
+      minimap:
+        aria_value_op: "Eredeti bejegyzés"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiemelt"
+        replies_count:
+          one: "%{count} válasz"
+          other: "%{count} válasz"
+        likes_count:
+          one: "%{count} kedvelés"
+          other: "%{count} kedvelés"
       no_replies: "Még nincsenek hozzászólások."
       deleted_post_placeholder: "[törölve]"
       ignored_post_placeholder: "[figyelmen kívül hagyott]"
@@ -4370,6 +4400,7 @@ hu:
     category:
       none: "(nincs kategória)"
       all: "Összes kategória"
+      choose: "Kategória…"
       edit: "Szerkesztés"
       edit_title: "Kategória szerkesztése"
       edit_dialog_title: "Szerkesztés: %{categoryName}"
@@ -5501,6 +5532,45 @@ hu:
         categories: "Minden kategória"
     language_switcher:
       title: "Oldal nyelvének módosítása"
+    command_center:
+      clear_input: "Keresés törlése"
+      back_to_parent: "Vissza"
+      groups:
+        recent: "Friss"
+        navigation: "Navigáció"
+        user: "Fiók"
+        categories: "kategóriák"
+        tags: "címkék"
+        users: "Felhasználók"
+        groups: "Csoportok"
+        topics: "Témák"
+        admin: "Adminisztrátor"
+        reports: "Jelentések"
+        admin_settings: "Webhely beállítások"
+        search: "Keresés"
+      scopes:
+        admin: "Adminisztrátor"
+      actions:
+        insert_link: "Hivatkozás beszúrása"
+        upload_file: "Fájl feltöltése"
+        create_topic: "Új téma"
+        color_mode: "Színmód"
+        log_out: "Kijelentkezés"
+        reply_to_topic: "Válasz a témára"
+        tracking_watching: "Figyelés"
+        tracking_tracking: "Követés"
+        tracking_regular: "Átlagos"
+        tracking_muted: "Némítás"
+      subtitles:
+        category: "Kategória"
+        tag: "Címke"
+        user: "Felhasználó"
+        group: "Csoport"
+        admin_page: "Adminisztrátor"
+        admin_theme: "Téma"
+        admin_report: "Jelentés"
+        admin_upcoming_change: "Közelgő változás"
+        active: "Aktív"
   admin_js:
     type_to_filter: "Írj ide a szűréshez.."
     settings: "Beállítások"
@@ -5908,9 +5978,6 @@ hu:
         trust_levels:
           title: "Bizalmi szintek"
           header_description: "A bizalmi szint beállításai lehetővé teszik a közösség előrehaladási rendszerének követelményeinek és értesítéseinek finomhangolását, ami automatikusan magasabb bizalmi szintre emeli a felhasználókat, amint következetes, pozitív elkötelezettséget mutatnak a fórummal."
-        user_api:
-          title: "Felhasználói API"
-          header_description: "Konfigurálja, hogy mely felhasználói csoportok férhetnek hozzá az API-hoz, és mely hatókörök engedélyezettek"
         group_permissions:
           title: "Csoportengedélyek"
           header_description: "Itt kezelik az összes csoportalapú alkalmazásengedélyt, amelyek szabályozzák a Discourse különféle funkcióihoz való hozzáférést"
@@ -6398,6 +6465,13 @@ hu:
         description_placeholder: Mire fogják használni ezt a kulcsot?
         save: Mentés
         revoked: Visszavonva
+        expires: Lejár
+        expired: Lejárt
+        never_expires: Soha
+        expiry:
+          title: Lejár
+          never: Soha
+          until: "Eddig: %{date}"
         delete: Végleges törlés
         not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
         continue: Folytatás
@@ -7789,6 +7863,11 @@ hu:
         not_found: "A felhasználó nem található."
         invalid: "Sajnáljuk, nem adhatja meg magát ennek a felhasználónak."
         error: "Hoppá. Váratlan hiba történt."
+      bot_roles:
+        timeframe:
+          custom: "Egyéni dátum és idő"
+          forever: "Örökké"
+        until: "Eddig: %{date}"
       users:
         title: "Felhasználók"
         description: "Felhasználók megtekintése és kezelése."

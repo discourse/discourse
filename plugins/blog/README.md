@@ -39,7 +39,15 @@ a deferred, interactive Discourse discussion below each article.
   dates, and an optional cover image with alt text, shown above the article and
   used for cards and social previews (otherwise the topic's first image upload).
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
-  Markdown About page.
+  Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
+  readers can see on the blog's public articles, by name, for a tag menu.
+- Related articles. Templates get `related_articles`: on an article page, up to three
+  other articles from the same blog, with the same fields as the cards in `articles`.
+  Articles that share a tag readers can see come first, newest first, and the latest
+  other articles fill the remaining places. The list is empty on standalone pages and
+  on every other page. The layout template gets it too, which is how a theme shows the
+  list below the discussion. The articles are only looked up when a template reads the
+  list, so a theme that doesn't show them costs nothing.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`
@@ -56,13 +64,29 @@ a deferred, interactive Discourse discussion below each article.
   can't be used to check which usernames exist. Imported author URLs with a different
   slug can be redirected with permalinks. Articles owned by the system user or a bot,
   as imports with no known author are, show no byline and have no author page.
-  Templates get `article.authors` (`name`, `url`, `separator`) for bylines, plus
-  `article.author` (the names joined) and `article.author_url` (the first author's page),
-  and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
+  Templates get `article.authors` (`name`, `url`, `avatar_url`, `separator`) for bylines,
+  plus `article.author` (the names joined), `article.author_url` (the first author's
+  page) and `article.author_avatar_url` (the first author's avatar), and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
 - Co-authors, set in the article settings: up to 10 active users credited after the
   topic's owner in the byline and the structured data, staged until the next publish like
   other settings. Their author pages list the article too. Credit only: co-authors get no
   extra editing rights. Names are kept as they were when the article was published.
+- A chosen author, set in the article settings: the Author field starts on the topic's
+  owner, and searching it credits another person or a group made on the site, such as
+  `team`, in the owner's place, ahead of any co-authors, staged until the next publish
+  like other settings. The article moves from the owner's author page to the chosen
+  author's. Credit only: the discussion topic still belongs to its owner, and a chosen
+  author gets no extra editing rights. Neither the owner nor a chosen person can also be
+  a co-author. Imports set `author`, a username or a group name, through the same
+  metadata as other settings.
+  - A person keeps the name they were published under, like the owner does. If their
+    account is deleted, the article credits the topic's owner again.
+  - A group shows its current full name, so renaming the group renames it on every
+    article, and links to its author page at `/author/<group name>`, which lists its
+    articles under the group's flair image and, when the group is public, its bio.
+    Structured data describes the group as an organization. An editor can only choose
+    a group they can see, and automatic groups, such as trust levels, can't be
+    credited. If the group is deleted, its articles credit the topic's owner again.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
   `BlogPosting` structured data. Item identifiers come from the article's topic, not
   its path, so after a migration, feed readers subscribed to the old blog's feed see
@@ -213,9 +237,9 @@ embedding host then includes that port, for example `blog.dev.localhost:8443`.
 
 ### Backups and hostname changes
 
-Back up uploads as well as the database. Enable `include_thumbnails_in_backups`:
-published articles keep the HTML they were approved with, and a restore without
-thumbnails regenerates them by rebaking posts, which does not change articles.
+Back up uploads as well as the database. Enable `include_thumbnails_in_backups`: a
+restore without thumbnails regenerates them by rebaking posts, and articles only
+follow within the hour.
 
 A backup carries blog settings, themes, publications, and revisions, but not plugin
 source, DNS, TLS, or reverse-proxy configuration. Restore onto a compatible
@@ -225,11 +249,15 @@ editorial permissions.
 
 Published articles store their HTML in text columns, so hostname remaps (`discourse
 remap` or a restore onto a new hostname) and upload migrations to S3 update them like
-posts. Rebakes do not: a refetched onebox or other re-rendered content stays out of an
-article until it is published again or an admin runs `bin/rake blog:refresh_articles`,
-which copies each discussion post's current HTML into its article and recounts its
-words for the reading time. Run it after rebaking
-posts in bulk, such as after an import, once Sidekiq has finished post-processing them.
+posts. Rebakes reach them within the hour: a scheduled job copies a rebaked discussion
+post's HTML, such as a refetched onebox or regenerated thumbnails, into its article and
+recounts its words for the reading time. It only does so while the post's text still
+matches the published revision, so an article never shows text that was not approved.
+A hostname remap rewrites the post's text but not the revision, so an article whose
+text links to the old hostname stops following rebakes until it is published again.
+`bin/rake blog:refresh_articles` copies every discussion post's current HTML into its
+article whatever its text. Run it after rebaking posts on a new hostname, or to skip
+the wait after rebaking in bulk, once Sidekiq has finished post-processing them.
 Verify canonicals, feeds, sitemap, article images, and embedded discussions before
 reopening traffic.
 
@@ -270,7 +298,8 @@ Included designs show light and dark screenshots from
 `public/images/themes/<id>/`. After changing an included design, or adding one,
 retake them with `node plugins/blog/script/capture-theme-screenshots.mjs` from
 the repository root while the development server runs; the images show that
-site's articles. Saved drafts have no screenshot.
+site's articles. A custom theme shows its own screenshots when it brings them among
+its assets (see Theme assets); otherwise it has none.
 
 Draft cards use a shared typographic specimen and the saved draft's paper, ink,
 and accent colors. These covers are palette samples, not screenshots: they do not
@@ -404,10 +433,21 @@ in one of the three group settings, or the drafts category is rejected.
 - Articles, listings, feed, sitemap, redirects, and topic canonicals use the same
   publication visibility query. A topic moved out of the Blog category disappears
   from the blog; it can become available again if restored while still published.
-- Public responses use `private, no-store` in v1 so visibility revocation takes
-  effect on the next request. Do not add a CDN cache without a purge/revocation
-  design. Already delivered pages, feeds, screenshots, and search copies cannot
-  be recalled.
+- **Anonymous cache warning:** Public articles, listings, About and the feed use
+  Discourse’s one-minute anonymous response cache when requested without a query
+  string; the sitemap does not. The forum root (`/`) is
+  excluded when it displays the blog as the site homepage. Content that was public
+  may still appear to anonymous readers for up to one minute after a discussion
+  is hidden, deleted, or moved to a restricted category. Publish, republish,
+  and unpublish through the blog editor invalidate the blog cache automatically.
+  Blog configuration and theme changes also invalidate it. To invalidate all
+  anonymous blog entries immediately for the current site, run
+  `Blog::AnonymousResponses.expire!` in the Rails console. On multisite, select
+  the site by its configured database key:
+  `RailsMultisite::ConnectionManagement.with_connection("site_db") { Blog::AnonymousResponses.expire! }`.
+  This does not clear the forum’s anonymous cache. `_bypass_cache` skips the cache only for
+  the request that sends the cookie. Responses still say `private, no-store`;
+  do not cache them at a CDN. Already delivered copies cannot be recalled.
 - Preview is authenticated on the community, `noindex` and `no-store`; it does not change
   Guardian permissions or enable anonymous share tokens.
 - **Secure uploads, login-required sites, and sites that prohibit anonymous file
@@ -565,7 +605,7 @@ booting Ember/FormKit there would defeat the no-application-required reader page
 ### Theme import and export
 
 The Themes page supports importing a public HTTPS Git repository or a blog theme ZIP
-(up to 2 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
+(up to 10 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
 the theme editor downloads the **last saved draft**, not unsaved edits or the active
 snapshot. Save changes before exporting.
 
@@ -574,6 +614,7 @@ Exports use the same version-2 source layout as Git imports:
 - `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`
 - `blog.css` and `blog.js`
 - `templates/{layout,index,article,page,about,not_found}.liquid`
+- `assets/`: the theme's own fonts and images (see below)
 
 Empty template files retain the built-in fallback. Archives may contain these files
 at the root or inside one enclosing directory. Import applies the same per-file size
@@ -581,3 +622,49 @@ and template validation as Git imports; archive contents are never extracted to 
 Theme IDs, revisions, Git source metadata, activation state, and site identity settings
 are not exported. An imported ZIP is an independent draft with no Git connection.
 Core Discourse forum theme ZIPs use a different format and cannot be imported here.
+
+### Theme assets
+
+A theme can bring its own fonts and images in an `assets/` folder, in a ZIP or a Git
+repository. Each file is stored on the site as a theme upload when the theme is
+imported or pulled, so the theme needs nothing hosted elsewhere.
+
+Refer to a file by its path:
+
+```css
+@font-face {
+  font-family: "Brand";
+  src: url("assets/fonts/brand.woff2");
+}
+```
+
+```liquid
+<img src="{{ assets["logo.svg"] }}" alt="">
+```
+
+In `blog.css`, every `url(assets/...)` is swapped for the stored file's address when
+the stylesheet is served. In templates, `assets` maps each path under the folder to
+that address. A path that matches no file is left as written in CSS and is empty in a
+template, where the theme preview flags it.
+
+- Allowed types: `woff2`, `woff`, `ttf`, `otf`, `png`, `jpg`, `jpeg`, `gif`, `webp`,
+  `avif` and `svg`. The site's `theme_authorized_extensions` and upload size settings
+  apply too.
+- Screenshots: `assets/screenshots/light.*` and `assets/screenshots/dark.*` (`png`,
+  `jpg`, `webp` or `avif`) are shown on the theme's card on the admin Themes page, in
+  place of the palette sample. Either one alone works. Included designs use 800×600
+  images.
+- SVG files are cleaned as they are stored: scripts, event handlers and references
+  to other files are removed, and only basic drawing elements (shapes, paths, text,
+  gradients, clip paths, `style`, `use`) are kept. Masks, patterns and embedded
+  images are dropped, so check such a file after importing it.
+- Limits: 50 files, 4 MB each and 10 MB together, in folders up to three deep. Names
+  use letters, numbers, dots, dashes and underscores. Hidden files are skipped.
+- Files travel with the theme: an export includes them, an activated copy keeps the
+  ones it was activated with, and a draft started from another draft keeps using that
+  draft's files.
+- Files change only through an import or a Git pull. The theme editor lists them but
+  does not add or remove them, and included designs do not use this folder.
+- Files are served from the site's upload storage, through its CDN when one is set.
+  A blog on its own hostname loads fonts from another origin, which the standard
+  Discourse web server configuration allows for font files.

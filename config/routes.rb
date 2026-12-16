@@ -208,6 +208,15 @@ Discourse::Application.routes.draw do
           :constraints => AdminConstraint.new
       post "users/bots" => "users#create_bot", :constraints => AdminConstraint.new
 
+      put "users/:user_id/bot_roles/:role" => "bot_roles#update",
+          :constraints => AdminConstraint.new,
+          :role => /admin|moderator/,
+          :user_id => /-?\d+/
+      delete "users/:user_id/bot_roles/:role" => "bot_roles#destroy",
+             :constraints => AdminConstraint.new,
+             :role => /admin|moderator/,
+             :user_id => /-?\d+/
+
       resources :users, id: RouteFormat.username, only: %i[index destroy] do
         collection do
           get "list" => "users#index"
@@ -269,8 +278,17 @@ Discourse::Application.routes.draw do
         collection do
           get "server-settings" => "email#server_settings"
           post "test"
-          get "preview-digest" => "email#preview_digest"
-          post "send-digest" => "email#send_digest"
+          get "preview" => "email#preview"
+          get "preview-digest" => "email#preview",
+              :constraints => ->(request) { request.format.json? },
+              :as => nil,
+              :defaults => {
+                email_type: "digest",
+              }
+          get "preview-digest" => "email#preview_redirect"
+          get "preview-types" => "email#preview_types"
+          post "send-preview" => "email#send_preview"
+          post "send-digest" => "email#send_preview", :defaults => { email_type: "digest" }
           get "smtp_should_reject"
           post "handle_mail"
           get "advanced-test"
@@ -537,7 +555,6 @@ Discourse::Application.routes.draw do
         get "security" => "site_settings#index"
         get "site-admin" => "site_settings#index"
         get "spam" => "site_settings#index"
-        get "user-api" => "site_settings#index"
         get "user-defaults" => "site_settings#index"
         get "experimental" => "site_settings#index"
         get "trust-levels" => "site_settings#index"
@@ -658,6 +675,10 @@ Discourse::Application.routes.draw do
 
       collection { post "forgot_password" }
     end
+
+    get "session-become-admin",
+        to: "session#become_admin",
+        constraints: -> { Rails.env.development? }
 
     get "review" => "reviewables#index" # For ember app
     get "review/:reviewable_id" => "reviewables#show", :constraints => { reviewable_id: /\d+/ }
@@ -862,6 +883,12 @@ Discourse::Application.routes.draw do
            :constraints => {
              token: /[0-9a-f]+/,
            }
+      if index == 1
+        match "#{root_path}/confirm-bot-admin/:token" => "bot_admin_confirmations#show",
+              :via => %i[get post],
+              :as => :confirm_bot_admin,
+              :token => /[0-9a-f]{32}/
+      end
       get "#{root_path}/:username/private-messages" => "users#show",
           :constraints => {
             username: RouteFormat.username,
@@ -1821,6 +1848,7 @@ Discourse::Application.routes.draw do
     get "/posts/:id/expand-embed" => "posts#expand_embed"
     get "/posts/:id/raw" => "posts#markdown_id"
     get "/posts/:id/raw-email" => "posts#raw_email"
+    get "/posts/:id/raw-email/preview" => "posts#raw_email_preview"
     get "raw/:topic_id(/:post_number)" => "posts#markdown_num"
 
     resources :invites, only: %i[create update destroy]
@@ -2174,6 +2202,7 @@ Discourse::Application.routes.draw do
     put "/sidebar_sections/:id/reorder" => "sidebar_sections#reorder"
     put "/sidebar_sections/:id/move_link" => "sidebar_sections#move_link"
 
+    post "/form-templates/render" => "form_templates#render_output"
     get "/form-templates/:id" => "form_templates#show"
     get "/form-templates" => "form_templates#index"
 

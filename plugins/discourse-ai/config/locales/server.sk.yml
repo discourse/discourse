@@ -171,6 +171,9 @@ sk:
     unknown_model: "Neznámy model AI"
     tools:
       custom_name: "%{name} (vlastné)"
+      catalog_names:
+        list_categories: "Zoznam kategórií"
+        list_tags: "Zoznam značiek"
       presets:
         browse_web_jina:
           name: "Prehľadávať web (jina.ai)"
@@ -385,11 +388,9 @@ sk:
         read:
           read_private:
             name: "Čítať súkromne"
-            description: "Povolenie prístupu ku všetkým témam, ku ktorým má používateľ prístup (v predvolenom nastavení sú zahrnuté len verejné témy)"
         search:
           search_private:
             name: "Súkromné vyhľadávanie"
-            description: "Zahrnúť do výsledkov vyhľadávania všetky témy, ku ktorým má používateľ prístup (v predvolenom nastavení sú zahrnuté len verejné témy)"
           max_results:
             name: "Maximálny počet výsledkov"
             description: "Maximálny počet výsledkov, ktoré sa majú zahrnúť do vyhľadávania - ak je prázdny, použijú sa predvolené pravidlá a počet sa bude meniť v závislosti od použitého modelu. Najvyššia hodnota je 100."
@@ -526,6 +527,9 @@ sk:
         errors:
           not_found: "Téma sa nenašla."
       edit_category:
+        errors:
+          not_found: "Kategória sa nenašla."
+      get_category:
         errors:
           not_found: "Kategória sa nenašla."
       set_category_permissions:

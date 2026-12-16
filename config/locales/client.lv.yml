@@ -13,6 +13,9 @@ lv:
         close: "Aizvērt"
       fold:
         to: "kam"
+      liquid:
+        sections:
+          tags: "birkas"
     user_api_key:
       deny: "Atcelt"
       copied: "Nokopēts!"
@@ -28,6 +31,7 @@ lv:
       manage:
         access_permission_owner: "Īpašnieks"
         access_permission_remove: "Atcelt"
+        grantee_removed: "Izdzēsa %{name}"
     number:
       format:
         separator: ","
@@ -888,6 +892,21 @@ lv:
       edit: "Mainīt iestatījumus"
       new_private_message: "Jauns ziņa"
       private_message: "Ziņa"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Apmeklējumi"
+        visit_days:
+          zero: "%{formatted_number} dienas"
+          one: "%{formatted_number} diena"
+          other: "%{formatted_number} dienas"
+        replies: "Atbildes"
+        more_groups: "+vēl %{count}"
+        featured_topic_replies:
+          zero: "%{formatted_number} atbildes"
+          one: "%{formatted_number} atbilde"
+          other: "%{formatted_number} atbildes"
       private_messages: "Ziņas"
       upcoming_changes:
         for_user:
@@ -1995,6 +2014,14 @@ lv:
         one: "%{count} atbilde"
         other: "%{count} atbildes"
       collapse: "Sakļaut"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Piesprausts"
+        replies_count:
+          zero: "%{count} atbildes"
+          one: "%{count} atbilde"
+          other: "%{count} atbildes"
       no_replies: "Vēl nav atbilžu."
       deleted_post_placeholder: "[dzēsts]"
       ignored_post_placeholder: "[ignorēts]"
@@ -2898,6 +2925,35 @@ lv:
     discovery:
       headings:
         categories: "Visas sadaļas"
+    command_center:
+      back_to_parent: "Atpakaļ"
+      groups:
+        recent: "Neseni"
+        navigation: "Pārvietošanās"
+        user: "Konts"
+        categories: "sadaļas"
+        tags: "birkas"
+        users: "Lietotāji"
+        groups: "Grupas"
+        topics: "Tēmas"
+        admin: "Administrators"
+        search: "Meklēt"
+      scopes:
+        admin: "Administrators"
+      actions:
+        create_topic: "Jauna tēma"
+        log_out: "Iziet"
+        tracking_watching: "Novērošana"
+        tracking_tracking: "Sekot"
+        tracking_regular: "Regulārs"
+        tracking_muted: "Klusināts"
+      subtitles:
+        category: "Sadaļa"
+        user: "Lietotājs"
+        group: "Grupa"
+        admin_page: "Administrators"
+        admin_theme: "Tēma"
+        active: "Aktīvs"
   admin_js:
     settings: "Iestatījumi"
     admin:
@@ -3042,8 +3098,6 @@ lv:
           title: "Drošība"
         spam:
           title: "Spams"
-        user_api:
-          title: "Lietotāja API"
         dashboard:
           title: "Administrācijas panelis"
         users:
@@ -3253,6 +3307,11 @@ lv:
         show_details: Detaļas
         description: Apraksts
         save: Saglabāt
+        expires: Derīguma termiņš beidzas
+        never_expires: Nekad
+        expiry:
+          title: Derīguma termiņš beidzas
+          never: Nekad
         continue: Turpināt
         scopes:
           action: Darbība
@@ -3725,6 +3784,9 @@ lv:
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished.\nIzmanto šo rīku lai izkliktos (impersonate) par lietotāju priekš kļūdu (bugs) meklēšanas. Vajadzēs izlogoties pēc sesijas beigām."
         not_found: "Šāds lietotājs nav atrasts."
         invalid: "Piedod, tu nevari izlikties (impersonate) par šo lietotāju."
+      bot_roles:
+        timeframe:
+          custom: "Pielāgots datums un laiks"
       users:
         title: "Lietotāji"
         create: "Pievienot administratoru"

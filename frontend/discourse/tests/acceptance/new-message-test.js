@@ -19,6 +19,17 @@ acceptance("New Message - Authenticated", function (needs) {
     server.get("/u/search/users", () =>
       helper.response({ users: [], groups: [{ name: "moderators" }] })
     );
+    server.get("/groups/staff", () =>
+      helper.response({ group: { id: 1, name: "staff" } })
+    );
+  });
+
+  test("escapes the group name in the refusal dialog", async function (assert) {
+    const groupname = "staff#<b>hello</b>";
+
+    await visit(`/new-message?groupname=${encodeURIComponent(groupname)}`);
+
+    assert.dom(".dialog-body").includesText(groupname);
   });
 
   test("hides the warning option for a group recipient", async function (assert) {

@@ -80,6 +80,20 @@ describe DiscourseAi::Translation::CategoryLocalizer do
       expect(res.description).to eq("")
     end
 
+    it "translates the full Markdown source of a simple description" do
+      raw = "**Welcome**\n\n- #{"Community news and updates. " * 16}\n- Questions"
+      translated =
+        "**Bienvenue**\n\n- #{"Actualités de la communauté et annonces des nouveaux projets. " * 20}\n- Questions"
+      simple_category = Fabricate(:category, description_mode: :simple, simple_description: raw)
+      localization =
+        Fabricate(:category_localization, category: simple_category, locale: target_locale)
+      post_raw_translator_stub(text: raw, target_locale:, translated:)
+
+      localizer.localize(simple_category, target_locale, fields: ["description"])
+
+      expect(localization.reload.description).to eq(translated)
+    end
+
     it "handles locale format standardization" do
       translated_cat_desc = "C'est une catégorie de test"
       translated_cat_name = "Catégorie de Test"

@@ -188,6 +188,11 @@ et:
           list_status:
             disabled: "Välja lülitatud"
             active: "Aktiivne"
+          setup:
+            roles:
+              title:
+                admin: "Adminn"
+                moderator: "Moderaator"
         tool_groups:
           moderation: "Modereerimine"
           users: "Kasutajad"
@@ -195,10 +200,13 @@ et:
           more: "+%{count} veel"
           fewer: "Näita vähem"
         tools_modal:
+          description: "Kirjeldus"
           group: "Rühm"
           selected: "valitud (%{count})"
           all_groups: "Kõik rühmad"
           group_count: "%{name} (%{count})"
+          selected_count_label: "valitud"
+          mcp_server_assigned: "Määratud"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"
@@ -227,6 +235,8 @@ et:
         name: "Nimi"
         description: "Kirjeldus"
         summary: "Kokkuvõte"
+        select_credential: "vali"
+        done: "Tehtud"
         save: "Salvesta"
         remove_parameter: "Eemalda"
         parameter_required: "Nõutud"

@@ -15,6 +15,13 @@ module("Unit | Service | chat-channel-composer", function (hooks) {
     sinon.stub(this.router, "transitionTo").resolves();
   });
 
+  test("keeps the editor reachable under its previous name", function (assert) {
+    const editor = { addText() {} };
+    this.composer.registerEditor(editor);
+
+    assert.strictEqual(this.composer.textarea, editor);
+  });
+
   test("replying to a broadcasted copy joins its thread instead of rooting a new one", async function (assert) {
     const channel = this.fabricators.channel();
     channel.threadingEnabled = true;

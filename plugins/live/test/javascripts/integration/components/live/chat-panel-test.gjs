@@ -14,9 +14,8 @@ import {
   createFile,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
-import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
+import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import ChatMessage from "discourse/plugins/chat/discourse/models/chat-message";
-import UserChatChannelMembership from "discourse/plugins/chat/discourse/models/user-chat-channel-membership";
 import LiveChatPanel from "discourse/plugins/live/discourse/components/live/chat-panel";
 
 module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
@@ -26,18 +25,19 @@ module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
     this.siteSettings.chat_allow_uploads = true;
     this.siteSettings.authorized_extensions = "png";
     this.room = { id: 1 };
-    const fabricators = new ChatFabricators(this.owner);
-    this.channel = fabricators.channel({ id: 123 });
-    this.channel.currentUserMembership = UserChatChannelMembership.create({
-      following: true,
+    this.channel = ChatChannel.create({
+      id: 123,
+      chatable_type: "Category",
+      title: "Live",
+      status: "open",
+      current_user_membership: { following: true },
     });
     this.owner.lookup("service:chat-channels-manager").store(this.channel);
-    this.thread = fabricators.thread({
+    this.thread = this.channel.threadsManager.add(this.channel, {
       id: 456,
-      channel: this.channel,
       title: "Room conversation",
+      original_message: { id: 789, message: "Room opener", user: { id: 1 } },
     });
-    this.channel.threadsManager.add(this.channel, this.thread);
     this.state = { channel_id: this.channel.id, thread_id: null };
     pretender.post("/live/rooms/1/chat_session", () => response(this.state));
     pretender.get("/live/rooms/1/chat_session", () => response(this.state));

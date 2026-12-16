@@ -48,6 +48,40 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     add_automation_field("whisper", false, type: "boolean")
   end
 
+  it "uses the automation account for private reads when a member triggers a reply" do
+    post = Fabricate(:post, user:)
+    category = Fabricate(:private_category, group: Fabricate(:group))
+    reference =
+      Fabricate(:post, topic: Fabricate(:topic, category:), raw: "Staff reference for triage only")
+    ai_agent.update!(tools: [["Read", { "read_private" => true }, false]])
+    call =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "read",
+        id: "read",
+        parameters: {
+          topic_id: reference.topic_id,
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(
+      [[call], "Thanks for your post."],
+    ) do |_, _, prompts|
+      described_class.handle(post:, agent_id: ai_agent.id, automation:)
+      expect(prompts.last.messages.to_s).to include(reference.raw)
+    end
+
+    follow_up = Fabricate(:post, topic: post.topic, user:)
+    messages =
+      DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(
+        follow_up,
+        guardian: user.guardian,
+        bot_usernames: [bot_user.username],
+        max_posts: 3,
+      ).to_s
+    expect(messages).to include("Thanks for your post.")
+    expect(messages).not_to include(reference.raw)
+  end
+
   it "can respond to a post using the specified agent" do
     post = Fabricate(:post, raw: "This is a test post that needs triage")
 

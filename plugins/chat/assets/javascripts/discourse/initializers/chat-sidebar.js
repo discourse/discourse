@@ -11,11 +11,11 @@ import EmbedMode from "discourse/lib/embed-mode";
 import { helperContext } from "discourse/lib/helpers";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import ChatHeaderIconUnreadIndicator from "discourse/plugins/chat/discourse/components/chat/header/icon/unread-indicator";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
 import ChatChannelListSidebarMenu from "discourse/plugins/chat/discourse/components/chat-channel-list-sidebar-menu";
 import ChatChannelSidebarContextMenu from "discourse/plugins/chat/discourse/components/chat-channel-sidebar-context-menu";
 import ChatSidebarIndicators from "discourse/plugins/chat/discourse/components/chat-sidebar-indicators";
@@ -27,13 +27,28 @@ import {
 
 const CHAT_STARRED_CHANNELS_SECTION = "chat-starred-channels";
 
+function channelMenuAction(menuService, channel) {
+  return (event, onClose) =>
+    showSidebarLinkMenu(menuService, event, {
+      identifier: channel.isDirectMessageChannel
+        ? "chat-direct-message-channel-menu"
+        : "chat-channel-menu",
+      ariaLabel: i18n("chat.open_channel_menu"),
+      component: ChatChannelSidebarContextMenu,
+      modalForMobile: true,
+      placement: "right",
+      data: { channel },
+      onClose,
+    });
+}
+
 function createChannelLink(BaseCustomSidebarSectionLink, options = {}) {
   const { showSuffix = true } = options;
 
   return class extends BaseCustomSidebarSectionLink {
     route = "chat.channel";
     suffixType = "icon";
-    hoverType = "icon";
+    hoverType = "menu";
 
     constructor({
       channel,
@@ -268,9 +283,12 @@ function channelListActions(section, menuService, preferences, links) {
 function channelListOptionsAction(section, menuService) {
   return {
     id: "channelListOptions",
+    type: "menu",
     title: i18n("chat.channel_list.options.title"),
     action: (event) => {
+      event.stopPropagation();
       menuService.show(event.currentTarget, {
+        ariaLabel: i18n("chat.channel_list.options.title"),
         component: ChatChannelListSidebarMenu,
         contentRole: "menu",
         identifier: "chat-channel-list-options-menu",
@@ -368,7 +386,10 @@ export default {
                         action: () =>
                           container
                             .lookup("service:modal")
-                            .show(ChatModalNewMessage),
+                            .show(
+                              () =>
+                                import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+                            ),
                       },
                     ]
                   : [],
@@ -380,7 +401,7 @@ export default {
       if (canViewPublicChatAnonymously) {
         api.setCombinedSidebarMode();
         api.showSidebarSwitchPanelButtons();
-        this.chatService.loadChannels();
+        this.chatService.loadChannels({ silent: true }).catch(() => {});
       } else {
         initSidebarState(api, api.getCurrentUser());
       }
@@ -514,20 +535,7 @@ export default {
             }
 
             get hoverAction() {
-              return (event, onMenuClose) => {
-                event.stopPropagation();
-                event.preventDefault();
-
-                this.menuService.show(event.target, {
-                  identifier: this.isDM
-                    ? "chat-direct-message-channel-menu"
-                    : "chat-channel-menu",
-                  component: ChatChannelSidebarContextMenu,
-                  placement: "right",
-                  data: { channel: this.channel },
-                  onClose: onMenuClose,
-                });
-              };
+              return channelMenuAction(this.menuService, this.channel);
             }
           };
 
@@ -625,7 +633,7 @@ export default {
         api.addSidebarSection(
           (BaseCustomSidebarSection, BaseCustomSidebarSectionLink) => {
             const SidebarChatChannelsSectionLink = class extends BaseCustomSidebarSectionLink {
-              hoverType = "icon";
+              hoverType = "menu";
               hoverTitle = i18n("chat.open_channel_menu");
 
               constructor({
@@ -736,18 +744,7 @@ export default {
                   return noop;
                 }
 
-                return (event, onMenuClose) => {
-                  event.stopPropagation();
-                  event.preventDefault();
-
-                  this.menuService.show(event.target, {
-                    identifier: "chat-channel-menu",
-                    component: ChatChannelSidebarContextMenu,
-                    placement: "right",
-                    data: { channel: this.channel },
-                    onClose: onMenuClose,
-                  });
-                };
+                return channelMenuAction(this.menuService, this.channel);
               }
             };
 
@@ -866,7 +863,7 @@ export default {
             const SidebarChatDirectMessagesSectionLink = class extends BaseCustomSidebarSectionLink {
               route = "chat.channel";
               suffixType = "icon";
-              hoverType = "icon";
+              hoverType = "menu";
               hoverTitle = i18n("chat.open_channel_menu");
 
               constructor({
@@ -1027,18 +1024,7 @@ export default {
               }
 
               get hoverAction() {
-                return (event, onMenuClose) => {
-                  event.stopPropagation();
-                  event.preventDefault();
-
-                  this.menuService.show(event.target, {
-                    identifier: "chat-direct-message-channel-menu",
-                    component: ChatChannelSidebarContextMenu,
-                    placement: "right",
-                    data: { channel: this.channel },
-                    onClose: onMenuClose,
-                  });
-                };
+                return channelMenuAction(this.menuService, this.channel);
               }
             };
 

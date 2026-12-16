@@ -442,6 +442,7 @@ ja:
           other: "<span>%{commaSeparatedUsernames} と他 %{count} 人が :%{emoji}: でリアクションしました</span>"
       composer:
         toggle_toolbar: "ツールバーの切り替え"
+        rich_text: "リッチテキスト"
         italic_text: "強調文字"
         bold_text: "太字"
         code_text: "コードテキスト"
@@ -635,6 +636,10 @@ ja:
         options:
           frequent: "チャットで最も頻繫に使用されるリアクション"
           custom: "カスタムリアクション"
+      command_center:
+        group: "チャット"
+        new_message: "新しいチャットメッセージ"
+        chat_with_group: "%{group} とチャット"
     notifications:
       chat_invitation: "があなたをチャットチャンネルに招待しました"
       chat_invitation_html: "<span>%{username}</span> <span>があなたをチャットチャンネルに招待しました</span>"

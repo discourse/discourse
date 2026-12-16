@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class FormTemplatesController < ApplicationController
+  include FormTemplateSubmissions
+
   requires_login
   before_action :ensure_form_templates_enabled
 
@@ -12,13 +14,22 @@ class FormTemplatesController < ApplicationController
   def show
     params.require(:id)
 
-    template = accessible_form_templates.find_by(id: params[:id])
-
+    templates = accessible_form_templates
+    templates = templates.includes(:localizations) if SiteSetting.content_localization_enabled
+    template = templates.find_by(id: params[:id])
     raise Discourse::NotFound if template.nil?
 
+    field_translations = template.field_translations
     template.process!(guardian)
 
-    render_serialized(template, FormTemplateSerializer, root: "form_template")
+    render_serialized(template, FormTemplateSerializer, root: "form_template", field_translations:)
+  end
+
+  def render_output
+    render_form_submission(
+      category_id: params[:category_id],
+      allow_incomplete_answers: true,
+    ) { |raw| render json: { raw: } }
   end
 
   private

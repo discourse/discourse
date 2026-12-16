@@ -245,8 +245,11 @@ ro:
           list_status:
             disabled: "Dezactivate"
             active: "Activă"
-          notice:
-            no_one: "nimeni"
+          setup:
+            roles:
+              title:
+                admin: "Administrator"
+                moderator: "Moderator"
         tool_groups:
           content: "Conținut"
           categories_tags: "Categorii și etichete"
@@ -257,10 +260,12 @@ ro:
         tool_summary:
           more: "+încă %{count}"
         tools_modal:
+          description: "Descriere"
           group: "Grup"
           selected: "selectate (%{count})"
           all_groups: "Toate grupurile"
           group_count: "%{name} (%{count})"
+          selected_count_label: "selectat"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"
@@ -269,9 +274,6 @@ ro:
         user: Utilizator
         save: "Salvează"
         enabled: "Activată?"
-        mcp_tools_modal:
-          select_all: "Selectează tot"
-          clear_all: "Șterge tot"
         duplicate: "Fă duplicat"
         delete: "Șterge"
         thinking_effort_options:
@@ -294,6 +296,8 @@ ro:
         name: "Nume"
         description: "Descriere"
         summary: "Rezumat"
+        select_credential: "alege"
+        done: "Gata"
         save: "Salvează"
         remove_parameter: "Elimină"
         parameter_required: "Necesare"

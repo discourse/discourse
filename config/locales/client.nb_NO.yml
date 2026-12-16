@@ -15,6 +15,10 @@ nb_NO:
         close: "Lukk"
       fold:
         to: "til"
+      liquid:
+        sections:
+          tags: "stikkord"
+          filters: "Filter"
     user_api_key:
       authorize: "Autoriser"
       deny: "Avbryt"
@@ -35,6 +39,7 @@ nb_NO:
         access_permission_editor: "Tekstbehandler"
         access_permission_owner: "Eier"
         access_permission_remove: "Fjern"
+        grantee_removed: "Fjernet %{name}"
     number:
       format:
         separator: "."
@@ -1135,6 +1140,22 @@ nb_NO:
         rate_limit_error: "Kontoarkiver kan lastes ned én gang per dag, så prøv igjen i morgen."
       new_private_message: "Ny melding"
       private_message: "Melding"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besøk"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dager"
+        replies: "Svar"
+        more_groups: "+%{count} mer"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} likeklikk"
+          other: "%{formatted_number} likeklikk"
       private_messages: "Meldinger"
       upcoming_changes:
         for_user:
@@ -2982,6 +3003,13 @@ nb_NO:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastsatt"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
       no_replies: "Ingen svar ennå."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorert]"
@@ -3630,6 +3658,7 @@ nb_NO:
     category:
       none: "(ingen kategori)"
       all: "Alle kategorier"
+      choose: "Kategori…"
       edit: "Rediger"
       edit_title: "Rediger denne kategorien"
       edit_dialog_title: "Rediger: %{categoryName}"
@@ -4306,6 +4335,38 @@ nb_NO:
     discovery:
       headings:
         categories: "Alle kategorier"
+    command_center:
+      clear_input: "Tøm søk"
+      back_to_parent: "Forrige"
+      groups:
+        recent: "Nylig"
+        navigation: "Navigasjon"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "stikkord"
+        users: "Brukere"
+        groups: "Grupper"
+        topics: "Emner"
+        admin: "Admin"
+        reports: "Rapporter"
+        search: "Søk"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nytt emne"
+        log_out: "Logg ut"
+        reply_to_topic: "Svar på emnet"
+        tracking_watching: "Følger"
+        tracking_tracking: "Overvåkning"
+        tracking_regular: "Aktivt medlem"
+        tracking_muted: "Ignorert"
+      subtitles:
+        category: "Kategori"
+        user: "Bruker"
+        group: "Gruppe"
+        admin_page: "Admin"
+        admin_theme: "Drakt"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv for å filtrere…"
     settings: "Instillinger"
@@ -4468,8 +4529,6 @@ nb_NO:
           title: "Sikkerhet"
         spam:
           title: "Spam"
-        user_api:
-          title: "Bruker-API"
         dashboard:
           title: "Dashbord"
         users:
@@ -4740,6 +4799,13 @@ nb_NO:
         show_details: Detaljer
         description: Beskrivelse
         save: Lagre
+        expires: Utløper
+        expired: Utløpt
+        never_expires: Aldri
+        expiry:
+          title: Utløper
+          never: Aldri
+          until: "Til %{date}"
         continue: Fortsett
         scopes:
           action: Handling
@@ -5422,6 +5488,11 @@ nb_NO:
         help: "Bruk dette verktøyet for å fremstå som en annen bruker for feilsøking. Du må logge ut når du er ferdig."
         not_found: "Den brukeren kunne ikke bli funnet."
         invalid: "Beklager, du kan ikke gi deg ut for å være den brukeren."
+      bot_roles:
+        timeframe:
+          custom: "Egendefinert dato og tid"
+          forever: "For alltid"
+        until: "Til %{date}"
       users:
         title: "Brukere"
         create: "Legg til admin-bruker"

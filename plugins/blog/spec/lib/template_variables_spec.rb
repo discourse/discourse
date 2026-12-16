@@ -31,6 +31,38 @@ RSpec.describe Blog::TemplateVariables do
       expect(variables["labels"]).to include("archive" => I18n.t("blog.archive"))
       expect(variables["articles"].map { |article| article["url"] }).to eq([publication.url])
       expect(variables["article"]).to be_nil
+      expect(variables["related_articles"]).to eq([])
+    end
+
+    it "lists the tags of the blog's public articles, by name" do
+      hidden = Fabricate(:tag, name: "staff-only")
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden.name])
+      unused = Fabricate(:tag, name: "unused")
+      early = Fabricate(:tag, name: "announcements")
+      publish_blog_article(Fabricate(:topic, category: blog_category, tags: [tag, early, hidden]))
+
+      site = described_class.new.to_h["site"]
+
+      expect(site["tags"]).to eq(
+        [
+          { "name" => "announcements", "url" => "https://blog.example.com/tag/announcements" },
+          { "name" => "field-notes", "url" => "https://blog.example.com/tag/field-notes" },
+        ],
+      )
+      expect(site["tags"].pluck("name")).not_to include(unused.name)
+    end
+
+    it "looks the listing's tags up once" do
+      other = publish_blog_article(Fabricate(:topic, category: blog_category, tags: [tag]))
+      variables = described_class.new(publications: [publication, other])
+
+      queries = track_sql_queries { variables.to_h }
+
+      expect(variables.to_h["articles"].map { |article| article["tags"].map { _1["name"] } }).to eq(
+        [[], [tag.name]],
+      )
+      # One lookup for every card, and one for the site's own tag list.
+      expect(queries.count { |sql| sql.include?('FROM "tags"') }).to eq(2)
     end
 
     it "links neighbouring archive pages, keeping the search and theme preview" do
@@ -102,6 +134,53 @@ RSpec.describe Blog::TemplateVariables do
         "url" => publication.url,
         "body_html" => be_present,
       )
+    end
+
+    it "lists the articles related to an article as cards" do
+      other =
+        publish_blog_article(
+          Fabricate(:topic, category: blog_category, tags: [tag]),
+          path: "/other",
+        )
+      article = Blog::ArticleVariables.new(publication)
+
+      related = described_class.new(article:, related: -> { [other] }).to_h["related_articles"]
+
+      expect(related).to contain_exactly(
+        include(
+          "title" => other.article.title,
+          "url" => other.url,
+          "tags" => [
+            { "name" => "field-notes", "url" => "https://blog.example.com/tag/field-notes" },
+          ],
+        ),
+      )
+    end
+  end
+
+  describe "#assigns" do
+    fab!(:other) { publish_blog_article(path: "/other") }
+
+    let(:related) { Blog::Publication.where(id: other.id) }
+    let(:assigns) do
+      described_class.new(
+        article: Blog::ArticleVariables.new(publication),
+        related: -> { related },
+      ).assigns
+    end
+
+    def render_layout(source)
+      Blog::TemplateRenderer.render("layout", assigns, theme: { "template_layout" => source })
+    end
+
+    it "leaves related articles unloaded for a template that doesn't show them" do
+      render_layout("{{ article.title }}")
+
+      expect(related).not_to be_loaded
+    end
+
+    it "loads related articles for a template that shows them" do
+      expect(render_layout("{{ related_articles.first.title }}")).to eq(other.article.title)
     end
   end
 end

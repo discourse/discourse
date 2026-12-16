@@ -278,9 +278,21 @@ class Plugin::Instance
   end
 
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?
-  def add_report(name, exclude_from_dashboard: false, admin_only_related_items: false, &block)
+  def add_report(
+    name,
+    exclude_from_dashboard: false,
+    admin_only: false,
+    admin_only_related_items: false,
+    &block
+  )
     reloadable_patch do |plugin|
-      Report.add_report(name, exclude_from_dashboard:, admin_only_related_items:, &block)
+      Report.add_report(
+        name,
+        exclude_from_dashboard:,
+        admin_only:,
+        admin_only_related_items:,
+        &block
+      )
     end
   end
 
@@ -461,8 +473,8 @@ class Plugin::Instance
   # If the callback raises an exception, the entire category update will be rolled back.
   #
   # Example usage:
-  #   register_category_update_param_with_callback(:doc_index_topic_id) do |category, value|
-  #     DocCategories::CategoryIndexManager.new(category).assign!(value)
+  #   register_category_update_param_with_callback(:custom_label) do |category, value|
+  #     category.upsert_custom_fields("custom_label" => value)
   #   end
   #
   def register_category_update_param_with_callback(param_name, &callback)
@@ -898,6 +910,18 @@ class Plugin::Instance
     asset_filters << blk
   end
 
+  # Initializers run on matching requests even when the plugin is disabled.
+  def load_assets_when_disabled(&condition)
+    @load_assets_when_disabled = condition
+  end
+
+  def assets_enabled?(request)
+    return true if enabled?
+    return false unless request && @load_assets_when_disabled && configurable?
+
+    @load_assets_when_disabled.call(request)
+  end
+
   # @option opts [String] :name
   # @option opts [String] :nativeName
   # @option opts [String] :fallbackLocale
@@ -923,16 +947,13 @@ class Plugin::Instance
 
   def register_asset(file, opts = nil)
     raise <<~ERROR if file.end_with?(".hbs", ".handlebars")
-        [#{name}] Handlebars templates can no longer be included via `register_asset`.
-        Any hbs files under `assets/javascripts` will be automatically compiled and included."
+        [#{name}] Handlebars templates are not supported. Use `.gjs` files under `assets/javascripts`.
       ERROR
 
-    if file.start_with?("javascripts/") && file.end_with?(".js", ".js.es6", ".ts", ".gts")
-      raise <<~ERROR
+    raise <<~ERROR if file.start_with?("javascripts/") && file.end_with?(".js", ".ts", ".gts")
         [#{name}] Javascript files under `assets/javascripts` are automatically included in JS bundles.
         Manual register_asset calls should be removed. (attempted to add #{file})
       ERROR
-    end
 
     if opts && opts == :vendored_core_pretty_text
       full_path = DiscoursePluginRegistry.core_asset_for_name(file)
@@ -949,6 +970,10 @@ class Plugin::Instance
 
   def register_seed_data(key, value)
     seed_data[key] = value
+  end
+
+  def register_bot_role_return_destination(name, &resolver)
+    DiscoursePluginRegistry.register_bot_role_return_destination([name.to_s, resolver], self)
   end
 
   # The callback receives the first admin after moderation has been granted.

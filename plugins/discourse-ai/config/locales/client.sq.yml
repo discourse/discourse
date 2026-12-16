@@ -190,12 +190,18 @@ sq:
           list_status:
             disabled: "E çaktivizuar"
             active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           users: "Users"
         tool_summary:
           more: "+%{count} tjetër"
           fewer: "Trego më pak"
         tools_modal:
+          description: "Përshkrimi"
           group: "Grupi"
           selected: "të zgjedhura (%{count})"
           all_groups: "Të gjitha grupet"
@@ -228,6 +234,8 @@ sq:
         name: "Emri"
         description: "Përshkrimi"
         summary: "Përmbledhja"
+        select_credential: "zgjidh"
+        done: "Përfundo"
         save: "Ruani"
         remove_parameter: "Hiq"
         parameter_required: "E nevojshme"

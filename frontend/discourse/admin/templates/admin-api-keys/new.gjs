@@ -2,6 +2,10 @@ import ApiKeysNew from "discourse/admin/components/admin-config-areas/api-keys-n
 
 export default <template>
   {{#each (array @model) key="@identity" as |model|}}
-    <ApiKeysNew @user={{model.user}} @username={{model.username}} />
+    <ApiKeysNew
+      @generatedApiKey={{model.generatedApiKey}}
+      @user={{model.user}}
+      @username={{model.username}}
+    />
   {{/each}}
 </template>

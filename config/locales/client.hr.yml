@@ -18,6 +18,10 @@ hr:
         close: "Zatvori"
       fold:
         to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filteri"
     user_api_key:
       authorize: "Odobriti"
       deny: "Odustani"
@@ -39,6 +43,7 @@ hr:
         access_permission_editor: "Urednik"
         access_permission_owner: "Vlasnik"
         access_permission_remove: "Ukloni"
+        grantee_removed: "Uklonjen/a je  %{name}"
     number:
       format:
         separator: "."
@@ -271,7 +276,7 @@ hr:
       pt:
         name: portugalski
       pt_BR:
-        name: portugalski
+        name: brazilski portugalski
       ro:
         name: rumunjski
       ru:
@@ -1438,6 +1443,25 @@ hr:
         rate_limit_error: "Arhive računa možete preuzeti jednom dnevno, pokušajte ponovo sutra."
       new_private_message: "Nova poruka"
       private_message: "Poruka"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Posjeta"
+        visit_days:
+          one: "%{formatted_number} dan"
+          few: "%{formatted_number} dana"
+          other: "%{formatted_number} dana"
+        replies: "Odgovori"
+        more_groups: "+%{count} još"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          few: "%{formatted_number} odgovora"
+          other: "%{formatted_number} odgovora"
+        featured_topic_likes:
+          one: "%{formatted_number} lajk"
+          few: "%{formatted_number} lajka"
+          other: "%{formatted_number} lajkkova"
       private_messages: "Poruke"
       upcoming_changes:
         for_user:
@@ -3568,6 +3592,18 @@ hr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Sakrij"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajka"
+          other: "%{count} lajkova"
       no_replies: "Još nema odgovora."
       deleted_post_placeholder: "[izbrisao]"
       ignored_post_placeholder: "[ignorirano]"
@@ -4311,6 +4347,7 @@ hr:
     category:
       none: "(nema kategorije)"
       all: "Sve kategorije"
+      choose: "Kategorija…"
       edit: "Izmijeni"
       edit_title: "Uredite ovu kategoriju"
       edit_dialog_title: "Uredi: %{categoryName}"
@@ -5370,6 +5407,41 @@ hr:
             bookmarks: "Teme u %{category} bez oznaka koje ste označili"
             default: "%{filter} teme u %{category} bez oznaka"
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Natrag"
+      groups:
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Korisnika"
+        groups: "Grupe"
+        topics: "Tema"
+        admin: "Administrator"
+        reports: "Izvještaji"
+        admin_settings: "Postavke web-mjesta"
+        search: "Pretraživanje"
+      scopes:
+        admin: "Administrator"
+      actions:
+        insert_link: "Umetnite poveznicu"
+        upload_file: "Učitaj datoteku"
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori na temu"
+        tracking_watching: "Promatrano"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        category: "Kategorija"
+        tag: "Označiti"
+        user: "Korisnik"
+        group: "Grupa"
+        admin_page: "Administrator"
+        admin_theme: "Tema"
+        active: "Aktivno"
   admin_js:
     type_to_filter: "Upišite za filtriranje…"
     settings: "Postavke"
@@ -5675,8 +5747,6 @@ hr:
           title: "Sigurnost"
         spam:
           title: "Nepoželjno"
-        user_api:
-          title: "Korisnički API"
         group_permissions:
           title: "Dozvole grupe"
         dashboard:
@@ -6054,6 +6124,13 @@ hr:
         description_placeholder: Za što će se koristiti ovaj ključ?
         save: Spremi
         revoked: Opoziv
+        expires: Istječe
+        expired: Isteklo
+        never_expires: nikada
+        expiry:
+          title: Istječe
+          never: nikada
+          until: "Do %{date}"
         delete: Trajno brisanje
         not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
         continue: Nastavi
@@ -7041,6 +7118,11 @@ hr:
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."
         not_found: "Taj se korisnik ne može pronaći."
         invalid: "Nažalost, ne smijete se lažno predstavljati kao taj korisnik."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođeni datum i vrijeme"
+          forever: "Zauvijek"
+        until: "Do %{date}"
       users:
         title: "Korisnici"
         create: "Dodaj administratora"

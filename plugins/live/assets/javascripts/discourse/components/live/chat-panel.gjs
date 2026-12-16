@@ -10,22 +10,22 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ChatPendingThreadComposer from "discourse/plugins/chat/discourse/components/chat/composer/pending-thread" with {
+import ChatChannel from "discourse/plugins/chat/api/chat-channel" with {
   discourseImport: "optional",
 };
-import ChatNavbar from "discourse/plugins/chat/discourse/components/chat/navbar" with {
+import ChatNavbar from "discourse/plugins/chat/api/chat-navbar" with {
   discourseImport: "optional",
 };
-import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channel" with {
+import ChatPendingThreadComposer from "discourse/plugins/chat/api/chat-pending-thread-composer" with {
   discourseImport: "optional",
 };
 // Chat's own loading skeleton doubles as the panel's loading state, so the hand-off to the
 // thread's identical skeleton reads as one continuous load instead of a spinner flashing into
 // a skeleton.
-import ChatSkeleton from "discourse/plugins/chat/discourse/components/chat-skeleton" with {
+import ChatSkeleton from "discourse/plugins/chat/api/chat-skeleton" with {
   discourseImport: "optional",
 };
-import ChatThread from "discourse/plugins/chat/discourse/components/chat-thread" with {
+import ChatThread from "discourse/plugins/chat/api/chat-thread" with {
   discourseImport: "optional",
 };
 import LiveChatPanelStateSync from "../../lib/live/chat-panel-state-sync.js";

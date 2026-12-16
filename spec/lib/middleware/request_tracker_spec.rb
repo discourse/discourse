@@ -661,6 +661,26 @@ RSpec.describe Middleware::RequestTracker do
       expect(event.ip_address.to_s).to eq("1.2.3.4")
     end
 
+    it "persists beacon pageviews containing invalid UTF-8" do
+      middleware = Middleware::RequestTracker.new(lambda { |env| [200, {}, ["OK"]] })
+      body =
+        %({"url":"https://test.com/","referrer":"https://test.com/\xC0\xA7","session_id":"abc123"})
+
+      expect {
+        middleware.call(
+          beacon_env(
+            {},
+            same_origin.merge(
+              "rack.input" => StringIO.new(body.b),
+              "action_dispatch.remote_ip" => "1.2.3.4",
+            ),
+          ),
+        )
+      }.to change { BrowserPageviewEvent.count }.by(1)
+
+      expect(BrowserPageviewEvent.last.referrer).to eq("https://test.com/\uFFFD\uFFFD")
+    end
+
     it "skips beacon page view when the remote IP resolves to a crawler ASN" do
       DiscourseIpInfo.stubs(:get).returns({ asn: SiteSetting.crawler_asns_map.first.to_i })
       middleware = Middleware::RequestTracker.new(lambda { |env| [200, {}, ["OK"]] })

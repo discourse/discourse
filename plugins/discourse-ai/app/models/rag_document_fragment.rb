@@ -8,17 +8,22 @@ class RagDocumentFragment < ActiveRecord::Base
   belongs_to :target, polymorphic: true
 
   class << self
-    def link_target_and_uploads(target, upload_ids)
+    def link_target_and_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if upload_ids.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
       UploadReference.ensure_exist!(upload_ids: upload_ids, target: target)
 
-      status = indexing_status_for_upload_ids(target, upload_ids)
+      id_type = UploadReference.type_for_attribute("upload_id")
+      digest_upload_ids =
+        upload_ids.compact_blank.filter_map { |id| id_type.serialize(id) }.uniq - already_queued
+      return if digest_upload_ids.empty?
+
+      status = indexing_status_for_upload_ids(target, digest_upload_ids)
       incomplete_upload_ids =
-        upload_ids.select do |upload_id|
-          upload_status = status[upload_id.to_i]
+        digest_upload_ids.select do |upload_id|
+          upload_status = status[upload_id]
           upload_status.nil? || upload_status[:total].to_i.zero? ||
             upload_status[:left].to_i.positive?
         end
@@ -33,16 +38,23 @@ class RagDocumentFragment < ActiveRecord::Base
       end
     end
 
-    def update_target_uploads(target, upload_ids)
+    def update_target_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
+      # Preserve pending fragments even when the saved list only includes the active upload.
+      pending_upload_ids =
+        RagDocumentSource.where(target:).where.not(pending_upload_id: nil).pluck(:pending_upload_id)
+
+      RagDocumentFragment
+        .where(target: target)
+        .where.not(upload_id: upload_ids.to_a + pending_upload_ids)
+        .destroy_all
+
       if upload_ids.blank?
-        RagDocumentFragment.where(target: target).destroy_all
         UploadReference.where(target: target).destroy_all
       else
-        RagDocumentFragment.where(target: target).where.not(upload_id: upload_ids).destroy_all
-        link_target_and_uploads(target, upload_ids)
+        link_target_and_uploads(target, upload_ids, already_queued:)
       end
     end
 

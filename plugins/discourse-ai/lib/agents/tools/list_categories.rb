@@ -4,6 +4,12 @@ module DiscourseAi
   module Agents
     module Tools
       class ListCategories < Tool
+        include ForumRead
+
+        def self.accepted_options
+          [option(:read_private, type: :boolean, default: false)]
+        end
+
         def self.signature
           {
             name: name,
@@ -28,8 +34,16 @@ module DiscourseAi
             parent_category_id: "parent_category_id",
           }
 
-          rows = Category.where(read_restricted: false).limit(100).pluck(*columns.keys)
+          guardian = forum_guardian
+          categories = Category.secured(guardian)
+          rows = categories.limit(100).pluck(*columns.keys)
+          parent_ids = rows.filter_map(&:last).uniq
+          if parent_ids.present?
+            visible_parents = categories.where(id: parent_ids).pluck(:id).to_set
+            rows.each { |row| row[-1] = nil if visible_parents.exclude?(row.last) }
+          end
 
+          record_forum_reads(guardian, category_ids: rows.flat_map { |row| row.last(2) }.compact)
           @last_count = rows.length
 
           { rows: rows, column_names: columns.values }

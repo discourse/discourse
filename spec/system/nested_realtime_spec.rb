@@ -121,24 +121,21 @@ RSpec.describe "Nested view real-time updates" do
   end
 
   describe "small_action posts" do
-    it "adds the activity link and updates the modal without inserting the action into the tree" do
+    it "adds the activity log button and updates the modal without inserting the action into the tree" do
+      nested_view.visit_nested(topic)
+      expect(nested_view).to have_root_post(root_reply)
+      expect(nested_view).to have_no_activity_log_button
+
       # The tree can render before the first topic long poll is connected.
-      # Wait for the poll to respond before publishing the action it should receive.
-      page.driver.with_playwright_page do |browser_page|
-        topic_poll = ->(response) do
-          response.ok? && response.url.include?("/message-bus/") &&
-            response.request.post_data_json&.key?("/topic/#{topic.id}")
-        end
-        browser_page.expect_response(topic_poll) do
-          nested_view.visit_nested(topic)
-          expect(nested_view).to have_root_post(root_reply)
-          expect(nested_view).to have_no_activity_log_link
-        end
-      end
+      channel = "/topic/#{topic.id}"
+      message_id = MessageBus.publish(channel, { type: "test_probe" })
+      wait_for_browser_condition(<<~JS, channel, message_id)
+        window.MessageBus?.callbacks.some((entry) => entry.channel === arguments[0] && entry.last_id >= arguments[1])
+      JS
 
       small_action = topic.add_small_action(admin, "closed.enabled")
 
-      expect(nested_view).to have_activity_log_link
+      expect(nested_view).to have_activity_log_button
       expect(page).to have_no_css("[data-post-number='#{small_action.post_number}']")
 
       nested_view.open_activity_log

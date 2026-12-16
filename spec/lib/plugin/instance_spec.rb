@@ -463,6 +463,15 @@ TEXT
       expect(Report.respond_to?(:report_readers)).to eq(true)
       expect(Report.admin_only_related_items_report_types).to include("readers")
     end
+
+    it "adds an admin-only report" do
+      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin.add_report("readers", admin_only: true) {}
+
+      expect(Report.admin_only_report_types).to include("readers")
+      expect(Report.hidden?("readers", guardian: Fabricate(:moderator).guardian)).to eq(true)
+      expect(Report.hidden?("readers", guardian: Fabricate(:admin).guardian)).to eq(false)
+    end
   end
 
   describe "#activate!" do

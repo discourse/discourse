@@ -4,8 +4,9 @@
   }
 }
 
-.user-profile-controls {
-  > li:first-child {
+.user-profile-controls,
+.user-profile-header__actions {
+  > li:has(.compose-pm) {
     order: -2;
   }
 

@@ -62,10 +62,7 @@ module Live
     # ignored, or screened out by their personal message preferences — cannot
     # ring or notify them either.
     def notifications_blocked?
-      UserCommScreener.new(
-        acting_user: @inviter,
-        target_user_ids: [@user.id],
-      ).disallowing_pms_from_actor?(@user.id)
+      !@inviter.guardian.can_ring_live_user?(@user)
     end
 
     # The room page prompts for the invite to be redeemed on an actual join,

@@ -21,6 +21,7 @@ export default class BulkUserSuspendConfirmation extends Component {
 
   @tracked suspendUntil;
   @tracked reason;
+  @tracked reasonKey;
   @tracked suspendStarted = false;
   @tracked submitting = false;
   message;
@@ -86,6 +87,12 @@ export default class BulkUserSuspendConfirmation extends Component {
   }
 
   @action
+  setReason(reason, reasonKey) {
+    this.reason = reason;
+    this.reasonKey = reasonKey;
+  }
+
+  @action
   async startSuspend() {
     this.submitting = true;
     this.suspendStarted = true;
@@ -102,6 +109,7 @@ export default class BulkUserSuspendConfirmation extends Component {
           user_ids: this.args.model.userIds,
           suspend_until: this.suspendUntil,
           reason: this.reason,
+          ...(this.reasonKey && { reason_key: this.reasonKey }),
           message: this.message,
         },
       });
@@ -178,7 +186,7 @@ export default class BulkUserSuspendConfirmation extends Component {
           <AdminPenaltyReason
             @message={{this.message}}
             @onChangeMessage={{fn (mut this.message)}}
-            @onChangeReason={{fn (mut this.reason)}}
+            @onChangeReason={{this.setReason}}
             @penaltyType="suspend"
           />
         {{/if}}

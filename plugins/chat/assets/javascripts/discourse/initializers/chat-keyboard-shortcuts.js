@@ -1,18 +1,205 @@
+import { get } from "@ember/object";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import { avatarUrl } from "discourse/lib/avatar-utils";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
-import ChatModalNewMessage from "discourse/plugins/chat/discourse/components/chat/modal/new-message";
+import { i18n } from "discourse-i18n";
+import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
+import ChatChatable from "discourse/plugins/chat/discourse/models/chat-chatable";
+
+function isUnexpectedSelfDm(channel, currentUser, { allowSelf = false } = {}) {
+  if (
+    allowSelf ||
+    !channel?.isDirectMessageChannel ||
+    channel.chatable?.group
+  ) {
+    return false;
+  }
+
+  const currentUsername = currentUser?.username?.toLowerCase();
+  const users = channel.chatable?.users || [];
+  return (
+    Boolean(currentUsername) &&
+    users.length === 1 &&
+    users[0]?.username?.toLowerCase() === currentUsername
+  );
+}
+
+async function findChatableTarget(type, identifier) {
+  const isUser = type === "user";
+  const results = await ajax("/chat/api/chatables", {
+    data: {
+      term: identifier,
+      include_users: isUser,
+      include_groups: !isUser,
+      include_category_channels: false,
+      include_direct_message_channels: false,
+    },
+  });
+
+  const normalized = identifier.toLowerCase();
+  const entries = isUser ? results?.users : results?.groups;
+  const match = (entries || []).find((entry) => {
+    const candidate = isUser ? entry?.model?.username : entry?.model?.name;
+    return candidate?.toLowerCase() === normalized;
+  });
+
+  return match ? ChatChatable.create(match) : null;
+}
+
+async function openValidatedDm({
+  type,
+  identifier,
+  unavailableMessage,
+  targets,
+  allowSelf = false,
+  isTargetEligible,
+  chatService,
+  currentUser,
+  dialog,
+  router,
+}) {
+  let chatable;
+  try {
+    chatable = await findChatableTarget(type, identifier);
+  } catch (error) {
+    popupAjaxError(error);
+    return;
+  }
+
+  if (!isTargetEligible(chatable)) {
+    dialog.alert(unavailableMessage);
+    return;
+  }
+
+  const channel = await chatService.upsertDmChannel(targets);
+  if (!channel) {
+    return;
+  }
+
+  if (isUnexpectedSelfDm(channel, currentUser, { allowSelf })) {
+    dialog.alert(unavailableMessage);
+    return;
+  }
+
+  router.transitionTo("chat.channel", ...channel.routeModels);
+}
+
+function buildChatChannelPrefix(channel, { chatService, siteSettings } = {}) {
+  const emoji = siteSettings?.enable_emoji ? channel.emoji : null;
+
+  if (channel.isDirectMessageChannel) {
+    if (emoji) {
+      return { prefixType: "emoji", prefixValue: emoji };
+    }
+
+    const users = channel.chatable?.users || [];
+    if (channel.chatable?.group && users.length !== 1) {
+      return channel.membershipsCount != null
+        ? { prefixType: "text", prefixValue: String(channel.membershipsCount) }
+        : {};
+    }
+
+    const user = users[0];
+    const imageUrl = avatarUrl(user?.avatar_template, "tiny");
+    if (!imageUrl) {
+      return {};
+    }
+
+    const activeUsers = chatService?.presenceChannel?.users;
+    const isOnline =
+      Boolean(user) &&
+      Boolean(
+        activeUsers?.find(
+          (item) =>
+            (user.id != null && get(item, "id") === user.id) ||
+            (user.username && get(item, "username") === user.username)
+        )
+      );
+
+    return {
+      prefixType: "image",
+      prefixValue: imageUrl,
+      ...(isOnline ? { prefixActive: true } : {}),
+    };
+  }
+
+  const prefixColor = channel.chatable?.color || undefined;
+  const prefixBadge = channel.chatable?.read_restricted ? "lock" : undefined;
+
+  return {
+    prefixType: emoji ? "emoji" : "icon",
+    prefixValue: emoji || "d-chat",
+    ...(prefixColor ? { prefixColor } : {}),
+    ...(prefixBadge ? { prefixBadge } : {}),
+  };
+}
+
+function mapChatChannelToItem(
+  channel,
+  router,
+  groupLabel,
+  { prioritized = false, chatService, siteSettings } = {}
+) {
+  const title = channel.displayTitle || channel.unicodeTitle || channel.title;
+  if (!title) {
+    return null;
+  }
+
+  let url;
+  try {
+    url = router.urlFor("chat.channel", ...channel.routeModels);
+  } catch {
+    return null;
+  }
+
+  const memberKeywords = (channel.chatable?.users || []).flatMap((user) => [
+    user.username,
+    user.name,
+  ]);
+
+  return {
+    id: `chat:channel:${channel.id}`,
+    label: title,
+    subtitle: channel.isDirectMessageChannel
+      ? i18n("chat.command_center.dm_subtitle")
+      : channel.description || i18n("chat.command_center.channel_subtitle"),
+    icon: "d-chat",
+    url,
+    group: "chat",
+    groupLabel,
+    modes: ["default"],
+    ...buildChatChannelPrefix(channel, { chatService, siteSettings }),
+    ...(prioritized ? { prioritized: true } : {}),
+    keywords: [
+      title,
+      channel.slug,
+      channel.description,
+      ...memberKeywords,
+      "chat",
+      "channel",
+    ].filter(Boolean),
+  };
+}
 
 export default {
   name: "chat-keyboard-shortcuts",
 
   initialize(container) {
     const chatService = container.lookup("service:chat");
-    if (!chatService.userCanChat) {
+    if (
+      !chatService.userCanChat &&
+      !chatService.anonymousUserCanViewPublicChat
+    ) {
       return;
     }
 
     const router = container.lookup("service:router");
+    const siteSettings = container.lookup("service:site-settings");
     const appEvents = container.lookup("service:app-events");
+    const currentUser = container.lookup("service:current-user");
+    const dialog = container.lookup("service:dialog");
     const modal = container.lookup("service:modal");
     const chatStateManager = container.lookup("service:chat-state-manager");
     const chatThreadPane = container.lookup("service:chat-thread-pane");
@@ -29,7 +216,10 @@ export default {
       }
       e.preventDefault();
       e.stopPropagation();
-      modal.show(ChatModalNewMessage);
+      modal.show(
+        () =>
+          import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+      );
     };
 
     const handleMoveUpShortcut = (e) => {
@@ -57,7 +247,7 @@ export default {
     };
 
     const isChatComposer = (el) =>
-      !!el?.classList?.contains("chat-composer__input");
+      el.classList.contains("chat-composer__input");
     const isInputSelection = (el) => {
       const inputs = ["input", "textarea", "select", "button"];
       const elementTagName = el?.tagName.toLowerCase();
@@ -67,27 +257,13 @@ export default {
         !!el?.closest('[contenteditable="true"]')
       );
     };
-    const modifyComposerSelection = (event, type) => {
-      if (!isChatComposer(event.target)) {
-        return;
+    const performToggleChatDrawer = (event = null) => {
+      if (chatStateManager.isDrawerActive) {
+        appEvents.trigger("chat:toggle-close", event);
+      } else {
+        chatStateManager.prefersDrawer();
+        router.transitionTo(chatStateManager.lastKnownChatURL || "chat");
       }
-      event.preventDefault();
-      event.stopPropagation();
-      appEvents.trigger("chat:modify-selection", event, {
-        type,
-        context: event.target.dataset.chatComposerContext,
-      });
-    };
-
-    const openInsertLinkModal = (event) => {
-      if (!isChatComposer(event.target)) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      appEvents.trigger("chat:open-insert-link-modal", event, {
-        context: event.target.dataset.chatComposerContext,
-      });
     };
 
     const toggleChatDrawer = (event) => {
@@ -96,13 +272,7 @@ export default {
       }
       event.preventDefault();
       event.stopPropagation();
-
-      if (chatStateManager.isDrawerActive) {
-        appEvents.trigger("chat:toggle-close", event);
-      } else {
-        chatStateManager.prefersDrawer();
-        router.transitionTo(chatStateManager.lastKnownChatURL || "chat");
-      }
+      performToggleChatDrawer(event);
     };
 
     const closeChat = (event) => {
@@ -152,20 +322,328 @@ export default {
       }
     };
 
+    const isChatContextActive = () =>
+      Boolean(
+        chatStateManager.isFullPageActive ||
+        (chatStateManager.isDrawerActive && chatStateManager.isDrawerExpanded)
+      );
+
     withPluginApi((api) => {
+      api.registerCommandCenterProvider({
+        id: "chat-channels",
+        modes: ["default", "commands"],
+        priority: 8,
+        getItems(_query, context) {
+          const scope = context?.scope;
+          const items = [];
+          const groupLabel = i18n("chat.command_center.group");
+          const prioritized = isChatContextActive();
+
+          if (!scope || scope === "default") {
+            for (const channel of chatChannelsManager.allChannels || []) {
+              const item = mapChatChannelToItem(channel, router, groupLabel, {
+                prioritized,
+                chatService,
+                siteSettings,
+              });
+              if (item) {
+                items.push(item);
+              }
+            }
+          }
+
+          if (
+            chatService.userCanChat &&
+            (siteSettings.enable_public_channels ||
+              chatService.userCanDirectMessage)
+          ) {
+            items.push({
+              id: "chat:new-message",
+              label: i18n("chat.command_center.new_message"),
+              icon: "plus",
+              group: "chat",
+              groupLabel,
+              modes: ["default", "commands"],
+              keywords: ["chat", "message", "channel", "dm"],
+              perform: () =>
+                modal.show(
+                  () =>
+                    import("discourse/plugins/chat/discourse/components/chat/modal/new-message")
+                ),
+            });
+          }
+
+          items.push({
+            id: "chat:toggle-drawer",
+            label: i18n("chat.command_center.toggle_drawer"),
+            icon: "d-chat",
+            shortcut: "-",
+            group: "chat",
+            groupLabel,
+            modes: ["default", "commands"],
+            keywords: ["chat", "drawer", "toggle"],
+            perform: () => performToggleChatDrawer(),
+          });
+
+          return items;
+        },
+      });
+
+      api.registerCommandCenterProvider({
+        id: "chat-channels-search",
+        async: true,
+        modes: ["default"],
+        priority: 25,
+        preload() {
+          if (!chatStateManager.hasPreloadedChannels) {
+            chatService
+              .loadChannels({
+                subscribe: chatService.userCanChat,
+                silent: true,
+              })
+              .catch(() => {});
+          }
+        },
+        async getItems(query, context, signal) {
+          const cleanTerm = (query || "").trim().replace(/^[#@>]\s*/, "");
+          const groupLabel = i18n("chat.command_center.group");
+
+          if (!chatStateManager.hasPreloadedChannels) {
+            let abortListener;
+            try {
+              const loadPromise = chatService
+                .loadChannels({
+                  subscribe: chatService.userCanChat,
+                  silent: true,
+                })
+                .catch(() => {});
+              if (signal) {
+                await Promise.race([
+                  loadPromise,
+                  new Promise((resolve) => {
+                    if (signal.aborted) {
+                      resolve();
+                    } else {
+                      abortListener = resolve;
+                      signal.addEventListener("abort", abortListener, {
+                        once: true,
+                      });
+                    }
+                  }),
+                ]);
+              } else {
+                await loadPromise;
+              }
+            } catch {
+              // Ignore preload failure and continue with channel search if available.
+            } finally {
+              if (abortListener) {
+                signal?.removeEventListener("abort", abortListener);
+              }
+            }
+          }
+
+          if (!cleanTerm || signal?.aborted) {
+            return [];
+          }
+
+          const prioritized = isChatContextActive();
+          const seenIds = new Set();
+          const items = [];
+          const addMatchingItem = (item) => {
+            if (
+              !item ||
+              seenIds.has(item.id) ||
+              (context?.scoreCommandItem &&
+                !context.scoreCommandItem(item, cleanTerm))
+            ) {
+              return;
+            }
+            seenIds.add(item.id);
+            items.push(item);
+          };
+
+          for (const channel of chatChannelsManager.allChannels || []) {
+            addMatchingItem(
+              mapChatChannelToItem(channel, router, groupLabel, {
+                prioritized,
+                chatService,
+                siteSettings,
+              })
+            );
+          }
+
+          if (!chatService.userCanChat) {
+            return items;
+          }
+
+          let request;
+          const abortHandler = () => request?.abort?.();
+          signal?.addEventListener("abort", abortHandler, { once: true });
+
+          try {
+            request = ajax("/chat/api/chatables", {
+              data: {
+                term: cleanTerm,
+                include_users: false,
+                include_groups: false,
+                include_category_channels: true,
+                include_direct_message_channels: true,
+              },
+            });
+
+            const results = await request;
+            if (signal?.aborted || !results) {
+              return items;
+            }
+
+            const remoteChannels = [
+              ...(results.category_channels || []),
+              ...(results.direct_message_channels || []),
+            ];
+
+            for (const entry of remoteChannels) {
+              const model = entry?.model;
+              if (!model) {
+                continue;
+              }
+              const channel =
+                model instanceof ChatChannel
+                  ? model
+                  : ChatChannel.create(model);
+              addMatchingItem(
+                mapChatChannelToItem(channel, router, groupLabel, {
+                  prioritized,
+                  chatService,
+                  siteSettings,
+                })
+              );
+            }
+          } catch {
+            // Keep locally loaded channels when chatables search fails or aborts.
+          } finally {
+            signal?.removeEventListener("abort", abortHandler);
+          }
+
+          return items;
+        },
+      });
+
+      if (!chatService.userCanChat) {
+        return;
+      }
+
+      api.registerValueTransformer(
+        "command-center-entity-actions",
+        ({ value, context: transformerContext }) => {
+          if (!chatService.userCanChat || !chatService.userCanDirectMessage) {
+            return value;
+          }
+
+          const { type, entity } = transformerContext || {};
+          const actions = [...value];
+
+          if (type === "user" && entity?.username) {
+            actions.splice(Math.min(1, actions.length), 0, {
+              id: `chat:dm:user:${entity.username}`,
+              label: i18n("chat.command_center.chat_with_user", {
+                username: entity.username,
+              }),
+              icon: "d-chat",
+              keywords: [
+                "chat",
+                "dm",
+                "direct message",
+                entity.username,
+                entity.name,
+              ].filter(Boolean),
+              perform: () =>
+                openValidatedDm({
+                  type: "user",
+                  identifier: entity.username,
+                  unavailableMessage: i18n(
+                    "chat.command_center.user_cannot_chat",
+                    { username: entity.username }
+                  ),
+                  targets: { usernames: [entity.username] },
+                  allowSelf:
+                    entity.username.toLowerCase() ===
+                    currentUser?.username?.toLowerCase(),
+                  isTargetEligible: (chatable) => Boolean(chatable?.enabled),
+                  chatService,
+                  currentUser,
+                  dialog,
+                  router,
+                }),
+            });
+          } else if (type === "group" && entity?.name) {
+            const displayName = entity.fullName || entity.name;
+            actions.splice(Math.min(1, actions.length), 0, {
+              id: `chat:dm:group:${entity.name}`,
+              label: i18n("chat.command_center.chat_with_group", {
+                group: displayName,
+              }),
+              icon: "d-chat",
+              keywords: [
+                "chat",
+                "dm",
+                "direct message",
+                entity.name,
+                displayName,
+              ].filter(Boolean),
+              perform: () =>
+                openValidatedDm({
+                  type: "group",
+                  identifier: entity.name,
+                  unavailableMessage: i18n(
+                    "chat.command_center.group_cannot_chat",
+                    { group: displayName }
+                  ),
+                  targets: { groups: [entity.name] },
+                  isTargetEligible: (chatable) =>
+                    Boolean(chatable?.enabled) &&
+                    (chatable.model?.chat_enabled_user_count ?? 0) >= 1,
+                  chatService,
+                  currentUser,
+                  dialog,
+                  router,
+                }),
+            });
+          }
+
+          return actions;
+        }
+      );
+
+      api.registerValueTransformer(
+        "command-center-allow-in-editable",
+        ({ value, context: { target } }) => {
+          if (value) {
+            return true;
+          }
+
+          return Boolean(target?.closest?.(".chat-composer__input"));
+        }
+      );
+
       api.addKeyboardShortcut(
         `${PLATFORM_KEY_MODIFIER}+k`,
         openQuickChannelSelector,
         {
           global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.open_quick_channel_selector",
-            definition: {
-              keys1: ["meta", "k"],
-              keysDelimiter: "plus",
-            },
-          },
+          context: () => !siteSettings.enable_command_center,
+          ...(siteSettings.enable_command_center
+            ? {}
+            : {
+                help: {
+                  category: "chat",
+                  name: "chat.keyboard_shortcuts.open_quick_channel_selector",
+                  definition: {
+                    keys1: ["meta", "k"],
+                    keysDelimiter: "plus",
+                  },
+                },
+              }),
         }
       );
       api.addKeyboardShortcut("alt+up", handleMoveUpShortcut, {
@@ -204,67 +682,22 @@ export default {
         global: true,
       });
 
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+b`,
-        (event) => modifyComposerSelection(event, "bold"),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_bold",
-            definition: {
-              keys1: ["meta", "b"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+i`,
-        (event) => modifyComposerSelection(event, "italic"),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_italic",
-            definition: {
-              keys1: ["meta", "i"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+e`,
-        (event) => modifyComposerSelection(event, "code"),
-        {
-          global: true,
-          context: (event) => isChatComposer(event.target),
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.composer_code",
-            definition: {
-              keys1: ["meta", "e"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
-      api.addKeyboardShortcut(
-        `${PLATFORM_KEY_MODIFIER}+l`,
-        (event) => openInsertLinkModal(event),
-        {
-          global: true,
-          help: {
-            category: "chat",
-            name: "chat.keyboard_shortcuts.open_insert_link_modal",
-            definition: {
-              keys1: ["meta", "l"],
-              keysDelimiter: "plus",
-            },
-          },
-        }
-      );
+      // bound by the composer's editor
+      for (const [keys, name] of [
+        [["meta", "b"], "composer_bold"],
+        [["meta", "i"], "composer_italic"],
+        [["meta", "e"], "composer_code"],
+        [["meta", "l"], "open_insert_link_modal"],
+        ...(siteSettings.enable_composer_picker_and_rich_chat
+          ? [[["meta", "shift", "f"], "composer_formatting_bar"]]
+          : []),
+      ]) {
+        api.addKeyboardShortcutHelp({
+          category: "chat",
+          name: `chat.keyboard_shortcuts.${name}`,
+          definition: { keys1: keys, keysDelimiter: "plus" },
+        });
+      }
       api.addKeyboardShortcut(`-`, (event) => toggleChatDrawer(event), {
         global: true,
         help: {

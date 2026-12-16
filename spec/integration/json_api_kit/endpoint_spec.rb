@@ -20,6 +20,8 @@ module JsonApiKitSpec
     def show = raise Discourse::NotFound
 
     def forbidden = raise Discourse::InvalidAccess
+
+    def rate_limited = raise RateLimiter::LimitExceeded.new(10, nil, "api_limit")
   end
 end
 
@@ -49,6 +51,7 @@ RSpec.describe "a JSON:API endpoint", type: :request do
       get "/api/failing" => "json_api_kit_spec/failing#index"
       get "/api/missing" => "json_api_kit_spec/failing#show"
       get "/api/forbidden" => "json_api_kit_spec/failing#forbidden"
+      get "/api/rate-limited" => "json_api_kit_spec/failing#rate_limited"
     end
     Rails.application.routes.disable_clear_and_finalize = false
     get path, headers: { "HTTP_API_VERSION" => version, **headers }, params: query
@@ -266,6 +269,31 @@ RSpec.describe "a JSON:API endpoint", type: :request do
         "status" => "403",
         "title" => "Forbidden",
         "detail" => "You are not allowed to make this request.",
+      )
+    end
+  end
+
+  describe "a rate-limited request" do
+    let(:path) { "/api/rate-limited" }
+
+    it { expect(response).to have_http_status(:too_many_requests) }
+
+    it "sends the JSON:API media type" do
+      expect(response.media_type).to eq(profile_media_type)
+    end
+
+    it "sends the rate limit headers" do
+      expect(response.headers).to include(
+        "Retry-After" => "10",
+        "Discourse-Rate-Limit-Error-Code" => "api_limit",
+      )
+    end
+
+    it "sends the reason" do
+      expect(error).to match(
+        "status" => "429",
+        "title" => "Too many requests",
+        "detail" => be_present,
       )
     end
   end

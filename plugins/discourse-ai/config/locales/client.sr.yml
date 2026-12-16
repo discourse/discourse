@@ -185,9 +185,15 @@ sr:
           list_status:
             disabled: "Isključeno"
             active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           users: "Korisnici"
         tools_modal:
+          description: "Opis"
           group: "Grupa"
           selected: "odabrano (%{count})"
           all_groups: "Sve grupe"
@@ -219,6 +225,8 @@ sr:
         name: "Ime foruma"
         description: "Opis"
         summary: "Rezime"
+        select_credential: "odaberi"
+        done: "Gotovo"
         save: "Sačuvaj"
         remove_parameter: "Ukloni"
         parameter_required: "Potrebno"

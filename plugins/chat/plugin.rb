@@ -21,6 +21,7 @@ register_service_worker "service-worker/chat-service-worker-extensions.js"
 register_svg_icon "comment-slash"
 register_svg_icon "comment-dots"
 register_svg_icon "lock"
+register_svg_icon "strikethrough"
 register_svg_icon "clipboard"
 register_svg_icon "file-audio"
 register_svg_icon "file-video"
@@ -188,6 +189,17 @@ after_initialize do
 
   InlineOneboxer.register_local_handler("chat/chat") do |url, route|
     Chat::InlineOneboxHandler.handle(url, route)
+  end
+
+  register_modifier(:onebox_previews) do |previews, urls, guardian, block|
+    next previews if !Chat::MessageOneboxes.viewer_permissions? || !guardian.can_chat?
+
+    links = urls.uniq.map { |url| { url:, block: } }
+    previews.merge(Chat::MessageOneboxes.lookup(links, guardian).index_by { |onebox| onebox[:url] })
+  end
+
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
   end
 
   register_upload_in_use do |upload|
@@ -700,7 +712,8 @@ after_initialize do
   end
 
   Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features: Chat::Message::MARKDOWN_FEATURES,
+    limited_pretty_text_features:
+      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
     limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
     onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
     hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,

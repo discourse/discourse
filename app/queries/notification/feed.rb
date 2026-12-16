@@ -25,6 +25,10 @@ class Notification::Feed
     def types
       return if full?
 
+      seen_types
+    end
+
+    def seen_types
       @rows.map(&:notification_type).uniq
     end
 
@@ -105,19 +109,20 @@ class Notification::Feed
   end
 
   def types
-    @types ||= counts.types || every_type
+    @types ||= counts.types || (counts.seen_types | every_type(excluding: counts.seen_types))
   end
 
   private
 
   delegate :exists, :data_id, to: :class, private: true
 
-  def every_type
+  def every_type(excluding: [])
     by_type =
       Notification
         .where(user_id: @user.id)
         .group(:notification_type)
         .select("notification_type, ARRAY_AGG(id) AS ids")
+    by_type = by_type.where.not(notification_type: excluding) if excluding.present?
     visible_of_type = Notification.where("notifications.id = ANY (types.ids)").where(visible)
 
     DB.query_single(<<~SQL)

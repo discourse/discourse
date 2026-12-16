@@ -207,6 +207,11 @@ sl:
           list_status:
             disabled: "Onemogočeno"
             active: "Aktivni"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
         tool_groups:
           moderation: "Moderiranje"
           appearance: "Videz"
@@ -215,10 +220,12 @@ sl:
           more: "+%{count} več"
           fewer: "Prikaži manj"
         tools_modal:
+          description: "Opis"
           group: "Skupina"
           selected: "izbrani (%{count})"
           all_groups: "Vse skupine"
           group_count: "%{name} (%{count})"
+          selected_count_label: "izbran"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"
@@ -249,6 +256,8 @@ sl:
         name: "Ime"
         description: "Opis"
         summary: "Povzetek"
+        select_credential: "izberi"
+        done: "Končano"
         save: "Shrani"
         remove_parameter: "Odstrani"
         parameter_required: "Zahtevano"

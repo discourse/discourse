@@ -149,6 +149,10 @@ en:
       confirm_solved_removal: "This change will disable solutions for this topic and remove the accepted solution."
       confirm_solved_removal_confirm: "Confirm"
       confirm_solved_removal_cancel: "Cancel"
+      confirm_bulk_solved_removal_title: "Solutions will be removed"
+      confirm_bulk_solved_removal:
+        one: "%{count} of the selected topics has an accepted solution. Moving it to this category will disable solutions for it and remove the accepted solution."
+        other: "%{count} of the selected topics have accepted solutions. Moving them to this category will disable solutions for them and remove their accepted solutions."
 
       shared_issue:
         label: "Me too"

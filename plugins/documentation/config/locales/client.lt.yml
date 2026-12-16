@@ -1,0 +1,49 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+lt:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategorija"
+  js:
+    documentation:
+      move_selection:
+        destination: "Paskirtis"
+        position: "Pozicija"
+      simple_mode:
+        updated: "Atnaujinta"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Likti"
+          mode_none: "Išjungta"
+          mode_direct: "Redaguotojas"
+          add_menu:
+            label: "Pridėti…"
+            topic: "Tema"
+            link: "nuoroda"
+          section_title_placeholder: "Skilties pavadinimas"
+          edit_link_title: "Redaguoti %{title}"
+          all_topics_section: "Visos temos"
+          save: "Saugoti"
+          batch_edit: "Masinis pasirinkimas"
+          batch_select_all: "pažymėti visus"
+          batch_delete: "ištrinti pasirinktus"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Paieška"
+            shown: "%{shown} iš %{total}"
+            selected:
+              one: "%{count} pasirinktų"
+              few: "%{count} pasirinkti"
+              many: "%{count} pasirinktų"
+              other: "%{count} pasirinktų"
+            clear: "Išvalyti"
+            retry: "Bandykite dar kartą"
+            dismiss: "Praleisti"

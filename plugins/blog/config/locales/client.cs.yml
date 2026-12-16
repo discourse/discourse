@@ -46,6 +46,7 @@ cs:
         change:
           title: název
           body: tělo
+          author: autor
           tags: štítky
         settings_button: Nastavení
       review:
@@ -72,5 +73,6 @@ cs:
       preview: Náhled
       article_settings:
         kind_page: Stránka
+      author: Autor
       unpublish: Zrušit publikování
       appearance_link: Vzhled

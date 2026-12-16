@@ -211,6 +211,12 @@ tr_TR:
     unknown_model: "Bilinmeyen YZ modeli"
     tools:
       custom_name: "%{name} (özel)"
+      catalog_names:
+        create_category: "Kategori oluştur"
+        delete_category: "Kategoriyi sil"
+        edit_category: "Kategoriyi güncelle"
+        list_categories: "Kategorileri listele"
+        list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
           name: "Web'de gezinin (jina.ai)"
@@ -510,11 +516,9 @@ tr_TR:
         read:
           read_private:
             name: "Özel oku"
-            description: "Kullanıcının erişebildiği tüm konulara erişim izni ver (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
         search:
           search_private:
             name: "Özel ara"
-            description: "Kullanıcının erişebildiği tüm konuları arama sonuçlarına dâhil et (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
           max_results:
             name: "Maksimum sonuç sayısı"
             description: "Aramaya dâhil edilecek maksimum sonuç sayısı; boşsa varsayılan kurallar kullanılır ve kullanılan modele bağlı olarak sayım ölçeklendirilir. En yüksek değer 100'dür."
@@ -742,6 +746,9 @@ tr_TR:
         errors:
           tagging_disabled: "Bu sitede etiketleme özelliği etkin değildir."
       edit_category:
+        errors:
+          not_found: "Kategori bulunamadı."
+      get_category:
         errors:
           not_found: "Kategori bulunamadı."
       set_category_permissions:

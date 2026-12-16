@@ -9,38 +9,72 @@ const TOOL_COUNT_THRESHOLD = 5;
 
 export default class AiAgentToolCost extends Component {
   @cached
-  get entries() {
-    const { forcedTools, tools, mcpServers, subagentTool, toolDiscovery } =
-      this.args;
+  get mcpServers() {
+    return this.args.mcpServers.filter((server) => server.availableForAgent);
+  }
+
+  @cached
+  get upfrontToolIds() {
+    const { discoverySettings, forcedTools, tools } = this.args;
+    if (!discoverySettings) {
+      return null;
+    }
+
+    const connectorToolCount = this.mcpServers.reduce(
+      (count, server) => count + server.selectedToolCount,
+      0
+    );
+    if (tools.length + connectorToolCount < discoverySettings.minimum_tools) {
+      return null;
+    }
+
     const forced = new Set(forcedTools);
-    const upfrontToolIds = new Set(toolDiscovery?.upfrontToolIds);
-    const onDemand = Boolean(toolDiscovery);
+    const upfront = tools.filter(
+      (tool) => !tool.deferable || forced.has(tool.id)
+    );
+    if (!connectorToolCount && upfront.length === tools.length) {
+      return null;
+    }
+
+    return new Set(upfront.map((tool) => tool.id));
+  }
+
+  get onDemand() {
+    return this.upfrontToolIds !== null;
+  }
+
+  @cached
+  get entries() {
+    const { forcedTools, tools, subagentTool } = this.args;
+    const forced = new Set(forcedTools);
     return [
       ...tools
         .toSorted((a, b) => Number(forced.has(b.id)) - Number(forced.has(a.id)))
-        .map((tool) => ({ ...tool, upfront: upfrontToolIds.has(tool.id) })),
-      ...(subagentTool ? [{ ...subagentTool, upfront: onDemand }] : []),
-      ...mcpServers.map((server) => ({
+        .map((tool) => ({
+          ...tool,
+          upfront: this.upfrontToolIds?.has(tool.id),
+        })),
+      ...(subagentTool ? [{ ...subagentTool, upfront: this.onDemand }] : []),
+      ...this.mcpServers.map((server) => ({
         name: i18n("discourse_ai.ai_agent.mcp_server_cost_name", {
           name: server.name,
         }),
         tokenCount: server.selectedTokenCount,
         toolCount: server.selectedToolCount,
-        upfront: onDemand,
       })),
     ];
   }
 
   @cached
   get upfrontEntries() {
-    if (!this.args.toolDiscovery) {
+    if (!this.onDemand) {
       return this.entries;
     }
 
     return [
       {
         name: i18n("discourse_ai.ai_agent.tool_summary.discovery_tool"),
-        tokenCount: this.args.toolDiscovery.discoveryTokenCount,
+        tokenCount: this.args.discoverySettings.token_count,
         upfront: true,
       },
       ...this.entries.filter((entry) => entry.upfront),
@@ -48,7 +82,7 @@ export default class AiAgentToolCost extends Component {
   }
 
   get breakdownEntries() {
-    if (!this.args.toolDiscovery) {
+    if (!this.onDemand) {
       return this.entries;
     }
 
@@ -113,7 +147,7 @@ export default class AiAgentToolCost extends Component {
       <details class="ai-agent-tool-cost">
         <summary class="ai-agent-tool-cost__summary">
           <span>
-            {{#if @toolDiscovery}}
+            {{#if this.onDemand}}
               {{i18n
                 "discourse_ai.ai_agent.tool_summary.on_demand_estimate"
                 tokens=this.formattedInitialTokenCount
@@ -134,7 +168,7 @@ export default class AiAgentToolCost extends Component {
           </span>
           {{dIcon "chevron-down" class="ai-agent-tool-cost__chevron"}}
         </summary>
-        {{#if @toolDiscovery}}
+        {{#if this.onDemand}}
           <p>{{i18n
               "discourse_ai.ai_agent.tool_summary.on_demand_cost_explanation"
               tokens=this.formattedTokenCount

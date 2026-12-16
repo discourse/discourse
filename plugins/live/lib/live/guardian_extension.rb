@@ -40,18 +40,24 @@ module Live
     end
 
     # A specific user may be rung only by callers they could receive a
-    # personal message from: muting or ignoring the caller, disabling
-    # personal messages, or an allowlist that omits the caller all block the
-    # call. Staff are exempt, as they are for personal messages.
+    # personal message from: a silenced caller, muting or ignoring the caller,
+    # disabling personal messages, or an allowlist that omits the caller all
+    # block the call. Staff are exempt, as they are for personal messages.
+    def can_ring_live_user?(target)
+      (!is_silenced? || target.staff?) &&
+        !UserCommScreener.new(
+          acting_user: user,
+          target_user_ids: [target.id],
+        ).disallowing_pms_from_actor?(target.id)
+    end
+
+    # Direct calls add their own gates on top of the ringing permission.
     def can_call_live_user?(target)
       return false unless can_start_live_call?
       return false if target.blank? || target.bot? || target.id == user.id
       return false unless target.guardian.can_access_live?
 
-      !UserCommScreener.new(
-        acting_user: user,
-        target_user_ids: [target.id],
-      ).disallowing_pms_from_actor?(target.id)
+      can_ring_live_user?(target)
     end
 
     # Being allowed to create rooms grants nothing over other people's rooms:

@@ -5,6 +5,13 @@
 # https://translate.discourse.org/
 
 pt_BR:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            automation:
+              trigger_automation: "Acionar uma automação via API"
   js:
     admin:
       logs:
@@ -16,6 +23,10 @@ pt_BR:
     discourse_automation:
       title: Automação
       table_title: Automações
+      workflows_notice:
+        title: "Automações é um produto legado; recomendamos usar os Fluxos de trabalho."
+        description: "Fluxos de trabalho é nosso novo construtor com uma tela visual de arrastar e soltar para criar automações complexas com várias etapas."
+        action: Ir para Fluxos de trabalho
       create: Adicionar automação
       update: Atualizar automação
       back: Voltar
@@ -208,6 +219,9 @@ pt_BR:
               description: "Opcional, limitar o acionamento apenas a postagens com esses recursos"
           created: Criado(a)
           edited: Editado(a)
+          topics: Tópicos (todas as categorias)
+          personal_messages: Somente mensagens pessoais
+          public_topics: Tópicos (somente categorias públicas)
           with_images: Imagens
           with_links: Links
           with_code: Código
@@ -310,6 +324,12 @@ pt_BR:
             tags:
               label: Etiquetas
               description: Lista de etiquetas para adicionar ao tópico.
+            closed_automatically:
+              label: Tópicos fechados automaticamente
+              description: Adicionar tags aos tópicos fechados automaticamente.
+            closed_manually:
+              label: Tópicos fechados manualmente
+              description: Adicionar tags aos tópicos fechados manualmente.
         post:
           fields:
             creator:

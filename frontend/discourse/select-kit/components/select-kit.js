@@ -1051,7 +1051,7 @@ export default class SelectKit extends Component {
         });
 
         this._safeAfterRender(() => {
-          if (this.selectKit.isExpanded) {
+          if (this.selectKit.isExpanded && !this._focusMovedAway()) {
             this._focusFilter();
           }
         });
@@ -1264,7 +1264,8 @@ export default class SelectKit extends Component {
     }
   }
 
-  // onChange may move focus on purpose, e.g. into an input it revealed
+  // Focus may leave on purpose before async work settles, e.g. onChange moving it into an
+  // input it revealed, or the user moving on while a search is in flight
   _focusMovedAway() {
     const active = document.activeElement;
     return (

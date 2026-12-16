@@ -291,6 +291,11 @@ pt:
           list_status:
             disabled: "Desativado"
             active: "Ativo"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderação"
           appearance: "Aparência"
@@ -300,10 +305,14 @@ pt:
           fewer: "Mostrar menos"
         tools_modal:
           configured_status: "Configurada"
+          description: "Descrição"
           group: "Grupo"
           selected: "(%{count}) selecionados"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "selecionado"
+          mcp_server_assigned: "Atribuído(a)"
+          mcp_server_unassigned: "Não atribuído(a)"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -312,9 +321,6 @@ pt:
         user: Utilizador
         save: "Guardar"
         enabled: "Ativado?"
-        mcp_tools_modal:
-          select_all: "Selecionar tudo"
-          clear_all: "Limpar tudo"
         allowed_groups: "Grupos permitidos"
         delete: "Eliminar"
         thinking_effort_options:
@@ -344,6 +350,8 @@ pt:
         name: "Nome"
         description: "Descrição"
         summary: "Resumo"
+        select_credential: "selecionar"
+        done: "Concluído"
         save: "Guardar"
         remove_parameter: "Remover"
         parameter_required: "Necessário"
@@ -521,6 +529,7 @@ pt:
           tooltip:
             actions:
               disable: "Desativar"
+        search_placeholder: "Pesquisar ou perguntar à IA"
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"

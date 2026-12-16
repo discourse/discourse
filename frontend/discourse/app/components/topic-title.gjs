@@ -53,11 +53,7 @@ export default class TopicTitle extends Component {
         {{yield}}
       </div>
 
-      <PluginOutlet
-        @connectorTagName="div"
-        @name="topic-title"
-        @outletArgs={{lazyHash model=@model}}
-      />
+      <PluginOutlet @name="topic-title" @outletArgs={{lazyHash model=@model}} />
     </div>
   </template>
 }

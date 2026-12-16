@@ -401,6 +401,7 @@ el:
           other: "<span>Οι %{commaSeparatedUsernames} και %{count} άλλοι αντέδρασαν με </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Εναλλαγή γραμμής εργαλείων"
+        rich_text: "Πλούσιο κείμενο"
         italic_text: "κείμενο σε έμφαση"
         bold_text: "έντονη γραφή"
         code_text: "κείμενο κώδικα"
@@ -569,6 +570,10 @@ el:
       quick_reaction_type:
         options:
           custom: "Προσαρμοσμένες αντιδράσεις"
+      command_center:
+        group: "Συνομιλία"
+        new_message: "Νέο μήνυμα συνομιλίας"
+        chat_with_group: "Συνομιλία με %{group}"
     notifications:
       chat_invitation: "σας προσκάλεσε να συμμετάσχετε σε ένα κανάλι συνομιλίας"
       chat_invitation_html: "Ο/Η <span>%{username}</span> <span>σας προσκάλεσε να συμμετάσχετε σε ένα κανάλι συνομιλίας</span>"

@@ -16,6 +16,18 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  it "locks the agent before destroying its RAG sources" do
+    agent = Fabricate(:ai_agent)
+    source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")
+
+    queries = track_sql_queries { agent.reload.destroy! }
+
+    source_delete = queries.index { |sql| sql.include?('DELETE FROM "rag_document_sources"') }
+    expect(source_delete).to be_present
+    expect(queries.take(source_delete)).to include(/FROM "ai_agents".*FOR UPDATE/)
+    expect(RagDocumentSource.exists?(source.id)).to eq(false)
+  end
+
   describe "external bots" do
     fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
     fab!(:non_interactive_bot, :bot)
@@ -321,6 +333,24 @@ RSpec.describe AiAgent do
       SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
       expect(agent.reload.allowed_group_ids).to eq(ids)
     end
+  end
+
+  it "batches managed role checks when building the agent user list" do
+    admin = Fabricate(:admin)
+    agents =
+      Array.new(2) do
+        bot = Fabricate(:bot, interactive_bot: true)
+        agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+        bot.grant_admin!
+        bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+        agent
+      end
+    AiAgent.agent_cache.flush!
+
+    queries =
+      track_sql_queries { expect(AiAgent.agent_users.pluck(:id)).to include(*agents.map(&:id)) }
+
+    expect(queries.grep(/FROM "bot_role_grants"/i).size).to eq(1)
   end
 
   it "refreshes cached agent permissions when granular permissions are toggled" do

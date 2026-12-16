@@ -10,7 +10,6 @@ ar:
     support:
       name: "الدعم"
       title: "الدعم"
-      description: "حيث يمكن للأعضاء طرح الأسئلة وتحديد الردود كحلول."
   discourse_solved:
     category_type:
       allow_accepted_answers:

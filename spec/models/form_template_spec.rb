@@ -124,6 +124,45 @@ RSpec.describe FormTemplate, type: :model do
       )
       expect(g2["attributes"]["tag_group"]).to eq(tag_group2.name)
       expect(g2["attributes"]["multiple"]).to eq(true)
+      expect(g1["attributes"]["tag_group"]).to eq(tag_group.name)
     end
+  end
+
+  it "rejects output templates the renderer cannot parse" do
+    template = Fabricate.build(:form_template, output_template: "{% if answers.name %}")
+
+    expect(template).not_to be_valid
+    expect(template.errors[:output_template]).to be_present
+  end
+
+  it "rejects output templates that would only fail once rendered, explaining why" do
+    template =
+      Fabricate.build(:form_template, output_template: "{% if answers.a = 1 %}x{% endif %}")
+
+    expect(template).not_to be_valid
+    expect(template.errors[:output_template].join).to include("(line 1): Unexpected character =")
+  end
+
+  it "uses a stable normalized locale match regardless of creation order" do
+    template =
+      Fabricate(
+        :form_template,
+        locale: "en",
+        template: "- type: input\n  id: name\n  attributes:\n    label: Name\n",
+      )
+    traditional = Fabricate(:form_template_localization, form_template: template, locale: "zh_TW")
+    simplified = Fabricate(:form_template_localization, form_template: template, locale: "zh_CN")
+
+    expect(template.reload.get_localization("zh_HK", fallback: false)).to eq(simplified)
+    expect(template.get_localization("zh_TW", fallback: false)).to eq(traditional)
+  end
+
+  it "leaves an unset source locale unchanged when saving" do
+    SiteSetting.default_locale = "es"
+    template = Fabricate(:form_template)
+
+    template.update!(name: "New name")
+
+    expect(template.reload.locale).to be_nil
   end
 end

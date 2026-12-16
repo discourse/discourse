@@ -7,6 +7,8 @@ import {
   triggerEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DDateInput from "discourse/ui-kit/d-date-input";
 
@@ -99,7 +101,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
   });
 
   test("shows a sample date placeholder on Android", async function (assert) {
-    this.owner.lookup("service:capabilities").isAndroid = true;
+    sinon.stub(capabilities, "isAndroid").value(true);
 
     await render(<template><DDateInput /></template>);
 
@@ -114,7 +116,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
   });
 
   test("keeps an explicit placeholder on Android", async function (assert) {
-    this.owner.lookup("service:capabilities").isAndroid = true;
+    sinon.stub(capabilities, "isAndroid").value(true);
 
     await render(<template><DDateInput @placeholder="from date" /></template>);
 

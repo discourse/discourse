@@ -265,8 +265,11 @@ cs:
           list_status:
             disabled: "Vypnuto"
             active: "Aktivní"
-          notice:
-            no_one: "nikdo"
+          setup:
+            roles:
+              title:
+                admin: "Administrace"
+                moderator: "Moderátor"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -281,11 +284,15 @@ cs:
           more: "+%{count} další"
           fewer: "Ukázat méně"
         tools_modal:
+          description: "Popis"
           group: "Skupina"
           tool: "Nástroj"
           selected: "vybráno (%{count})"
           all_groups: "Všechny skupiny"
           group_count: "%{name} (%{count})"
+          selected_count_label: "vybrané"
+          mcp_server_assigned: "Přiděleno"
+          mcp_server_unassigned: "Nepřiděleno"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"
@@ -294,9 +301,6 @@ cs:
         user: Uživatel
         save: "Uložit"
         enabled: "Zapnuto?"
-        mcp_tools_modal:
-          select_all: "Vybrat vše"
-          clear_all: "Zrušit vše"
         duplicate: "Duplikovat"
         copy_name: "Kopie %{name}"
         delete: "Smazat"
@@ -323,6 +327,8 @@ cs:
         name: "Název"
         description: "Popis"
         summary: "Souhrn"
+        select_credential: "vybrat"
+        done: "Hotovo"
         save: "Uložit"
         remove_parameter: "Smazat"
         parameter_required: "Povinné"

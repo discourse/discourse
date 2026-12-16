@@ -101,5 +101,8 @@ lv:
           title: "Galvenes ikonas"
         spinners:
           title: "Ciparu vērtības iestatīšana"
+        pill:
+          neutral: "Rītdien"
+          category_name: "Personāls"
         tooltips:
           description: "Apraksts"

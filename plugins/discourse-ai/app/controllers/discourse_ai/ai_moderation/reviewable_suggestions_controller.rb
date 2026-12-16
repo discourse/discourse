@@ -3,53 +3,75 @@
 module DiscourseAi
   module AiModeration
     class ReviewableSuggestionsController < ::ApplicationController
-      LIMIT = 100
+      PER_PAGE = 50
 
       requires_plugin PLUGIN_NAME
       requires_login
 
       before_action :check_xhr
       before_action :ensure_can_see_suggestions
+      before_action :ensure_admin, only: :scan
 
       def index
-        relation =
+        page = fetch_int_from_params(:page, default: 1, min: 1)
+        outcome = params[:outcome].presence
+        summary = ReviewQueue.summary(current_user, score_type)
+        counts = summary[:counts]
+        raise Discourse::InvalidParameters.new(:outcome) if outcome && !counts.key?(outcome)
+
+        items =
           Reviewable
-            .list_for(current_user, status: :pending)
-            .joins(:ai_reviewable_suggestion)
-            .merge(AiReviewableSuggestion.actionable)
-        reviewables = relation.limit(LIMIT).to_a
-        claimed_user_ids = claimed_user_ids_for(reviewables)
-
+            .list_for(
+              current_user,
+              score_type:,
+              additional_filters: {
+                ai_outcome: outcome,
+              },
+              limit: PER_PAGE,
+              offset: (page - 1) * PER_PAGE,
+            )
+            .order(:id)
+            .to_a
+        Reviewable.preload_author_penalties(items)
+        claims = ReviewableClaimedTopic.claimed_hash(items.filter_map(&:topic_id))
         suggestions =
-          reviewables.filter_map do |reviewable|
-            serializer =
-              AiReviewableSuggestionSerializer.new(
-                reviewable,
-                scope: guardian,
-                root: false,
-                claimed_user_ids:,
-              )
-            serializer.as_json if serializer.suggested_action
-          end
+          serialize_data(items, AiReviewableSuggestionSerializer, claimed_topics: claims)
+        total = outcome ? counts[outcome] : counts.values.sum
+        render json: {
+                 suggestions:,
+                 total:,
+                 summary:,
+                 page:,
+                 pages: [1, total.fdiv(PER_PAGE).ceil].max,
+               }
+      end
 
-        render json: { suggestions:, total: relation.count }
+      def summary
+        render json: ReviewQueue.summary(current_user, score_type)
+      end
+
+      def scan
+        backfill = Jobs::ReviewableSuggestionsBackfill
+        case params[:operation]
+        when "pause"
+          backfill.paused = true
+        when "start", "rescan"
+          raise Discourse::InvalidAccess if ReviewQueue.scan_blocker
+          backfill.request_scan!(rescan_by: (current_user if params[:operation] == "rescan"))
+        else
+          raise Discourse::InvalidParameters.new(:operation)
+        end
+        head :no_content
       end
 
       private
 
-      def ensure_can_see_suggestions
-        if !guardian.is_staff? || !SiteSetting.ai_reviewable_action_suggestions_enabled
-          raise Discourse::InvalidAccess
-        end
+      def score_type
+        params[:score_type].presence&.to_s
       end
 
-      def claimed_user_ids_for(reviewables)
-        return {} if SiteSetting.reviewable_claiming == "disabled"
-
-        ReviewableClaimedTopic
-          .where(topic_id: reviewables.filter_map(&:topic_id).uniq)
-          .pluck(:topic_id, :user_id)
-          .to_h
+      def ensure_can_see_suggestions
+        raise Discourse::InvalidAccess unless ReviewQueue.enabled_for?(current_user)
       end
     end
   end

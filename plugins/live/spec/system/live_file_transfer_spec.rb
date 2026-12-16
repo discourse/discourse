@@ -5,8 +5,7 @@ require "tmpdir"
 require_relative "../support/live_fake_media"
 
 # Uses two independent Chromium sessions and native RTCPeerConnection/DataChannel.
-# Only microphone/camera acquisition is faked. CI=1 avoids core's fixed local
-# remote-debugging-port, which otherwise prevents launching the second browser.
+# Only microphone/camera acquisition is faked.
 # Core blocks DNS by default; allow only local mDNS ICE host candidates so the
 # two browser processes can connect without relying on external STUN/TURN.
 describe "Live mesh file transfers", allow_network: ["*.local"] do
@@ -32,7 +31,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
     sign_in(user)
     install_live_fake_media
     # Observe native channel traffic without replacing the transport or messages.
-    page.driver.with_playwright_page { |browser| browser.add_init_script(script: <<~JS) }
+    page.driver.with_browser_page { |browser| browser.add_init_script(script: <<~JS) }
         window.__filePeers = [];
         window.__fileChannels = [];
         window.__fileChannelEvidence = { opened: 0, binarySent: 0, binaryReceived: 0, offersReceived: 0 };
@@ -195,11 +194,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
   end
 
   def wait_for_browser(expression)
-    page.driver.with_playwright_page do |browser|
-      browser.wait_for_function("() => (#{expression}) === true", timeout: 15_000).dispose
-    end
-  rescue Playwright::TimeoutError
-    raise RSpec::Expectations::ExpectationNotMetError, "Timed out waiting for #{expression}"
+    wait_for_browser_condition("(#{expression}) === true")
   end
 
   def transfers
@@ -423,7 +418,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
             "#{transfers}.some(t => t.id === #{id.to_json} && t.hasFile === true && !Object.hasOwn(t, 'blob'))",
           ),
         ).to eq(true)
-        page.driver.with_playwright_page do |browser|
+        page.driver.with_browser_page do |browser|
           download =
             browser.expect_download do
               find("[data-transfer-id='#{id}'] .live-file-transfer__save").click

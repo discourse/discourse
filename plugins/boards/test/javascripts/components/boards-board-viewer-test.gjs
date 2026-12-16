@@ -199,11 +199,12 @@ module("Integration | Component | BoardsBoardViewer", function (hooks) {
     });
 
     await this.dragCard(101);
-    // Below the target card's midpoint, so the drop lands after it.
+    // Grabbed at its middle, the dragged card's top edge clears the target
+    // card's midpoint, so the drop lands after it.
     const targetRect = document
       .querySelector(cardSelector(102))
       .getBoundingClientRect();
-    await this.dropOnColumn(20, { clientY: targetRect.bottom - 2 });
+    await this.dropOnColumn(20, { clientY: targetRect.bottom + 4 });
 
     assert.strictEqual(requestData.card.column_id, "20");
     assert.strictEqual(requestData.card.after_card_id, "102");

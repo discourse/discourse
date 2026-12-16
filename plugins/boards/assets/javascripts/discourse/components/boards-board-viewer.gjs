@@ -1161,13 +1161,9 @@ export default class BoardsBoardViewer extends Component {
     const isTopicCard = card.card_type === "topic" && card.topic;
     let navigatedAway = false;
 
-    const column = this.columns.find((col) => col.id === card.column_id);
     const model = isTopicCard
       ? {
           card,
-          columnTitle: column?.fancyTitle,
-          columnIcon: column?.icon,
-          columnColor: column?.color,
           onNavigateAway: (url) => {
             navigatedAway = true;
             DiscourseURL.routeTo(url);

@@ -62,6 +62,7 @@ class TopicView
     :include_suggested,
     :include_related,
   )
+  attr_writer :desired_post
 
   # Generic store for plugins to stash per-post preloaded data (keyed by post_id)
   # on the TopicView rather than on Post objects. Cleared automatically when the
@@ -142,6 +143,11 @@ class TopicView
     @message_bus_last_id = MessageBus.last_id("/topic/#{@topic.id}")
 
     options.each { |key, value| instance_variable_set(:"@#{key}", value) }
+
+    if @skip_post_loading_if_nested && @topic.nested_view?
+      @skip_post_loading = true
+      @skip_custom_fields = true
+    end
 
     @post_number = [@post_number.to_i, 1].max
 
@@ -444,7 +450,7 @@ class TopicView
   end
 
   def desired_post
-    return @desired_post if @desired_post.present?
+    return @desired_post if defined?(@desired_post)
     return nil if posts.blank?
 
     @desired_post = posts.detect { |p| p.post_number == @post_number }
@@ -633,11 +639,13 @@ class TopicView
   end
 
   def has_deleted?
-    @predelete_filtered_posts
-      .with_deleted
-      .where.not(deleted_at: nil)
-      .where("posts.post_number > 1")
-      .exists?
+    return @has_deleted if defined?(@has_deleted)
+    @has_deleted =
+      @predelete_filtered_posts
+        .with_deleted
+        .where.not(deleted_at: nil)
+        .where("posts.post_number > 1")
+        .exists?
   end
 
   def topic_user
@@ -775,6 +783,17 @@ class TopicView
     PostAction.ignored_user_like_counts_for(@posts, @user)
   end
 
+  def post_ids_replying_to_non_visible_post_types
+    @post_ids_replying_to_non_visible_post_types ||=
+      begin
+        post_numbers_on_page = @posts.map(&:post_number).to_set
+        replies_to_other_pages =
+          @posts.reject { |post| post_numbers_on_page.include?(post.reply_to_post_number) }
+
+        @guardian.post_ids_replying_to_non_visible_post_types(replies_to_other_pages)
+      end
+  end
+
   def reviewable_counts
     @reviewable_counts ||=
       begin
@@ -820,7 +839,14 @@ class TopicView
 
   def pending_posts
     @pending_posts ||=
-      ReviewableQueuedPost.pending.where(target_created_by: @user, topic: @topic).order(:created_at)
+      if @user&.admin? && defined?(@queued_posts_count) && @queued_posts_count == 0
+        ReviewableQueuedPost.none
+      else
+        ReviewableQueuedPost
+          .pending
+          .where(target_created_by: @user, topic: @topic)
+          .order(:created_at)
+      end
   end
 
   def post_action_type_view
@@ -978,13 +1004,21 @@ class TopicView
   end
 
   def current_post_number
+    return @desired_post&.post_number if @skip_post_loading
+
     if highest_post_number.present?
       post_number > highest_post_number ? highest_post_number : post_number
     end
   end
 
   def queued_posts_count
-    ReviewableQueuedPost.viewable_by(@user).where(topic_id: @topic.id).pending.count
+    return @queued_posts_count if defined?(@queued_posts_count)
+    @queued_posts_count =
+      ReviewableQueuedPost
+        .viewable_by(@user, preload: false)
+        .where(topic_id: @topic.id)
+        .pending
+        .count
   end
 
   def published_page

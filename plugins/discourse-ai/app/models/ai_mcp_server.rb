@@ -150,6 +150,10 @@ class AiMcpServer < ActiveRecord::Base
     oauth? && oauth_status == "connected" && oauth_token_store.access_token.present?
   end
 
+  def available_for_agent?
+    enabled? && (!oauth? || oauth_connected?)
+  end
+
   def oauth_needs_refresh?
     oauth_access_token_expires_at.present? && oauth_access_token_expires_at <= 1.minute.from_now
   end
@@ -317,7 +321,7 @@ class AiMcpServer < ActiveRecord::Base
 
     validate_hostname_public!(uri.hostname)
     true
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     false
   end
 
@@ -438,7 +442,7 @@ class AiMcpServer < ActiveRecord::Base
     end
 
     self.class.validate_hostname_public!(uri.hostname)
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     errors.add(:url, I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable"))
   end
 

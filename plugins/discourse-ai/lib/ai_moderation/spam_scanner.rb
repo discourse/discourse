@@ -513,7 +513,7 @@ module DiscourseAi
           upload_ids.take(3).each { |upload_id| user_msg[:content] << { upload_id: upload_id } }
         end
 
-        user_msg
+        DiscoursePluginRegistry.apply_modifier(:ai_spam_scanner_target_content_msg, user_msg, post)
       end
 
       def self.location_info(user)

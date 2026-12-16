@@ -37,6 +37,74 @@ RSpec.describe RagDocumentSource do
     expect(accepted).to be_empty
   end
 
+  describe "#promote_pending_upload!" do
+    fab!(:embedding_definition)
+
+    before do
+      SiteSetting.ai_embeddings_selected_model = embedding_definition.id
+      SiteSetting.ai_embeddings_enabled = true
+    end
+
+    def index_fragment(upload)
+      fragment = Fabricate(:rag_document_fragment, target: agent, upload:)
+      DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+        fragment,
+        [0.1] * embedding_definition.dimensions,
+        "digest",
+      )
+    end
+
+    it "keeps the replacement pending if a chunk setting change invalidated its embeddings" do
+      old_upload = Fabricate(:upload)
+      pending_upload = Fabricate(:upload)
+      source =
+        described_class.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          upload: old_upload,
+          pending_upload: pending_upload,
+        )
+      UploadReference.ensure_exist!(target: agent, upload_ids: [old_upload.id])
+      index_fragment(pending_upload)
+
+      agent.update!(rag_chunk_tokens: agent.rag_chunk_tokens + 1)
+      source.promote_pending_upload!(pending_upload)
+
+      expect(source.reload).to have_attributes(
+        upload_id: old_upload.id,
+        pending_upload_id: pending_upload.id,
+      )
+      expect(agent.uploads).to contain_exactly(old_upload)
+    end
+
+    it "references the promoted upload without dropping the target's other uploads" do
+      manual_upload = Fabricate(:upload)
+      old_upload = Fabricate(:upload)
+      pending_upload = Fabricate(:upload)
+      UploadReference.ensure_exist!(target: agent, upload_ids: [manual_upload.id, old_upload.id])
+      manual_fragment = Fabricate(:rag_document_fragment, target: agent, upload: manual_upload)
+      old_fragment = Fabricate(:rag_document_fragment, target: agent, upload: old_upload)
+      source =
+        described_class.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          upload: old_upload,
+          pending_upload: pending_upload,
+        )
+
+      index_fragment(pending_upload)
+      source.promote_pending_upload!(pending_upload)
+
+      expect(source.reload).to have_attributes(upload_id: pending_upload.id, pending_upload_id: nil)
+      expect(UploadReference.where(target: agent).pluck(:upload_id)).to contain_exactly(
+        manual_upload.id,
+        pending_upload.id,
+      )
+      expect(RagDocumentFragment.exists?(manual_fragment.id)).to eq(true)
+      expect(RagDocumentFragment.exists?(old_fragment.id)).to eq(false)
+    end
+  end
+
   it "removes active and pending indexed content when the source is deleted" do
     upload = Fabricate(:upload)
     pending_upload = Fabricate(:upload)

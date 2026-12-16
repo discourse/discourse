@@ -6,6 +6,7 @@ import ListSetting from "discourse/select-kit/components/list-setting";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
+/** The groups whose default types a button adds, in button order. */
 const TYPE_GROUPS = [
   {
     name: "image",
@@ -36,10 +37,36 @@ function listTypes(types) {
 export default class SettingFieldFileTypesList extends CompactListControl {
   @service toasts;
 
+  /**
+   * One entry per add-types button: the types it would add, and whether it can add any. A button
+   * whose types are all allowed already is disabled, and its title says so.
+   */
+  get addTypesButtons() {
+    const held = this.settingValue;
+    return TYPE_GROUPS.map(({ name, label, types }) => {
+      const missing = types.filter((type) => !held.includes(type));
+      const title = missing.length
+        ? i18n("admin.site_settings.file_types_list.add_types_title", {
+            types: listTypes(missing),
+          })
+        : i18n("admin.site_settings.file_types_list.already_allowed", {
+            types: listTypes(types),
+          });
+      return {
+        name,
+        label,
+        missing,
+        title,
+        disabled: Boolean(this.args.field.disabled) || missing.length === 0,
+      };
+    });
+  }
+
   @action
-  insertDefaultTypes(types) {
-    const currentTypes = this.settingValue;
-    const addedTypes = types.filter((type) => !currentTypes.includes(type));
+  insertDefaultTypes(name) {
+    const addedTypes = this.addTypesButtons.find(
+      (button) => button.name === name
+    ).missing;
 
     if (isEmpty(addedTypes)) {
       return;
@@ -53,7 +80,7 @@ export default class SettingFieldFileTypesList extends CompactListControl {
       },
     });
 
-    this.onChange([...currentTypes, ...addedTypes]);
+    this.onChange([...this.settingValue, ...addedTypes]);
   }
 
   <template>
@@ -68,16 +95,14 @@ export default class SettingFieldFileTypesList extends CompactListControl {
           @value={{this.settingValue}}
         />
 
-        {{#each TYPE_GROUPS as |group|}}
+        {{#each this.addTypesButtons as |button|}}
           <DButton
-            class="btn-small btn-default file-types-list__button {{group.name}}"
-            @action={{fn this.insertDefaultTypes group.types}}
-            @disabled={{@field.disabled}}
-            @label={{group.label}}
-            @translatedTitle={{i18n
-              "admin.site_settings.file_types_list.add_types_title"
-              types=(listTypes group.types)
-            }}
+            class="btn-small btn-default file-types-list__button
+              {{button.name}}"
+            @action={{fn this.insertDefaultTypes button.name}}
+            @disabled={{button.disabled}}
+            @label={{button.label}}
+            @translatedTitle={{button.title}}
           />
         {{/each}}
       </div>

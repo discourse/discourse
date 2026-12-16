@@ -46,7 +46,6 @@ import DCookText from "discourse/ui-kit/d-cook-text";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import booleanString from "../helpers/boolean-string.js";
 
 export default <template>
   {{#unless @controller.shouldRenderNestedView}}
@@ -107,6 +106,7 @@ export default <template>
           <Nested
             @ancestorsTruncated={{nested.ancestorsTruncated}}
             @buffered={{nested.buffered}}
+            @cachedRootHeights={{nested.cachedRootHeights}}
             @cancelEditingTopic={{nested.cancelEditingTopic}}
             @canEditTags={{nested.canEditTags}}
             @changeNotice={{nested.changeNotice}}
@@ -142,6 +142,7 @@ export default <template>
             @recoverPost={{nested.recoverPost}}
             @replyToPost={{nested.replyToPost}}
             @rootNodes={{nested.rootNodes}}
+            @saveRootHeights={{nested.saveRootHeights}}
             @saveScrollPosition={{nested.saveScrollPosition}}
             @scrollAnchor={{nested.scrollAnchor}}
             @selectBelow={{nested.selectBelow}}
@@ -161,6 +162,7 @@ export default <template>
             @topic={{@controller.model}}
             @topicCategoryChanged={{nested.topicCategoryChanged}}
             @topicTagsChanged={{nested.topicTagsChanged}}
+            @totalRootCount={{nested.totalRootCount}}
             @unhidePost={{nested.unhidePost}}
             @unlockPost={{nested.unlockPost}}
             @viewFullThread={{nested.viewFullThread}}
@@ -185,7 +187,6 @@ export default <template>
 
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="topic-above-post-stream"
               @outletArgs={{lazyHash
                 model=@controller.model
@@ -204,15 +205,12 @@ export default <template>
             >
               {{#if @controller.editingTopic}}
                 <div class="edit-topic-title">
-                  <PrivateMessageGlyph
-                    @shouldShow={{@controller.model.isPrivateMessage}}
-                  />
-
                   <TopicTitleEditor
                     @buffered={{@controller.buffered}}
                     @bufferedTitle={{@controller.buffered.title}}
                     @isEditingLocalization={{@controller.editingTopicLocalization}}
                     @model={{@controller.model}}
+                    @onTranslationTitleChange={{@controller.updateTranslationTitle}}
                     @translationLocale={{@controller.translationLocale}}
                     @translationTitle={{@controller.translationTitle}}
                   />
@@ -246,9 +244,7 @@ export default <template>
                 <h1
                   {{! Prevent duplicating the topic title heading on screen readers when the header is displaying the title
                 in the header }}
-                  aria-hidden={{booleanString
-                    @controller.titleIsVisibleOnHeader
-                  }}
+                  aria-hidden={{if @controller.titleIsVisibleOnHeader "true"}}
                   data-topic-id={{@controller.model.id}}
                 >
                   {{#unless @controller.model.is_warning}}
@@ -369,7 +365,7 @@ export default <template>
               </div>
             {{/if}}
 
-            <PluginOutlet @connectorTagName="div" @name="above-timeline" />
+            <PluginOutlet @name="above-timeline" />
 
             <TopicNavigation
               class="topic-navigation"
@@ -379,7 +375,6 @@ export default <template>
               as |info toggleProgressExpansion footerSlot|
             >
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation"
                 @outletArgs={{lazyHash
                   topic=@controller.model
@@ -434,7 +429,6 @@ export default <template>
                     @topic={{@controller.model}}
                   >
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="before-topic-progress"
                       @outletArgs={{lazyHash
                         model=@controller.model
@@ -467,7 +461,6 @@ export default <template>
               {{/if}}
 
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-navigation-bottom"
                 @outletArgs={{lazyHash model=@controller.model}}
               />
@@ -482,7 +475,6 @@ export default <template>
             }}
               <div class="topic-footer-presence">
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-footer-presence"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -498,7 +490,6 @@ export default <template>
                 <div class="posts-wrapper">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="topic-above-posts"
                       @outletArgs={{lazyHash model=@controller.model}}
                     />
@@ -692,7 +683,6 @@ export default <template>
                 </DConditionalLoadingSpinner>
 
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="topic-area-bottom"
                   @outletArgs={{lazyHash model=@controller.model}}
                 />
@@ -708,7 +698,6 @@ export default <template>
               {{#if @controller.currentUser}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="topic-above-footer-buttons"
                     @outletArgs={{lazyHash model=@controller.model}}
                   />
@@ -749,7 +738,6 @@ export default <template>
 
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="topic-above-suggested"
                 @outletArgs={{lazyHash model=@controller.model}}
               />

@@ -74,15 +74,23 @@ module PageObjects
       end
 
       def has_topic_title_editor?
-        has_css?("#topic-title input#edit-title")
+        has_css?("#topic-title #edit-title")
       end
 
       def has_no_topic_title_editor?
-        has_no_css?("#topic-title input#edit-title")
+        has_no_css?("#topic-title #edit-title")
       end
 
       def has_post_content?(post_number:, content:)
         find(post_by_number_selector(post_number)).has_content?(content)
+      end
+
+      def has_collapsed_details?(summary)
+        has_css?(".cooked details:not([open]) > summary", text: summary, exact_text: true)
+      end
+
+      def expand_details(summary)
+        find(".cooked details > summary", text: summary, exact_text: true).click
       end
 
       def has_deleted_post?(post)

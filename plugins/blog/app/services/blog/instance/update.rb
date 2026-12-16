@@ -61,5 +61,6 @@ class Blog::Instance::Update
 
   def sync_discussion_embedding
     Blog::DiscussionEmbedding.sync
+    Blog::AnonymousResponses.expire!
   end
 end

@@ -62,19 +62,9 @@
       width: 100%;
     }
 
-    .lightbox-wrapper {
-      .meta .informations {
-        display: none;
-      }
-
-      .meta .filename {
-        flex-grow: 3;
-      }
-
-      // full-height lightbox element in container
-      > .lightbox {
-        height: 100%;
-      }
+    // full-height lightbox element in container
+    .lightbox-wrapper > .lightbox {
+      height: 100%;
     }
 
     // when staging edits

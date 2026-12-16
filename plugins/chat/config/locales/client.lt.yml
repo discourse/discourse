@@ -636,6 +636,7 @@ lt:
           other: "<span>%{commaSeparatedUsernames} ir %{count} kiti sureagavo su </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Perjungti įrankių juostą"
+        rich_text: "Raiškusis tekstas"
         italic_text: "pasviras tekstas"
         bold_text: "paryškintas tekstas"
         code_text: "kodo tekstas"
@@ -878,6 +879,10 @@ lt:
         options:
           frequent: "Dažniausiai naudojamos pokalbių reakcijos"
           custom: "Individualios reakcijos"
+      command_center:
+        group: "Pokalbis"
+        new_message: "Naujas pokalbio pranešimas"
+        chat_with_group: "Pokalbis su %{group}"
     notifications:
       chat_invitation: "pakvietė jus prisijungti prie pokalbių kanalo"
       chat_invitation_html: "<span>%{username}</span> <span>pakvietė jus prisijungti prie pokalbių kanalo</span>"

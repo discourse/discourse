@@ -404,6 +404,15 @@ sv:
         skipped: "Uppladdningen %{upload_id} (%{filename}) skickades inte: %{message}"
     tools:
       custom_name: "%{name} (anpassad)"
+      catalog_names:
+        change_topic_category: "Ändra ämneskategori"
+        create_category: "Skapa kategori"
+        create_tag: "Skapa tagg"
+        delete_category: "Ta bort kategori"
+        edit_category: "Uppdatera kategori"
+        list_categories: "Visar kategorier"
+        list_tags: "Visar taggar"
+        set_category_permissions: "Ställ in kategoribehörigheter"
       presets:
         browse_web_jina:
           name: "Hämta webbsidor (jina.ai)"
@@ -960,21 +969,24 @@ sv:
           base_query:
             name: "Sökfråga att lägga till"
             description: "Sökfråga som används som tillägg. Exempel: 'site:example.com' tar bara med resultat från example.com, och before:2022-01-01 tar bara med resultat från 2021 och tidigare. Den här texten läggs till före sökfrågan."
+        categories:
+          read_private:
+            name: "Läs privata inlägg"
+        tags:
+          read_private:
+            name: "Läs privata inlägg"
         read:
           read_private:
             name: "Läs privata ämnen"
-            description: "Tillåt åtkomst till alla ämnen som användaren kan se (som standard tas bara offentliga ämnen med)"
         read_post:
           read_private:
             name: "Läs privata inlägg"
-            description: "Ge åtkomst till inlägg som användaren kan se (som standard ingår bara offentliga inlägg)"
           max_invocations:
             name: "Högsta antal anrop"
             description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
         search:
           search_private:
             name: "Sök i privata ämnen"
-            description: "Ta med alla ämnen som användaren har åtkomst till i sökresultaten (som standard tas bara offentliga ämnen med)"
           max_results:
             name: "Maximalt antal resultat"
             description: "Maximalt antal resultat som ska ingå i sökningen – om fältet lämnas tomt används standardreglerna och antalet anpassas efter modellen. Högsta värdet är 100."
@@ -1365,6 +1377,9 @@ sv:
         errors:
           no_query: "Du måste ange ett kategorinamn eller dess kortnamn i webbadressen."
           not_allowed: "Kategorisökning är bara tillgänglig för personer som hanterar kategorier och i privata konversationer."
+      get_category:
+        errors:
+          not_found: "Kategorin hittades inte."
       set_category_permissions:
         errors:
           unavailable: "Det går inte att ändra kategoribehörigheter på den här webbplatsen."
@@ -1608,6 +1623,7 @@ sv:
         theme_components: "Färdiga temakomponenter, till exempel egna länkar i sidhuvudet: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "ingen"
+      server_locked: "En global inställning håller MCP-servern avstängd, så den kan inte aktiveras här."
       notes:
         approved_domains: "AI-program kan bara logga in från godkända domäner (%{domains}). Om ett programs inloggningssida säger att sidan är privat lägger du till dess domän, till exempel claude.ai eller chatgpt.com, under MCP-inställningar: %{settings_url}"
         pre_registered_only: "AI-program kan bara logga in när en administratör har registrerat dem under OAuth-klienter: %{clients_url}"

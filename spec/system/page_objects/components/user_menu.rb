@@ -81,7 +81,7 @@ module PageObjects
       end
 
       def click_notification_with_href(href_substring)
-        # Refreshing the notification list can replace the link while Playwright is about to click it.
+        # Refreshing the notification list can replace the link before it is clicked.
         locator(".user-menu .notification a[href*='#{href_substring}']").click(
           timeout: Capybara.default_max_wait_time * 1000,
         )

@@ -24,6 +24,7 @@ import { getURLWithCDN } from "discourse/lib/get-url";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
 import { prioritizeNameInUx } from "discourse/lib/settings";
 import { emojiUnescape } from "discourse/lib/text";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { escapeExpression } from "discourse/lib/utilities";
 import User from "discourse/models/user";
 import DButton from "discourse/ui-kit/d-button";
@@ -176,6 +177,19 @@ export default class UserCardContents extends CardContentsBase {
       return `/u/${this.user.username_lower}/preferences/account`;
     }
     return this.user.path;
+  }
+
+  get avatarLink() {
+    return applyValueTransformer(
+      "user-card-avatar-link",
+      { href: this.avatarUrl },
+      {
+        user: this.user,
+        currentUser: this.currentUser,
+        topic: this.viewingTopic ? this.topic : null,
+        post: this.post,
+      }
+    );
   }
 
   @computed("model.id", "currentUser.id")
@@ -502,28 +516,31 @@ export default class UserCardContents extends CardContentsBase {
                       class="card-huge-avatar"
                     >{{dBoundAvatar this.user "huge"}}</span>
                   {{else}}
-                    <a
-                      aria-hidden="true"
-                      class="card-huge-avatar"
-                      href={{this.avatarUrl}}
-                      tabindex="-1"
-                    >
-                      {{dBoundAvatar this.user "huge"}}
-                      {{#if this.isOwnCard}}
-                        <span class="own-avatar-pencil">
-                          <span class="own-avatar-pencil--icon">
-                            {{dIcon "pencil"}}
+                    {{#let this.avatarLink as |avatarLink|}}
+                      <a
+                        aria-hidden={{unless avatarLink.label "true"}}
+                        aria-label={{avatarLink.label}}
+                        class="card-huge-avatar"
+                        href={{avatarLink.href}}
+                        tabindex={{unless avatarLink.label "-1"}}
+                        title={{avatarLink.label}}
+                      >
+                        {{dBoundAvatar this.user "huge"}}
+                        {{#if this.isOwnCard}}
+                          <span class="own-avatar-pencil">
+                            <span class="own-avatar-pencil--icon">
+                              {{dIcon "pencil"}}
+                            </span>
                           </span>
-                        </span>
-                      {{/if}}
-                    </a>
+                        {{/if}}
+                      </a>
+                    {{/let}}
                   {{/if}}
 
                   <DUserAvatarFlair @user={{this.user}} />
 
                   <div>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="user-card-avatar-flair"
                       @outletArgs={{lazyHash user=this.user}}
                     />
@@ -610,7 +627,6 @@ export default class UserCardContents extends CardContentsBase {
                   {{/if}}
                 </div>
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="user-card-after-username"
                   @outletArgs={{lazyHash
                     user=this.user
@@ -638,7 +654,6 @@ export default class UserCardContents extends CardContentsBase {
                 {{/if}}
                 <div class="names__post-names">
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-card-post-names"
                     @outletArgs={{lazyHash user=this.user}}
                   />
@@ -658,7 +673,6 @@ export default class UserCardContents extends CardContentsBase {
                 </li>
               {{/if}}
               <PluginOutlet
-                @connectorTagName="li"
                 @name="user-card-below-message-button"
                 @outletArgs={{lazyHash user=this.user close=this.close}}
               />
@@ -696,13 +710,11 @@ export default class UserCardContents extends CardContentsBase {
                 </li>
               {{/if}}
               <PluginOutlet
-                @connectorTagName="li"
                 @name="user-card-additional-buttons"
                 @outletArgs={{lazyHash user=this.user close=this.close}}
               />
             </ul>
             <PluginOutlet
-              @connectorTagName="div"
               @name="user-card-additional-controls"
               @outletArgs={{lazyHash
                 user=this.user
@@ -839,7 +851,6 @@ export default class UserCardContents extends CardContentsBase {
                 {{/if}}
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="user-card-location-and-website"
                     @outletArgs={{lazyHash user=this.user}}
                   />
@@ -895,14 +906,12 @@ export default class UserCardContents extends CardContentsBase {
                   </div>
                 {{/if}}
                 <PluginOutlet
-                  @connectorTagName="div"
                   @name="user-card-metadata"
                   @outletArgs={{lazyHash user=this.user}}
                 />
               </div>
             {{/unless}}
             <PluginOutlet
-              @connectorTagName="div"
               @name="user-card-after-metadata"
               @outletArgs={{lazyHash user=this.user}}
             />
@@ -941,7 +950,6 @@ export default class UserCardContents extends CardContentsBase {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="div"
             @name="user-card-before-badges"
             @outletArgs={{lazyHash user=this.user}}
           />

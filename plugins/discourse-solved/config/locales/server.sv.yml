@@ -10,7 +10,6 @@ sv:
     support:
       name: "Stöd"
       title: "stöd"
-      description: "Här kan medlemmar ställa frågor och markera svar som lösningar."
   discourse_solved:
     category_type:
       allow_accepted_answers:

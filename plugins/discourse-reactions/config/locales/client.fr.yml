@@ -34,9 +34,30 @@ fr:
         cant_remove: "Vous ne pouvez plus supprimer votre J'aime"
         unauthenticated: "Veuillez vous inscrire ou vous connecter pour aimer cet article"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Nécessite l'activation de l'extension Reactions"
+      nodes:
+        "action:post_reaction": "Réagir à la publication"
+        "trigger:post_reaction_changed": "Réaction à une publication modifiée"
+      node_descriptions:
+        "action:post_reaction": "Ajouter ou supprimer une réaction sur une publication"
+        "trigger:post_reaction_changed": "Se déclenche lorsqu'une réaction sur une publication est ajoutée, remplacée ou supprimée. L'utilisateur est l'auteur ; l'acteur est la personne qui a réagi."
+        "trigger:post_reaction_changed_v1": "Se déclenche lorsqu'une réaction sur une publication est ajoutée, remplacée ou supprimée. L'utilisateur est la personne qui a réagi, et non l'auteur."
+      post_reaction:
+        operations:
+          add: "Ajouter une réaction"
+          remove: "Supprimer la réaction"
+        reaction: "Réaction"
+        if_exists: "Si l'utilisateur a déjà réagi"
+        if_exists_description: "Les utilisateurs ne peuvent avoir qu'une seule réaction par publication"
+        if_exists_keep: "Conserver sa réaction"
+        if_exists_replace: "Remplacer sa réaction"
       post_reaction_changed:
         changes_added: "Ajouté"
+        changes_replaced: "Remplacée"
         changes_removed: "Supprimé"
+        reaction: "Réaction"
+        reaction_description: "Se déclencher uniquement lorsque cette réaction est ajoutée, remplacée ou supprimée. Laissez vide pour correspondre à n'importe quelle réaction."
     notifications:
       reaction_1_user_multiple_posts:
         one: "a réagi à %{count} de vos messages"

@@ -4,6 +4,9 @@ module ::Blog
   class ArticleVariables
     include ActionView::Helpers::DateHelper
 
+    # Sharp at twice the size themes show beside a byline.
+    AVATAR_SIZE = 96
+
     class Placeholder
       def to_h
         {
@@ -13,6 +16,7 @@ module ::Blog
           "standfirst" => "",
           "author" => nil,
           "author_url" => nil,
+          "author_avatar_url" => nil,
           "authors" => [],
           "published_at" => nil,
           "date" => "",
@@ -45,13 +49,17 @@ module ::Blog
       revision: publication.article,
       topic: publication.discussion_topic,
       preview_token: nil,
-      co_author_users: nil
+      credited_users: nil,
+      author_groups: nil,
+      visible_tags: nil
     )
       @publication = publication
       @revision = revision
       @topic = topic
       @preview_token = preview_token
-      @co_author_users = co_author_users
+      @credited_users = credited_users
+      @author_groups = author_groups
+      @visible_tags = visible_tags
     end
 
     def summary(index: 0)
@@ -62,6 +70,7 @@ module ::Blog
         "standfirst" => @revision.data["excerpt"].presence,
         "author" => authors.map { _1.values_at("name", "separator").join }.join.presence,
         "author_url" => authors.first&.dig("url"),
+        "author_avatar_url" => authors.first&.dig("avatar_url"),
         "authors" => authors,
         "published_at" => published_at&.iso8601,
         "date" => published_at && format_date(published_at),
@@ -77,16 +86,13 @@ module ::Blog
         "replies_label" => I18n.t("blog.replies", count: replies),
         "index" => format("%02d", index + 1),
         "updated_label" => updated_label,
+        "tags" => tags,
       }
     end
 
     def to_h
       summary.merge(
         "body_html" => TemplateRenderer::Html.new(ArticleHtml.render(@revision.cooked)),
-        "tags" =>
-          @revision.public_tags.map do |tag|
-            { "name" => tag.name, "url" => url("/tag/#{tag.slug}") }
-          end,
         "cover_url" => (@revision.absolute_image_url if @revision.cover?),
         "cover_alt" => cover_alt,
         "cover_width" => (@revision.data["cover_width"] if @revision.cover?),
@@ -96,14 +102,24 @@ module ::Blog
 
     private
 
+    # In the order they were published with; listings pass one lookup for every card.
+    def tags
+      tags_by_name = @visible_tags || @revision.public_tags.index_by(&:name)
+      Array(@revision.data["tags"]).filter_map do |name|
+        tag = tags_by_name[name]
+        { "name" => tag.name, "url" => url("/tag/#{tag.slug}") } if tag
+      end
+    end
+
     def authors
       @authors ||=
         begin
-          credited = @revision.authors(@topic&.user, users: @co_author_users)
-          credited.each_with_index.map do |(user, name), index|
+          credited = @revision.authors(@topic&.user, users: @credited_users, groups: @author_groups)
+          credited.each_with_index.map do |(author, name), index|
             {
               "name" => name,
-              "url" => url(Revision.author_path(user)),
+              "url" => url(Revision.author_path(author)),
+              "avatar_url" => Revision.author_avatar_url(author, size: AVATAR_SIZE),
               "separator" => author_separator(index, credited.size),
             }
           end

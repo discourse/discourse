@@ -14,6 +14,7 @@ class BasicCategorySerializer < ApplicationSerializer
              :post_count,
              :position,
              :description,
+             :description_mode,
              :description_text,
              :description_excerpt,
              :topic_url,

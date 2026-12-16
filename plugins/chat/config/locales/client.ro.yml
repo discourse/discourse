@@ -171,6 +171,7 @@ ro:
           few: "<span>%{commaSeparatedUsernames} și încă %{count} au reacționat cu </span>:%{emoji}:"
           other: "<span>%{commaSeparatedUsernames} și încă %{count} au reacționat cu </span>:%{emoji}:"
       composer:
+        rich_text: "Text îmbogățit"
         italic_text: "text italic"
         bold_text: "text aldin"
         send: "Trimite"

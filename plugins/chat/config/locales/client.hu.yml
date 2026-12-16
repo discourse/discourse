@@ -432,6 +432,7 @@ hu:
           other: "<span>%{commaSeparatedUsernames} és további %{count} a következővel reagált </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Eszköztár be/ki"
+        rich_text: "Részletes szövegszerkesztő"
         italic_text: "kiemelt szöveg"
         bold_text: "félkövér szöveg"
         code_text: "kódszöveg"
@@ -635,6 +636,10 @@ hu:
         options:
           frequent: "Leggyakrabban használt csevegési reakciók"
           custom: "Egyéni reakciók"
+      command_center:
+        group: "Csevegés"
+        new_message: "Új csevegőüzenet"
+        chat_with_group: "Csevegés velük: %{group}"
     notifications:
       chat_invitation: "meghívta Önt, hogy csatlakozzon egy csevegőcsatornához"
       chat_invitation_html: "<span>%{username}</span> <span>meghvta Önt, hogy csatlakozzon egy csevegőcsatornához</span>"

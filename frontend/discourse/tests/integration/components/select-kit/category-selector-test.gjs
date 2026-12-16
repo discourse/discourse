@@ -47,5 +47,23 @@ module(
         .dom(this.subject.rowByIndex(1).el())
         .hasText("Parent Category× 95+ Subcategories");
     });
+
+    test("draws the +subcategories note once, after a subcategory with children", async function (assert) {
+      this.value = [];
+
+      await render(
+        <template><CategorySelector @categories={{this.value}} /></template>
+      );
+      await this.subject.expand();
+      await this.subject.fillInFilter("Sub Category");
+
+      const row = this.subject.rowByValue("1002+subcategories").el();
+      assert
+        .dom(".plus-subcategories", row)
+        .exists({ count: 1 }, "the parent's badge has no note of its own");
+      assert
+        .dom(".badge-category__wrapper:last-child .plus-subcategories", row)
+        .exists("the note follows the subcategory");
+    });
   }
 );

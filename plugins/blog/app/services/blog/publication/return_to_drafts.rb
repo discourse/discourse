@@ -44,6 +44,7 @@ class Blog::Publication::ReturnToDrafts
   def withdraw_article(publication:)
     publication.update!(published: false)
     publication.clear_schedule!
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 
   def log_withdrawal(guardian:, publication:)

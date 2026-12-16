@@ -84,6 +84,7 @@ class DiscoursePluginRegistry
   define_register :video_provider_adapters, Hash
 
   define_filtered_register :first_admin_bootstrap
+  define_filtered_register :bot_role_return_destinations
 
   define_filtered_register :staff_user_custom_fields
   define_filtered_register :public_user_custom_fields
@@ -213,7 +214,7 @@ class DiscoursePluginRegistry
     Archetype.register(name, options)
   end
 
-  JS_REGEX = /\.js$|\.js\.erb$|\.js\.es6\z/
+  JS_REGEX = /\.js$|\.js\.erb$/
 
   def self.register_asset(asset, opts = nil, plugin_directory_name = nil)
     if asset =~ JS_REGEX
