@@ -12,8 +12,11 @@ import DSelectDOM, {
   type DSelectTarget,
 } from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
-/** Drives a DSelect through its trigger, linked panel, and stable value hooks. */
-export class DSelect {
+/**
+ * Drives a DSelect through its trigger, linked panel, and stable value hooks. Build one with
+ * `dSelect()` or `dSelect.byIdentifier()`. Only its type is exported.
+ */
+class DSelect {
   #dom: DSelectDOM;
 
   /** Accepts a selector, a select's root or an element inside it, or a resolved DOM. */
@@ -405,5 +408,7 @@ dSelect.byIdentifier = function (
 ): DSelect {
   return new DSelect(DSelectDOM.byIdentifier(identifier, scope));
 };
+
+export type { DSelect };
 
 export default dSelect;
