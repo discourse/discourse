@@ -80,6 +80,10 @@ RSpec.describe Compression::SafeZipReader do
   end
 
   it "rejects archives whose declared entry count exceeds the central directory size" do
+    if !Zip.respond_to?(:validate_declared_number_of_entries=)
+      skip "rubyzip does not support validate_declared_number_of_entries"
+    end
+
     create_zip("a.xml" => "a")
     raw = File.binread(zip_path)
     eocd_offset = raw.rindex("PK\x05\x06")

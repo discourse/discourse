@@ -2,7 +2,9 @@
 
 require "zip"
 
-::Zip.validate_declared_number_of_entries = true
+if ::Zip.respond_to?(:validate_declared_number_of_entries=)
+  ::Zip.validate_declared_number_of_entries = true
+end
 
 module Compression
   class SafeZipReader
@@ -31,6 +33,8 @@ module Compression
     end
 
     def self.validate_entry_count!(path, max_entries)
+      return if !::Zip::File.respond_to?(:count_entries)
+
       if ::Zip::File.count_entries(path) > max_entries
         raise TooManyEntriesError, "Zip archive has too many entries"
       end
