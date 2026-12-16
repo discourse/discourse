@@ -108,11 +108,12 @@ module DiscourseEvents
         include_zoom_registration_required? && zoom_registration_required
       end
 
-      # Only ever reads the cache. Fetching here would put a blocking outbound
-      # request in the middle of serialization, once per event in a list. The
-      # `warm_livestream_onebox` job fills the cache and republishes the post.
+      # Only ever reads what the `warm_livestream_onebox` job stored. Fetching
+      # here would put a blocking outbound request in the middle of
+      # serialization, once per event in a list.
       def livestream_onebox
-        Oneboxer.cached_onebox(object.livestream_url).presence
+        return if !object.allowed_livestream_url?
+        object.stored_onebox(:livestream_onebox, object.livestream_url)
       end
 
       def livestream_chat_channel_id
@@ -256,9 +257,9 @@ module DiscourseEvents
         include_recording_url?
       end
 
-      # Cache only, as with `livestream_onebox`; `warm_recording_onebox` fills it.
+      # Stored by `warm_recording_onebox`, as with `livestream_onebox`.
       def recording_onebox
-        Oneboxer.cached_onebox(object.recording_link).presence
+        object.stored_onebox(:recording_onebox, object.recording_link)
       end
 
       def include_description_html?

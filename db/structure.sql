@@ -5506,7 +5506,13 @@ CREATE TABLE public.discourse_post_event_events (
     registration_topic_id bigint,
     registration_form_id bigint,
     registration_notify boolean DEFAULT true NOT NULL,
-    registration_summary_pending boolean DEFAULT false NOT NULL
+    registration_summary_pending boolean DEFAULT false NOT NULL,
+    livestream_onebox text,
+    livestream_onebox_url text,
+    livestream_onebox_policy text,
+    recording_onebox text,
+    recording_onebox_url text,
+    recording_onebox_policy text
 );
 
 
@@ -27542,6 +27548,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261216114454'),
+('20261215163826'),
 ('20261215055845'),
 ('20261215015105'),
 ('20261215012353'),

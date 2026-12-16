@@ -306,12 +306,17 @@ export default class DiscoursePostEventEvent {
     this.livestream = event.livestream;
     this.allowAnonymousLivestream = event.allowAnonymousLivestream;
     this.zoomRegistrationRequired = event.zoomRegistrationRequired;
-    this.livestreamOnebox = event.livestreamOnebox;
+    // Assigning the same markup again would re-render the embed and restart playback.
+    if (this.livestreamOnebox !== event.livestreamOnebox) {
+      this.livestreamOnebox = event.livestreamOnebox;
+    }
     this.livestreamUrl = event.livestreamUrl;
     this.livestreamChatChannelId = event.livestreamChatChannelId;
     this.isZoomLivestream = event.isZoomLivestream;
     this.recordingUrl = event.recordingUrl;
-    this.recordingOnebox = event.recordingOnebox;
+    if (this.recordingOnebox !== event.recordingOnebox) {
+      this.recordingOnebox = event.recordingOnebox;
+    }
     this.rrule = event.rrule;
     this.maxAttendees = event.maxAttendees;
     this.atCapacity = event.atCapacity;

@@ -4,6 +4,7 @@ module PageObjects
   module Pages
     class TopicLivestream < PageObjects::Pages::Base
       LIVESTREAM_URL = "https://www.youtube.com/live/abc123"
+      LIVESTREAM_ONEBOX = "<aside class='livestream-player'>livestream</aside>"
 
       def register_for_zoom
         click_button(I18n.t("js.discourse_events.livestream.zoom.register_to_join"))
@@ -25,11 +26,8 @@ module PageObjects
         has_no_css?(".discourse-calendar-livestream-zoom-page__frame")
       end
 
-      def cache_livestream_onebox
-        Discourse.cache.write(
-          Oneboxer.onebox_cache_key(LIVESTREAM_URL),
-          { onebox: "<aside>cached livestream</aside>" },
-        )
+      def stub_livestream_onebox
+        Oneboxer.stubs(:compute_external_onebox).returns({ onebox: LIVESTREAM_ONEBOX })
       end
 
       def create_regular_topic(composer, topic_page)

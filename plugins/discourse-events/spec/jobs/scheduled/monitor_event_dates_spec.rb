@@ -32,6 +32,48 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
   let(:past_date_no_end_time) { past_event_no_end_time.event_dates.first }
 
   describe "#execute" do
+    context "with a livestream" do
+      let(:livestream_url) { "https://www.youtube.com/live/abc123" }
+      let(:event) do
+        Fabricate(
+          :event,
+          livestream: true,
+          location: livestream_url,
+          original_starts_at: 1.day.from_now,
+          original_ends_at: 1.day.from_now + 1.hour,
+        )
+      end
+      let(:event_date) { event.event_dates.first }
+      let(:job_args) { { event_id: event.id, url: livestream_url } }
+
+      before { Jobs.run_later! }
+
+      it "fetches the player again once, when the occurrence opens" do
+        freeze_time(event_date.opens_at - 1.minute)
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+
+        freeze_time(event_date.opens_at)
+        expect_enqueued_with(job: :warm_livestream_onebox, args: job_args) { job.execute({}) }
+
+        freeze_time(event_date.starts_at)
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+      end
+
+      it "skips a Zoom SDK livestream" do
+        SiteSetting.livestream_zoom_enabled = true
+        zoom_event =
+          Fabricate(
+            :event,
+            livestream: true,
+            location: "https://zoom.us/j/12345678901",
+            original_starts_at: 1.day.from_now,
+          )
+        freeze_time(zoom_event.event_dates.first.opens_at)
+
+        expect_not_enqueued_with(job: :warm_livestream_onebox) { job.execute({}) }
+      end
+    end
+
     it "schedules reminders with singular units" do
       past_event.update!(reminders: "notification.1.minute")
       freeze_time(past_date.starts_at - 30.seconds)
