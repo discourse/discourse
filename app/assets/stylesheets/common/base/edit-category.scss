@@ -86,6 +86,11 @@ $number-input-width: var(--form-kit-small-input);
     }
   }
 
+  &__description-mode .form-kit__container-help-text {
+    margin-block-start: var(--space-2);
+    color: var(--token-color-text-subtle);
+  }
+
   .add-required-tag-group,
   .edit-category-description {
     align-self: start;

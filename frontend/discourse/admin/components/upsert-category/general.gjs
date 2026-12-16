@@ -184,6 +184,20 @@ export default class UpsertCategoryGeneral extends Component {
     return this.args.category.id != null;
   }
 
+  get descriptionModeHelp() {
+    if (this.args.transientData.description_mode !== "topic") {
+      return;
+    }
+
+    if (this.args.category.topic_url) {
+      return i18n("category.description_mode.topic_help");
+    }
+
+    return this.isEditingExistingCategory
+      ? i18n("category.description_mode.topic_after_save")
+      : i18n("category.description_mode.topic_after_create");
+  }
+
   get #typeDefaults() {
     if (this.isEditingExistingCategory) {
       return;
@@ -532,30 +546,34 @@ export default class UpsertCategoryGeneral extends Component {
 
       {{#unless @category.isUncategorizedCategory}}
         <@form.Field
+          class="edit-category-page__description-mode"
           @format="max"
+          @helpText={{this.descriptionModeHelp}}
           @name="description_mode"
           @showOptional={{false}}
           @title={{i18n "category.description"}}
           @type="radio-group"
           as |field|
         >
-          <field.Control as |group|>
-            <group.Radio @value="topic" as |radio|>
-              <radio.Title>{{i18n
-                  "category.description_mode.topic"
-                }}</radio.Title>
-              <radio.Description>{{i18n
-                  "category.description_mode.topic_help"
-                }}</radio.Description>
-            </group.Radio>
-            <group.Radio @value="simple" as |radio|>
-              <radio.Title>{{i18n
-                  "category.description_mode.simple"
-                }}</radio.Title>
-              <radio.Description>{{i18n
-                  "category.description_mode.simple_help"
-                }}</radio.Description>
-            </group.Radio>
+          <field.Control
+            aria-labelledby={{field.labelId}}
+            class="--radio-cards"
+            as |group|
+          >
+            <div class="form-kit__inline-radio">
+              <group.Radio @value="simple" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.simple"}}
+                </radio.Title>
+              </group.Radio>
+              <group.Radio @value="topic" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.topic"}}
+                </radio.Title>
+              </group.Radio>
+            </div>
           </field.Control>
         </@form.Field>
 
@@ -563,7 +581,7 @@ export default class UpsertCategoryGeneral extends Component {
           <@form.Field
             @format="max"
             @name="simple_description"
-            @showOptional={{false}}
+            @showTitle={{false}}
             @title={{i18n "category.description_mode.editor_label"}}
             @type="composer"
             as |field|
@@ -580,16 +598,6 @@ export default class UpsertCategoryGeneral extends Component {
             @icon="pencil"
             @label="category.description_mode.edit_topic"
           />
-        {{else}}
-          <@form.Alert @icon="circle-info">
-            {{i18n
-              (if
-                this.isEditingExistingCategory
-                "category.description_mode.topic_after_save"
-                "category.description_mode.topic_after_create"
-              )
-            }}
-          </@form.Alert>
         {{/if}}
 
         <@form.Field
