@@ -4,9 +4,6 @@ import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
-// FormKit's date rules and date edits expect an unsigned year.
-const EARLIEST_EXPANDED_DATE = new Date("0000-01-01T00:00:00");
-
 function formatForInput(date) {
   return date ? moment(date).format("YYYY-MM-DD") : null;
 }
@@ -40,11 +37,6 @@ export default class FKControlCalendar extends FKBaseControl {
     return this.args.field.rules?.dateBeforeOrEqual?.date;
   }
 
-  get expandedMinDate() {
-    const minDate = this.minDate;
-    return minDate >= EARLIEST_EXPANDED_DATE ? minDate : EARLIEST_EXPANDED_DATE;
-  }
-
   get expandedDatePicker() {
     return (
       (this.args.expandedDatePickerOnDesktop ?? true) && this.site.desktopView
@@ -64,32 +56,21 @@ export default class FKControlCalendar extends FKBaseControl {
     this.args.field.set(updatedDate);
   }
 
-  // Clearing the last segment from the keyboard fires no input or change
-  // event, so a full clear is committed on keyup and blur
+  // Clearing the last segment from the keyboard fires no input or change event
   @action
   commitClear(storedValue, commit, event) {
-    const input = event.target;
-
-    if (input.validity.badInput || input.value || !storedValue) {
-      return;
-    }
-
-    // Browsers also show an empty input for unsupported values like year zero.
-    const probe = input.cloneNode();
-    probe.value = storedValue;
-    if (probe.value) {
+    const { validity, value } = event.target;
+    if (!validity.badInput && !value && storedValue) {
       commit(event);
     }
   }
 
-  // While a segment is being retyped, the input reports "" with `badInput`,
-  // which the setters ignore. If it's left that way, show the stored value.
+  // A partially cleared input reports "" with `badInput`, which the setters
+  // ignore. If it's left that way, show the stored value again.
   @action
-  syncOnBlur(storedValue, commit, event) {
+  restoreOnBlur(storedValue, event) {
     if (event.target.validity.badInput) {
       event.target.value = storedValue ?? "";
-    } else {
-      this.commitClear(storedValue, commit, event);
     }
   }
 
@@ -136,9 +117,8 @@ export default class FKControlCalendar extends FKBaseControl {
         name={{@field.name}}
         @containerId={{this.containerId}}
         @maxDate={{this.maxDate}}
-        @minDate={{this.expandedMinDate}}
+        @minDate={{this.minDate}}
         @onSelect={{this.setDate}}
-        @scopeKeyboardInput={{true}}
         @value={{readonly @field.value}}
       />
       <div
@@ -157,7 +137,7 @@ export default class FKControlCalendar extends FKBaseControl {
         name={{@field.name}}
         type="date"
         value={{this.date}}
-        {{on "blur" (fn this.syncOnBlur this.date this.setNativeDate)}}
+        {{on "blur" (fn this.restoreOnBlur this.date)}}
         {{on "change" this.setNativeDate}}
         {{on "keyup" (fn this.commitClear this.date this.setNativeDate)}}
       />
@@ -170,7 +150,7 @@ export default class FKControlCalendar extends FKBaseControl {
         step="900"
         type="time"
         value={{this.time}}
-        {{on "blur" (fn this.syncOnBlur this.time this.setTime)}}
+        {{on "blur" (fn this.restoreOnBlur this.time)}}
         {{on "input" this.setTime}}
         {{on "keyup" (fn this.commitClear this.time this.setTime)}}
       />

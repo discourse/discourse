@@ -31,11 +31,10 @@ export default class ValidationParser {
   }
 
   parseDateString(input) {
-    const [year, month, day] = input.split("-").map(Number);
-    // Start at local midnight and avoid the constructor's 1900 offset for years below 100.
-    const date = new Date(2000, 0, 1);
-    date.setFullYear(year, month - 1, day);
-    return date;
+    let [year, month, day] = input.split("-").map(Number);
+    month -= 1;
+
+    return new Date(year, month, day);
   }
 
   requiredRule(args = "") {

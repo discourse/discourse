@@ -15,6 +15,11 @@ const DAY_OFFSETS = new Map([
   ["ArrowDown", 7],
 ]);
 
+function dayButtonDate(button) {
+  const { pikaYear, pikaMonth, pikaDay } = button.dataset;
+  return new Date(pikaYear, pikaMonth, pikaDay);
+}
+
 function handleDayKeyDown(picker, event) {
   const offset = DAY_OFFSETS.get(event.key);
   if (!offset || !event.target.matches("td:not(.is-disabled) > .pika-day")) {
@@ -22,11 +27,35 @@ function handleDayKeyDown(picker, event) {
   }
 
   event.preventDefault();
-  const { pikaYear, pikaMonth, pikaDay } = event.target.dataset;
-  const day = moment([Number(pikaYear), Number(pikaMonth), Number(pikaDay)]);
-  picker.setDate(day.add(offset, "days").toDate());
-  // Pikaday rebuilds the day buttons when the selection changes.
+  const date = dayButtonDate(event.target);
+  date.setDate(date.getDate() + offset);
+  picker.setDate(date);
+  // Redrawing replaces the focused button
   picker.el.querySelector("td.is-selected > .pika-day")?.focus();
+}
+
+// Pikaday only reacts to mousedown, which keyboard activation doesn't fire
+function handleKeyboardClick(picker, event) {
+  const { target } = event;
+  if (event.detail !== 0 || target.closest(".is-disabled")) {
+    return;
+  }
+
+  let focusSelector;
+  if (target.matches(".pika-prev")) {
+    picker.prevMonth();
+    focusSelector = ".pika-prev";
+  } else if (target.matches(".pika-next")) {
+    picker.nextMonth();
+    focusSelector = ".pika-next";
+  } else if (target.matches(".pika-day")) {
+    picker.setDate(dayButtonDate(target));
+    focusSelector = "td.is-selected > .pika-day";
+  } else {
+    return;
+  }
+
+  picker.el.querySelector(focusSelector)?.focus();
 }
 
 @classNames("date-picker-wrapper")
@@ -40,13 +69,9 @@ export default class DDatePicker extends Component {
   /** @type {Date | null | undefined} */
   maxDate = null;
 
-  scopeKeyboardInput = false;
+  #appliedBounds = null;
 
-  #lastOutOfRangeBoundTime = null;
-  #pickerMaxDateTime = null;
-  #pickerMinDateTime = null;
-
-  /** @type {{ calendars: { year: number, month: number }[], getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, setMinDate: (date: Date | null) => void, setMaxDate: (date: Date | null) => void, gotoDate: (date: Date) => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
+  /** @type {{ el: HTMLElement, getDate: () => Date | null, setDate: (date: Date | string | null, preventOnSelect?: boolean) => void, setMinDate: (date: Date | null) => void, setMaxDate: (date: Date | null) => void, prevMonth: () => void, nextMonth: () => void, destroy: () => void } | (HTMLInputElement & { hide: () => void, destroy: () => void }) | null} */
   _picker = null;
 
   @computed("_placeholder")
@@ -66,90 +91,39 @@ export default class DDatePicker extends Component {
   didUpdateAttrs() {
     super.didUpdateAttrs(...arguments);
 
-    if (!this.containerId || !this._picker || !("setDate" in this._picker)) {
+    if (!this.containerId || this.site.mobileView || !this._picker) {
       return;
     }
 
-    this.#syncPickerDate(this._picker);
+    this.#syncBounds(this._picker);
+    this.#syncSelection(this._picker);
   }
 
-  #outOfRangeBound(date, unit = "day") {
-    if (this.containerId) {
-      if (this.minDate && date.isBefore(this.minDate, unit)) {
-        return this.minDate;
-      }
-      if (this.maxDate && date.isAfter(this.maxDate, unit)) {
-        return this.maxDate;
-      }
+  // Redrawing on every update would drop the focus from the day buttons
+  #syncBounds(picker) {
+    const bounds = `${this.minDate?.getTime()}-${this.maxDate?.getTime()}`;
+    if (bounds === this.#appliedBounds) {
+      return;
     }
-    return null;
+
+    this.#appliedBounds = bounds;
+    // Pikaday resets the passed dates to the start of the day
+    picker.setMinDate(this.minDate && new Date(this.minDate));
+    picker.setMaxDate(this.maxDate && new Date(this.maxDate));
   }
 
-  #syncPickerBounds(picker, initialize) {
-    const minDateTime = this.minDate?.getTime() ?? null;
-    const maxDateTime = this.maxDate?.getTime() ?? null;
-
-    // The constructor discards inverted bounds. Applying them individually disables every day.
-    const applyBounds =
-      !initialize ||
-      (this.containerId &&
-        minDateTime !== null &&
-        maxDateTime !== null &&
-        minDateTime > maxDateTime);
-    const minChanged = applyBounds && minDateTime !== this.#pickerMinDateTime;
-    const maxChanged = applyBounds && maxDateTime !== this.#pickerMaxDateTime;
-
-    if (minChanged) {
-      picker.setMinDate(minDateTime === null ? null : new Date(minDateTime));
-    }
-    if (maxChanged) {
-      picker.setMaxDate(maxDateTime === null ? null : new Date(maxDateTime));
-    }
-
-    this.#pickerMinDateTime = minDateTime;
-    this.#pickerMaxDateTime = maxDateTime;
-    return minChanged || maxChanged;
-  }
-
-  #syncPickerMonth(picker, { year, month } = picker.calendars[0]) {
-    const viewed = moment([year, month]);
-    const target = this.#outOfRangeBound(viewed, "month") ?? viewed.toDate();
-    const current = picker.calendars[0];
-    if (
-      current.year !== target.getFullYear() ||
-      current.month !== target.getMonth()
-    ) {
-      picker.gotoDate(target);
-    }
-  }
-
-  #syncPickerDate(picker, initialize = false) {
-    const boundsChanged = this.#syncPickerBounds(picker, initialize);
-    // Restoring a selection with setDate also navigates to its month.
-    const browsedMonth = picker.calendars[0];
-
+  #syncSelection(picker) {
     const date = this.value ? moment(this.value) : null;
-    const bound = this.#outOfRangeBound(date ?? moment());
-    const selection = bound ? null : date;
-    const selected = picker.getDate();
-    if (
-      initialize ||
-      (selection ? !selection.isSame(selected, "day") : selected)
-    ) {
-      picker.setDate(selection?.toDate() ?? null, true);
-    }
+    // An inline picker would highlight the nearest bound instead
+    const outOfRange =
+      this.containerId &&
+      ((this.minDate && date?.isBefore(this.minDate, "day")) ||
+        (this.maxDate && date?.isAfter(this.maxDate, "day")));
+    const selection = outOfRange ? null : (date?.toDate() ?? null);
 
-    const boundTime = bound?.getTime() ?? null;
-    if (boundsChanged) {
-      this.#syncPickerMonth(picker, browsedMonth);
-    } else if (
-      bound &&
-      (initialize || date) &&
-      this.#lastOutOfRangeBoundTime !== boundTime
-    ) {
-      picker.gotoDate(bound);
+    if (selection?.toDateString() !== picker.getDate()?.toDateString()) {
+      picker.setDate(selection, true);
     }
-    this.#lastOutOfRangeBoundTime = boundTime;
   }
 
   @on("didInsertElement")
@@ -174,7 +148,8 @@ export default class DDatePicker extends Component {
         firstDay: 1,
         minDate: this.minDate,
         maxDate: this.maxDate,
-        keyboardInput: !this.scopeKeyboardInput,
+        // Arrow keys on the document would edit an always-visible picker
+        keyboardInput: !container,
         i18n: {
           previousMonth: i18n("dates.previous_month"),
           nextMonth: i18n("dates.next_month"),
@@ -188,18 +163,15 @@ export default class DDatePicker extends Component {
       const picker = new Pikaday(Object.assign(options, this._opts()));
       this._picker = picker;
       if (container) {
-        picker.el.addEventListener("change", (event) => {
-          if (event.target.matches(".pika-select-year")) {
-            this.#syncPickerMonth(picker);
-          }
-        });
-      }
-      if (this.scopeKeyboardInput) {
+        this.#syncBounds(picker);
         picker.el.addEventListener("keydown", (event) =>
           handleDayKeyDown(picker, event)
         );
+        picker.el.addEventListener("click", (event) =>
+          handleKeyboardClick(picker, event)
+        );
       }
-      this.#syncPickerDate(picker, true);
+      this.#syncSelection(picker);
     });
   }
 
