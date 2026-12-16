@@ -26,6 +26,7 @@ export default class AdminUsersListShowRoute extends DiscourseRoute {
           ? accountType
           : USER_ACCOUNT_TYPES.HUMAN,
       activation: query === "new" ? queryParams.activation : null,
+      suspended: query === "active" ? queryParams.suspended : null,
       bulkSelectedUsersMap: {},
       displayBulkActions: false,
     });

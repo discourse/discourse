@@ -10389,6 +10389,9 @@ en:
           all: "All users"
           activated: "Activated"
           not_activated: "Not activated"
+        suspended_filter:
+          all: "All users"
+          hide: "Hide suspended"
         account_type_filter:
           human: "Human accounts"
           bot: "Bot accounts"

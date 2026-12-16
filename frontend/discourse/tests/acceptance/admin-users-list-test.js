@@ -609,7 +609,7 @@ acceptance("Admin - Users List", function (needs) {
   });
 
   test("activation filter is only shown on the new tab", async function (assert) {
-    await visit("/admin/users/list/active");
+    await visit("/admin/users/list/staged");
     assert.dom(".d-filter-controls__dropdown").doesNotExist();
 
     await visit("/admin/users/list/new");
@@ -648,6 +648,99 @@ acceptance("Admin - Users List", function (needs) {
       "/admin/users/list/new?order=username",
       "clears both legacy search and activation while preserving sorting"
     );
+  });
+});
+
+acceptance("Admin - Users List - suspended users", function (needs) {
+  needs.user();
+
+  let lastSuspendedFilter;
+  const users = [
+    { id: 2, username: "sam" },
+    {
+      id: 3,
+      username: "temporary",
+      suspended_at: "2026-01-01T00:00:00.000Z",
+      suspended_till: "2099-01-01T00:00:00.000Z",
+    },
+    {
+      id: 4,
+      username: "forever",
+      suspended_at: "2026-01-01T00:00:00.000Z",
+      suspended_till: "3999-01-01T00:00:00.000Z",
+    },
+    {
+      id: 5,
+      username: "expired",
+      suspended_at: "2020-01-01T00:00:00.000Z",
+      suspended_till: "2020-02-01T00:00:00.000Z",
+    },
+  ];
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/users/list/active.json", (request) => {
+      lastSuspendedFilter = request.queryParams.suspended;
+
+      if (request.queryParams.suspended === "hide") {
+        return helper.response(
+          users.filter(
+            (user) => !["temporary", "forever"].includes(user.username)
+          )
+        );
+      }
+
+      return helper.response(users);
+    });
+
+    server.get("/admin/users/list/suspended.json", () =>
+      helper.response(users.slice(1, 3))
+    );
+  });
+
+  needs.hooks.beforeEach(() => (lastSuspendedFilter = undefined));
+
+  test("marks suspended users outside the suspended tab", async function (assert) {
+    await visit("/admin/users/list/active");
+
+    assert
+      .dom(".user:nth-child(1) .admin-users-list__suspended")
+      .doesNotExist("does not mark active users");
+    assert
+      .dom(
+        ".user:nth-child(2) .svg-icon-title:has(.admin-users-list__suspended)"
+      )
+      .hasAttribute("title", /^This user is suspended until .*2099/);
+    assert
+      .dom(
+        ".user:nth-child(3) .svg-icon-title:has(.admin-users-list__suspended)"
+      )
+      .hasAttribute("title", i18n("user.suspended_permanently"));
+    assert
+      .dom(".user:nth-child(4) .admin-users-list__suspended")
+      .doesNotExist("does not mark expired suspensions");
+
+    await visit("/admin/users/list/suspended");
+    assert.dom(".admin-users-list__suspended").doesNotExist();
+  });
+
+  test("hides suspended users on the active tab", async function (assert) {
+    await visit("/admin/users/list/active");
+
+    assert.dom(".users-list .user").exists({ count: 4 });
+    assert.strictEqual(lastSuspendedFilter, undefined, "shows all by default");
+
+    await fillIn(".d-filter-controls__dropdown", "hide");
+
+    assert.strictEqual(lastSuspendedFilter, "hide");
+    assert.dom(".users-list .user").exists({ count: 2 });
+    assert.true(currentURL().includes("suspended=hide"));
+
+    await visit("/admin/users/list/active?suspended=hide");
+    assert.strictEqual(lastSuspendedFilter, "hide", "restores from the URL");
+
+    await click(".d-filter-controls__reset");
+    assert.dom(".users-list .user").exists({ count: 4 });
+    assert.strictEqual(currentURL(), "/admin/users/list/active");
   });
 });
 
