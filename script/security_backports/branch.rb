@@ -202,10 +202,12 @@ class BackportBranch
     match = history.match(/^([a-f0-9]{40}) Backport source: ([a-f0-9]{40})$/)
     return if !match && !required
     raise "Unmanaged backport branch" unless match
-    JSON.parse(git("show", "-s", "--format=%b", match[1])).merge(
-      "sha" => match[1],
-      "source" => match[2],
-    )
+    data = JSON.parse(git("show", "-s", "--format=%b", match[1]))
+    return if !required && !data.is_a?(Hash)
+    data.merge("sha" => match[1], "source" => match[2])
+  rescue JSON::ParserError
+    raise if required
+    nil
   end
 
   def current?(record)

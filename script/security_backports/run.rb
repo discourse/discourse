@@ -4,6 +4,9 @@ require_relative "branch"
 require "uri"
 
 class SecurityBackports
+  class SkipBackports < StandardError
+  end
+
   class ReleaseChanged < StandardError
   end
 
@@ -14,7 +17,7 @@ class SecurityBackports
   SKIP = "skip-backport"
   CLOSED_BY_SKIP = "<!-- Closed by skip-backport -->"
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
-  private_constant :BACKPORT, :REPOSITORY, :MAIN, :RELEASE, :CHECK
+  private_constant :BACKPORT, :REPOSITORY, :MAIN, :RELEASE, :CHECK, :SKIP, :CLOSED_BY_SKIP
 
   def initialize
     @payload = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH")))
@@ -109,7 +112,8 @@ class SecurityBackports
     pulls = api("pulls?state=open&per_page=100", paginate: true)
     pulls.each do |pr|
       match = pr.dig("head", "ref").to_s.match(BACKPORT)
-      next unless pr["draft"] && match && match[2] == @number.to_s
+      next unless match && match[2] == @number.to_s
+      next unless pr["draft"] || @recovery&.any? { |entry| entry["number"] == pr["number"] }
       next unless versions.include?(match[1]) && managed?(pr: pr, version: match[1])
       branch =
         BackportBranch.new(
@@ -126,9 +130,17 @@ class SecurityBackports
         body: "#{pr["body"]}\n\n#{CLOSED_BY_SKIP}",
       )
     end
+    published =
+      Array(@recovery).filter_map do |entry|
+        number = entry["number"]
+        "#{entry.fetch("version")} (##{number})" if number && api("pulls/#{number}")["merged"]
+      end
+    summary = "The `skip-backport` label disables automatic backports."
+    summary += " Already published to #{published.join(", ")}." if published.any?
     report(
-      title: "Backports skipped by label",
-      summary: "The `skip-backport` label disables automatic backports.",
+      title:
+        published.empty? ? "Backports skipped by label" : "Remaining backports skipped by label",
+      summary: summary,
       skipped: @source["merged"] ? "merged" : "open",
     )
   rescue StandardError
@@ -151,7 +163,10 @@ class SecurityBackports
     resume =
       source["merged"] &&
         (@backport || @branch.to_s.start_with?(RELEASE) || ENV["GITHUB_EVENT_NAME"] == "push")
-    return unless publish || source["state"] == "open" || resume
+    labeled =
+      source["merged"] && @payload["action"] == "labeled" && @event&.fetch("number") == @number &&
+        skip?(source)
+    return unless publish || source["state"] == "open" || resume || labeled
 
     runs =
       api(
@@ -171,13 +186,17 @@ class SecurityBackports
       return if state.is_a?(Hash) && (state["published"] || skipped == "merged")
       @before = state["before"] if state.is_a?(Hash)
       if state.is_a?(Hash) && state["mismatches"]
-        return unless state["recover"]
+        return unless state["recover"] || state["closing"]
         @mismatches = state.fetch("mismatches")
       end
+      if state.is_a?(Hash) && state["closing"]
+        @recovery = state["closing"]
+        return skip_backports
+      end
+      @recovery = state["recover"] if state.is_a?(Hash)
       return skip_backports if (publish && skip?(@event)) || skip?(source)
-      if state.is_a?(Hash) && state["recover"]
-        @recovery = state.fetch("recover")
-      elsif publish
+      unless @recovery
+        return unless publish
         if skipped
           report(
             title: "Backports were not verified",
@@ -198,8 +217,6 @@ class SecurityBackports
           title: "Publishing backports",
           summary: "Verifying the merged source and release revisions.",
         )
-      else
-        return
       end
       @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
     elsif skip?(source)
@@ -267,11 +284,12 @@ class SecurityBackports
   def report(title:, summary:, plan: nil, rechecking: nil, skipped: nil)
     ready = plan && plan.size == versions.size
     state = ready ? plan : @recovery && { recover: @recovery }
-    state[:before] = @before if @before && !ready
+    state[:before] = @before if @before && @recovery && !ready
     state = { rechecking: rechecking } if rechecking && !ready
     if skipped
       state = { skipped: skipped }
       ready = skipped != "failed"
+      state[:closing] = @recovery || [] if !ready && @source["merged"]
     end
     if @mismatches.any?
       state = ready && !skipped ? {} : state || {}
@@ -456,6 +474,7 @@ class SecurityBackports
       pr = candidate(entry)
       next unless pr
       if pr["draft"]
+        raise SkipBackports if skip?(api("pulls/#{@number}"))
         result =
           api(
             "/graphql",
@@ -473,7 +492,7 @@ class SecurityBackports
         end
         next unless candidate(entry)
       end
-      return skip_backports if skip?(api("pulls/#{@number}"))
+      raise SkipBackports if skip?(api("pulls/#{@number}"))
       merge =
         api(
           "pulls/#{entry.fetch("number")}/merge",
@@ -492,6 +511,8 @@ class SecurityBackports
       summary: summary,
       plan: plan,
     )
+  rescue SkipBackports
+    skip_backports
   rescue ReleaseChanged
     message =
       "The release changed during publication. The next release event will retry outstanding backports."
