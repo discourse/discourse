@@ -1658,7 +1658,31 @@ html.footer-nav-visible {
     }
   }
 
-  .nested-sort-selector__icon {
+  .nested-sort-selector__select.d-select {
+    gap: 0.25em;
+    width: auto;
+    min-height: auto;
+    padding: 0.35em 0.45em;
+    line-height: var(--line-height-small);
+    color: var(--primary-high);
+    white-space: nowrap;
+    background: transparent;
+    border-color: transparent;
+    border-radius: var(--d-button-border-radius);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--primary);
+      background: var(--d-hover);
+    }
+
+    .d-select__caret {
+      margin-left: 0.45em;
+    }
+  }
+
+  .nested-sort-selector__icon,
+  .d-select__leading-icon {
     font-size: 0.9em;
     color: var(--primary-medium);
   }
