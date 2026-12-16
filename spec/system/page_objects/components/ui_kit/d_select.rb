@@ -195,8 +195,23 @@ module PageObjects
         # Types into the search field. A typeahead opens from the typing, like the QUnit
         # `search`; a select whose search field lives in its panel is opened first.
         def search(text)
-          open_for_value unless root.has_css?(".d-select__input", wait: 0)
+          open_for_search
           search_field.fill_in(with: text.to_s)
+          self
+        end
+
+        # Pastes `text` into the search field, the way a user's paste reaches the select's
+        # parser. Opens the select first when its search field lives in its panel.
+        def paste(text)
+          open_for_search
+          page.execute_script(<<~JS, search_field, text.to_s)
+            const [field, text] = arguments;
+            const clipboardData = new DataTransfer();
+            clipboardData.setData("text/plain", text);
+            field.dispatchEvent(
+              new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData })
+            );
+          JS
           self
         end
 
@@ -861,6 +876,12 @@ module PageObjects
         def open_for_value
           open_trigger unless root["aria-expanded"] == "true"
           page.assert_selector(linked_panel_selector)
+        end
+
+        # A typeahead opens from typing, like the QUnit helpers; a select whose search field
+        # lives in its panel is opened first.
+        def open_for_search
+          open_for_value unless root.has_css?(".d-select__input", wait: 0)
         end
 
         # Row reads and checks need an open select, like the QUnit ones, so a check never

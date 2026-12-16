@@ -74,20 +74,6 @@ function optionNamed(text) {
   );
 }
 
-/** Pastes `text` into the field's query input. */
-async function paste(text) {
-  const clipboardData = new DataTransfer();
-  clipboardData.setData("text/plain", text);
-  const event = new ClipboardEvent("paste", {
-    bubbles: true,
-    cancelable: true,
-    clipboardData,
-  });
-  new DSelect().searchField().dispatchEvent(event);
-  await settled();
-  return event;
-}
-
 module(
   "Integration | ui-kit | select | recipes | DSelectUser",
   function (hooks) {
@@ -555,7 +541,7 @@ module(
       await select.open();
       requests.length = 0;
 
-      const event = await paste("@sam, bob\nghost");
+      const event = await new DSelect().paste("@sam, bob\nghost");
 
       assert.true(event.defaultPrevented);
       assert.deepEqual(held.value, ["sam", "bob", "ghost"]);
@@ -584,11 +570,11 @@ module(
         </template>
       );
       await new DSelect().open();
-      await paste("sam, bob");
+      await new DSelect().paste("sam, bob");
 
       assert.deepEqual(held.value, ["sam"], "the excluded user is left out");
 
-      const event = await paste("@bob, @Bob");
+      const event = await new DSelect().paste("@bob, @Bob");
       assert.true(event.defaultPrevented, "a list of excluded users is taken");
       assert.deepEqual(held.value, ["sam"], "and adds nothing");
     });
@@ -609,7 +595,7 @@ module(
       );
       const select = new DSelect();
       await select.open();
-      await paste("bob, ghost");
+      await new DSelect().paste("bob, ghost");
       await select.close();
 
       const chip = find(".d-select__chip[data-name='ghost']");
@@ -646,7 +632,7 @@ module(
         );
         const select = new DSelect();
         await select.open();
-        await paste("ann@example.com");
+        await new DSelect().paste("ann@example.com");
         await select.close();
 
         assert
@@ -676,14 +662,14 @@ module(
       const select = new DSelect();
       await select.open();
 
-      assert.false((await paste("sam")).defaultPrevented);
+      assert.false((await new DSelect().paste("sam")).defaultPrevented);
 
       await select.close();
       multiple.value = false;
       await settled();
       await select.open();
 
-      assert.false((await paste("sam, bob")).defaultPrevented);
+      assert.false((await new DSelect().paste("sam, bob")).defaultPrevented);
     });
 
     test("shows a user's status only when asked", async function (assert) {

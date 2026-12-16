@@ -174,9 +174,7 @@ module(
         await dSelect().open();
         assert.dSelect().hasOptionName("alpha", "the top tags are listed");
 
-        const input = dSelect().searchField();
-        input.value = "u";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        dSelect().search("u", { settle: false });
         await rerender();
         assert.dSelect().hasOptions([], "no top tag stays listed");
         assert.dom(".d-select__skeleton").exists();
@@ -712,10 +710,7 @@ module(
         assert.dSelect().hasNoOption(ALL_TAGS_ID, "no shortcut in a search");
         assert.dSelect().hasNoOption(NO_TAG_ID, "no shortcut in a search");
 
-        // Dispatched raw: `fillIn` awaits `settled()`, which would hide a frame of old rows.
-        const input = dSelect().searchField();
-        input.value = "";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        dSelect().search("", { settle: false });
         await rerender();
         assert.deepEqual(
           dSelect()

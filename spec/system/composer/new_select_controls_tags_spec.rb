@@ -60,18 +60,6 @@ describe "Composer tags with the new select controls" do
     expect(page).to have_chip(name)
   end
 
-  def paste_into_tag_input(text)
-    tag_chooser.open
-    page.execute_script(<<~JS, tag_chooser.search_field, text)
-      const [input, text] = arguments;
-      const data = new DataTransfer();
-      data.setData("text/plain", text);
-      input.dispatchEvent(
-        new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true })
-      );
-    JS
-  end
-
   def save_draft_and_close
     composer.close
     expect(toasts).to have_success(I18n.t("js.composer.draft_saved"))
@@ -104,7 +92,7 @@ describe "Composer tags with the new select controls" do
     type_new_tag("brand-new-tag")
     tag_chooser.close
 
-    paste_into_tag_input("alpha|beta|gamma")
+    tag_chooser.open.paste("alpha|beta|gamma")
     expect(page).to have_chip("alpha")
     expect(page).to have_chip("beta")
     expect(page).to have_chip("gamma")

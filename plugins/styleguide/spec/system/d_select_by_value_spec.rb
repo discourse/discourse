@@ -149,6 +149,12 @@ describe "UiKit | DSelect page object by value" do
     multi.remove("301")
     expect(multi).to have_value("305")
     multi.close
+    # A paste goes through the select's parser, as a user's paste does.
+    multi.paste("Hubble Space Telescope|James Webb Space Telescope")
+    expect(multi).to have_value("305,301,302")
+    multi.remove("301")
+    multi.remove("302")
+    multi.close
     default_select.select("scheduled")
     expect(multi).to have_value("305")
 

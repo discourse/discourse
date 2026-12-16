@@ -1085,11 +1085,6 @@ module(
         pending.push(gate);
         return gate.promise;
       };
-      const type = (text) => {
-        const field = find("[role='combobox']");
-        field.value = text;
-        field.dispatchEvent(new Event("input", { bubbles: true }));
-      };
       // Reads before the loading feedback, which tests shorten to a few milliseconds, would
       // replace the rows anyway.
       const beforeFeedback = () =>
@@ -1118,7 +1113,7 @@ module(
           timeout: 3000,
           timeoutMessage: "the context change never re-queried",
         });
-        type("1");
+        dSelect().search("1", { settle: false });
         await beforeFeedback();
 
         assert.false(
@@ -1130,7 +1125,7 @@ module(
           ?.click();
         assert.true(onChange.notCalled, "nor can one be clicked");
 
-        type("");
+        dSelect().search("", { settle: false });
         await beforeFeedback();
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
@@ -1138,7 +1133,7 @@ module(
         );
 
         await answerPending();
-        type("2");
+        dSelect().search("2", { settle: false });
         await beforeFeedback();
         assert.deepEqual(
           optionLabels(),

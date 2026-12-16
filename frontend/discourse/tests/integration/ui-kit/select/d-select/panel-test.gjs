@@ -18,6 +18,7 @@ import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
 import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
   optionWithText,
@@ -863,10 +864,7 @@ module(
       await click("[role='combobox']");
       const before = find(PANEL).offsetHeight;
 
-      // Dispatched raw: `fillIn` awaits `settled()`, which waits for the answer.
-      const input = find("[role='combobox']");
-      input.value = "g";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      dSelect().search("g", { settle: false });
       await waitUntil(() => find(".d-select__skeleton"), { timeout: 1000 });
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => requestAnimationFrame(resolve));

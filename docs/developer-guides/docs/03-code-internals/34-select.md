@@ -958,7 +958,7 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | Task                                | QUnit driver                                                                        | System spec                                                                               |
 | ----------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           | `open`, `close`, `clear`, `focus`                                                         |
-| Type in the search                  | `search(text)`                                                                      | `search(text)`                                                                            |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                       | `search(text)`, `paste(text)`                                                             |
 | Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` | `select(value)`, `select_by_name(name)`, `select_by_text(text)`, `select_by_index(index)` |
 | Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                | `select_none`, `select_create(text)`                                                      |
 | Remove a held value                 | `remove(value)`, `removeByName(name)`                                               | `remove(value)`, `remove_by_name(name)`                                                   |
@@ -996,9 +996,14 @@ In QUnit, each check returns the checker, so checks on one select can chain:
 a longer chain takes more lines than separate checks.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
-`search` types into a closed typeahead without clicking it, and opens a select whose search field
-is in its list first. Checks and reads of the rows need an open select and fail on a closed one,
-so open it first. A negative check can't pass because the list is closed.
+`search` and `paste` type into a closed typeahead without clicking it, and open a select whose
+search field is in its list first. Checks and reads of the rows need an open select and fail on a
+closed one, so open it first. A negative check can't pass because the list is closed.
+
+In QUnit, `search` and `paste` wait for the select to settle. To check what it shows before it
+answers, pass `{ settle: false }`: the text goes into a search field that is already there, and
+`paste` returns its event at once. `defaultPrevented` on that event says whether the select took
+the paste. System specs need no such option, because they never wait for the app to settle.
 
 A windowed list mounts only the rows in view. In QUnit, where lists render every row unless a
 test turns windowing on, a check that needs every row (an absence or the whole list) fails on a

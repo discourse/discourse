@@ -1,4 +1,10 @@
-import { click, fillIn, focus, triggerKeyEvent } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  focus,
+  settled,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import DSelectDOM, {
   type DSelectChipRead,
   type DSelectOptionRead,
@@ -110,6 +116,23 @@ export class DSelect {
     return this.#dom.readOptions();
   }
 
+  /**
+   * Pastes `text` into the search field and returns the paste event; `defaultPrevented` says
+   * whether the select took it. With `{ settle: false }` the field must already be there, and
+   * the event comes back before the select's parser answers.
+   */
+  paste(text: string): Promise<ClipboardEvent>;
+  paste(text: string, options: { settle: false }): ClipboardEvent;
+  paste(
+    text: string,
+    options?: { settle: false }
+  ): Promise<ClipboardEvent> | ClipboardEvent {
+    if (options?.settle === false) {
+      return this.#dispatchPaste(text);
+    }
+    return this.#paste(text);
+  }
+
   /** The search field's placeholder, or the trigger's placeholder text. */
   placeholder(): string {
     return this.#dom.placeholder;
@@ -143,16 +166,21 @@ export class DSelect {
     await this.#removeBy("name", name);
   }
 
-  /** Replaces the query, including a typeahead's resting selection label. */
-  async search(text: string): Promise<void> {
-    // A typeahead opens from typing, the way a user starts a search, so only a select whose
-    // search field lives in its panel is opened first.
-    const input =
-      this.root().querySelector<HTMLInputElement>(".d-select__input");
-    if (!input) {
-      await this.open();
+  /**
+   * Replaces the query, including a typeahead's resting selection label. With
+   * `{ settle: false }` it types into a field that is already there and returns at once, so a
+   * test can check the select before it reacts.
+   */
+  search(text: string): Promise<void>;
+  search(text: string, options: { settle: false }): void;
+  search(text: string, options?: { settle: false }): Promise<void> | void {
+    if (options?.settle === false) {
+      const field = this.searchField();
+      field.value = text;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
     }
-    await fillIn(this.searchField(), text);
+    return this.#search(text);
   }
 
   /**
@@ -213,6 +241,33 @@ export class DSelect {
   /** The held value; a multi-select's values are joined with commas. `""` when nothing is held. */
   value(): string {
     return this.root().dataset.value ?? "";
+  }
+
+  #dispatchPaste(text: string): ClipboardEvent {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    const event = new ClipboardEvent("paste", {
+      bubbles: true,
+      cancelable: true,
+      clipboardData,
+    });
+    this.searchField().dispatchEvent(event);
+    return event;
+  }
+
+  /** Opens a select whose search field lives in its panel; a typeahead's is always there. */
+  async #openForSearch(): Promise<void> {
+    // A typeahead opens from typing, the way a user starts a search.
+    if (!this.root().querySelector(".d-select__input")) {
+      await this.open();
+    }
+  }
+
+  async #paste(text: string): Promise<ClipboardEvent> {
+    await this.#openForSearch();
+    const event = this.#dispatchPaste(text);
+    await settled();
+    return event;
   }
 
   #required(element: Element | null | undefined, target: string): Element {
@@ -295,6 +350,11 @@ export class DSelect {
             option.getAttribute("aria-selected") === "true"
         );
     await click(this.#required(row, `selected row for ${String(key)}`));
+  }
+
+  async #search(text: string): Promise<void> {
+    await this.#openForSearch();
+    await fillIn(this.searchField(), text);
   }
 
   /** Compares hook values directly so punctuation never becomes selector syntax. */

@@ -7,7 +7,6 @@ import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import { paste } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import { i18n } from "discourse-i18n";
@@ -1422,7 +1421,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom(".value-probe").hasAttribute("data-value", "a.com|c.com");
     await dSelect(control).close();
 
-    await paste(dSelect(control).searchField(), "x.com|*.y.com");
+    await dSelect(control).paste("x.com|*.y.com");
     assert
       .dom(".value-probe")
       .hasAttribute(

@@ -19,6 +19,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
   optionWithText,
@@ -175,12 +176,6 @@ function press(key, selector = "input[role='combobox']") {
   find(selector).dispatchEvent(
     new KeyboardEvent("keydown", { key, bubbles: true })
   );
-}
-
-function typeNow(value, selector = "input[role='combobox']") {
-  const input = find(selector);
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 async function expectAssertion(assert, action, pattern) {
@@ -1000,20 +995,11 @@ async function drive(row, configuration, observe, failed = () => false) {
       parsePaste: () => pending.promise,
     });
     await click(".d-select__trigger");
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", "Banana, Cherry");
-    find("input[role='combobox']").dispatchEvent(
-      new ClipboardEvent("paste", {
-        bubbles: true,
-        cancelable: true,
-        clipboardData,
-      })
-    );
+    const select = dSelect();
+    select.paste("Banana, Cherry", { settle: false });
     try {
       // The cancelled paste's update still waits on the parser, so don't wait for settled.
-      const input = find("input[role='combobox']");
-      input.value = "b";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      select.search("b", { settle: false });
       await waitUntil(() => !find(".d-select__pending-icon"));
       await observe();
     } finally {
@@ -2149,9 +2135,9 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       });
       await click(".d-select__trigger");
       this.announce.resetHistory();
-      typeNow("a", ".d-select__filter");
+      dSelect().search("a", { settle: false });
       await rerender();
-      typeNow("Pear", ".d-select__filter");
+      dSelect().search("Pear", { settle: false });
       await settled();
       assert
         .dom(".d-select__empty")

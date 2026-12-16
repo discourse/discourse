@@ -739,26 +739,16 @@ module(
             <TagFieldHost @allowCreate={{true}} @onChange={{onChange}} />
           </template>
         );
-        await dSelect().open();
-
-        const clipboardData = new DataTransfer();
-        clipboardData.setData("text/plain", "alpha|beta|gamma");
-        const input = dSelect().searchField();
-        input.dispatchEvent(
-          new ClipboardEvent("paste", {
-            bubbles: true,
-            cancelable: true,
-            clipboardData,
-          })
-        );
-        await settled();
+        const select = dSelect();
+        await select.open();
+        await select.paste("alpha|beta|gamma");
 
         assert.deepEqual(
           onChange.lastCall?.args[0].map((tag) => tag.name),
           ["alpha", "beta", "gamma"]
         );
         assert
-          .dom(input)
+          .dom(select.searchField())
           .hasValue("", "the pasted text is not left as a query");
       });
 
@@ -1600,21 +1590,9 @@ module(
             />
           </template>
         );
-        await new DSelect().open();
-
-        const paste = async (text) => {
-          const clipboardData = new DataTransfer();
-          clipboardData.setData("text/plain", text);
-          const event = new ClipboardEvent("paste", {
-            bubbles: true,
-            cancelable: true,
-            clipboardData,
-          });
-          dSelect().searchField().dispatchEvent(event);
-          await settled();
-          return event;
-        };
-        await paste(" ALPHA | | fresh-tag | BETA | ");
+        const select = new DSelect();
+        await select.open();
+        await select.paste(" ALPHA | | fresh-tag | BETA | ");
         assert.deepEqual(
           tags.value,
           [
@@ -1625,7 +1603,7 @@ module(
           "trimmed names find existing tags case-insensitively and create only unknown tags"
         );
 
-        const single = await paste(" just-one | ");
+        const single = await select.paste(" just-one | ");
         assert.false(
           single.defaultPrevented,
           "a single token keeps native paste"
@@ -1638,7 +1616,7 @@ module(
         tags.value = [];
         this.site.set("can_create_tag", false);
         await settled();
-        await paste("ALPHA|another-new-tag|BETA");
+        await select.paste("ALPHA|another-new-tag|BETA");
         assert.deepEqual(
           tags.value,
           rows,

@@ -1668,10 +1668,7 @@ module(
         await render(<template><Host @multiple={{true}} /></template>);
         await select().open();
 
-        // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
-        const input = select().searchField();
-        input.value = "bug";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        select().search("bug", { settle: false });
         await rerender();
         await new Promise((resolve) => setTimeout(resolve, 0));
         await rerender();
