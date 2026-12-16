@@ -42,7 +42,10 @@ describe "AI Tool List Editor Dropdown" do
       ".ai-tool-preset-item[data-option='image_generation_gemini_pro']",
       text: "Nano Banana Pro",
     )
-    expect(page).to have_css(".ai-tool-preset-item[data-option='image_generation_flux']")
+    expect(page).to have_css(
+      ".ai-tool-preset-item[data-option='image_generation_flux2']",
+      text: "FLUX 2 Pro",
+    )
     expect(page).to have_css(".btn[data-option='image_generation_custom']")
 
     expect(page).not_to have_css(".btn[data-option='browse_web_jina']")
@@ -58,6 +61,13 @@ describe "AI Tool List Editor Dropdown" do
     expect(tool_menu).to have_css(".btn[data-option='exchange_rate']")
     expect(tool_menu).to have_css(".btn[data-option='image_generation_category']")
     expect(page).to have_no_css(".ai-tool-preset-item[data-option='image_generation_openai']")
+  end
+
+  it "opens the blank tool template for a retired preset link" do
+    visit "/admin/plugins/discourse-ai/ai-tools/new?presetId=retired_tool"
+
+    empty_tool = AiTool.presets.find { |preset| preset[:preset_id] == "empty_tool" }
+    expect(PageObjects::Components::CodeEditor.new).to have_value(empty_tool[:script])
   end
 
   it "resets the menu on close and opens the selected image generation preset" do
