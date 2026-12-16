@@ -229,9 +229,8 @@ class SecurityBackports
       @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
     elsif skip?(source)
       return skip_backports
-    elsif !skipped &&
-          (@check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"])
-      approved = state.is_a?(Hash) ? state.fetch("rechecking") : state
+    elsif @check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"]
+      approved = state.is_a?(Hash) ? state["rechecking"] : state
       report(
         title: "Rechecking backports",
         summary: "Checking current revisions.",
