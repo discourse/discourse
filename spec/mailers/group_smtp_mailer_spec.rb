@@ -70,7 +70,7 @@ RSpec.describe GroupSmtpMailer do
 
   it "uses the site locale for branding in both parts when the recipient has another locale" do
     SiteSetting.default_locale = "en"
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
     SiteSetting.enable_email_theme_header_and_footer = true
     recipient = Fabricate(:staged, email: "john@doe.com", locale: "fr")
     english_branding = { "header" => "English header", "footer" => "English footer" }

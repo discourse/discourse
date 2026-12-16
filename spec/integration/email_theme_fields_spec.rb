@@ -79,7 +79,7 @@ RSpec.describe "Email theme header and footer" do
     end
 
     it "uses the digest unsubscribe key and recipient locale in both formats" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       user.update!(locale: "fr")
       renderer = Email::Renderer.new(UserNotifications.digest(user))
       parts = [renderer.html, renderer.text]

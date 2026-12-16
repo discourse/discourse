@@ -24,7 +24,13 @@ BYPASS_DISABLE_TYPES = %w[
 
 module Email
   class Sender
-    def initialize(message, email_type, user = nil, to_address: nil, digest: email_type.to_s == "digest")
+    def initialize(
+      message,
+      email_type,
+      user = nil,
+      to_address: nil,
+      digest: email_type.to_s == "digest"
+    )
       @message = message
       @message_attachments_index = {}
       @email_type = email_type
