@@ -12,9 +12,16 @@ class Admin::EmailController < Admin::AdminController
   end
 
   def test
-    params.require(:email_address)
+    recipient = test_email_recipient!(:email_address)
+    RateLimiter.new(
+      current_user,
+      "admin-email-test-send",
+      10,
+      1.minute,
+      apply_limit_to_staff: true,
+    ).performed!
     begin
-      message = TestMailer.send_test(params[:email_address])
+      message = TestMailer.send_test(recipient)
       Email::Sender.new(message, :test_message).send
 
       render json: { sent_test_email_message: I18n.t("admin.email.sent_test") }
@@ -52,10 +59,17 @@ class Admin::EmailController < Admin::AdminController
   def send_digest
     params.require(:last_seen_at)
     params.require(:username)
-    params.require(:email)
+    recipient = test_email_recipient!(:email)
     user = User.find_by_username(params[:username])
     raise Discourse::InvalidParameters unless user
 
+    RateLimiter.new(
+      current_user,
+      "admin-email-preview-send",
+      10,
+      1.minute,
+      apply_limit_to_staff: true,
+    ).performed!
     message, skip_reason =
       UserNotifications.public_send(
         :digest,
@@ -65,7 +79,7 @@ class Admin::EmailController < Admin::AdminController
       )
 
     if message
-      message.to = params[:email]
+      message.to = recipient
 
       begin
         Email::Sender.new(message, :digest).send
@@ -116,6 +130,22 @@ class Admin::EmailController < Admin::AdminController
   end
 
   private
+
+  def test_email_recipient!(parameter)
+    recipient = params.require(parameter)
+    raise Discourse::InvalidParameters unless recipient.is_a?(String)
+    recipient = recipient.strip
+
+    if SiteSetting.restrict_admin_email_test_sends_to_self
+      if !current_user.user_emails.where("lower(email) = ?", recipient.downcase).exists?
+        raise Discourse::InvalidParameters.new(I18n.t("email_settings.test_email_restricted"))
+      end
+    end
+
+    # Mail sends to every address in a list or comma-separated string, but the send checks look at one.
+    raise Discourse::InvalidParameters unless Email.is_valid?(recipient)
+    recipient
+  end
 
   def delivery_settings
     action_mailer_settings.reject { |k, _| k == :password }.map { |k, v| { name: k, value: v } }
