@@ -6933,6 +6933,13 @@ en:
       reserved_id: "has a reserved keyword as id: %{id}"
       unsafe_description: "has an unsafe HTML description"
       invalid_tag_group: "has invalid tag group: %{tag_group_name}"
+      invalid_translations: "must contain only valid text for fields and choices in the source form template"
+      invalid_translation_paths: "for %{language} contain invalid fields, keys, or choices: %{paths}. Check them against the source template."
+      translations_too_long: "for %{language} exceed the limit of %{count} characters."
+      source_locale_required_with_translations: "cannot be cleared until all translations are removed"
+      source_locale_required: "requires a source language to be set on the form template"
+      source_locale_has_translation: "matches an existing translation; remove that translation before selecting this source language"
+      locale_same_as_source: "is already the source language of this form template"
 
   emoji:
     export:

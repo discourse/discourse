@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class Admin::FormTemplatesController < Admin::StaffController
+class Admin::FormTemplatesController < Admin::AdminController
   before_action :ensure_form_templates_enabled
 
   def index
@@ -12,40 +12,45 @@ class Admin::FormTemplatesController < Admin::StaffController
   end
 
   def preview
-    params.require(:name)
-    params.require(:template)
-
-    if params[:id].present?
+    if params[:id].present? && !params.key?(:name) && !params.key?(:template) &&
+         !params.key?(:output_template)
       template = FormTemplate.find(params[:id])
-      template.assign_attributes(template_params)
     else
-      template = FormTemplate.new(template_params)
+      params.require(:name)
+      params.require(:template)
+
+      if params[:id].present?
+        template = FormTemplate.find(params[:id])
+        template.assign_attributes(params.permit(:name, :template, :output_template))
+      else
+        template = FormTemplate.new(params.permit(:name, :template, :output_template))
+      end
+
+      template.validate!
     end
 
-    begin
-      template.validate!
-      template.process!(guardian)
-      render_serialized(template, FormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
-    end
+    template.process!(guardian)
+    render_serialized(template, FormTemplateSerializer, root: "form_template")
   end
 
   def create
     params.require(:name)
     params.require(:template)
 
-    begin
-      template = FormTemplate.create!(template_params)
-      render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
-    end
+    template = FormTemplate.new
+    template.save_with_localizations!(template_params, localization_changes)
+    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def show
-    template = FormTemplate.find(params[:id])
-    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
+    templates = FormTemplate.all
+    templates = templates.includes(:localizations) if SiteSetting.content_localization_enabled
+    render_serialized(
+      templates.find(params[:id]),
+      AdminFormTemplateSerializer,
+      root: "form_template",
+      include_localizations: SiteSetting.content_localization_enabled,
+    )
   end
 
   def edit
@@ -54,13 +59,8 @@ class Admin::FormTemplatesController < Admin::StaffController
 
   def update
     template = FormTemplate.find(params[:id])
-
-    begin
-      template.update!(template_params)
-      render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
-    rescue FormTemplate::NotAllowed => err
-      render_json_error(err.message)
-    end
+    template.save_with_localizations!(template_params, localization_changes)
+    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def destroy
@@ -73,7 +73,57 @@ class Admin::FormTemplatesController < Admin::StaffController
   private
 
   def template_params
-    params.permit(:name, :template, :output_template)
+    if SiteSetting.content_localization_enabled && params.key?(:locale) && !params[:locale].nil? &&
+         !params[:locale].is_a?(String)
+      raise Discourse::InvalidParameters.new(:locale)
+    end
+
+    permitted = %i[name template output_template]
+    permitted << :locale if SiteSetting.content_localization_enabled
+    params.permit(*permitted)
+  end
+
+  def localization_changes
+    return [] if !SiteSetting.content_localization_enabled || !params.key?(:localizations)
+
+    rows = params[:localizations]
+    raise Discourse::InvalidParameters.new(:localizations) if !rows.is_a?(Array)
+
+    changes = rows.map { |row| parse_localization_change(row) }
+    ids = changes.filter_map { |change| change[:id] }
+    locales = changes.filter_map { |change| change[:locale] }
+    if ids.uniq != ids || locales.uniq != locales
+      raise Discourse::InvalidParameters.new(:localizations)
+    end
+
+    changes
+  end
+
+  def parse_localization_change(row)
+    invalid = Discourse::InvalidParameters.new(:localizations)
+    raise invalid if !row.is_a?(ActionController::Parameters)
+
+    id =
+      if row.key?(:id)
+        value = row[:id]
+        raise invalid if !value.is_a?(Integer) && !value.is_a?(String)
+        parsed = Integer(value.to_s, 10)
+        raise invalid if parsed <= 0
+        parsed
+      end
+
+    if row[:_destroy] == true
+      raise invalid if id.nil?
+      return { id:, _destroy: true }
+    end
+
+    if !row[:locale].is_a?(String) || !row[:translations].is_a?(ActionController::Parameters)
+      raise invalid
+    end
+
+    { id:, locale: row[:locale], translations: row[:translations].to_unsafe_h }
+  rescue ArgumentError
+    raise invalid
   end
 
   def ensure_form_templates_enabled
