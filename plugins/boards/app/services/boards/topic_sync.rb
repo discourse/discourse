@@ -46,7 +46,8 @@ module Boards
       private
 
       def lock_boards(boards)
-        boards.order(:id).lock(Board::CARD_CHANGE_LOCK).pluck(:id)
+        # Serialise card changes without blocking foreign key checks on the board.
+        boards.order(:id).lock("FOR NO KEY UPDATE").pluck(:id)
       end
 
       def boards_to_sync(topic_id)
