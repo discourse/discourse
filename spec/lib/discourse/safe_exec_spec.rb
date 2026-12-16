@@ -320,6 +320,31 @@ RSpec.describe Discourse::SafeExec do
       }.to raise_error(described_class::ExecutionError, /ArgumentError: bad input/)
     end
 
+    it "scrubs truncated multibyte error messages from the child" do
+      expect {
+        described_class.fork(timeout: 5) { raise ArgumentError, "é" * 3000 }
+      }.to raise_error(described_class::ExecutionError) { |error|
+        expect(error.message.valid_encoding?).to eq(true)
+      }
+    end
+
+    it "raises ExecutionError when the child exits cleanly without writing a response" do
+      expect { described_class.fork(timeout: 5) { exit!(0) } }.to raise_error(
+        described_class::ExecutionError,
+        /Invalid sandbox response/,
+      )
+    end
+
+    it "raises ExecutionError when the child writes a non-Hash payload to stdout" do
+      expect {
+        described_class.fork(timeout: 5) do
+          $stdout.write("W")
+          $stdout.flush
+          exit!(0)
+        end
+      }.to raise_error(described_class::ExecutionError, /Invalid sandbox response/)
+    end
+
     it "raises TimeoutError when the block exceeds the wall-clock timeout" do
       expect { described_class.fork(timeout: 0.2, cpu_seconds: 5) { sleep 5 } }.to raise_error(
         described_class::TimeoutError,

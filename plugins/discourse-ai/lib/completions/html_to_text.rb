@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "html_to_markdown"
+
 module DiscourseAi
   module Completions
     class HtmlToText

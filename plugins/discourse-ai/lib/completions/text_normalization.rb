@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "encodings"
+
 module DiscourseAi
   module Completions
     module TextNormalization
