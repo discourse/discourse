@@ -55,6 +55,7 @@ const TOOL_GROUPS = {
     "SettingContext",
     "ListMcpActivity",
     "ConnectAiApp",
+    "GetSourceVersion",
   ],
   appearance: [
     "ActivateAppearanceChange",

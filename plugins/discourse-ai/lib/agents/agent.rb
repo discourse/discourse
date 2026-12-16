@@ -163,6 +163,7 @@ module DiscourseAi
             Tools::SearchDiscourseNavigation,
             Tools::SettingContext,
             Tools::ReadSiteSetting,
+            Tools::GetSourceVersion,
             Tools::ListUpcomingChanges,
             Tools::ListMcpActivity,
             Tools::ConnectAiApp,
