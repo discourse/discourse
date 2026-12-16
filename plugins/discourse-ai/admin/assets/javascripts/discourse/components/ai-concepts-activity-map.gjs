@@ -25,6 +25,9 @@ import {
 
 const ZOOM_STEP = 1.25;
 const MIN_ZOOM = 0.5;
+const LABEL_PX = 12;
+const CHAR_WIDTH = 0.56; // average glyph width as a share of the font size
+const MIN_LABEL_CHARS = 4;
 const MAX_ZOOM = 8;
 const RANKING_LIMIT = 15;
 const INITIAL_PARTICIPANT_ROWS = 3;
@@ -48,9 +51,12 @@ export default class AiConceptsActivityMap extends Component {
   @tracked loadingParticipants = false;
   @tracked loadingTopTopics = false;
   @tracked zoom = 1;
+  @tracked canvasSize = { width: 0, height: 0 };
   @tracked pan = { x: 0, y: 0 };
 
   dragStart = null;
+  pointers = new Map();
+  pinchDistance = null;
   detailsGeneration = 0;
   justPanned = false;
 
@@ -73,7 +79,8 @@ export default class AiConceptsActivityMap extends Component {
     return buildActivityLayout(
       this.data.concepts,
       this.data.neighbors,
-      this.metric
+      this.metric,
+      this.canvasAspect
     );
   }
 
@@ -130,7 +137,7 @@ export default class AiConceptsActivityMap extends Component {
                   ? ""
                   : "dimmed"
             : "",
-          label: this.labelFor(node, ring),
+          ring,
         };
       }),
       links: layout.links.map((link) => {
@@ -145,6 +152,47 @@ export default class AiConceptsActivityMap extends Component {
         };
       }),
     };
+  }
+
+  // Lay the map out to the canvas shape (tall on phones, wide on desktop),
+  // rounded so small resizes don't trigger a new layout.
+  get canvasAspect() {
+    const { width, height } = this.canvasSize;
+    if (!width || !height) {
+      return 1.6;
+    }
+    return Math.min(3, Math.max(0.5, Math.round((width / height) * 4) / 4));
+  }
+
+  // Screen pixels per SVG unit (the viewBox is scaled to fit, keeping its
+  // aspect ratio).
+  get pixelsPerUnit() {
+    const bounds = this.baseLayout?.bounds;
+    const { width, height } = this.canvasSize;
+    if (!bounds?.width || !width) {
+      return 1;
+    }
+    return Math.min(
+      width / (bounds.width / this.zoom),
+      height / (bounds.height / this.zoom)
+    );
+  }
+
+  // Labels keep a constant on-screen size: zooming in reveals more of a name
+  // and zooming out hides names that no longer fit.
+  get labels() {
+    const layout = this.layout;
+    if (!layout) {
+      return [];
+    }
+    const scale = this.pixelsPerUnit;
+    const parentIds = new Set(layout.nodes.map((n) => n.parent_id));
+    return layout.nodes.flatMap((node) => {
+      const label = this.labelFor(node, scale, parentIds.has(node.id));
+      return label
+        ? [{ ...label, transform: node.transform, state: node.state }]
+        : [];
+    });
   }
 
   get viewBox() {
@@ -265,35 +313,31 @@ export default class AiConceptsActivityMap extends Component {
       .join(" · ");
   }
 
-  labelFor(node, ring) {
-    const isParent = this.data.concepts.some(
-      (c) => c.parent_id === node.id && c[this.metric] > 0
-    );
-    if (isParent) {
-      return { text: node.name, y: -node.r - 6, className: "--parent" };
-    }
-    if (node.id === this.selectedId) {
-      return {
-        text: node.name,
-        y: 4,
-        size: trustHTML("font-size: 13px"),
-        className: "--leaf --selected",
-      };
-    }
-    // Labels may spill a little past the inner ring; the halo keeps them legible.
-    const inner = 2 * (node.r - ring) * 1.2;
-    const size = Math.max(7, Math.min(12, inner / (node.name.length * 0.52)));
-    const fit = Math.floor(inner / (size * 0.52));
-    if (fit < 4) {
+  labelFor(node, scale, isParent) {
+    const px = isParent ? LABEL_PX + 1 : LABEL_PX;
+    const selected = node.id === this.selectedId;
+    // Room on screen: inside the inner ring for leaves (a little spill is
+    // fine with the halo), a bit wider than the circle for parent titles.
+    const room = (isParent ? 2.4 * node.r : 2.2 * (node.r - node.ring)) * scale;
+    const fit = Math.floor(room / (px * CHAR_WIDTH));
+    if (!selected && fit < MIN_LABEL_CHARS) {
       return null;
     }
+    const name = node.name;
     const text =
-      node.name.length > fit ? `${node.name.slice(0, fit - 1)}…` : node.name;
+      selected || name.length <= fit ? name : `${name.slice(0, fit - 1)}…`;
+    const size = px / scale;
     return {
       text,
-      y: size / 3,
-      size: trustHTML(`font-size: ${size}px`),
-      className: "--leaf",
+      y: isParent ? -node.r - 6 / scale : size / 3,
+      style: trustHTML(
+        `font-size: ${size.toFixed(3)}px; stroke-width: ${(3 / scale).toFixed(3)}px`
+      ),
+      className: isParent
+        ? "--parent"
+        : selected
+          ? "--leaf --selected"
+          : "--leaf",
     };
   }
 
@@ -424,6 +468,12 @@ export default class AiConceptsActivityMap extends Component {
   }
 
   @action
+  measureCanvas(entries) {
+    const { width, height } = entries[0].contentRect;
+    this.canvasSize = { width, height };
+  }
+
+  @action
   zoomIn() {
     this.zoom = Math.min(MAX_ZOOM, this.zoom * ZOOM_STEP);
   }
@@ -447,6 +497,7 @@ export default class AiConceptsActivityMap extends Component {
       pointermove: this.drag,
       pointerup: this.endDrag,
       pointerleave: this.endDrag,
+      pointercancel: this.endDrag,
       wheel: this.wheelZoom,
     };
     Object.entries(listeners).forEach(([name, fn]) =>
@@ -468,43 +519,73 @@ export default class AiConceptsActivityMap extends Component {
     event.preventDefault();
 
     const pixels = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-    const zoom = Math.min(
-      MAX_ZOOM,
-      Math.max(MIN_ZOOM, this.zoom * Math.exp(-pixels * 0.002))
-    );
-    if (zoom === this.zoom) {
+    const zoom = this.zoom * Math.exp(-pixels * 0.002);
+
+    this.zoomAt(event.currentTarget, event.clientX, event.clientY, zoom);
+  }
+
+  // Zooms to `zoom` keeping the point under (clientX, clientY) still: with
+  // uniform scaling, newViewX = pointX - (pointX - viewX) / factor.
+  zoomAt(svg, clientX, clientY, zoom) {
+    zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    if (zoom === this.zoom || !this.baseLayout?.bounds.width) {
       return;
     }
-
-    // Keep the point under the pointer still: with uniform scaling,
-    // newViewX = pointX - (pointX - viewX) / factor.
-    const svg = event.currentTarget;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+    const point = new DOMPoint(clientX, clientY).matrixTransform(
       svg.getScreenCTM().inverse()
     );
     const [viewX, viewY] = this.viewBox.split(" ").map(Number);
     const factor = zoom / this.zoom;
     const { x, y, width, height } = this.baseLayout.bounds;
-    const newWidth = width / zoom;
-    const newHeight = height / zoom;
     const newViewX = point.x - (point.x - viewX) / factor;
     const newViewY = point.y - (point.y - viewY) / factor;
 
     this.zoom = zoom;
     this.pan = {
-      x: x + (width - newWidth) / 2 - newViewX,
-      y: y + (height - newHeight) / 2 - newViewY,
+      x: x + (width - width / zoom) / 2 - newViewX,
+      y: y + (height - height / zoom) / 2 - newViewY,
     };
   }
 
   @action
   startDrag(event) {
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.pointers.size === 2) {
+      // Two fingers: pinch to zoom instead of panning.
+      this.dragStart = null;
+      this.pinchDistance = this.pointerDistance();
+      return;
+    }
     this.justPanned = false;
     this.dragStart = { x: event.clientX, y: event.clientY, pan: this.pan };
   }
 
+  pointerDistance() {
+    const [a, b] = [...this.pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
   @action
   drag(event) {
+    if (this.pointers.has(event.pointerId)) {
+      this.pointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    }
+    if (this.pointers.size === 2 && this.pinchDistance) {
+      const [a, b] = [...this.pointers.values()];
+      const distance = this.pointerDistance();
+      this.zoomAt(
+        event.currentTarget,
+        (a.x + b.x) / 2,
+        (a.y + b.y) / 2,
+        this.zoom * (distance / this.pinchDistance)
+      );
+      this.pinchDistance = distance;
+      this.justPanned = true;
+      return;
+    }
     if (!this.dragStart) {
       return;
     }
@@ -518,6 +599,10 @@ export default class AiConceptsActivityMap extends Component {
 
   @action
   endDrag(event) {
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size < 2) {
+      this.pinchDistance = null;
+    }
     const start = this.dragStart;
     this.dragStart = null;
     this.justPanned =
@@ -546,6 +631,7 @@ export default class AiConceptsActivityMap extends Component {
               class="ai-concepts-activity__svg"
               viewBox={{this.viewBox}}
               {{didInsert this.setupCanvas}}
+              {{dOnResize this.measureCanvas}}
             >
               <g class="ai-concepts-activity__links">
                 {{#each this.layout.links as |link|}}
@@ -584,17 +670,15 @@ export default class AiConceptsActivityMap extends Component {
                 </g>
               {{/each}}
               <g class="ai-concepts-activity__labels">
-                {{#each this.layout.nodes as |node|}}
-                  {{#if node.label}}
-                    <text
-                      class="ai-concepts-activity__label
-                        {{node.label.className}}
-                        {{if (eq node.state 'dimmed') '--dimmed'}}"
-                      style={{node.label.size}}
-                      transform={{node.transform}}
-                      y={{node.label.y}}
-                    >{{node.label.text}}</text>
-                  {{/if}}
+                {{#each this.labels as |label|}}
+                  <text
+                    class="ai-concepts-activity__label
+                      {{label.className}}
+                      {{if (eq label.state 'dimmed') '--dimmed'}}"
+                    style={{label.style}}
+                    transform={{label.transform}}
+                    y={{label.y}}
+                  >{{label.text}}</text>
                 {{/each}}
               </g>
             </svg>
@@ -655,116 +739,140 @@ export default class AiConceptsActivityMap extends Component {
                   />
                 </:headerAction>
                 <:content>
-                  {{#if this.selected.parent}}
-                    <DButton
-                      class="btn-link ai-concepts-activity__parent"
-                      @action={{fn this.select this.selected.parent.id}}
-                      @icon="arrow-up"
-                      @translatedLabel={{this.selected.parent.name}}
-                    />
-                  {{/if}}
-                  <DStatTiles as |tiles|>
-                    <tiles.Tile
-                      @label={{this.viewsLabel}}
-                      @value={{this.selected.views}}
-                    />
-                    <tiles.Tile
-                      @label={{i18n "discourse_ai.concepts.activity.posts"}}
-                      @value={{this.selected.posts}}
-                    />
-                    <tiles.Tile
-                      @label={{i18n "discourse_ai.concepts.activity.topics"}}
-                      @value={{this.selected.topic_count}}
-                    />
-                  </DStatTiles>
-                  <div class="ai-concepts-activity__sentiment-bar">
-                    {{#each this.selected.sentimentBar as |part|}}
-                      <span class="--{{part.key}}" style={{part.style}}></span>
-                    {{/each}}
-                  </div>
-
-                  {{#if this.selected.children.length}}
-                    <h4>{{i18n "discourse_ai.concepts.activity.children"}}</h4>
-                    <div class="ai-concepts-activity__pills">
-                      {{#each this.selected.children as |child|}}
+                  <div class="ai-concepts-activity__details-grid">
+                    <div class="ai-concepts-activity__details-col">
+                      {{#if this.selected.parent}}
                         <DButton
-                          class="btn-default btn-small"
-                          @action={{fn this.select child.id}}
-                          @translatedLabel={{child.name}}
+                          class="btn-link ai-concepts-activity__parent"
+                          @action={{fn this.select this.selected.parent.id}}
+                          @icon="arrow-up"
+                          @translatedLabel={{this.selected.parent.name}}
                         />
-                      {{/each}}
-                    </div>
-                  {{/if}}
-
-                  {{#if this.selected.neighbors.length}}
-                    <h4>{{i18n "discourse_ai.concepts.activity.neighbors"}}</h4>
-                    <div class="ai-concepts-activity__pills">
-                      {{#each this.selected.neighbors as |neighbor|}}
-                        <DButton
-                          class="btn-default btn-small"
-                          @action={{fn this.select neighbor.id}}
-                          @translatedLabel={{neighbor.name}}
-                        />
-                      {{/each}}
-                    </div>
-                  {{/if}}
-
-                  {{#if this.loadingTopTopics}}
-                    <div class="spinner small"></div>
-                  {{else if this.selected.topTopics.length}}
-                    <h4>{{i18n
-                        "discourse_ai.concepts.activity.top_topics"
-                      }}</h4>
-                    <ul class="ai-concepts-activity__topics">
-                      {{#each this.selected.topTopics as |topic|}}
-                        <li>
-                          <a href={{topic.url}}>{{topic.title}}</a>
-                        </li>
-                      {{/each}}
-                    </ul>
-                  {{/if}}
-
-                  {{#if this.participantsCount}}
-                    <h4>{{i18n
-                        "discourse_ai.concepts.activity.top_participants"
-                      }}</h4>
-                    <ul
-                      class="ai-concepts-activity__participants"
-                      {{dOnResize this.measureParticipants}}
-                    >
-                      {{#each this.participantGrid.people as |participant|}}
-                        <li
-                          class="ai-concepts-activity__participant"
-                          title={{participant.title}}
-                        >
-                          <DUserAvatar @size="large" @user={{participant}} />
-                          <span
-                            class="ai-concepts-activity__participant-badge"
-                          >{{dIcon
-                              participant.badge.icon
-                            }}{{participant.badge.count}}</span>
-                        </li>
-                      {{/each}}
-                      {{#if this.participantGrid.more}}
-                        <li class="ai-concepts-activity__participant --more">
-                          <DButton
-                            class="btn-transparent ai-concepts-activity__more"
-                            @action={{this.showMoreParticipants}}
-                            @disabled={{this.loadingParticipants}}
-                            @translatedLabel={{this.participantGrid.moreLabel}}
-                            @translatedTitle={{this.participantGrid.moreTitle}}
-                          />
-                        </li>
                       {{/if}}
-                    </ul>
-                  {{/if}}
+                      <DStatTiles as |tiles|>
+                        <tiles.Tile
+                          @label={{this.viewsLabel}}
+                          @value={{this.selected.views}}
+                        />
+                        <tiles.Tile
+                          @label={{i18n "discourse_ai.concepts.activity.posts"}}
+                          @value={{this.selected.posts}}
+                        />
+                        <tiles.Tile
+                          @label={{i18n
+                            "discourse_ai.concepts.activity.topics"
+                          }}
+                          @value={{this.selected.topic_count}}
+                        />
+                      </DStatTiles>
+                      <div class="ai-concepts-activity__sentiment-bar">
+                        {{#each this.selected.sentimentBar as |part|}}
+                          <span
+                            class="--{{part.key}}"
+                            style={{part.style}}
+                          ></span>
+                        {{/each}}
+                      </div>
 
-                  <DButton
-                    class="btn-default"
-                    @href={{this.selected.filterUrl}}
-                    @icon="filter"
-                    @label="discourse_ai.concepts.activity.open_filter"
-                  />
+                      {{#if this.selected.children.length}}
+                        <h4>{{i18n
+                            "discourse_ai.concepts.activity.children"
+                          }}</h4>
+                        <div class="ai-concepts-activity__pills">
+                          {{#each this.selected.children as |child|}}
+                            <DButton
+                              class="btn-default btn-small"
+                              @action={{fn this.select child.id}}
+                              @translatedLabel={{child.name}}
+                            />
+                          {{/each}}
+                        </div>
+                      {{/if}}
+
+                      {{#if this.selected.neighbors.length}}
+                        <h4>{{i18n
+                            "discourse_ai.concepts.activity.neighbors"
+                          }}</h4>
+                        <div class="ai-concepts-activity__pills">
+                          {{#each this.selected.neighbors as |neighbor|}}
+                            <DButton
+                              class="btn-default btn-small"
+                              @action={{fn this.select neighbor.id}}
+                              @translatedLabel={{neighbor.name}}
+                            />
+                          {{/each}}
+                        </div>
+                      {{/if}}
+
+                      <DButton
+                        class="btn-default ai-concepts-activity__filter-link"
+                        @href={{this.selected.filterUrl}}
+                        @icon="filter"
+                        @label="discourse_ai.concepts.activity.open_filter"
+                      />
+                    </div>
+
+                    <div class="ai-concepts-activity__details-col">
+                      {{#if this.loadingTopTopics}}
+                        <div class="spinner small"></div>
+                      {{else if this.selected.topTopics.length}}
+                        <h4>{{i18n
+                            "discourse_ai.concepts.activity.top_topics"
+                          }}</h4>
+                        <ul class="ai-concepts-activity__topics">
+                          {{#each this.selected.topTopics as |topic|}}
+                            <li>
+                              <a href={{topic.url}}>{{topic.title}}</a>
+                            </li>
+                          {{/each}}
+                        </ul>
+                      {{/if}}
+
+                    </div>
+
+                    <div class="ai-concepts-activity__details-col">
+                      {{#if this.participantsCount}}
+                        <h4>{{i18n
+                            "discourse_ai.concepts.activity.top_participants"
+                          }}</h4>
+                        <ul
+                          class="ai-concepts-activity__participants"
+                          {{dOnResize this.measureParticipants}}
+                        >
+                          {{#each this.participantGrid.people as |participant|}}
+                            <li
+                              class="ai-concepts-activity__participant"
+                              title={{participant.title}}
+                            >
+                              <DUserAvatar
+                                @size="large"
+                                @user={{participant}}
+                              />
+                              <span
+                                class="ai-concepts-activity__participant-badge"
+                              >{{dIcon
+                                  participant.badge.icon
+                                }}{{participant.badge.count}}</span>
+                            </li>
+                          {{/each}}
+                          {{#if this.participantGrid.more}}
+                            <li
+                              class="ai-concepts-activity__participant --more"
+                            >
+                              <DButton
+                                class="btn-transparent ai-concepts-activity__more"
+                                @action={{this.showMoreParticipants}}
+                                @disabled={{this.loadingParticipants}}
+                                @translatedLabel={{this.participantGrid.moreLabel}}
+                                @translatedTitle={{this.participantGrid.moreTitle}}
+                              />
+                            </li>
+                          {{/if}}
+                        </ul>
+                      {{/if}}
+
+                    </div>
+                  </div>
                 </:content>
               </AdminConfigAreaCard>
             {{else}}
@@ -773,29 +881,25 @@ export default class AiConceptsActivityMap extends Component {
                 @heading="discourse_ai.concepts.activity.ranking"
               >
                 <:content>
-                  <table class="d-table">
-                    <tbody class="d-table__body">
-                      {{#each this.ranking as |concept|}}
-                        <tr class="d-table__row" data-concept-id={{concept.id}}>
-                          <td class="d-table__cell">
-                            <DButton
-                              class="btn-transparent ai-concepts-activity__rank-name"
-                              @action={{fn this.select concept.id}}
-                            >
-                              <span
-                                class="ai-concepts-activity__dot"
-                                style={{concept.dot}}
-                              ></span>
-                              {{concept.name}}
-                            </DButton>
-                          </td>
-                          <td
-                            class="d-table__cell --detail ai-concepts-activity__rank-value"
-                          >{{concept.value}}</td>
-                        </tr>
-                      {{/each}}
-                    </tbody>
-                  </table>
+                  <ol class="ai-concepts-activity__rank-list">
+                    {{#each this.ranking as |concept|}}
+                      <li data-concept-id={{concept.id}}>
+                        <DButton
+                          class="btn-transparent ai-concepts-activity__rank-name"
+                          @action={{fn this.select concept.id}}
+                        >
+                          <span
+                            class="ai-concepts-activity__dot"
+                            style={{concept.dot}}
+                          ></span>
+                          {{concept.name}}
+                        </DButton>
+                        <span
+                          class="ai-concepts-activity__rank-value"
+                        >{{concept.value}}</span>
+                      </li>
+                    {{/each}}
+                  </ol>
                 </:content>
               </AdminConfigAreaCard>
             {{/if}}
