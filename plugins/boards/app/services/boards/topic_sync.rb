@@ -43,46 +43,6 @@ module Boards
         end
       end
 
-      def retains_topic_in_column?(topic:, column:)
-        if column.tag_id
-          return(
-            tagged_placements(Column.where(id: column.id)).where(
-              "retained.topic_id = ?",
-              topic.id,
-            ).exists?
-          )
-        end
-
-        board = column.board
-        eligible = manual_topics.where(id: topic.id)
-        return false unless Board.where(id: board.id).where(eligible.arel.exists).exists?
-        return true if board.has_constraints?
-
-        tagged_placements(board.columns).where("retained.topic_id = ?", topic.id).none?
-      end
-
-      def ensure_topic_retained_in_column!(topic:, column:)
-        return if retains_topic_in_column?(topic:, column:)
-
-        raise Discourse::InvalidParameters.new(placement_error(column))
-      end
-
-      def placement_error(column)
-        if column.tag_id
-          I18n.t("boards.errors.topic_outside_column_retention_limit")
-        else
-          I18n.t("boards.errors.topic_does_not_match_constraints")
-        end
-      end
-
-      def prune_tagged_column(column, publish_update: true)
-        return unless column.tag_id
-
-        if prune_tagged_columns([column.id]).positive? && publish_update
-          Publisher.publish_board_updates_after_commit([column.board_id])
-        end
-      end
-
       private
 
       def lock_boards(boards)

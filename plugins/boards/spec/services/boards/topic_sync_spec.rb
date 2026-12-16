@@ -819,27 +819,20 @@ RSpec.describe Boards::TopicSync do
     expect(multiple.length).to be <= single.length
   end
 
-  describe ".ensure_topic_retained_in_column!" do
-    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
-    fab!(:column) { Fabricate(:boards_column, board:, tag: tag_a) }
+  it "breaks ties on topic ID consistently in live sync and backfill" do
+    board = Fabricate(:boards_board, category_ids: [category.id])
+    column = Fabricate(:boards_column, board:, tag: tag_a)
+    topic.tags = [tag_a]
+    newer_topic = Fabricate(:topic, category:, bumped_at: topic.bumped_at)
+    newer_topic.tags = [tag_a]
+    Fabricate(:boards_topic_card, board:, column:, topic:)
+    floater = Fabricate(:boards_card, board:, column:)
 
-    it "breaks ties on topic ID consistently with backfill and pruning" do
-      topic.tags = [tag_a]
-      newer = Fabricate(:topic, category:, bumped_at: topic.bumped_at)
-      newer.tags = [tag_a]
-      Fabricate(:boards_topic_card, board:, column:, topic:)
-      floater = Fabricate(:boards_card, board:, column:)
+    stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+      described_class.sync_topic(newer_topic)
+      expect(column.cards).to contain_exactly(floater, have_attributes(topic_id: newer_topic.id))
 
-      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
-        expect do
-          described_class.ensure_topic_retained_in_column!(topic:, column:)
-        end.to raise_error(Discourse::InvalidParameters)
-        described_class.prune_tagged_column(column)
-        expect(column.cards).to contain_exactly(floater)
-
-        described_class.backfill_board(board)
-        expect(column.cards.reload).to contain_exactly(floater, have_attributes(topic_id: newer.id))
-      end
+      expect { described_class.backfill_board(board) }.not_to change { column.cards.order(:id).ids }
     end
   end
 
@@ -913,16 +906,10 @@ RSpec.describe Boards::TopicSync do
       Fabricate(:boards_topic_card, board:, column: tagged_column, topic: newer_topic)
     end
 
-    it "allows manual placement outside the cap only on an unfiltered board" do
-      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
-        expect(
-          described_class.retains_topic_in_column?(topic: older_topic, column: untagged_column),
-        ).to eq(false)
+    it "keeps the untagged card during backfill on an unfiltered board" do
+      board.update!(category_ids: [])
 
-        board.update!(category_ids: [])
-        expect(
-          described_class.retains_topic_in_column?(topic: older_topic, column: untagged_column),
-        ).to eq(true)
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
         described_class.backfill_board(board)
       end
 
