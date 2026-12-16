@@ -41,6 +41,7 @@ en:
         add_all: "Add all topics"
         later: "Organize later"
       simple_mode:
+        label: "Simplify the topic list, use smaller post avatars, and collapse comments by default."
         show_comments:
           one: "Show %{count} comment"
           other: "Show %{count} comments"

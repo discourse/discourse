@@ -5,6 +5,9 @@ module Documentation
     module Types
       class Documentation < ::Categories::Types::Base
         CUSTOM_FIELD = "doc_categories_documentation"
+        # TODO: Backfill simple mode to true for Documentation categories without a value
+        # when the documentation_simple_mode upcoming change becomes permanent.
+        SIMPLE_MODE_FIELD = "doc_simple_mode"
 
         type_id :documentation
 
