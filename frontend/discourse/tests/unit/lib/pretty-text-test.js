@@ -1244,6 +1244,21 @@ eviltrout</p>
     );
   });
 
+  test("media attributes are escaped without the sanitizer", function (assert) {
+    const md = build();
+    md.disableSanitizer();
+
+    for (const type of ["video", "audio"]) {
+      const html = md.cook(`![clip|${type}](/clip (upload://a"b))`);
+      assert.true(html.includes('data-orig-src="upload://a&quot;b"'), type);
+    }
+
+    const preview = build({ ...rawOpts, previewing: true });
+    preview.disableSanitizer();
+    const html = preview.cook('![clip|video](/clip (upload://a"b))');
+    assert.true(html.includes('data-orig-src-id="a&quot;b"'));
+  });
+
   test("censoring", function (assert) {
     assert.cookedOptions(
       "Pleased to meet you, but pleeeease call me later, xyz123",
