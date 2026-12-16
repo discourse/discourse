@@ -357,7 +357,7 @@ module PageObjects
 
       def has_label_on_card?(card_title, label_text)
         within(find(".discourse-boards-card", text: card_title)) do
-          has_css?(".discourse-boards-card__labels .discourse-boards-label", text: label_text)
+          has_css?(".discourse-boards-card__labels .discourse-boards-label[title='#{label_text}']")
         end
       end
 

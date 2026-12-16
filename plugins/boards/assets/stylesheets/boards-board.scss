@@ -804,12 +804,34 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 }
 
 .discourse-boards-card__labels {
+  appearance: none;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
-  list-style: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+  }
+
+  &--collapsed .discourse-boards-label {
+    width: 2.5em;
+    height: 0.5em;
+    padding: 0;
+    border: 0;
+    background: var(--discourse-boards-label-fill);
+
+    &::before {
+      display: none;
+    }
+  }
 }
 
 .discourse-boards-label {

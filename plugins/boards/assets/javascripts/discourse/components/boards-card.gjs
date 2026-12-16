@@ -69,6 +69,7 @@ const CardActionsMenu = <template>
 export default class BoardsCard extends Component {
   @service capabilities;
   @service currentUser;
+  @service("boards-label-display") labelDisplay;
   @service modal;
   @service siteSettings;
 
@@ -450,7 +451,16 @@ export default class BoardsCard extends Component {
   }
 
   @action
+  toggleLabels(event) {
+    event.stopPropagation();
+    this.labelDisplay.toggle();
+  }
+
+  @action
   onCardKeydown(event) {
+    if (event.target.closest(".discourse-boards-card__labels")) {
+      return;
+    }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       this.onCardClick(event);
@@ -642,22 +652,40 @@ export default class BoardsCard extends Component {
       </div>
 
       {{#if this.labels.length}}
-        <ul
-          aria-label={{i18n "boards.board.labels"}}
-          class="discourse-boards-card__labels"
+        <button
+          aria-expanded={{if this.labelDisplay.expanded "true" "false"}}
+          class={{dConcatClass
+            "discourse-boards-card__labels"
+            (unless
+              this.labelDisplay.expanded
+              "discourse-boards-card__labels--collapsed"
+            )
+          }}
+          title={{i18n
+            (if
+              this.labelDisplay.expanded
+              "boards.board.hide_label_names"
+              "boards.board.show_label_names"
+            )
+          }}
+          type="button"
+          {{on "click" this.toggleLabels}}
         >
           {{#each this.labels key="tag_name" as |label|}}
-            <li
+            <span
               class="discourse-boards-label"
               style={{labelColorStyle label.color}}
               title={{labelText label}}
             >
-              <span class="discourse-boards-label__text">{{labelText
-                  label
-                }}</span>
-            </li>
+              <span
+                class={{dConcatClass
+                  "discourse-boards-label__text"
+                  (unless this.labelDisplay.expanded "sr-only")
+                }}
+              >{{labelText label}}</span>
+            </span>
           {{/each}}
-        </ul>
+        </button>
       {{/if}}
 
       {{#if this.categoryId}}

@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render, triggerEvent } from "@ember/test-helpers";
+import { click, render, settled, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -154,9 +154,12 @@ module("Integration | Component | BoardsCard", function (hooks) {
 module("Integration | Component | BoardsCard | Labels", function (hooks) {
   setupRenderingTest(hooks);
 
-  const LABEL = ".discourse-boards-card__labels .discourse-boards-label";
+  const LABELS = ".discourse-boards-card__labels";
+  const LABEL = `${LABELS} .discourse-boards-label`;
 
   hooks.beforeEach(function () {
+    this.keyValueStore = this.owner.lookup("service:key-value-store");
+    this.keyValueStore.removeItem("boards_labels_expanded");
     this.fabricators = new BoardsFabricators(getOwner(this));
     this.board = this.fabricators.board({
       show_tags: true,
@@ -262,6 +265,120 @@ module("Integration | Component | BoardsCard | Labels", function (hooks) {
 
     assert.dom(`${LABEL} b`).doesNotExist();
     assert.dom(LABEL).hasText("<b>Hot</b>");
+  });
+
+  test("starts collapsed with the names kept for screen readers", async function (assert) {
+    this.card = this.topicCard(["urgent"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert
+      .dom(LABELS)
+      .hasClass("discourse-boards-card__labels--collapsed")
+      .hasAttribute("aria-expanded", "false");
+    assert.dom(`${LABEL} .discourse-boards-label__text.sr-only`).hasText("Hot");
+  });
+
+  test("expands labels on every card with one click and remembers it", async function (assert) {
+    this.firstCard = this.topicCard(["urgent"]);
+    this.secondCard = this.fabricators.card({
+      tags: [{ id: 2, name: "blocked", slug: "blocked" }],
+    });
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.firstCard}} />
+        <BoardsCard @board={{this.board}} @card={{this.secondCard}} />
+      </template>
+    );
+    await click(LABELS);
+
+    assert
+      .dom(`${LABELS}[aria-expanded="true"]`)
+      .exists({ count: 2 }, "expands both cards");
+    assert.dom(`${LABELS}--collapsed`).doesNotExist();
+    assert.dom(`${LABEL} .sr-only`).doesNotExist();
+    assert.strictEqual(
+      this.keyValueStore.getItem("boards_labels_expanded"),
+      "true"
+    );
+
+    await click(LABELS);
+
+    assert.dom(`${LABELS}[aria-expanded="false"]`).exists({ count: 2 });
+    assert.strictEqual(
+      this.keyValueStore.getItem("boards_labels_expanded"),
+      "false"
+    );
+  });
+
+  test("starts expanded when the browser remembers it", async function (assert) {
+    this.keyValueStore.setItem("boards_labels_expanded", "true");
+    this.card = this.topicCard(["urgent"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(LABELS).hasAttribute("aria-expanded", "true");
+  });
+
+  test("toggling labels doesn't open the card", async function (assert) {
+    this.card = this.fabricators.card({
+      tags: [{ id: 2, name: "blocked", slug: "blocked" }],
+    });
+    this.onOpenCardDetail = sinon.stub().resolves();
+
+    await render(
+      <template>
+        <BoardsCard
+          @board={{this.board}}
+          @card={{this.card}}
+          @onOpenCardDetail={{this.onOpenCardDetail}}
+        />
+      </template>
+    );
+    await click(LABELS);
+
+    assert.dom(LABELS).hasAttribute("aria-expanded", "true");
+    assert.false(this.onOpenCardDetail.called);
+  });
+
+  test("leaves Enter on the labels to the button", async function (assert) {
+    this.card = this.fabricators.card({
+      tags: [{ id: 2, name: "blocked", slug: "blocked" }],
+    });
+    this.onOpenCardDetail = sinon.stub().resolves();
+
+    await render(
+      <template>
+        <BoardsCard
+          @board={{this.board}}
+          @card={{this.card}}
+          @onOpenCardDetail={{this.onOpenCardDetail}}
+        />
+      </template>
+    );
+
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.querySelector(LABELS).dispatchEvent(enter);
+    await settled();
+
+    assert.false(
+      enter.defaultPrevented,
+      "the browser still activates the button"
+    );
+    assert.false(this.onOpenCardDetail.called, "the card stays closed");
   });
 });
 
