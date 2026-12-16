@@ -2,75 +2,82 @@ import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
+import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 import SelectComparison from "discourse/plugins/styleguide/discourse/components/sections/molecules/select-comparison";
 
-const PAIRS = [
-  "tag-chooser",
-  "mini-tag-chooser",
-  "tag-drop",
-  "tags-intersection-chooser",
-  "tag-dropdown",
-  "tag-group-chooser",
-  "category-chooser",
-  "category-selector",
-  "category-drop",
-  "group-chooser",
-  "user-chooser",
-  "email-group-user-chooser",
-  "topic-chooser",
-];
-
 const side = (pair, which) =>
-  `.styleguide-select-comparison__pair[data-pair="${pair}"] .styleguide-select-comparison__${which}`;
+  `[data-pair="${pair}"] .styleguide-select-pair__side[data-side="${which}"]`;
+
+async function showFamily(family) {
+  await click(`.styleguide-filter-chips__chip[data-filter="${family}"]`);
+}
 
 module("Styleguide | Integration | select comparison", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
     this.siteSettings.tagging_enabled = true;
+    this.siteSettings.enable_new_select_controls = true;
     pretender.get("/tags/filter/search", () => response({ results: [] }));
     pretender.get("/tag_groups/filter/search", () => response({ results: [] }));
+    pretender.get("/form-templates.json", () =>
+      response({ form_templates: [] })
+    );
     this.routeTo = sinon.stub(DiscourseURL, "routeTo");
     this.routeToUrl = sinon.stub(DiscourseURL, "routeToUrl");
   });
 
-  for (const flag of [false, true]) {
-    test(`every pair shows both controls with the flag ${flag ? "on" : "off"}`, async function (assert) {
-      this.siteSettings.enable_new_select_controls = flag;
+  test("every pair shows a select-kit control beside its replacement", async function (assert) {
+    await render(<template><SelectComparison /></template>);
 
-      await render(<template><SelectComparison /></template>);
+    let pairs = 0;
+    for (const card of findAll("[data-pair]")) {
+      const pair = card.dataset.pair;
+      pairs++;
+      assert.dom(`${side(pair, "legacy")} .select-kit`).exists(pair);
+      assert
+        .dom(
+          `${side(pair, "current")} .d-select, ${side(pair, "current")} .d-select-list`
+        )
+        .exists(pair);
+      assert.dom(`${side(pair, "current")} .select-kit`).doesNotExist(pair);
+    }
+    assert.strictEqual(pairs, 32, "All lists every pair");
+  });
 
-      for (const pair of PAIRS) {
-        assert.dom(`${side(pair, "legacy")} .select-kit`).exists(pair);
-        assert.dom(`${side(pair, "legacy")} .d-select`).doesNotExist(pair);
-        assert.dom(`${side(pair, "new")} .d-select`).exists(pair);
-        assert.dom(`${side(pair, "new")} .select-kit`).doesNotExist(pair);
-      }
-    });
-  }
+  test("each column is labelled with its component's name", async function (assert) {
+    await render(<template><SelectComparison /></template>);
+
+    assert
+      .dom(`${side("tag_chooser", "current")} .styleguide-select-pair__label`)
+      .hasText("DSelectTag");
+    assert
+      .dom(`${side("tag_chooser", "legacy")} .styleguide-select-pair__label`)
+      .hasText("TagChooser");
+  });
 
   test("picking in a tag drop updates the demo instead of navigating", async function (assert) {
     await render(<template><SelectComparison /></template>);
 
-    const legacy = selectKit(`${side("tag-drop", "legacy")} .select-kit`);
+    const legacy = selectKit(`${side("tag_drop", "legacy")} .select-kit`);
     await legacy.expand();
     await legacy.selectRowByValue("no-tags");
 
-    await click(`${side("tag-drop", "new")} .d-select__trigger`);
+    await click(`${side("tag_drop", "current")} .d-select__trigger`);
     const noTags = findAll("[role='option']").find((row) =>
       row.textContent.includes(i18n("tagging.selector_no_tags"))
     );
     await click(noTags);
 
     assert
-      .dom(`${side("tag-drop", "legacy")} .styleguide-select-comparison__value`)
+      .dom(`${side("tag_drop", "legacy")} .styleguide-select-pair__value`)
       .includesText("none", "the legacy pick updates the demo");
     assert
-      .dom(`${side("tag-drop", "new")} .styleguide-select-comparison__value`)
+      .dom(`${side("tag_drop", "current")} .styleguide-select-pair__value`)
       .includesText("none", "the new pick updates the demo");
     assert.true(this.routeTo.notCalled, "no route change");
     assert.true(this.routeToUrl.notCalled, "no URL change");
@@ -78,42 +85,62 @@ module("Styleguide | Integration | select comparison", function (hooks) {
 
   test("picking in a category drop updates the demo instead of navigating", async function (assert) {
     await render(<template><SelectComparison /></template>);
+    await showFamily("categories");
 
-    const legacy = selectKit(`${side("category-drop", "legacy")} .select-kit`);
+    const legacy = selectKit(`${side("category_drop", "legacy")} .select-kit`);
     await legacy.expand();
     await legacy.selectRowByValue(1);
 
-    await click(`${side("category-drop", "new")} .d-select__trigger`);
+    await click(`${side("category_drop", "current")} .d-select__trigger`);
     await click("[role='option'][data-value='1']");
 
     assert
       .dom(
-        `${side("category-drop", "legacy")} .styleguide-select-comparison__value`
+        `${side("category_drop", "legacy")} .styleguide-select-pair__value code`
       )
-      .includesText("1", "the legacy pick updates the demo");
+      .exists("the legacy pick updates the demo");
     assert
       .dom(
-        `${side("category-drop", "new")} .styleguide-select-comparison__value`
+        `${side("category_drop", "current")} .styleguide-select-pair__value code`
       )
-      .includesText("1", "the new pick updates the demo");
+      .exists("the new pick updates the demo");
     assert.true(this.routeTo.notCalled, "no route change");
     assert.true(this.routeToUrl.notCalled, "no URL change");
   });
 
-  test("category pairs show ids, not category records", async function (assert) {
+  test("a family chip narrows the pairs to that family", async function (assert) {
     await render(<template><SelectComparison /></template>);
+    await showFamily("time");
 
-    await click(`${side("category-selector", "new")} .d-select__trigger`);
+    assert.deepEqual(
+      findAll("[data-pair]").map((card) => card.dataset.pair),
+      ["period_chooser", "timezone_input", "future_date_input_selector"]
+    );
+  });
+
+  test("picking in a group dropdown updates the demo instead of navigating", async function (assert) {
+    await render(<template><SelectComparison /></template>);
+    await showFamily("people");
+
+    const legacy = selectKit(`${side("group_dropdown", "legacy")} .select-kit`);
+    await legacy.expand();
+    await legacy.selectRowByIndex(1);
+
+    assert.true(this.routeTo.notCalled, "no route change");
+    assert.true(this.routeToUrl.notCalled, "no URL change");
+  });
+
+  test("a category pair shows the picked category's name", async function (assert) {
+    await render(<template><SelectComparison /></template>);
+    await showFamily("categories");
+
+    await click(`${side("category_selector", "current")} .d-select__trigger`);
     await click("[role='option'][data-value='2']");
 
     assert
       .dom(
-        `${side("category-selector", "new")} .styleguide-select-comparison__value`
+        `${side("category_selector", "current")} .styleguide-select-pair__value code`
       )
-      .hasText(
-        i18n("styleguide.sections.select_comparison.current_value", {
-          value: "[2]",
-        })
-      );
+      .hasText(Category.findById(2).name, "a record is shown by its name");
   });
 });

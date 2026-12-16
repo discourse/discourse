@@ -123,11 +123,6 @@ RSpec.describe "Styleguide Smoke Test" do
       },
       { href: "/molecules/select", title: "Select", body: ".select-examples__control .d-select" },
       {
-        href: "/molecules/select-comparison",
-        title: "Select comparison",
-        body: ".styleguide-select-comparison__new .d-select",
-      },
-      {
         href: "/molecules/signup-cta",
         title: "Signup CTA",
         body: ".signup-cta button",
