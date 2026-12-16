@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -63,15 +63,26 @@ export default class AiConceptsActivityMap extends Component {
     return new Map((this.data?.concepts || []).map((c) => [c.id, c]));
   }
 
-  get layout() {
+  // Positions only depend on the data and metric, so panning, zooming and
+  // selecting don't lay the map out again.
+  @cached
+  get baseLayout() {
     if (!this.data) {
       return null;
     }
-    const layout = buildActivityLayout(
+    return buildActivityLayout(
       this.data.concepts,
       this.data.neighbors,
       this.metric
     );
+  }
+
+  @cached
+  get layout() {
+    const layout = this.baseLayout;
+    if (!layout) {
+      return null;
+    }
     const positions = new Map(layout.nodes.map((n) => [n.id, n]));
     const selected = this.selectedId;
     const related = new Set();
@@ -137,7 +148,7 @@ export default class AiConceptsActivityMap extends Component {
   }
 
   get viewBox() {
-    const bounds = this.layout?.bounds;
+    const bounds = this.baseLayout?.bounds;
     if (!bounds || !bounds.width) {
       return "0 0 100 100";
     }
@@ -451,7 +462,7 @@ export default class AiConceptsActivityMap extends Component {
   // pointer. A plain wheel keeps scrolling the page.
   @action
   wheelZoom(event) {
-    if (!(event.ctrlKey || event.metaKey) || !this.layout?.bounds.width) {
+    if (!(event.ctrlKey || event.metaKey) || !this.baseLayout?.bounds.width) {
       return;
     }
     event.preventDefault();
@@ -473,7 +484,7 @@ export default class AiConceptsActivityMap extends Component {
     );
     const [viewX, viewY] = this.viewBox.split(" ").map(Number);
     const factor = zoom / this.zoom;
-    const { x, y, width, height } = this.layout.bounds;
+    const { x, y, width, height } = this.baseLayout.bounds;
     const newWidth = width / zoom;
     const newHeight = height / zoom;
     const newViewX = point.x - (point.x - viewX) / factor;
@@ -498,7 +509,7 @@ export default class AiConceptsActivityMap extends Component {
       return;
     }
     const svg = event.currentTarget;
-    const scale = this.layout.bounds.width / this.zoom / svg.clientWidth;
+    const scale = this.baseLayout.bounds.width / this.zoom / svg.clientWidth;
     this.pan = {
       x: this.dragStart.pan.x + (event.clientX - this.dragStart.x) * scale,
       y: this.dragStart.pan.y + (event.clientY - this.dragStart.y) * scale,

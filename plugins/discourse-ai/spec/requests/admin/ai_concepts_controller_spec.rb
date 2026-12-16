@@ -623,6 +623,35 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       )
     end
 
+    it "returns the most active concepts by the selected metric, with their ancestors" do
+      other_concept = Fabricate(:inferred_concept, name: "Billing")
+      other_topic = Fabricate(:topic)
+      3.times { Fabricate(:post, topic: other_topic) }
+      InferredConceptTopic.create!(inferred_concept: other_concept, topic: other_topic)
+      TopicViewStat.create!(
+        topic_id: other_topic.id,
+        viewed_at: Time.zone.today,
+        anonymous_views: 1,
+        logged_in_views: 0,
+      )
+      stub_const(DiscourseAi::InferredConcepts::ActivityMap, "LIMIT", 1) do
+        map = ->(metric) do
+          DiscourseAi::InferredConcepts::ActivityMap.new(
+            start_date: 1.day.ago,
+            end_date: 1.day.from_now,
+            guardian: admin.guardian,
+            metric: metric,
+          ).call
+        end
+
+        expect(map.call("views")[:concepts].map { |c| c[:id] }).to contain_exactly(
+          parent_concept.id,
+          child_concept.id,
+        )
+        expect(map.call("posts")[:concepts].map { |c| c[:id] }).to eq([other_concept.id])
+      end
+    end
+
     it "leaves out shared drafts" do
       SharedDraft.create!(topic: topic, category: Fabricate(:category))
 

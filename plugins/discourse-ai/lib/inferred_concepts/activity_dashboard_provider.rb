@@ -65,6 +65,7 @@ module DiscourseAi
                       preset["include_subcategories"] == "true",
                     ),
                   group_id: preset["group"],
+                  metric: ActivityReport.metric_from(preset["metric"]),
                 ).call
               data.merge(
                 metric: ActivityReport.metric_from(preset["metric"]),
