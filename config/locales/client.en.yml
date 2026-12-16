@@ -5728,6 +5728,7 @@ en:
       view_all_topics: "View all topics (%{number})"
       already_used: "This color has been used by another category"
       color_palette: "Color palette"
+      text_color_palette: "Text color palette"
       security: "Security"
       security_add_group: "Add a group"
       permissions:

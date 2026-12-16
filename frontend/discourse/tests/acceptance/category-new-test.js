@@ -477,14 +477,19 @@ acceptance("Category type setup page", function (needs) {
     setCardColor("discussion", "#145483");
     await click(".--category-type-ideas .category-type-cards__card-select");
     await click(".category-style-trigger");
-    await fillIn(".category-style-content input[name=color]", "125F97");
+    assert
+      .dom(".category-style-content input[name=color]")
+      .doesNotExist("the emoji picker only selects an emoji");
     await click(".emoji-picker__section [data-emoji='smiley_cat']");
     await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
+    await formKit().field("color").fillIn("AB5F97");
+    await click(".edit-category-general a");
     await click('.category-type-selector button[title="Ideas"]');
     assert
       .dom(".category-style-trigger img.emoji")
       .hasAttribute("title", "smiley_cat", "keeps the selected emoji");
-    assert.strictEqual(previewColor(), "#125f97", "keeps the custom color");
+    assert.strictEqual(previewColor(), "#ab5f97", "keeps the custom color");
     assert
       .dom("input.category-name")
       .hasValue("Discussion", "the name still follows the type");
@@ -587,9 +592,26 @@ acceptance("Category color", function (needs) {
 
     await click(".edit-category-images a");
     assert.strictEqual(
+      formKit().field("color").value(),
+      "0f0",
+      "Appearance shows the square color set in the style picker"
+    );
+    assert.strictEqual(
       formKit().field("text_color").value(),
       CATEGORY_TEXT_COLORS[1],
       "sets the contrast text color"
+    );
+    await formKit().field("color").select("245A73");
+    assert.strictEqual(
+      formKit().field("text_color").value(),
+      "ffffff",
+      "choosing a dark swatch on Appearance updates the text color"
+    );
+    await click(".edit-category-general a");
+    assert.strictEqual(
+      previewColor(),
+      "#245A73",
+      "the preview uses the Appearance color"
     );
   });
 
@@ -745,8 +767,15 @@ acceptance("Category color", function (needs) {
     await click(".category-style-trigger");
     await click("[data-d-tab='emoji']");
     await click(".category-style-trigger");
+    await click(".category-show-advanced-tabs-toggle");
+    await click(".edit-category-images a");
     await click("#save-category");
 
+    assert.strictEqual(
+      currentURL(),
+      "/new-category/general",
+      "the URL returns to General for a missing emoji"
+    );
     assert
       .dom("#control-style_type .form-kit__errors")
       .hasText(
