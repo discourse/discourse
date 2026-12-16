@@ -2,10 +2,14 @@ import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import SiteSetting, {
-  isSettingValueTrue,
-} from "discourse/admin/models/site-setting";
+import { isSettingValueTrue } from "discourse/admin/models/site-setting";
+import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
+import {
+  findSetting,
+  isSettingVisible,
+  saveSettings,
+} from "../../../../lib/site-settings-form.js";
 
 const SENTIMENT_SETTING_LABELS = {
   ai_sentiment_enabled: "enabled",
@@ -20,11 +24,42 @@ const SENTIMENT_SETTING_LABELS = {
   ai_sentiment_backfill_post_max_age_days: "post_age_limit",
 };
 
+// Choice settings whose options must be created elsewhere first.
+const CREATE_CHOICE_LINKS = {
+  ai_reviewable_action_decision_model: {
+    route: "adminPlugins.show.discourse-ai-models.new",
+    query: { type: "decision" },
+    labelKey: "discourse_ai.features.review_queue.add_model",
+    descriptionKey: "discourse_ai.features.review_queue.no_models",
+  },
+  ai_embeddings_selected_model: {
+    route: "adminPlugins.show.discourse-ai-models.new",
+    query: { type: "embedding" },
+    labelKey: "discourse_ai.features.embeddings.add_model",
+    descriptionKey: "discourse_ai.features.embeddings.no_models",
+  },
+};
+
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
   @service toasts;
   @service router;
 
   @tracked settings = [];
+
+  get uncertainCount() {
+    return this.model?.reviewScanSummary?.counts?.uncertain ?? 0;
+  }
+
+  @action
+  canRescanUncertain(data) {
+    return (
+      this.model?.module_name === "review_queue" &&
+      isSettingValueTrue(data?.ai_reviewable_action_suggestions_enabled) &&
+      Boolean(data.ai_reviewable_action_decision_model) &&
+      this.uncertainCount > 0 &&
+      !this.model?.reviewScanSummary?.blocker
+    );
+  }
 
   @action
   onRegisterFormApi(api) {
@@ -33,11 +68,17 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
 
   @action
   findSetting(settingName) {
-    return this.settings.find((s) => s.setting === settingName);
+    return findSetting(this.settings, settingName);
   }
 
   @action
   settingDefinition(setting) {
+    if (this.model?.module_name === "review_queue") {
+      return {
+        ...setting.definition,
+        label: i18n(`discourse_ai.features.review_queue.${setting.setting}`),
+      };
+    }
     const labelKey = SENTIMENT_SETTING_LABELS[setting.setting];
     if (!labelKey) {
       return setting.definition;
@@ -90,68 +131,57 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     )?.[0];
   }
 
+  /**
+   * Where to create the first option for a choice setting that has none, so the
+   * form offers that instead of an empty dropdown.
+   */
+  @action
+  missingChoicesLink(setting) {
+    if (setting?.valid_values?.length) {
+      return null;
+    }
+    return CREATE_CHOICE_LINKS[setting?.setting] ?? null;
+  }
+
   @action
   isSettingVisible(setting, data) {
-    if (!setting) {
-      return false;
-    }
-    if (setting.depends_behavior !== "hidden") {
-      return true;
-    }
-
-    return (setting.depends_on || []).every((name) => {
-      const parent = this.findSetting(name);
-      if (!parent) {
-        return true;
-      }
-      const value = Object.hasOwn(data, name) ? data[name] : parent.value;
-      const allowedValues = setting.depends_on_values?.[name];
-      return allowedValues
-        ? allowedValues.map(String).includes(String(value))
-        : isSettingValueTrue(value);
-    });
+    return isSettingVisible(this.settings, setting, data);
   }
 
   @action
   async save(data) {
-    if (this.formApi) {
-      this.formApi.removeErrors();
-    }
+    const success = await saveSettings(
+      this.settings,
+      data,
+      this.formApi,
+      undefined,
+      { isVisible: (setting) => this.isSettingVisible(setting, data) }
+    );
 
-    const errors = {};
+    if (success) {
+      let message = i18n("saved");
 
-    for (const [key, value] of Object.entries(data)) {
-      const setting = this.findSetting(key);
-      if (!setting) {
-        continue;
-      }
-
-      const valuesEqual = this.valuesEqual(setting.value, value);
-
-      if (valuesEqual) {
-        continue;
-      }
-
-      try {
-        await SiteSetting.update(key, value);
-        setting.value = value;
-      } catch (e) {
-        const errorMsg = e.jqXHR?.responseJSON?.errors?.[0] || "Unknown error";
-        errors[key] = errorMsg;
-
-        if (this.formApi) {
-          this.formApi.addError(key, {
-            title: setting.humanized_name,
-            message: errorMsg,
+      if (data.rescanUncertain && this.canRescanUncertain(data)) {
+        try {
+          await ajax("/review/bulk/scan.json", {
+            type: "POST",
+            data: { operation: "rescan" },
           });
+          message = i18n("discourse_ai.review_scan.admin.saved_and_rescanning");
+        } catch {
+          this.toasts.error({
+            data: {
+              message: i18n("discourse_ai.review_scan.admin.rescan_failed"),
+            },
+          });
+          this.router.refresh("adminPlugins.show.discourse-ai-features");
+          return;
         }
       }
-    }
 
-    if (Object.keys(errors).length === 0) {
       this.toasts.success({
-        data: { message: i18n("saved") },
-        duration: 2000,
+        data: { message },
+        duration: "short",
       });
 
       this.router.refresh("adminPlugins.show.discourse-ai-features");
@@ -160,18 +190,8 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
         data: {
           message: i18n("discourse_ai.features.settings_save_error"),
         },
-        duration: 4000,
+        duration: "long",
       });
     }
-  }
-
-  valuesEqual(a, b) {
-    if (a === b) {
-      return true;
-    }
-    if (a == null || b == null) {
-      return false;
-    }
-    return a.toString() === b.toString();
   }
 }

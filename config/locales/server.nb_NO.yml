@@ -20,8 +20,8 @@ nb_NO:
       category_not_found: "Kategorien finnes ikke"
       topic_not_found: "Fant ikke emnet"
     oauth:
-      deny: "Avslå"
       approve: "Autoriser"
+      cancel: "Avbryt"
   llms_txt:
     sections:
       optional: "Valgfritt"
@@ -45,6 +45,7 @@ nb_NO:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -329,10 +330,6 @@ nb_NO:
       staff: "Stab"
     request_membership_pm:
       title: "Ønske om medlemskap i gruppen @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} innlegg"
-      other: "%{count} innlegg"
   activerecord:
     attributes:
       category:
@@ -342,6 +339,8 @@ nb_NO:
         featured_link: "Framhevet lenke"
         category_id: "Kategori"
       post:
+        raw: "Body"
+      post_localization:
         raw: "Body"
       user_profile:
         bio_raw: "Om meg"
@@ -408,6 +407,10 @@ nb_NO:
           attributes:
             word:
               too_many: "For mange ord for den handlingen"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "må være i fremtiden."
       <<: *errors
   uncategorized_category_name: "Ukategorisert"
   general_category_name: "Generelt"
@@ -417,7 +420,6 @@ nb_NO:
   staff_category_description: "Privat kategori for diskusjoner blant staben. Emner er kun synlige for administratorer og moderatorer."
   category:
     topic_prefix: "Om kategorien %{category} "
-    post_template: "%{replace_paragraph}\n\nBruk de følgende avsnittene for en lengre beskrivelse, eller for å formulere retningslinjer eller regler for kategorien:\n\n- Hvorfor skal folk bruke denne kategorien? Hva er den ment for?\n\n- Hvordan skiller den seg fra de andre kategoriene vi allerede har?\n\n- Hva skal emner i denne kategorien generelt sett inneholde?\n\n- Trenger vi denne kategorien? Kan vi slå den sammen med en annen kategori eller underkategori?\n"
     errors:
       not_found: "Kategorien finnes ikke!"
       uncategorized_parent: "Ukategorisert kan ikke ha en foreldrekategori"
@@ -556,6 +558,7 @@ nb_NO:
     admin_confirm:
       title: "Bekreft admin-konto"
       grant: "Tildel admin-tilgang"
+      cancel: "Avbryt"
       complete: "<b>%{target_username}</b> er nå en administrator."
       back_to: "Gå tilbake til %{title}"
   reviewable_score_types:
@@ -654,7 +657,6 @@ nb_NO:
     otp_confirmation:
       confirm_title: Fortsett til %{site_name}
       logging_in_as: Logger inn som %{username}
-      confirm_button: Fullfør innlogging
     no_trust_level: "Beklager, du har ikke det nødvendige tillitsnivået for tilgang til API for brukere"
     generic_error: "Beklager, vi kan ikke utstede API nøkler for brukere, denne funksjonen kan være deaktivert av administratoren"
     scopes:
@@ -1005,7 +1007,6 @@ nb_NO:
     disabled: "deaktivert"
     censored_words: "Ord som automatisk vil bli erstattet med &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Slett automatisk skjulte innlegg som har vært skjult i mer enn 30 dager."
-    allow_user_locale: "Tillat brukere å velge eget språk"
     support_mixed_text_direction: "Tillat blanding av skriftspråk som bruker venstre-til-høyre og høyre-til-venstre"
     max_post_length: "Maksimum tillatt lengde for innlegg i tegn"
     show_topic_featured_link_in_digest: "Vis den fremhevede lenken fra et emne i e-postsammendrag."
@@ -1021,7 +1022,6 @@ nb_NO:
     allow_uncategorized_topics: "Tillat opprettelse av ukategoriserte emner. ADVARSEL: Hvis det finnes ukategoriserte emner, må du sette en kategori på dem før du skrur denne instillingen av."
     allow_duplicate_topic_titles: "Tillat flere emner med identisk tittel."
     unique_posts_mins: "Hvor mange minutter før en bruker kan lage et innlegg med det samme innholdet igjen"
-    educate_until_posts: "Når brukeren begynner å skrive sine første (n) innlegg, vis pop-up med opplæringspanelet for nye brukere i redigeringspanelet."
     crawl_images: "Hent bilder fra ekstern URL for å sette inn korrekt høyde og bredde."
     download_remote_images_threshold: "Minimum ledig diskplass for å kunne laste ned eksterne bilder (i prosent)"
     editing_grace_period: "(n) sekunder etter publisering vil redigering ikke opprette en ny versjon i redigeringsloggen."
@@ -1091,6 +1091,8 @@ nb_NO:
       invalid_integer_min_max: "Verdien må være mellom %{min} og %{max}."
       invalid_integer: "Verdien må være et heltall."
       invalid_string: "Ugyldig verdi"
+    keywords:
+      company_url: "nettside"
   search:
     within_post: "#%{post_number} av %{username}"
     types:
@@ -1164,6 +1166,15 @@ nb_NO:
       blank: "Må være til stede"
     email:
       blocked: "er ikke tillatt."
+  bot_roles:
+    timeframes:
+      forever: "for alltid"
+    confirm:
+      grant: "Tildel admin-tilgang"
+      cancel: "Avbryt"
+    audit:
+      active: "aktiv"
+      expired: "utløpt"
   flags_dispositions:
     agreed: "Takk for at du sier ifra. Vi er enig at det er et problem her og vi ser på saken."
     disagreed: "Takk for at du sier ifra. Vi skal se på det. "
@@ -1372,6 +1383,7 @@ nb_NO:
       message: "<p>Vi har sendt aktiverings-eposten på nytt til <b>%{email}</b>"
   safe_mode:
     title: "Start sikkerhetsmodus"
+    enter: "Start sikkerhetsmodus"
   design_wizard:
     palette_pairs:
       default: "Forvalg"
@@ -1441,6 +1453,10 @@ nb_NO:
         one: "%{count} sekund"
         other: "%{count} sekunder"
     actions:
+      answer_yes:
+        title: "Ja"
+      answer_no:
+        title: "Nei"
       agree:
         title: "Ja"
       agree_and_suspend:
@@ -1466,6 +1482,8 @@ nb_NO:
         title: "Ja"
       approve_post:
         title: "Ja"
+      deny_and_delete_post:
+        complete: "Post slettet."
       approve_post_closed:
         title: "Ja"
       reject_post_bundle:

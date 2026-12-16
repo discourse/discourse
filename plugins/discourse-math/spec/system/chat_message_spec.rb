@@ -5,13 +5,10 @@ RSpec.describe "Discourse Math - chat message" do
   fab!(:channel, :chat_channel)
 
   let(:chat_page) { PageObjects::Pages::Chat.new }
-  let(:channel_page) { PageObjects::Pages::ChatChannel.new }
 
   before do
-    SiteSetting.chat_enabled = true
-    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
     SiteSetting.discourse_math_enabled = true
-    chat_system_bootstrap
+    chat_system_bootstrap(current_user)
     channel.add(current_user)
     sign_in(current_user)
   end

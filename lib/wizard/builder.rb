@@ -53,15 +53,6 @@ class Wizard
           field.add_choice("invite_only")
         end
 
-        step.add_field(
-          id: "must_approve_users",
-          type: "radio",
-          value: SiteSetting.must_approve_users ? "yes" : "no",
-        ) do |field|
-          field.add_choice("no")
-          field.add_choice("yes")
-        end
-
         step.on_update do |updater|
           updater.ensure_changed(:title)
 
@@ -79,7 +70,6 @@ class Wizard
 
           updater.update_setting(:login_required, updater.fields[:login_required] == "private")
           updater.update_setting(:invite_only, updater.fields[:invite_only] == "invite_only")
-          updater.update_setting(:must_approve_users, updater.fields[:must_approve_users] == "yes")
         end
       end
     end

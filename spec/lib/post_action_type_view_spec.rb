@@ -72,10 +72,10 @@ RSpec.describe PostActionTypeView do
       {
         6 => %w[Post Chat::Message],
         3 => %w[Post Chat::Message],
-        4 => %w[Post Topic Chat::Message],
-        8 => %w[Post Topic Chat::Message],
-        10 => %w[Post Topic Chat::Message],
-        7 => %w[Post Topic Chat::Message],
+        4 => %w[Post Topic Chat::Message UserProfile],
+        8 => %w[Post Topic Chat::Message UserProfile],
+        10 => %w[Post Topic Chat::Message UserProfile],
+        7 => %w[Post Topic Chat::Message UserProfile],
         9 => [],
         2 => ["Post"],
       },
@@ -85,5 +85,17 @@ RSpec.describe PostActionTypeView do
   it "defines is post action type is a flag" do
     expect(post_action_type_view.is_flag?(:like)).to be false
     expect(post_action_type_view.is_flag?(:off_topic)).to be true
+  end
+
+  it "memoizes derived flag enums on the instance" do
+    expect(post_action_type_view.types).to equal(post_action_type_view.types)
+    expect(post_action_type_view.flag_types).to equal(post_action_type_view.flag_types)
+    expect(post_action_type_view.public_types).to equal(post_action_type_view.public_types)
+    expect(post_action_type_view.notify_flag_types).to equal(
+      post_action_type_view.notify_flag_types,
+    )
+    expect(post_action_type_view.additional_message_types).to equal(
+      post_action_type_view.additional_message_types,
+    )
   end
 end

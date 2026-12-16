@@ -313,6 +313,9 @@ describe DiscourseMcp::Tools do
       allow(context).to receive(:has_scopes?).with(
         DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ,
       ).and_return(true)
+      allow(context).to receive(:has_scopes?).with(
+        DiscourseMcp::Tools::ListNotifications::CHAT_READ_SCOPE,
+      ).and_return(true)
 
       result =
         described_class.call(arguments: {}, request_context: context).fetch(:structuredContent)
@@ -320,6 +323,48 @@ describe DiscourseMcp::Tools do
       notification_ids = result.fetch(:notifications).pluck(:id)
       expect(notification_ids).to include(visible_notification.id)
       expect(notification_ids).not_to include(hidden_notification.id)
+    end
+
+    it "hides watched chat thread notifications without the chat read scope" do
+      chat_notification =
+        Fabricate(
+          :notification,
+          user:,
+          topic: nil,
+          notification_type: Notification.types[:chat_watched_thread],
+          data: {
+            chat_channel_id: 1,
+            chat_thread_id: 1,
+            description: "Watched chat thread root message",
+          }.to_json,
+        )
+      visible_notification = Fabricate(:notification, user:)
+      context = request_context(user)
+      allow(context).to receive(:has_scopes?).and_return(true)
+      allow(context).to receive(:has_scopes?).with(
+        DiscourseMcp::Tools::ListNotifications::CHAT_READ_SCOPE,
+      ).and_return(false)
+
+      result =
+        described_class.call(arguments: {}, request_context: context).fetch(:structuredContent)
+
+      expect(result.fetch(:notifications).pluck(:id)).to contain_exactly(visible_notification.id)
+      expect(result.fetch(:notifications).to_s).not_to include("Watched chat thread root message")
+
+      allow(context).to receive(:has_scopes?).with(
+        DiscourseMcp::Tools::ListNotifications::CHAT_READ_SCOPE,
+      ).and_return(true)
+
+      result =
+        described_class.call(arguments: {}, request_context: context).fetch(:structuredContent)
+
+      chat_notification_result =
+        result
+          .fetch(:notifications)
+          .find { |notification| notification[:id] == chat_notification.id }
+      expect(chat_notification_result.dig(:data, :description)).to eq(
+        "Watched chat thread root message",
+      )
     end
   end
 
@@ -393,6 +438,41 @@ describe DiscourseMcp::Tools do
       }
     end
 
+    it "applies a new mandatory parent when moving with the same tag" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag, name: "child")
+      parent = Fabricate(:tag)
+      topic.tags = [child]
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      category = Fabricate(:category, minimum_required_tags: 2)
+
+      result =
+        described_class.call(
+          arguments: {
+            "topic_id" => topic.id,
+            "category_id" => category.id,
+            "tags" => [child.name.upcase],
+          },
+          request_context: request_context(user),
+        ).fetch(:structuredContent)
+
+      expect(result[:updated_fields]).to contain_exactly("category_id", "tags")
+      expect(result.dig(:topic, :tags)).to contain_exactly(child.name, parent.name)
+
+      other_category = Fabricate(:category)
+      result =
+        described_class.call(
+          arguments: {
+            "topic_id" => topic.id,
+            "category_id" => other_category.id,
+            "tags" => [child.name],
+          },
+          request_context: request_context(user),
+        ).fetch(:structuredContent)
+
+      expect(result[:updated_fields]).to eq(["category_id"])
+    end
+
     it "changes a shared draft destination without moving the draft topic" do
       shared_drafts_category = Fabricate(:category)
       original_destination = Fabricate(:category)
@@ -432,7 +512,10 @@ describe DiscourseMcp::Tools do
           },
           request_context: request_context(user),
         )
-      end.to raise_error(Discourse::InvalidAccess)
+      end.to raise_error(
+        DiscourseMcp::ToolError,
+        I18n.t("mcp.errors.author_must_match", username: user.username),
+      )
     end
 
     it "creates a compatible topic and post response as the current user" do
@@ -485,6 +568,41 @@ describe DiscourseMcp::Tools do
   describe DiscourseMcp::Tools::SetPostDeleted do
     fab!(:topic) { Fabricate(:post, user:).topic }
     fab!(:post) { Fabricate(:post, topic:, user:) }
+
+    it "lets an admin delete and recover their own topic through its first post" do
+      first_post = Fabricate(:post, user: admin)
+      owned_topic = first_post.topic
+      arguments = { "post_id" => first_post.id, "deleted" => true }
+
+      described_class.call(arguments: arguments, request_context: request_context(admin))
+
+      expect(first_post.reload.deleted_at).to be_present
+      expect(owned_topic.reload.deleted_at).to be_present
+
+      described_class.call(
+        arguments: arguments.merge("deleted" => false),
+        request_context: request_context(admin),
+      )
+
+      expect(first_post.reload.deleted_at).to be_nil
+      expect(owned_topic.reload.deleted_at).to be_nil
+    end
+
+    it "keeps the topic deletion restriction when another user has replied" do
+      Fabricate(:post, topic: topic, user: other_user)
+
+      expect do
+        described_class.call(
+          arguments: {
+            "post_id" => topic.first_post.id,
+            "deleted" => true,
+          },
+          request_context: request_context(user),
+        )
+      end.to raise_error(Discourse::InvalidAccess)
+
+      expect(topic.reload.deleted_at).to be_nil
+    end
 
     it "deletes and recovers only the caller's post" do
       result =
@@ -829,11 +947,11 @@ describe DiscourseMcp::Tools do
 end
 
 describe DiscourseMcp::CorePrimitives do
-  it "declares an output schema for every tool" do
+  it "declares an output schema for every tool except those returning media" do
     tools_without_output_schema =
       DiscourseMcp.registry.all(:tool).reject(&:output_schema).map(&:identifier)
 
-    expect(tools_without_output_schema).to be_empty
+    expect(tools_without_output_schema).to contain_exactly("discourse_read_post_upload")
   end
 
   it "registers every primitive with the scopes declared by its implementation" do

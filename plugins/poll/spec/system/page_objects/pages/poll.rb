@@ -27,7 +27,9 @@ module PageObjects
 
       def vote_for_option(post, option)
         post_element = @topic_page.post_by_number(post.post_number)
-        post_element.find("li[data-poll-option-id] button", text: option).click
+        # Narrow the candidates in the browser before Capybara reads their visible text.
+        button = XPath.css("li[data-poll-option-id] button")[XPath.normalize_space.contains(option)]
+        post_element.find(:xpath, button, text: option).click
       end
 
       def has_vote_count?(post, count)

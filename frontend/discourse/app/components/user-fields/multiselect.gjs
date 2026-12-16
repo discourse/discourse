@@ -1,4 +1,4 @@
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DInputTip from "discourse/ui-kit/d-input-tip";

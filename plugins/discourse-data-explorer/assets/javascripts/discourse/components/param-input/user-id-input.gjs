@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 
 const UserIdInput = <template>

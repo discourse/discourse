@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Textarea } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -59,6 +57,8 @@ export default class PollUiBuilderModal extends Component {
 
   @tracked chartType = BAR_CHART_TYPE;
   @tracked dynamic = false;
+
+  /** @type {import("moment").Moment | null | undefined} */
   @tracked pollAutoClose;
   @tracked pollGroups;
   @tracked pollMax = 2;
@@ -716,6 +716,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-bar"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="bar"
                 />
@@ -727,6 +728,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-pie"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="pie"
                 />

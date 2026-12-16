@@ -6,10 +6,7 @@ RSpec.describe DiscourseAi::Agents::Tools::CreateCategory do
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   fab!(:admin)
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin) }
 
@@ -125,7 +122,7 @@ RSpec.describe DiscourseAi::Agents::Tools::CreateCategory do
     expect(Category.exists?(name: "Bad color")).to eq(false)
   end
 
-  it "returns an error when context user lacks permission" do
+  it "accepts a proposal from a user who cannot create a category directly" do
     regular_user = Fabricate(:user, trust_level: TrustLevel[0])
     ctx = DiscourseAi::Agents::BotContext.new(user: regular_user)
     t =
@@ -135,10 +132,8 @@ RSpec.describe DiscourseAi::Agents::Tools::CreateCategory do
         llm: llm,
         context: ctx,
       )
-    result = t.invoke
-
-    expect(result[:status]).to eq("error")
-    expect(result[:error]).to include("not allowed")
+    expect(t.validation_error).to be_nil
+    expect(t.invoke).to include(status: "error", error: a_string_including("not allowed"))
     expect(Category.exists?(name: "Nope")).to eq(false)
   end
 end

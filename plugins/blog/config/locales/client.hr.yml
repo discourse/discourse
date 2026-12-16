@@ -14,6 +14,16 @@ hr:
         preview_archive: Arhiva
         desktop: Desktop
         mobile: Mobilni
+        save: Spremi
+        about_tab: O nama
+        blog_slug: Puž
+        settings_tab: Postavke
+        theme_tab: Tema
+        column_name: Ime
+        column_category: Kategorija
+        column_status: Statust
+        path_formats:
+          custom: Posebna
         back_to_themes: Natrag na teme
         new_theme_short: Nova tema
         themes: Teme
@@ -21,6 +31,7 @@ hr:
         edit: Uredi
         activate: Aktivirajte
         preview: Pregled
+        customize: Prilagodba
         export: Izvoz
         active: Aktivno
   js:
@@ -32,6 +43,9 @@ hr:
         change:
           title: titula
           body: tijelo
+          author: autor
+          tags: oznake
+        settings_button: Postavke
       review:
         create: Kreirajte poveznicu
         copy: Kopija
@@ -48,7 +62,14 @@ hr:
         edit: Uredi
         status: Statust
         replies: Odgovori
+        title: Titula
+        page: Stranica
+      all: Sve
       drafts: Skice
+      pages: Stranice
       preview: Pregled
+      article_settings:
+        kind_page: Stranica
+      author: Autor
       unpublish: Poništi objavljivanje
       appearance_link: Izgled

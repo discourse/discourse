@@ -14,7 +14,12 @@ fa_IR:
     about: درباره
     community: انجمن
     preview: پیش‌نمایش
+    tags: برچسب‌ها
+    author: نویسنده
     search: جستجو
+    search_placeholder: "جستجو…"
     replies:
       one: "%{count} پاسخ"
       other: "%{count} پاسخ"
+    themes:
+      default: پیش‌فرض

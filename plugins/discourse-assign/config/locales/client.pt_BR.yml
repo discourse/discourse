@@ -7,6 +7,11 @@
 pt_BR:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Atribuir/remover atribuição de tópicos ou postagens."
       site_settings:
         categories:
           discourse_assign: "Atribuição do Discourse"
@@ -31,11 +36,15 @@ pt_BR:
       status_change: "Status de atribuição alterado para %{who} %{when}"
     discourse_assign:
       add_unassigned_filter: "Adicionar o filtro \"não atribuído\" à categoria"
+      additional_assign_allowed_groups: "Grupos adicionais com permissão de atribuição"
+      additional_assign_allowed_groups_description: "Membros destes grupos podem atribuir tópicos nesta categoria. Os grupos já permitidos globalmente são exibidos e não podem ser removidos aqui. As configurações da categoria pai não se aplicam às subcategorias."
       cant_act: "Você não pode agir em sinalizações que foram atribuídas a outros(as) usuários(as)"
       cant_act_unclaimed: "Você precisa reivindicar este tópico antes de agir em sinalizações."
       topic_search_placeholder: "Procurar tópicos por título ou conteúdo da postagem"
       sidebar_name_filter_placeholder: "Nome/nome de usuário(a)"
       assigned: "Atribuiu"
+      group_no_assignments_title: "Nenhuma atribuição"
+      group_no_assignments_body: "No momento, não há atribuições ativas para este grupo."
       group_everyone: "Todos(as)"
       assigned_to: "Atribuído(a) a"
       assigned_topic_to: "Tópico atribuído a <a href='%{path}'>%{username}</a>"
@@ -138,6 +147,18 @@ pt_BR:
           unassigned: "tiveram atribuição removida"
         assigned:
           label: "Atribuído(a) a"
+    topics:
+      bulk:
+        unassign: "Remover atribuição de tópicos"
+        assign: "Atribuir tópicos"
+        assign_description: "Atribuir os tópicos selecionados ao(à) seguinte usuário(a):"
+        unassign_description: "Deseja remover a atribuição dos tópicos selecionados?"
+        confirm_assign_topics:
+          one: "Atribuir %{count} tópico"
+          other: "Atribuir %{count} tópicos"
+        confirm_unassign_topics:
+          one: "Remover atribuição de %{count} tópico"
+          other: "Remover atribuição de %{count} tópicos"
     discourse_automation:
       scriptables:
         random_assign:
@@ -187,24 +208,42 @@ pt_BR:
       topic: "Tópico"
       post: "Postar"
     discourse_workflows:
+      node_unavailable:
+        requires_assign: "Requer que o plugin Assign esteja ativado"
       nodes:
+        "action:assign_topic": "Atribuir tópico ou postagem"
+        "action:check_assignment": "Verificar atribuição"
         "trigger:assigned": "Atribuiu"
         "trigger:unassigned": "Não atribuído"
+      node_descriptions:
+        "action:assign_topic": "Atribuir ou remover a atribuição de um tópico ou uma postagem"
+        "action:check_assignment": "Verificar se um(a) usuário(a) ou grupo está atribuído(a) a um tópico ou postagem"
+        "trigger:assigned": "É acionado quando um tópico ou uma postagem é atribuído(a)"
+        "trigger:unassigned": "É acionado quando a atribuição de um tópico ou uma postagem é removida"
       assign_topic:
         resource: "Recurso"
         resources:
           topic: "Tópico"
           post: "Postar"
+        operation: "Operação"
         operations:
           assign: "Atribuir"
           unassign: "Remover atribuição"
         topic_id: "ID do tópico"
         post_id: "ID da postagem"
         assignee: "Destinatário(a)"
+        replace_existing: "Substituir atribuição existente"
       check_assignment:
+        target_type: "Tipo de alvo"
         target_types:
           topic: "Tópico"
           post: "Postar"
         topic_id: "ID do tópico"
         post_id: "ID da postagem"
         assignee: "Destinatário(a)"
+      assigned:
+        topic_assignments_only: "Acionar somente quando o alvo da atribuição for o tópico, e não uma postagem individual"
+        topic_assignments_only_description: "Somente atribuições de tópicos"
+      unassigned:
+        topic_assignments_only: "Acionar somente quando o alvo da atribuição for o tópico, não uma postagem individual"
+        topic_assignments_only_description: "Somente atribuições de tópicos"

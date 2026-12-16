@@ -6,6 +6,15 @@
 
 be:
   js:
+    code_editor:
+      search:
+        next: "Далей"
+        close: "Закрыць"
+      fold:
+        to: "каму"
+      liquid:
+        sections:
+          tags: "Цэтлікі"
     user_api_key:
       authorize: "Аўтарызаваць"
       deny: "Скасаваць"
@@ -275,7 +284,7 @@ be:
       pt:
         name: Партугальская
       pt_BR:
-        name: Партугальская
+        name: Бразільская партугальская
       ro:
         name: Румынская
       ru:
@@ -418,19 +427,13 @@ be:
       pill: "Звязаныя паведамленні"
     suggested_topics:
       pm_title: "Прапанаваныя паведамленні"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Назад"
     design_wizard:
       back: "Назад"
       next: "Далей"
       sections:
-        theme: "Тэма"
         homepage: "Галоўная старонка"
-        search: "Пошук"
-      colors:
-        light: "Светлая"
-        dark: "Цёмная"
+      fonts:
+        base_font: "Тэкст"
       homepage:
         topics: "тэмы"
         categories: "катэгорыі"
@@ -657,10 +660,6 @@ be:
       in_reply_to: "у адказ на"
       unknown:
         ignore_all: "Ігнараваць усе"
-      explain:
-        formula: "Формула"
-        subtotal: "Прамежкавы вынік"
-        total: "Усяго"
       revise_and_reject_post:
         reason: "Прычына"
         other_reason: "Іншае..."
@@ -719,6 +718,8 @@ be:
       context_question:
         delimiter: "або"
       types:
+        reviewable_flagged_profile:
+          noun: "профіль"
         reviewable_flagged_post:
           noun: "пост"
         reviewable_queued_topic:
@@ -939,6 +940,19 @@ be:
       edit: "Рэдагаваць налады"
       new_private_message: "Новае паведамленне"
       private_message: "Паведамленне"
+      profile_page:
+        visits: "наведванне"
+        visit_days:
+          one: "%{formatted_number} дзень"
+          few: "%{formatted_number} дні"
+          many: "%{formatted_number} дзён"
+          other: "%{formatted_number} дзён"
+        replies: "Адказы"
+        featured_topic_likes:
+          one: "%{formatted_number} падабайка"
+          few: "%{formatted_number} падабайкі"
+          many: "%{formatted_number} падабаек"
+          other: "%{formatted_number} падабаек"
       private_messages: "Паведамленні"
       user_notifications:
         filters:
@@ -1377,6 +1391,8 @@ be:
       sort_label: "сартаваць па"
     composer:
       options: "Параметры"
+      ai_content:
+        details: "Падрабязнасці"
       posting_not_on_topic: "У якой тэме вы хочаце адказаць?"
       saved_local_draft_tip: "захавана лакальна"
       drafts_offline: "чарнавікі па-за сеткай"
@@ -1539,6 +1555,8 @@ be:
         label: "сартаваць па"
         top: "Топ тэм"
         new: "Новы"
+      minimap:
+        pinned: "Замацаваныя"
       pinned_reply: "Замацаваныя"
     share_target:
       new_message: "Новае паведамленне"
@@ -1579,7 +1597,7 @@ be:
       timeline:
         back: "Назад"
       progress:
-        title: прагрэс у тэме
+        title: "прагрэс у тэме"
         jump_prompt_or: "або"
       notifications:
         reasons:
@@ -1657,6 +1675,10 @@ be:
         public: "Публічная"
       change_timestamp:
         action: "змяніць пазнаку часу"
+      multi_select:
+        select: "Выбраць"
+        select_post:
+          label: "Выбраць"
     post_list:
       title: "Апошнія паведамленні"
     post:
@@ -1704,6 +1726,7 @@ be:
     category:
       none: "(без катэгорыі)"
       all: "Усе катэгорыі"
+      choose: "Катэгорыя…"
       edit: "Рэдагаваць"
       view: "Прагляд тэм у катэгорыі"
       general: "Агульныя"
@@ -1721,23 +1744,15 @@ be:
       creation_error: Падчас стварэння катэгорыі адбылася памылка.
       save_error: Падчас захавання катэгорыі адбылася памылка.
       description: "Апісанне"
-      icon: "Значок"
-      emoji: "Эмодзі"
       background_color: "Колер"
       color_validations:
         cant_be_empty: "не можа быць пустым"
       styles:
         icon: "Значок"
         emoji: "Эмодзі"
-        options:
-          icon: "Значок"
-          emoji: "Эмодзі"
-      color_placeholder: "Любы вэб-колер"
       delete_confirm: "Вы ўпэўнены, што хочаце выдаліць гэту катэгорыю?"
       delete_error: "Пры выдаленні катэгорыі адбылася памылка."
       latest_topics: "Апошнія тэмы"
-      description_expand: "Паказаць больш"
-      description_collapse: "Паказаць менш"
       already_used: "Гэты колер ужо выкарыстоўваецца іншай катэгорыяй"
       security: "Бяспека"
       permissions:
@@ -1790,6 +1805,8 @@ be:
       delete_spammer: "Выдаліць спамера"
       yes_delete_spammer: "Так, выдаліць спамера"
       notify_moderators_textarea_label: "Паведамленне для мадэратараў"
+    flagging_profile:
+      action: "Паскардзіцца"
     flagging_topic:
       notify_action: "Паведамленне"
     topic_map:
@@ -1963,6 +1980,12 @@ be:
     footer_nav:
       back: "Назад"
       share: "Абагуліць"
+    mobile_tab_bar:
+      new_topic: "Новая тэма"
+      create: "Ствараць"
+      more: "Яшчэ"
+      back: "Назад"
+      topics: "тэмы"
     trust_levels:
       names:
         newuser: "новы карыстальнік"
@@ -2063,6 +2086,36 @@ be:
     discovery:
       headings:
         categories: "Усе катэгорыі"
+    command_center:
+      back_to_parent: "Назад"
+      groups:
+        recent: "Надаўнія"
+        navigation: "Навігацыя"
+        user: "Уліковы запіс"
+        categories: "катэгорыі"
+        tags: "Цэтлікі"
+        users: "карыстальнікаў"
+        groups: "Груп"
+        topics: "тэмы"
+        admin: "адміністратар"
+        reports: "Справаздачы"
+        search: "Пошук"
+      scopes:
+        admin: "адміністратар"
+      actions:
+        create_topic: "Новая тэма"
+        log_out: "выхад"
+        tracking_watching: "Пад назіраннем"
+        tracking_tracking: "Адсочваць"
+        tracking_regular: "рэгулярнае"
+        tracking_muted: "Без апавяшчэнняў"
+      subtitles:
+        category: "Катэгорыя"
+        user: "Карыстальнік"
+        group: "Група"
+        admin_page: "адміністратар"
+        admin_theme: "Тэма"
+        active: "Актыўныя"
   admin_js:
     settings: "Налады"
     admin:
@@ -2097,9 +2150,8 @@ be:
           title: "Убудовы"
       upcoming_changes:
         name: "Назва"
+        settings: "Налады"
         preview: "Перадпрагляд"
-        enabled_for_options:
-          everyone: "Усе"
         impact_roles:
           admins: "Адміністратары"
           moderators: "Мадэратары"
@@ -2389,7 +2441,6 @@ be:
         save: "Захаваць"
         cancel: "Скасаваць"
         continue: "Працягнуць"
-        copy_key: "Капіраваць"
         revoke: "Адклікаць"
       api:
         generate_master: "Згенерыраваць галоўны ключ API"
@@ -2404,6 +2455,9 @@ be:
         show_details: Падрабязнасці
         description: Апісанне
         save: Захаваць
+        never_expires: Ніколі
+        expiry:
+          never: Ніколі
         continue: Працягнуць
         scopes:
           action: Дзеянне
@@ -2598,6 +2652,7 @@ be:
           enable: "Уключыць"
           disable: "Адключыць"
           add: "Дадаць"
+          email: "Электронная пошта"
           all_filter: "Усе"
           active_filter: "Актыўныя"
         schema:
@@ -2644,6 +2699,9 @@ be:
         user: "Карыстальнік"
         test_email_address: "адрас электроннай пошты для праверкі"
         sent_test: "адпраўлена!"
+        preview_types:
+          digest: "Зводка"
+        preview_subject: "Тэма"
         refresh: "Абнавіць"
         send_digest: "Адправіць"
         format: "Фармат"
@@ -2699,6 +2757,7 @@ be:
           details: "Падрабязнасці"
           new_value: "Новае"
           modal_title: "Падрабязнасці"
+          api_key_allowed_ips_none: "Няма"
           actions:
             delete_user: "выдаленне карыстальніка"
             change_trust_level: "змяненне ўзроўню даверу"
@@ -2801,6 +2860,8 @@ be:
               key: "абавязкова"
             type:
               key: "тып"
+        localizations:
+          unknown_source_language: "Невядома"
         field_placeholders:
           choices:
             first: "Варыянт 1"
@@ -2848,7 +2909,6 @@ be:
         moderator: "Мадэратар?"
         admin: "Адміністратар?"
         suspended: "Прыпынены?"
-        show_admin_profile: "Адміністратар"
         show_public_profile: "Паказаць публічны профіль"
         ip_lookup: "Пошук IP-адраса"
         log_out: "Выйсці"
@@ -2951,6 +3011,8 @@ be:
           dropdown: "Выпадаючы спіс"
       site_text:
         search_label: "Пошук"
+        preview:
+          default: "Прадвызначаная"
         theme_disabled: "Адключаныя"
         edit: "рэдагаваць"
         revert_confirm: "Ці ўпэўненыя вы, што хочаце вярнуць вашы змены?"
@@ -2964,6 +3026,34 @@ be:
       site_settings:
         nav_title: "Налады"
         no_results: "Няма вынікаў."
+        sections:
+          ungrouped: "Іншае"
+        units:
+          days:
+            one: "дзень"
+            few: "сут."
+            many: "сут."
+            other: "сут."
+          percent:
+            one: "адсоткаў"
+            few: "адсоткаў"
+            many: "адсоткаў"
+            other: "адсоткаў"
+          posts:
+            one: "пост"
+            few: "паведамленняў"
+            many: "паведамленняў"
+            other: "паведамленняў"
+          topics:
+            one: "тэма"
+            few: "тэмы"
+            many: "тэмы"
+            other: "тэмы"
+          users:
+            one: "карыстальнік"
+            few: "карыстальніка"
+            many: "карыстальніка"
+            other: "карыстальніка"
         clear_filter: "ачысціць"
         add_url: "дадаць URL"
         add_host: "дадаць хост"

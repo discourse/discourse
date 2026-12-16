@@ -11,10 +11,18 @@ th:
         insert: แทรก
         preview_archive: คลัง
         mobile: โทรศัพท์
+        save: บันทึก
+        about_tab: เกี่ยวกับ
+        settings_tab: การตั้งค่า
+        theme_tab: ธีม
+        column_name: ชื่อ
+        column_category: หมวดหมู่
+        column_status: สถานะ
         themes: ธีม
         theme_name: ชื่อธีม
         edit: แก้ไข
         preview: แสดงตัวอย่าง
+        customize: การปรับแต่ง
         export: ส่งออก
         active: ใช้งานอยู่
   js:
@@ -25,6 +33,8 @@ th:
         preview: แสดงตัวอย่าง
         change:
           title: ชื่อเรื่อง
+          tags: ป้าย
+        settings_button: การตั้งค่า
       review:
         copy: คัดลอก
         open: เปิด
@@ -37,6 +47,8 @@ th:
         edit: แก้ไข
         status: สถานะ
         replies: ตอบ
+        title: ชื่อเรื่อง
+      all: ทั้งหมด
       drafts: แบบร่าง
       preview: แสดงตัวอย่าง
       unpublish: ไม่เผยแพร่

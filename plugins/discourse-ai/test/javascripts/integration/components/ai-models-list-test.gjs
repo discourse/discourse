@@ -2,16 +2,14 @@ import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import I18n from "discourse-i18n";
 import { usageRoute } from "discourse/plugins/discourse-ai/discourse/components/ai-llm-usages";
 import AiModelsList, {
   modelTypes,
 } from "discourse/plugins/discourse-ai/discourse/components/ai-models-list";
-
-class FilterState {
-  @tracked type = null;
-}
 
 class AdminPluginNavManagerStub extends Service {
   currentPlugin = { name: "discourse-ai" };
@@ -135,6 +133,50 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
   });
 
+  test("matches configured models to descriptions by preset ID and exact model name", async function (assert) {
+    sinon.replace(
+      I18n.translations[I18n.locale].js.discourse_ai.llms,
+      "model_description",
+      {
+        "google-vendor-model-1-0-preview": "Preview model description",
+      }
+    );
+    const provider = "gemini_interactions";
+    const name = "vendor/model-1.0:preview";
+    const llms = {
+      content: [
+        { id: 1, provider, name, display_name: "My model" },
+        {
+          id: 2,
+          provider,
+          name: "vendor-model-1-0-preview",
+          display_name: "Custom model",
+        },
+      ],
+      resultSetMeta: {
+        presets: [{ id: "google", provider, models: [{ name }] }],
+      },
+    };
+    const embeddings = { content: [] };
+
+    await render(
+      <template>
+        <AiModelsList @embeddings={{embeddings}} @llms={{llms}} />
+      </template>
+    );
+
+    assert
+      .dom(`[data-model-id='${name}'] .ai-models-list__description`)
+      .hasText("Preview model description");
+    assert
+      .dom(
+        "[data-model-id='vendor-model-1-0-preview'] .ai-models-list__description"
+      )
+      .doesNotExist(
+        "a similar custom ID does not inherit the preset description"
+      );
+  });
+
   test("lists every model type and filters by type", async function (assert) {
     this.llms = {
       content: [
@@ -157,13 +199,13 @@ module("Integration | Component | AiModelsList", function (hooks) {
         {
           id: -1,
           display_name: "Seeded decision",
-          provider: "system_one",
+          provider: "CDCK",
           seeded: true,
         },
       ],
       resultSetMeta: { presets: [] },
     };
-    const state = new FilterState();
+    const type = tracked(null);
 
     await render(
       <template>
@@ -171,7 +213,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
           @decisionModels={{this.decisionModels}}
           @embeddings={{this.embeddings}}
           @llms={{this.llms}}
-          @type={{state.type}}
+          @type={{type.value}}
         />
       </template>
     );
@@ -185,12 +227,18 @@ module("Integration | Component | AiModelsList", function (hooks) {
       .dom("[data-model-id='-1'] .ai-models-list__edit-button")
       .doesNotExist("seeded decision models are read-only");
     assert
+      .dom("[data-model-id='-1'] .btn.disabled")
+      .exists("seeded decision models show a disabled edit button");
+    assert
+      .dom("[data-model-id='-1']")
+      .includesText("CDCK", "seeded decision models show the hosted provider");
+    assert
       .dom(
         ".ai-models-list__row[data-model-type='embedding'] .ai-models-list__type"
       )
       .includesText("Embedding");
 
-    state.type = "embedding";
+    type.value = "embedding";
     await settled();
 
     assert.dom(".ai-models-list__row").exists({ count: 1 });
@@ -211,14 +259,11 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
 
     assert
-      .dom(".ai-models-list__type-filter option[value='decision']")
+      .dom(".d-filter-controls__dropdown option[value='decision']")
       .exists("offers the decision type even without models");
   });
 
   test("shows the default LLM setting only when filtered to LLMs", async function (assert) {
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () =>
-      response({ ai_llms: [{ id: 1, display_name: "Test model" }] })
-    );
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -227,6 +272,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
             value: "1",
             default: "",
             type: "enum",
+            valid_values: [{ name: "Test model", value: 1 }],
           },
         ],
       })
@@ -244,21 +290,21 @@ module("Integration | Component | AiModelsList", function (hooks) {
       resultSetMeta: { presets: [] },
     };
     this.embeddings = { content: [], resultSetMeta: { presets: [] } };
-    const state = new FilterState();
+    const type = tracked(null);
 
     await render(
       <template>
         <AiModelsList
           @embeddings={{this.embeddings}}
           @llms={{this.llms}}
-          @type={{state.type}}
+          @type={{type.value}}
         />
       </template>
     );
 
     assert.dom(".ai-configure-default-llm").doesNotExist();
 
-    state.type = "llm";
+    type.value = "llm";
     await settled();
 
     assert.dom(".ai-configure-default-llm").exists();

@@ -6,9 +6,7 @@
 
 el:
   site_settings:
-    chat_enabled: "Ενεργοποίηση συνομιλίας."
     chat_pinned_messages: "Ενεργοποίηση καρφιτσωμένων μηνυμάτων στα κανάλια συνομιλίας."
-    enable_public_channels: "Ενεργοποίηση δημόσιων καναλιών με βάση τις κατηγορίες."
     max_mentions_per_chat_message: "Μέγιστος αριθμός @ονομαστικών ειδοποιήσεων που ένας χρήστης μπορεί να χρησιμοποιήσει σε ένα μήνυμα συνομιλίας."
   system_messages:
     private_channel_title: "Κανάλι %{id}"
@@ -160,7 +158,6 @@ el:
       notification_title_direct_message: "μήνυμα με %{channel_name}"
     personal_chat: "προσωπική συνομιλία"
     onebox:
-      inline_to_message: "Μήνυμα #%{message_id} από %{username} – #%{chat_channel}"
       inline_to_channel: "Συνομιλία #%{chat_channel}"
       inline_to_topic_channel: "Συνομιλία για το θέμα %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

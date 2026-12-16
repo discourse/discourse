@@ -16,6 +16,17 @@ nl:
         preview_archive: Archief
         desktop: Desktop
         mobile: Mobiel
+        save: Opslaan
+        about_tab: Over
+        blog_slug: Slug
+        settings_tab: Instellingen
+        theme_tab: Thema
+        column_name: Naam
+        column_category: Categorie
+        column_status: Status
+        needs_attention: Vereist aandacht
+        path_formats:
+          custom: Aangepast
         back_to_themes: Terug naar thema's
         new_theme_short: Nieuw thema
         themes: Thema's
@@ -23,6 +34,8 @@ nl:
         edit: Bewerken
         activate: Activeren
         preview: Voorbeeld
+        customize: Aanpassen
+        customized_theme_name: "%{name} (aangepast)"
         import: Importeren
         export: Exporteren
         active: Actief
@@ -35,6 +48,9 @@ nl:
         change:
           title: titel
           body: inhoud
+          author: auteur
+          tags: tags
+        settings_button: Instellingen
       review:
         create: Link maken
         copy: Kopiëren
@@ -51,7 +67,14 @@ nl:
         edit: Bewerken
         status: Status
         replies: Antwoorden
+        title: Titel
+        page: Pagina
+      all: Alles
       drafts: Concepten
+      pages: Pagina's
       preview: Voorbeeld
+      article_settings:
+        kind_page: Pagina
+      author: Auteur
       unpublish: Depubliceren
       appearance_link: Vormgeving

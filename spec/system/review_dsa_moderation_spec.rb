@@ -9,14 +9,14 @@ describe "Classifying reviewable moderation" do
   let(:composer) { PageObjects::Components::Composer.new }
   let(:rule) { { ground: "Be respectful", explanation: "Personal attacks are not allowed." } }
   let(:category) { "Other violation of terms and conditions" }
+  let(:changed_category) { "Scams and fraud" }
 
   let(:note) do
     "Classified this moderation decision for DSA reporting. Community rule: #{rule[:ground]} Category: #{category}"
   end
 
   before do
-    SiteSetting.dsa_reporting_enabled = true
-    SiteSetting.dsa_community_rules = [rule].to_json
+    enable_dsa_reporting(community_rules: [rule])
     sign_in(admin)
   end
 
@@ -61,11 +61,9 @@ describe "Classifying reviewable moderation" do
       "https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms",
     )
 
-    modal.confirm("Suspend")
+    expect(modal).to have_selected_category(category)
 
-    expect(modal).to have_required_errors
-
-    modal.select_category(category)
+    modal.select_category(changed_category)
     modal.close
     dialog = PageObjects::Components::Dialog.new
 
@@ -73,7 +71,7 @@ describe "Classifying reviewable moderation" do
 
     dialog.click_no
 
-    expect(modal).to have_selected_category(category)
+    expect(modal).to have_selected_category(changed_category)
 
     modal.back
 
@@ -83,7 +81,7 @@ describe "Classifying reviewable moderation" do
 
     modal.continue
 
-    expect(modal).to have_selected_category(category)
+    expect(modal).to have_selected_category(changed_category)
 
     modal.click_previous_step
 
@@ -92,7 +90,7 @@ describe "Classifying reviewable moderation" do
 
     modal.continue
 
-    expect(modal).to have_selected_category(category)
+    expect(modal).to have_selected_category(changed_category)
 
     modal.close
 
@@ -108,11 +106,13 @@ describe "Classifying reviewable moderation" do
     penalty_modal.set_future_date("two_weeks")
     penalty_modal.fill_in_suspend_reason("Repeated personal attacks.")
     modal.continue
-    modal.select_category(category)
+
+    expect(modal).to have_selected_category(category)
+
     modal.confirm("Suspend")
 
     expect(modal).to be_closed
-    expect(review_page).to have_reviewable_with_approved_status(reviewable)
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
 
     page.refresh
 
@@ -122,6 +122,30 @@ describe "Classifying reviewable moderation" do
     admin_user_page.visit(post.user)
 
     expect(admin_user_page).to have_suspension_reason("Repeated personal attacks.")
+  end
+
+  it "lets the author expand the selected rule in a hidden post notice" do
+    Jobs.run_immediately!
+    post = Fabricate(:post, topic:)
+    flagger = Fabricate(:user, trust_level: TrustLevel[3])
+    reviewable = PostActionCreator.create(flagger, post, :inappropriate).reviewable
+
+    review_page.visit_reviewable(reviewable)
+    review_page.select_bundled_action(reviewable, "post-agree_and_hide", bundle_index: 1)
+    modal.confirm("Save classification")
+
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+
+    sign_in(post.user)
+    visit("/")
+    click_link("My messages")
+    click_link("Post hidden by community flags")
+
+    topic_page = PageObjects::Pages::Topic.new
+    expect(topic_page).to have_post_content(post_number: 1, content: "flagged as inappropriate")
+    expect(topic_page).to have_collapsed_details(rule[:ground])
+    topic_page.expand_details(rule[:ground])
+    expect(topic_page).to have_post_content(post_number: 1, content: rule[:explanation])
   end
 
   it "classifies before editing, handling the review only after the edit is saved" do
@@ -146,8 +170,39 @@ describe "Classifying reviewable moderation" do
       "The EU Digital Services Act asks platforms to record why content was moderated.",
     )
 
+    category_help = "Select the EU Digital Services Act category that best describes the violation."
+    modal.hover_category_help
+
+    expect(modal).to have_classification_help(category_help)
+
+    modal.click_category_help
+
+    expect(modal).to have_no_classification_help(category_help)
+    expect(modal).to have_no_classification_menu
+
+    modal.open_rule_menu
+
+    expect(modal).to have_rule_option(rule[:ground], explanation: rule[:explanation])
+    expect(modal).to have_rule_option(
+      "No advertising",
+      explanation: "Unsolicited advertising is not allowed.",
+    )
+
+    modal.close_rule_menu
+
+    expect(modal).to have_no_classification_menu
+
+    modal.confirm("Continue to editor")
+
+    expect(modal).to have_accessible_field_description("community_rule", "Required", invalid: true)
+
     modal.select_rule(rule[:ground])
-    modal.select_category(category)
+
+    expect(modal).to have_selected_rule(rule[:ground])
+    expect(modal).to have_accessible_selection("community_rule", rule[:ground])
+    expect(page).to have_no_text(rule[:explanation])
+    expect(modal).to have_selected_category(category)
+
     modal.confirm("Continue to editor")
 
     expect(modal).to be_closed
@@ -167,7 +222,6 @@ describe "Classifying reviewable moderation" do
 
     review_page.select_bundled_action(reviewable, "post-agree_and_edit", bundle_index: 1)
     modal.select_rule(rule[:ground])
-    modal.select_category(category)
     modal.confirm("Continue to editor")
 
     expect(composer).to be_opened
@@ -176,7 +230,7 @@ describe "Classifying reviewable moderation" do
     composer.submit
 
     expect(composer).to be_closed
-    expect(review_page).to have_reviewable_with_approved_status(reviewable)
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
 
     page.refresh
 

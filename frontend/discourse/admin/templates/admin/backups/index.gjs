@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import UppyBackupUploader from "discourse/admin/components/uppy-backup-uploader";
 import humanSize from "discourse/admin/helpers/human-size";

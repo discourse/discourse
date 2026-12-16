@@ -124,8 +124,35 @@ RSpec.describe PostsController do
       expect(parsed["cooked"]).to eq(new_post.cooked)
     end
 
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: post_by_user.topic)
+      reply =
+        Fabricate(
+          :post,
+          topic: post_by_user.topic,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      get "/posts/#{reply.id}.json"
+
+      expect(response.parsed_body).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
     it "localizes posts from Accept-Language for clients classified as crawlers" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.content_localization_enabled = true
@@ -390,6 +417,26 @@ RSpec.describe PostsController do
       expect(json[0]["user_custom_fields"]["hidden"]).to be_blank
     end
 
+    it "fills the reply page after filtering hidden replies, retaining author and moderator access" do
+      parent = Fabricate(:post)
+      hidden_replies = Fabricate.times(21, :post, topic: parent.topic, user: user, hidden: true)
+      visible_replies = Fabricate.times(20, :post, topic: parent.topic)
+      (hidden_replies + visible_replies).each do |reply|
+        PostReply.create!(post: parent, reply: reply)
+      end
+
+      get "/posts/#{parent.id}/replies.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq(visible_replies.map(&:id))
+
+      [user, Fabricate(:moderator)].each do |viewer|
+        sign_in(viewer)
+        get "/posts/#{parent.id}/replies.json"
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.pluck("id")).to eq(hidden_replies.first(20).map(&:id))
+      end
+    end
+
     it "supports pagination" do
       parent = Fabricate(:post)
 
@@ -473,7 +520,8 @@ RSpec.describe PostsController do
       end
 
       context "with permanently destroy" do
-        let!(:post) { Fabricate(:post, topic_id: topic.id, post_number: 3) }
+        fab!(:topic)
+        fab!(:post) { Fabricate(:post, topic_id: topic.id, post_number: 3) }
 
         before { SiteSetting.can_permanently_delete = true }
 
@@ -613,6 +661,33 @@ RSpec.describe PostsController do
         expect(post2.reload.deleted_at).to be_present
       end
 
+      context "when the author can no longer see the topic" do
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+        fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+        fab!(:author_topic) do
+          Fabricate(:topic, user: author, category: Fabricate(:category), created_at: 1.hour.ago)
+        end
+        fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+        before do
+          author_topic.update!(posts_count: 1)
+          sign_in(admin)
+          put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+          sign_in(author)
+        end
+
+        it "does not delete the first post of the topic" do
+          original_raw = author_post.reload.raw
+
+          delete "/posts/destroy_many.json", params: { post_ids: [author_post.id] }
+
+          expect(response.status).to eq(403)
+          expect(author_post.reload.user_deleted).to eq(false)
+          expect(author_post.raw).to eq(original_raw)
+          expect(author_topic.reload.closed?).to eq(false)
+        end
+      end
+
       # bookmark
       it "triggers DiscourseEvent with :posts_destroyed and correct params" do
         sign_in(poster)
@@ -729,6 +804,63 @@ RSpec.describe PostsController do
           },
         },
       }
+    end
+
+    context "when editing a whisper with delegated edit permissions" do
+      fab!(:editor, :user)
+      fab!(:edit_group, :group)
+      let(:original_raw) { "staff-only whisper body" }
+      let!(:whisper) { Fabricate(:whisper, topic: post.topic, user: admin, raw: original_raw) }
+
+      before do
+        SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+        edit_group.add(editor)
+        sign_in(editor)
+      end
+
+      it "denies a wiki editor who cannot see whispers", :aggregate_failures do
+        whisper.update!(wiki: true)
+        SiteSetting.edit_wiki_post_allowed_groups = edit_group.id.to_s
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "denies an edit-all user who cannot see whispers", :aggregate_failures do
+        SiteSetting.edit_all_post_groups = edit_group.id.to_s
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "denies a category group moderator who cannot see whispers", :aggregate_failures do
+        SiteSetting.enable_category_group_moderation = true
+        Fabricate(:category_moderation_group, category: post.topic.category, group: edit_group)
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "allows an edit-all user who can see whispers to edit the whisper" do
+        SiteSetting.whispers_allowed_groups = edit_group.id.to_s
+        SiteSetting.edit_all_post_groups = edit_group.id.to_s
+        updated_raw = "updated whisper body"
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: updated_raw } }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["post"]["raw"]).to eq(updated_raw)
+        expect(whisper.reload.raw).to eq(updated_raw)
+      end
     end
 
     context "when a trust level 1 user edits a public wiki post" do
@@ -994,6 +1126,27 @@ RSpec.describe PostsController do
         expect(small_action.reload.edit_reason).to eq("a" * 1000)
       end
 
+      it "runs other Post validations while allowing blank small action edits" do
+        small_action = Fabricate(:small_action, user: user, raw: "some custom reason")
+        Post.define_method(:custom_small_action_check) do
+          errors.add(:base, "blocked") if raw == "blocked"
+        end
+        Post.validate(:custom_small_action_check)
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "blocked" } }
+        expect(response.status).to eq(422)
+        expect(small_action.reload.raw).to eq("some custom reason")
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "" } }
+        expect(response.status).to eq(200)
+        expect(small_action.reload.raw).to eq("")
+      ensure
+        Post.skip_callback(:validate, :before, :custom_small_action_check)
+        if Post.method_defined?(:custom_small_action_check)
+          Post.undef_method(:custom_small_action_check)
+        end
+      end
+
       it "supports updating posts in deleted topics" do
         first_post = post.topic.ordered_posts.first
         PostDestroyer.new(moderator, first_post).destroy
@@ -1003,6 +1156,33 @@ RSpec.describe PostsController do
 
         post.reload
         expect(post.raw).to eq("edited body")
+      end
+
+      it "prevents unrelated moderators from updating posts in deleted private messages" do
+        private_message_post = Fabricate(:private_message_post, raw: "private message secret")
+        private_message_reply =
+          Fabricate(
+            :post,
+            topic: private_message_post.topic,
+            user: private_message_post.user,
+            raw: "private reply secret",
+          )
+        private_message_post.topic.trash!
+
+        get "/posts/#{private_message_reply.id}.json"
+        expect(response).to be_not_found
+        expect(response.body).not_to include(private_message_reply.raw)
+
+        put "/posts/#{private_message_reply.id}.json",
+            params: {
+              post: {
+                raw: "moderator overwrite",
+              },
+            }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(private_message_reply.raw)
+        expect(private_message_reply.reload.raw).to eq("private reply secret")
       end
 
       it "rolls back post changes when a first-post title edit is invalid" do
@@ -1271,6 +1451,23 @@ RSpec.describe PostsController do
 
       expect(response.status).to eq(403)
       expect(post.topic.reload.category_id).not_to eq(category.id)
+    end
+
+    it "does not let a moderator move a topic to a category they cannot see" do
+      post = create_post
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      sign_in(moderator)
+
+      put "/posts/#{post.id}.json",
+          params: {
+            post: {
+              category_id: private_category.id,
+              raw: "this is a test edit to post",
+            },
+          }
+
+      expect(response.status).to eq(403)
+      expect(post.topic.reload.category_id).not_to eq(private_category.id)
     end
 
     describe "trying to add a link without permission" do
@@ -1595,6 +1792,35 @@ RSpec.describe PostsController do
       SiteSetting.whispers_allowed_groups = "#{Group::AUTO_GROUPS[:staff]}"
     end
 
+    it "does not spend quadratic time cooking a post full of unclosed bbcode tags" do
+      # A TL0 user can submit a post (well within max_post_length) whose server
+      # side cooking is quadratic in its length, tying up the web worker for
+      # several seconds regardless of whether the post is ultimately accepted.
+      sign_in(user_trust_level_0)
+      PrettyText.cook("warm up the v8 context")
+
+      raw = (["[quote]"] * 2000).join("\n")
+
+      elapsed =
+        Benchmark.realtime do
+          post "/posts.json", params: { raw: raw, title: "a perfectly ordinary topic title" }
+        end
+
+      expect(response.status).to be_between(200, 499)
+      expect(elapsed).to be < 2
+    end
+
+    it "cooks a post with a src-less iframe containing long whitespace runs" do
+      sign_in(user_trust_level_0)
+
+      raw =
+        "<iframe allow='\n\n#{"[a] " * 50}\n\n</iframe '>\n\n[a]: /u \"x#{" " * 30_000}x\"\n\nHere is the map of the place."
+
+      post "/posts.json", params: { raw: raw, title: "a src-less iframe topic title" }
+
+      expect(response.status).to eq(200)
+    end
+
     it "prevents regular users from publishing a global banner while creating a topic" do
       ApplicationLayoutPreloader.banner_json_cache.clear
       sign_in(user_trust_level_1)
@@ -1796,6 +2022,85 @@ RSpec.describe PostsController do
         expect(TopicAllowedUser.exists?(user: recipient)).to eq(false)
       end
 
+      it "blocks email private message recipients that are ignoring the sender" do
+        SiteSetting.enable_staged_users = true
+        SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:trust_level_4]
+        SiteSetting.send_email_messages_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
+        sender = Fabricate(:trust_level_4, refresh_auto_groups: true)
+        recipient = Fabricate(:user)
+        Fabricate(:ignored_user, user: recipient, ignored_user: sender)
+        api_key = ApiKey.create!(user: sender).key
+
+        post "/posts.json",
+             params: {
+               raw: "this is the test content",
+               title: "this is some post",
+               archetype: Archetype.private_message,
+               target_recipients: recipient.email,
+             },
+             headers: {
+               HTTP_API_USERNAME: sender.username,
+               HTTP_API_KEY: api_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(TopicAllowedUser.exists?(user: recipient)).to eq(false)
+      end
+
+      it "blocks email private message recipients that allowlist other senders" do
+        SiteSetting.enable_staged_users = true
+        SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:trust_level_4]
+        SiteSetting.send_email_messages_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
+        sender = Fabricate(:trust_level_4, refresh_auto_groups: true)
+        recipient = Fabricate(:user)
+        recipient.user_option.update!(enable_allowed_pm_users: true)
+        Fabricate(:allowed_pm_user, user: recipient, allowed_pm_user: Fabricate(:user))
+        api_key = ApiKey.create!(user: sender).key
+
+        post "/posts.json",
+             params: {
+               raw: "this is the test content",
+               title: "this is some post",
+               archetype: Archetype.private_message,
+               target_recipients: recipient.email,
+             },
+             headers: {
+               HTTP_API_USERNAME: sender.username,
+               HTTP_API_KEY: api_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(TopicAllowedUser.exists?(user: recipient)).to eq(false)
+      end
+
+      it "blocks email private message recipients that muted the sender" do
+        SiteSetting.enable_staged_users = true
+        SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:trust_level_4]
+        SiteSetting.send_email_messages_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
+        sender = Fabricate(:trust_level_4, refresh_auto_groups: true)
+        recipient = Fabricate(:user)
+        Fabricate(:muted_user, user: recipient, muted_user: sender)
+        api_key = ApiKey.create!(user: sender).key
+
+        post "/posts.json",
+             params: {
+               raw: "this is the test content",
+               title: "this is some post",
+               archetype: Archetype.private_message,
+               target_recipients: recipient.email,
+             },
+             headers: {
+               HTTP_API_USERNAME: sender.username,
+               HTTP_API_KEY: api_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(
+          I18n.t("activerecord.errors.models.topic.attributes.base.cant_send_pm"),
+        )
+        expect(TopicAllowedUser.exists?(user: recipient)).to eq(false)
+      end
+
       it "prevents whispers for regular users" do
         post_1 = Fabricate(:post)
         user_key = ApiKey.create!(user: user).key
@@ -1954,6 +2259,58 @@ RSpec.describe PostsController do
         expect(response.parsed_body["errors"]).to include(
           I18n.t("activerecord.errors.models.topic.attributes.base.unable_to_unlist"),
         )
+      end
+
+      it "keeps content validation for single-user member API keys" do
+        user_key = ApiKey.create!(user: user).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: user_key,
+             }
+
+        expect(response.status).to eq(422)
+        expect(Topic.exists?(user: user, title: "short")).to eq(false)
+      end
+
+      it "allows admin API keys to skip content validation" do
+        admin_key = ApiKey.create!(user: admin).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: admin_key,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
+      end
+
+      it "allows all-user API keys to skip content validation" do
+        master_key = Fabricate(:api_key).key
+
+        post "/posts.json",
+             params: {
+               title: "short",
+               raw: "This is an ordinary post body",
+               skip_validations: true,
+             },
+             headers: {
+               HTTP_API_KEY: master_key,
+               HTTP_API_USERNAME: user.username,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Topic.find(response.parsed_body["topic_id"]).title).to eq("short")
       end
     end
 
@@ -2563,6 +2920,36 @@ RSpec.describe PostsController do
 
         cooked = Nokogiri::HTML5.fragment(Post.find(response.parsed_body["id"]).cooked)
         expect(cooked.at_css("iframe")).to be_nil
+      end
+
+      it "keeps an iframe URL inside the link href of notification emails" do
+        recipient = Fabricate(:user)
+        topic = Fabricate(:topic, user: recipient)
+        Fabricate(:post, topic: topic, user: recipient)
+        iframe_source = "https://www.instagram.com/p/x'style='position:fixed;inset:0'title='x"
+
+        post "/posts.json",
+             params: {
+               raw: %(Reply <iframe src="#{iframe_source}"></iframe>),
+               topic_id: topic.id,
+             }
+
+        expect(response.status).to eq(200)
+        email =
+          UserNotifications.user_replied(
+            recipient,
+            post: Post.find(response.parsed_body["id"]),
+            notification_type: "replied",
+            notification_data_hash: {
+              original_username: user.username,
+            },
+          )
+        link =
+          Nokogiri
+            .HTML5(Email::Renderer.new(email).html)
+            .css("a")
+            .find { |a| a["href"].start_with?("https://www.instagram.com") }
+        expect(link.to_h).to eq("href" => iframe_source)
       end
 
       it "creates the topic and post with the right attributes" do
@@ -3264,17 +3651,15 @@ RSpec.describe PostsController do
       context "with users" do
         fab!(:topic)
 
-        [:user].each do |user|
-          it "returns an error for #{user}" do
-            sign_in(Fabricate(user))
-            post "/posts.json",
-                 params: {
-                   raw: "this is the test content",
-                   topic_id: topic.id,
-                   no_bump: true,
-                 }
-            expect(response.status).to eq(400)
-          end
+        it "returns an error for user" do
+          sign_in(Fabricate(:user))
+          post "/posts.json",
+               params: {
+                 raw: "this is the test content",
+                 topic_id: topic.id,
+                 no_bump: true,
+               }
+          expect(response.status).to eq(400)
         end
       end
     end
@@ -3333,6 +3718,96 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+      end
+    end
+
+    it "cooks an unrecognized image size suffix in bounded time" do
+      sign_in(user_trust_level_0)
+      numbers = "1" * 800
+      raw = "![a|#{numbers}x#{numbers},](https://example.com/image.png)"
+
+      # Warm up the JS context so the measurement only covers cooking.
+      PrettyText.cook("warmup")
+
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      post "/posts.json", params: { raw: raw, topic_id: post_by_user.topic_id }
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+      expect(response.status).to eq(200)
+      expect(elapsed).to be < 2, "request took #{elapsed.round(2)}s to cook"
+    end
+
+    context "when notification emails include previous replies" do
+      fab!(:whisper_group, :group)
+      fab!(:whisper_author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:whisperer_watcher) do
+        Fabricate(:user, last_seen_at: 1.day.ago, refresh_auto_groups: true)
+      end
+      fab!(:watching_moderator) do
+        Fabricate(:moderator, last_seen_at: 1.day.ago, refresh_auto_groups: true)
+      end
+      fab!(:watched_topic) { Fabricate(:post, user: user).topic }
+
+      before do
+        NotificationEmailer.enable
+        Jobs.run_immediately!
+        whisper_group.add(whisper_author)
+        whisper_group.add(whisperer_watcher)
+        SiteSetting.whispers_allowed_groups = whisper_group.id.to_s
+
+        [whisperer_watcher, watching_moderator].each do |watcher|
+          TopicUser.change(
+            watcher.id,
+            watched_topic.id,
+            notification_level: TopicUser.notification_levels[:watching],
+          )
+          watcher.user_option.update!(
+            email_previous_replies: UserOption.previous_replies_type[:always],
+          )
+        end
+      end
+
+      it "includes previous whispers only in email to allowed recipients" do
+        sign_in(whisper_author)
+        post "/posts.json",
+             params: {
+               raw: "this whisper must stay private",
+               topic_id: watched_topic.id,
+               whisper: true,
+             }
+        expect(response.status).to eq(200)
+        whisper = Post.find(response.parsed_body["id"])
+
+        sign_out
+        sign_in(user)
+        post "/posts.json",
+             params: {
+               raw: "this is a regular reply",
+               topic_id: watched_topic.id,
+               reply_to_post_number: 1,
+             }
+        expect(response.status).to eq(200)
+
+        moderator_email =
+          ActionMailer::Base.deliveries.find do |mail|
+            mail.to == [watching_moderator.email] &&
+              mail.text_part.body.to_s.include?("this is a regular reply")
+          end
+        expect(moderator_email).to be_present
+        expect(moderator_email.text_part.body.to_s).not_to include(whisper.raw)
+        expect(moderator_email.html_part.body.to_s).not_to include(
+          whisper.raw,
+          whisper_author.username,
+        )
+
+        whisperer_email =
+          ActionMailer::Base.deliveries.find do |mail|
+            mail.to == [whisperer_watcher.email] &&
+              mail.text_part.body.to_s.include?("this is a regular reply")
+          end
+        expect(whisperer_email).to be_present
+        expect(whisperer_email.text_part.body.to_s).to include(whisper.raw)
+        expect(whisperer_email.html_part.body.to_s).to include(whisper.raw, whisper_author.username)
       end
     end
   end
@@ -4430,6 +4905,19 @@ RSpec.describe PostsController do
         expect(response.status).to eq(200)
       end
 
+      it "excludes shared drafts from the deleted-post feed for moderators without draft access" do
+        shared_draft = Fabricate(:shared_draft)
+        denied_post = Fabricate(:post, user: user, topic: shared_draft.topic)
+        visible_post = Fabricate(:post, user: user)
+        denied_post.trash!(admin)
+        visible_post.trash!(admin)
+        SiteSetting.shared_drafts_allowed_groups = Group::AUTO_GROUPS[:admins].to_s
+        sign_in(moderator)
+        get "/posts/#{user.username}/deleted.json"
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.pluck("id")).to contain_exactly(visible_post.id)
+      end
+
       it "doesn't return secured categories for moderators if they don't have access" do
         Fabricate(:moderator)
 
@@ -4461,6 +4949,42 @@ RSpec.describe PostsController do
 
         data = response.parsed_body
         expect(data.length).to eq(0)
+      end
+
+      it "doesn't return whispers for moderators outside whispers_allowed_groups" do
+        whisperers = Fabricate(:group)
+        whisperers.add(user)
+        SiteSetting.whispers_allowed_groups = whisperers.id.to_s
+
+        Fabricate(:post, topic: topic)
+        whisper = Fabricate(:post, topic: topic, user: user, post_type: Post.types[:whisper])
+        reply = Fabricate(:post, topic: topic, user: user)
+        PostDestroyer.new(admin, whisper).destroy
+        PostDestroyer.new(admin, reply).destroy
+
+        sign_in(moderator)
+        get "/posts/#{user.username}/deleted.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.map { |deleted_post| deleted_post["id"] }).to contain_exactly(
+          reply.id,
+        )
+      end
+
+      it "returns whispers for moderators in whispers_allowed_groups" do
+        SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+        Fabricate(:post, topic: topic)
+        whisper = Fabricate(:post, topic: topic, user: user, post_type: Post.types[:whisper])
+        PostDestroyer.new(admin, whisper).destroy
+
+        sign_in(moderator)
+        get "/posts/#{user.username}/deleted.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.map { |deleted_post| deleted_post["id"] }).to contain_exactly(
+          whisper.id,
+        )
       end
 
       it "returns PMs for admins who are also moderators" do
@@ -4574,6 +5098,17 @@ RSpec.describe PostsController do
           expect(response.body).to eq(visible_raw)
         end
       end
+
+      it "prevents anonymous access to the revision preceding a hidden revision" do
+        post = Fabricate(:post, raw: "Initial public version")
+        post.revise(post.user, raw: "moderator-redacted secret")
+        post.revise(post.user, raw: "Visible version")
+        post.revisions.find_by(number: 3).hide!
+
+        get "/raw/#{post.topic_id}/#{post.post_number}", params: { revision: 2 }
+
+        expect(response).to be_forbidden
+      end
     end
 
     context "with a hidden post" do
@@ -4661,6 +5196,63 @@ RSpec.describe PostsController do
             get "/raw/#{topic.id}"
             expect(response.body).to include("visible post content", "hidden post content")
           end
+        end
+      end
+    end
+  end
+
+  describe "noindex on raw post text" do
+    fab!(:unlisted_topic) { Fabricate(:topic, visible: false) }
+    fab!(:unlisted_post) { Fabricate(:post, topic: unlisted_topic, raw: "unlisted body") }
+    fab!(:listed_post) { Fabricate(:post, topic: topic, raw: "listed body") }
+
+    before do
+      SiteSetting.edit_history_visible_to_public = true
+      SiteSetting.editing_grace_period = 0
+      unlisted_post.revise(unlisted_post.user, raw: "unlisted body, edited")
+      listed_post.revise(listed_post.user, raw: "listed body, edited")
+    end
+
+    def raw_paths(post)
+      [
+        "/raw/#{post.topic_id}",
+        "/raw/#{post.topic_id}/#{post.post_number}",
+        "/raw/#{post.topic_id}/#{post.post_number}?revision=2",
+        "/posts/#{post.id}/raw",
+      ]
+    end
+
+    it "follows the topic's noindex decision, as the topic page does" do
+      raw_paths(unlisted_post).each do |path|
+        get path
+
+        expect(response).to have_http_status(:ok), path
+        expect(response.headers["X-Robots-Tag"]).to eq("noindex"), path
+      end
+
+      raw_paths(listed_post).each do |path|
+        get path
+
+        expect(response).to have_http_status(:ok), path
+        expect(response.headers["X-Robots-Tag"]).to be_nil, path
+      end
+    end
+
+    context "with a topic_noindex modifier" do
+      let(:plugin) { Plugin::Instance.new }
+      let(:modifier) do
+        Proc.new { |noindex, modifier_topic| noindex || modifier_topic.id == topic.id }
+      end
+
+      before { DiscoursePluginRegistry.register_modifier(plugin, :topic_noindex, &modifier) }
+      after { DiscoursePluginRegistry.unregister_modifier(plugin, :topic_noindex, &modifier) }
+
+      it "keeps the raw text of a listed topic out of search engines too" do
+        raw_paths(listed_post).each do |path|
+          get path
+
+          expect(response).to have_http_status(:ok), path
+          expect(response.headers["X-Robots-Tag"]).to eq("noindex"), path
         end
       end
     end
@@ -4813,6 +5405,41 @@ RSpec.describe PostsController do
       expect(response.parsed_body["latest_posts"].first["excerpt"]).to eq("翻訳された本文")
     end
 
+    def replies_to_whispered_parent(count)
+      topic = Fabricate(:post).topic
+      parent = Fabricate(:post, topic: topic)
+      replies =
+        Array.new(count) do
+          Fabricate(
+            :post,
+            topic: topic,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      replies
+    end
+
+    it "omits reply-to details for whisper parents with the same number of parent lookups for one or many replies" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      replies = replies_to_whispered_parent(1)
+      sign_in(user)
+      get "/posts.json"
+
+      parent_lookups_for_one = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+      replies += replies_to_whispered_parent(3)
+      parent_lookups_for_many = track_sql_queries { get "/posts.json" }.grep(/parents\.post_type/)
+
+      replies_json =
+        response.parsed_body["latest_posts"].select do |post_json|
+          replies.map(&:id).include?(post_json["id"])
+        end
+      expect(replies_json.size).to eq(4)
+      expect(replies_json.flat_map(&:keys)).not_to include("reply_to_user", "reply_to_post_number")
+      expect(parent_lookups_for_many.count).to eq(parent_lookups_for_one.count)
+    end
+
     context "with private posts" do
       describe "when not logged in" do
         it "returns 404 and the private posts login form" do
@@ -4873,6 +5500,30 @@ RSpec.describe PostsController do
 
         expect(post_ids).to include(regular_post.id)
         expect(post_ids).to_not include(whisper_post.id)
+      end
+
+      it "does not disclose another participant's hidden private post" do
+        other_user = Fabricate(:user)
+        pm = Fabricate(:private_message_topic, user: other_user, recipient: user)
+        visible_post = Fabricate(:post, topic: pm, user: other_user, raw: "visible private message")
+        hidden_post =
+          Fabricate(:post, topic: pm, user: other_user, hidden: true, raw: "hidden private message")
+
+        expect(user.guardian.can_see_post?(hidden_post)).to be_falsey
+
+        sign_in(user)
+
+        get "/private-posts.json"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(visible_post.raw)
+        expect(response.body).not_to include(hidden_post.raw)
+
+        get "/private-posts.rss"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(visible_post.raw)
+        expect(response.body).not_to include(hidden_post.raw)
       end
 
       it "returns private posts for json" do
@@ -5096,6 +5747,93 @@ RSpec.describe PostsController do
     end
   end
 
+  describe "#raw_email_preview" do
+    let(:html) { "<p>Received by email.</p>" }
+    let(:raw) { "Content-Type: text/html; charset=UTF-8\r\n\r\n#{html}" }
+
+    it "serves the decoded HTML as an isolated printable document" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/html")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body[tabindex='0'] p").text).to eq(
+        "Received by email.",
+      )
+      expect(response.headers["Content-Security-Policy"].split("; ")).to include(
+        "sandbox allow-modals",
+        "default-src 'none'",
+        "img-src data:",
+        "style-src 'unsafe-inline'",
+        "frame-ancestors 'self'",
+      )
+      expect(response.headers["Cache-Control"]).to include("no-store")
+      expect(response.headers["Referrer-Policy"]).to eq("no-referrer")
+      expect(response.headers["X-DNS-Prefetch-Control"]).to eq("off")
+    end
+
+    it "returns 404 for an email without an HTML part" do
+      post = Fabricate(:post, raw_email: "Content-Type: text/plain\r\n\r\nPlain text only")
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "expands embedded images only in the HTML preview and preserves the source for download" do
+      image = file_from_fixtures("smallest.png", "images").read
+      mail = Mail.new
+      mail.attachments.inline["map.png"] = {
+        content: image,
+        mime_type: "image/png",
+        content_id: "map@example.test",
+      }
+      mail.html_part =
+        Mail::Part.new(
+          content_type: "text/html",
+          body: '<img src="CID:map%40example.test"><img src="cid:missing">',
+        )
+      post = Fabricate(:post, raw_email: mail.encoded)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email.json"
+      expect(response).to have_http_status(:ok)
+      json = response.parsed_body
+      expect(json["raw_email"]).to eq(post.raw_email)
+      expect(json["html_part"]).to eq(mail.html_part.decoded)
+
+      get "/posts/#{post.id}/raw-email/preview"
+      expect(response).to have_http_status(:ok)
+      expect(Nokogiri::HTML5.parse(response.body).css("img").pluck("src")).to eq(
+        ["data:image/png;base64,#{Base64.strict_encode64(image)}", "cid:missing"],
+      )
+    end
+
+    it "requires permission to view raw email" do
+      post = Fabricate(:post, raw_email: raw)
+      sign_in(user)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+
+    it "requires access to the post even when the viewer can read raw emails" do
+      post =
+        Fabricate(:private_message_post, user: user, recipient: Fabricate(:user), raw_email: raw)
+      sign_in(moderator)
+
+      get "/posts/#{post.id}/raw-email/preview"
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(html)
+    end
+  end
+
   describe "#locked" do
     before { sign_in(moderator) }
 
@@ -5201,7 +5939,7 @@ RSpec.describe PostsController do
 
         context "when there are existing pending posts" do
           let!(:owner_pending_posts) do
-            Fabricate.times(2, :reviewable_queued_post, created_by: user)
+            Fabricate.times(2, :reviewable_queued_post, target_created_by: user)
           end
           let!(:other_pending_post) { Fabricate(:reviewable_queued_post) }
           let(:expected_keys) do
@@ -5221,8 +5959,29 @@ RSpec.describe PostsController do
 
           it "returns user's pending posts" do
             request
-            expect(pending_posts).to all include "id" => be_in(owner_pending_posts.map(&:id))
+            expect(pending_posts.pluck("id")).to contain_exactly(*owner_pending_posts.map(&:id))
             expect(pending_posts).to all include(*expected_keys)
+          end
+
+          it "returns the user's own pending posts from categories they cannot access" do
+            private_category = Fabricate(:private_category, group: Fabricate(:group))
+            private_topic = Fabricate(:topic, category: private_category)
+            restricted_pending_post =
+              Fabricate(
+                :reviewable_queued_post,
+                target_created_by: user,
+                topic: private_topic,
+                category: private_category,
+                payload: {
+                  raw: "own restricted pending post content",
+                },
+              )
+
+            request
+
+            expect(response).to have_http_status(:ok)
+            expect(pending_posts.pluck("id")).to include(restricted_pending_post.id)
+            expect(response.body).to include(restricted_pending_post.payload["raw"])
           end
         end
 
@@ -5239,7 +5998,7 @@ RSpec.describe PostsController do
 
         context "when there are existing pending posts" do
           let!(:owner_pending_posts) do
-            Fabricate.times(2, :reviewable_queued_post, created_by: user)
+            Fabricate.times(2, :reviewable_queued_post, target_created_by: user)
           end
           let!(:other_pending_post) { Fabricate(:reviewable_queued_post) }
           let(:expected_keys) do
@@ -5259,8 +6018,85 @@ RSpec.describe PostsController do
 
           it "returns user's pending posts" do
             request
-            expect(pending_posts).to all include "id" => be_in(owner_pending_posts.map(&:id))
+            expect(pending_posts.pluck("id")).to contain_exactly(*owner_pending_posts.map(&:id))
             expect(pending_posts).to all include(*expected_keys)
+          end
+
+          it "omits the author's name when `enable_names` is false" do
+            SiteSetting.enable_names = false
+
+            request
+
+            expect(pending_posts.pluck("id")).to contain_exactly(*owner_pending_posts.map(&:id))
+            expect(pending_posts).to all include(*(expected_keys - %w[name]))
+            expect(pending_posts.pluck("username")).to all eq(user.username)
+            expect(pending_posts.pluck("name")).to all be_nil
+          end
+        end
+
+        context "when the user has pending posts in categories the staff member cannot access" do
+          it "excludes them from the response" do
+            visible_pending_post =
+              Fabricate(
+                :reviewable_queued_post,
+                target_created_by: user,
+                payload: {
+                  raw: "visible",
+                },
+              )
+            private_category = Fabricate(:private_category, group: Fabricate(:group))
+            private_topic = Fabricate(:topic, category: private_category)
+            restricted_pending_post =
+              Fabricate(
+                :reviewable_queued_post,
+                target_created_by: user,
+                topic: private_topic,
+                category: private_category,
+                payload: {
+                  raw: "restricted pending post content",
+                },
+              )
+
+            request
+
+            expect(response).to have_http_status(:ok)
+            expect(pending_posts.pluck("id")).to contain_exactly(visible_pending_post.id)
+            expect(response.body).not_to include(restricted_pending_post.payload["raw"])
+          end
+        end
+
+        context "when the user's pending posts have different scores" do
+          it "orders them by created_at descending" do
+            newer_pending_post =
+              Fabricate(:reviewable_queued_post, target_created_by: user, created_at: 1.hour.ago)
+            older_pending_post =
+              Fabricate(:reviewable_queued_post, target_created_by: user, created_at: 2.hours.ago)
+            older_pending_post.update_columns(score: 10)
+
+            request
+
+            ids = pending_posts.pluck("id")
+            expect(ids).to contain_exactly(newer_pending_post.id, older_pending_post.id)
+            expect(ids.index(newer_pending_post.id)).to be < ids.index(older_pending_post.id)
+          end
+        end
+
+        context "when a pending post is in a category with several moderation groups" do
+          it "returns it once" do
+            SiteSetting.enable_category_group_moderation = true
+            category = Fabricate(:category)
+            category.moderating_groups = [Fabricate(:group), Fabricate(:group)]
+            pending_post =
+              Fabricate(
+                :reviewable_queued_post,
+                target_created_by: user,
+                topic: Fabricate(:topic, category: category),
+                category: category,
+              )
+
+            request
+
+            expect(pending_posts.pluck("id")).to contain_exactly(pending_post.id)
           end
         end
 

@@ -160,11 +160,6 @@ html {
     color: var(--primary-medium);
   }
 
-  .meta .d-icon + .filename,
-  .meta .informations {
-    color: var(--secondary);
-  }
-
   #topic-footer-buttons .bookmark.bookmarked:hover .d-icon-bookmark {
     color: var(--secondary);
   }
@@ -285,6 +280,7 @@ html {
     background: dark-light-choose($primary-very-low, $secondary-very-high);
   }
 
+  .reviewable .status span.no-problem-found,
   .reviewable .status span.approved {
     color: var(--success-hover);
   }

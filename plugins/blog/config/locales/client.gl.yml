@@ -14,10 +14,21 @@ gl:
         preview_archive: Arquivo
         desktop: Escritorio
         mobile: Móbil
+        save: Gardar
+        about_tab: Verbo de
+        blog_slug: Localizador abreviado
+        settings_tab: Configuración
+        theme_tab: Tema
+        column_name: Nome
+        column_category: Categoría
+        column_status: Estado
+        path_formats:
+          custom: Personalizado
         themes: Temas
         theme_name: Nome do tema
         edit: Editar
         preview: Visualizar
+        customize: Personalizar
         import: Importar
         export: Exportar
         active: Activo
@@ -30,6 +41,9 @@ gl:
         change:
           title: título
           body: mensaxe
+          author: autor
+          tags: etiquetas
+        settings_button: Configuración
       review:
         copy: Copiar
         open: Abrir
@@ -44,7 +58,10 @@ gl:
         edit: Editar
         status: Estado
         replies: Réplicas
+        title: Título
+      all: Todas
       drafts: Borradores
       preview: Visualizar
+      author: Autor
       unpublish: Despublicar
       appearance_link: Aparencia

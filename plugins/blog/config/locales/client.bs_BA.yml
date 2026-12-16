@@ -13,10 +13,20 @@ bs_BA:
         preview_archive: Arhiva
         desktop: Desktop
         mobile: Mobilno
+        save: Sačuvaj
+        about_tab: O nama
+        settings_tab: Postavke
+        theme_tab: Izgled
+        column_name: Ime
+        column_category: Kategorija
+        column_status: Status
+        path_formats:
+          custom: Custom
         themes: Teme
         theme_name: Ime teme
         edit: Izmijeni
         preview: Pregled
+        customize: Customize
         export: Izvoz
         active: Active
   js:
@@ -28,6 +38,8 @@ bs_BA:
         change:
           title: naslov
           body: tijelo
+          tags: oznake
+        settings_button: Postavke
       review:
         copy: Copy
         open: Otvori
@@ -40,6 +52,8 @@ bs_BA:
         edit: Izmijeni
         status: Status
         replies: Odgovori
+        title: Naslov
+      all: Sve
       drafts: Skice
       preview: Pregled
       appearance_link: Izgled

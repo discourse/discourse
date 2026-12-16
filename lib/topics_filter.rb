@@ -20,23 +20,31 @@ class TopicsFilter
   }.freeze
   private_constant :FILTER_ALIASES
 
+  # Query planning cost is superlinear in the number of subqueries and joins.
+  MAX_FILTERS = 20
+  MAX_CATEGORY_SLUGS = 100
+  private_constant :MAX_FILTERS, :MAX_CATEGORY_SLUGS
+
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
+  FILTER_VALUE_PATTERN = "(?:#{QUOTED_VALUE_PATTERN}|[^\\s\"']+|[\"'])+"
+  private_constant :FILTER_VALUE_PATTERN
+
   FILTER_EXTRACTION_PATTERN =
-    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{QUOTED_VALUE_PATTERN}|[^\s]+)/
+    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{FILTER_VALUE_PATTERN})/
   private_constant :FILTER_EXTRACTION_PATTERN
 
   CATEGORY_SLUGS_PATTERN =
-    /\A(?<category_slugs>([\p{L}\p{N}\-:]+)(?<delimiter>[,])?([\p{L}\p{N}\-:]+)?(\k<delimiter>[\p{L}\p{N}\-:]+)*)\z/
+    /\A(?<category_slugs>[\p{L}\p{N}\-:]+(?:(?<delimiter>[,])[\p{L}\p{N}\-:]*(?:\k<delimiter>[\p{L}\p{N}\-:]+)*)?)\z/
   private_constant :CATEGORY_SLUGS_PATTERN
 
   TAG_NAMES_PATTERN =
-    /\A(?<tag_names>([\p{N}\p{L}\-_.]+)(?<delimiter>[,+])?([\p{N}\p{L}\-_.]+)?(\k<delimiter>[\p{N}\p{L}\-_.]+)*)\z/
+    /\A(?<tag_names>[\p{N}\p{L}\-_.]+(?:(?<delimiter>[,+])[\p{N}\p{L}\-_.]*(?:\k<delimiter>[\p{N}\p{L}\-_.]+)*)?)\z/
   private_constant :TAG_NAMES_PATTERN
 
   TOKENIZER_PATTERN =
-    /[\w-]+:(?:#{QUOTED_VALUE_PATTERN})|[\w-]+:[^\s]+|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
+    /(?:-|=|-=|=-)?[\w-]+:#{FILTER_VALUE_PATTERN}|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
   private_constant :TOKENIZER_PATTERN
 
   IN_VALUES =
@@ -46,7 +54,7 @@ class TopicsFilter
     ).freeze
   private_constant :IN_VALUES
 
-  SELF_NEGATING_FILTERS = %w[category order].freeze
+  SELF_NEGATING_FILTERS = %w[category order tag].freeze
   private_constant :SELF_NEGATING_FILTERS
 
   RANGE_FILTERS = {
@@ -72,14 +80,32 @@ class TopicsFilter
   BOOKMARKED_FILTERS = { "bookmarked-before" => :lteq, "bookmarked-after" => :gteq }.freeze
   private_constant :BOOKMARKED_FILTERS
 
-  def filter_from_query_string(query_string)
-    return @scope if query_string.blank?
+  def filter_from_query_string(query_string, in_subset: nil)
+    query_string = query_string.to_s
+    return @scope if query_string.blank? && in_subset.blank?
 
     filters = Hash.new { |hash, key| hash[key] = [] }
+    filters_count = 0
+    category_slugs_count = 0
 
     query_string.scan(FILTER_EXTRACTION_PATTERN) do |key_prefix, key, value|
-      filters[FILTER_ALIASES[key] || key] << [key_prefix, value]
+      filter = FILTER_ALIASES[key] || key
+      filters_count += filter_conditions_count(filter, value)
+      category_slugs_count += value.count(",") + 1 if filter == "category"
+
+      if filters_count > MAX_FILTERS
+        raise Discourse::InvalidParameters,
+              "Too many topic filter conditions (maximum #{MAX_FILTERS})"
+      end
+      if category_slugs_count > MAX_CATEGORY_SLUGS
+        raise Discourse::InvalidParameters,
+              "Too many category filter slugs (maximum #{MAX_CATEGORY_SLUGS})"
+      end
+
+      filters[filter] << [key_prefix, value]
     end
+
+    negated_topic_scopes = []
 
     filters.each do |filter, pairs|
       if SELF_NEGATING_FILTERS.include?(filter)
@@ -93,21 +119,24 @@ class TopicsFilter
 
       apply_filter(**filter_arguments(filter, positive)) if positive.present?
 
-      negated.each { |pair| apply_negated_filter(**filter_arguments(filter, [pair])) }
+      negated.each do |pair|
+        matched_topics = apply_negated_filter(**filter_arguments(filter, [pair]))
+        negated_topic_scopes << matched_topics if matched_topics
+      end
     end
+
+    if in_subset.present?
+      apply_filter(filter: "in", filter_values: [in_subset], key_prefixes: [nil])
+    end
+
+    negated_topic_scopes.each { |matched_topics| @scope = @scope.where.not(id: matched_topics) }
 
     keywords = query_string.scan(TOKENIZER_PATTERN).reject { |word| word.include?(":") }.join(" ")
 
-    if keywords.present? && keywords.length >= SiteSetting.min_search_term_length
-      ts_query = Search.ts_query(term: keywords)
-      @scope = @scope.where(<<~SQL)
-          topics.id IN (
-            SELECT topic_id
-            FROM post_search_data
-            JOIN posts ON posts.id = post_search_data.post_id
-            WHERE search_data @@ #{ts_query} AND NOT posts.hidden AND posts.deleted_at IS NULL #{whisper_condition("posts")}
-          )
-        SQL
+    if Topic::KeywordSearch.valid_term?(keywords)
+      posts = Post.all
+      posts = posts.where.not(post_type: Post.types[:whisper]) unless @guardian.can_see_whispers?
+      @scope = @scope.with_post_keywords(keywords, posts)
     end
 
     @scope
@@ -138,6 +167,10 @@ class TopicsFilter
 
       if @guardian.can_see_deleted_topics?(category)
         @scope = @scope.unscope(where: :deleted_at).where.not(topics: { deleted_at: nil })
+
+        if !@guardian.can_delete_all_posts_and_topics?
+          @scope = @scope.where(category_id: @guardian.category_group_moderator_scope.select(:id))
+        end
       else
         @scope = @scope.none
       end
@@ -363,12 +396,22 @@ class TopicsFilter
     @loaded_topic_users_reference = loaded_topic_users_reference
     @topic_notification_levels = topic_notification_levels
     @topic_ids = topic_ids
+    @scope = scope_before_filter
 
-    @scope = filter_acted ? scope_before_filter.where.not(id: matched_topics) : scope_before_filter
+    matched_topics if filter_acted
   end
 
   def invalid_filter!(token)
     @invalid_filters << token
+  end
+
+  def filter_conditions_count(filter, value)
+    if %w[tag users group].include?(filter) ||
+         DiscoursePluginRegistry.custom_filter_mappings.any? { |mapping| mapping.key?(filter) }
+      return value.gsub(/(\A|[,+])(?:#{QUOTED_VALUE_PATTERN})/, '\1').count("+") + 1
+    end
+
+    1
   end
 
   def unusable_value?(filter, value)
@@ -528,6 +571,29 @@ class TopicsFilter
     SQL
   end
 
+  def parse_category_slugs(value)
+    if SiteSetting.slug_generation_method != "none"
+      match = value.match(CATEGORY_SLUGS_PATTERN)
+      return match && match[:category_slugs].split(match[:delimiter] || ",")
+    end
+
+    value
+      .delete_suffix(",")
+      .split(",", -1)
+      .map do |path|
+        break if path.empty?
+
+        parts = path.split(":", -1).map { |part| CGI.unescapeURIComponent(part) }
+        invalid =
+          parts.any? do |part|
+            part.empty? || !part.valid_encoding? || part.match?(Slug::CHAR_FILTER_REGEXP)
+          end
+        break if invalid
+
+        parts.join(":")
+      end
+  end
+
   def filter_categories(values:)
     include_category_ids = []
     exclude_category_ids = []
@@ -537,15 +603,14 @@ class TopicsFilter
       exclude_categories = key_prefix&.include?("-")
       exclude_subcategories = key_prefix&.include?("=")
 
-      match = value.match(CATEGORY_SLUGS_PATTERN)
+      slugs = parse_category_slugs(value)
 
-      if match.nil?
+      if slugs.blank?
         invalid_filter!("category:#{value}")
         @scope = @scope.none if !exclude_categories
         next
       end
 
-      slugs = match[:category_slugs].split(match[:delimiter] || ",")
       ids = category_ids_from_slugs(slugs, exclude_subcategories:)
 
       if exclude_categories
@@ -734,7 +799,11 @@ class TopicsFilter
     values.each do |_, value|
       tag_group_ids = TagGroup.visible(@guardian).where_name(strip_quotes(value)).pluck(:id)
 
-      tag_ids = TagGroupMembership.where(tag_group_id: tag_group_ids).select(:tag_id)
+      tag_ids =
+        TagGroupMembership.where(
+          tag_group_id: tag_group_ids,
+          tag_id: DiscourseTagging.visible_tags(@guardian).select(:id),
+        ).select(:tag_id)
 
       @scope = @scope.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
     end
@@ -764,33 +833,24 @@ class TopicsFilter
       tags = match[:tag_names].split(match[:delimiter])
       tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, @guardian)
 
-      if match[:delimiter] == ","
-        include_topics_with_any_tags(tag_ids)
-      elsif tag_ids.length < tags.length
-        @scope = @scope.none
-      else
-        include_topics_with_all_tags(tag_ids)
+      if match[:delimiter] != "," && tag_ids.length < tags.length
+        @scope = @scope.none if key_prefix != "-"
+        next
       end
-    end
-  end
 
-  def topic_tags_alias
-    @topic_tags_alias ||= 0
-    "tt#{@topic_tags_alias += 1}"
-  end
+      tagged_topics = TopicTag.where(tag_id: tag_ids).select(:topic_id)
 
-  def include_topics_with_all_tags(tag_ids)
-    tag_ids.each do |tag_id|
-      sql_alias = topic_tags_alias
+      if match[:delimiter] == "+"
+        tagged_topics = tagged_topics.group(:topic_id).having("COUNT(*) = ?", tag_ids.size)
+      end
+
       @scope =
-        @scope.joins(
-          "INNER JOIN topic_tags #{sql_alias} ON #{sql_alias}.topic_id = topics.id AND #{sql_alias}.tag_id = #{tag_id}",
-        )
+        if key_prefix == "-"
+          @scope.where.not(tagged_topics.where("topic_tags.topic_id = topics.id").arel.exists)
+        else
+          @scope.where(id: tagged_topics)
+        end
     end
-  end
-
-  def include_topics_with_any_tags(tag_ids)
-    @scope = @scope.where(id: TopicTag.where(tag_id: tag_ids).select(:topic_id))
   end
 
   def filter_locale(values:)

@@ -11,9 +11,19 @@ sq:
         overridden: Grupet e krijuara
         preview_archive: Arkivoni
         mobile: Mobile
+        save: Ruani
+        about_tab: Rreth
+        settings_tab: Rregullimet
+        theme_tab: Tema
+        column_name: Emri
+        column_category: Kategori
+        column_status: Status
+        path_formats:
+          custom: Grupet e krijuara
         edit: Redaktoni
         activate: Aktivizoni
         preview: Parashikimi
+        customize: Personalizo
         import: Importo
         export: Eksporto
         active: Aktiv
@@ -26,6 +36,8 @@ sq:
         change:
           title: titulli
           body: trupi
+          tags: etiketat
+        settings_button: Rregullimet
       review:
         create: Krijoni lidhje
         copy: Kopjo
@@ -40,5 +52,7 @@ sq:
         edit: Redaktoni
         status: Status
         replies: Përgjigjet
+        title: Titulli
+      all: Të gjitha
       drafts: Drafte
       preview: Parashikimi

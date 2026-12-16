@@ -1,0 +1,181 @@
+en:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Category"
+            include_topic_from_subcategories:
+              label: "Include topics from subcategories"
+      site_settings:
+        categories:
+          documentation: "Documentation"
+  js:
+    documentation:
+      placement:
+        section_unavailable: "The selected section is full or no longer available. Your topic will be published without adding it to the sidebar."
+        optional: "Optional section"
+        no_section: "No section"
+        selected_section: "Sidebar section: %{section}"
+      move_selection:
+        title: "Move…"
+        destination: "Destination"
+        position: "Position"
+        before: "Before %{item}"
+        end: "At the end"
+        move: "Move selected"
+        moved: "Selection moved to %{destination}."
+        no_destinations: "There’s no available position for this selection."
+      organize:
+        add_all: "Add all missing topics"
+        new_section: "(new section)"
+        capacity: "The sidebar is too full to add all topics. Use Review topics to choose a smaller set."
+        review: "Review and apply the changes below. You can still edit them before saving the category."
+        no_missing_topics: "There are no missing topics to add."
+        apply: "Apply to editor"
+        stale: "The sidebar changed. Close this preview and try again."
+      setup:
+        admin_only: "A site admin can organize this documentation sidebar."
+        include_topics: "Would you like to add all the topics in this category to an index in the sidebar? You can organize them into sections from the category's documentation tab after saving."
+        add_all: "Add all topics"
+        later: "Organize later"
+      simple_mode:
+        show_comments:
+          one: "Show %{count} comment"
+          other: "Show %{count} comments"
+        hide_comments: "Hide comments"
+        updated: "Updated"
+      category_settings:
+        title: "Documentation Mode"
+        tab_title: "Sidebar structure"
+        index_topic:
+          label: "Index Topic"
+          errors:
+            topic_not_found: "Topic not found! The index won't be displayed"
+            mismatched_category: "The sidebar won't be displayed because the topic belongs to a different category: %{category_name}"
+        sidebar_structure_editor:
+          select_mode: "Sidebar structure: "
+          unsaved_navigation: "You have unsaved changes to the sidebar. Discard them and leave this tab?"
+          discard_and_leave: "Discard and leave"
+          stay: "Stay"
+          mode_topic: "Index topic"
+          mode_topic_description: "Use a topic's content to build the sidebar structure"
+          topic_mode_help: 'Select a topic to use as the sidebar structure source. The sidebar will be automatically updated whenever the topic content changes. Format the topic with headings and links to define the sidebar structure. <a href="https://meta.discourse.org/t/322376" target="_blank" rel="noopener noreferrer">Learn more</a>.'
+          mode_none: "Disabled"
+          mode_none_description: "No sidebar structure for this category"
+          none_mode_help: "This page is used to organize links to documentation topics into sections in the sidebar. It is currently disabled for this category. Select a mode above to start building structure..."
+          inherited_mode_help: "The sidebar index is inherited from %{category_name}. Select a mode above to create one for this category."
+          mode_direct: "Editor"
+          mode_direct_description: "Build the sidebar structure with a visual editor"
+          switch_to_direct_warning: "This will disconnect the index topic. Editor changes won't sync back to it."
+          add_section: "Add section"
+          add_menu:
+            label: "Add…"
+            topic: "Topic"
+            subsection: "Subsection"
+            link: "Link"
+          remove_section: "Remove section"
+          optional_section_title: "Section title (optional)"
+          section_title_placeholder: "Section title"
+          first_section_no_title: "Not collapsible (no title)"
+          select_topic: "Select a topic..."
+          link_title_placeholder: "Link title"
+          custom_title: "Custom title"
+          reset_title: "Reset title"
+          link_url_placeholder: "URL (e.g. https://example.com)"
+          include_subcategories: "Include subcategories"
+          private_topics_help: "Topics in other private categories cannot be included in this index."
+          add_missing_topics: "Add missing topics"
+          edit_link_title: "Edit %{title}"
+          switch_to_url: "Use URL instead"
+          switch_to_topic: "Use topic instead"
+          duplicate_warning: "This URL appears more than once in the sidebar"
+          duplicate_title_warning: "This section title appears more than once"
+          confirm_remove_link: "Are you sure you want to remove this link?"
+          section_depth_limit: "Sections can be nested up to %{count} levels deep."
+          drop_sections_inside: "Drop sections here"
+          top_level: "Top level"
+          automatic_section_placement: "The automatic section stays at the top level and can only contain links."
+          select_section: "Select section %{section}"
+          select_link: "Select link %{title}"
+          expand_section: "Expand %{section}"
+          collapse_section: "Collapse %{section}"
+          invalid_section_destination: "Choose a named section outside the section you’re moving."
+          move_link_to_section: "Move this link to a section."
+          untitled_section_must_be_first: "The untitled section belongs at the top."
+          confirm_remove_section: "Remove this section and all its content?"
+          all_topics_section: "All topics"
+          save: "Save"
+          batch_edit: "Bulk select"
+          batch_select_hint: "Select items or sections below"
+          batch_selected_items:
+            one: "%{count} item selected"
+            other: "%{count} items selected"
+          batch_selected_sections:
+            one: "%{count} section selected"
+            other: "%{count} sections selected"
+          batch_selected_mixed: "%{items} items and %{sections} sections selected"
+          batch_select_all: "Select all"
+          batch_clear_selection: "Clear selection"
+          batch_invert: "Invert selection"
+          batch_delete: "Delete selected"
+          batch_delete_confirm: "Are you sure you want to delete the selected items?"
+          batch_close: "Exit bulk selection"
+          drag_selection: "Drag to reorder selection"
+          section_limit: "The sidebar can contain at most %{count} sections."
+          link_limit: "Sections can contain at most %{count} links."
+          validation_empty_section: "Sections must contain at least one item."
+          validation_empty_section_title: "Title required"
+          validation_empty_link_title: "All items must have a title."
+          validation_empty_link_url: "All items must have a URL."
+          empty: "No sections defined. Add a section to get started."
+          unindexed_topics:
+            count:
+              one: "%{count} topic in this category isn’t in the sidebar."
+              other: "%{count} topics in this category aren’t in the sidebar."
+            subcategory_count:
+              one: "%{count} topic in a subcategory isn’t in the sidebar."
+              other: "%{count} topics in subcategories aren’t in the sidebar."
+            review_subcategories: "Review subcategory topics"
+            checking: "Checking for topics that aren’t in the sidebar…"
+            review: "Review topics"
+            modal_title: "Add topics to the sidebar"
+            modal_subtitle: "Selected topics are added as sidebar links."
+            section_field: "Add to section"
+            new_section: "New section: %{title}"
+            numbered_section: "%{title} (%{count})"
+            search_field: "Search"
+            search_placeholder: "Filter by title"
+            topics_title: "Topics not in the sidebar"
+            open_topic: "Open ‘%{title}’ in a new tab"
+            shown: "%{shown} of %{total}"
+            selected:
+              one: "%{count} selected"
+              other: "%{count} selected"
+            select_shown: "Select all shown"
+            clear: "Clear"
+            clear_selection: "Clear selection"
+            load_more: "Load more"
+            retry: "Retry"
+            none_found: "Every topic here is already in the sidebar."
+            none_match: "No topics match your search."
+            add_none: "Add topics"
+            add:
+              one: "Add %{count} topic"
+              other: "Add %{count} topics"
+            section_full: "“%{section}” is full. Choose another section."
+            section_room:
+              one: "“%{section}” has room for %{count} more topic."
+              other: "“%{section}” has room for %{count} more topics."
+            destination_missing: "That section no longer exists. Choose another."
+            too_many_sections: "The sidebar already has as many sections as it can hold."
+            added:
+              one: "Added %{count} topic to “%{section}”."
+              other: "Added %{count} topics to “%{section}”."
+            dismiss: "Dismiss"
+      sidebar:
+        empty: "No sidebar links yet"
+        filter:
+          no_results:
+            description: 'We couldn’t find anything matching ‘%{filter}’.<br><br>Do you want to perform a <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">search on this category</a> or a <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">site wide search</a> instead?'

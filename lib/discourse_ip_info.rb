@@ -67,6 +67,11 @@ class DiscourseIpInfo
         extra_headers:,
       )
 
+    if gz_file.nil?
+      Rails.logger.warn("MaxMind database #{name} download failed.")
+      return
+    end
+
     filename = File.basename(gz_file.path)
 
     dir = "#{Dir.tmpdir}/#{SecureRandom.hex}"

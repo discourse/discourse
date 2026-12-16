@@ -15,6 +15,17 @@ zh_TW:
         preview_archive: 封存
         desktop: 桌面設備
         mobile: 移動設備
+        save: 儲存
+        about_tab: 關於
+        blog_slug: 縮寫
+        settings_tab: 設置
+        theme_tab: 主題
+        column_name: 名稱
+        column_category: 分類
+        column_status: 狀態
+        needs_attention: 需要關注
+        path_formats:
+          custom: 客製
         back_to_themes: 返回佈景主題
         new_theme_short: 新佈景主題
         themes: 佈景主題
@@ -22,6 +33,8 @@ zh_TW:
         edit: 編輯
         activate: 啟動
         preview: 預覽
+        customize: 客製化
+        customized_theme_name: "%{name}（自訂）"
         import: 導入
         export: 導出
         active: 啟用
@@ -35,6 +48,9 @@ zh_TW:
         change:
           title: 標題
           body: 內文
+          author: 作者
+          tags: 標簽
+        settings_button: 設置
       review:
         label: 標籤
         create: 建立連結
@@ -52,7 +68,11 @@ zh_TW:
         edit: 編輯
         status: 狀態
         replies: 回覆
+        title: 標題
+      all: 所有
       drafts: 草稿
+      pages: 頁面
       preview: 預覽
+      author: 作者
       unpublish: 取消發佈
       appearance_link: 外觀

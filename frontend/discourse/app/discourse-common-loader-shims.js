@@ -20,9 +20,6 @@ loaderShim("discourse-common/helpers/d-icon", () =>
 loaderShim("discourse-common/helpers/get-url", () =>
   importSync("discourse/lib/get-url")
 );
-loaderShim("discourse-common/helpers/html-safe", () =>
-  importSync("discourse/helpers/html-safe")
-);
 loaderShim("discourse-common/helpers/i18n-yes-no", () =>
   importSync("discourse/helpers/i18n-yes-no")
 );
@@ -71,9 +68,6 @@ loaderShim("discourse-common/lib/loader-shim", () =>
 );
 loaderShim("discourse-common/lib/object", () =>
   importSync("discourse/lib/object")
-);
-loaderShim("discourse-common/lib/popular-themes", () =>
-  importSync("discourse/lib/popular-themes")
 );
 loaderShim("discourse-common/lib/suffix-trie", () =>
   importSync("discourse/lib/suffix-trie")

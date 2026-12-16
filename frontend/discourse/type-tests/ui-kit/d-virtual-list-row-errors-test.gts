@@ -1,8 +1,3 @@
-// Negative type assertions for the row modifiers DVirtualList yields: every
-// invocation below must fail to compile. They are quarantined here because a
-// Glint error directive suppresses reporting elsewhere in its file, which would
-// let a positive pass against a broken declaration. Positives live in
-// d-virtual-list-row-test.gts.
 import DVirtualList from "discourse/ui-kit/d-virtual-list";
 
 interface Row {

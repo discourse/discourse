@@ -15,6 +15,8 @@ RSpec.describe StaticController do
 
     context "with local store" do
       it "returns the default favicon if favicon has not been configured" do
+        Upload.find(SiteIconManager::SKETCH_LOGO_ID).optimized_images.delete_all
+
         get "/favicon/proxied"
 
         expect(response.status).to eq(200)
@@ -23,6 +25,7 @@ RSpec.describe StaticController do
       end
 
       it "does not include a username in the cacheable response" do
+        SiteSetting.favicon = upload
         sign_in(user)
 
         get "/favicon/proxied"
@@ -56,6 +59,20 @@ RSpec.describe StaticController do
         expect(response.media_type).to eq("image/vnd.microsoft.icon")
         expect(response.body.b).to eq(File.binread(file_from_fixtures("smallest.ico", "images")))
       end
+
+      it "serves the default favicon when the file is not in the store" do
+        SiteSetting.favicon = upload
+
+        ["/403.html", "#{Discourse.store.relative_base_url}/missing.png"].each do |url|
+          SiteIconManager.favicon.update_columns(url:)
+
+          get "/favicon/proxied"
+
+          expect(response.body.b).to eq(
+            File.binread(Rails.public_path.join("images/default-favicon.png")),
+          )
+        end
+      end
     end
 
     context "with external store" do
@@ -68,12 +85,15 @@ RSpec.describe StaticController do
         )
       end
 
-      before { setup_s3 }
+      before do
+        setup_s3
+        FileUtils.rm_rf(FileStore::BaseStore::CACHE_DIR)
+      end
 
       it "can proxy a favicon correctly" do
         SiteSetting.favicon = upload
 
-        stub_request(:get, "https:/#{upload.url}").to_return(status: 200, body: file)
+        stub_request(:get, "#{SiteSetting.scheme}:#{upload.url}").to_return(status: 200, body: file)
 
         get "/favicon/proxied"
 
@@ -83,7 +103,10 @@ RSpec.describe StaticController do
       end
 
       context "when favicon fails to load" do
-        before { FileHelper.stubs(:download).raises(SocketError) }
+        before do
+          SiteSetting.favicon = upload
+          FileHelper.stubs(:download).raises(SocketError)
+        end
 
         it "creates an admin notice" do
           expect { get "/favicon/proxied" }.to change { AdminNotice.problem.count }.by(1)
@@ -193,33 +216,44 @@ RSpec.describe StaticController do
         expect(response.status).to eq(200)
         expect(response.body).to include(I18n.t("js.guidelines"))
         expect(response.body).to include("<title>Guidelines - Discourse</title>")
+        expect(response.parsed_body.at_css(".cooked p")).to be_present
       end
     end
 
-    [
-      ["tos", :tos_url, I18n.t("js.tos")],
-      ["privacy", :privacy_policy_url, I18n.t("js.privacy")],
-    ].each do |id, setting_name, text|
-      context "with #{id}" do
-        context "when #{setting_name} site setting is NOT set" do
-          it "renders the #{id} page" do
-            get "/#{id}"
+    shared_examples "a configured static information page" do |id:, setting_name:, text:|
+      context "when #{setting_name} site setting is NOT set" do
+        it "renders the #{id} page" do
+          get "/#{id}"
 
-            expect(response.status).to eq(200)
-            expect(response.body).to include(text)
-          end
-        end
-
-        context "when #{setting_name} site setting is set" do
-          before { SiteSetting.set(setting_name, "http://example.com/page") }
-
-          it "redirects to the #{setting_name}" do
-            get "/#{id}"
-
-            expect(response).to redirect_to("http://example.com/page")
-          end
+          expect(response.status).to eq(200)
+          expect(response.body).to include(text)
+          expect(response.parsed_body.at_css(".cooked p")).to be_present
         end
       end
+
+      context "when #{setting_name} site setting is set" do
+        before { SiteSetting.set(setting_name, "http://example.com/page") }
+
+        it "redirects to the #{setting_name}" do
+          get "/#{id}"
+
+          expect(response).to redirect_to("http://example.com/page")
+        end
+      end
+    end
+
+    context "for the terms of service page" do
+      include_examples "a configured static information page",
+                       id: "tos",
+                       setting_name: :tos_url,
+                       text: I18n.t("js.tos")
+    end
+
+    context "for the privacy policy page" do
+      include_examples "a configured static information page",
+                       id: "privacy",
+                       setting_name: :privacy_policy_url,
+                       text: I18n.t("js.privacy")
     end
 
     it "renders the localized guidelines post" do
@@ -307,14 +341,47 @@ RSpec.describe StaticController do
       )
     end
 
+    it "includes dimensions for the login logo and its dark variant" do
+      SiteSetting.login_required = true
+      SiteSetting.logo = Fabricate(:upload, width: 600, height: 200)
+      SiteSetting.logo_dark = Fabricate(:upload, width: 500, height: 150)
+      Fabricate(
+        :theme,
+        color_scheme: ColorScheme.find_by(base_scheme_id: ColorScheme::NAMES_TO_ID_MAP["Dark"]),
+      )
+
+      get "/login"
+
+      expect(response.status).to eq(200)
+      expect(
+        response.parsed_body.at_css(".site-logo").attributes.transform_values(&:value),
+      ).to include("src" => SiteSetting.site_logo_url, "width" => "600", "height" => "200")
+      expect(
+        response.parsed_body.at_css(".logo-container source").attributes.transform_values(&:value),
+      ).to include("srcset" => SiteSetting.site_logo_dark_url, "width" => "500", "height" => "150")
+    end
+
     context "when login_required is enabled" do
       before { SiteSetting.login_required = true }
 
-      %w[faq guidelines rules conduct].each do |page_name|
-        it "#{page_name} page redirects to login page for anon" do
-          get "/#{page_name}"
-          expect(response).to redirect_to "/login"
-        end
+      it "faq page redirects to login page for anon" do
+        get "/faq"
+        expect(response).to redirect_to "/login"
+      end
+
+      it "guidelines page redirects to login page for anon" do
+        get "/guidelines"
+        expect(response).to redirect_to "/login"
+      end
+
+      it "rules page redirects to login page for anon" do
+        get "/rules"
+        expect(response).to redirect_to "/login"
+      end
+
+      it "conduct page redirects to login page for anon" do
+        get "/conduct"
+        expect(response).to redirect_to "/login"
       end
 
       it "guidelines page loads for logged in user" do
@@ -326,14 +393,28 @@ RSpec.describe StaticController do
         expect(response.body).to include(I18n.t("js.guidelines"))
       end
 
-      %w[faq rules conduct].each do |page_name|
-        it "#{page_name} page redirects to guidelines for logged in user" do
-          sign_in(Fabricate(:user))
+      it "faq page redirects to guidelines for logged in user" do
+        sign_in(Fabricate(:user))
 
-          get "/#{page_name}"
+        get "/faq"
 
-          expect(response).to redirect_to("/guidelines")
-        end
+        expect(response).to redirect_to("/guidelines")
+      end
+
+      it "rules page redirects to guidelines for logged in user" do
+        sign_in(Fabricate(:user))
+
+        get "/rules"
+
+        expect(response).to redirect_to("/guidelines")
+      end
+
+      it "conduct page redirects to guidelines for logged in user" do
+        sign_in(Fabricate(:user))
+
+        get "/conduct"
+
+        expect(response).to redirect_to("/guidelines")
       end
     end
 
@@ -376,7 +457,7 @@ RSpec.describe StaticController do
         Plugin::Instance
           .new
           .add_topic_static_page("faq") do
-            current_user&.locale == "pl" ? "test_some_other_topic_id" : "test_some_topic_id"
+            current_user&.locale == "pl_PL" ? "test_some_other_topic_id" : "test_some_topic_id"
           end
 
         get "/guidelines"
@@ -384,7 +465,7 @@ RSpec.describe StaticController do
         expect(response.status).to eq(200)
         expect(response.body).to include("Regular FAQ")
 
-        sign_in(Fabricate(:user, locale: "pl"))
+        sign_in(Fabricate(:user, locale: "pl_PL"))
         get "/guidelines"
 
         expect(response.status).to eq(200)
@@ -411,14 +492,17 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/")
+        [
+          "//foo",
+          "foo",
+          "http://foo",
+          "www.foo.bar",
+          "////foo",
+          "#{Discourse.base_url}//foo",
+        ].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/")
+        end
       end
 
       context "when setting the destination_url cookie" do
@@ -430,6 +514,18 @@ RSpec.describe StaticController do
         it "respects the redirect parameter including the query params" do
           get "/login", params: { redirect: "/foo?filter=test" }
           expect(response.cookies["destination_url"]).to eq("/foo?filter=test")
+        end
+
+        it "does not plant a destination for post-login redirects to follow off-site" do
+          get "/login?redirect=////2130706433:8081/landed"
+          expect(response.cookies["destination_url"]).to be_blank
+
+          get "/login", params: { redirect: "#{Discourse.base_url}//evil%2Ecom" }
+          expect(response.cookies["destination_url"]).to be_blank
+
+          sign_in(Fabricate(:user))
+          get "/u/account-created"
+          expect(response).to redirect_to("/")
         end
       end
     end
@@ -445,14 +541,10 @@ RSpec.describe StaticController do
 
       it "redirects to / when logged in and path is /login with invalid redirect param" do
         sign_in(Fabricate(:user))
-        get "/login", params: { redirect: "//foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "http://foo" }
-        expect(response).to redirect_to("/sub_test/")
-        get "/login", params: { redirect: "www.foo.bar" }
-        expect(response).to redirect_to("/sub_test/")
+        %w[//foo foo http://foo www.foo.bar ////foo].each do |redirect|
+          get "/login", params: { redirect: }
+          expect(response).to redirect_to("/sub_test/")
+        end
       end
 
       context "when sets the destination_url cookie" do
@@ -508,6 +600,13 @@ RSpec.describe StaticController do
     context "with a full url to an external host" do
       it "redirects to the root path" do
         post "/login.json", params: { redirect: "http://eviltrout.com/foo" }
+        expect(response).to redirect_to("/")
+      end
+    end
+
+    context "with a scheme-relative path" do
+      it "redirects to the root path" do
+        post "/login.json", params: { redirect: "////eviltrout%2Ecom/foo" }
         expect(response).to redirect_to("/")
       end
     end

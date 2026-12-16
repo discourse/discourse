@@ -19,7 +19,7 @@ module DiscourseAi
           PostLocalization.find_or_initialize_by(post_id: post.id, locale: target_locale)
 
         localization.raw = translated_raw
-        localization.cooked = post.post_analyzer.cook(translated_raw, post.cooking_options || {})
+        localization.cooked = post.cook_localization(translated_raw, Discourse::SYSTEM_USER_ID)
         localization.post_version = post.version
         localization.localizer_user_id = Discourse::SYSTEM_USER_ID
         localization.save!

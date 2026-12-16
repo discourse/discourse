@@ -42,6 +42,7 @@ import {
 } from "discourse/lib/transformer";
 import { userPath } from "discourse/lib/url";
 import { defaultHomepage, escapeExpression } from "discourse/lib/utilities";
+import { isWebauthnSupported } from "discourse/lib/webauthn";
 import Badge from "discourse/models/badge";
 import Bookmark from "discourse/models/bookmark";
 import Category from "discourse/models/category";
@@ -79,6 +80,46 @@ export interface UserStatus {
   ends_at: string | null;
   message_bus_last_id?: number;
 }
+
+export interface ConfirmSessionMethods {
+  password: boolean;
+  passkey: boolean;
+  email_code: boolean;
+  external_providers: string[];
+}
+
+export type TrustedSessionResponse =
+  | { success: "OK"; failed?: never; methods?: never }
+  | { failed: "FAILED"; success?: never; methods?: ConfirmSessionMethods };
+
+export type SecondFactorManagementResponse = { success: "OK" } & (
+  | { external_login_required: true; unconfirmed_session?: never }
+  | {
+      external_login_required?: never;
+      unconfirmed_session: true;
+      methods?: ConfirmSessionMethods;
+    }
+  | {
+      external_login_required?: never;
+      unconfirmed_session?: never;
+      totps: {
+        id: number;
+        name: string | null;
+        method: number;
+        last_used: string | null;
+      }[];
+      security_keys: {
+        id: number;
+        user_id: number;
+        credential_id: string;
+        public_key: string;
+        factor_type: number;
+        enabled: boolean;
+        name: string;
+        last_used: string | null;
+      }[];
+    }
+);
 
 /** Options are partial: current-user and profile serializers expose different subsets. */
 export interface UserOption {
@@ -159,14 +200,6 @@ export interface UserGroup
   owner?: true;
 }
 
-/** TODO(typescript-pending): Badge's field forwarders and factories lack declared fields; remove when Badge is typed. */
-type UserBadgeModel = Badge & {
-  id: number;
-  name: string;
-  allow_title?: boolean;
-  count?: number;
-};
-
 /** A user-authorized API key, before or after it is wrapped in an EmberObject. */
 export interface UserApiKey {
   id: number;
@@ -180,8 +213,8 @@ export interface UserApiKey {
 
 type WrappedUserApiKey = EmberObject &
   UserApiKey & {
-    revoke(): void;
-    undoRevoke(): void;
+    revoke(): globalThis.Promise<void>;
+    undoRevoke(): globalThis.Promise<void>;
   };
 
 /** Core serializer and client-assigned fields. Plugins augment this interface. */
@@ -193,6 +226,9 @@ export interface UserFields {
   avatar_template: string;
   added_at?: string;
   admin?: boolean;
+  admin_onboarding_agent_available?: boolean;
+  admin_onboarding_channel_position?: number;
+  admin_onboarding_completed_steps?: string[];
   all_unread_notifications_count?: number;
   allowed_pm_usernames?: string[] | string;
   any_posts?: boolean;
@@ -205,7 +241,7 @@ export interface UserFields {
   associated_account_ids?: Record<string, string>;
   available_notification_types?: number[];
   badge_count?: number | null;
-  badges?: UserBadgeModel[];
+  badges?: Badge[];
   bio_cooked?: string;
   bio_excerpt?: string;
   bio_raw?: string;
@@ -228,6 +264,15 @@ export interface UserFields {
   can_edit_name?: boolean;
   can_edit_tags?: boolean;
   can_edit_username?: boolean;
+  can_embed_media?: boolean;
+  available_profile_flag_ids?: number[];
+  /** Present only to the viewer who has a pending flag on this profile. */
+  pending_profile_flag_id?: number;
+  /** Present only to reviewers who can see the profile's open report. */
+  pending_profile_report_id?: number;
+  pending_profile_report_flag_count?: number;
+  can_report_profile_by_email?: boolean;
+  can_submit_profile_dsa_notice?: boolean;
   can_ignore_user?: boolean;
   can_ignore_users?: boolean;
   can_invite_to_forum?: true;
@@ -249,7 +294,7 @@ export interface UserFields {
   can_upload_user_card_background?: boolean;
   can_view_raw_email?: boolean;
   card_background_upload_url?: string;
-  card_badge?: UserBadgeModel | null;
+  card_badge?: Badge | null;
   created_at?: string;
   custom_avatar_template?: string;
   custom_avatar_upload_id?: number | null;
@@ -270,6 +315,9 @@ export interface UserFields {
     title: string;
     slug: string;
     fancy_title?: string;
+    posts_count?: number;
+    category_id?: number;
+    like_count?: number;
   } | null;
   featured_user_badge_ids?: number[];
   featured_user_badges?: UserBadge[];
@@ -355,6 +403,7 @@ export interface UserFields {
   sidebar_tags?: SiteSidebarTag[];
   silence_reason?: string | null;
   silenced_till?: string | null;
+  staff_only_settings?: string[];
   staged?: boolean;
   /** Legacy compatibility field; current serializers do not supply it. */
   stats?: UserActionStat[];
@@ -391,7 +440,7 @@ export interface UserFields {
     seen_at: string;
     is_active?: boolean;
   }[];
-  user_fields?: Record<string, string | string[] | boolean | null>;
+  user_fields?: Record<string, string | string[] | number | boolean | null>;
   user_notification_schedule?: Partial<
     Record<`day_${0 | 1 | 2 | 3 | 4 | 5 | 6}_${"start" | "end"}_time`, number>
   > & { id?: number; user_id?: number; enabled: boolean };
@@ -434,6 +483,8 @@ export interface UserFindDetailsOptions {
 
 /** Raw profile/card data before findDetails replaces its relationships. */
 export interface UserDetailsResponse {
+  /** The profile response carries grant lists, never a single grant. */
+  user_badge?: never;
   user: Omit<Partial<UserFields>, "stats" | "invited_by" | "card_badge"> & {
     stats?:
       | (Omit<Partial<UserActionStat>, "count"> & { count?: number | string })[]
@@ -441,7 +492,7 @@ export interface UserDetailsResponse {
     groups?: (RestModelAttrs<Group> & Pick<UserGroup, "id" | "name">)[];
     group_users?: UserGroup["group_user"][];
     invited_by?: UserCreateAttrs | User | null;
-    card_badge?: RestPayload | UserBadgeModel | null;
+    card_badge?: RestPayload | Badge | null;
     timezone?: string | null;
   };
   [key: string]: unknown;
@@ -484,7 +535,7 @@ export interface UserSummary {
   most_liked_by_users: (TopicBasicUser & { count: number })[];
   most_liked_users: (TopicBasicUser & { count: number })[];
   most_replied_to_users: (TopicBasicUser & { count: number })[];
-  badges?: UserBadgeModel[];
+  badges?: Badge[];
   top_categories?: (Partial<Category> & {
     parent_category_id?: number | null;
     parentCategory?: Category;
@@ -615,38 +666,6 @@ export function addSaveableUserOptionField(fieldName: string) {
   userOptionFields.push(fieldName);
 }
 
-function userOption(userOptionKey: keyof UserOption) {
-  return computed(`user_option.${userOptionKey}`, {
-    get(this: User, key: string) {
-      deprecated(
-        `Getting ${key} property of user object is deprecated. Use user_option object instead`,
-        {
-          id: "discourse.user.userOptions",
-          since: "2.9.0.beta12",
-        }
-      );
-
-      return this.get(`user_option.${key}`);
-    },
-
-    set(this: User, key: string, value: unknown) {
-      deprecated(
-        `Setting ${key} property of user object is deprecated. Use user_option object instead`,
-        {
-          id: "discourse.user.userOptions",
-          since: "2.9.0.beta12",
-        }
-      );
-
-      if (!this.user_option) {
-        this.set("user_option", {});
-      }
-
-      return this.set(`user_option.${key}`, value);
-    },
-  });
-}
-
 @singleton
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export default class User extends RestModel.extend(Evented) {
@@ -755,41 +774,6 @@ export default class User extends RestModel.extend(Evented) {
   @autoTrackedArray secondary_emails: string[] | undefined;
   @autoTrackedArray sidebar_sections: SiteSidebarSection[] | undefined;
   @autoTrackedArray unconfirmed_emails: string[] | undefined;
-  @userOption("mailing_list_mode")
-  mailing_list_mode: UserOption["mailing_list_mode"];
-  @userOption("external_links_in_new_tab")
-  external_links_in_new_tab: UserOption["external_links_in_new_tab"];
-  @userOption("enable_quoting") enable_quoting: UserOption["enable_quoting"];
-  @userOption("enable_smart_lists")
-  enable_smart_lists: UserOption["enable_smart_lists"];
-
-  @userOption("enable_markdown_monospace_font")
-  enable_markdown_monospace_font: UserOption["enable_markdown_monospace_font"];
-  @userOption("dynamic_favicon") dynamic_favicon: UserOption["dynamic_favicon"];
-  @userOption("automatically_unpin_topics")
-  automatically_unpin_topics: UserOption["automatically_unpin_topics"];
-  @userOption("likes_notifications_disabled")
-  likes_notifications_disabled: UserOption["likes_notifications_disabled"];
-  @userOption("hide_profile") hide_profile: UserOption["hide_profile"];
-  @userOption("hide_presence") hide_presence: UserOption["hide_presence"];
-  @userOption("title_count_mode")
-  title_count_mode: UserOption["title_count_mode"];
-  @userOption("timezone") timezone: UserOption["timezone"];
-  @userOption("skip_new_user_tips")
-  skip_new_user_tips: UserOption["skip_new_user_tips"];
-  @userOption("default_calendar")
-  default_calendar: UserOption["default_calendar"];
-  @userOption("bookmark_auto_delete_preference")
-  bookmark_auto_delete_preference: UserOption["bookmark_auto_delete_preference"];
-  @userOption("seen_popups") seen_popups: UserOption["seen_popups"];
-  @userOption("should_be_redirected_to_top")
-  should_be_redirected_to_top: UserOption["should_be_redirected_to_top"];
-  @userOption("redirected_to_top")
-  redirected_to_top: UserOption["redirected_to_top"];
-  @userOption("treat_as_new_topic_start_date")
-  treat_as_new_topic_start_date: UserOption["treat_as_new_topic_start_date"];
-  @userOption("composition_mode")
-  composition_mode: UserOption["composition_mode"];
   numGroupsToDisplay = 2;
   statusManager = new UserStatusManager(this);
   declare static _current: User | null | undefined;
@@ -1051,8 +1035,7 @@ export default class User extends RestModel.extend(Evented) {
 
   @computed()
   get bookmarks(): Bookmark {
-    // TODO(typescript-pending): Bookmark.create returns its base wrapper; remove when Bookmark is typed.
-    return Bookmark.create({ user: this }) as Bookmark;
+    return Bookmark.create({ user: this });
   }
 
   @computed()
@@ -1127,7 +1110,7 @@ export default class User extends RestModel.extend(Evented) {
     });
   }
 
-  @computed()
+  @computed("user_api_keys")
   get userApiKeys(): WrappedUserApiKey[] | undefined {
     const keys = this.user_api_keys;
     if (keys) {
@@ -1137,13 +1120,9 @@ export default class User extends RestModel.extend(Evented) {
           raw as Partial<EmberObject>
         ) as WrappedUserApiKey;
 
-        obj.revoke = () => {
-          this.revokeApiKey(obj);
-        };
+        obj.revoke = () => this.revokeApiKey(obj);
 
-        obj.undoRevoke = () => {
-          this.undoRevokeApiKey(obj);
-        };
+        obj.undoRevoke = () => this.undoRevokeApiKey(obj);
 
         return obj;
       });
@@ -1309,10 +1288,7 @@ export default class User extends RestModel.extend(Evented) {
     });
 
     return (uniqueItemsFromArray(titles) as string[]).sort().map((title) => {
-      return {
-        name: escapeExpression(title),
-        id: title,
-      };
+      return { name: title, id: title };
     });
   }
 
@@ -1356,13 +1332,15 @@ export default class User extends RestModel.extend(Evented) {
     return this.user_option?.text_size;
   }
 
-  @computed("second_factor_enabled", "staff")
-  get enforcedSecondFactor() {
+  @computed("siteSettings.enforce_second_factor", "staff")
+  get requiresSecondFactor(): boolean {
     const enforce = this.siteSettings.enforce_second_factor;
-    return (
-      !this.second_factor_enabled &&
-      (enforce === "all" || (enforce === "staff" && this.staff))
-    );
+    return enforce === "all" || (enforce === "staff" && !!this.staff);
+  }
+
+  @computed("second_factor_enabled", "requiresSecondFactor")
+  get enforcedSecondFactor(): boolean {
+    return this.requiresSecondFactor && !this.second_factor_enabled;
   }
 
   @computed("tracked_tags.[]", "watched_tags.[]", "watching_first_post_tags.[]")
@@ -1428,14 +1406,7 @@ export default class User extends RestModel.extend(Evented) {
 
   pmPath(topic: Topic): string | undefined {
     const username = this.username_lower;
-    // TODO(typescript-pending): TopicDetails omits allowed-user/group fields; remove when TopicDetails is typed.
-    const details = topic.details as Omit<
-      Topic["details"],
-      "allowed_users" | "allowed_groups"
-    > & {
-      allowed_users?: TopicBasicUser[];
-      allowed_groups?: { id: number; name: string }[];
-    };
+    const details = topic.details;
     const allowedUsers = details?.allowed_users;
     const groups = details?.allowed_groups;
 
@@ -1610,10 +1581,52 @@ export default class User extends RestModel.extend(Evented) {
     });
   }
 
-  loadSecondFactorCodes(): globalThis.Promise<unknown> {
-    return ajax("/u/second_factors.json", {
+  async loadSecondFactorCodes(): globalThis.Promise<SecondFactorManagementResponse> {
+    const response = await ajax<
+      (SecondFactorManagementResponse & { error?: string }) | null
+    >("/u/second_factors.json", {
+      data: { webauthn_supported: isWebauthnSupported() },
       type: "POST",
     });
+
+    if (response?.error) {
+      throw new Error(response.error);
+    }
+
+    if (response?.success === "OK") {
+      const { external_login_required, unconfirmed_session } = response;
+      if (
+        external_login_required === true &&
+        unconfirmed_session === undefined
+      ) {
+        return { success: "OK", external_login_required };
+      }
+      if (
+        unconfirmed_session === true &&
+        external_login_required === undefined
+      ) {
+        return {
+          success: "OK",
+          unconfirmed_session,
+          ...(response.methods ? { methods: response.methods } : {}),
+        };
+      }
+      if (
+        external_login_required === undefined &&
+        unconfirmed_session === undefined &&
+        "totps" in response &&
+        Array.isArray(response.totps) &&
+        response.totps.every((factor) => Number.isSafeInteger(factor?.id)) &&
+        Array.isArray(response.security_keys) &&
+        response.security_keys.every((factor) =>
+          Number.isSafeInteger(factor?.id)
+        )
+      ) {
+        return response;
+      }
+    }
+
+    throw new Error(i18n("generic_error"));
   }
 
   requestSecurityKeyChallenge(): globalThis.Promise<unknown> {
@@ -1629,8 +1642,10 @@ export default class User extends RestModel.extend(Evented) {
     });
   }
 
-  trustedSession(): globalThis.Promise<unknown> {
-    return ajax("/u/trusted-session.json");
+  trustedSession(): globalThis.Promise<TrustedSessionResponse> {
+    return ajax("/u/trusted-session.json", {
+      data: { webauthn_supported: isWebauthnSupported() },
+    });
   }
 
   createPasskey(): globalThis.Promise<unknown> {
@@ -1758,7 +1773,9 @@ export default class User extends RestModel.extend(Evented) {
       return;
     }
 
-    ua.title = emojiUnescape(escapeExpression(ua.title));
+    // With emoji enabled, an empty title unescapes to `undefined`, which
+    // readers treat like `null`.
+    ua.title = emojiUnescape(escapeExpression(ua.title)) as string | null;
     const action = UserAction.collapseStream([UserAction.create(ua)]);
     this.stream.itemsLoaded += 1;
     this.stream.content.unshift(action[0]);
@@ -1823,12 +1840,9 @@ export default class User extends RestModel.extend(Evented) {
       }
 
       if (!isEmpty(json.user.featured_user_badge_ids)) {
-        // TODO(typescript-pending): UserBadge omits id and createFromJson's element type; remove when UserBadge is typed.
         const userBadgesMap: Record<number, UserBadge> = {};
-        (
-          UserBadge.createFromJson(json) as (UserBadge & { id: number })[]
-        ).forEach((userBadge) => {
-          userBadgesMap[userBadge.get("id") as number] = userBadge;
+        UserBadge.createFromJson(json).forEach((userBadge) => {
+          userBadgesMap[userBadge.get("id")] = userBadge;
         });
         json.user.featured_user_badges = json.user.featured_user_badge_ids!.map(
           (id) => userBadgesMap[id]
@@ -1836,10 +1850,7 @@ export default class User extends RestModel.extend(Evented) {
       }
 
       if (json.user.card_badge) {
-        // TODO(typescript-pending): Badge.create returns its base wrapper; remove when Badge is typed.
-        json.user.card_badge = Badge.create(
-          json.user.card_badge
-        ) as UserBadgeModel;
+        json.user.card_badge = Badge.create(json.user.card_badge);
       }
 
       const timezone = json.user.timezone;
@@ -1993,19 +2004,22 @@ export default class User extends RestModel.extend(Evented) {
     return ajax<{
       topics: RestModelAttrs<Topic>[];
       user_summary: Omit<UserSummary, "badges"> & {
-        badges?: { badge_id: number; count: number }[];
+        badges?: {
+          badge_id: number;
+          count: number;
+          granted_at: string;
+          is_favorite: boolean;
+        }[];
       };
     }>(userPath(`${this.username_lower}/summary.json`)).then((json) => {
       const summary = json.user_summary;
       const topicMap: Record<number, Topic> = {};
-      const badgeMap: Record<number, UserBadgeModel> = {};
+      const badgeMap: Record<number, Badge> = {};
 
       json.topics.forEach(
         (t) => (topicMap[t.id!] = store.createRecord("topic", t))
       );
-      (Badge.createFromJson(json) as UserBadgeModel[]).forEach(
-        (b) => (badgeMap[b.id] = b)
-      );
+      Badge.createFromJson(json).forEach((b) => (badgeMap[b.id] = b));
 
       summary.topics = summary.topic_ids.map((id) => topicMap[id]);
 
@@ -2024,6 +2038,8 @@ export default class User extends RestModel.extend(Evented) {
         (summary as UserSummary).badges = summary.badges.map((ub) => {
           const badge = badgeMap[ub.badge_id];
           badge.count = ub.count;
+          badge.granted_at = ub.granted_at;
+          badge.is_favorite = ub.is_favorite;
           return badge;
         });
       }
@@ -2358,23 +2374,5 @@ class UserStatusManager {
   }
 }
 
-if (typeof Discourse !== "undefined") {
-  let warned = false;
-
-  Object.defineProperty(Discourse, "User", {
-    get() {
-      if (!warned) {
-        deprecated("Import the User class instead of using Discourse.User", {
-          since: "2.4.0",
-          id: "discourse.global.user",
-        });
-        warned = true;
-      }
-      return User;
-    },
-  });
-}
-
-/** Legacy globals supplied by the application, without introducing module imports. */
+/** Legacy global supplied by the application, without introducing a module import. */
 declare const moment: typeof import("moment");
-declare const Discourse: object | undefined;

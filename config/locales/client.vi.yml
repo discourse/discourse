@@ -10,6 +10,18 @@ vi:
       choice_title: "Vi phạm pháp luật"
       title: "Báo cáo nội dung bất hợp pháp"
       email: "Địa chỉ email"
+    code_editor:
+      search:
+        replace: "Thay thế"
+        next: "Kế tiếp"
+        previous: "Trước"
+        close: "Đóng lại"
+      fold:
+        to: "tới"
+      liquid:
+        sections:
+          tags: "Thẻ"
+          filters: "Bộ lọc"
     user_api_key:
       deny: "Hủy"
       copied: "Đã sao chép!"
@@ -29,6 +41,7 @@ vi:
         access_permission_remove: "Bỏ"
         access_permission_remove_description: "Gỡ bỏ quyền của đối tượng này"
         add_group: "Thêm người dùng hoặc nhóm"
+        grantee_removed: "Đã xóa %{name}"
         mandatory_acl_tooltip: "Quyền này là bắt buộc đối với %{name} và không thể gỡ bỏ"
         mandatory: "Bắt buộc"
         disallowed: "Không cho phép"
@@ -213,7 +226,7 @@ vi:
       pt:
         name: Tiếng Bồ Đào Nha
       pt_BR:
-        name: Tiếng Bồ Đào Nha
+        name: Tiếng Bồ Đào Nha (Brazil)
       ro:
         name: Tiếng Romania
       ru:
@@ -307,6 +320,7 @@ vi:
       removed: "Đã xóa %{label}"
       move_up: "Chuyển lên"
       move_down: "Chuyển xuống"
+      move_to: "chuyển tới"
       position: "%{position} trên %{total}"
     emails_are_disabled: "Ban quản trị đã tắt mọi thư gửi đi. Sẽ không có bất kỳ thư thông báo nào được gửi."
     emails_are_disabled_non_staff: "Email gửi đi đã bị vô hiệu hóa đối với người dùng không phải là nhân viên."
@@ -423,25 +437,20 @@ vi:
       pill: "Đề xuất"
       pm_title: "Tin nhắn gợi ý"
     admin_onboarding_banner:
-      start_posting:
-        back: "Quay lại"
+      create_category:
+        action: "Tạo chuyên mục"
     design_wizard:
       back: "Quay lại"
       next: "Kế tiếp"
       sections:
-        theme: "Giao diện"
         fonts: "Phông chữ"
+        logo: "Logo"
         homepage: "Trang chủ"
-        welcome_banner: "Banner chào mừng"
-        search: "Tìm"
       theme:
         selected: "Đã chọn"
-      colors:
-        light: "Sáng"
-        dark: "Tối"
       fonts:
-        base_font: "Phông chữ cơ bản"
-        heading_font: "Phông chữ tiêu đề"
+        base_font: "Thân"
+        heading_font: "Tiêu đề"
       homepage:
         topics: "Các chủ đề"
         categories: "Danh mục"
@@ -670,23 +679,6 @@ vi:
         reviewable_known_source: "%{reviewableType} (từ plugin '%{pluginName}')"
         ignore_all: "Bỏ qua tất cả"
         enable_plugins: "Kích hoạt các plugin"
-      explain:
-        why: "giải thích lý do tại sao mặt hàng này kết thúc trong hàng đợi"
-        formula: "Công thức"
-        subtotal: "Tổng phụ"
-        total: "Tổng số"
-        min_score_visibility: "Điểm tối thiểu cho khả năng hiển thị"
-        score_to_hide: "Điểm để ẩn bài"
-        take_action_bonus:
-          name: "hanh động"
-          title: "Khi một nhân viên chọn hành động, cờ sẽ được thưởng."
-        user_accuracy_bonus:
-          name: "độ chính xác của người dùng"
-          title: "Người dùng có cờ đã được đồng ý trong lịch sử được tặng tiền thưởng."
-        trust_level_bonus:
-          name: "độ tin cậy"
-        type_bonus:
-          name: "loại tiền thưởng"
       revise_and_reject_post:
         title: "Xem lại"
         reason: "Lý do"
@@ -748,15 +740,6 @@ vi:
           reason_placeholder: "Lý do..."
           confirm_button: "Xác nhận xóa"
           cancel_button: "Hủy"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (trong số %{count} cờ)"
-        agreed:
-          other: "%{count}đồng ý"
-        disagreed:
-          other: "%{count} không đồng ý"
-        ignored:
-          other: "%{count} bỏ qua"
       topics:
         topic: "Chủ đề"
         reviewable_count: "Đếm"
@@ -844,6 +827,8 @@ vi:
         approve_post: "Phê duyệt tút này?"
         approve_topic: "Phê duyệt chủ đề này?"
       types:
+        reviewable_flagged_profile:
+          noun: "tiểu sử"
         reviewable_flagged_post:
           title: "Tút bị báo cáo"
           flagged_by: "Gắn cờ bởi"
@@ -980,6 +965,8 @@ vi:
       this_weekend: "Cuối tuần này"
       start_of_next_business_week: "Thứ hai"
       start_of_next_business_week_alt: "Thứ hai tới"
+      start_of_next_business_week_saturday: "Thứ Bảy"
+      start_of_next_business_week_sunday: "Chủ Nhật"
       next_week: "Tuần tới"
       two_weeks: "Hai tuần"
       next_month: "Tháng tiếp theo"
@@ -1372,6 +1359,19 @@ vi:
         rate_limit_error: "Bản sao tài khoản chỉ có thể tải xuống một lần mỗi ngày, vui lòng thử lại vào ngày mai."
       new_private_message: "Tin nhắn mới"
       private_message: "Nhắn tin"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Ngày ghé thăm"
+        visit_days:
+          other: "%{formatted_number} ngày"
+        replies: "Lượt trả lời"
+        more_groups: "+%{count} khác"
+        featured_topic_replies:
+          other: "%{formatted_number} trả lời"
+        featured_topic_likes:
+          other: "%{formatted_number} lượt thích"
       private_messages: "Tin nhắn"
       upcoming_changes:
         title: "Các thay đổi sắp tới"
@@ -1751,9 +1751,6 @@ vi:
         show_key_description: "Nhập thủ công"
         short_description: |
           Dùng mã bảo mật dùng một lần hoặc khóa bảo mật vật lý.
-        extended_description: |
-          Xác thực hai yếu tố bổ sung thêm bảo mật cho tài khoản của bạn bằng cách yêu cầu mã thông báo một lần ngoài mật khẩu của bạn. Có thể tạo mã thông báo trên <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>thiết bị Android</a> và <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Xin lưu ý rằng thông tin đăng nhập xã hội sẽ bị vô hiệu hóa sau khi xác thực hai yếu tố được bật trên tài khoản của bạn."
         use: "Sử dụng ứng dụng Authenticator"
         enforced_with_oauth_notice: "Bạn bắt buộc phải bật xác thực 2 bước. Bạn chỉ được yêu cầu sử dụng phương thức này khi đăng nhập bằng mật khẩu, chứ không phải với các phương thức xác thực bên ngoài hoặc đăng nhập bằng tài khoản mạng xã hội."
         enforced_notice: "Bạn được yêu cầu bật xác thực hai yếu tố trước khi truy cập trang web này."
@@ -1806,7 +1803,6 @@ vi:
         never_used: "Chưa từng sử dụng"
         not_allowed_error: "Quá trình đăng ký passkey đã hết thời gian, bị hủy hoặc không được phép thực hiện."
         already_added_error: "Bạn đã đăng ký passkeynày. Bạn không cần phải đăng ký lại."
-        confirm_button: "hoặc sử dụng passkey"
       change_about:
         title: "Thay đổi thông tin về tôi"
         error: "Có lỗi xảy ra khi thay đổi giá trị này."
@@ -2193,6 +2189,7 @@ vi:
         cannot_send_password_reset_email: "Không thể gửi email đặt lại mật khẩu."
         instructions: "Vui lòng xác nhận danh tính của bạn để hoàn tất thao tác này."
         fine_print: "Sau khi đã xác nhận, bạn sẽ chỉ cần xác nhận lại sau vài giờ không hoạt động."
+        confirm_code: "Xác nhận"
       password:
         title: "Mật khẩu"
         too_short:
@@ -2336,6 +2333,7 @@ vi:
       no_results: "Không có kết quả"
       search: "Tìm kiếm…"
       label: "Chọn tùy chọn"
+      remove_item: "Xóa %{name}"
     d_otp:
       screen_reader:
         other: Nhập %{count} số
@@ -2561,7 +2559,6 @@ vi:
       not_allowed_from_ip_address: "Bạn không thể đăng nhập từ địa chỉ IP này."
       admin_not_allowed_from_ip_address: "Bạn không thể đăng nhập với quyền quản trị từ địa chỉ IP đó."
       resend_activation_email: "Bấm đây để gửi lại email kích hoạt"
-      omniauth_disallow_totp: "Tài khoản của bạn đã bật xác thực hai yếu tố. Vui lòng đăng nhập bằng mật khẩu của bạn."
       works_with: "Có hỗ trợ"
       activate_account: "Kích hoạt tài khoản"
       resend_title: "Gửi lại email kích hoạt"
@@ -2727,6 +2724,9 @@ vi:
         size_too_small: "%{provided_file_size} nhỏ hơn mức tối thiểu cho phép %{min_file_size}"
     emoji_picker:
       filter_placeholder: Tìm kiếm emoji
+      search_placeholder: "Tìm theo tên emoji và viết tắt..."
+      no_results: "Không có kết quả"
+      favorites: "Được sử dụng gần đây"
       smileys_&_emotion: Biểu tượng mặt cười và cảm xúc
       people_&_body: Con người và Cơ thể
       animals_&_nature: Động vật và thiên nhiên
@@ -2760,10 +2760,6 @@ vi:
     gifs:
       placeholder: "Tìm kiếm KLIPY"
       powered_by: "Cung cấp bởi Klipy"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metadata"
     composer:
       autocomplete:
         username_missing: "Kết quả tự động điền được chọn thiếu tên người dùng."
@@ -2771,6 +2767,10 @@ vi:
       emoji: "Emoji :)"
       more_emoji: "thêm nữa…"
       options: "Lựa chọn"
+      ai_content:
+        code: "Mã"
+        quote: "Trích dẫn"
+        details: "Chi tiết"
       whisper: "nói chuyện"
       unlist: "không công khai"
       add_warning: "Đây là một cảnh báo chính thức"
@@ -3349,8 +3349,6 @@ vi:
         actions: "Thao tác hàng loạt"
         move_messages_to_inbox: "Chuyển sang hộp thư"
         archive_messages: "Di chuyển đến Lưu trữ"
-        change_notification_level: "Thay đổi mức thông báo"
-        choose_new_category: "Chọn chuyên mục mới cho chủ đề này:"
         selected_count:
           other: "%{count} được chọn"
         progress:
@@ -3419,6 +3417,15 @@ vi:
       collapsed_replies:
         other: "%{count} trả lời"
       collapse: "Thu gọn"
+      minimap:
+        aria_value_op: "Tút gốc"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Đã ghim"
+        replies_count:
+          other: "%{count} trả lời"
+        likes_count:
+          other: "%{count} lượt thích"
       category_settings:
         convert_existing: "Chuyển đổi các bài viết hiện có"
         convert_existing_description: "Các bài viết hiện có trong chuyên mục này sẽ không sử dụng phản hồi phân cấp cho đến khi được chuyển đổi. Chạy tính năng này một lần để chuyển sang giao diện phản hồi phân cấp."
@@ -3433,8 +3440,6 @@ vi:
       new_topic: "Chủ đề mới"
       new_message: "Tin nhắn mới"
     topic:
-      filter_to:
-        other: "%{count} tút trong chủ đề"
       create: "Chủ đề Mới"
       create_long: "Tạo một chủ đề mới"
       open_draft: "Đăng bài"
@@ -3572,7 +3577,7 @@ vi:
         back_description: "Quay lại tút chưa đọc cuối cùng của bạn"
         replies_short: "%{current} / %{total}"
       progress:
-        title: tiến trình của chủ đề
+        title: "tiến trình của chủ đề"
         jump_prompt: "Nhảy đến…"
         jump_prompt_of:
           other: "trong %{count} tút"
@@ -3810,10 +3815,8 @@ vi:
           label: "đã chọn"
           title: "Nhấp để xóa tút khỏi lựa chọn"
         select_replies:
-          label: "chọn + trả lời"
           title: "Thêm tút và tất cả các câu trả lời của nó cho lựa chọn"
         select_below:
-          label: "chọn + bên dưới"
           title: "Thêm tút và tất cả sau đó để lựa chọn"
         delete: xóa lựa chọn
         cancel: hủy lựa chọn
@@ -4132,6 +4135,7 @@ vi:
     category:
       none: "(chưa có chuyên mục)"
       all: "Tất cả chuyên mục"
+      choose: "Chuyênmục…"
       edit: "Sửa"
       edit_title: "Sửa chuyên mục này"
       edit_dialog_title: "Chỉnh sửa: %{categoryName}"
@@ -4185,7 +4189,9 @@ vi:
       validations:
         icon_required: "Chọn một biểu tượng."
       name: "Tên chuyên mục"
-      untitled: "Chuyên mục chưa đặt tên"
+      description_mode:
+        simple: "Chế độ đơn giản"
+      icon_search_placeholder: "Tìm kiếm…"
       description: "Mô tả"
       logo: "Logo của chuyên mục"
       logo_dark: "Logo Chế độ tối của chuyên mục"
@@ -4193,9 +4199,6 @@ vi:
       background_image: "Ảnh nền của chuyên mục"
       background_image_dark: "Ảnh nền Chế độ tối của chuyên mục"
       style: "Phong cách"
-      icon: "Biểu tượng"
-      emoji: "Emoji"
-      select_emoji: "Chọn biểu tượng cảm xúc"
       background_color: "Màu sắc"
       foreground_color: "Màu chữ"
       color_validations:
@@ -4203,26 +4206,17 @@ vi:
         incorrect_length: "Phải tuân thủ định dạng #RRGGBB hoặc #RGB"
         non_hexdecimal: "Chỉ được chứa các ký tự (0-9, A-F)"
       styles:
-        type: "Phong cách"
         icon: "Biểu tượng"
         emoji: "Emoji"
         square: "Vuông"
-        options:
-          square: "Vuông"
-          icon: "Biểu tượng"
-          emoji: "Emoji"
       color_used: "Màu đang được sử dụng"
-      predefined_colors: "Các tùy chọn màu sắc có sẵn"
       name_placeholder: "Một hoặc hai từ được đề xuất"
-      color_placeholder: "Bất cứ màu nào"
       delete_confirm: "Bạn có chắc sẽ xóa chuyên mục này chứ?"
       delete_error: "Có lỗi xảy ra khi xóa chuyên mục này"
       list: "Danh sách chuyên mục"
       no_description: "Hãy thêm mô tả cho chuyên mục này"
       change_in_category_topic: "Sửa mô tả"
       latest_topics: "Chủ đề mới nhất"
-      description_expand: "Hiện thêm"
-      description_collapse: "Thu gọn"
       already_used: "Màu này đã được dùng bởi chuyên mục khác"
       color_palette: "Bảng màu"
       security: "Bảo mật"
@@ -4390,6 +4384,8 @@ vi:
           other: "còn %{count} nữa…"
         left:
           other: "%{count} còn lại"
+    flagging_profile:
+      action: "Báo cáo"
     flagging_topic:
       title: "Phát triển cộng đồng văn minh!"
       action: "Báo cáo chủ đề"
@@ -4846,9 +4842,16 @@ vi:
       forward: "Chuyển tiếp"
       share: "Chia sẻ"
       dismiss: "Hủy bỏ"
+    mobile_tab_bar:
+      new_topic: "Chủ đề mới"
+      create: "Tạo"
+      more: "Thêm"
+      back: "Quay lại"
+      topics: "Các chủ đề"
+      drafts:
+        other: "Bản nháp (%{count})"
     safe_mode:
       enabled: "Chế độ an toàn được bật, để thoát khỏi chế độ an toàn, hãy đóng cửa sổ trình duyệt này"
-    theme_preview_notice: "Bạn hiện đang xem trước một theme. Hãy đóng tab hoặc cửa sổ trình duyệt này để quay lại cấu hình trang web bình thường của bạn."
     theme_preview_failed: "Không thể xem trước theme vì theme đó không tồn tại hoặc bạn không có quyền truy cập."
     image_removed: "(hình ảnh đã bị xóa)"
     pause_notifications:
@@ -5187,6 +5190,44 @@ vi:
         categories: "Tất cả chuyên mục"
     language_switcher:
       title: "Thay đổi ngôn ngữ"
+    command_center:
+      clear_input: "Xóa tìm kiếm"
+      back_to_parent: "Quay lại"
+      groups:
+        recent: "Gân đây"
+        navigation: "Điều hướng"
+        user: "Tài khoản"
+        categories: "Danh mục"
+        tags: "Thẻ"
+        users: "Thành viên"
+        groups: "Nhóm"
+        topics: "Các chủ đề"
+        admin: "Quản trị viên"
+        reports: "Báo cáo"
+        admin_settings: "Cài đặt trang web"
+        search: "Tìm"
+      scopes:
+        admin: "Quản trị viên"
+      actions:
+        insert_link: "Chèn link"
+        upload_file: "Tải lên tệp"
+        create_topic: "Chủ đề Mới"
+        color_mode: "Đổi chế độ"
+        log_out: "Đăng Xuất"
+        reply_to_topic: "Trả lời chủ đề"
+        tracking_watching: "Đang giám sát"
+        tracking_tracking: "Theo dõi"
+        tracking_regular: "Tích Cực"
+        tracking_muted: "Đã phớt lờ"
+      subtitles:
+        category: "Danh mục"
+        tag: "Thẻ"
+        user: "Người dùng"
+        group: "Nhóm"
+        admin_page: "Quản trị viên"
+        admin_theme: "Giao diện"
+        admin_upcoming_change: "Thay đổi sắp tới"
+        active: "Hoạt động"
   admin_js:
     type_to_filter: "Gõ vào bộ lọc…"
     settings: "Cài đặt"
@@ -5235,29 +5276,27 @@ vi:
         name: "Tên"
         plugin: "Plugin"
         metadata: "Metadata"
-        enabled: "Đã bật"
-        enabled_for: "Đã bật cho..."
+        enabled: "Kích hoạt"
         show_image: "Hiện hình ảnh"
-        edit_groups: "Chỉnh sửa nhóm chọn tham gia"
+        feedback: "Phản hồi"
         groups_updated: "Các nhóm đã được cập nhật!"
         save_groups: "Lưu các nhóm"
         add_groups_to_enable: "Thêm các nhóm để kích hoạt tính năng này."
         no_changes_to_save: "Không có thay đổi để lưu"
         select_groups: "Chọn nhóm…"
         opt_in_groups: "Nhóm tham gia tự nguyện"
+        settings: "Cài đặt"
         opt_in_groups_instructions: "Nhóm tham gia có thể được sử dụng để cho phép một nhóm người dùng nhất định thử nghiệm một thay đổi trước khi nó được phát hành cho tất cả mọi người. Lưu ý rằng các nhóm này sẽ không còn liên quan sau khi thay đổi tiến tới trạng thái Ổn định."
         enabled_for_throttle: "Bạn đã thay đổi đối tượng áp dụng cho thay đổi này quá nhanh. Vui lòng đợi vài giây trước khi thử lại."
         change_enabled_for_success: "Bạn đã kích hoạt thay đổi này cho %{enabledFor}"
         change_disabled: "Bạn đã chọn không tham gia thay đổi này"
         depends_on_notice: "Thay đổi này yêu cầu phải bật %{dependencyLinks}."
         permanent_notice: "Thay đổi này hiện đã trở thành vĩnh viễn và sẽ sớm bị gỡ bỏ. Bạn không còn có thể từ chối tham gia."
-        permanent_soon_notice: "Thay đổi này sẽ sớm có hiệu lực vĩnh viễn. Bạn sẽ không còn có thể từ chối tham gia nữa."
         permanent_no_group_selection: "Không áp dụng, các thay đổi vĩnh viễn áp dụng cho tất cả các nhóm."
         no_changes: "Hiện tại không có thay đổi nào sắp diễn ra."
         preview: "Xem trước"
         enabled_for_options:
           no_one: "Không ai"
-          everyone: "Mọi người"
           specific_groups: "Các nhóm cụ thể"
           specific_groups_with_group_names:
             other: "Các nhóm %{groupNames}"
@@ -5588,9 +5627,6 @@ vi:
         trust_levels:
           title: "Độ tin cậy"
           header_description: "Cài đặt mức độ tin cậy cho phép bạn điều chỉnh các yêu cầu và thông báo cho hệ thống tiến trình của cộng đồng, hệ thống này tự động nâng cấp người dùng lên các mức độ tin cậy cao hơn khi họ thể hiện sự tương tác tích cực và nhất quán với diễn đàn của bạn."
-        user_api:
-          title: "API người dùng"
-          header_description: "Cấu hình nhóm người dùng nào có thể truy cập API, cũng như phạm vi quyền hạn nào được cho phép."
         group_permissions:
           title: "Quyền nhóm"
           header_description: "Tất cả các quyền truy cập ứng dụng theo nhóm đều được quản lý tại đây, kiểm soát quyền truy cập vào các tính năng khác nhau trong Discourse."
@@ -5723,9 +5759,6 @@ vi:
             server_settings:
               title: "Cài đặt máy chủ"
               header_description: "Thiết lập cài đặt cho email được gửi đến các thành viên của bạn."
-            preview_summary:
-              title: "Xem trước tóm tắt"
-              header_description: "Xem trước nội dung của tập san email đã gửi cho các thành viên không hoạt động"
             advanced_test:
               title: "Kiểm tra nâng cao"
               header_description: "Xem cách Discourse xử lý các email đã nhận."
@@ -5777,7 +5810,6 @@ vi:
           header_description: "Các plugin giúp nâng cao cộng đồng của bạn với các tính năng bổ sung. Cả các plugin được cài đặt sẵn và plugin tùy chỉnh đều được liệt kê bên dưới."
         api_keys:
           title: "Khóa API"
-          header_description: "Tính năng khóa API cho phép bạn tích hợp Discourse một cách an toàn với các hệ thống bên ngoài và tự động hóa các hành động. Quản trị viên có thể tạo khóa với phạm vi cụ thể để kiểm soát quyền truy cập vào tài nguyên và dữ liệu nhạy cảm. Phạm vi giới hạn chức năng, đảm bảo tính bảo mật được nâng cao."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -6050,19 +6082,20 @@ vi:
         no_custom_groups: "Tạo một nhóm mới"
       api_keys:
         title: "Khóa API"
-        description: "Tính năng khóa API cho phép bạn tích hợp Discourse một cách an toàn với các hệ thống bên ngoài và tự động hóa các hành động. Quản trị viên có thể tạo khóa với phạm vi cụ thể để kiểm soát quyền truy cập vào tài nguyên và dữ liệu nhạy cảm. Phạm vi giới hạn chức năng, đảm bảo tính bảo mật được nâng cao."
         add: "Thêm khóa API"
         edit: "Sửa"
         save: "Lưu lại"
         cancel: "Hủy"
         continue: "Tiếp tục"
-        copy_key: "Sao chép"
         back: "Quay lại khóa API"
         revoke: "Thu hồi"
         undo_revoke: "Thu hồi lệnh hủy bỏ"
         revoked: "Đã thu hồi"
         delete: Xóa vĩnh viễn
         no_api_keys: "Bạn chưa có khóa API nào."
+        ip_access:
+          any: "Bất kỳ"
+          restricted: "Bị giới hạn"
       api:
         generate_master: "Tạo Master API Key"
         none: "Không có API keys nào kích hoạt lúc này."
@@ -6091,16 +6124,21 @@ vi:
         single_user: "Người dùng đơn lẻ"
         user_placeholder: Điền tên đăng nhập
         description_placeholder: Khóa này sẽ được sử dụng để làm gì?
+        ip:
+          site: "Trang web mặc định"
+          default_label: "Trang web mặc định:"
         save: Lưu
-        new_key: Khóa API mới
         revoked: Đã thu hồi
+        expires: Hết hạn
+        expired: Hết hạn
+        never_expires: Không bao giờ
+        expiry:
+          title: Hết hạn
+          never: Không bao giờ
+          until: "Đến %{date}"
         delete: Xóa vĩnh viễn
-        not_shown_again: Khóa này sẽ không được hiển thị lại. Đảm bảo bạn chụp một bản sao trước khi tiếp tục.
         continue: Tiếp tục
         scopes:
-          description: |
-            Khi sử dụng phạm vi, bạn có thể hạn chế khóa API đối với một tập hợp các điểm cuối cụ thể.
-            Bạn cũng có thể xác định tham số nào sẽ được phép. Sử dụng dấu phẩy để phân tách nhiều giá trị.
           title: Phạm vi
           one_or_more: Phải chọn ít nhất một phạm vi.
           granular: Dạng hạt
@@ -6415,14 +6453,6 @@ vi:
           company_name: "Tên"
           company_url: "Trang web"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "Luật áp dụng"
-          governing_law_placeholder: "Tỉnh, Thành phố hoặc Quốc gia"
-          governing_law_help: |
-            Xác định phạm vi pháp lý áp dụng cho các điều khoản của trang web, thông thường là nơi công ty đăng ký hoặc hoạt động.
-          city_for_disputes: "Thành phố giải quyết tranh chấp"
-          city_for_disputes_placeholder: "Thành phố"
-          city_for_disputes_help: |
-            Hãy nêu rõ thành phố nơi giải quyết các tranh chấp pháp lý liên quan đến diễn đàn này.
           extra_groups:
             heading: "Danh sách nhóm"
             description: "Thêm các nhóm bổ sung để hiển thị trên trang Giới thiệu."
@@ -6487,22 +6517,17 @@ vi:
             title: "Nhiều tùy chọn hơn"
         themes_and_components:
           breadcrumb_title: "Tùy biến"
-          install: "Cài đặt"
           theme_site_settings:
             title: "Cài đặt theme"
             description: "Các thiết lập cho phép giao diện có quyền kiểm soát lớn hơn đối với toàn bộ trải nghiệm trang web bằng cách ghi đè lên một tập hợp nhỏ các thiết lập cốt lõi của trang web."
           themes:
             title: "Themes"
             description: "Các giao diện toàn trang web giúp thay đổi diện mạo tổng thể của trang web đối với tất cả người dùng."
-            themes_intro: "Hãy cài đặt một theme mới để bắt đầu, hoặc tạo theme của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
-            new_theme: "Theme mới"
             back: "Quay lại theme"
             install: "Cài đặt"
           components:
             title: "Các thành phần"
             description: "Các tùy chỉnh thay đổi các yếu tố giao diện người dùng của diễn đàn hoặc thêm các tính năng bổ sung cho giao diện người dùng."
-            components_intro: "Hãy cài đặt một thành phần mới để bắt đầu, hoặc tự tạo thành phần của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
-            new_component: "Thành phần mới"
             back: "Quay lại thành phần"
             install: "Cài đặt"
             name: "Tên"
@@ -6632,7 +6657,6 @@ vi:
           uploading: "Đang tải lên…"
           uploading_progress: "Đang tải lên… %{progress}%"
           success: "'%{filename}' đã được tải lên thành công. Tệp hiện đang được xử lý và sẽ mất đến một phút để hiển thị trong danh sách."
-          error: "Có lõi trong quá trình tải lên '%{filename}': %{message}"
         settings: "Cài đặt"
         operations:
           is_running: "Một tác vụ đang chạy…"
@@ -6698,7 +6722,6 @@ vi:
         install: "Tải về"
         delete: "Xóa"
         delete_confirm: 'Bạn có chắc chắn muốn xóa "%{theme_name}" không?'
-        bulk_delete: "Bạn có chắc không?"
         color: "Màu sắc"
         opacity: "Độ mờ"
         copy: "Nhân bản"
@@ -6740,9 +6763,6 @@ vi:
           themes_intro_new: "Cài đặt một theme mới để bắt đầu, hoặc tạo theme của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
           components_intro_new: "Cài đặt một thành phần mới để bắt đầu, hoặc tạo thành phần của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
           themes_intro_img_alt: "Theme placeholder mới"
-          beginners_guide_title: "Hướng dẫn cho người mới bắt đầu sử dụng Themes"
-          developers_guide_title: "Hướng dẫn của nhà phát triển về Themes"
-          browse_themes: "Duyệt qua các Themes"
           customize_desc: "Tùy chỉnh:"
           title: "Themes"
           description: "Theme là các tùy chỉnh mở rộng có thể thay đổi nhiều yếu tố trong phong cách thiết kế diễn đàn của bạn, và thường cũng bao gồm các tính năng giao diện người dùng bổ sung."
@@ -6805,15 +6825,9 @@ vi:
           selected:
             other: "%{count} được chọn"
           cancel: "Hủy"
-          broken_theme_tooltip: "Chủ đề này có lỗi trong CSS, HTML hoặc YAML"
           broken_theme: "Vô hiệu hóa theme bị lỗi"
-          disabled_component_tooltip: "Thành phần này đã bị vô hiệu hóa"
-          default_theme_tooltip: "Chủ đề này là chủ đề mặc định của trang web"
           updates_available_tooltip: "Cập nhật có sẵn cho chủ đề này"
           update_available: "Cần cập nhật"
-          and_x_more:
-            other: "và %{count} nữa."
-          collapse: Thu gọn
           uploads: "Tải lên"
           no_uploads: "Bạn có thể tải lên nội dung được liên kết với chủ đề của mình, chẳng hạn như phông chữ và hình ảnh"
           add_upload: "Thêm tải lên"
@@ -6907,6 +6921,7 @@ vi:
           footer:
             text: "Footer"
             title: "HTML cơ bản sẽ được hiển thị ở cuối trang"
+          email: "Thư điện tử (Email)"
           embedded_scss:
             text: "Nhúng CSS"
             title: "CSS cần được thêm vào khi nhúng bình luận Discourse vào một trang web khác"
@@ -6975,8 +6990,6 @@ vi:
           title: "Màu sắc"
           edit: "Sửa"
           view: "Xem"
-          set_default_light: "Đặt làm bảng màu sáng trên chủ đề mặc định (%{theme})"
-          set_default_dark: "Đặt bảng màu tối làm mặc định cho chủ đề (%{theme})"
           set_default_success: "%{schemeName} đặt làm bảng mặc định cho %{themeName}"
           saved_refreshing: "Đã lưu! Đang làm mới màu..."
           from_theme: "Từ theme: %{name}"
@@ -7077,7 +7090,6 @@ vi:
         settings: "Cài đặt"
         templates: "Templates"
         templates_title: "Mẫu email"
-        preview_digest: "Tóm tắt bản xem trước"
         advanced_test:
           title: "Kiểm tra nâng cao"
           desc: "Xem cách Discourse xử lý email nhận được. Để có thể xử lý email một cách chính xác, vui lòng dán vào bên dưới toàn bộ thông báo email gốc."
@@ -7103,7 +7115,10 @@ vi:
         send_test: "Gửi email thử nghiệm"
         sent_test: "đã gửi!"
         delivery_method: "Phương thức gửi"
-        preview_digest_desc: "Xem trước nội dung của tập san email đã gửi cho các thành viên không hoạt động."
+        preview_types:
+          digest: "Tóm tắt"
+        preview_default_theme: "Trang web mặc định"
+        preview_subject: "Tiêu đề"
         refresh: "Tải lại"
         send_digest_label: "Gửi kết quả này tới:"
         send_digest: "Gửi"
@@ -7113,7 +7128,6 @@ vi:
         text: "text"
         html_preview: "Xem trước nội dung email"
         last_seen_user: "Người dùng cuối cùng được nhìn thấy:"
-        no_result: "Không tìm thấy kết quả cho tóm tắt."
         reply_key: "Phím trả lời"
         post_link_with_smtp: "Thông tin về Post & SMTP"
         skipped_reason: "Bỏ qua lý do"
@@ -7196,6 +7210,8 @@ vi:
           no_previous: "Không có giá trị trước đó."
           deleted: "Không có giá trị mới, bản ghi đã được xóa."
           filter_date_time: "Lọc ngày và giờ"
+          api_key_allowed_ips_default: "Trang web mặc định"
+          api_key_allowed_ips_none: "Không"
           actions:
             permanently_delete_post_revisions: "xóa vĩnh viễn các bản sửa đổi của tút"
             delete_user: "xóa người dùng"
@@ -7490,6 +7506,10 @@ vi:
               description: "Đối với các trường nhập liệu, bạn có thể chỉ định loại dữ liệu đầu vào mong đợi (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Xem trước template"
+        localizations:
+          title: "Bản dịch"
+          unknown_source_language: "Không biết"
+          remove: "Xóa bản dịch"
         field_placeholders:
           validations: "Nhập các trường hợp xác thực ở đây"
           id: "nhập-id-tại đây"
@@ -7513,6 +7533,13 @@ vi:
         not_found: "Không tìm thấy người dùng này."
         invalid: "Xin lỗi, bạn không thể mạo danh tài khoản đó."
         error: "Rất tiếc. Đã xảy ra lỗi bất ngờ."
+      bot_roles:
+        timeframe:
+          day: "1 ngày"
+          week: "1 tuần"
+          custom: "Ngày giờ tùy chỉnh"
+          forever: "Vĩnh viễn"
+        until: "Đến %{date}"
       users:
         title: "Tài khoản"
         description: "Xem và quản lý người dùng."
@@ -7613,7 +7640,6 @@ vi:
         silence_duration: "Thành viên sẽ bị hạn chế trong bao lâu?"
         silence_reason_title: "Lý do hạn chế"
         silence_reason_placeholder: "Lý do hạn chế"
-        silence_message: "Tin nhắn Email"
         suspended_until: "(đến %{until})"
         suspend_forever: "Đình chỉ vĩnh viễn"
         cant_suspend: "Thành viên này không thể bị đình chỉ."
@@ -7654,7 +7680,6 @@ vi:
         admin: "Quản trị?"
         suspended: "Đình chỉ?"
         staged: "Đóng thế?"
-        show_admin_profile: "Quản trị"
         manage_user: "Quản lý thành viên"
         show_public_profile: "Hiển thị hồ sơ công khai"
         action_logs: "Nhật ký hành động"
@@ -7810,10 +7835,8 @@ vi:
         confirm_cancel_penalty: "Bạn có chắc chắn muốn loại bỏ hình phạt không?"
         trust_level_2_users: "Người dùng Độ tin cậy 2"
         trust_level_3_requirements: "Yêu cầu Độ tin cậy 3"
-        trust_level_locked_tip: "độ tin cậy đang khóa, hệ thống sẽ không thể thăng hoặc giáng chức người dùng"
-        trust_level_unlocked_tip: "Độ tin cậy đã được mở khóa, hệ thống có thể thăng hoặc giáng cấp người dùng."
-        lock_trust_level: "Khóa Độ tin cậy"
-        unlock_trust_level: "Mở khóa Độ tin cậy"
+        trust_level_locked: "Đã khóa"
+        trust_level_automatic: "Tự động"
         silenced_count: "Đã hạn chế"
         suspended_count: "Đã đình chỉ"
         last_six_months: "6 tháng qua"
@@ -7927,6 +7950,8 @@ vi:
       site_text:
         description: "Bạn có thể tùy chỉnh bất kỳ văn bản nào trên diễn đàn của mình."
         search_label: "Tìm"
+        preview:
+          default: "Mặc định"
         theme_disabled: "Vô hiệu hóa"
         filters: "Bộ lọc"
         title: "Văn bản trang web"
@@ -7972,6 +7997,29 @@ vi:
             label: "Thêm biểu tượng cảm xúc"
         nav_title: "Cài đặt"
         no_results: "Không tìm thấy kết quả."
+        sections:
+          ungrouped: "Khác"
+        units:
+          days:
+            other: "ngày"
+          hours:
+            other: "tiếng"
+          mentions:
+            other: "các lượt nhắc đến"
+          minutes:
+            other: "phút"
+          months:
+            other: "tháng"
+          posts:
+            other: "tút"
+          seconds:
+            other: "giây"
+          tags:
+            other: "Thẻ"
+          topics:
+            other: "các chủ đề"
+          users:
+            other: "Người"
         more_site_setting_results:
           other: "Có hơn %{count} kết quả. Vui lòng điều chỉnh tìm kiếm hoặc chọn một chuyên mục."
         clear_filter: "Xóa"
@@ -8034,6 +8082,8 @@ vi:
           modal_no: "Không, chỉ áp dụng thay đổi về sau"
         simple_list:
           add_item: "Thêm mục…"
+        ip_address_list:
+          remove_entry: "Xóa %{entry}"
         json_schema:
           edit: Khởi chạy trình chỉnh sửa
           modal_title: "Chỉnh sửa %{name}"
@@ -8085,7 +8135,7 @@ vi:
           modal_title: Nhóm huy hiệu
         granted_by: Trao bởi
         granted_at: Đã trao
-        reason_help: (Link của tút hoặc chủ đề)
+        reason_help: Link của tút hoặc chủ đề
         save: Lưu
         delete: Xóa
         delete_confirm: Bạn có chắc chắn muốn xóa huy hiệu này?

@@ -82,7 +82,7 @@ Link to other docs using a relative path to their markdown file, so the link wor
 See the [DModal API](12-dmodal-api.md) or [theme settings](../05-themes-components/09-theme-settings.md).
 ```
 
-The sync tool rewrites these to the corresponding Discourse topic. Heading fragments (`#some-heading`) are dropped, becasue Discourse anchors are generated differently. Relative links to files which aren't docs will fail validation.
+The sync tool rewrites these to the corresponding Discourse topic. Heading fragments (`#some-heading`) are dropped, because Discourse anchors are generated differently. Relative links to files which aren't docs will fail validation.
 
 ## Contributing
 
@@ -90,7 +90,7 @@ When working on substantial changes, you may like to set up a staging environmen
 
 1. Prepare a Discourse instance (could be a local development environment, or a production site)
    1. Create a category for the docs
-   2. Install [discourse-doc-categories](https://github.com/discourse/discourse-doc-categories), and configure fully by adding the category & assigning an index topic
+   2. Enable the bundled Documentation plugin with the `documentation_enabled` site setting, then configure the category and assign an index topic
    3. Enable [DiscoTOC](https://meta.discourse.org/t/111143) for the category
    4. Ensure data-explorer is installed and enabled
 

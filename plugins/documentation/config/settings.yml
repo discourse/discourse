@@ -1,0 +1,29 @@
+documentation:
+  documentation_enabled:
+    default: false
+    client: true
+  documentation_docs_legacy_enabled:
+    default: false
+  documentation_simple_mode:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "experimental"
+      impact: "other,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/403366"
+  documentation_index_editor:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "beta"
+      impact: "feature,admins"
+      learn_more_url: "https://meta.discourse.org/t/-/415945"
+      # The Documentation setup card lets admins enable the plugin.
+      requires_plugin_enabled: false
+      allow_enabled_for:
+        - everyone
+  documentation_homepage:
+    default: ""
+    client: true

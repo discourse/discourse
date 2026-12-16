@@ -1252,7 +1252,10 @@ RSpec.describe TopicEmbed do
       HTML
 
       raw = TopicEmbed.absolutize_urls(url, contents)
-      expect(raw).to eq(contents)
+      expect(raw).to eq(<<~HTML)
+        hello world new post <a href="mailto:somemail@somewhere.org&gt;">hello</a>
+        some image <img src="https:/&gt;&lt;invalidimagesrc/">
+      HTML
     end
   end
 
@@ -1284,7 +1287,7 @@ RSpec.describe TopicEmbed do
           'http://www.discourse.org/%23<%2Fa><img%20src%3Dx%20onerror%3Dalert("document.domain")%3B>',
         )
       expected_html =
-        "\n<hr>\n<small>This is a companion discussion topic for the original entry at <a href='http://www.discourse.org/%23%3C/a%3E%3Cimg%20src=x%20onerror=alert(%22document.domain%22);%3E'>http://www.discourse.org/%23%3C/a%3E%3Cimg%20src=x%20onerror=alert(%22document.domain%22);%3E</a></small>\n"
+        "\n<hr>\n<small>This is a companion discussion topic for the original entry at <a href='http://www.discourse.org/%23%3C%2Fa%3E%3Cimg%20src=x%20onerror=alert(%22document.domain%22);%3E'>http://www.discourse.org/%23%3C%2Fa%3E%3Cimg%20src=x%20onerror=alert(%22document.domain%22);%3E</a></small>\n"
       expect(html).to eq(expected_html)
     end
 

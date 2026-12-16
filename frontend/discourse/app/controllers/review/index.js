@@ -64,6 +64,9 @@ export default class ReviewIndexController extends Controller {
   additional_filters = null;
 
   /** @type {number | string | null} */
+  score_type = null;
+
+  /** @type {number | string | null} */
   filterScoreType = null;
   unknownTypeSource = REVIEWABLE_UNKNOWN_TYPE_SOURCE;
 
@@ -108,10 +111,13 @@ export default class ReviewIndexController extends Controller {
 
   @computed
   get statuses() {
+    const outcomes = this.siteSettings.review_queue_consistent_answers
+      ? ["problem_confirmed", "no_problem_found"]
+      : ["approved", "rejected"];
+
     return [
       "pending",
-      "approved",
-      "rejected",
+      ...outcomes,
       "deleted",
       "ignored",
       "reviewed",
@@ -157,7 +163,13 @@ export default class ReviewIndexController extends Controller {
   }
 
   @action
-  updateStatuses(updates) {
+  updateStatuses(updates, removedIds) {
+    const hiddenIds = removedIds?.filter(
+      (id) => this.status === "pending" || !updates[id]
+    );
+    if (hiddenIds?.length) {
+      this.remove(hiddenIds);
+    }
     this.reviewables.content.forEach((reviewable) => {
       const update = updates[reviewable.id];
 
@@ -202,6 +214,8 @@ export default class ReviewIndexController extends Controller {
 
     const createdAtStatuses = ["reviewed", "all"];
     const priorityStatuses = [
+      "problem_confirmed",
+      "no_problem_found",
       "approved",
       "rejected",
       "deleted",
@@ -227,6 +241,16 @@ export default class ReviewIndexController extends Controller {
       nextOrder = "created_at";
     }
 
+    const nextScoreType = isPresent(this.filterScoreType)
+      ? String(this.filterScoreType)
+      : null;
+    const nextAdditional = Object.keys(this.additionalFilters || {}).length
+      ? JSON.stringify(this.additionalFilters)
+      : null;
+    const willAutoRefresh =
+      (isPresent(this.score_type) ? String(this.score_type) : null) !==
+        nextScoreType || (this.additional_filters || null) !== nextAdditional;
+
     this.setProperties({
       type: this.filterType,
       priority: this.filterPriority,
@@ -236,7 +260,7 @@ export default class ReviewIndexController extends Controller {
       reviewed_by: this.filterReviewedBy,
       claimed_by: this.filterClaimedBy,
       flagged_by: this.filterFlaggedBy,
-      score_type: this.filterScoreType,
+      score_type: nextScoreType,
       from_date: isPresent(this.filterFromDate)
         ? this.filterFromDate.toISOString(true).split("T")[0]
         : null,
@@ -244,10 +268,12 @@ export default class ReviewIndexController extends Controller {
         ? this.filterToDate.toISOString(true).split("T")[0]
         : null,
       sort_order: nextOrder,
-      additional_filters: JSON.stringify(this.additionalFilters),
+      additional_filters: nextAdditional,
     });
 
-    this.refreshModel();
+    if (!willAutoRefresh) {
+      this.refreshModel();
+    }
   }
 
   @action
@@ -262,21 +288,21 @@ export default class ReviewIndexController extends Controller {
 
   @action
   updateFilterReviewedBy(selected) {
-    this.set("filterReviewedBy", selected.firstObject);
+    this.set("filterReviewedBy", selected[0]);
   }
 
   @action
   updateFilterClaimedBy(selected) {
-    this.set("filterClaimedBy", selected.firstObject);
+    this.set("filterClaimedBy", selected[0]);
   }
 
   @action
   updateFilterFlaggedBy(selected) {
-    this.set("filterFlaggedBy", selected.firstObject);
+    this.set("filterFlaggedBy", selected[0]);
   }
 
   @action
   updateFilterUsername(selected) {
-    this.set("filterUsername", selected.firstObject);
+    this.set("filterUsername", selected[0]);
   }
 }

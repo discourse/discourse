@@ -70,7 +70,13 @@ module Chat
     end
 
     def search_users(params, guardian)
-      user_search = ::UserSearch.new(params.term, limit: SEARCH_RESULT_LIMIT)
+      user_search =
+        ::UserSearch.new(
+          params.term,
+          limit: SEARCH_RESULT_LIMIT,
+          searching_user: guardian.user,
+          user_ids: User.not_suspended.select(:id),
+        )
 
       if params.term.blank?
         user_search = user_search.scoped_users
@@ -79,8 +85,11 @@ module Chat
       end
 
       allowed_bot_user_ids =
-        DiscoursePluginRegistry.apply_modifier(:chat_allowed_bot_user_ids, [], guardian)
-
+        DiscoursePluginRegistry.apply_modifier(
+          :chat_allowed_bot_user_ids,
+          User.interactive_bots.pluck(:id),
+          guardian,
+        )
       user_search = user_search.real(allowed_bot_user_ids:)
       user_search = user_search.includes(:user_option)
 

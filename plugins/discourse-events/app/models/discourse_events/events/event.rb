@@ -15,12 +15,20 @@ module DiscourseEvents
       MAX_LOCATION_LENGTH = 1000
       MAX_URL_LENGTH = 1000
       MAX_RAW_INVITEES = 10
-      MAX_ATTENDEES_LIMIT = 2_147_483_647
       DEFAULT_DURATION_SECONDS = 3600
+      # An event with no end has nothing to pause notifications until, and leaving
+      # the webinar is what normally ends the pause, so this only bounds a tab
+      # left open.
+      OPEN_ENDED_NOTIFICATION_PAUSE = 3.hours
       DEFAULT_TIMEZONE = "UTC"
+      RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurrence_anchor_starts_at"
+      RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD =
+        "discourse_post_event_recurrence_anchor_initializing"
       NOTIFICATION_REMINDER = "notification"
       BUMP_TOPIC_REMINDER = "bumpTopic"
       REMINDER_TYPES = [NOTIFICATION_REMINDER, BUMP_TOPIC_REMINDER]
+      MAX_REMINDERS_PER_TYPE = { NOTIFICATION_REMINDER => 2, BUMP_TOPIC_REMINDER => 2 }.freeze
+      MAX_REMINDERS = MAX_REMINDERS_PER_TYPE.values.sum
 
       self.table_name = "discourse_post_event_events"
       self.ignored_columns = %w[starts_at ends_at]
@@ -43,6 +51,7 @@ module DiscourseEvents
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
       after_save :sync_hosts
+      after_save :sync_recurrence_anchor_after_edit
       after_commit :create_livestream_chat_channel, on: %i[create update]
       after_commit :enqueue_warm_livestream_onebox, on: %i[create update]
       after_commit :enqueue_warm_recording_onebox, on: %i[create update]
@@ -70,7 +79,6 @@ module DiscourseEvents
                 numericality: {
                   only_integer: true,
                   greater_than: 0,
-                  less_than_or_equal_to: MAX_ATTENDEES_LIMIT,
                   allow_nil: true,
                 }
 
@@ -95,9 +103,8 @@ module DiscourseEvents
       end
 
       def reset_invalid_livestream
-        return unless livestream?
-
-        self.livestream = false unless allowed_livestream_url? && post&.is_first_post?
+        self.livestream = false if livestream? && !(allowed_livestream_url? && post&.is_first_post?)
+        self.allow_anonymous_livestream = false unless livestream?
       end
 
       def allowed_livestream_url?
@@ -171,12 +178,17 @@ module DiscourseEvents
 
         TopicCustomField.where(
           topic_id: post.topic_id,
-          name: [TOPIC_POST_EVENT_STARTS_AT, TOPIC_POST_EVENT_ENDS_AT, TOPIC_POST_EVENT_ALL_DAY],
+          name: [
+            TOPIC_POST_EVENT_STARTS_AT,
+            TOPIC_POST_EVENT_ENDS_AT,
+            TOPIC_POST_EVENT_ALL_DAY,
+            RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD,
+          ],
         ).delete_all
       end
 
       def create_or_update_event_date
-        return unless dates_changed?
+        return unless dates_changed? || completed_recurrence_reactivated?
         return set_next_recurrent_event_date if advancing_recurrence?
         return unless sync_event_date
 
@@ -206,6 +218,8 @@ module DiscourseEvents
       end
 
       def parsed_reminders
+        counts_by_type = Hash.new(0)
+
         reminders
           .to_s
           .split(",")
@@ -215,11 +229,25 @@ module DiscourseEvents
 
             { type: type.presence || NOTIFICATION_REMINDER, value: value.to_i, unit: unit }
           end
+          .index_by { |reminder| [reminder[:type], Event.reminder_offset(reminder).to_i] }
+          .values
+          .select do |reminder|
+            type = reminder[:type]
+            (counts_by_type[type] += 1) <= MAX_REMINDERS_PER_TYPE.fetch(type, 0)
+          end
+      end
+
+      def self.reminder_type(reminder)
+        split_reminder(reminder)&.last.presence || NOTIFICATION_REMINDER
       end
 
       def self.split_reminder(reminder)
         parts = reminder.strip.split(".")
-        parts.reverse if parts.size.between?(2, 3)
+        return if !parts.size.between?(2, 3)
+
+        unit, value, type = parts.reverse
+        unit = "#{unit}s" if %w[minute hour day week].include?(unit)
+        [unit, value, type]
       end
 
       def self.reminder_offset(reminder)
@@ -261,6 +289,12 @@ module DiscourseEvents
 
       def starts_at
         current_event_date&.starts_at || original_starts_at
+      end
+
+      def notification_pause_ends_at
+        return (ends_at || starts_at).end_of_day if all_day
+
+        ends_at || OPEN_ENDED_NOTIFICATION_PAUSE.from_now
       end
 
       # Between occurrences of a recurring livestream there is nothing to chat
@@ -435,8 +469,8 @@ module DiscourseEvents
       end
 
       def at_capacity?
-        return false if max_attendees.blank?
-        going_count >= max_attendees
+        going_count >=
+          [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
       end
 
       def self.statuses
@@ -541,7 +575,7 @@ module DiscourseEvents
       def can_access_livestream_chat?(user, group_names: nil)
         return true if !private?
         return false if user.blank?
-        return true if user.admin?
+        return true if user.staff?
 
         user_in_invited_group?(user, group_names:)
       end
@@ -636,6 +670,11 @@ module DiscourseEvents
         end
       end
 
+      def recurrence_anchor_starts_at
+        anchor = post&.topic&.custom_fields&.[](RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD)
+        anchor.present? ? Time.iso8601(anchor) : original_starts_at
+      end
+
       def calculate_next_date
         if recurrence.blank? || original_starts_at > Time.current
           return original_starts_at, original_ends_at
@@ -657,6 +696,54 @@ module DiscourseEvents
         return nil unless next_starts_at
 
         { starts_at: next_starts_at, ends_at: derive_next_ends_at(next_starts_at) }
+      end
+
+      def recurring_occurrences(after:, limit:, before: nil)
+        return [] if limit <= 0
+
+        each_recurring_occurrence(after:, before:).first(limit)
+      end
+
+      def each_recurring_occurrence(after:, before: nil)
+        return enum_for(__method__, after:, before:) unless block_given?
+        return if recurrence.blank?
+
+        if original_starts_at >= after
+          return if before && original_starts_at >= before
+          yield({ starts_at: original_starts_at, ends_at: original_ends_at })
+          after = original_starts_at + 1.second
+        end
+
+        after_in_tz = after.in_time_zone(timezone)
+        before_in_tz = before&.in_time_zone(timezone)
+        rule = recurrence_rule
+        interval_days = { "every_two_weeks" => 14, "every_four_weeks" => 28 }[recurrence]
+        if interval_days
+          original = original_starts_at.in_time_zone(timezone)
+          cycles = [(after_in_tz.to_date - original.to_date).to_i / interval_days, 0].max
+          rebased = original + (cycles * interval_days).days
+          while rebased.to_date != original.to_date + cycles * interval_days ||
+                  rebased.strftime("%H:%M:%S") != original.strftime("%H:%M:%S")
+            cycles -= 1
+            rebased = original + (cycles * interval_days).days
+          end
+          # Skip old cycles without letting a DST gap change the recurrence's wall time.
+          rule =
+            RRule::Rule.new(
+              RRuleConfigurator.rule(
+                recurrence:,
+                starts_at: original,
+                recurrence_until: recurrence_until&.in_time_zone(timezone),
+              ),
+              dtstart: rebased,
+              tzid: rrule_timezone,
+            )
+        end
+        rule.each(floor_date: after_in_tz) do |starts_at|
+          next if starts_at < after_in_tz
+          break if before_in_tz && starts_at >= before_in_tz
+          yield({ starts_at:, ends_at: derive_next_ends_at(starts_at) })
+        end
       end
 
       def duration
@@ -686,6 +773,57 @@ module DiscourseEvents
       end
 
       private
+
+      # A successor's displayed start can differ from the original series
+      # anchor. Explicit edits may change the recurrence pattern.
+      def sync_recurrence_anchor_after_edit
+        return if recurrence.blank?
+
+        changed_start = saved_change_to_original_starts_at?
+        changed_rule =
+          saved_change_to_recurrence? || saved_change_to_timezone? || saved_change_to_all_day?
+
+        return if !changed_start && !changed_rule
+
+        source_topic = post&.topic
+        return if source_topic.blank?
+
+        field = RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+        stored_anchor = source_topic.custom_fields[field]
+        return if stored_anchor.blank?
+
+        # Only a successor created with a pre-seeded anchor should preserve
+        # that anchor during its first Event save. A new Event on an existing
+        # Topic must still discard any stale recurrence anchor.
+        if previously_new_record? &&
+             source_topic.custom_fields.delete(RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD)
+          source_topic.save_custom_fields
+          return
+        end
+
+        new_start = original_starts_at.in_time_zone(rrule_timezone)
+
+        previous_start = original_starts_at_before_last_save
+        changed_date =
+          changed_start &&
+            (
+              previous_start.nil? ||
+                previous_start.in_time_zone(rrule_timezone).to_date != new_start.to_date
+            )
+
+        new_anchor =
+          if changed_rule || changed_date
+            original_starts_at
+          else
+            Time
+              .iso8601(stored_anchor)
+              .in_time_zone(rrule_timezone)
+              .change(hour: new_start.hour, min: new_start.min, sec: new_start.sec)
+          end
+
+        source_topic.custom_fields[field] = new_anchor.iso8601
+        source_topic.save_custom_fields
+      end
 
       # Diff-replaces the host rows so `position` mirrors the order the ids
       # arrived in, leaving rows that already match untouched.
@@ -750,6 +888,13 @@ module DiscourseEvents
 
       def dates_changed?
         saved_change_to_original_starts_at || saved_change_to_original_ends_at
+      end
+
+      def completed_recurrence_reactivated?
+        recurring? && saved_change_to_recurrence_until? &&
+          recurrence_until_before_last_save.present? &&
+          recurrence_until_before_last_save < Time.current && !expired? &&
+          !event_dates.pending.exists?
       end
 
       def advancing_recurrence?
@@ -832,7 +977,7 @@ module DiscourseEvents
       end
 
       def calculate_next_recurring_date
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
+        timezone_starts_at = recurrence_anchor_starts_at.in_time_zone(timezone)
         timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
 
         DiscourseEvents::Events::RRuleGenerator.generate(
@@ -845,22 +990,26 @@ module DiscourseEvents
       end
 
       def calculate_next_recurring_date_from(from_time)
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
-        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
         from_time_in_tz = from_time.in_time_zone(timezone)
 
-        RRule::Rule
-          .new(
-            DiscourseEvents::Events::RRuleConfigurator.rule(
-              recurrence_until: timezone_recurrence_until,
-              recurrence: recurrence,
-              starts_at: timezone_starts_at,
-            ),
-            dtstart: timezone_starts_at,
-            tzid: rrule_timezone,
-          )
+        recurrence_rule
           .between(from_time_in_tz - 1.hour, from_time_in_tz + 1.year)
           .find { |date| date >= from_time_in_tz }
+      end
+
+      def recurrence_rule
+        timezone_starts_at = recurrence_anchor_starts_at.in_time_zone(timezone)
+        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
+
+        RRule::Rule.new(
+          DiscourseEvents::Events::RRuleConfigurator.rule(
+            recurrence_until: timezone_recurrence_until,
+            recurrence: recurrence,
+            starts_at: timezone_starts_at,
+          ),
+          dtstart: timezone_starts_at,
+          tzid: rrule_timezone,
+        )
       end
     end
   end
@@ -870,31 +1019,32 @@ end
 #
 # Table name: discourse_post_event_events
 #
-#  id                 :bigint           not null, primary key
-#  all_day            :boolean          default(FALSE), not null
-#  chat_enabled       :boolean          default(FALSE), not null
-#  closed             :boolean          default(FALSE), not null
-#  custom_fields      :jsonb            not null
-#  deleted_at         :datetime
-#  description        :string(1000)
-#  livestream         :boolean          default(FALSE), not null
-#  location           :string(1000)
-#  max_attendees      :integer
-#  minimal            :boolean
-#  name               :string
-#  original_ends_at   :datetime
-#  original_starts_at :datetime         not null
-#  raw_invitees       :string           is an Array
-#  recording_url      :string(1000)
-#  recurrence         :string
-#  recurrence_until   :datetime
-#  reminders          :string
-#  show_local_time    :boolean          default(FALSE), not null
-#  status             :integer          default(0), not null
-#  timezone           :string
-#  url                :string(1000)
-#  chat_channel_id    :bigint
-#  image_upload_id    :bigint
+#  id                         :bigint           not null, primary key
+#  all_day                    :boolean          default(FALSE), not null
+#  allow_anonymous_livestream :boolean          default(FALSE), not null
+#  chat_enabled               :boolean          default(FALSE), not null
+#  closed                     :boolean          default(FALSE), not null
+#  custom_fields              :jsonb            not null
+#  deleted_at                 :datetime
+#  description                :string(1000)
+#  livestream                 :boolean          default(FALSE), not null
+#  location                   :string(1000)
+#  max_attendees              :integer
+#  minimal                    :boolean
+#  name                       :string
+#  original_ends_at           :datetime
+#  original_starts_at         :datetime         not null
+#  raw_invitees               :string           is an Array
+#  recording_url              :string(1000)
+#  recurrence                 :string
+#  recurrence_until           :datetime
+#  reminders                  :string
+#  show_local_time            :boolean          default(FALSE), not null
+#  status                     :integer          default(0), not null
+#  timezone                   :string
+#  url                        :string(1000)
+#  chat_channel_id            :bigint
+#  image_upload_id            :bigint
 #
 # Indexes
 #

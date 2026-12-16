@@ -68,10 +68,11 @@ describe "glimmer topic list" do
   end
 
   describe "topic highlighting" do
-    it "highlights newly received topics" do
-      Fabricate(:read_topic, current_user: user)
+    it "highlights newly received topics and the previous topic after navigation" do
+      topic = Fabricate(:read_topic, current_user: user)
 
       visit("/latest")
+      expect(topic_list).to have_topic(topic)
 
       new_topic = Fabricate(:post).topic
       TopicTrackingState.publish_new(new_topic)
@@ -80,12 +81,7 @@ describe "glimmer topic list" do
       topic_list.click_new_topics_alert
 
       expect(topic_list).to have_highlighted_topic(new_topic)
-    end
-
-    it "highlights the previous topic after navigation" do
-      topic = Fabricate(:read_topic, current_user: user)
-
-      visit("/latest")
+      expect(topic_list).to have_no_highlighted_topic(topic)
       topic_list.visit_topic(topic)
 
       expect(topic_page).to have_topic_title(topic.title)

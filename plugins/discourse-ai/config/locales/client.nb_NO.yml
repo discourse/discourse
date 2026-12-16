@@ -38,12 +38,30 @@ nb_NO:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
+      review_bulk:
+        refresh: "Last inn siden på nytt"
+        columns:
+          user: "Bruker"
+          reason: "Begrunnelse"
+          created: "Opprettet"
+          status: "Status"
+      review_scan:
+        pagination:
+          previous: "Forrige"
+          next: "Neste"
       copied: "Kopiert"
       ai_decoded_transcript:
         type: "Type"
         error: "Feil"
         response: "Svar"
+      post_image_captions:
+        image_descriptions:
+          apply: "Bruk"
       discourse_workflows:
+        ai_tool:
+          list_item: "Listeelement"
         classify:
           text: "Tekst"
           upload_ids: "Bilder"
@@ -61,24 +79,28 @@ nb_NO:
       llm_selector:
         none: "Ingen"
       features:
-        disabled: "(deaktivert)"
-        groups: "Grupper:"
+        table:
+          status: "Status"
+          enabled: "Aktivert"
+          groups: "Grupper"
+        chatbot:
+          places:
+            personal_messages: "Personlige meldinger"
+            none: "Ikke tilgjengelig"
         no_agent: "Ikke angitt"
         no_groups: "Ingen"
         edit: "Innstillinger"
-        expand_list:
-          one: "(%{count} mer)"
-          other: "(%{count} mer)"
-        collapse_list: "(vis mindre)"
         nav:
           enabled: "Aktivert"
         filters:
-          all: "Alle"
           reset: "Tilbakestill"
         sentiment:
           enabled: "Aktivert"
         search:
           name: "Søk"
+        review_queue:
+          setting_groups:
+            settings: "Innstillinger"
         image_caption:
           setting_groups:
             settings: "Innstillinger"
@@ -88,7 +110,18 @@ nb_NO:
         select_option: "Velg et alternativ..."
       translations:
         title: "Oversettelser"
-        category_scope: "Kategorier"
+        settings:
+          ai_translation_category_scope:
+            label: "Kategorier"
+          ai_translation_personal_messages:
+            label: "Personlige meldinger"
+            choices:
+              none: "Ingen"
+              all: "Alle"
+          content_localization_language_switcher:
+            choices:
+              none: "Ingen"
+              all: "Alle"
         model_progress:
           detail:
             columns:
@@ -103,6 +136,8 @@ nb_NO:
               title: "Kategorier"
             tag:
               title: "Stikkord"
+        admin_actions:
+          enabled: "Aktivert"
         stats:
           eta_minutes:
             one: "%{count} minutt"
@@ -119,6 +154,8 @@ nb_NO:
             other: "%{count} innlegg"
       spam:
         short_title: "Spam"
+        no_llm_selected: "Ingen"
+        no_decision_model_selected: "Ingen"
         last_seven_days: "Siste 7 dager"
         enable: "Aktiver"
         test_modal:
@@ -161,6 +198,34 @@ nb_NO:
           deleted_stage: "Slettet"
           save: "Lagre"
       ai_agent:
+        external:
+          replies: "Svar:"
+          access: "Tilgang"
+          status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktivert"
+            active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+        tool_groups:
+          moderation: "Moderering"
+          appearance: "Utseende"
+          users: "Brukere"
+        tool_summary:
+          more: "+%{count} mer"
+          fewer: "Vis færre"
+        tools_modal:
+          description: "Beskrivelse"
+          group: "Gruppe"
+          selected: "valgte (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valgt"
+          mcp_server_assigned: "Tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -190,6 +255,8 @@ nb_NO:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Sammendrag"
+        select_credential: "velg"
+        done: "Ferdig"
         save: "Lagre"
         remove_parameter: "Fjern"
         parameter_required: "Påkrevd"
@@ -205,6 +272,46 @@ nb_NO:
         edit: "Rediger"
         delete: "Slett"
         embedding: "Innbygging"
+      concepts:
+        edit: "Rediger"
+        seed:
+          refresh: "Last inn siden på nytt"
+        delete: "Slett"
+        columns:
+          status: "Status"
+          topics: "Emner"
+          posts: "Innlegg"
+        statuses:
+          active: "Aktiv"
+        form:
+          name: "Navn"
+          description: "Beskrivelse"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} emne"
+          other: "%{count} emner"
+        tagged_topics: "Emner med stikkord"
+        topic_columns:
+          topic: "Emne"
+          primary: "Primær"
+          relevance: "Relevanse"
+        primary_badge: "Primær"
+        activity:
+          views: "Visninger"
+          posts: "Innlegg"
+          topics: "Emner"
+          top_topics: "Mest populære emner"
+          participant_posts:
+            one: "%{count} innlegg"
+            other: "%{count} innlegg"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Nivå"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -316,7 +423,7 @@ nb_NO:
             total_count: "Totalt"
       summarization:
         chat:
-          summarize: "Oppsummer"
+          panel_title: "Sammendrag"
       ai_search:
         related_replies:
           one: "%{count} svar"

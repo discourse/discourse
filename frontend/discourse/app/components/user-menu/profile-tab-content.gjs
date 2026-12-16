@@ -7,6 +7,7 @@ import UserStatusModal from "discourse/components/modal/user-status";
 import routeAction from "discourse/helpers/route-action";
 import { ajax } from "discourse/lib/ajax";
 import DoNotDisturb from "discourse/lib/do-not-disturb";
+import getURL from "discourse/lib/get-url";
 import { userPath } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -273,7 +274,7 @@ export default class UserMenuProfileTabContent extends Component {
 
       {{#each this.extraItems as |item|}}
         <li class={{item.className}}>
-          <a href={{item.href}}>
+          <a href={{if item.href (getURL item.href) item.href}}>
             {{#if item.icon}}
               {{dIcon item.icon}}
             {{/if}}

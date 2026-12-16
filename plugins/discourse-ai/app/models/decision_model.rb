@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class DecisionModel < ActiveRecord::Base
-  PROVIDERS = %w[system_one typesafe open_ai].freeze
+  SEEDED_API_KEY_MODIFIER = :ai_seeded_decision_model_api_key
+  PROVIDERS = %w[system_one typesafe open_ai gemini].freeze
   MAX_CUSTOM_HEADERS = 20
   MAX_CUSTOM_HEADER_NAME_LENGTH = 128
   MAX_CUSTOM_HEADER_VALUE_LENGTH = 4000
@@ -100,6 +101,14 @@ class DecisionModel < ActiveRecord::Base
         provider: "open_ai",
         vision_enabled: true,
       }.freeze,
+      {
+        preset_id: "gemini-decision-1",
+        display_name: "Gemini Decision 1",
+        name: "gemini-decision-1",
+        url: "https://generativelanguage.googleapis.com/v1beta/decisions",
+        provider: "gemini",
+        vision_enabled: true,
+      }.freeze,
     ].freeze
   end
 
@@ -113,7 +122,8 @@ class DecisionModel < ActiveRecord::Base
 
   def api_key
     if seeded?
-      ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_#{id.abs}"] || self[:api_key]
+      ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_#{id.abs}"] ||
+        DiscoursePluginRegistry.apply_modifier(SEEDED_API_KEY_MODIFIER, self[:api_key], self)
     else
       ai_secret&.secret
     end

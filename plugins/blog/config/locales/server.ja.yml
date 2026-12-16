@@ -14,6 +14,11 @@ ja:
     about: 情報
     community: コミュニティー
     preview: プレビュー
+    tags: タグ
+    author: 作成者
     search: 検索
+    search_placeholder: "検索…"
     replies:
       other: "返信: %{count} 件"
+    themes:
+      default: デフォルト

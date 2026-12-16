@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
@@ -39,7 +38,6 @@ export default <template>
     {{#if @controller.filtersExpanded}}
 
       <PluginOutlet
-        @connectorTagName="div"
         @name="above-review-filters"
         @outletArgs={{lazyHash
           model=@controller.model
@@ -72,7 +70,7 @@ export default <template>
         <ComboBox
           @content={{@controller.allScoreTypes}}
           @onChange={{fn (mut @controller.filterScoreType)}}
-          @options={{hash none="review.filters.score_type.all"}}
+          @options={{hash none="review.filters.score_type.all" filterable=true}}
           @value={{@controller.filterScoreType}}
         />
       </div>

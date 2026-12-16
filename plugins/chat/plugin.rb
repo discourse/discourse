@@ -21,6 +21,7 @@ register_service_worker "service-worker/chat-service-worker-extensions.js"
 register_svg_icon "comment-slash"
 register_svg_icon "comment-dots"
 register_svg_icon "lock"
+register_svg_icon "strikethrough"
 register_svg_icon "clipboard"
 register_svg_icon "file-audio"
 register_svg_icon "file-video"
@@ -33,6 +34,7 @@ register_svg_icon "thumbtack-slash"
 
 # route: /admin/plugins/chat
 add_admin_route "chat.admin.title", "chat", use_new_show_route: true
+use_horizontal_settings_form true
 
 GlobalSetting.add_default(:allow_unsecure_chat_uploads, false)
 
@@ -189,6 +191,17 @@ after_initialize do
     Chat::InlineOneboxHandler.handle(url, route)
   end
 
+  register_modifier(:onebox_previews) do |previews, urls, guardian, block|
+    next previews if !Chat::MessageOneboxes.viewer_permissions? || !guardian.can_chat?
+
+    links = urls.uniq.map { |url| { url:, block: } }
+    previews.merge(Chat::MessageOneboxes.lookup(links, guardian).index_by { |onebox| onebox[:url] })
+  end
+
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
+  end
+
   register_upload_in_use do |upload|
     Chat::Message.where(
       "message LIKE ? OR message LIKE ?",
@@ -228,6 +241,10 @@ after_initialize do
       @can_chat = SiteSetting.chat_enabled && scope.can_chat?
     end,
   ) { true }
+
+  add_to_serializer(:user, :can_chat, include_condition: -> { include_can_edit? && can_edit }) do
+    object.guardian.can_chat?
+  end
 
   add_to_serializer(
     :current_user,
@@ -673,11 +690,30 @@ after_initialize do
   register_hashtag_type_priority_for_context("channel", "topic-composer", 10)
 
   register_post_stripper do |nokogiri_fragment|
-    nokogiri_fragment.css(".chat-transcript .mention").remove
+    # A descendant selector rescans every nested transcript's subtree. Carry
+    # transcript state through a single walk instead.
+    removals = []
+    stack = nokogiri_fragment.element_children.map { |child| [child, false] }
+
+    until stack.empty?
+      node, in_transcript = stack.pop
+      classes = node["class"].to_s.split
+
+      if in_transcript && classes.include?("mention")
+        removals << node
+        next
+      end
+
+      below_transcript = in_transcript || classes.include?("chat-transcript")
+      node.element_children.each { |child| stack << [child, below_transcript] }
+    end
+
+    removals.each(&:remove)
   end
 
   Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features: Chat::Message::MARKDOWN_FEATURES,
+    limited_pretty_text_features:
+      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
     limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
     onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
     hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
@@ -693,12 +729,49 @@ after_initialize do
 
   register_bookmarkable(Chat::MessageBookmarkable)
 
+  register_notification_visibility_rule(
+    types: %i[chat_mention chat_invitation chat_watched_thread],
+  ) do |guardian|
+    channel_id = Notification::Feed.data_id("chat_channel_id")
+    channel =
+      Chat::ChannelFetcher.allowed_channels(guardian).where("chat_channels.id = #{channel_id}")
+
+    Notification::Feed.exists(channel)
+  end
+
+  register_notification_visibility_rule(types: %i[chat_watched_thread]) do |guardian|
+    thread_id = Notification::Feed.data_id("chat_thread_id")
+    original_messages =
+      Chat::Message.unscoped.where(
+        "chat_messages.id = (SELECT original_message_id FROM chat_threads WHERE id = #{thread_id})",
+      )
+
+    if !guardian.is_staff?
+      moderated_channels =
+        Chat::Channel.where(
+          chatable_type: Category.polymorphic_name,
+          chatable_id: guardian.moderated_category_ids.to_a,
+        )
+      original_messages =
+        original_messages.where(deleted_at: nil).or(
+          original_messages.where(chat_channel_id: moderated_channels.select(:id)),
+        )
+    end
+
+    Notification::Feed.exists(original_messages)
+  end
+
   # When we eventually allow secure_uploads in chat, this will need to be
   # removed. Depending on the channel, uploads may end up being secure.
   UploadSecurity.register_custom_public_type("chat-composer")
 
   if Rails.env.local?
     DiscoursePluginRegistry.discourse_dev_populate_reviewable_types.add DiscourseDev::ReviewableMessage
+  end
+
+  register_first_admin_bootstrap do |user|
+    # Don't want to greet new admins with the ugly channel retention reminder
+    user.user_option.update!(dismissed_channel_retention_reminder: true)
   end
 end
 
@@ -711,6 +784,7 @@ after_initialize do
     description:
       "Lists chat channels followed by the authenticated user, including direct-message channels.",
     implementation: Chat::McpTools::ListChannels,
+    input_schema: Chat::McpTools::ListChannels::INPUT_SCHEMA,
     output_schema: Chat::McpTools::ListChannels::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::ListChannels::REQUIRED_SCOPES,
     annotations: {
@@ -724,35 +798,7 @@ after_initialize do
     title: "Get chat messages",
     description: "Reads a bounded page of messages from a visible chat channel.",
     implementation: Chat::McpTools::ListMessages,
-    input_schema: {
-      type: "object",
-      properties: {
-        channel_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        page_size: {
-          type: "integer",
-          minimum: 1,
-          maximum: 50,
-          default: 50,
-        },
-        target_message_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        direction: {
-          type: "string",
-          enum: %w[past future],
-        },
-        target_date: {
-          type: "string",
-          format: "date-time",
-        },
-      },
-      required: ["channel_id"],
-      additionalProperties: false,
-    },
+    input_schema: Chat::McpTools::ListMessages::INPUT_SCHEMA,
     output_schema: Chat::McpTools::ListMessages::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::ListMessages::REQUIRED_SCOPES,
     annotations: {
@@ -766,27 +812,7 @@ after_initialize do
     title: "Create chat message",
     description: "Creates a message in a chat channel as the authenticated user.",
     implementation: Chat::McpTools::CreateMessage,
-    input_schema: {
-      type: "object",
-      properties: {
-        channel_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        message: {
-          type: "string",
-          minLength: 1,
-        },
-        thread_id: {
-          type: "integer",
-        },
-        reply_to_message_id: {
-          type: "integer",
-        },
-      },
-      required: %w[channel_id message],
-      additionalProperties: false,
-    },
+    input_schema: Chat::McpTools::CreateMessage::INPUT_SCHEMA,
     output_schema: Chat::McpTools::CreateMessage::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::CreateMessage::REQUIRED_SCOPES,
     annotations: {

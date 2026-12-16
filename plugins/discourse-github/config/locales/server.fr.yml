@@ -35,3 +35,8 @@ fr:
       Ce problème a été mentionné sur **%{title}**. Il pourrait y avoir des détails pertinents ici :
 
       %{post_url}
+  dashboard:
+    problem:
+      github_linkback_access_token_invalid: "GitHub a rejeté le paramètre {{setting:github_linkback_access_token}}. Générez un nouveau jeton et mettez à jour le paramètre."
+      github_badges_repo_not_found: "Le dépôt GitHub <code>%{repo}</code> indiqué dans le paramètre {{setting:github_badges_repos}} n'existe pas ou le jeton défini dans {{setting:github_linkback_access_token}} n'y a pas accès. Ses contributions ne sont donc pas prises en compte pour les badges."
+      github_badges_repo_moved: "Le dépôt GitHub <code>%{repo}</code> a été déplacé vers <code>%{new_name}</code>. Mettez à jour le paramètre {{setting:github_badges_repos}} pour utiliser le nouveau nom."

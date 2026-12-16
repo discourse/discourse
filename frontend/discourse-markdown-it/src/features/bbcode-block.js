@@ -64,12 +64,13 @@ const QUOTATION_MARKS_WITH_MATCH = QUOTATION_MARKS.map(
 ).join("|");
 
 // Easiest case is the closing tag which never has any attributes
-const BBCODE_CLOSING_TAG_REGEXP = /^\[\/([-\w]+)\]/i;
+const BBCODE_CLOSING_TAG_REGEXP = /\[\/([-\w]+)\]/iy;
 
 // Old case where we supported attributes without quotation marks
+// The value class already accepts leading whitespace.
 const BBCODE_QUOTE_OR_DETAILS_TAG_REGEXP = new RegExp(
-  `^\\[(quote|details)=(\\s*[^${QUOTATION_MARKS.join("")}].+?)\\]`,
-  "i"
+  `\\[(quote|details)=([^${QUOTATION_MARKS.join("")}].+?)\\]`,
+  "iy"
 );
 
 // This is used to match a **valid** opening tag
@@ -77,7 +78,7 @@ const BBCODE_QUOTE_OR_DETAILS_TAG_REGEXP = new RegExp(
 // due to the backtracking. So we check for the "]" manually.
 const BBCODE_TAG_REGEXP = new RegExp(
   `\\[(?:(?:[-\\w]+(?:=(?:${QUOTATION_MARKS_NO_MATCH}|[^\\s\\]]+))?)+\\s*)+`,
-  "i"
+  "iy"
 );
 
 // This is used to parse attributes of the form key=value
@@ -87,11 +88,59 @@ const BBCODE_ATTR_REGEXP = new RegExp(
   "gi"
 );
 
+const BBCODE_REQUIRES_QUOTES_PATTERN = /[\s\]]/;
+
+export function serializeBBCodeAttr(value, name) {
+  if (!value) {
+    return "";
+  }
+
+  const stringValue = String(value);
+  const needsQuotes = BBCODE_REQUIRES_QUOTES_PATTERN.test(stringValue);
+
+  if (!needsQuotes) {
+    return ` ${name}=${stringValue}`;
+  }
+
+  for (const pair of QUOTATION_MARKS) {
+    const [open, close] = pair;
+    if (!stringValue.includes(open) && !stringValue.includes(close)) {
+      return ` ${name}=${open}${stringValue}${close}`;
+    }
+  }
+
+  return ` ${name}="${stringValue.replaceAll('"', "")}"`;
+}
+
+/** Return the source spans of attributes using the Markdown parser's grammar. */
+export function bbCodeAttributeTokens(opening) {
+  const matches = [
+    ...opening.slice(0, -1).matchAll(new RegExp(BBCODE_ATTR_REGEXP)),
+  ];
+  const [head, ...attributes] = matches;
+
+  if (!head || head.index !== 1) {
+    throw new Error("Invalid BBCode opening tag");
+  }
+
+  return {
+    headEnd: head.index + head[0].length,
+    attributes: attributes.map((match) => ({
+      name: match[1],
+      start: match.index,
+      end: match.index + match[0].length,
+    })),
+  };
+}
+
 export function parseBBCodeTag(src, start, max, multiline) {
   let m;
-  const text = src.slice(start, max);
+  const copyRange = max !== src.length;
+  const text = copyRange ? src.slice(start, max) : src;
+  const offset = copyRange ? 0 : start;
 
   // CASE 1 - closing tag
+  BBCODE_CLOSING_TAG_REGEXP.lastIndex = offset;
   m = BBCODE_CLOSING_TAG_REGEXP.exec(text);
 
   if (m && m[0] && m[1]) {
@@ -107,6 +156,7 @@ export function parseBBCodeTag(src, start, max, multiline) {
   }
 
   // CASE 2 - [quote=...] or [details=...] tag (without quotes)
+  BBCODE_QUOTE_OR_DETAILS_TAG_REGEXP.lastIndex = offset;
   m = BBCODE_QUOTE_OR_DETAILS_TAG_REGEXP.exec(text);
 
   if (m && m[0] && m[1] && m[2]) {
@@ -122,6 +172,7 @@ export function parseBBCodeTag(src, start, max, multiline) {
   }
 
   // CASE 3 - regular opening tag
+  BBCODE_TAG_REGEXP.lastIndex = offset;
   m = BBCODE_TAG_REGEXP.exec(text);
   const bbcode = m ? m[0] : null;
 
@@ -129,7 +180,10 @@ export function parseBBCodeTag(src, start, max, multiline) {
     return null;
   }
 
-  if (text.length <= bbcode.length || text[bbcode.length] !== "]") {
+  if (
+    text.length <= offset + bbcode.length ||
+    text[offset + bbcode.length] !== "]"
+  ) {
     return null;
   }
 
@@ -171,59 +225,109 @@ export function parseBBCodeTag(src, start, max, multiline) {
   return null;
 }
 
-function findBlockCloseTag(state, openTag, startLine, endLine) {
-  let nesting = 0,
-    line = startLine - 1,
-    start,
-    closeTag,
-    max;
+// Matches every block bbcode open tag in [fromLine, endLine) to its closing
+// tag in a single forward pass (respecting nesting). This lets findBlockCloseTag
+// answer each open tag with an O(1) lookup instead of rescanning the remaining
+// document for every tag, which made cooking quadratic on unclosed tags.
+function buildBlockCloseTagMatches(state, fromLine, endLine) {
+  const matches = new Map(); // open line -> close tag info
+  const stacks = new Map(); // tag -> array of open line numbers
+  let reachableEnd = endLine;
 
-  for (;;) {
-    line++;
-    if (line >= endLine) {
-      // unclosed bbcode block should not be autoclosed by end of document.
-      return;
-    }
-
-    start = state.bMarks[line] + state.tShift[line];
-    max = state.eMarks[line];
+  for (let line = fromLine; line < endLine; line++) {
+    const start = state.bMarks[line] + state.tShift[line];
+    const max = state.eMarks[line];
 
     if (start < max && state.sCount[line] < state.blkIndent) {
-      // non-empty line with negative indent should stop the list:
-      // - ```
-      //  test
+      // A non-empty line with negative indent stops the search, so no tag
+      // opened before it can close at or past it. Stopping here rather than
+      // walking the rest of the enclosing range keeps the pass proportional to
+      // the region a single lookup can reach - nested tokenize calls (list
+      // items, block quotes) are handed the whole enclosing endLine.
+      reachableEnd = line;
       break;
     }
 
-    // bbcode close [ === 91
+    // bbcode tag [ === 91
     if (91 !== state.src.charCodeAt(start)) {
       continue;
     }
 
     if (state.sCount[line] - state.blkIndent >= 4) {
-      // closing bbcode less than 4 spaces
+      // bbcode indented 4 or more spaces is treated as code, not a tag
       continue;
     }
 
-    closeTag = parseBBCodeTag(state.src, start, max, true);
+    const tag = parseBBCodeTag(state.src, start, max, true);
 
-    if (closeTag && closeTag.closing && closeTag.tag === openTag.tag) {
-      if (nesting === 0) {
-        closeTag.line = line;
-        closeTag.block = true;
-        break;
+    if (!tag) {
+      continue;
+    }
+
+    if (tag.closing) {
+      const stack = stacks.get(tag.tag);
+      if (stack && stack.length > 0) {
+        tag.line = line;
+        tag.block = true;
+        matches.set(stack.pop(), tag);
       }
-      nesting--;
+    } else {
+      let stack = stacks.get(tag.tag);
+      if (!stack) {
+        stack = [];
+        stacks.set(tag.tag, stack);
+      }
+      stack.push(line);
     }
+  }
 
-    if (closeTag && !closeTag.closing && closeTag.tag === openTag.tag) {
-      nesting++;
-    }
+  return { matches, endLine: reachableEnd };
+}
 
-    closeTag = null;
+function findBlockCloseTag(state, openTag, startLine, endLine) {
+  const openLine = startLine - 1;
+
+  let cache = state.bbcodeBlockCloseTags;
+  if (!cache || openLine < cache.fromLine || openLine >= cache.endLine) {
+    const built = buildBlockCloseTagMatches(state, openLine, endLine);
+
+    cache = {
+      fromLine: openLine,
+      endLine: Math.max(built.endLine, openLine + 1),
+      matches: built.matches,
+    };
+    state.bbcodeBlockCloseTags = cache;
+  }
+
+  const closeTag = cache.matches.get(openLine);
+
+  // unclosed bbcode block should not be autoclosed by the end of document, and
+  // a close tag outside the current (possibly nested) range does not apply.
+  if (!closeTag || closeTag.tag !== openTag.tag || closeTag.line >= endLine) {
+    return;
   }
 
   return closeTag;
+}
+
+// markdown-it rewrites the per-line offsets (bMarks/tShift/sCount) in place for
+// the content of block quotes and lists and then re-parses those same lines, so
+// a close tag map built for one nesting level describes different lines in the
+// next. Scoping the map to a single `tokenize` call - during which the offsets
+// are stable - keeps the lookup linear without serving stale matches.
+function scopeBlockCloseTagCache(md) {
+  const tokenize = md.block.tokenize;
+
+  md.block.tokenize = function (state, startLine, endLine) {
+    const parentCache = state.bbcodeBlockCloseTags;
+    state.bbcodeBlockCloseTags = null;
+
+    try {
+      return tokenize.call(this, state, startLine, endLine);
+    } finally {
+      state.bbcodeBlockCloseTags = parentCache;
+    }
+  };
 }
 
 function findInlineCloseTag(state, openTag, start, max) {
@@ -246,8 +350,9 @@ function findInlineCloseTag(state, openTag, start, max) {
           closeTag = null;
         } else {
           closeTag.start = j;
-          break;
         }
+        // an inline close tag has to end the line, so it can only start at the last "["
+        break;
       }
     }
   }
@@ -371,6 +476,8 @@ function applyBBCode(state, startLine, endLine, silent, md) {
 
     let lastToken = state.tokens[state.tokens.length - 1];
     lastToken.map = [startLine, nextLine];
+    lastToken.markup = state.src.slice(start, start + info.length);
+    lastToken.meta = { ...lastToken.meta, bbcode: info.tag };
 
     if (closeTag.block) {
       state.md.block.tokenize(state, startLine + 1, nextLine);
@@ -411,6 +518,8 @@ export function setup(helper) {
   helper.registerPlugin((md) => {
     isWhiteSpace = md.utils.isWhiteSpace;
     escapeHtml = md.utils.escapeHtml;
+
+    scopeBlockCloseTagCache(md);
 
     md.block.bbcode.ruler.push("excerpt", {
       tag: "excerpt",

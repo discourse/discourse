@@ -12,6 +12,7 @@ class CookedPostProcessor
     @dirty = false
     @opts = opts
     @post = post
+    @post.rendering_user_id ||= opts[:rendering_user_id] if opts[:rendering_user_id]
     @model = post
     @previous_cooked = (@post.cooked || "").dup
     # NOTE: we re-cook the post here in order to prevent timing issues with edits
@@ -74,7 +75,13 @@ class CookedPostProcessor
         post_number = q["data-post"]
         topic_id = q["data-topic"]
         if topic_id && post_number
-          comparer = QuoteComparer.new(topic_id.to_i, post_number.to_i, q.css("blockquote").text)
+          comparer =
+            QuoteComparer.new(
+              topic_id.to_i,
+              post_number.to_i,
+              q.css("blockquote").text,
+              user: @post.user,
+            )
 
           q["class"] = ((q["class"] || "") + " quote-post-not-found").strip if comparer.missing?
           q["class"] = ((q["class"] || "") + " quote-modified").strip if comparer.modified?
@@ -115,6 +122,7 @@ class CookedPostProcessor
     quoteless_raw = @post.raw.sub(quote_regexp, "").strip
 
     return if @post.raw.strip == quoteless_raw
+    return if !only_the_quote_is_removed?(quoteless_raw)
 
     PostRevisor.new(@post).revise!(
       Discourse.system_user,
@@ -223,6 +231,26 @@ class CookedPostProcessor
 
   private
 
+  def onebox_allowed?(url, onebox)
+    @post.onebox_allowed?(url, onebox, @doc)
+  end
+
+  # quote_regexp cuts raw without parsing it, so it can swallow markup that only
+  # balanced a later "[/quote]" (an opening code fence for example) and revive
+  # content that was inert when the post was validated. Accept the cut only when
+  # the rest of the post cooks exactly as it did with the quote in place.
+  def only_the_quote_is_removed?(quoteless_raw)
+    without_quote = Loofah.html5_fragment(@post.cook(@post.raw, @cooking_options))
+    without_quote.xpath("aside[contains(@class, 'quote')]").each(&:remove)
+    quoteless = Loofah.html5_fragment(@post.cook(quoteless_raw, @cooking_options))
+
+    canonical_cooked(quoteless) == canonical_cooked(without_quote)
+  end
+
+  def canonical_cooked(fragment)
+    fragment.to_html.gsub(/>\s+</, "><").strip
+  end
+
   def post_process_videos
     changes_made = false
 
@@ -236,7 +264,7 @@ class CookedPostProcessor
           # Look for optimized video
           upload = Upload.get_from_url(src)
           if upload && optimized_video = OptimizedVideo.find_by(upload_id: upload.id)
-            optimized_url = Discourse.store.cdn_url(optimized_video.optimized_upload.url)
+            optimized_url = optimized_video.cooked_url
             # Only update if the URL is different
             if container["data-video-src"] != optimized_url
               container["data-original-video-src"] = container["data-video-src"] unless container[

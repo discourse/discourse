@@ -53,5 +53,11 @@ RSpec.describe PendingPostSerializer do
     it "serializes a pending post properly" do
       expect(serializer.as_json).to match expected_attributes
     end
+
+    it "doesn't serialize the author's name when `enable_names` is false" do
+      SiteSetting.enable_names = false
+
+      expect(serializer.as_json).not_to have_key(:name)
+    end
   end
 end

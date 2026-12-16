@@ -11,7 +11,15 @@ hu:
     emotion_neutral:
       title: "😐 Semleges"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Meghívóval"
     tools:
+      catalog_names:
+        create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
+        list_categories: "Kategóriák felsorolása"
+        list_tags: "Címkék felsorolása"
       presets:
         image_generation_custom:
           name: "Egyéni"
@@ -68,6 +76,7 @@ hu:
         edit_post: "Bejegyzés szerkesztése"
         edit_tag: "Címke szerkesztése"
         create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
         move_posts: "Bejegyzések áthelyezése"
         search: "Keresés"
         tags: "Címkék felsorolása"
@@ -103,6 +112,22 @@ hu:
       assign:
         errors:
           not_found: "A téma nem található."
+    appearance_authoring:
+      component_on: "Be"
+      component_off: "Ki"
+      default_theme: "Alapértelmezett téma"
+      colors:
+        light:
+          header_background: "Fejléc"
+      fonts:
+        base_font: "Törzs betűtípus"
+        heading_font: "Fejléc betűkészlet"
+    mcp_theme_access:
+      "on": "Be"
+      "off": "Ki"
+      none: "egy sem"
+    mcp_app_setup:
+      none: "egy sem"
     reviewables:
       ai_tool_action:
         approve:
@@ -118,3 +143,8 @@ hu:
     ai_staff_action_logger:
       updated: "frissítve"
       removed: "eltávolítva"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Megtekintések"
+          posts: "Bejegyzések"

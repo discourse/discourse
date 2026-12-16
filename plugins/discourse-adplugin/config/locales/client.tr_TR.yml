@@ -74,3 +74,7 @@ tr_TR:
           topic_list_between:
             title: "Konular arasında"
             description: "Her N konudan sonra konular arasında gösterilecek reklamlar."
+        dfp_settings:
+          category: "Kategori"
+          not_set: "Ayarlanmamış"
+          save: "Kaydet"

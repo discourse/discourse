@@ -15,6 +15,9 @@ if !ARGV.include?("-E") && !ARGV.include?("--env") &&
      (%w[development test].include?(ENV["RAILS_ENV"]) || !ENV["RAILS_ENV"])
   dev_mode = true
 
+  # The server defaults RACK_ENV to production, which Rails falls back to when RAILS_ENV is unset
+  ENV["RACK_ENV"] ||= ENV["RAILS_ENV"] || "development"
+
   if !ARGV.include?("-c") && !ARGV.include?("--config-file")
     ARGV.push("-c")
     ARGV.push(File.expand_path("../../config/pitchfork.conf.rb", Pathname.new(__FILE__).realpath))

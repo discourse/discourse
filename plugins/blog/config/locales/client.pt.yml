@@ -14,11 +14,22 @@ pt:
         preview_archive: Arquivo
         desktop: Desktop
         mobile: Móvel
+        save: Guardar
+        about_tab: Sobre
+        blog_slug: Slug
+        settings_tab: Configurações
+        theme_tab: Tema
+        column_name: Nome
+        column_category: Categoria
+        column_status: Estado
+        path_formats:
+          custom: Personalizar
         themes: Temas
         theme_name: Nome do tema
         edit: Editar
         activate: Ativar
         preview: Pré-visualização
+        customize: Personalizar
         import: Importar
         export: Exportar
         active: Ativo
@@ -31,6 +42,8 @@ pt:
         change:
           title: título
           body: corpo
+          tags: etiquetas
+        settings_button: Configurações
       review:
         create: Criar ligação
         copy: Copiar
@@ -47,6 +60,8 @@ pt:
         edit: Editar
         status: Estado
         replies: Respostas
+        title: Título
+      all: Todos
       drafts: Rascunhos
       preview: Pré-visualização
       unpublish: Anular a publicação

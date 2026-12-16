@@ -14,19 +14,96 @@ es:
     rss_polling:
       title: Encuesta RSS
     admin:
+      logs:
+        staff_actions:
+          actions:
+            create_rss_polling_feed: crear feed RSS
+            update_rss_polling_feed: actualizar feed RSS
+            destroy_rss_polling_feed: eliminar feed RSS
+            enable_rss_polling_feed: activar feed RSS
+            disable_rss_polling_feed: desactivar feed RSS
+            poll_rss_polling_feed: consultar feed RSS ahora
       rss_polling:
+        feed_settings: Ajustes del feed
+        discourse_settings: Ajustes de Discourse
         author: Autor
         feed_url: URL
+        feed_url_must_be_http: Introduce una URL de feed válida que empiece por http:// o https://.
         discourse_category: Categoría
         discourse_tags: Etiquetas
+        required_tags_hint: "Esta categoría requiere una de estas etiquetas; añade una o los temas importados se rechazarán:"
+        required_tag_error: 'Añade al menos %{count} etiqueta(s) del grupo «%{tag_group}»; de lo contrario, los temas importados se rechazarán.'
+        feed_category_filter: Filtro de categoría
+        feed_category_filter_description: Importar solo los elementos cuya categoría en el feed contenga este texto (sin distinguir mayúsculas y minúsculas). Deja en blanco para importarlo todo.
+        showing: "Mostrando los primeros %{count} de %{total} elementos."
         feeds:
+          title: Feeds
+          nav_description: Gestionar los feeds RSS/Atom que se importan en Discourse.
+          description: Configurar los feeds RSS/Atom que se consultan periódicamente y se importan como temas.
+          add: Añadir feed
+          add_header: Añadir feed
+          edit_header: Editar feed
+          empty: Todavía no has configurado ningún feed.
           edit: Editar
           delete: Eliminar
+          enable: Activar feed
+          disable: Desactivar feed
+          back: Volver a los feeds
           save: Guardar
           confirm_delete: "¿Seguro que quieres eliminar este feed?"
+          delete_success: Feed eliminado
+          save_success: Feed guardado
+          enable_success: Feed activado
+          disable_success: Feed desactivado
         test:
+          button: Probar feed
           title: Vista previa
+          empty: Este feed no ha devuelto ningún elemento.
           dismiss: Descartar
+          would_import: Se importaría
+          summary:
+            would_import: "%{count} se importarían"
+            already_imported: "%{count} ya importados"
+            skipped: "%{count} se omitirían"
+          already_imported: "Ya importado: el sondeo actualizaría el <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tema existente</a>."
+          already_imported_plain: "Ya importado: el sondeo actualizaría el tema existente."
+          skip_reasons:
+            missing_content: Omitido — el elemento no tiene contenido.
+            missing_title: Omitido — el elemento no tiene título.
+            invalid_url: Omitido — el elemento no tiene un enlace válido desde el que importar.
+            category_filter_mismatch: "Omitido — categorías del elemento: %{categories}"
+            category_filter_mismatch_none: Omitido — el elemento no tiene categorías.
+          errors:
+            fetch_failed: No se ha podido obtener el feed. Comprueba que la URL sea correcta y accesible.
+            parse_failed: La respuesta no parece un feed RSS o Atom válido.
+            invalid_feed: No se ha podido leer el feed porque tiene un formato incorrecto.
+            blank_feed_url: Introduce la URL de un feed para probarlo.
+            category_deleted: La categoría en la que este feed importa ya no existe. Edita el feed y elige una nueva categoría.
+            unknown: No se ha podido leer este feed. Puede que no esté disponible temporalmente o que esté devolviendo contenido inesperado. Prueba el feed para diagnosticar el problema o consulta los registros para obtener más detalles.
         status:
           enabled: Activado
           disabled: Desactivado
+          disabled_note: No se sondeará según la programación
+        history:
+          recent: Sondeos recientes
+          show_older: "Ver %{count} más antiguos"
+          poll_now: Consultar ahora
+          poll_now_dirty: Guarda los cambios antes de consultar el feed.
+          poll_now_disabled: Activa el feed antes de consultarlo.
+          poll_confirm: Si lo consultas ahora, se obtendrá este feed y se importarán o actualizarán temas. ¿Continuar?
+          poll_started: Consulta iniciada — el último intento aparecerá aquí en breve.
+          empty: Este feed aún no se ha consultado.
+          no_items: No se procesó ningún elemento en esta consulta.
+          no_changes: Sin cambios
+          imported_count: "%{count} importados"
+          updated_count: "%{count} actualizados"
+          skipped_count: "%{count} omitidos"
+          failed_count: "%{count} fallidos"
+          imported: "Importado como un <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tema</a> nuevo."
+          imported_plain: "Importado como un tema nuevo."
+          updated: "Se actualizó el <a href='%{topic_url}' target='_blank' rel='noopener noreferrer'>tema existente</a>."
+          updated_plain: "Se actualizó el tema existente."
+          failed: Error al importar.
+          failed_reasons:
+            import_rejected: "No se ha podido importar — el elemento no tiene un enlace válido desde el que importar."
+            import_error: "No se ha podido importar: %{error}"

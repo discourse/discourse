@@ -38,10 +38,10 @@ Content-Type: application/json
 | `agent_id`            | Integer | Optional\*                              | Identifier for the agent.                                                                                       |
 | `agent_name`          | String  | Optional\*                              | Alternative identifier for the agent.                                                                           |
 | `query`               | String  | **Yes**                                 | The user's prompt/question.                                                                                     |
-| `username`            | String  | Required if `user_unique_id` is omitted | Used incase the chat PM needs to be associated with an existing user.                                           |
+| `username`            | String  | Required if `user_unique_id` is omitted | Used in case the chat PM needs to be associated with an existing user.                                          |
 | `user_unique_id`      | String  | Required if `username` is omitted       | Identifies the end-user. Creates/reuses a staged user keyed by custom field `ai-stream-conversation-unique-id`. |
 | `preferred_username`  | String  | Optional\*                              | Username for the user (if `user_unique_id` is not used).                                                        |
-| `topic_id`            | Integer | Optional                                | Continue an existing PM conversation.                                                                           |
+| `topic_id`            | Integer | Optional                                | Continue an existing PM that already includes the user and the agent's bot.                                     |
 | `custom_instructions` | String  | Optional                                | Appended into the agent prompt context.                                                                         |
 
 **Note:** You must identify the end-user by either `username` (existing Discourse user) or `user_unique_id`.
@@ -160,12 +160,14 @@ The client executes the tool and resumes the stream:
 }
 ```
 
-The server reloads the saved prompt state, inserts the tool result, continues generation, and streams more `partial` chunks.
+The server validates the entire batch before continuing. Submit one result per call, using the `id` from the event as `tool_call_id`. If the server rejects missing, unexpected, or duplicate IDs, correct the submission using the **same token** before its original deadline. Do not run completed tools again.
+
+Once the round advances, the old token is spent. Use the **new token** from each subsequent `tool_calls` event. If the server accepts the results but cannot continue because the source post was deleted or access was revoked, it can retain those results privately until the original deadline. A retry on that token reuses the stored results; it cannot replace them.
 
 ### Tool Limits
 
 - Max custom tools: **20**
-- Max tool results: **20**
+- Max caller tool calls and results per round: **20**
 - Max custom tool definition size: **10,000 bytes**
 - Max tool result content size: **100 KB**
 - Resume TTL: **15 minutes**
@@ -285,3 +287,11 @@ end
 
 - If you want the conversation to be in the name of a new staged user, pass the `unique_user_id` and `preferred_username` as the new desired username and skip the `username` field.
 - If you want to converse using an existing user, pass that user's `username` and skip the `unique_user_id` and `preferred_username` fields.
+
+## Running a saved custom tool directly
+
+Use an administrator's granular API key with `ai:run_custom_tool`. Restrict `tool_id` to the intended IDs; leaving it blank grants access to every enabled custom tool. Send `POST /admin/plugins/discourse-ai/ai-tools/:tool_id/run.json` with a JSON body such as `{"arguments": {"query": "example"}}`. Success returns `{"output": ...}` without creating a conversation.
+
+Add `ai:list_custom_tools` to the same key for discovery. `GET /admin/plugins/discourse-ai/ai-tools/runnable.json` lists enabled tools the key can run, with their IDs, names, descriptions, and parameters. It does not expose tool scripts or secret bindings.
+
+The tool runs its saved script and can use its bound secrets. Topic read scopes do not limit what the script can read or change.

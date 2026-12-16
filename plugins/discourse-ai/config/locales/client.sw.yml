@@ -38,11 +38,28 @@ sw:
             canned_reply:
               label: "Jibu"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Barua Taka"
+      review_bulk:
+        refresh: "Rudisha Tena"
+        columns:
+          user: "Mtumiaji"
+          reason: "Sababu"
+          created: "Imetengenezwa"
+      review_scan:
+        pagination:
+          previous: "Uliopita"
+          next: "Ijayo"
       ai_decoded_transcript:
         type: "Aina"
         error: "Hitilafu"
         response: "Mwitikio"
+      post_image_captions:
+        image_descriptions:
+          apply: "Tumia"
       discourse_workflows:
+        ai_tool:
+          list_item: "Listi kitu"
         classify:
           text: "Neno"
           upload_ids: "Picha"
@@ -59,19 +76,25 @@ sw:
       llm_selector:
         none: "Hakuna"
       features:
-        disabled: "(imezuiwa)"
-        groups: "Makundi:"
+        table:
+          enabled: "Imeruhusiwa"
+          groups: "Makundi"
+        chatbot:
+          places:
+            none: "Haijapatikana"
         no_groups: "Hakuna"
         edit: "Mipangilio"
         nav:
           enabled: "Imeruhusiwa"
         filters:
-          all: "Yote"
           reset: "Weka/Anzisha Upya"
         sentiment:
           enabled: "Imeruhusiwa"
         search:
           name: "Tafuta"
+        review_queue:
+          setting_groups:
+            settings: "Mipangilio"
         image_caption:
           setting_groups:
             settings: "Mipangilio"
@@ -80,7 +103,17 @@ sw:
       modals:
         select_option: "Chagua chaguo moja..."
       translations:
-        category_scope: "Kategoria"
+        settings:
+          ai_translation_category_scope:
+            label: "Kategoria"
+          ai_translation_personal_messages:
+            choices:
+              none: "Hakuna"
+              all: "Yote"
+          content_localization_language_switcher:
+            choices:
+              none: "Hakuna Mtu"
+              all: "Kila Mtu"
         model_progress:
           detail:
             columns:
@@ -95,6 +128,8 @@ sw:
               title: "Kategoria"
             tag:
               title: "Lebo"
+        admin_actions:
+          enabled: "Imeruhusiwa"
         stats:
           eta_hours:
             one: "saa %{count}"
@@ -108,6 +143,8 @@ sw:
             other: "%{count} machapisho"
       spam:
         short_title: "Barua Taka"
+        no_llm_selected: "Hakuna"
+        no_decision_model_selected: "Hakuna"
         enable: "Wezesha"
         test_modal:
           spam: "Barua Taka"
@@ -142,6 +179,27 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
+          setup:
+            roles:
+              title:
+                admin: "Kiongozi"
+                moderator: "Msimamizi"
+        tool_groups:
+          users: "Watumiaji"
+        tools_modal:
+          description: "Maelezo"
+          group: "Kikundi"
+          selected: "(%{count}) imechaguliwa"
+          all_groups: "Vikundi vyote"
+          selected_count_label: "imechaguliwa"
+          mcp_server_assigned: "Kukabidhi"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -168,6 +226,8 @@ sw:
         name: "Jina"
         description: "Maelezo"
         summary: "Muhtasari"
+        select_credential: "chagua"
+        done: "Imekwisha"
         save: "Hifadhi"
         remove_parameter: "Ondoa"
         parameter_required: "Muhimu na Inahitajika"
@@ -181,6 +241,40 @@ sw:
         edit: "Hariri"
         delete: "Futa"
         embedding: "Ambatanisha"
+      concepts:
+        edit: "Hariri"
+        seed:
+          refresh: "Rudisha Tena"
+        delete: "Futa"
+        columns:
+          topics: "Mada"
+          posts: "Machapisho"
+        statuses:
+          active: "Amilifu"
+        form:
+          name: "Jina"
+          description: "Maelezo"
+        shared_topics_count:
+          one: "%{count} topiki"
+          other: "%{count} Topiki"
+        tagged_topics: "Mada zilizotajwa"
+        topic_columns:
+          topic: "Mada"
+          relevance: "Umuhimu"
+        activity:
+          views: "Imeonwa"
+          posts: "Machapisho"
+          topics: "Mada"
+          top_topics: "Mada za juu"
+          participant_posts:
+            one: "%{count} chapisho"
+            other: "%{count} machapisho"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"
@@ -271,6 +365,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

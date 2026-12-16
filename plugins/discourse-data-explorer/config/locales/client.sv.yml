@@ -5,47 +5,136 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Skapa fråga i Data Explorer"
+            data_explorer_query_updated: "Uppdatera fråga i Data Explorer"
+            data_explorer_query_deleted: "Ta bort fråga i Data Explorer"
+      site_settings:
+        categories:
+          discourse_data_explorer: "Discourse Data Explorer"
   js:
     discourse_ai:
       features:
         data_explorer:
           name: "Datautforskaren"
+          description: "Frågegenerering med AI i Data Explorer"
+          query_generation: "Frågegenerering"
     errors:
       explorer:
         no_semicolons: "Ta bort semikolon från sökningen."
         dirty: "Du måste spara sökningen innan du kör."
+    data_explorer:
+      admin_dashboard_card:
+        no_results: "Inga resultat"
+      manage_reports_hint:
+        title: "Skapa en fråga i Data Explorer"
+        description: "Skriv en egen SQL-fråga för att ta fram den information som är särskilt intressant för ditt forum."
     explorer:
+      resize_editor: "Ändra höjden på frågeredigeraren"
+      default_query_notice: "Det här är en förvald fråga. SQL-koden kan inte redigeras. Skapa en ny fråga om du vill redigera SQL-koden."
+      view_query: "Visa"
+      queries: "Frågor"
+      back_to_queries: "Tillbaka till frågorna"
+      query_details: "Frågedetaljer"
+      query_created: "Frågan har skapats!"
+      mode:
+        label: "Läge för att skapa frågor"
+        manual: "Skriv SQL"
+        ai: "Generera med AI"
       or: "eller"
       admins_only: "Datautforskaren är endast tillgänglig för administratörer."
+      hidden_relation: "Du har inte åtkomst till det här innehållet."
       allow_groups: "Tillåt att grupper går till denna sökning"
       title: "Datautforskaren"
+      create: "Skapa"
+      new_query: "Ny fråga"
       create_placeholder: "Sökningsnamn..."
       description_placeholder: "Ange en beskrivning här"
       ai:
+        description_title: "Generera med AI"
+        description_hint: "Beskriv vad du vill ha med vanligt språk. Vi skapar SQL-frågan, namnet och beskrivningen åt dig."
+        description_placeholder: "t.ex. visa antal nya registreringar över tid"
+        regenerate_placeholder: "t.ex. Begränsa frågan till 50 resultat"
+        prompt_label: "Instruktion"
+        workflow_title: "AI-assistent för SQL-frågor"
         generate: "Generera"
+        regenerate: "Generera fråga"
+        generating: "Skapar frågan med AI…"
+        generation_timeout: "Det tog för lång tid att skapa frågan med AI. Du kan skriva SQL-frågan själv."
+        generation_error: "Det gick inte att skapa frågan."
+        save_query: "Spara frågan"
+        write_manually: "Skriv SQL manuellt"
+        sql_label: "SQL"
       import:
+        label: "Importera fråga"
         unparseable_json: "JSON-fil kan inte tolkas."
         wrong_json: "Fel JSON-fil. En JSON-fil bör innehålla ett 'query'-objekt, som åtminstone bör ha en 'sql'-egenskap."
       help:
         label: "Hjälp"
         modal_title: "Hjälp med Datautforskaren"
+        auto_resolution: "<h2>Automatisk entitetsmatchning</h2> <p>När frågan returnerar ett entitets-ID kan Data Explorer automatiskt ersätta det med entitetens namn och annan användbar information i frågeresultaten. Automatisk entitetsmatchning är tillgänglig för <i><b>user_id</b></i>, <i><b>group_id</b></i>, <i><b>topic_id</b></i>, <i><b>category_id</b></i>, <i><b>badge_id</b></i> och <i><b>reviewable_id</b></i>. Testa genom att köra frågan här:</p> <pre><code>SELECT user_id\nFROM posts</code></pre>"
+        custom_params: "<h2>Skapa egna parametrar</h2> <p>Om du vill skapa egna parametrar för dina frågor lägger du till följande överst i frågan och följer formatet:</p> <pre><code>-- [params]\n-- int :num = 1\n\nSELECT :num</code></pre> <p><i>Obs! Den första raden med [params] måste finnas. Skriv två bindestreck före den och varje egen parameter som du vill deklarera.</i></p>"
+        default_values: "<h3>Standardvärden</h3> <p>Du kan ange parametrar med eller utan standardvärden. Standardvärden visas i ett textfält under frågeredigeraren, där du kan ändra dem. Parametrar utan standardvärde får också ett textfält, men det är tomt och markeras med rött.</p> <pre><code>-- [params]\n-- text :username = my_username\n-- int :age</code></pre>"
+        data_types: "<h3>Datatyper</h3> <p>Här är några vanliga datatyper:</p> <ul> <li><b>integer</b> - signerat heltal på fyra byte</li> <li><b>text</b> - teckensträng med variabel längd</li> <li><b>boolean</b> – sant/falskt</li> <li><b>date</b> - kalenderdatum (år, månad, dag)</li> <li><b>current_user_id</b> - ID för användaren som kör frågan (läggs till automatiskt, användbart i grupprapporter)</li> </ul> <p>Mer information om datatyper finns på <a href='http://www.postgresql.org/docs/9.3/static/datatype.html#DATATYPE-TABLE' target='_blank'>den här webbplatsen</a>.</p>"
       schema:
         title: "Databasschema"
         filter: "Sök..."
+        search_tables: "Sök bland tabeller"
+        hide: "Dölj schema"
+        show: "Visa schema"
         sensitive: "Innehållet i denna kolumn kan innehålla särskilt känslig eller privat information. Var försiktig när du använder innehållet i denna kolumn."
       types:
         bool:
           yes: "Ja"
           no: "Nej"
           null_: "Tomt"
+      view_json: "Visa JSON"
       save: "Spara ändringar"
+      saverun: "Spara ändringar och kör"
       run: "Kör"
+      undo: "Förkasta ändringar"
       delete: "Ta bort"
+      delete_confirm: "Är du säker på att du vill ta bort den här frågan?"
+      delete_success: "Frågan har tagits bort"
+      recover: "Återställ fråga"
+      dashboard:
+        add: "Lägg till på översiktspanelen"
+        remove: "Ta bort från översiktspanelen"
+        added: "Frågan har lagts till på översiktspanelen"
+        removed: "Frågan har tagits bort från översiktspanelen"
+        unmountable: "Frågor med obligatoriska parametrar utan standardvärde kan inte visas på översiktspanelen"
+      sql_label: "SQL"
+      run_with_explain: "Kör med exekveringsplan"
+      run_options: "Fler köralternativ"
+      view:
+        label: "Visningsläge för resultat"
       chart:
         form:
           label: "Diagramtyp"
+          line: "Linje"
           bar: "Stapel"
+          stacked: "Staplat"
+          dual_axis: "Dubbla axlar"
+        tooltip:
+          total: "Totalt: %{count}"
+      chart_empty:
+        no_rows: "Inga rader att visa i ett diagram."
+        no_numeric: "Den här frågan innehåller inga numeriska kolumner att visa i ett diagram."
+        no_numeric_with_columns: "Den här frågan innehåller inga numeriska kolumner som kan visas i diagrammet (ignorerade kolumner: %{columns})."
+        view_as_table: "Visa som tabell"
+      chart_footnote:
+        ignored: "Kolumner som inte visas i diagrammet: %{columns}"
+      export_as:
+        label: "Exportera som…"
+        results_json: "Resultat (JSON)"
+        results_csv: "Resultat (CSV)"
+        query_json: "Frågans definition (JSON)"
       run_time: "Sökning slutförd efter %{value} ms."
+      cached_result_notice: "Visar cachelagrade resultat från %{relative_time}."
       result_count:
         one: "%{count} resultat."
         other: "%{count} resultat."
@@ -55,14 +144,26 @@ sv:
       name: "Namn"
       query_groups: "Grupper"
       query_tags: "Taggar"
+      automatic_tag_mandatory: "Den här taggen läggs till automatiskt och kan inte tas bort."
       link: "Länk för"
       report_name: "Rapport"
       query_description: "Beskrivning"
       query_time: "Senast körd"
       query_user: "Skapat av"
       column: "Kolumn %{number}"
+      save_params: "Ange standardvärden"
       reset_params: "Återställ"
+      search_placeholder: "Sök frågor…"
+      filter_by_tag: "Filtrera efter tagg"
+      filter_by_this_tag: "Filtrera listan efter den här taggen"
       no_search_results: "Tyvärr kunde vi inte hitta några resultat som stämmer överens med din text."
+      form:
+        errors:
+          invalid: "Ogiltigt"
+          no_such_category: "Ingen sådan kategori"
+          no_such_group: "Ingen sådan grupp"
+          invalid_date: "%{date} är ett ogiltigt datum"
+          invalid_time: "%{time} är en ogiltig tid"
     group:
       reports: "Rapporter"
     admin:
@@ -72,10 +173,55 @@ sv:
             data_explorer:
               run_queries: "Kör frågor för datautforskaren. Begränsa API-nyckeln till en viss uppsättning frågor genom att specificera fråge-ID:n."
     discourse_workflows:
+      node_unavailable:
+        requires_data_explorer: "Kräver att insticksmodulen Data Explorer är aktiverad"
       nodes:
         "action:sql": "Datautforskaren"
+      node_descriptions:
+        "action:sql": "Kör en skrivskyddad SQL-fråga mot databasen"
       sql:
+        operation: "Frågetyp"
+        operation_description: "Så här kör du frågan"
+        operation_queries: "Fördefinierade frågor"
+        operation_raw: "Egen SQL-fråga"
         query_id: "Sökning"
+        query_id_description: "Välj en sparad fråga att köra"
+        query_params: "Frågeparametrar"
+        query_params_description: "Fyll i parametrarna för den valda frågan"
+        query: "SQL-fråga"
+        params: "Frågeparametrar"
+        params_description: "Parametrar kan användas som :my_param i SQL-frågan."
+        add_param: "Lägg till parameter"
+        param_name: "Parameter"
         param_value: "Värde"
         output:
           results: "Resultat"
+          no_results: "Inga resultat"
+    discourse_automation:
+      scriptables:
+        recurring_data_explorer_result_pm:
+          fields:
+            recipients:
+              label: Skicka till användare, grupp eller e-postadress
+            query_id:
+              label: Fråga i Data Explorer
+            query_params:
+              label: Frågeparametrar i Data Explorer
+            skip_empty:
+              label: Skicka inget privatmeddelande om inga resultat finns
+            attach_csv:
+              label: Bifoga resultatfilen i CSV-format till privatmeddelandet
+            users_from_group:
+              label: Skicka ett privatmeddelande till varje gruppmedlem
+        recurring_data_explorer_result_topic:
+          fields:
+            topic_id:
+              label: Ämne där frågeresultaten ska publiceras
+            query_id:
+              label: Fråga i Data Explorer
+            query_params:
+              label: Frågeparametrar i Data Explorer
+            skip_empty:
+              label: Hoppa över publiceringen om inga resultat finns
+            attach_csv:
+              label: Bifoga resultatfilen i CSV-format till inlägget

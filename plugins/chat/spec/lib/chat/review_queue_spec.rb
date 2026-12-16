@@ -17,6 +17,29 @@ describe Chat::ReviewQueue do
     chat_channel.add(flagger)
   end
 
+  context "when the first flagger deletes their account" do
+    fab!(:other_flagger) { Fabricate(:user, refresh_auto_groups: true) }
+
+    before { chat_channel.add(other_flagger) }
+
+    it "keeps the reviewable with the other flags" do
+      queue.flag_message(message, guardian, ReviewableScore.types[:off_topic])
+      queue.flag_message(
+        message,
+        Guardian.new(other_flagger),
+        ReviewableScore.types[:inappropriate],
+      )
+      reviewable = Chat::ReviewableMessage.find_by(target: message)
+
+      UserDestroyer.new(admin).destroy(flagger)
+
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_scores.pending.pluck(:user_id)).to contain_exactly(
+        other_flagger.id,
+      )
+    end
+  end
+
   describe "#flag_message" do
     it "raises an error when the user is not allowed to flag" do
       UserSilencer.new(flagger).silence
@@ -305,13 +328,16 @@ describe Chat::ReviewQueue do
     end
 
     context "when immediately taking action" do
-      it "agrees with the flag and deletes the chat message" do
-        queue.flag_message(
-          message,
-          admin_guardian,
-          ReviewableScore.types[:off_topic],
-          take_action: true,
-        )
+      it "agrees with the flag and deletes the chat message without queuing a removal notice" do
+        Jobs.run_later!
+        expect {
+          queue.flag_message(
+            message,
+            admin_guardian,
+            ReviewableScore.types[:off_topic],
+            take_action: true,
+          )
+        }.not_to change { Jobs::SendSystemMessage.jobs.size }
 
         reviewable = Chat::ReviewableMessage.find_by(target: message)
 

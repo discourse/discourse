@@ -44,6 +44,23 @@ RSpec.describe PostSerializer do
         expect(other_serializer.as_json.has_key?(:user_cakedate)).to eq(false)
         expect(other_serializer.as_json.has_key?(:user_birthdate)).to eq(false)
       end
+
+      it "does not include cakedate or birthdate for staff, or once hiding profiles is disabled" do
+        staff_serializer =
+          described_class.new(post, scope: Guardian.new(Fabricate(:admin)), root: false)
+        expect(staff_serializer.as_json.has_key?(:user_cakedate)).to eq(false)
+        expect(staff_serializer.as_json.has_key?(:user_birthdate)).to eq(false)
+
+        SiteSetting.allow_users_to_hide_profile = false
+        tl2_serializer =
+          described_class.new(
+            post,
+            scope: Guardian.new(Fabricate(:user, trust_level: TrustLevel[2])),
+            root: false,
+          )
+        expect(tl2_serializer.as_json.has_key?(:user_cakedate)).to eq(false)
+        expect(tl2_serializer.as_json.has_key?(:user_birthdate)).to eq(false)
+      end
     end
   end
 

@@ -3,6 +3,7 @@
 describe "MCP content access" do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:group)
+  fab!(:moderator)
   fab!(:message) { Fabricate(:private_message_post, user:, recipient: Fabricate(:user)) }
 
   before do
@@ -536,6 +537,169 @@ describe "MCP content access" do
     end
   end
 
+  it "requires private-message read scope before revealing private-message draft state" do
+    private_key = "topic_#{message.topic_id}"
+    compose_key = Draft::NEW_PRIVATE_MESSAGE
+    authorize("mcp:drafts:read")
+
+    [private_key, compose_key].each do |draft_key|
+      call_tool("discourse_get_draft", { draft_key: })
+      aggregate_failures(draft_key) { expect_missing_scope("mcp:private-messages:read") }
+    end
+
+    Draft.set(user, private_key, 0, { reply: "Existing private reply" }.to_json)
+    call_tool("discourse_get_draft", { draft_key: private_key, sequence: 0 })
+    expect_missing_scope("mcp:private-messages:read")
+    expect(response.body).not_to include("Existing private reply")
+  end
+
+  it "requires private-message scopes for drafts that declare a private-message action" do
+    draft_key = Draft::NEW_TOPIC
+    authorize("mcp:drafts:read", "mcp:drafts:write")
+
+    call_tool(
+      "discourse_save_draft",
+      {
+        draft_key:,
+        reply: "Private message body",
+        title: "Private message title",
+        action: "privateMessage",
+        sequence: 0,
+      },
+    )
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.exists?(user_id: user.id, draft_key:)).to eq(false)
+
+    Draft.set(
+      user,
+      draft_key,
+      0,
+      { reply: "Stored private reply", action: "privateMessage" }.to_json,
+    )
+    call_tool("discourse_get_draft", { draft_key: })
+    expect_missing_scope("mcp:private-messages:read")
+    expect(response.body).not_to include("Stored private reply")
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.exists?(user_id: user.id, draft_key:)).to eq(true)
+
+    authorize(
+      "mcp:drafts:read",
+      "mcp:drafts:write",
+      "mcp:private-messages:read",
+      "mcp:private-messages:write",
+    )
+    call_tool("discourse_get_draft", { draft_key: })
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("result", "structuredContent", "data", "reply")).to eq(
+      "Stored private reply",
+    )
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
+    expect(response.status).to eq(200)
+    expect(Draft.exists?(user_id: user.id, draft_key:)).to eq(false)
+  end
+
+  it "requires private-message write scope when overwriting a stored private-message draft" do
+    draft_key = Draft::NEW_TOPIC
+    stored_reply = "Stored private reply"
+    Draft.set(user, draft_key, 0, { reply: stored_reply, action: "privateMessage" }.to_json)
+    authorize("mcp:drafts:read", "mcp:drafts:write")
+
+    call_tool("discourse_save_draft", { draft_key:, reply: "Overwritten reply", sequence: 0 })
+
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+
+    call_tool(
+      "discourse_save_draft",
+      { draft_key:, reply: "Overwritten reply", action: "reply", sequence: 0 },
+    )
+
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+
+    authorize("mcp:drafts:write", "mcp:private-messages:write")
+    call_tool("discourse_save_draft", { draft_key:, reply: "Permitted overwrite", sequence: 0 })
+
+    expect(response.status).to eq(200)
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Permitted overwrite")
+  end
+
+  it "requires private-message scopes when a stored draft marks the private-message archetype" do
+    draft_key = "topic_#{Fabricate(:topic, user:).id}"
+    stored_reply = "Stored archetype reply"
+    Draft.set(
+      user,
+      draft_key,
+      0,
+      { reply: stored_reply, action: "reply", archetypeId: "private_message" }.to_json,
+    )
+    authorize("mcp:drafts:read", "mcp:drafts:write")
+
+    call_tool("discourse_save_draft", { draft_key:, reply: "Overwritten reply", sequence: 0 })
+
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+
+    call_tool("discourse_get_draft", { draft_key:, sequence: 0 })
+    expect_missing_scope("mcp:private-messages:read")
+    expect(response.body).not_to include(stored_reply)
+
+    call_tool("discourse_delete_draft", { draft_key:, sequence: 0 })
+    expect_missing_scope("mcp:private-messages:write")
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq(stored_reply)
+
+    authorize("mcp:drafts:write", "mcp:private-messages:write")
+    call_tool("discourse_save_draft", { draft_key:, reply: "Permitted overwrite", sequence: 0 })
+
+    expect(response.status).to eq(200)
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Permitted overwrite")
+  end
+
+  it "saves stored non-private drafts without private-message scopes" do
+    draft_key = Draft::NEW_TOPIC
+    Draft.set(
+      user,
+      draft_key,
+      0,
+      { reply: "Public draft reply", action: "createTopic", archetypeId: "regular" }.to_json,
+    )
+    authorize("mcp:drafts:write")
+
+    call_tool("discourse_save_draft", { draft_key:, reply: "Updated public reply", sequence: 0 })
+
+    expect(response.status).to eq(200)
+    expect(response.parsed_body.dig("result", "structuredContent", "saved")).to eq(true)
+    expect(Draft.find_by!(user:, draft_key:).parsed_data["reply"]).to eq("Updated public reply")
+  end
+
+  it "excludes bookmarks on trashed private messages without the read scope" do
+    user.update!(admin: true)
+    Group.refresh_automatic_groups_for_user!(user)
+    bookmark =
+      Fabricate(:bookmark, user:, bookmarkable: message, name: "Trashed private bookmark note")
+    message.topic.trash!
+    authorize
+
+    call_tool("discourse_bookmark_list", {})
+
+    expect(response.status).to eq(200)
+    expect(
+      response.parsed_body.dig("result", "structuredContent", "bookmarks").pluck("id"),
+    ).to be_empty
+    expect(response.body).not_to include(bookmark.name)
+
+    authorize("mcp:private-messages:read")
+    call_tool("discourse_bookmark_list", {})
+
+    expect(response.status).to eq(200)
+    expect(
+      response.parsed_body.dig("result", "structuredContent", "bookmarks").pluck("id"),
+    ).to contain_exactly(bookmark.id)
+  end
+
   it "requires the read scope for private-message resources and draft prompts" do
     authorize
     { "topic" => message.topic_id, "post" => message.id }.each do |type, id|
@@ -606,6 +770,20 @@ describe "MCP content access" do
     call_tool("discourse_post_set_deleted", { post_id: reply.id, deleted: false })
     expect(response.status).to eq(200)
     expect(reply.reload.user_deleted).to eq(false)
+  end
+
+  it "refuses to recover a staff-deleted post the caller cannot see" do
+    user.update!(trust_level: TrustLevel[4])
+    topic = Fabricate(:topic, category: Fabricate(:category))
+    Fabricate(:post, topic:, user: moderator, post_number: 1)
+    reply = Fabricate(:post, topic:, user:, post_number: 2)
+    PostDestroyer.new(moderator, reply).destroy
+    authorize
+
+    call_tool("discourse_post_set_deleted", { post_id: reply.id, deleted: false })
+
+    expect(response.status).to eq(403)
+    expect(reply.reload.deleted_at).to be_present
   end
 
   it "excludes private search matches without revealing whether they exist" do
@@ -834,5 +1012,58 @@ describe "MCP content access" do
     expect(response.parsed_body.dig("result", "structuredContent", "posts").pluck("id")).to eq(
       [message.id],
     )
+  end
+
+  context "when a tool creates a topic that needs approval" do
+    subject(:tool_result) do
+      call_tool(
+        "discourse_create_topic",
+        {
+          title: "A topic made through the MCP endpoint",
+          raw: "A complete topic body for approval.",
+        },
+      )
+      response.parsed_body.dig("result", "structuredContent")
+    end
+
+    before do
+      authorize
+      Fabricate(:watched_word, word: "approval", action: WatchedWord.actions[:require_approval])
+    end
+
+    it "returns the queued state" do
+      expect(tool_result).to include("queued" => true, "topic_id" => nil)
+    end
+
+    it "publishes no topic" do
+      expect { tool_result }.not_to change { Topic.where(user:).count }
+    end
+  end
+
+  describe "discourse_read_post_upload" do
+    fab!(:image) { Fabricate(:image_upload, width: 40, height: 30) }
+    fab!(:topic_post, :post)
+
+    before do
+      UploadReference.create!(target: topic_post, upload: image)
+      UploadReference.create!(target: message, upload: image)
+    end
+
+    it "returns the image as image content" do
+      authorize
+      call_tool("discourse_read_post_upload", { post_id: topic_post.id, upload: image.short_url })
+
+      expect(response.status).to eq(200)
+      result = response.parsed_body["result"]
+      expect(result).not_to have_key("structuredContent")
+      expect(result["content"].map { |block| block["type"] }).to eq(%w[text image resource_link])
+    end
+
+    it "requires the private message scope for uploads in private messages" do
+      authorize
+      call_tool("discourse_read_post_upload", { post_id: message.id, upload: image.short_url })
+
+      expect_missing_scope("mcp:private-messages:read")
+    end
   end
 end

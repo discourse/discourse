@@ -207,7 +207,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check the evidence",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       )
 
     DiscourseAi::Completions::Llm.with_prepared_responses(["Child evidence"]) do |canned|
@@ -251,7 +250,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check the evidence",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       )
     DiscourseAi::Completions::Llm.with_prepared_responses(["unused"]) do |canned|
       expect(runner.run[:error]).to eq(I18n.t("discourse_ai.ai_bot.subagent_errors.token_limit"))
@@ -286,7 +284,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check the evidence",
         context: context,
-        parent_llm: model.to_llm,
       )
     DiscourseAi::Completions::Llm.with_prepared_responses(
       ["Bounded child answer"],
@@ -331,6 +328,40 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
     context.server_owned_tools = true
     context.subagent_depth = 2
     expect(agent.runtime_tools(context: context).map(&:name)).not_to include("spawn_agent")
+  end
+
+  it "lets a delegated reader use the requester's access in the parent agent's PM" do
+    group = Fabricate(:group)
+    group.add(user)
+    category = Fabricate(:private_category, group:)
+    child.update!(tools: [["ListCategories", { "read_private" => true }, false]])
+    speaker = Discourse.system_user
+    topic = Fabricate(:private_message_topic, user:, recipient: speaker)
+    context =
+      DiscourseAi::Agents::BotContext.new(
+        user:,
+        topic:,
+        guardian: user.guardian,
+        messages: [{ type: :user, content: "List my categories" }],
+      )
+    bot = DiscourseAi::Agents::Bot.as(speaker, agent: parent.class_instance.new, model:)
+    spawn =
+      DiscourseAi::Completions::ToolCall.new(
+        id: "delegate",
+        name: "spawn_agent",
+        parameters: {
+          agent_id: child.id,
+          prompt: "List my categories",
+        },
+      )
+    list = DiscourseAi::Completions::ToolCall.new(id: "list", name: "categories", parameters: {})
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(
+      [spawn, list, "Child answer", "Final answer"],
+    ) do |_, _, prompts|
+      bot.reply(context)
+      expect(prompts[2].messages.to_s).to include(category.name)
+    end
   end
 
   it "keeps delegation available after more than five child runs while shared work remains" do
@@ -402,7 +433,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check the evidence",
         context: context,
-        parent_llm: model.to_llm,
       )
 
     DiscourseAi::Completions::Llm.with_prepared_responses(Array.new(6, child_response)) do |canned|
@@ -646,7 +676,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check this",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
     expect(disabled_result[:error]).to eq(
       I18n.t("discourse_ai.ai_bot.subagent_errors.unavailable_agent"),
@@ -659,7 +688,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check this",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
     expect(inaccessible_result[:error]).to eq(
       I18n.t("discourse_ai.ai_bot.subagent_errors.unavailable_agent"),
@@ -672,7 +700,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check this",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
     expect(deleted_result[:error]).to eq(
       I18n.t("discourse_ai.ai_bot.subagent_errors.agent_not_allowed"),
@@ -708,7 +735,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
           child_id: child.id,
           prompt: "Check this",
           context: context,
-          parent_llm: DiscourseAi::Completions::Llm.proxy(model),
         ).run
     end
 
@@ -744,54 +770,9 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check this",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
 
     expect(result[:error]).to eq(I18n.t("discourse_ai.ai_bot.subagent_errors.cancelled"))
-  end
-
-  it "truncates oversized child results with the parent tokenizer" do
-    execution_context =
-      DiscourseAi::Completions::ExecutionContext.new(
-        token_usage_tracker: DiscourseAi::Completions::TokenUsageTracker.new,
-      )
-    context =
-      DiscourseAi::Agents::BotContext.new(
-        user: user,
-        messages: [],
-        execution_context: execution_context,
-        subagent_execution_state:
-          DiscourseAi::Agents::SubagentExecutionState.new(
-            execution_context: execution_context,
-            root_token_budget: 40_000,
-          ),
-      )
-    parent_llm = DiscourseAi::Completions::Llm.proxy(model)
-    tokenizer = mock
-    tokenizer.expects(:size).with("Oversized response").returns(30_001)
-    tokenizer
-      .expects(:truncate)
-      .with(
-        "Oversized response",
-        described_class::MAX_RESULT_TOKENS,
-        strict: SiteSetting.ai_strict_token_counting,
-      )
-      .returns("Bounded response")
-    parent_llm.stubs(:tokenizer).returns(tokenizer)
-
-    result = nil
-    DiscourseAi::Completions::Llm.with_prepared_responses(["Oversized response"]) do
-      result =
-        described_class.new(
-          parent_agent: parent.class_instance.new,
-          child_id: child.id,
-          prompt: "Check this",
-          context: context,
-          parent_llm: parent_llm,
-        ).run
-    end
-
-    expect(result).to include(status: "ok", response: "Bounded response", truncated: true)
   end
 
   it "runs approval-capable tools when the child does not require approval" do
@@ -903,7 +884,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "x" * 20_001,
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
     expect(result[:error]).to eq(I18n.t("discourse_ai.ai_bot.subagent_errors.prompt_too_long"))
 
@@ -914,7 +894,6 @@ RSpec.describe DiscourseAi::Agents::SubagentRunner do
         child_id: child.id,
         prompt: "Check this",
         context: context,
-        parent_llm: DiscourseAi::Completions::Llm.proxy(model),
       ).run
     expect(depth_result[:error]).to eq(I18n.t("discourse_ai.ai_bot.subagent_errors.depth_limit"))
   end

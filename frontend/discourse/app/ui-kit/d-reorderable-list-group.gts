@@ -6,6 +6,7 @@ import { isDestroying } from "@ember/destroyable";
 import { guidFor } from "@ember/object/internals";
 import { schedule } from "@ember/runloop";
 import type {
+  ReorderableDestination,
   ReorderableGroupApi,
   ReorderableGroupMember,
   ReorderableMove,
@@ -34,6 +35,15 @@ function follows(left: HTMLElement, right: HTMLElement): boolean {
 
 interface DReorderableListGroupSignature<T> {
   Args: {
+    /** Filters each item's cross-list destinations for all input methods. */
+    canMoveTo?: (item: T, listId: string) => boolean;
+    /**
+     * Arranges eligible destinations in menu order, with optional parent labels.
+     * An incomplete tree falls back to the flat list of eligible destinations.
+     */
+    destinationTree?: (
+      listIds: readonly string[]
+    ) => readonly ReorderableDestination[];
     /**
      * The single move callback for every member list: in-list moves and
      * cross-list moves alike arrive here, already normalized. Return `false`
@@ -82,6 +92,8 @@ export default class DReorderableListGroup<T> extends Component<
    * life, so its identity must not churn with renders.
    */
   api: ReorderableGroupApi<T> = {
+    canMoveTo: (item, listId) => this.args.canMoveTo?.(item, listId) ?? true,
+    destinationTree: (listIds) => this.args.destinationTree?.(listIds),
     token: `d-reorderable-list-group:${guidFor(this)}`,
     generation: () => this.generation,
     registerMember: (member: ReorderableGroupMember) => {

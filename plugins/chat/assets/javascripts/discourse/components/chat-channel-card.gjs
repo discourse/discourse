@@ -1,4 +1,4 @@
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -50,7 +50,6 @@ export default <template>
 
       <div class="chat-channel-card__cta">
         <PluginOutlet
-          @defaultGlimmer={{true}}
           @name="chat-channel-card-cta"
           @outletArgs={{lazyHash channel=@channel}}
         >

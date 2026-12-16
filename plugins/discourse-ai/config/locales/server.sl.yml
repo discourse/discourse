@@ -55,9 +55,22 @@ sl:
         time: "Čas"
       tool_help:
         create_category: "Ustvari novo kategorijo"
+    appearance_authoring:
+      colors:
+        light:
+          header_background: "Glava"
+    mcp_theme_access:
+      none: "brez"
+    mcp_app_setup:
+      none: "brez"
     reviewables:
       ai_tool_action:
         approve:
           title: "Odobri"
         reject:
           title: "Zavrni"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Ogledov"
+          posts: "Prispevki"

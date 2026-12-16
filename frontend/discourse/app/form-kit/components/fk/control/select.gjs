@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { isBlank } from "@ember/utils";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DNativeSelect, {
@@ -16,8 +15,6 @@ const SelectOption = <template>
 </template>;
 
 export default class FKControlSelect extends FKBaseControl {
-  static controlType = "select";
-
   get includeNone() {
     if (isBlank(this.args.field.value)) {
       return true;

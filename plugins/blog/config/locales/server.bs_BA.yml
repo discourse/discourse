@@ -14,8 +14,11 @@ bs_BA:
     about: O nama
     community: Zajednica
     preview: Pregled
+    tags: oznake
     search: Pretraži
     replies:
       one: "%{count} odgovor"
       few: "%{count} odgovora"
       other: "%{count} odgovora"
+    themes:
+      default: Uobičajen

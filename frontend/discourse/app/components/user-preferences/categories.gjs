@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import CategorySelector from "discourse/select-kit/components/category-selector";
@@ -107,7 +106,6 @@ const Categories = <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-preferences-categories"
       @outletArgs={{lazyHash model=@model save=@save}}
     />
@@ -117,7 +115,6 @@ const Categories = <template>
 
   <span>
     <PluginOutlet
-      @connectorTagName="div"
       @name="user-custom-controls"
       @outletArgs={{lazyHash model=@model}}
     />

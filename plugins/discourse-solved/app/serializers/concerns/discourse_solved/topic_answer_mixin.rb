@@ -15,13 +15,15 @@ module DiscourseSolved
     end
 
     def can_have_answer
+      return false if !object.category&.empty_box_on_unsolved?
       return true if SiteSetting.allow_solved_on_all_topics
       return false if !object.private_message? && (object.closed || object.archived)
       scope.allow_accepted_answers?(object)
     end
 
+    # Always sent so the client's cached topic is updated when it changes category.
     def include_can_have_answer?
-      SiteSetting.solved_enabled && object.category&.empty_box_on_unsolved?
+      SiteSetting.solved_enabled
     end
   end
 end

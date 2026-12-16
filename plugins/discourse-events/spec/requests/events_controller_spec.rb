@@ -30,6 +30,54 @@ module DiscourseEvents::Events
         expect(queries_with_3_events.count).to eq(queries_with_1_event.count)
       end
 
+      shared_examples "recurring event index query count" do |topic_mode|
+        it "avoids N+1 queries for recurring events in #{topic_mode} mode" do
+          SiteSetting.discourse_post_event_recurring_topic_mode = topic_mode
+
+          # Warm up route/serializer caches before measuring query counts.
+          get "/discourse-post-event/events.json"
+
+          create_recurring_event =
+            lambda do |days|
+              starts_at = days.days.from_now.change(sec: 0)
+              event =
+                Fabricate(
+                  :event,
+                  original_starts_at: starts_at,
+                  original_ends_at: starts_at + 1.hour,
+                  recurrence: "every_week",
+                )
+
+              topic = event.post.topic
+              topic.custom_fields[
+                DiscourseEvents::Events::Event::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+              ] = (starts_at - 7.days).iso8601
+              topic.save_custom_fields
+            end
+
+          create_recurring_event.call(1)
+          queries_with_1_event = track_sql_queries { get "/discourse-post-event/events.json" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["events"].length).to eq(1)
+
+          create_recurring_event.call(2)
+          create_recurring_event.call(3)
+          queries_with_3_events = track_sql_queries { get "/discourse-post-event/events.json" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["events"].length).to eq(3)
+          expect(
+            response.parsed_body["events"].all? do |event|
+              event["recurrence_anchor_starts_at"].present?
+            end,
+          ).to eq(true)
+
+          expect(queries_with_3_events.count).to eq(queries_with_1_event.count)
+        end
+      end
+
+      include_examples "recurring event index query count", "reuse_topic"
+      include_examples "recurring event index query count", "create_next_topic"
+
       it "excludes deleted events" do
         active_event1 = Fabricate(:event, original_starts_at: 1.day.from_now)
         active_event2 = Fabricate(:event, original_starts_at: 2.days.from_now)
@@ -130,6 +178,63 @@ module DiscourseEvents::Events
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["events"]).not_to be_empty
+      end
+
+      it "preserves interval recurrence dates and durations in a normal listing" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(
+          :event,
+          original_starts_at: Time.utc(2026, 11, 6, 14),
+          original_ends_at: Time.utc(2026, 11, 6, 15),
+          recurrence: "every_two_weeks",
+        )
+
+        get "/discourse-post-event/events.json",
+            params: {
+              after: "2026-11-05",
+              before: "2026-12-01",
+              limit: 2,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].first["occurrences"]).to eq(
+          [
+            { "starts_at" => "2026-11-06T14:00:00.000Z", "ends_at" => "2026-11-06T15:00:00.000Z" },
+            { "starts_at" => "2026-11-20T14:00:00.000Z", "ends_at" => "2026-11-20T15:00:00.000Z" },
+          ],
+        )
+      end
+
+      it "returns the full occurrence limit for a monthly recurrence" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: Time.utc(2026, 11, 6, 14), recurrence: "every_month")
+
+        get "/discourse-post-event/events.json", params: { after: "2026-11-05", limit: 200 }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].first["occurrences"].size).to eq(200)
+      end
+
+      it "rejects JSON listings more than ten years ahead" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_two_weeks")
+
+        get "/discourse-post-event/events.json", params: { after: "2200-01-01", limit: 200 }
+
+        expect(response.status).to eq(400)
+      end
+
+      it "rejects ICS listings more than ten years ahead" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_two_weeks")
+
+        get "/discourse-post-event/events.ics",
+            params: {
+              after: "2200-01-01",
+              before: "2201-01-01",
+            }
+
+        expect(response.status).to eq(400)
       end
 
       it "filters by tags, text, and status" do

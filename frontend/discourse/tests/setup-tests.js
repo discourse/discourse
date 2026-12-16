@@ -54,6 +54,7 @@ import {
   currentSettings,
   resetSettings,
 } from "discourse/tests/helpers/site-settings";
+import setupNavigationGuard from "discourse/tests/navigation-guard";
 import {
   disableLoadMoreObserver,
   enableLoadMoreObserver,
@@ -179,6 +180,22 @@ function reportMemoryUsageAfterTests() {
   });
 }
 
+/**
+ * Sends the reporter how many tests this page will run, as soon as the run
+ * starts. `runStart` counts only the tests that pass the active filters,
+ * unlike the `totalTests` that `QUnit.begin` receives.
+ */
+function reportTestTotal() {
+  QUnit.on("runStart", ({ testCounts }) => {
+    window.Testem.useCustomAdapter(function (socket) {
+      socket.emit("test-metadata", "test-total", {
+        page: window.location.href,
+        total: testCounts.total,
+      });
+    });
+  });
+}
+
 function writeSummaryLine(message) {
   // eslint-disable-next-line no-console
   console.log(`\n${message}\n`);
@@ -196,7 +213,10 @@ export default async function setupTests(config) {
 
   disableCloaking();
 
-  setupDeprecationCounter({ QUnit, origin: target });
+  const deprecationCounter = setupDeprecationCounter({
+    QUnit,
+    origin: target,
+  });
 
   QUnit.config.hidepassed = true;
   QUnit.config.testTimeout = 60_000;
@@ -220,6 +240,16 @@ export default async function setupTests(config) {
 
   const headlessTestem =
     window.Testem && navigator.userAgent.includes("HeadlessChrome");
+
+  // In the browser UI, toolbar changes and manual reloads navigate on purpose
+  if (window.Testem) {
+    setupNavigationGuard({
+      qunit: QUnit,
+      navigation: window.navigation,
+      storage: window.sessionStorage,
+    });
+  }
+
   const preexistingObserved = new Set([
     ...ASYNC_OBSERVERS.keys(),
     ...SYNC_OBSERVERS.keys(),
@@ -303,6 +333,11 @@ export default async function setupTests(config) {
     // never disagree. A consumer whose behaviour depends on windowing therefore needs
     // its own module that opts back in, or its suite says nothing about what ships.
     disableVirtualization();
+
+    Object.defineProperty(window.navigator, "language", {
+      get: () => "en-US",
+      configurable: true,
+    });
   });
 
   QUnit.testDone(function () {
@@ -374,6 +409,9 @@ export default async function setupTests(config) {
     removeCookie("forced_color_mode", { path: "/" });
     removeCookie("color_scheme_id", { path: "/" });
     removeCookie("dark_scheme_id", { path: "/" });
+    // Entering the login or signup route stores the test page URL here, and a
+    // later profile save would navigate to it
+    removeCookie("destination_url");
     enableLoadMoreObserver();
     enableVirtualization();
 
@@ -409,6 +447,11 @@ export default async function setupTests(config) {
   if (getUrlParameter("report_memory") === "1") {
     reportMemoryUsageAfterTests();
   }
+  // With load balancing, test modules load one at a time after the run
+  // starts, so no page knows its total up front.
+  if (window.Testem && !getUrlParameter("loadBalance")) {
+    reportTestTotal();
+  }
   patchFailedAssertion();
 
   setLoadedFaker(FakerModule);
@@ -418,9 +461,16 @@ export default async function setupTests(config) {
   const isPreinstalledPluginTest = !!document.querySelector(
     `link[rel=modulepreload][data-plugin-name="${CSS.escape(target)}"][data-preinstalled="true"]`
   );
+  const isPreinstalledThemeTest = !!document.querySelector(
+    `link[rel=modulepreload][data-theme-id][data-preinstalled="true"]`
+  );
 
-  if (config.RAISE_ON_DEPRECATION ?? (isCoreTest || isPreinstalledPluginTest)) {
+  if (
+    config.RAISE_ON_DEPRECATION ??
+    (isCoreTest || isPreinstalledPluginTest || isPreinstalledThemeTest)
+  ) {
     configureRaiseOnDeprecation();
+    deprecationCounter.failTestsThatCountDeprecations(QUnit);
   }
 }
 

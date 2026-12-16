@@ -10,16 +10,17 @@ import {
 import MoveMenu from "discourse/ui-kit/d-reorderable-list/-internals/parts/move-menu";
 import type {
   MoveTarget,
+  ReorderableDestination,
   ReorderableGroupApi,
   Row,
 } from "discourse/ui-kit/d-reorderable-list/types";
 
 /** The arguments the menu reads, resolved per call rather than captured. */
 interface MoveMenuArgs {
-  group?: Pick<ReorderableGroupApi, "lookupMember">;
+  group?: Pick<ReorderableGroupApi, "lookupMember" | "destinationTree">;
 }
 
-interface MoveMenuCoordinatorOptions {
+interface MoveMenuCoordinatorOptions<T> {
   /** The service that owns every menu's lifecycle and renders its content. */
   menu: MenuService;
 
@@ -36,13 +37,13 @@ interface MoveMenuCoordinatorOptions {
    * The row a menu item acts on, called while the menu renders rather than
    * when it opens, so boundary marks reflect the list as it currently stands.
    */
-  rowFor: (key: string) => Row<unknown> | undefined;
+  rowFor: (key: string) => Row<T> | undefined;
 
   /** The other group members this list can send a row to. */
-  siblings: () => { listId: string; listLabel: string }[];
+  siblings: (item: T) => { listId: string; listLabel: string }[];
 
-  /** Commits an in-list move chosen from the menu. */
-  move: (key: string, target: MoveTarget) => void;
+  /** Commits an in-list move chosen from the menu; true when focus was placed. */
+  move: (key: string, target: MoveTarget) => boolean;
 
   /**
    * Whether a step in this direction, refused at the list's own end, would
@@ -50,7 +51,7 @@ interface MoveMenuCoordinatorOptions {
    * direction when it would, so what it shows and what the accelerator does
    * stay the same answer.
    */
-  canSpill: (target: MoveTarget) => boolean;
+  canSpill: (target: MoveTarget, item: T) => boolean;
 
   /** Announces that an explicit cross-list command was refused. */
   onRefusedMove: (key: string) => void;
@@ -66,7 +67,7 @@ interface MoveMenuCoordinatorOptions {
  * instance's lifecycle and renders its content at the app root, so this holds
  * no instance of its own beyond the one needed to close on its own terms.
  */
-export default class MoveMenuCoordinator {
+export default class MoveMenuCoordinator<T> {
   /** The row whose menu is open, and the list's only record of it. */
   @tracked openKey: string | null = null;
 
@@ -74,10 +75,10 @@ export default class MoveMenuCoordinator {
   #args: () => MoveMenuArgs;
   #listId: () => string;
   #handleFor: (key: string) => HTMLElement | undefined;
-  #rowFor: (key: string) => Row<unknown> | undefined;
-  #siblings: () => { listId: string; listLabel: string }[];
-  #move: (key: string, target: MoveTarget) => void;
-  #canSpill: (target: MoveTarget) => boolean;
+  #rowFor: (key: string) => Row<T> | undefined;
+  #siblings: (item: T) => { listId: string; listLabel: string }[];
+  #move: (key: string, target: MoveTarget) => boolean;
+  #canSpill: (target: MoveTarget, item: T) => boolean;
   #onRefusedMove: (key: string) => void;
   #ownership: symbol | null = null;
 
@@ -98,7 +99,7 @@ export default class MoveMenuCoordinator {
     move,
     canSpill,
     onRefusedMove,
-  }: MoveMenuCoordinatorOptions) {
+  }: MoveMenuCoordinatorOptions<T>) {
     this.#menuService = menu;
     this.#args = args;
     this.#listId = listId;
@@ -137,14 +138,7 @@ export default class MoveMenuCoordinator {
     }
 
     const row = this.#rowFor(key);
-    if (
-      row &&
-      !row.canMoveUp &&
-      !row.canMoveDown &&
-      this.#siblings().length === 0 &&
-      !this.#canSpill("up") &&
-      !this.#canSpill("down")
-    ) {
+    if (!row?.hasMenu) {
       return;
     }
 
@@ -164,7 +158,7 @@ export default class MoveMenuCoordinator {
         // meaning "move on", so Tab instead dismisses the menu and resumes
         // the page's sequence from the handle it was opened at.
         inlineTabOrder: true,
-        data: { list: this.#menuData(), key },
+        data: { list: this.#menuData(row.item), key },
         onClose: () => {
           if (this.#ownership === ownership) {
             this.#ownership = null;
@@ -198,8 +192,11 @@ export default class MoveMenuCoordinator {
     this.#ownership = null;
     this.openKey = null;
     if (this.#instance?.expanded) {
-      // Closed through the instance rather than the service, which offers no
-      // say over the trigger refocus.
+      if (!focusTrigger) {
+        // The menu would otherwise restore focus it owned on close; the list
+        // places focus itself instead.
+        this.#instance.options.focusTarget = () => null;
+      }
       await this.#instance.close({ focusTrigger });
     }
   }
@@ -207,7 +204,8 @@ export default class MoveMenuCoordinator {
   /**
    * A move chosen from the menu: close first, then commit. The close skips
    * the trigger refocus, so the move's own refocus is what places focus — on
-   * the handle of the row that actually moved.
+   * the handle of the row that actually moved. A move that lands nowhere
+   * (an end the neighbour refused) returns focus to the handle instead.
    *
    * @param key - The row to move.
    * @param target - Where to move it.
@@ -215,7 +213,9 @@ export default class MoveMenuCoordinator {
   @action
   onMenuMove(key: string, target: MoveTarget) {
     this.closeMenu(false);
-    this.#move(key, target);
+    if (!this.#move(key, target)) {
+      this.#handleFor(key)?.focus({ preventScroll: true });
+    }
   }
 
   /**
@@ -224,17 +224,20 @@ export default class MoveMenuCoordinator {
    *
    * @param key - The row to move.
    * @param listId - The destination member.
-   * @param close - Closes the menu the item was chosen from.
    */
   @action
-  onMenuMoveToList(key: string, listId: string, close: () => void) {
-    close();
+  async onMenuMoveToList(key: string, listId: string) {
+    await this.closeMenu(false);
+    if (isDestroying(this)) {
+      return;
+    }
     const member = this.#args().group?.lookupMember(listId);
     if (
       !member ||
       !member.acceptMove(this.#listId(), key, member.getItems().length, "menu")
     ) {
       this.#onRefusedMove(key);
+      this.#handleFor(key)?.focus({ preventScroll: true });
       return;
     }
   }
@@ -253,23 +256,32 @@ export default class MoveMenuCoordinator {
       return;
     }
     content
-      .querySelector<HTMLElement>(".d-reorderable-list__move-item")
+      .querySelector<HTMLElement>('[role="menuitem"]')
       ?.focus({ preventScroll: true });
   }
 
   /** What the menu part is handed as its list. Row and spill state stay live. */
-  #menuData() {
-    const siblings = this.#siblings();
+  #menuData(item: T) {
+    const siblings = this.#siblings(item);
+    const remaining = new Set(siblings.map(({ listId }) => listId));
+    const tree = this.#args().group?.destinationTree?.([...remaining]);
+    const coversDestination = (node: ReorderableDestination): boolean =>
+      (!node.listId || remaining.delete(node.listId)) &&
+      (node.children?.every(coversDestination) ?? true);
     return {
+      destinationTree:
+        tree?.length && tree.every(coversDestination) && !remaining.size
+          ? tree
+          : undefined,
       rowFor: (key: string) => this.#rowFor(key),
       // A destination is revalidated when chosen, so retaining the opened
       // menu's choices makes a membership race an announced refusal.
       siblings: () => siblings,
-      canSpill: (target: MoveTarget) => this.#canSpill(target),
+      canSpill: (target: MoveTarget) => this.#canSpill(target, item),
       onMenuMove: (key: string, target: MoveTarget) =>
         this.onMenuMove(key, target),
-      onMenuMoveToList: (key: string, listId: string, close: () => void) =>
-        this.onMenuMoveToList(key, listId, close),
+      onMenuMoveToList: (key: string, listId: string) =>
+        this.onMenuMoveToList(key, listId),
     };
   }
 }

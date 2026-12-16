@@ -11,6 +11,10 @@ class TopicQuery
   PG_MAX_INT = 2_147_483_647
   DEFAULT_PER_PAGE_COUNT = 30
 
+  # Planner cost grows steeply with the number of joined `topic_tags` lookups.
+  MAX_TAGS_FOR_JOINED_LOOKUP = 5
+  private_constant :MAX_TAGS_FOR_JOINED_LOOKUP
+
   def self.validators
     @validators ||=
       begin
@@ -142,8 +146,9 @@ class TopicQuery
     results
   end
 
-  def initialize(user = nil, options = {})
+  def initialize(user = nil, options = {}, &before_first_keyword_search)
     options.assert_valid_keys(TopicQuery.valid_options)
+    @before_first_keyword_search = before_first_keyword_search
     @options = options.dup
     @user = user
     @guardian = options[:guardian] || Guardian.new(@user)
@@ -307,11 +312,9 @@ class TopicQuery
   end
 
   def list_filter
-    query = @options[:q]
-    if @user&.unified_new_enabled? && %w[new new-topics new-replies].include?(@options[:subset])
-      query = "#{query} in:#{@options[:subset]}"
-    end
-    results, topics_filter = filter_results(query)
+    subset = @options[:subset]
+    subset = nil if !@user&.unified_new_enabled? || %w[new new-topics new-replies].exclude?(subset)
+    results, topics_filter = filter_results(@options[:q], subset)
     @invalid_filters = topics_filter.invalid_filters
     results = apply_ordering(results) if results.order_values.empty?
 
@@ -332,7 +335,10 @@ class TopicQuery
           []
         else
           matches, = filter_results
-          matches.where(id: candidate_ids).except(:limit, :offset, :order).distinct.pluck(:id)
+
+          with_keyword_search_timeout(matches) do
+            matches.where(id: candidate_ids).except(:limit, :offset, :order).distinct.pluck(:id)
+          end
         end
     end
 
@@ -586,9 +592,11 @@ class TopicQuery
     apply_pinning &&= %w[activity default].include?(options[:order] || "activity")
     apply_pinning &&= !options[:unordered] || options[:prioritize_pinned]
 
-    topics = prioritize_pinned_topics(topics, options) if apply_pinning
-
-    topics = topics.to_a
+    topics =
+      with_keyword_search_timeout(topics) do
+        topics = prioritize_pinned_topics(topics, options) if apply_pinning
+        topics.to_a
+      end
 
     if options[:preload_posters]
       user_ids = []
@@ -926,11 +934,8 @@ class TopicQuery
       result = result.where("topics.id in (?)", options[:topic_ids]).references(:topics)
     end
 
-    if search = options[:search].presence
-      result =
-        result.where(
-          "topics.id in (select pp.topic_id from post_search_data pd join posts pp on pp.id = pd.post_id where pd.search_data @@ #{Search.ts_query(term: search.to_s)})",
-        )
+    if Topic::KeywordSearch.valid_term?(search = options[:search])
+      result = result.with_post_keywords(search, Post.with_visible_post_types(@guardian))
     end
 
     if state = options[:state]
@@ -1337,7 +1342,16 @@ class TopicQuery
 
   private
 
-  def filter_results(query = @options[:q])
+  def with_keyword_search_timeout(scope, &block)
+    return yield unless scope.respond_to?(:with_keyword_search_timeout)
+
+    @before_first_keyword_search&.call
+    @before_first_keyword_search = nil
+
+    scope.with_keyword_search_timeout(&block)
+  end
+
+  def filter_results(query = @options[:q], subset = nil)
     topics_filter =
       TopicsFilter.new(
         guardian: @guardian,
@@ -1345,7 +1359,7 @@ class TopicQuery
         loaded_topic_users_reference: @guardian.authenticated?,
       )
 
-    results = topics_filter.filter_from_query_string(query)
+    results = topics_filter.filter_from_query_string(query, in_subset: subset)
 
     if !topics_filter.topic_notification_levels.include?(NotificationLevels.all[:muted])
       results = remove_muted_topics(results, @user)
@@ -1389,7 +1403,19 @@ class TopicQuery
 
       if ActiveModel::Type::Boolean.new.cast(@options[:match_all_tags])
         # ALL of the given tags:
-        if tags_arg.length == tags.length
+        if tags_arg.length != tags.length
+          result = result.none # don't return any results unless all tags exist in the database
+        elsif tags.length > MAX_TAGS_FOR_JOINED_LOOKUP
+          result =
+            result.where(
+              id:
+                TopicTag
+                  .where(tag_id: tags)
+                  .group(:topic_id)
+                  .having("COUNT(*) = ?", tags.size)
+                  .select(:topic_id),
+            )
+        else
           tag_subqueries = tags.map { |tag| TopicTag.select(:topic_id).where(tag_id: tag).to_sql }
 
           joined_subqueries = nil
@@ -1407,8 +1433,6 @@ class TopicQuery
           end
 
           result = result.where("topics.id IN (SELECT t0.topic_id FROM #{joined_subqueries})")
-        else
-          result = result.none # don't return any results unless all tags exist in the database
         end
       else
         # ANY of the given tags:

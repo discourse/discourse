@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-classic-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { fn } from "@ember/helper";
 import { computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
 import DButton from "discourse/ui-kit/d-button";

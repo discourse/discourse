@@ -12,8 +12,10 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DiscourseURL from "discourse/lib/url";
 import UserFieldsValidationHelper from "discourse/lib/user-fields-validation-helper";
 import UsernameValidationHelper from "discourse/lib/username-validation-helper";
-import { emailValid } from "discourse/lib/utilities";
-import { findAll as findLoginMethods } from "discourse/models/login-method";
+import { emailValid, escapeExpression } from "discourse/lib/utilities";
+import LoginMethod, {
+  findAll as findLoginMethods,
+} from "discourse/models/login-method";
 import { i18n } from "discourse-i18n";
 
 export default class InvitesShowController extends Controller {
@@ -176,8 +178,24 @@ export default class InvitesShowController extends Controller {
     });
   }
 
-  @computed("email")
+  @computed("externalAuthsOnly", "emailValidation.authenticatedBy")
+  get emailAuthenticatedBy() {
+    return this.externalAuthsOnly
+      ? this.emailValidation?.authenticatedBy
+      : null;
+  }
+
+  @computed("email", "emailAuthenticatedBy")
   get yourEmailMessage() {
+    const provider = this.emailAuthenticatedBy;
+
+    if (provider) {
+      return i18n("invites.your_email_authenticated", {
+        email: escapeExpression(this.email),
+        provider: escapeExpression(provider),
+      });
+    }
+
     return i18n("invites.your_email", { email: this.email });
   }
 
@@ -336,6 +354,7 @@ export default class InvitesShowController extends Controller {
       if (this.authOptions?.email === this.email) {
         return EmberObject.create({
           ok: true,
+          authenticatedBy: provider,
           reason: i18n("user.email.authenticated", {
             provider,
           }),
@@ -368,11 +387,6 @@ export default class InvitesShowController extends Controller {
       failed: true,
       reason: i18n("user.email.invalid"),
     });
-  }
-
-  @computed
-  get ssoPath() {
-    return getUrl("/session/sso");
   }
 
   @computed
@@ -510,5 +524,15 @@ export default class InvitesShowController extends Controller {
         origin: window.location.href,
       },
     });
+  }
+
+  @action
+  continueWithDiscourseConnect() {
+    // The invite key must be sent with a CSRF-protected POST so that an image
+    // in a post (or any other GET of the invite URL) cannot attach the invite
+    // to this browser's session.
+    LoginMethod.buildPostForm(getUrl(`/invites/${this.model.token}/sso`)).then(
+      (form) => form.submit()
+    );
   }
 }

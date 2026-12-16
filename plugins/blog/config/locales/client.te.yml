@@ -12,10 +12,21 @@ te:
         preview_archive: ఆర్కైవ్ చెయ్యండి
         desktop: డెస్క్‌టాప్
         mobile: మొబైల్
+        save: సేవ్ చేయండి
+        about_tab: మా సంఘం గురించి
+        blog_slug: స్లగ్
+        settings_tab: అమరికలు
+        theme_tab: థీమ్
+        column_name: పేరు
+        column_category: వర్గం
+        column_status: స్థితి
+        path_formats:
+          custom: అనురూప
         themes: థీమ్స్
         theme_name: థీమ్ పేరు
         edit: సవరించండి
         preview: ప్రివ్యూ
+        customize: కస్టమైజ్
         export: ఎగుమతి
         active: క్రియాశీల
   js:
@@ -27,6 +38,9 @@ te:
         change:
           title: శీర్షిక
           body: బాడీ
+          author: రచయిత
+          tags: ట్యాగులు
+        settings_button: అమరికలు
       review:
         copy: నకలు
         status:
@@ -41,7 +55,10 @@ te:
         edit: సవరించండి
         status: స్థితి
         replies: ప్రత్యుత్తరాలు
+        title: శీర్షిక
+      all: అన్నీ
       drafts: చిత్తుప్రతులు
       preview: ప్రివ్యూ
+      author: రచయిత
       unpublish: ప్రచురణ తీసివేయండి
       appearance_link: స్వరూపం

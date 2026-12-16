@@ -4,18 +4,29 @@ module DiscourseReactions
   module McpTools
     class SetReaction
       REQUIRED_SCOPES = %w[discourse-reactions:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          reaction: DiscourseMcp::SchemaDefinition.string(min_length: 1, max_length: 100),
+        )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          post_id: DiscourseMcp::OutputSchema::INTEGER,
-          reaction: DiscourseMcp::OutputSchema::STRING,
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer,
+          reaction: DiscourseMcp::SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
         reaction = arguments.fetch("reaction")
+        target_post =
+          DiscourseMcp::ToolHelpers.visible_post!(
+            arguments.fetch("post_id"),
+            request_context,
+            access: :write,
+          )
 
         DiscourseReactions::PostReaction::Toggle.call(
           params: {
-            post_id: arguments.fetch("post_id"),
+            post_id: target_post.id,
             reaction:,
           },
           guardian: request_context.guardian,

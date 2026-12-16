@@ -108,7 +108,7 @@ export default class Revisions extends Component {
         {{/if}}
         {{#if @model.reply_to_post_number_changes}}
           <div class="row reply-to-changes">
-            {{dIcon "share"}}
+            {{dIcon "reply"}}
             {{#if @model.reply_to_post_number_changes.previous}}
               #{{@model.reply_to_post_number_changes.previous.post_number}}
               {{#if
@@ -210,7 +210,6 @@ export default class Revisions extends Component {
 
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="post-revisions"
           @outletArgs={{lazyHash model=@model}}
         />

@@ -3,7 +3,6 @@
 require "final_destination"
 require "image_processing/instrumentation"
 require "mini_mime"
-require "open-uri"
 require "tempfile"
 
 class FileHelper
@@ -42,6 +41,37 @@ class FileHelper
     filename.match?(supported_playable_media_regexp)
   end
 
+  def self.contained_path(path, *directories)
+    path = File.expand_path(path)
+    path if path.start_with?(*directories.map { File.join(File.expand_path(it), "") })
+  end
+
+  def self.path_has_dot_segments?(path)
+    path.split("/").intersect?(%w[. ..])
+  end
+
+  # Allow symlinked roots. This check assumes the directory tree is not concurrently modified.
+  def self.contained_path_without_symlinks(path, *directories)
+    directory = directories.find { |root| contained_path(path, root) }
+    return if !directory
+
+    root = File.expand_path(directory)
+    expanded_path = File.expand_path(path)
+    current = root
+    expanded_path
+      .delete_prefix(File.join(root, ""))
+      .split("/")
+      .each do |segment|
+        current = File.join(current, segment)
+        return nil if File.lstat(current).symlink?
+      end
+    expanded_path
+  rescue Errno::ENOENT
+    expanded_path
+  rescue SystemCallError
+    nil
+  end
+
   # https://guides.rubyonrails.org/security.html#file-uploads
   def self.sanitize_filename(filename)
     filename.strip.tap do |name|
@@ -56,19 +86,15 @@ class FileHelper
     end
   end
 
-  class FakeIO
-    attr_accessor :status, :meta
-  end
-
   def self.download(
     url,
     max_file_size:,
     tmp_file_name:,
     follow_redirect: false,
-    read_timeout: 5,
     skip_rate_limit: false,
     verbose: false,
     validate_uri: true,
+    read_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -85,53 +111,69 @@ class FileHelper
         skip_rate_limit: skip_rate_limit,
         verbose: verbose,
         validate_uri: validate_uri,
-        timeout: read_timeout,
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
+        max_body_bytes: max_file_size + 1,
+        read_timeout: read_timeout,
+        total_timeout: 1.hour,
       )
 
-    fd.get do |response, chunk, uri|
-      if tmp.nil?
-        # error handling
-        if uri.blank?
-          if response.code.to_i >= 400
-            # attempt error API compatibility
-            io = FakeIO.new
-            io.status = [response.code, ""]
-            io.meta = response.each_header.to_h
-            raise OpenURI::HTTPError.new("#{response.code} Error", io)
-          else
-            log(:error, "FinalDestination did not work for: #{url}") if verbose
-            throw :done
+    completed =
+      fd.get do |response, chunk, uri|
+        if tmp.nil?
+          # error handling
+          if uri.blank?
+            if response.code.to_i >= 400
+              raise FinalDestination::HTTPError.new(
+                      "#{response.code} Error",
+                      status: response.code.to_i,
+                      headers: response.each_header.to_h,
+                    )
+            else
+              log(:error, "FinalDestination did not work for: #{url}") if verbose
+              throw :done
+            end
           end
+
+          if response.content_type.present?
+            ext = MiniMime.lookup_by_content_type(response.content_type)&.extension
+            ext = "jpg" if ext == "jpe"
+            tmp_file_ext = "." + ext if ext.present?
+          end
+
+          tmp_file_ext ||= File.extname(uri.path)
+          tmp = Tempfile.new([tmp_file_name, tmp_file_ext])
+          tmp.binmode
         end
 
-        if response.content_type.present?
-          ext = MiniMime.lookup_by_content_type(response.content_type)&.extension
-          ext = "jpg" if ext == "jpe"
-          tmp_file_ext = "." + ext if ext.present?
-        end
+        tmp.write(chunk)
 
-        tmp_file_ext ||= File.extname(uri.path)
-        tmp = Tempfile.new([tmp_file_name, tmp_file_ext])
-        tmp.binmode
+        if tmp.size > max_file_size
+          unless retain_on_max_file_size_exceeded
+            tmp.close
+            tmp = nil
+          end
+
+          throw :done
+        end
       end
 
-      tmp.write(chunk)
-
-      if tmp.size > max_file_size
-        unless retain_on_max_file_size_exceeded
-          tmp.close
-          tmp = nil
-        end
-
-        throw :done
-      end
+    if !completed && tmp
+      tmp.close!
+      return
     end
 
     tmp&.rewind
     tmp
   end
+
+  IMAGE_OPTIMIZATION_RLIMITS = {
+    cpu_seconds: 300,
+    memory_bytes: 4 * 1024 * 1024 * 1024,
+    file_size_bytes: 10 * 1024 * 1024 * 1024,
+    open_files: 1024,
+  }.freeze
+  private_constant :IMAGE_OPTIMIZATION_RLIMITS
 
   def self.optimize_image!(filename, allow_pngquant: false)
     ImageProcessing::Instrumentation.instrument(operation: :image_optim) do
@@ -189,7 +231,7 @@ class FileHelper
               write: [temporary.path],
               execute: Discourse::SafeExec.default_execute_paths,
               timeout: 15,
-              rlimits: ImageMagick::RLIMITS,
+              rlimits: IMAGE_OPTIMIZATION_RLIMITS,
               seccomp_deny_network: true,
               seccomp_deny_child_processes: true,
             )
@@ -212,7 +254,7 @@ class FileHelper
   end
 
   def self.supported_images
-    @@supported_images ||= Set.new %w[jpg jpeg png gif svg ico webp avif heic heif jxl]
+    @@supported_images ||= Set.new %w[jpg jpeg png gif svg ico webp jxl]
   end
 
   def self.inline_images
@@ -225,9 +267,13 @@ class FileHelper
     @@inline_safe_files ||= inline_images | Set.new(%w[pdf]) | supported_video | supported_audio
   end
 
+  def self.inline_safe_files_regexp
+    @@inline_safe_files_regexp ||= /\.(#{inline_safe_files.to_a.join("|")})\z/i
+  end
+
   def self.is_inline_safe?(filename)
     return false if filename.blank?
-    filename.downcase.end_with?(*inline_safe_files.map { |ext| ".#{ext}" })
+    filename.match?(inline_safe_files_regexp)
   end
 
   def self.supported_audio

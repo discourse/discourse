@@ -18,6 +18,7 @@ RSpec.describe "discourse_voice_assets integrity" do
     rnnoise/rnnoise-worklet.js
     rnnoise/rnnoise.wasm
     stt/subtitles-worker.js
+    stt/cohere-tokenizer.json
     stt/vad.js
     stt/ort/ort-wasm-simd-threaded.asyncify.js
     stt/ort/ort-wasm-simd-threaded.asyncify.wasm
@@ -28,6 +29,7 @@ RSpec.describe "discourse_voice_assets integrity" do
     mediapipe/wasm/
   ]
 
+  # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
   CLIENT_REFERENCED_ASSETS.each do |file|
     it "finds #{file} in the gem's vendor tree" do
       path = DiscourseVoiceAssets.vendor_path(file)
@@ -35,6 +37,7 @@ RSpec.describe "discourse_voice_assets integrity" do
       expect(exists).to be(true), "gem asset missing: #{file}"
     end
   end
+  # rubocop:enable Discourse/NoIterationOverRSpecDefinitions
 
   it "mounts the gem's vendor tree at the version-stamped public path" do
     link = File.expand_path("../../public/javascripts/#{DiscourseVoiceAssets::VERSION}", __dir__)

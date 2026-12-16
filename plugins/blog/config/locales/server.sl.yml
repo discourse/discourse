@@ -13,9 +13,12 @@ sl:
     about: O nas
     community: Skupnost
     preview: Predogled
+    tags: oznake
     search: Išči
     replies:
       one: "%{count} odgovor"
       two: "%{count} odgovora"
       few: "%{count} odgovori"
       other: "%{count} odgovorov"
+    themes:
+      default: Privzeto

@@ -75,7 +75,7 @@ class Post < ActiveRecord::Base
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
 
   before_save :ensure_edit_reason_length
-
+  before_create :enforce_interactive_bot_post_limits
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -84,19 +84,25 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
+                :system_generated_post_length_overhead,
+                :system_generated_post_length_overhead_actor,
                 :skip_unique_check,
                 :skip_validation
 
   MISSING_UPLOADS = "missing uploads"
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
+  RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
+  CATEGORY_DESCRIPTION_PROMPT_PREFIX = "category_description_prompt_prefix"
 
   SHORT_POST_CHARS = 1200
+  WORD_PATTERN = /[[:word:]]+/
 
   register_custom_field_type(MISSING_UPLOADS, :json)
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
 
   register_custom_field_type(NOTICE, :json)
+  register_custom_field_type(RENDERING_USER_ID_CUSTOM_FIELD, :integer)
 
   scope :private_posts_for_user,
         ->(user) do
@@ -117,8 +123,17 @@ class Post < ActiveRecord::Base
         -> { joins(:topic).where("topics.archetype = ?", Archetype.private_message) }
   scope :with_topic_subtype, ->(subtype) { joins(:topic).where("topics.subtype = ?", subtype) }
   scope :visible, -> { joins(:topic).where("topics.visible = true").where(hidden: false) }
-  scope :secured,
-        ->(guardian) { where("posts.post_type IN (?)", Topic.visible_post_types(guardian&.user)) }
+  # Adds the rules of Guardian#can_see_post? without removing existing conditions.
+  # Admins are unchanged, including whispers. Nil means anonymous.
+  # Use with_deleted to include permitted deleted posts.
+  # Assumes an unaliased posts table; predicate overrides in plugins are not reflected.
+  scope :secured, ->(guardian = nil) { (guardian || Guardian.new).filter_visible_posts(all) }
+
+  # Post types only: does not authorize topic access or hidden/deleted state.
+  scope :with_visible_post_types,
+        ->(guardian = nil) do
+          where("posts.post_type IN (?)", Topic.visible_post_types(guardian&.user))
+        end
 
   scope :for_mailing_list,
         ->(user, since) do
@@ -218,6 +233,10 @@ class Post < ActiveRecord::Base
     )
   end
 
+  def self.count_words(raw)
+    raw.scan(WORD_PATTERN).size
+  end
+
   def self.find_by_detail(key, value)
     includes(:post_details).find_by(post_details: { key: key, value: value })
   end
@@ -238,6 +257,10 @@ class Post < ActiveRecord::Base
     post_details.build(key: key, value: value, extra: extra)
   end
 
+  def default_rate_limiter
+    super unless user&.interactive_bot?
+  end
+
   def limit_posts_per_day
     if user && user.new_user_posting_on_first_day? && post_number && post_number > 1
       RateLimiter.new(user, "first-day-replies-per-day", user.first_day_replies_limit, 1.day.to_i)
@@ -250,27 +273,12 @@ class Post < ActiveRecord::Base
   end
 
   def publish_change_to_clients!(type, opts = {})
-    # special failsafe for posts missing topics consistency checks should fix,
-    # but message is safe to skip
-    return unless topic
+    if %i[created revised].include?(type) && DB.transaction_open?
+      publish_change_after_commit(id, type, opts.dup)
+      return
+    end
 
-    skip_topic_stats = opts.delete(:skip_topic_stats)
-
-    message = {
-      id: id,
-      post_number: post_number,
-      updated_at: Time.now,
-      user_id: user_id,
-      last_editor_id: last_editor_id,
-      type: type,
-      version: version,
-    }
-
-    message[:username] = user&.username if type == :created
-    message.merge!(opts)
-
-    publish_message!("/topic/#{topic_id}", message)
-    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+    publish_change_now!(type, **opts)
   end
 
   def publish_message!(channel, message, opts = {})
@@ -279,7 +287,13 @@ class Post < ActiveRecord::Base
     if Topic.visible_post_types.include?(post_type)
       opts.merge!(topic.secure_audience_publish_messages)
     else
-      opts[:user_ids] = User.human_users.where("admin OR moderator OR id = ?", user_id).pluck(:id)
+      user_ids = User.human_users.where("admin OR moderator OR id = ?", user_id).pluck(:id)
+
+      # Hidden post types are staff-only, but a private message's audience still
+      # bounds who may learn the topic exists.
+      user_ids &= topic.secure_audience_publish_messages[:user_ids] if topic.private_message?
+
+      opts[:user_ids] = user_ids
     end
 
     MessageBus.publish(channel, message, opts) if opts[:user_ids] != [] && opts[:group_ids] != []
@@ -350,17 +364,37 @@ class Post < ActiveRecord::Base
     !add_nofollow?
   end
 
+  def rendering_user_id
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD]
+  end
+
+  def rendering_user_id=(user_id)
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
+  end
+
+  def system_generated_post_length_overhead_for_validation
+    return 0 unless system_generated_post_length_overhead_actor&.is_system_user?
+
+    system_generated_post_length_overhead.to_i
+  end
+
   def markdown_options(opts = {})
     options = opts.dup
     options[:cook_method] = cook_method
 
     # A rule in our Markdown pipeline may have Guardian checks that require a
-    # user to be present. The last editing user of the post will be more
-    # generally up to date than the creating user. For example, we use
-    # this when cooking #hashtags to determine whether we should render
-    # the found hashtag based on whether the user can access the category it
-    # is referencing.
-    options[:user_id] = last_editor_id
+    # user to be present. By default, use the last editing user because they
+    # are more generally up to date than the creating user. Automated copies
+    # may provide a rendering user whose permissions bound the copied raw
+    # without changing its displayed authorship or edit attribution.
+    options[:user_id] = rendering_user_id || last_editor_id
+    options[:hashtag_user_ids] = [
+      user_id,
+      last_editor_id,
+      rendering_user_id,
+      *post_revisions.pluck(:user_id),
+      *system_message_recipient_ids,
+    ].compact
     options[:omit_nofollow] = true if omit_nofollow?
     options[:post_id] = id
     options
@@ -391,7 +425,8 @@ class Post < ActiveRecord::Base
       end
     end
 
-    cooked = post_analyzer.cook(raw, options)
+    cooked =
+      post_analyzer.cook(raw, options) { |url, onebox, doc| onebox_allowed?(url, onebox, doc) }
 
     new_cooked = Plugin::Filter.apply(:after_post_cook, self, cooked)
 
@@ -404,6 +439,19 @@ class Post < ActiveRecord::Base
     end
 
     new_cooked
+  end
+
+  def cook_localization(raw, localizer_id)
+    post_analyzer.cook(raw, cooking_options || {}) do |url, onebox, doc|
+      onebox_allowed?(url, onebox, doc, extra_writer_id: localizer_id)
+    end
+  end
+
+  def onebox_allowed?(url, onebox, doc, extra_writer_id: nil)
+    return true if !PostAnalyzer.unvalidated_media?(onebox, url)
+
+    limit = unvalidated_media_limit(extra_writer_id)
+    limit.nil? || PostAnalyzer.embedded_media_count(doc) < limit
   end
 
   # Sometimes the post is being edited by someone else, for example, a mod.
@@ -595,6 +643,10 @@ class Post < ActiveRecord::Base
     post_number.blank? ? topic.try(:highest_post_number) == 0 : post_number == 1
   end
 
+  def system_message?
+    is_first_post? && topic&.subtype == TopicSubtype.system_message
+  end
+
   def is_last_reply?
     topic.try(:highest_post_number) == post_number && post_number != 1
   end
@@ -609,18 +661,57 @@ class Post < ActiveRecord::Base
     sync_category_description
   end
 
-  def sync_category_description(category = nil)
+  def sync_category_description(category = nil, notify_category_change: true)
     category ||= Category.find_by(topic_id:)
     return unless category
+    return category if category.description_mode_simple?
 
-    if (html = Category.first_paragraph_description(cooked))
-      new_description = html unless html.starts_with?(Category.post_template[..50])
-      return category if category.description == new_description
-      category.update_column(:description, new_description)
+    html = Category.first_paragraph_description(cooked)
+    return unless html
+
+    new_description = category_description_from_cooked(html)
+    return category if category.description == new_description
+
+    updated =
+      Category.where(id: category.id, description_mode: :topic).update_all(
+        description: new_description,
+      )
+    if updated > 0
+      category.description = new_description
       category.publish_category
-      Site.clear_cache
-      category
+      if notify_category_change
+        DB.after_commit do
+          Site.clear_category_localization_cache
+          DiscourseEvent.trigger(:category_description_changed, category)
+        end
+      end
     end
+    category
+  end
+
+  def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
+    return unless html
+
+    source = raw.lstrip
+    prompt_prefix = custom_fields[CATEGORY_DESCRIPTION_PROMPT_PREFIX]
+    return if prompt_prefix.present? && source.start_with?(prompt_prefix)
+    return if source.start_with?("(Replace this first paragraph with a brief description")
+
+    # Older bundled placeholders start with a parenthesis. Avoid loading every locale
+    # on ordinary About edits, while still checking customized templates.
+    other_locales =
+      if source.start_with?("(", "（")
+        I18n.available_locales
+      else
+        overrides =
+          TranslationOverride
+            .where(translation_key: %w[category.post_template category.replace_paragraph])
+            .distinct
+            .pluck(:locale)
+        I18n.available_locales & overrides.map(&:to_sym)
+      end
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym, :en] | other_locales
+    html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 
   def is_reply_by_email?
@@ -677,7 +768,7 @@ class Post < ActiveRecord::Base
       topic_including_deleted.read_restricted_category?
   end
 
-  def hide!(post_action_type_id, reason = nil, custom_message: nil)
+  def hide!(post_action_type_id, reason = nil, custom_message: nil, message_options: {})
     return if hidden?
 
     reason ||=
@@ -698,6 +789,11 @@ class Post < ActiveRecord::Base
 
       update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
 
+      if is_first_post?
+        topic.update_excerpt(nil)
+        topic.localizations.update_all(excerpt: nil)
+      end
+
       any_visible_posts_in_topic =
         Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
 
@@ -714,32 +810,29 @@ class Post < ActiveRecord::Base
       # We need to do this because TopicStatusUpdater also does the decrement
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user
     if user.present?
+      message_type = (custom_message || (hiding_again ? :post_hidden_again : :post_hidden)).to_s
+      appeal_options =
+        message_type == "queued_by_staff" ? {} : Dsa::AppealInstructions.message_options
+
       options = {
-        **Dsa::AppealInstructions.message_options,
+        **appeal_options,
         url: url,
         edit_delay: SiteSetting.cooldown_minutes_after_hiding_posts,
-        flag_reason:
-          I18n.t(
-            "flag_reasons.#{post_action_type_view.types[post_action_type_id]}",
-            locale: SiteSetting.default_locale,
-            base_path: Discourse.base_path,
-            default: PostActionType.names[post_action_type_id],
-          ),
+        **message_options,
       }
 
-      message = custom_message
-      message = hiding_again ? :post_hidden_again : :post_hidden if message.nil?
-
-      Jobs.enqueue_in(
-        5.seconds,
-        :send_system_message,
-        user_id: user.id,
-        message_type: message.to_s,
+      ModerationNotice.enqueue(
+        delay: 5.seconds,
+        user: user,
+        message_type: message_type,
         message_options: options,
+        post_action_type_id:,
       )
     end
 
@@ -749,6 +842,7 @@ class Post < ActiveRecord::Base
   def unhide!
     Post.transaction do
       update!(hidden: false)
+      restore_topic_excerpts if is_first_post?
       should_update_user_stat = true
 
       # NOTE: We have to consider `nil` a valid reason here because historically
@@ -1025,6 +1119,7 @@ class Post < ActiveRecord::Base
     args = {
       bypass_bump: bypass_bump,
       cooking_options: cooking_options,
+      rendering_user_id: rendering_user_id,
       new_post: new_post,
       post_id: id,
       skip_pull_hotlinked_images: skip_pull_hotlinked_images,
@@ -1260,7 +1355,79 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
+  def embedded_media_limit(writer)
+    return if writer.staff?
+    return 0 if !writer.guardian.can_embed_media?
+    return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
+
+    SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
+  end
+
+  protected
+
+  def publish_change_now!(type, skip_topic_stats: false, **opts)
+    return unless topic
+
+    message = {
+      id: id,
+      post_number: post_number,
+      updated_at: Time.now,
+      user_id: user_id,
+      last_editor_id: last_editor_id,
+      type: type,
+      version: version,
+    }
+
+    message[:username] = user&.username if type == :created
+    message.merge!(opts)
+
+    publish_message!("/topic/#{topic_id}", message)
+    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+  end
+
   private
+
+  def publish_change_after_commit(post_id, type, opts)
+    DB.after_commit do
+      posts = type == :revised ? Post.with_deleted : Post.all
+      posts.find_by(id: post_id)&.publish_change_now!(type, **opts)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Failed to publish a committed post change")
+    end
+  end
+
+  def enforce_interactive_bot_post_limits
+    return unless user&.interactive_bot? && !user.staff?
+
+    # Keep the bot throttled even when validations are skipped or its posts are deleted.
+    RateLimiter.new(user, "create_interactive_bot_post", 1, 1.second).performed!
+    RateLimiter.new(
+      user,
+      "interactive_bot_posts_per_day",
+      SiteSetting.max_interactive_bot_posts_per_day,
+      1.day,
+    ).performed!
+  end
+
+  def restore_topic_excerpts
+    topic.update_excerpt(excerpt_for_topic)
+    topic.localizations.each do |topic_localization|
+      cooked = localizations.find_by(locale: topic_localization.locale)&.cooked
+      topic_localization.update_excerpt(cooked:)
+    end
+  end
+
+  def system_message_recipient_ids
+    return [] if !system_message?
+
+    topic.topic_allowed_users.pluck(:user_id)
+  end
+
+  def unvalidated_media_limit(extra_writer_id)
+    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
+
+    User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
+  end
 
   def ensure_edit_reason_length
     return if edit_reason.blank? || edit_reason.length <= MAX_EDIT_REASON_LENGTH

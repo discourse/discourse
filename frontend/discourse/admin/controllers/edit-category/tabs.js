@@ -3,14 +3,17 @@ import Controller from "@ember/controller";
 import { action, getProperties } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
+import { categoryStyleErrors } from "discourse/admin/lib/category-style-validation";
+import {
+  CREATE_CATEGORY_STEP,
+  markOnboardingStepCompleted,
+} from "discourse/lib/admin-onboarding";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
-import { autoTrackedArray } from "discourse/lib/tracked-tools";
-import DiscourseURL, { getEditCategoryUrl } from "discourse/lib/url";
-import Category from "discourse/models/category";
+import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 
 const SIMPLIFIED_FIELD_LIST = [
@@ -18,6 +21,8 @@ const SIMPLIFIED_FIELD_LIST = [
   "slug",
   "parent_category_id",
   "description",
+  "description_mode",
+  "simple_description",
   "color",
   "text_color",
   "style_type",
@@ -68,8 +73,16 @@ const SIMPLIFIED_FIELD_LIST = [
 const SHOW_ADVANCED_TABS_KEY = "category_edit_show_advanced_tabs";
 const DISCUSSION_TYPE_ID = "discussion";
 
+function withoutFields(values, fields = []) {
+  const remaining = { ...values };
+  for (const field of fields) {
+    delete remaining[field.key];
+  }
+  return remaining;
+}
+
 /**
- * @typedef {Record<string, unknown> & { name?: string, style_type?: string, emoji?: string | null, icon?: string | null }} CategoryFormData
+ * @typedef {Record<string, unknown> & { name?: string, color?: string, style_type?: string, emoji?: string | null, icon?: string | null }} CategoryFormData
  */
 /**
  * @typedef {Object} CategoryFormApi
@@ -86,6 +99,8 @@ const DISCUSSION_TYPE_ID = "discussion";
  * @property {boolean} isDirty
  */
 export default class EditCategoryTabsController extends Controller {
+  @service appEvents;
+  @service currentUser;
   @service dialog;
   @service site;
   @service siteSettings;
@@ -106,7 +121,6 @@ export default class EditCategoryTabsController extends Controller {
   @tracked isLoadingSiteTextsLocale = false;
   @tracked siteTextEdits = {};
   @tracked siteTextOriginals = {};
-  @autoTrackedArray panels = [];
   saving = false;
   deleting = false;
   showTooltip = false;
@@ -127,6 +141,22 @@ export default class EditCategoryTabsController extends Controller {
     return this.siteSettings.available_locales;
   }
 
+  get #activeCategoryTypes() {
+    const types = Object.values(this.model?.categoryTypes ?? {});
+    if (!this.model?.isNew || !this.formApi) {
+      return types;
+    }
+
+    const selected = this.formApi.get("category_type_ids");
+    return types.filter((type) => selected.includes(type.id));
+  }
+
+  get dynamicCategoryTypeTabs() {
+    return this.#activeCategoryTypes.filter(
+      (type) => type.id !== DISCUSSION_TYPE_ID && type.visible
+    );
+  }
+
   get baseTitle() {
     if (this.model.id) {
       return i18n("category.edit_dialog_title", {
@@ -134,7 +164,7 @@ export default class EditCategoryTabsController extends Controller {
       });
     }
 
-    const types = Object.values(this.model.categoryTypes ?? {});
+    const types = this.#activeCategoryTypes;
     if (types.length > 0) {
       return i18n("category.create_with_type", {
         typeName: types[0].title,
@@ -175,7 +205,7 @@ export default class EditCategoryTabsController extends Controller {
   }
 
   get _siteTextEntries() {
-    return Object.values(this.model?.categoryTypes ?? {}).flatMap(
+    return this.#activeCategoryTypes.flatMap(
       (categoryType) => categoryType.configuration_schema.site_texts ?? []
     );
   }
@@ -183,6 +213,7 @@ export default class EditCategoryTabsController extends Controller {
   @action
   initFormData() {
     const data = getProperties(this.model, ...SIMPLIFIED_FIELD_LIST);
+    data.description_mode ??= "topic";
 
     if (!this.model.styleType) {
       data.style_type = "icon";
@@ -263,7 +294,7 @@ export default class EditCategoryTabsController extends Controller {
 
   /**
    * Runs all registered validators, then performs built-in validation for
-   * required fields (name, emoji, icon) when submitting from a non-general tab.
+   * the category name and style, including controls absent from the current tab.
    * Both `addError` and `removeError` are passed to validators so they can
    * manage errors bidirectionally.
    *
@@ -275,17 +306,17 @@ export default class EditCategoryTabsController extends Controller {
    */
   @action
   validateForm(data, { addError, removeError }) {
+    removeError("style_type");
     for (const validator of this.validators) {
       validator(data, { addError, removeError });
     }
 
-    if (this.selectedTab === "general") {
-      return;
-    }
-
     let hasGeneralTabErrors = false;
-
-    if (!data.name) {
+    if (
+      this.selectedTab !== "general" &&
+      !this.model.isUncategorizedCategory &&
+      !data.name
+    ) {
       hasGeneralTabErrors = true;
       addError("name", {
         title: i18n("category.name"),
@@ -293,20 +324,10 @@ export default class EditCategoryTabsController extends Controller {
       });
     }
 
-    if (data.style_type === "emoji" && !data.emoji) {
+    // The popover's controls can be unmounted when the form is submitted.
+    for (const error of categoryStyleErrors(data)) {
       hasGeneralTabErrors = true;
-      addError("emoji", {
-        title: i18n("category.emoji"),
-        message: i18n("category.validations.emoji_required"),
-      });
-    }
-
-    if (data.style_type === "icon" && !data.icon) {
-      hasGeneralTabErrors = true;
-      addError("icon", {
-        title: i18n("category.icon"),
-        message: i18n("category.validations.icon_required"),
-      });
+      addError("style_type", error);
     }
 
     if (hasGeneralTabErrors) {
@@ -367,8 +388,15 @@ export default class EditCategoryTabsController extends Controller {
       return;
     }
 
-    // eslint-disable-next-line no-unused-vars
-    const { visibility, category_type_ids, ...categoryData } = data;
+    const { category_type_ids, ...categoryData } = data;
+    delete categoryData.visibility;
+    delete categoryData.nameEdited;
+    delete categoryData.styleEdited;
+    delete categoryData.colorEdited;
+    delete categoryData.textColorEdited;
+    if (this.model.isNew) {
+      this.#removeDeselectedTypeSettings(categoryData, category_type_ids);
+    }
     this.model.setProperties(categoryData);
 
     // Category serialization converts an empty permission list to staff-only access.
@@ -397,6 +425,7 @@ export default class EditCategoryTabsController extends Controller {
     this.set("saving", true);
 
     try {
+      const isNew = !this.model.id;
       const previousTypes = new Set(
         Object.keys(this.model.categoryTypes ?? {})
       );
@@ -404,6 +433,18 @@ export default class EditCategoryTabsController extends Controller {
       const siteTextsChanged = await this._saveSiteTexts();
       const updatedModel = this.site.updateCategory(result.category);
       updatedModel.setupGroupsAndPermissions();
+      const aboutTopicUrl =
+        updatedModel.description_mode === "topic" && updatedModel.topic_url
+          ? updatedModel.topic_url
+          : null;
+
+      // the server recorded the step when it created the category
+      if (isNew && this.currentUser?.show_site_owner_onboarding) {
+        markOnboardingStepCompleted(
+          { appEvents: this.appEvents, keyValueStore: this.keyValueStore },
+          CREATE_CATEGORY_STEP
+        );
+      }
 
       if (lostAccess) {
         this.router.transitionTo(homepageNavigationDestination());
@@ -414,10 +455,10 @@ export default class EditCategoryTabsController extends Controller {
       const typeWasAdded = newTypes.some((t) => !previousTypes.has(t));
       // A reload is needed when site texts change
       if (typeWasAdded || siteTextsChanged) {
-        if (this.model.id) {
-          window.location.reload();
+        if (isNew) {
+          DiscourseURL.redirectAbsolute(aboutTopicUrl ?? updatedModel.url);
         } else {
-          DiscourseURL.redirectAbsolute(getEditCategoryUrl(updatedModel));
+          window.location.reload();
         }
 
         // Never resolves: keeps the form busy until the page unloads
@@ -432,11 +473,11 @@ export default class EditCategoryTabsController extends Controller {
         data: { message: i18n("saved") },
       });
 
-      if (!this.model.id) {
+      if (isNew) {
         this.router.transitionTo(
-          "editCategory",
-          Category.slugFor(updatedModel)
+          aboutTopicUrl ? withoutPrefix(aboutTopicUrl) : updatedModel.path
         );
+        return;
       }
 
       // ensure breadcrumbs contain the updated category model
@@ -529,7 +570,10 @@ export default class EditCategoryTabsController extends Controller {
     const primaryTab = registeredEditCategoryTabs.find(
       (tab) => tab.id === this.selectedTab && tab.primary
     );
-    if (primaryTab) {
+    if (
+      primaryTab ||
+      this.dynamicCategoryTypeTabs.some((type) => type.id === this.selectedTab)
+    ) {
       return;
     }
 
@@ -543,6 +587,29 @@ export default class EditCategoryTabsController extends Controller {
         );
       }
     });
+  }
+
+  #removeDeselectedTypeSettings(data, selectedIds) {
+    // Some types use a default custom field to identify matching categories.
+    for (const type of Object.values(this.model.categoryTypes ?? {})) {
+      if (selectedIds.includes(type.id)) {
+        continue;
+      }
+
+      const schema = type.configuration_schema;
+      data.custom_fields = withoutFields(
+        data.custom_fields,
+        schema.category_custom_fields
+      );
+      data.category_type_settings = withoutFields(
+        data.category_type_settings,
+        schema.category_settings
+      );
+      data.category_type_site_settings = withoutFields(
+        data.category_type_site_settings,
+        schema.site_settings
+      );
+    }
   }
 
   async #wouldLoseAccess(category = this.model) {

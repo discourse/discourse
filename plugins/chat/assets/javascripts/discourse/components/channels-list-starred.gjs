@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import { i18n } from "discourse-i18n";
 import ChatChannelListFilterToggle from "./chat-channel-list-filter-toggle.gjs";

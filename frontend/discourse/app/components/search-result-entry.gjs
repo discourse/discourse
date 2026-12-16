@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -129,7 +127,6 @@ export default class SearchResultEntry extends Component {
             {{/if}}
             <span>
               <PluginOutlet
-                @connectorTagName="div"
                 @name="full-page-search-category"
                 @outletArgs={{lazyHash post=@post}}
               />

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -41,7 +40,7 @@ export default class PostMetaDataReplyToTab extends Component {
       {{#if @repliesAbove.isPending}}
         <div class="spinner small"></div>
       {{else}}
-        {{dIcon "share"}}
+        {{dIcon "reply"}}
       {{/if}}
       <PluginOutlet
         @name="post-meta-data-reply-to-tab-info"

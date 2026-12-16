@@ -16,7 +16,12 @@ RSpec.describe "Managing LLM configurations" do
   it "correctly sets defaults" do
     visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
 
-    find("[data-template-id='anthropic-claude-opus-5'] button").click()
+    within("[data-template-id='anthropic-claude-opus-5-5']") do
+      expect(page).to have_content(
+        I18n.t("js.discourse_ai.llms.model_description.anthropic-claude-opus-5-5"),
+      )
+      find("button").click
+    end
 
     secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
     secret_selector.expand
@@ -32,15 +37,26 @@ RSpec.describe "Managing LLM configurations" do
     expect(llm.api_key).to eq("abcd")
 
     preset = DiscourseAi::Completions::Llm.presets.find { |p| p[:id] == "anthropic" }
-    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5" }
+    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5-5" }
 
-    expect(llm.name).to eq("claude-opus-5")
+    expect(llm.name).to eq("claude-opus-5-5")
     expect(llm.url).to eq(preset[:endpoint])
     expect(llm.tokenizer).to eq(preset[:tokenizer].to_s)
     expect(llm.max_prompt_tokens.to_i).to eq(model_preset[:tokens])
     expect(llm.provider).to eq("anthropic")
     expect(llm.display_name).to eq(model_preset[:display_name])
-    expect(llm.provider_params["prompt_caching"]).to eq("tool_results")
+    expect(llm.provider_params).to include(
+      "prompt_caching" => "tool_results",
+      "enable_reasoning" => true,
+      "adaptive_thinking" => true,
+    )
+  end
+
+  it "falls back to manual configuration for a retired model template" do
+    visit "/admin/plugins/discourse-ai/ai-llms/new?llmTemplate=open_router-retired-model"
+
+    expect(form.field("name")).to have_value("")
+    expect(form.field("display_name")).to have_value("")
   end
 
   it "manually configures an LLM" do
@@ -81,9 +97,12 @@ RSpec.describe "Managing LLM configurations" do
 
     form.field("max_output_tokens").fill_in(2001)
     form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(
+      I18n.t("js.discourse_ai.llms.saved"),
+    )
 
-    # should go to the models list and see the llms correctly configured
-    visit "/admin/plugins/discourse-ai/ai-models"
+    find(".back-button").click
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-models")
 
     expect(page).to have_selector(".ai-models-list .ai-llm-list__row", text: "Self-hosted LLM")
 
@@ -143,11 +162,12 @@ RSpec.describe "Managing LLM configurations" do
       expect(reasoning).to be_checked
     end
 
-    it "correctly changes the provider params" do
+    it "offers provider-specific parameters and allows a URL only for vLLM" do
       visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
       find("[data-template-id='none'] button").click()
       form.field("provider").select("vllm")
 
+      expect(form).to have_field_with_name("url")
       expect(form).to have_field_with_name("provider_params.disable_system_prompt")
       expect(form).to have_field_with_name("provider_params.disable_native_tools")
 
@@ -157,17 +177,6 @@ RSpec.describe "Managing LLM configurations" do
       expect(form).to have_no_field_with_name("provider_params.disable_streaming")
       expect(form).to have_field_with_name("provider_params.disable_native_tools")
       expect(form).to have_field_with_name("provider_params.effort")
-    end
-
-    it "updates if the url can be edited" do
-      visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
-      find("[data-template-id='none'] button").click()
-      form.field("provider").select("vllm")
-
-      expect(form).to have_field_with_name("url")
-
-      form.field("provider").select("aws_bedrock")
-
       expect(form).to have_no_field_with_name("url")
     end
   end
@@ -176,24 +185,12 @@ RSpec.describe "Managing LLM configurations" do
     fab!(:llm_model_1) { Fabricate(:llm_model, name: "claude-2") }
     fab!(:group_1, :group)
 
-    before { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
+    fab!(:quota) { Fabricate(:llm_quota, group: group_1, llm_model: llm_model_1, max_tokens: 1000) }
 
-    it "prefills the quotas form" do
+    it "shows the existing quota, adds another one and removes quotas down to none" do
       visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
-
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
-    end
 
-    it "can remove a quota" do
-      visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
-
-      find(".ai-llm-quotas__delete-btn").click
-
-      expect(page).to have_no_selector(".ai-llm-quotas__item", text: group_1.name)
-    end
-
-    it "can add a quota" do
-      visit "/admin/plugins/discourse-ai/ai-llms/#{llm_model_1.id}/edit"
       find(".ai-llm-editor__add-quota-btn").click
       select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
       select_kit.expand
@@ -202,23 +199,28 @@ RSpec.describe "Managing LLM configurations" do
       form.field("max_tokens").fill_in(2000)
       form.submit
 
-      expect(page).to have_selector(".ai-llm-quotas__item", text: Group.find(1).name)
+      new_group_name = Group.find(1).name
+      expect(page).to have_selector(".ai-llm-quotas__item", text: new_group_name)
+      expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
+
+      find(".ai-llm-quotas__item", text: group_1.name).find(".ai-llm-quotas__delete-btn").click
+      expect(page).to have_no_selector(".ai-llm-quotas__item", text: group_1.name)
+      expect(page).to have_selector(".ai-llm-quotas__item", text: new_group_name)
+
+      find(".ai-llm-quotas__delete-btn").click
+      expect(page).to have_no_selector(".ai-llm-quotas__item")
     end
   end
 
   context "when seeded LLM is present" do
     fab!(:llm_model, :seeded_model)
 
-    it "shows the provider as CDCK in the UI" do
+    it "shows the CDCK provider label and description for a seeded LLM" do
       visit "/admin/plugins/discourse-ai/ai-models"
       expect(page).to have_css(
         "[data-llm-id='cdck-hosted']",
         text: I18n.t("js.discourse_ai.llms.providers.CDCK"),
       )
-    end
-
-    it "seeded LLM has a description" do
-      visit "/admin/plugins/discourse-ai/ai-models"
 
       desc = I18n.t("js.discourse_ai.llms.preseeded_model_description", model: llm_model.name)
 

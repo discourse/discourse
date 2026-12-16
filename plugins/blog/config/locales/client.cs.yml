@@ -16,6 +16,16 @@ cs:
         preview_archive: Archív
         desktop: Desktop
         mobile: Mobilní verze
+        save: Uložit
+        about_tab: O tomto webu
+        blog_slug: URL
+        settings_tab: Nastavení
+        theme_tab: Téma
+        column_name: Jméno
+        column_category: Kategorie
+        column_status: Stav
+        path_formats:
+          custom: Přizpůsobené
         back_to_themes: Zpět na motivy
         new_theme_short: Nový motiv
         themes: Motivy
@@ -23,6 +33,7 @@ cs:
         edit: Upravit
         activate: Aktivace
         preview: Náhled
+        customize: Přizpůsobení
         import: Import
         export: Export
         active: Aktivní
@@ -35,6 +46,9 @@ cs:
         change:
           title: název
           body: tělo
+          author: autor
+          tags: štítky
+        settings_button: Nastavení
       review:
         create: Vytvořit odkaz
         copy: Kopírovat
@@ -51,7 +65,14 @@ cs:
         edit: Upravit
         status: Stav
         replies: Odpovědi
+        title: Název
+        page: Stránka
+      all: Vše
       drafts: Koncepty
+      pages: Stránek
       preview: Náhled
+      article_settings:
+        kind_page: Stránka
+      author: Autor
       unpublish: Zrušit publikování
       appearance_link: Vzhled

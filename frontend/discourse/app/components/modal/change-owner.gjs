@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
@@ -62,7 +60,7 @@ export default class ChangeOwnerModal extends Component {
 
   @action
   async updateNewOwner(selected) {
-    this.newOwner = selected.firstObject;
+    this.newOwner = selected[0];
   }
 
   <template>

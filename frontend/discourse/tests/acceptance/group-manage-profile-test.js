@@ -1,9 +1,10 @@
-import { visit } from "@ember/test-helpers";
+import { fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Managing Group Profile", function () {
   test("As an anonymous user", async function (assert) {
@@ -26,6 +27,14 @@ acceptance("Managing Group Profile", function (needs) {
     assert
       .dom(".group-form-full-name")
       .exists("displays group full name input");
+  });
+
+  test("disables saving while the name is invalid", async function (assert) {
+    await visit("/g/discourse/manage/profile");
+    await fillIn(".group-form-name", "");
+
+    assert.dom(".group-manage-save").isDisabled();
+    assert.dom(".group-manage-save").hasText(i18n("save"));
   });
 
   test("As a group owner", async function (assert) {

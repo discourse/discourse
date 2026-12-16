@@ -17,6 +17,7 @@ export default class BaseCustomSidebarSection {
   }
 
   /**
+   * Set type to "menu" on an inline action to open it on header right-click.
    * @returns {Array} Actions for header options button
    */
   get actions() {}
@@ -39,6 +40,15 @@ export default class BaseCustomSidebarSection {
    * @returns {BaseCustomSidebarSectionLink[]} Links for section
    */
   get links() {}
+
+  /**
+   * Ordered contents of the section. When provided, this takes precedence
+   * over links. Child sections are supplied as classes, like panel sections.
+   * Section names must be unique among siblings.
+   *
+   * @returns {Array<{ type: "link", link: BaseCustomSidebarSectionLink } | { type: "section", section: typeof BaseCustomSidebarSection }>}
+   */
+  get items() {}
 
   /**
    * Links rendered behind a "more" drawer instead of directly in the section,

@@ -268,7 +268,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
       http = DiscourseChatIntegration::Provider::SlackProvider.slack_api_http
 
       cursor = nil
-      req = Net::HTTP::Post.new(URI("https://slack.com/api/users.list"))
+      req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/users.list"))
 
       users = {}
       loop do
@@ -302,7 +302,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
 
       endpoint = @requested_thread_ts ? "replies" : "history"
 
-      req = Net::HTTP::Post.new(URI("https://slack.com/api/conversations.#{endpoint}"))
+      req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/conversations.#{endpoint}"))
 
       data = {
         token: SiteSetting.chat_integration_slack_access_token,

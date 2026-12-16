@@ -31,6 +31,11 @@ RSpec.describe DiscourseWorkflows::DataTables::NodeProxy do
   end
 
   it "inserts rows with return mode 'all'" do
+    # Keep row normalization real without making return-mode checks depend on a database write.
+    allow(proxy.facade).to receive(:insert) do |row_input|
+      row_input.columns.merge("id" => 1)
+    end
+
     rows = [
       { "email" => "a@example.com", "score" => "1" },
       { "email" => "b@example.com", "score" => "2" },

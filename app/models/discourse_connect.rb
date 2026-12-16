@@ -262,7 +262,8 @@ class DiscourseConnect < DiscourseConnectBase
           registration_ip_address: ip_address,
         }
 
-        if SiteSetting.allow_user_locale && locale && LocaleSiteSetting.valid_value?(locale)
+        if SiteSetting.allowed_user_locales.present? && locale &&
+             SiteSetting.allowed_user_locale_values.include?(locale)
           user_params[:locale] = locale
         end
 
@@ -353,12 +354,15 @@ class DiscourseConnect < DiscourseConnectBase
       UsernameChanger.override(user, username)
     end
 
-    if SiteSetting.auth_overrides_name && user.name != name && name.present?
-      user.name = name || User.suggest_name(username.presence || email)
+    if SiteSetting.auth_overrides_name && !name.nil?
+      new_name = name.presence || ""
+      if user.name != new_name && (new_name.present? || !Site.full_name_required_for_signup)
+        user.name = new_name
+      end
     end
 
-    if locale_force_update && SiteSetting.allow_user_locale && locale.present? &&
-         LocaleSiteSetting.valid_value?(locale)
+    if locale_force_update && SiteSetting.allowed_user_locales.present? && locale.present? &&
+         SiteSetting.allowed_user_locale_values.include?(locale)
       user.locale = locale
     end
 

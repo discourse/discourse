@@ -15,6 +15,16 @@ it:
         preview_archive: Archiviati
         desktop: Desktop
         mobile: Mobile
+        save: Salva
+        about_tab: Informazioni su
+        blog_slug: Abbreviazione
+        settings_tab: Impostazioni
+        theme_tab: Tema
+        column_name: Nome
+        column_category: Categoria
+        column_status: Stato
+        path_formats:
+          custom: Personalizzato
         back_to_themes: Torna ai temi
         new_theme_short: Nuovo tema
         themes: Temi
@@ -22,6 +32,8 @@ it:
         edit: Modifica
         activate: Attiva
         preview: Anteprima
+        customize: Personalizza
+        customized_theme_name: "%{name} (personalizzato)"
         import: Importa
         export: Esporta
         active: Attivi
@@ -34,6 +46,9 @@ it:
         change:
           title: titolo
           body: corpo
+          author: autore
+          tags: etichette
+        settings_button: Impostazioni
       review:
         create: Crea link
         copy: Copia
@@ -50,7 +65,14 @@ it:
         edit: Modifica
         status: Stato
         replies: Risposte
+        title: Titolo
+        page: Pagina
+      all: Tutte
       drafts: Bozze
+      pages: Pagine
       preview: Anteprima
+      article_settings:
+        kind_page: Pagina
+      author: Autore
       unpublish: Annulla pubblicazione
       appearance_link: Aspetto

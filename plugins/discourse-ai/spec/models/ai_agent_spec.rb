@@ -16,6 +16,89 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  it "locks the agent before destroying its RAG sources" do
+    agent = Fabricate(:ai_agent)
+    source = RagDocumentSource.create!(target: agent, url: "https://example.com/kb")
+
+    queries = track_sql_queries { agent.reload.destroy! }
+
+    source_delete = queries.index { |sql| sql.include?('DELETE FROM "rag_document_sources"') }
+    expect(source_delete).to be_present
+    expect(queries.take(source_delete)).to include(/FROM "ai_agents".*FOR UPDATE/)
+    expect(RagDocumentSource.exists?(source.id)).to eq(false)
+  end
+
+  describe "external bots" do
+    fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
+    fab!(:non_interactive_bot, :bot)
+    fab!(:user)
+
+    it "validates the linked interactive bot and preserves its active state" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      inactive = Fabricate(:bot, interactive_bot: true, active: false)
+      model_bot = Fabricate(:bot, interactive_bot: true)
+      llm_model.update_columns(user_id: model_bot.id)
+
+      [
+        nil,
+        user,
+        Discourse.system_user,
+        non_interactive_bot,
+        inactive,
+        model_bot,
+      ].each do |invalid_user|
+        agent.user = invalid_user
+        expect(agent).not_to be_valid
+        expect(agent.errors[:base]).to be_present
+      end
+
+      agent.user = interactive_bot
+      agent.save!
+      [true, false].each do |external_bot|
+        expect(Fabricate.build(:ai_agent, external_bot:, user: interactive_bot)).not_to be_valid
+      end
+
+      agent.update!(enabled: false)
+      expect(interactive_bot.reload).to be_active
+      interactive_bot.update!(interactive_bot: false)
+      agent.update!(description: "Still editable")
+      expect(agent.update(enabled: true)).to eq(false)
+      agent.destroy!
+      expect(interactive_bot.reload).to be_active
+    end
+
+    it "requires external agents to be connected to a bot created outside the model" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      expect do
+        expect { agent.create_user! }.to raise_error(
+          I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported"),
+        )
+      end.not_to change(User, :count)
+    end
+
+    it "allows every conversation modality" do
+      agent =
+        Fabricate(
+          :ai_agent,
+          external_bot: true,
+          user: interactive_bot,
+          allow_personal_messages: false,
+          allow_topic_mentions: false,
+          allow_chat_direct_messages: false,
+          allow_chat_channel_mentions: false,
+        )
+
+      expect(agent).to have_attributes(
+        allow_personal_messages: true,
+        allow_topic_mentions: true,
+        allow_chat_direct_messages: true,
+        allow_chat_channel_mentions: true,
+      )
+    end
+  end
+
   describe "bot account activation" do
     fab!(:agent, :ai_agent)
 
@@ -59,8 +142,8 @@ RSpec.describe AiAgent do
       expect(system_user.reload).to be_active
     end
 
-    %i[admin moderator].each do |role|
-      it "preserves activation of a bot with the #{role} role" do
+    shared_examples "preserving privileged bot activation" do |role:|
+      it "preserves activation when disabling or removing the agent" do
         bot = agent.create_user!
         bot.update!(role => true)
 
@@ -75,6 +158,14 @@ RSpec.describe AiAgent do
         agent.destroy!
         expect(bot.reload).to be_active
       end
+    end
+
+    context "with an admin bot" do
+      include_examples "preserving privileged bot activation", role: :admin
+    end
+
+    context "with a moderator bot" do
+      include_examples "preserving privileged bot activation", role: :moderator
     end
 
     it "synchronizes both accounts when reassigned by user ID" do
@@ -242,6 +333,24 @@ RSpec.describe AiAgent do
       SiteSetting.granular_anonymous_and_logged_in_groups_permissions = false
       expect(agent.reload.allowed_group_ids).to eq(ids)
     end
+  end
+
+  it "batches managed role checks when building the agent user list" do
+    admin = Fabricate(:admin)
+    agents =
+      Array.new(2) do
+        bot = Fabricate(:bot, interactive_bot: true)
+        agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+        bot.grant_admin!
+        bot.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+        agent
+      end
+    AiAgent.agent_cache.flush!
+
+    queries =
+      track_sql_queries { expect(AiAgent.agent_users.pluck(:id)).to include(*agents.map(&:id)) }
+
+    expect(queries.grep(/FROM "bot_role_grants"/i).size).to eq(1)
   end
 
   it "refreshes cached agent permissions when granular permissions are toggled" do
@@ -511,9 +620,9 @@ RSpec.describe AiAgent do
     expect(DiscourseAi::AiHelper::Assistant.prompt_cache[:value]).to eq("cached prompts")
   end
 
-  it "validates tools" do
-    Fabricate(:ai_tool, id: 1)
-    Fabricate(:ai_tool, id: 2, name: "Archie search", tool_name: "search")
+  it "identifies conflicting tools" do
+    custom_tool = Fabricate(:ai_tool, name: "Example")
+    custom_read = Fabricate(:ai_tool, name: "read", tool_name: "read")
 
     expect(basic_agent.valid?).to eq(true)
 
@@ -522,37 +631,43 @@ RSpec.describe AiAgent do
 
     basic_agent.tools = %w[search image_generation search]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include search more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-1", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Example (custom) more than once. Select it only once."],
+    )
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
       "image_generation",
     ]
     expect(basic_agent.valid?).to eq(true)
     expect(basic_agent.errors[:tools]).to eq([])
 
     basic_agent.tools = [
-      ["custom-1", { test: "test" }, false],
-      ["custom-2", { test: "test" }, false],
-      "Search",
+      ["custom-#{custom_tool.id}", { test: "test" }, false],
+      ["custom-#{custom_read.id}", { test: "test" }, false],
+      "Read",
     ]
     expect(basic_agent.valid?).to eq(false)
-    expect(basic_agent.errors[:tools]).to eq(["Can not have duplicate tools"])
+    expect(basic_agent.errors.full_messages_for(:tools)).to eq(
+      ["Tools include Read and Read (custom). Both use the tool name read. Select one."],
+    )
   end
 
   describe "provider-native tools" do
@@ -585,21 +700,47 @@ RSpec.describe AiAgent do
   end
 
   describe ".ensure_users!" do
-    [false, true].product([false, true])
-      .each do |ai_enabled, bot_enabled|
-        it "only provisions automatically with both settings enabled (AI: #{ai_enabled}, bot: #{bot_enabled})" do
-          SiteSetting.discourse_ai_enabled = ai_enabled
-          SiteSetting.ai_bot_enabled = bot_enabled
-          agent = Fabricate(:ai_agent)
-          provisioning_enabled = ai_enabled && bot_enabled
+    shared_examples "gating automatic agent provisioning" do |ai_enabled:, bot_enabled:, provisioning_enabled:|
+      it "checks eligibility and provisions users idempotently" do
+        SiteSetting.discourse_ai_enabled = ai_enabled
+        SiteSetting.ai_bot_enabled = bot_enabled
+        agent = Fabricate(:ai_agent)
 
-          expect(agent.needs_user?).to eq(provisioning_enabled)
-          expect { 2.times { AiAgent.ensure_users! } }.to change(User, :count).by(
-            provisioning_enabled ? 1 : 0,
-          )
-          expect(agent.reload.user.present?).to eq(provisioning_enabled)
-        end
+        expect(agent.needs_user?).to eq(provisioning_enabled)
+        expect { 2.times { AiAgent.ensure_users! } }.to change(User, :count).by(
+          provisioning_enabled ? 1 : 0,
+        )
+        expect(agent.reload.user.present?).to eq(provisioning_enabled)
       end
+    end
+
+    context "with both AI and bot provisioning disabled" do
+      include_examples "gating automatic agent provisioning",
+                       ai_enabled: false,
+                       bot_enabled: false,
+                       provisioning_enabled: false
+    end
+
+    context "with AI disabled and bot provisioning enabled" do
+      include_examples "gating automatic agent provisioning",
+                       ai_enabled: false,
+                       bot_enabled: true,
+                       provisioning_enabled: false
+    end
+
+    context "with AI enabled and bot provisioning disabled" do
+      include_examples "gating automatic agent provisioning",
+                       ai_enabled: true,
+                       bot_enabled: false,
+                       provisioning_enabled: false
+    end
+
+    context "with both AI and bot provisioning enabled" do
+      include_examples "gating automatic agent provisioning",
+                       ai_enabled: true,
+                       bot_enabled: true,
+                       provisioning_enabled: true
+    end
 
     it "preserves existing users when automatic provisioning is disabled" do
       agent = Fabricate(:ai_agent)

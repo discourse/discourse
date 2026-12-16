@@ -7,7 +7,7 @@ import {
   restoreColorSchemeLinks,
   showColorMode,
 } from "discourse/admin/lib/color-scheme-manager";
-import { logOnboardingEvent } from "discourse/lib/admin-onboarding";
+import { completeOnboardingStep } from "discourse/lib/admin-onboarding";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import {
@@ -15,8 +15,10 @@ import {
   clearPreview,
 } from "discourse/lib/design-wizard-preview";
 import { isTesting } from "discourse/lib/environment";
+import getURL from "discourse/lib/get-url";
 import { homepagePreviewDestination } from "discourse/lib/homepage-router-overrides";
 import discourseLater from "discourse/lib/later";
+import { deepEqual } from "discourse/lib/object";
 import { HORIZON_THEME_ID, setLocalTheme } from "discourse/lib/theme-selector";
 import DiscourseURL from "discourse/lib/url";
 
@@ -25,21 +27,22 @@ const STATE_KEY = "design_wizard_panel_state";
 // have to be put back when the wizard is closed without saving
 const PREVIEWED_SITE_SETTINGS = [
   "desktop_category_page_style",
-  "enable_welcome_banner",
-  "welcome_banner_location",
-  "search_experience",
+  "site_logo_url",
 ];
 const SELECT_THEME_STEP = "select_theme";
-const SUPPORTED_HOMEPAGES = ["latest", "new", "hot", "categories"];
+const SUPPORTED_HOMEPAGES = ["latest", "categories"];
 // the wizard as the first stop of admin onboarding, versus an admin running it
 // again later from the admin interface
 export const SOURCE_ONBOARDING = "onboarding";
 export const SOURCE_ADMIN = "admin";
 // launches the wizard on load, so it can be reached by URL from anywhere
 export const DESIGN_WIZARD_PARAM = "design_wizard";
-// mirrors the onboarding step's own completion key so a wizard finished
-// after its caller was torn down still marks the step complete
-const STEP_COMPLETED_KEY = `onboarding_step_${SELECT_THEME_STEP}`;
+// which color modes the site offers; a single mode's palette is used for both
+export const PALETTE_MODES = Object.freeze({
+  both: "both",
+  light: "light",
+  dark: "dark",
+});
 
 /**
  * Drives the design wizard panel while the current page acts as the live
@@ -47,6 +50,8 @@ const STEP_COMPLETED_KEY = `onboarding_step_${SELECT_THEME_STEP}`;
  * preview reloads required by a different asset build.
  */
 export default class DesignWizardService extends Service {
+  @service appEvents;
+  @service capabilities;
   @service keyValueStore;
   @service router;
   @service siteSettings;
@@ -62,13 +67,13 @@ export default class DesignWizardService extends Service {
   @tracked homepage;
   @tracked homepageSettings;
   @tracked categoryPageStyle;
-  @tracked welcomeBanner;
-  @tracked welcomeBannerLocation;
-  @tracked searchExperience;
+  @tracked logo;
   @tracked saving = false;
   // a theme preview replaces the whole page, so the panel stays busy until it does
   @tracked applyingTheme = false;
-  @tracked selectedPairKeys = new Map();
+  // theme id => { mode, key }: the PALETTE_MODES value and the chosen pair's
+  // key, kept when a mode hides that pair so switching back restores it
+  @tracked paletteSelections = new Map();
   @tracked stepIndex = 0;
   // resuming an in-progress wizard (e.g. after a theme-preview reload)
   // should not replay the sheet's entrance animation
@@ -77,7 +82,6 @@ export default class DesignWizardService extends Service {
   @tracked returnUrl;
   // whether a step has been saved, i.e. whether the live site has changed yet
   @tracked progressSaved = false;
-  @tracked showIntro = false;
 
   #onComplete;
   #snapshot;
@@ -86,7 +90,29 @@ export default class DesignWizardService extends Service {
   #originalSiteSettings;
   #originalHomepageSettings;
   #originalColorSchemeLinks;
+  #systemDarkQuery;
   #prefetched = false;
+  // what the server holds, so a step save only writes choices that differ from it
+  #savedSelections;
+  // until the admin or a theme switch picks one, the shown homepage may only be
+  // the fallback for one the wizard can't offer, which must not be saved
+  #homepageChosen = false;
+
+  // the preview pins the page to one mode, so a system mode switch no longer
+  // reaches the stylesheets on its own
+  #followSystemColorMode = () => {
+    const previousMode = this.effectiveColorMode;
+    this.colorMode = renderedColorMode(this.#originalColorSchemeLinks);
+
+    if (this.effectiveColorMode !== previousMode) {
+      this.#previewSelections();
+    }
+  };
+
+  // with room for both, the page reflows beside the panel instead of under it
+  get docked() {
+    return this.active && this.capabilities.viewport.xl;
+  }
 
   get selectedTheme() {
     return this.data?.themes.find((theme) => theme.id === this.themeId);
@@ -96,14 +122,6 @@ export default class DesignWizardService extends Service {
     return this.data?.additional_homepages ?? [];
   }
 
-  get supportsWelcomeBanner() {
-    return this.selectedTheme?.supports_welcome_banner !== false;
-  }
-
-  get supportsSearch() {
-    return this.selectedTheme?.supports_search !== false;
-  }
-
   get #supportedHomepages() {
     return [
       ...SUPPORTED_HOMEPAGES,
@@ -111,27 +129,62 @@ export default class DesignWizardService extends Service {
     ];
   }
 
+  get #restorableHomepages() {
+    return [
+      ...this.#supportedHomepages,
+      ...(this.data?.restorable_homepages ?? []),
+    ];
+  }
+
   get pairs() {
     return this.selectedTheme?.palette_pairs ?? [];
   }
 
+  // a mode is only on offer when it has pairs to pick from
+  get availablePaletteModes() {
+    return Object.values(PALETTE_MODES).filter(
+      (mode) => this.pairsForMode(mode).length
+    );
+  }
+
+  get availablePairs() {
+    return this.pairsForMode(this.paletteMode);
+  }
+
   get selectedPair() {
-    const key = this.selectedPairKeys.get(this.themeId);
-    return this.pairs.find((pair) => pair.key === key) ?? this.pairs[0];
+    const key = this.paletteSelections.get(this.themeId)?.key;
+    return (
+      this.availablePairs.find((pair) => pair.key === key) ??
+      this.availablePairs[0]
+    );
+  }
+
+  get paletteMode() {
+    return this.paletteSelections.get(this.themeId)?.mode ?? PALETTE_MODES.both;
   }
 
   get effectiveColorMode() {
-    return this.selectedPair?.dark_only ? "dark" : this.colorMode;
+    return this.paletteMode === PALETTE_MODES.both
+      ? this.colorMode
+      : this.paletteMode;
+  }
+
+  get #lightPalette() {
+    return this.paletteMode === PALETTE_MODES.dark
+      ? this.selectedPair?.dark
+      : this.selectedPair?.light;
+  }
+
+  get #darkPalette() {
+    return this.paletteMode === PALETTE_MODES.light
+      ? this.selectedPair?.light
+      : this.selectedPair?.dark;
   }
 
   get previewPalette() {
-    const pair = this.selectedPair;
-    if (!pair) {
-      return;
-    }
     return this.effectiveColorMode === "dark"
-      ? (pair.dark ?? pair.light)
-      : (pair.light ?? pair.dark);
+      ? this.#darkPalette
+      : this.#lightPalette;
   }
 
   // Only themes offered by the wizard can be restored through its endpoint.
@@ -150,25 +203,23 @@ export default class DesignWizardService extends Service {
   get #selectionsPayload() {
     return {
       theme_id: this.themeId,
-      light_palette_id:
-        this.selectedPair?.light?.id ?? this.selectedPair?.dark?.id,
-      dark_palette_id: this.selectedPair?.dark?.id,
+      light_palette_id: this.#lightPalette?.id,
+      // a light-only site has no dark palette
+      dark_palette_id:
+        this.paletteMode === PALETTE_MODES.light
+          ? undefined
+          : this.#darkPalette?.id,
       palettes_user_selectable: this.palettesUserSelectable,
       base_font: this.bodyFont,
       heading_font: this.headingFont,
-      homepage: this.homepage,
-      homepage_settings: this.homepageSettings,
       category_page_style:
         this.homepage === "categories" ? this.categoryPageStyle : null,
-      ...(this.supportsWelcomeBanner
-        ? {
-            enable_welcome_banner: this.welcomeBanner,
-            welcome_banner_location: this.welcomeBannerLocation,
-          }
+      // untouched choices are left alone rather than written back every step,
+      // so a homepage the wizard can't offer isn't replaced by its fallback
+      ...(this.#homepageChanged
+        ? { homepage: this.homepage, homepage_settings: this.homepageSettings }
         : {}),
-      ...(this.supportsSearch
-        ? { search_experience: this.searchExperience }
-        : {}),
+      ...(this.#logoChanged ? { logo: this.logo } : {}),
     };
   }
 
@@ -187,6 +238,39 @@ export default class DesignWizardService extends Service {
 
   get #currentPreviewThemeId() {
     return new URLSearchParams(window.location.search).get("preview_theme_id");
+  }
+
+  get #homepageChanged() {
+    return (
+      this.#homepageChosen &&
+      (this.homepage !== this.#savedSelections.homepage ||
+        !deepEqual(
+          this.homepageSettings ?? {},
+          this.#savedSelections.homepageSettings
+        ))
+    );
+  }
+
+  get #logoChanged() {
+    return (this.logo ?? "") !== this.#savedSelections.logo;
+  }
+
+  /**
+   * The pairs offered for a palette mode. Offering both modes only lists
+   * complete pairs, so members switching modes or devices keep one palette.
+   *
+   * @param {string} paletteMode - a PALETTE_MODES value
+   * @returns {Array<Object>}
+   */
+  pairsForMode(paletteMode) {
+    switch (paletteMode) {
+      case PALETTE_MODES.light:
+        return this.pairs.filter((pair) => pair.light);
+      case PALETTE_MODES.dark:
+        return this.pairs.filter((pair) => pair.dark);
+      default:
+        return this.pairs.filter((pair) => pair.light && pair.dark);
+    }
   }
 
   // warms the browser cache for the theme screenshots, which dominate the
@@ -248,9 +332,6 @@ export default class DesignWizardService extends Service {
       this.source = source;
       this.returnUrl = returnUrl;
       this.progressSaved = false;
-      // onboarding introduces the wizard itself; a re-run has to say what it is
-      // about to change before it changes anything
-      this.showIntro = source !== SOURCE_ONBOARDING;
       this.#initFromData();
       this.#snapshot = this.#buildSnapshot();
       // the source, the page to return to and the snapshot all have to outlive
@@ -262,6 +343,11 @@ export default class DesignWizardService extends Service {
     this.active = true;
     this.#starting = false;
     this.#originalColorSchemeLinks = captureColorSchemeLinks();
+    this.#systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    this.#systemDarkQuery.addEventListener(
+      "change",
+      this.#followSystemColorMode
+    );
 
     this.#previewSiteSettings();
     await this.#previewSelections();
@@ -311,70 +397,61 @@ export default class DesignWizardService extends Service {
     this.start({ onComplete, resuming: true });
   }
 
-  dismissIntro() {
-    this.showIntro = false;
-  }
-
-  async selectTheme(themeId) {
+  selectTheme(themeId) {
     if (themeId === this.themeId || this.applyingTheme) {
       return;
     }
 
     this.applyingTheme = true;
-    const previousThemeId = this.themeId;
     const theme = this.data.themes.find(
       (candidate) => candidate.id === themeId
     );
     this.themeId = themeId;
 
-    if (theme?.remote_url) {
-      try {
-        const result = await ajax("/admin/themes/import", {
-          type: "POST",
-          data: { remote: theme.remote_url },
-        });
-        if (!this.active) {
-          this.applyingTheme = false;
-          return;
-        }
-        themeId = result.theme.id;
-        this.themeId = themeId;
-      } catch (error) {
-        this.themeId = previousThemeId;
-        this.applyingTheme = false;
-        popupAjaxError(error);
-        return;
-      }
+    const themeHomepage = theme?.default_homepage;
+    let previewPath = "/";
+
+    if (this.#supportedHomepages.includes(themeHomepage)) {
+      const homepage = themeHomepage;
+      const homepageOption = this.additionalHomepages.find(
+        ({ id }) => id === homepage
+      );
+
+      this.homepage = homepage;
+      this.#homepageChosen = true;
+      this.homepageSettings = {
+        ...this.#originalHomepageSettings,
+        ...homepageOption?.settings,
+      };
+      previewPath = homepageOption?.path ?? `/${homepage}`;
     }
-    // these are resolved per theme, so let the reloaded page re-seed them from
-    // the theme being previewed rather than carrying the old theme's values
-    this.welcomeBanner = undefined;
-    this.searchExperience = undefined;
     this.#persistState();
 
     // a different theme is a different asset build, so previewing it means
     // reloading the page; state is restored from the store afterwards
-    this.#navigateToThemePreview(themeId);
+    this.#navigateToThemePreview(themeId, previewPath);
   }
 
-  async selectPair(pairKey) {
-    this.selectedPairKeys = new Map(this.selectedPairKeys).set(
-      this.themeId,
-      pairKey
-    );
+  /**
+   * Selects the palette pair used for every color mode the site offers.
+   *
+   * @param {string} pairKey
+   */
+  async selectPalette(pairKey) {
+    this.#updatePaletteSelection({ key: pairKey });
     this.#persistState();
     await this.#previewSelections();
   }
 
-  async selectColorMode(mode) {
-    this.colorMode = mode;
+  /**
+   * Selects which color modes the site offers.
+   *
+   * @param {string} paletteMode - a PALETTE_MODES value
+   */
+  async selectPaletteMode(paletteMode) {
+    this.#updatePaletteSelection({ mode: paletteMode });
     this.#persistState();
     await this.#previewSelections();
-  }
-
-  toggleUserSelectable() {
-    this.palettesUserSelectable = !this.palettesUserSelectable;
-    this.#persistState();
   }
 
   setMinimized(minimized) {
@@ -408,6 +485,7 @@ export default class DesignWizardService extends Service {
 
   selectHomepage(homepage) {
     this.homepage = homepage;
+    this.#homepageChosen = true;
     const additionalHomepage = this.additionalHomepages.find(
       ({ id }) => id === homepage
     );
@@ -437,21 +515,14 @@ export default class DesignWizardService extends Service {
     this.#refreshCategoriesPage();
   }
 
-  selectWelcomeBanner(enabled) {
-    this.welcomeBanner = enabled;
-    this.siteSettings.enable_welcome_banner = enabled;
-    this.#persistState();
-  }
-
-  selectWelcomeBannerLocation(location) {
-    this.welcomeBannerLocation = location;
-    this.siteSettings.welcome_banner_location = location;
-    this.#persistState();
-  }
-
-  selectSearchExperience(experience) {
-    this.searchExperience = experience;
-    this.siteSettings.search_experience = experience;
+  /**
+   * Selects the site logo and previews it in the header.
+   *
+   * @param {{ url: string } | null} upload - null removes the logo
+   */
+  selectLogo(upload) {
+    this.logo = upload ? getURL(upload.url) : "";
+    this.siteSettings.site_logo_url = this.logo;
     this.#persistState();
   }
 
@@ -471,6 +542,11 @@ export default class DesignWizardService extends Service {
       }
       this.#refreshCategoriesPage();
     }
+    this.#systemDarkQuery?.removeEventListener(
+      "change",
+      this.#followSystemColorMode
+    );
+    this.#systemDarkQuery = undefined;
     restoreColorSchemeLinks(this.#originalColorSchemeLinks);
     this.#reset();
 
@@ -489,7 +565,7 @@ export default class DesignWizardService extends Service {
     try {
       await ajax("/admin/config/design-wizard.json", {
         type: "PUT",
-        data: this.#selectionsPayload,
+        data: { ...this.#selectionsPayload, finishing: true },
       });
 
       this.keyValueStore.remove(STATE_KEY);
@@ -500,7 +576,12 @@ export default class DesignWizardService extends Service {
         if (this.#onComplete) {
           await this.#onComplete();
         } else {
-          await this.#completeStepWithoutCaller();
+          // a wizard finished after its caller was torn down must still mark
+          // the step complete
+          await completeOnboardingStep(
+            { appEvents: this.appEvents, keyValueStore: this.keyValueStore },
+            SELECT_THEME_STEP
+          );
         }
       }
 
@@ -540,12 +621,15 @@ export default class DesignWizardService extends Service {
   async saveProgress() {
     this.saving = true;
 
+    const payload = this.#selectionsPayload;
+
     try {
       await ajax("/admin/config/design-wizard.json", {
         type: "PUT",
-        data: this.#selectionsPayload,
+        data: payload,
       });
 
+      this.#recordSavedSelections(payload);
       this.progressSaved = true;
       this.#persistState();
 
@@ -570,17 +654,6 @@ export default class DesignWizardService extends Service {
     }
   }
 
-  // the durable half of the step's own markAsCompleted, for when the caller is
-  // gone; awaited so the reload can't cancel the audit write in flight
-  async #completeStepWithoutCaller() {
-    const alreadyCompleted = !!this.keyValueStore.get(STEP_COMPLETED_KEY);
-    this.keyValueStore.set({ key: STEP_COMPLETED_KEY, value: true });
-
-    if (!alreadyCompleted) {
-      await logOnboardingEvent("step_completed", SELECT_THEME_STEP);
-    }
-  }
-
   // a full load, so what renders afterwards is the saved site rather than the
   // preview the sheet was showing
   #leave() {
@@ -592,10 +665,11 @@ export default class DesignWizardService extends Service {
     this.source = SOURCE_ONBOARDING;
     this.returnUrl = undefined;
     this.progressSaved = false;
-    this.showIntro = false;
     this.#snapshot = undefined;
     this.#originalSiteSettings = undefined;
     this.#originalHomepageSettings = undefined;
+    this.#savedSelections = undefined;
+    this.#homepageChosen = false;
   }
 
   // captured before anything is previewed or saved, from the values the server
@@ -615,22 +689,13 @@ export default class DesignWizardService extends Service {
       palettes_user_selectable: this.data.palettes_user_selectable,
       base_font: this.data.base_font,
       heading_font: this.data.heading_font,
-      // a homepage the wizard cannot express is left alone rather than replaced
-      // with the one it fell back to
-      homepage: this.#supportedHomepages.includes(this.data.homepage)
+      // one the site can no longer use is left alone rather than failing the revert
+      homepage: this.#restorableHomepages.includes(this.data.homepage)
         ? this.data.homepage
         : null,
       homepage_settings: this.data.homepage_settings,
       category_page_style: settings.desktop_category_page_style,
-      welcome_banner_location: settings.welcome_banner_location,
-      ...(currentTheme.supports_welcome_banner !== false
-        ? {
-            enable_welcome_banner: settings.enable_welcome_banner,
-          }
-        : {}),
-      ...(currentTheme.supports_search !== false
-        ? { search_experience: settings.search_experience }
-        : {}),
+      logo: this.siteSettings.logo ?? "",
     };
   }
 
@@ -644,20 +709,23 @@ export default class DesignWizardService extends Service {
         ? null
         : this.data.themes.find((theme) => theme.id === HORIZON_THEME_ID));
     this.themeId = preselectedTheme?.id ?? null;
-    this.selectedPairKeys = new Map(
-      this.data.themes.map((theme) => [theme.id, this.#currentPairKey(theme)])
+    this.paletteSelections = new Map(
+      this.data.themes.map((theme) => [
+        theme.id,
+        this.#currentPaletteSelection(theme),
+      ])
     );
     this.palettesUserSelectable = this.data.palettes_user_selectable;
     this.bodyFont = this.data.base_font;
     this.headingFont = this.data.heading_font;
     this.colorMode = renderedColorMode();
     this.homepage = this.#supportedHomepage(this.data.homepage);
+    this.#homepageChosen = false;
     this.#originalHomepageSettings = this.data.homepage_settings ?? {};
     this.homepageSettings = this.#originalHomepageSettings;
     this.categoryPageStyle = this.siteSettings.desktop_category_page_style;
-    this.welcomeBanner = this.siteSettings.enable_welcome_banner;
-    this.welcomeBannerLocation = this.siteSettings.welcome_banner_location;
-    this.searchExperience = this.siteSettings.search_experience;
+    this.logo = this.siteSettings.logo;
+    this.#initSavedSelections();
     this.stepIndex = 0;
   }
 
@@ -671,7 +739,7 @@ export default class DesignWizardService extends Service {
       this.#snapshot.homepage_settings = this.#availableHomepageSettings(
         this.#snapshot.homepage_settings
       );
-      if (!this.#supportedHomepages.includes(this.#snapshot.homepage)) {
+      if (!this.#restorableHomepages.includes(this.#snapshot.homepage)) {
         this.#snapshot.homepage = null;
       }
     }
@@ -680,31 +748,49 @@ export default class DesignWizardService extends Service {
         stored.snapshot?.homepage_settings ??
         this.data.homepage_settings
     );
-    // the intro is only ever shown once, before the first selection
-    this.showIntro = false;
     this.themeId = stored.themeId;
-    this.selectedPairKeys = new Map(stored.selectedPairKeys);
-    this.colorMode = stored.colorMode ?? renderedColorMode();
+    this.paletteSelections = new Map(stored.paletteSelections);
+    // the reload left the page in the admin's own mode, which is what to preview
+    this.colorMode = renderedColorMode();
     this.palettesUserSelectable = stored.palettesUserSelectable;
     this.bodyFont = stored.bodyFont;
     this.headingFont = stored.headingFont;
     this.homepage = this.#supportedHomepage(
       stored.homepage ?? this.data.homepage
     );
+    this.#homepageChosen = stored.homepageChosen ?? false;
     this.homepageSettings = this.#availableHomepageSettings(
       stored.homepageSettings ?? this.data.homepage_settings
     );
     this.categoryPageStyle =
       stored.categoryPageStyle ?? this.siteSettings.desktop_category_page_style;
-    this.welcomeBanner =
-      stored.welcomeBanner ?? this.siteSettings.enable_welcome_banner;
-    this.welcomeBannerLocation =
-      stored.welcomeBannerLocation ?? this.siteSettings.welcome_banner_location;
-    this.searchExperience =
-      stored.searchExperience ?? this.siteSettings.search_experience;
+    this.logo = stored.logo ?? this.siteSettings.logo;
+    this.#initSavedSelections();
     // selections are restored but the flow always restarts from the first
     // step, so a resumed wizard walks the same path as a fresh one
     this.stepIndex = 0;
+  }
+
+  // `data` is fetched fresh on every start and the client copy of `logo` is
+  // never previewed, so both reflect what the server holds
+  #initSavedSelections() {
+    this.#savedSelections = {
+      homepage: this.data.homepage,
+      homepageSettings: this.#availableHomepageSettings(
+        this.data.homepage_settings
+      ),
+      logo: this.siteSettings.logo ?? "",
+    };
+  }
+
+  #recordSavedSelections(payload) {
+    if ("homepage" in payload) {
+      this.#savedSelections.homepage = payload.homepage;
+      this.#savedSelections.homepageSettings = payload.homepage_settings ?? {};
+    }
+    if ("logo" in payload) {
+      this.#savedSelections.logo = payload.logo;
+    }
   }
 
   #availableHomepageSettings(settings) {
@@ -722,18 +808,16 @@ export default class DesignWizardService extends Service {
       value: JSON.stringify({
         minimized: this.minimized,
         themeId: this.themeId,
-        selectedPairKeys: [...this.selectedPairKeys.entries()],
-        colorMode: this.colorMode,
+        paletteSelections: [...this.paletteSelections.entries()],
         palettesUserSelectable: this.palettesUserSelectable,
         bodyFont: this.bodyFont,
         headingFont: this.headingFont,
         homepage: this.homepage,
+        homepageChosen: this.#homepageChosen,
         homepageSettings: this.homepageSettings,
         originalHomepageSettings: this.#originalHomepageSettings,
         categoryPageStyle: this.categoryPageStyle,
-        welcomeBanner: this.welcomeBanner,
-        welcomeBannerLocation: this.welcomeBannerLocation,
-        searchExperience: this.searchExperience,
+        logo: this.logo,
         source: this.source,
         returnUrl: this.returnUrl,
         progressSaved: this.progressSaved,
@@ -748,12 +832,8 @@ export default class DesignWizardService extends Service {
     if (this.homepage === "categories") {
       this.siteSettings.desktop_category_page_style = this.categoryPageStyle;
     }
-    if (this.supportsWelcomeBanner) {
-      this.siteSettings.enable_welcome_banner = this.welcomeBanner;
-      this.siteSettings.welcome_banner_location = this.welcomeBannerLocation;
-    }
-    if (this.supportsSearch) {
-      this.siteSettings.search_experience = this.searchExperience;
+    if (this.#logoChanged) {
+      this.siteSettings.site_logo_url = this.logo;
     }
   }
 
@@ -763,9 +843,9 @@ export default class DesignWizardService extends Service {
     }
   }
 
-  #navigateToThemePreview(themeId) {
+  #navigateToThemePreview(themeId, path = "/") {
     DiscourseURL.redirectTo(
-      `/?preview_theme_id=${encodeURIComponent(themeId)}`
+      `${path}?preview_theme_id=${encodeURIComponent(themeId)}`
     );
   }
 
@@ -773,15 +853,42 @@ export default class DesignWizardService extends Service {
     return this.#supportedHomepages.includes(homepage) ? homepage : "latest";
   }
 
-  #currentPairKey(theme) {
-    const pair = theme.palette_pairs.find(
-      (candidate) =>
-        (theme.color_scheme_id &&
-          candidate.light?.id === theme.color_scheme_id) ||
-        (theme.dark_color_scheme_id &&
-          candidate.dark?.id === theme.dark_color_scheme_id)
+  #updatePaletteSelection(changes) {
+    this.paletteSelections = new Map(this.paletteSelections).set(this.themeId, {
+      ...this.paletteSelections.get(this.themeId),
+      ...changes,
+    });
+  }
+
+  // A key left undefined falls back to the mode's first pair, which is also
+  // what a theme without an assigned light palette renders. A theme without a
+  // dark palette renders light-only, and one using its dark palette for both
+  // modes renders dark-only. Mismatched light and dark palettes keep whichever
+  // side belongs to a complete pair, preferring light.
+  #currentPaletteSelection(theme) {
+    const pairs = theme.palette_pairs ?? [];
+    const darkId = theme.dark_color_scheme_id;
+    const darkPair = darkId && pairs.find((pair) => pair.dark?.id === darkId);
+    const lightPair = pairs.find(
+      (pair) =>
+        theme.color_scheme_id && pair.light?.id === theme.color_scheme_id
     );
-    return (pair ?? theme.palette_pairs[0])?.key;
+
+    if (!darkId) {
+      return { mode: PALETTE_MODES.light, key: lightPair?.key };
+    }
+    if (darkPair && theme.color_scheme_id === darkId) {
+      return { mode: PALETTE_MODES.dark, key: darkPair.key };
+    }
+
+    const complete = (pair) => pair?.light && pair?.dark;
+    const key = complete(lightPair)
+      ? lightPair.key
+      : complete(darkPair)
+        ? darkPair.key
+        : undefined;
+
+    return { mode: PALETTE_MODES.both, key };
   }
 
   async #previewSelections() {

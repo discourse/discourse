@@ -15,6 +15,16 @@ ug:
         preview_archive: ئارخىپ
         desktop: ئۈستەل يۈزى
         mobile: كۆچمە
+        save: ساقلا
+        about_tab: ھەققىدە
+        blog_slug: قىسقارتما
+        settings_tab: تەڭشەك
+        theme_tab: ئۆرنەك
+        column_name: ئىسمى
+        column_category: سەھىپە
+        column_status: ھالەت
+        path_formats:
+          custom: ئىختىيارى
         back_to_themes: ئۆرنەككە قايت
         new_theme_short: يېڭى ئۆرنەك
         themes: ئۆرنەك
@@ -22,6 +32,7 @@ ug:
         edit: تەھرىر
         activate: ئاكتىپلا
         preview: ئالدىن كۆزەت
+        customize: ئىختىيارى
         export: چىقار
         active: ئاكتىپ
   js:
@@ -33,6 +44,9 @@ ug:
         change:
           title: ئاتاق
           body: مەزمۇن
+          author: يازغۇچى
+          tags: بەلگە
+        settings_button: تەڭشەك
       review:
         create: ئۇلانما قۇر
         copy: كۆچۈر
@@ -49,7 +63,14 @@ ug:
         edit: تەھرىر
         status: ھالەت
         replies: جاۋاب
+        title: ئاتاق
+        page: بەت
+      all: ھەممىسى
       drafts: دەسلەپكى نۇسخا
+      pages: بەت
       preview: ئالدىن كۆزەت
+      article_settings:
+        kind_page: بەت
+      author: يازغۇچى
       unpublish: تارقاتما
       appearance_link: كۆرۈنۈش

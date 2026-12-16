@@ -9,9 +9,8 @@ pl_PL:
     ideas:
       name: "Pomysły"
       title: "pomysły"
-      description: "Miejsce, w którym członkowie mogą zgłaszać pomysły i głosować na te, które najbardziej im odpowiadają."
+      description: "Zbieraj pomysły i pozwól członkom głosować na swoje ulubione."
   site_settings:
-    enable_ideas_category_type_setup: "Włącz opcję typu kategorii Pomysły podczas konfiguracji tworzenia kategorii."
     topic_voting_enabled: 'Pozwolić użytkownikom głosować na tematy?'
     topic_voting_enable_vote_limits: 'Ogranicz liczbę głosów na użytkownika na podstawie poziomu zaufania'
     topic_voting_tl0_vote_limit: 'Ile głosów mogą oddać użytkownicy TL0?'
@@ -75,3 +74,7 @@ pl_PL:
       name: "Wizjoner"
       description: "Otrzymaj 25 głosów na swój temat"
       long_description: "Ta odznaka jest przyznawana za uzyskanie 25 głosów w jednym z Twoich tematów. :white_check_mark: Daj ludziom to, czego chcą! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Głosuj na tematy"

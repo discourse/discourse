@@ -14,7 +14,7 @@ expectTypeOf(pending.topic_id).toEqualTypeOf<number | null>();
 expectTypeOf(pending.created_by_id).toEqualTypeOf<number | null>();
 expectTypeOf(pending.avatar_template).toEqualTypeOf<string | null>();
 expectTypeOf(pending.username).toEqualTypeOf<string | null>();
-expectTypeOf(pending.name).toEqualTypeOf<string | null>();
+expectTypeOf(pending.name).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(pending.topic_url).toEqualTypeOf<string | null>();
 expectTypeOf(pending.raw_text).toEqualTypeOf<string | null>();
 expectTypeOf(pending.title).toEqualTypeOf<string | null>();
