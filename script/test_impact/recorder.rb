@@ -220,11 +220,20 @@ module TestImpact
     end
 
     def stop_js(_page)
-      stdin, _stdout, waiter = @js_process
+      stdin, stdout, waiter = @js_process
       return if !waiter
       @js_process = nil
-      stdin.puts("take")
-      stdin.close
+      begin
+        stdin.puts("take")
+      rescue Errno::EPIPE
+        # Resetting the browser session can close the target before teardown.
+        warn "test impact: coverage helper exited before JavaScript collection"
+        waiter.join(5)
+        return
+      ensure
+        stdin.close
+        stdout.close
+      end
       return if !waiter.join(60)&.value&.success? || !File.exist?(@js_output)
       JSON
         .parse(File.read(@js_output))
