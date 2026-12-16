@@ -57,6 +57,7 @@ module SystemDrivers
 
   def self.browser_options(example)
     mobile = !!example.metadata[:mobile]
+    hosts = allow_network_hosts(example)
     headless_shell = chromium_headless_shell?(example)
     unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
     {
@@ -71,12 +72,14 @@ module SystemDrivers
         "!document.querySelector('discourse-assets') || !!document.querySelector('#main.ember-application')",
       args:
         apply_base_chrome_args(
-          allow_network: allow_network_hosts(example),
+          allow_network: hosts,
           use_script_cache: headless_shell,
           unthrottled_frames:,
         ),
       preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
       block_service_workers: true,
+      # Only the main session without custom network settings can reuse its page.
+      fresh_context_on_reset: headless_shell && (hosts.any? || Capybara.session_name != :default),
       download_root: Downloads::FOLDER,
       track_network: (true if ENV["TAKE_SCREENSHOTS"] == "1"),
     }.compact

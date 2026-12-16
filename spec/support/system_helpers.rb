@@ -264,6 +264,7 @@ module SystemHelpers
 
   def setup_or_skip_s3_system_test(enable_secure_uploads: false, enable_direct_s3_uploads: true)
     skip_unless_s3_system_specs_enabled!
+    RSpec.current_example.metadata[:turbo_rspec_service] = "s3"
 
     SiteSetting.enable_s3_uploads = true
 

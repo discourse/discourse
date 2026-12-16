@@ -1,8 +1,17 @@
 # frozen_string_literal: true
 
+require "shellwords"
+
 module TurboTests
   class Reporter
     def self.from_config(formatter_config, start_time, max_timings_count: nil)
+      if ENV["GITHUB_ACTIONS"]
+        RSpec.configure do |config|
+          config.tty = true
+          config.color = true
+        end
+      end
+
       reporter = new(start_time:, max_timings_count:)
 
       formatter_config.each do |config|
@@ -52,6 +61,10 @@ module TurboTests
       delegate_to_formatters(:start, RSpec::Core::Notifications::StartNotification.new)
     end
 
+    def examples_ran?
+      @all_examples.any?
+    end
+
     def example_passed(example)
       delegate_to_formatters(:example_passed, example.notification)
 
@@ -80,6 +93,20 @@ module TurboTests
       @messages << message
     end
 
+    def file_order(seed:, workers:)
+      return if workers.empty?
+
+      heading = "RSpec files by worker (seed #{seed})"
+      message(ENV["GITHUB_ACTIONS"] ? "::group::#{heading}" : heading)
+      workers
+        .sort_by { |id, _| id == "multisite" ? Float::INFINITY : id.to_i }
+        .each do |id, files|
+          message("Worker #{id}: (no files)") if files.empty?
+          files.each_slice(20) { |paths| message("Worker #{id}: #{Shellwords.join(paths)}") }
+        end
+      message("::endgroup::") if ENV["GITHUB_ACTIONS"]
+    end
+
     def error_outside_of_examples
       @errors_outside_of_examples_count += 1
     end
@@ -90,6 +117,8 @@ module TurboTests
       delegate_to_formatters(:stop, RSpec::Core::Notifications::ExamplesNotification.new(self))
 
       delegate_to_formatters(:start_dump, RSpec::Core::Notifications::NullNotification)
+
+      yield if block_given?
 
       delegate_to_formatters(
         :dump_pending,
