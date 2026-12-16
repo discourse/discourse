@@ -40,6 +40,13 @@ module DiscourseAi
         "markdown" => "md",
       }.freeze
 
+      IN_PROCESS_TEXT_CONVERTERS = %w[docx xlsx odt ods rtf html].freeze
+
+      CONVERSION_TIMEOUT_SECONDS = 10
+      CONVERSION_CPU_SECONDS = 10
+      CONVERSION_MEMORY_HEADROOM_BYTES = 256 * 1024 * 1024
+      CONVERSION_MAX_OUTPUT_BYTES = 5 * 1024 * 1024
+
       MAX_TEXT_FILE_BYTES = 1 * 1024 * 1024
       MAX_RAW_DOCUMENT_BYTES = 10 * 1024 * 1024
 
@@ -77,7 +84,20 @@ module DiscourseAi
           converter = TEXT_CONVERTERS[attachment_type]
           return if converter.nil? && PLAIN_TEXT_ATTACHMENT_TYPES.exclude?(attachment_type)
 
-          raw = converter ? converter.convert(path) : read_utf8_text_file(path)
+          raw =
+            if converter && IN_PROCESS_TEXT_CONVERTERS.include?(attachment_type)
+              Discourse::SafeExec.fork(
+                read: [path],
+                timeout: CONVERSION_TIMEOUT_SECONDS,
+                cpu_seconds: CONVERSION_CPU_SECONDS,
+                memory_headroom_bytes: CONVERSION_MEMORY_HEADROOM_BYTES,
+                max_output_bytes: CONVERSION_MAX_OUTPUT_BYTES,
+              ) { converter.convert(path) }
+            elsif converter
+              converter.convert(path)
+            else
+              read_utf8_text_file(path)
+            end
           text = normalize_extracted_text(raw)
 
           if text.blank?
