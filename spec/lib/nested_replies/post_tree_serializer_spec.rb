@@ -164,4 +164,36 @@ RSpec.describe NestedReplies::PostTreeSerializer do
       expect(json[:children].first[:children]).to eq([])
     end
   end
+
+  describe "#serialize_topic" do
+    fab!(:reply) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
+
+    it "does not serialize post_stream posts when topic_view has preloaded posts" do
+      topic_view.reset_post_collection(posts: [op, reply])
+      allow(PostSerializer).to receive(:new).and_call_original
+
+      json = serializer_for(user).serialize_topic
+
+      expect(PostSerializer).not_to have_received(:new)
+      expect(json).not_to have_key(:post_stream)
+      expect(json).not_to have_key(:timeline_lookup)
+      expect(json).not_to have_key(:user_badges)
+      expect(json[:id]).to eq(topic.id)
+    end
+  end
+
+  describe "#serialize_post base_can_act_opts memoization" do
+    fab!(:reply_1) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
+    fab!(:reply_2) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1) }
+
+    it "builds base_can_act_opts once and reuses it across posts" do
+      allow(PostStreamSerializerMixin).to receive(:build_base_can_act_opts).and_call_original
+
+      serializer = serializer_for(user)
+      serializer.serialize_post(reply_1, {})
+      serializer.serialize_post(reply_2, {})
+
+      expect(PostStreamSerializerMixin).to have_received(:build_base_can_act_opts).once
+    end
+  end
 end

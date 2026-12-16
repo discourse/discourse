@@ -102,8 +102,10 @@ RSpec.describe TopicView do
     end
 
     it "skips post loading when skip_post_loading is true" do
+      expect_any_instance_of(TopicView).not_to receive(:calculate_page)
       tv = TopicView.new(topic.id, evil_trout, skip_post_loading: true)
 
+      expect(tv.page).to eq(1)
       expect(tv.posts).to eq([])
       expect(tv.filtered_posts.count).to eq(0)
       expect(tv.topic).to eq(topic)

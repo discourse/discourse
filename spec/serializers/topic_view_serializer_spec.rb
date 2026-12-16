@@ -792,4 +792,28 @@ RSpec.describe TopicViewSerializer do
       end
     end
   end
+
+  describe "skip_post_stream option" do
+    it "omits post_stream, timeline_lookup, and user_badges without serializing posts" do
+      Fabricate(:post, topic: topic, user: user)
+      topic_view = TopicView.new(topic.id, user)
+      serializer =
+        TopicViewSerializer.new(
+          topic_view,
+          scope: Guardian.new(user),
+          root: false,
+          skip_post_stream: true,
+        )
+
+      allow(serializer).to receive(:posts).and_call_original
+      json = serializer.as_json
+
+      expect(serializer).not_to have_received(:posts)
+
+      expect(json).not_to have_key(:post_stream)
+      expect(json).not_to have_key(:timeline_lookup)
+      expect(json).not_to have_key(:user_badges)
+      expect(json[:id]).to eq(topic.id)
+    end
+  end
 end
