@@ -1,17 +1,14 @@
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { destroy } from "@ember/destroyable";
-import { isSettled, settled } from "@ember/test-helpers";
+import { isSettled, settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import { INPUT_DELAY } from "discourse/lib/environment";
 import {
   controlledEngine,
   extendSelects,
 } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
-import LoadFeedbackTracker, {
-  LOADING_FEEDBACK_DELAY,
-} from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
+import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import {
   PagedSource,
   SelectState,
@@ -86,7 +83,7 @@ module(
       );
     });
 
-    test("a request aborted before it starts never calls the loader", async function (assert) {
+    test("a request aborted before it starts never calls the loader and leaves its page owed", async function (assert) {
       let calls = 0;
       const { source } = pagedSource(() => {
         calls++;
@@ -99,11 +96,7 @@ module(
       await rows;
 
       assert.strictEqual(calls, 0, "an abandoned request is never sent");
-      assert.false(
-        source.awaitingFirstPage(),
-        "the request still reads as over, so nothing stays busy"
-      );
-      assert.false(source.pending(), "nothing reads as in flight");
+      assert.true(source.pending(), "its page is still owed");
 
       await source.rows({ signal: new AbortController().signal });
       assert.strictEqual(
@@ -111,6 +104,51 @@ module(
         1,
         "an unsent request never authorizes reusing the empty accumulator"
       );
+    });
+
+    test("an aborted request whose loader rejects, as fetch does, leaves its page owed", async function (assert) {
+      let called;
+      const sent = new Promise((resolve) => (called = resolve));
+      const { source } = pagedSource(
+        (filter, { signal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError"))
+            );
+            called();
+          })
+      );
+
+      const controller = new AbortController();
+      const rows = source.rows({ signal: controller.signal });
+      await sent;
+      controller.abort();
+      await rows.catch(() => {});
+
+      assert.true(source.pending(), "an abort is not a failure");
+    });
+
+    test("a failed page asked for again reads as pending until it answers", async function (assert) {
+      let calls = 0;
+      let release;
+      const { source } = pagedSource(() => {
+        calls++;
+        return calls === 1
+          ? Promise.reject(new Error("boom"))
+          : new Promise((resolve) => (release = resolve));
+      });
+
+      await source
+        .rows({ signal: new AbortController().signal })
+        .catch(() => {});
+      assert.false(source.pending(), "a failure ends the wait");
+
+      const retry = source.rows({ signal: new AbortController().signal });
+      await waitUntil(() => calls === 2);
+      assert.true(source.pending(), "the retry is owed until it answers");
+      release([{ id: 1, name: "One" }]);
+      await retry;
+      assert.false(source.pending());
     });
 
     test("a request reset before it starts never calls the loader", async function (assert) {
@@ -125,10 +163,7 @@ module(
       await rows;
 
       assert.strictEqual(calls, 0, "a superseded request is never sent");
-      assert.true(
-        source.awaitingFirstPage(),
-        "a superseded request stamps no completion"
-      );
+      assert.true(source.pending(), "a superseded request records nothing");
 
       await source.rows({ signal: new AbortController().signal });
       assert.strictEqual(calls, 1, "a superseded request stamps no success");
@@ -163,7 +198,7 @@ module(
       );
     });
 
-    test("serverQueryPending is true only while a new query is in flight", async function (assert) {
+    test("a new query, a reveal and a reload each read as pending until answered", async function (assert) {
       const engine = new SelectEngine({
         load: (filter, { offset = 0 }) => ({
           options: [{ id: `${filter}-${offset}`, name: "Row" }],
@@ -172,28 +207,20 @@ module(
       });
 
       await engine.loadOptions(engine.loadContext);
-      assert.false(
-        engine.serverQueryPending,
-        "a settled list has no query in flight"
-      );
+      assert.false(engine.serverPending, "a settled list has nothing owed");
 
       engine.setFilter("q");
-      assert.true(
-        engine.serverQueryPending,
-        "a new filter is a query in flight"
-      );
-
+      assert.true(engine.awaitingQueryResults, "a new filter is awaited");
       await engine.loadOptions(engine.loadContext);
-      assert.false(engine.serverQueryPending, "the query settled");
+      assert.false(engine.serverPending, "the query settled");
 
       engine.revealMore();
-      assert.true(engine.serverPending, "the reveal is in flight");
-      assert.false(engine.serverQueryPending, "a reveal is not a new query");
+      assert.true(engine.serverRevealPending, "the reveal is in flight");
+      assert.false(engine.awaitingQueryResults, "a reveal is not awaited");
 
       await engine.loadOptions(engine.loadContext);
       engine.reload();
-      assert.true(engine.serverPending, "the reload is in flight");
-      assert.false(engine.serverQueryPending, "a reload is not a new query");
+      assert.true(engine.awaitingQueryResults, "the reload is awaited");
 
       await engine.loadOptions(engine.loadContext);
       engine.setFilter("qr");
@@ -235,42 +262,35 @@ module(
     });
   }
 );
-module("Unit | ui-kit | select | LoadFeedbackTracker", function (hooks) {
+module("Unit | ui-kit | select | SelectEngine | debounce", function (hooks) {
   setupTest(hooks);
 
-  test("load feedback waits out the filter debounce only for a new query", function (assert) {
-    const engine = { serverQueryPending: false };
-    const feedback = new LoadFeedbackTracker({
-      engine,
-      getFilterDebounceDelay: () => INPUT_DELAY,
-      getSkeletonCountArg: () => undefined,
-    });
+  test("a client list filters at once even when given a debounce", function (assert) {
+    const live = { options: [{ id: 1, name: "One" }] };
+    const engine = new SelectEngine(live);
+    live.debounce = 300;
 
+    engine.setFilter("o");
     assert.strictEqual(
-      feedback._loadFeedbackDelay,
-      LOADING_FEEDBACK_DELAY,
-      "a reveal or reload starts at once, so it is not charged the debounce"
-    );
-
-    engine.serverQueryPending = true;
-    assert.strictEqual(
-      feedback._loadFeedbackDelay,
-      LOADING_FEEDBACK_DELAY + INPUT_DELAY,
-      "a new query is charged the debounce it waited for"
+      engine.filterDebounceDelay,
+      0,
+      "only a server source waits, so Enter never picks a stale row"
     );
   });
+});
+
+module("Unit | ui-kit | select | LoadFeedbackTracker", function (hooks) {
+  setupTest(hooks);
 
   test("an immediate reload shows the skeleton without waiting for the delay", function (assert) {
     const engine = {
       immediateLoadFeedback: false,
-      serverAwaitingFirstPage: false,
+      replacingRows: false,
       serverPending: true,
-      serverQueryPending: false,
       serverRevealPending: false,
     };
     const feedback = new LoadFeedbackTracker({
       engine,
-      getFilterDebounceDelay: () => INPUT_DELAY,
       getSkeletonCountArg: () => undefined,
     });
 
@@ -293,31 +313,67 @@ module("Unit | ui-kit | select | LoadFeedbackTracker", function (hooks) {
     );
   });
 
-  test("typing during a due reveal waits out the re-query delay before the skeleton", async function (assert) {
+  test("an immediate reload below the minimum shows no skeleton", function (assert) {
+    const engine = new SelectEngine({
+      load: () => new Promise(() => {}),
+      minChars: 2,
+    });
+    const feedback = new LoadFeedbackTracker({
+      engine,
+      getSkeletonCountArg: () => undefined,
+    });
+
+    engine.reload({ immediate: true });
+    assert.false(feedback.showingSkeleton, "the hint shows, not a skeleton");
+  });
+
+  test("load feedback starts its delay when the request goes out, and stops with it", async function (assert) {
     const engine = {
       immediateLoadFeedback: false,
-      serverAwaitingFirstPage: false,
+      replacingRows: false,
       serverPending: true,
-      serverQueryPending: false,
-      serverRevealPending: true,
+      serverRevealPending: false,
     };
     const feedback = new LoadFeedbackTracker({
       engine,
-      getFilterDebounceDelay: () => INPUT_DELAY,
       getSkeletonCountArg: () => undefined,
     });
     const element = document.createElement("div");
-    feedback.trackLoadFeedback(element, [true, false]);
-    await settled();
 
-    engine.serverRevealPending = false;
-    engine.serverQueryPending = true;
+    feedback.trackLoadFeedback(element, [true, false]);
+    const superseded = new AbortController();
+    feedback.loadStarted(superseded.signal);
+    superseded.abort();
+    await settled();
+    assert.false(
+      feedback.showingSkeleton,
+      "a superseded request's delay never fires during the next debounce"
+    );
+
+    feedback.loadStarted(new AbortController().signal);
+    await settled();
+    assert.true(
+      feedback.showingSkeleton,
+      "the current request earns it after the delay"
+    );
+
+    feedback.trackLoadFeedback(element, [true, false]);
+    assert.true(
+      feedback.showingSkeleton,
+      "a recompute with the same state keeps it"
+    );
+    feedback.releaseLoadFeedback(document.createElement("div"));
+    assert.true(
+      feedback.showingSkeleton,
+      "a panel that was replaced can't clear it"
+    );
+
     feedback.trackLoadFeedback(element, [true, true]);
     assert.false(
       feedback.showingSkeleton,
-      "the rows stay until the re-query's own delay passes"
+      "a load that turns between a search and a reveal starts over"
     );
-    feedback.releaseLoadFeedback();
+    feedback.releaseLoadFeedback(element);
   });
 });
 

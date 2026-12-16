@@ -84,6 +84,54 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .dom(".test-suggested")
         .doesNotExist("the header changes with the rows it describes");
     });
+    test("DSelectList builds no options below @minChars", async function (assert) {
+      let builds = 0;
+      const options = () => {
+        builds++;
+        return [{ id: 1, name: "One" }];
+      };
+      await render(
+        <template>
+          <DSelectList @minChars={{3}} @options={{options}} />
+        </template>
+      );
+      assert.strictEqual(
+        builds,
+        0,
+        "only the hint shows, so nothing is listed"
+      );
+    });
+
+    test("DSelectList state reports no search and no results below @minChars", async function (assert) {
+      const options = [
+        { id: 1, name: "Apple" },
+        { id: 2, name: "Apricot" },
+      ];
+      await render(
+        <template>
+          <DSelectList
+            @minChars={{2}}
+            @options={{options}}
+            @texts={{hash ariaLabel="Fruit"}}
+          >
+            <:listHeader as |state|>
+              <span class="test-state">
+                {{~state.appliedFilter}}|{{state.total}}|{{state.loadedCount~}}
+              </span>
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+
+      await fillIn(input(), "ap");
+      assert.dom(".test-state").hasText("ap|2|2", "precondition: results show");
+
+      await fillIn(input(), "a");
+      assert
+        .dom(".test-state")
+        .hasText("|0|0", "only the hint shows, so nothing describes results");
+    });
+
     test("DSelectList state is not pending after a pick clears a search below @minChars", async function (assert) {
       const held = tracked([]);
       const setHeld = (next) => (held.value = next);
@@ -123,6 +171,125 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert
         .dom(".test-pending")
         .hasText("no", "a search still below @minChars is not pending either");
+    });
+
+    /**
+     * Records the header at every painted frame, which is what a reader can see, unlike a DOM
+     * mutation that a second render replaces before the browser paints.
+     */
+    function recordPaintedHeaders() {
+      const frames = [];
+      let recording = true;
+      const sample = () => {
+        if (!recording) {
+          return;
+        }
+        const frame = ["query", "pending", "skeleton"]
+          .map((key) => find(`.test-${key}`)?.textContent.trim())
+          .join("|");
+        if (find(".test-skeleton") && frames.at(-1) !== frame) {
+          frames.push(frame);
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+      return {
+        async stop() {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          recording = false;
+          return frames;
+        },
+      };
+    }
+
+    /** A loader that holds every request, and rejects on abort as fetch does. */
+    function heldRequests() {
+      const answers = [];
+      const load = (filter, { signal, offset = 0 }) =>
+        new Promise((resolve, reject) => {
+          answers.push({ resolve, offset });
+          signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        });
+      return { answers, load };
+    }
+
+    test("DSelectList state counts a first page's placeholders as showing", async function (assert) {
+      const { answers, load } = heldRequests();
+      const frames = recordPaintedHeaders();
+      render(
+        <template>
+          <DSelectList @load={{load}} @texts={{hash ariaLabel="Fruit"}}>
+            <:listHeader as |state|>
+              <span class="test-query">{{state.appliedFilter}}</span>
+              <span class="test-pending">{{if state.pending "yes" "no"}}</span>
+              <span class="test-skeleton">
+                {{~if state.showingSkeleton "yes" "no"~}}
+              </span>
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+      await waitUntil(() => answers.length === 1);
+      // Two painted frames while the first page loads.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      answers[0].resolve([{ id: 1, name: "One" }]);
+      await settled();
+
+      assert.deepEqual(
+        await frames.stop(),
+        ["|yes|yes", "|no|no"],
+        "placeholders are all that shows until the first page lands"
+      );
+    });
+
+    test("DSelectList state counts placeholders behind hidden rows as showing", async function (assert) {
+      const { answers, load } = heldRequests();
+      const held = [1, 2];
+      const heldRecords = [
+        { id: 1, name: "One" },
+        { id: 2, name: "Two" },
+      ];
+      render(
+        <template>
+          <DSelectList
+            @hideSelected={{true}}
+            @load={{load}}
+            @texts={{hash ariaLabel="Fruit"}}
+            @value={{held}}
+            @valueRecords={{heldRecords}}
+          >
+            <:listHeader as |state|>
+              <span class="test-query">{{state.appliedFilter}}</span>
+              <span class="test-pending">{{if state.pending "yes" "no"}}</span>
+              <span class="test-skeleton">
+                {{~if state.showingSkeleton "yes" "no"~}}
+              </span>
+            </:listHeader>
+          </DSelectList>
+        </template>
+      );
+      await waitUntil(() => answers.length === 1);
+      answers[0].resolve({ options: heldRecords, hasMore: true });
+      await waitUntil(() => answers.length === 2);
+      const frames = recordPaintedHeaders();
+      // Two painted frames while the next page loads behind the hidden rows.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      answers[1].resolve({
+        options: [{ id: 3, name: "Three" }],
+        hasMore: false,
+      });
+      await settled();
+
+      assert.deepEqual(
+        await frames.stop(),
+        ["|yes|yes", "|no|no"],
+        "every loaded row is held, so placeholders show until a visible row lands"
+      );
+      assert.dom("[role='option']").exists({ count: 1 });
     });
 
     test("DSelectList state separates a pending search from a showing skeleton", async function (assert) {

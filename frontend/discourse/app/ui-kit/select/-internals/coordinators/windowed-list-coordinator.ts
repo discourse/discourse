@@ -132,9 +132,11 @@ export default class WindowedListCoordinator {
           groupDescribedBy: ids.length ? ids.join(" ") : undefined,
         };
       });
-    const all: readonly ListRow[] = this.#feedback.showRevealPlaceholder
-      ? [...rows, ...this.#feedback.frontierSkeletons]
-      : rows;
+    // Placeholders go below rows only: with every row hidden, the loading list shows instead.
+    const all: readonly ListRow[] =
+      this.#feedback.showRevealPlaceholder && rows.length
+        ? [...rows, ...this.#feedback.frontierSkeletons]
+        : rows;
     const view = {
       rows: all,
       setSize: 0,

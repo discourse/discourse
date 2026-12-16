@@ -107,12 +107,6 @@ export interface SelectHostInit {
  * change before forwarding it to `@onChange`, and adapts engine calls for the templates.
  */
 export default class SelectHost {
-  /**
-   * The search the visible results are for. While a new search loads, the previous results stay
-   * on screen and this keeps naming their search until the new results arrive.
-   */
-  @tracked appliedFilter = "";
-
   /** Stable engine identity shared with parts and compatibility callbacks. */
   engine: SelectEngine;
 
@@ -209,6 +203,9 @@ export default class SelectHost {
 
   #init: SelectHostInit;
 
+  /** The search the last loaded results answer, written when a load resolves. */
+  #loadedFilter = tracked("");
+
   /** @param init - The component's arguments, and the readers and callbacks the host calls back. */
   constructor(init: SelectHostInit) {
     this.#init = init;
@@ -224,7 +221,6 @@ export default class SelectHost {
     });
     this.feedback = new LoadFeedbackTracker({
       engine: this.engine,
-      getFilterDebounceDelay: () => this.engine.filterDebounceDelay,
       getSkeletonCountArg: () => this.#init.args.skeletonCount,
     });
 
@@ -255,6 +251,17 @@ export default class SelectHost {
   }
 
   /** The held values as rows, shared by the chips, the strip and the held-labels description. */
+  /**
+   * The search the visible results are for. While a new search loads, the previous results stay
+   * on screen and this keeps naming their search until the new results arrive. Below
+   * `@minChars` only the hint shows, so it is empty.
+   *
+   * @returns The search the visible results answer.
+   */
+  get appliedFilter(): string {
+    return this.engine.belowMinChars ? "" : this.#loadedFilter.value;
+  }
+
   @cached
   get heldSelection(): TrackedAsyncData<readonly SelectHeldRow[] | undefined> {
     return new TrackedAsyncData(
@@ -268,10 +275,12 @@ export default class SelectHost {
     context: unknown,
     opts?: SelectLoadRequest
   ): SelectListContent | Promise<SelectListContent> {
+    // Called once any debounce has passed, so the placeholder's delay starts with the request.
+    this.feedback.loadStarted(opts?.signal);
     const options = this.engine.loadOptions(context, opts);
     const report = (content: SelectListContent): SelectListContent => {
       if (!isDestroying(this) && !opts?.signal?.aborted) {
-        this.appliedFilter = content.filter;
+        this.#loadedFilter.value = content.filter;
       }
       return content;
     };

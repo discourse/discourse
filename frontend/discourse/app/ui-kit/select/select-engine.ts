@@ -531,17 +531,17 @@ export default class SelectEngine {
   }
 
   /**
-   * How long a filter change waits before the list asks the source, in milliseconds. Defaults to
-   * the input delay for a server source whose loader last answered with a promise, so a client
-   * source or a loader that answers synchronously never waits. `debounce` overrides it. An empty
-   * search never waits: clearing the search ends the typing, so there is nothing to wait for.
+   * How long a filter change waits before the list asks the source, in milliseconds. Only a
+   * server source waits: a client source filters at once, even when given `debounce`, so its rows
+   * always answer the typed search. A server source defaults to the input delay when its loader
+   * last answered with a promise, and `debounce` overrides that. An empty search never waits:
+   * clearing the search ends the typing, so there is nothing to wait for.
    */
   get filterDebounceDelay(): number {
-    if (this.#state.filter === "") {
+    if (!this.isAsync || this.#state.filter === "") {
       return 0;
     }
-    const debounce =
-      this.#args.live.debounce ?? (this.isAsync && !this.answersSynchronously);
+    const debounce = this.#args.live.debounce ?? !this.answersSynchronously;
     return debounce === true ? INPUT_DELAY : debounce || 0;
   }
 
@@ -708,26 +708,32 @@ export default class SelectEngine {
 
   /**
    * The result count when knowable: the reported `total` while more can load, the loaded count
-   * once the source is complete. Unavailable after consecutive reveals add no visible rows.
+   * once the source is complete. Unavailable after consecutive reveals add no visible rows. Zero
+   * below `@minChars`, where only the hint shows.
    */
   get total(): number | undefined {
+    if (this.belowMinChars) {
+      return 0;
+    }
     return this.#paged ? this.#paged.total() : this.filteredOptions.length;
   }
 
   /**
    * How many source options the list shows, up to `@maxLoaded`, excluding extra options and the
    * create row, so `total - loadedCount` is how many more. Correct even while the list is
-   * unmounted.
+   * unmounted, and zero below `@minChars`.
    */
   get loadedCount(): number {
+    if (this.belowMinChars) {
+      return 0;
+    }
     return this.#paged ? this.#paged.shownCount() : (this.total ?? 0);
   }
 
   /**
-   * Whether a **reload** of an already-settled list is in flight — a new query, a
-   * `reload()`, or a reveal — which is what `aria-busy` on the retained listbox reports.
-   * The *initial* load is deliberately not pending: the listbox does not exist yet then,
-   * its loading block does.
+   * Whether a server source owes the list its current page: the first page, a new query, a
+   * `reload()` or a reveal, from the moment it is due until it is answered or fails. An aborted
+   * request leaves the page owed, so the next request asks for it again.
    *
    * Derived from tracked state, so a reader that already read it still sees it turn on.
    */
@@ -745,11 +751,6 @@ export default class SelectEngine {
     return this.serverPending && (this.#paged?.replacesRows() ?? false);
   }
 
-  /** Whether a server source has not finished its first page yet. */
-  get serverAwaitingFirstPage(): boolean {
-    return this.#paged?.awaitingFirstPage() ?? false;
-  }
-
   /**
    * Whether the in-flight load is fetching more rows for the query already on screen rather
    * than replacing them for a new one. Both retain the old rows, so only this tells them apart.
@@ -763,19 +764,7 @@ export default class SelectEngine {
    * not a reveal, which keeps the rows on screen correct. Enter waits for them.
    */
   get awaitingQueryResults(): boolean {
-    return (
-      !this.belowMinChars &&
-      (this.serverPending || this.serverAwaitingFirstPage) &&
-      !this.serverRevealPending
-    );
-  }
-
-  /**
-   * Whether the in-flight load answers a new filter, the only load that waits for the
-   * debounce. A reveal or a reload keeps the filter and starts at once.
-   */
-  get serverQueryPending(): boolean {
-    return this.#paged?.queryPending() ?? false;
+    return this.serverPending && !this.serverRevealPending;
   }
 
   /** Whether the select offers to create what is typed. A dynamic gate may still refuse a query. */
