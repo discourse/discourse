@@ -974,13 +974,20 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                               |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                             |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three |
-| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`                                                                            |
+| A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                       |
+| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                   |
 | The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                           |
+| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                               |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
 form. A check that states a whole value, such as the held value, the label or the whole list, has
 none: check for the value you expect. `hasLabel` fails on a multi-select, which holds chips
-instead of one label.
+instead of one label. `hasOptionLabels` compares the text each row shows, and `hasOptionNames`
+the name it carries, which leaves out what a custom row adds around it.
+
+Each check returns the checker, so checks on one select can chain:
+`assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
+a longer chain takes more lines than separate checks.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
 `search` types into a closed typeahead without clicking it, and opens a select whose search field
