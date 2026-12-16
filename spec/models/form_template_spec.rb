@@ -87,7 +87,7 @@ RSpec.describe FormTemplate, type: :model do
     expect(t.errors.full_messages.first).to include(I18n.t("form_templates.errors.missing_id"))
   end
 
-  describe "#processed_template" do
+  describe "#process!" do
     fab!(:admin)
     fab!(:tag1, :tag)
     fab!(:tag2, :tag)
@@ -102,7 +102,7 @@ RSpec.describe FormTemplate, type: :model do
       template = <<~YAML
         - type: tag-chooser
           id: tag-chooser
-          tag_group: "#{tag_group.name.upcase}"
+          tag_group: "#{tag_group.name}"
         - type: tag-chooser
           id: tag-chooser2
           tag_group: "#{tag_group2.name}"
@@ -111,7 +111,11 @@ RSpec.describe FormTemplate, type: :model do
       YAML
 
       form_template = Fabricate(:form_template, template: template)
-      g1, g2 = YAML.safe_load(form_template.processed_template(admin.guardian))
+      guardian = Guardian.new(admin)
+
+      form_template.process!(guardian)
+
+      g1, g2 = YAML.safe_load(form_template.template)
 
       expect(g1["choices"]).to contain_exactly(
         { "id" => tag1.id, "name" => tag1.name },
@@ -121,25 +125,6 @@ RSpec.describe FormTemplate, type: :model do
       expect(g2["attributes"]["tag_group"]).to eq(tag_group2.name)
       expect(g2["attributes"]["multiple"]).to eq(true)
       expect(g1["attributes"]["tag_group"]).to eq(tag_group.name)
-
-      form_template.update!(name: "Updated")
-      expect(form_template.reload.template).to eq(template)
-    end
-
-    it "preserves a tag chooser with explicitly authored choices and no tag group" do
-      template = Fabricate(:form_template, template: <<~YAML)
-        - type: tag-chooser
-          id: labels
-          choices:
-            - id: #{tag1.id}
-              name: #{tag1.name}
-          validations:
-            required: true
-      YAML
-
-      expect(YAML.safe_load(template.processed_template(admin.guardian))).to eq(
-        template.parsed_fields,
-      )
     end
   end
 

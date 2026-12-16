@@ -19,14 +19,10 @@ class FormTemplatesController < ApplicationController
     template = templates.find_by(id: params[:id])
     raise Discourse::NotFound if template.nil?
 
-    fields = template.parsed_fields
-    render_serialized(
-      template,
-      FormTemplateSerializer,
-      root: "form_template",
-      processed_template: template.processed_template(guardian, fields:),
-      field_translations: template.field_translations(fields:),
-    )
+    field_translations = template.field_translations
+    template.process!(guardian)
+
+    render_serialized(template, FormTemplateSerializer, root: "form_template", field_translations:)
   end
 
   def render_output

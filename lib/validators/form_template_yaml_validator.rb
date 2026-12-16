@@ -29,7 +29,6 @@ class FormTemplateYamlValidator < ActiveModel::Validator
     end
 
     existing_ids = []
-    tag_group_names = []
     yaml.each do |field|
       if !field.is_a?(Hash)
         record.errors.add(:template, I18n.t("form_templates.errors.invalid_field"))
@@ -40,16 +39,10 @@ class FormTemplateYamlValidator < ActiveModel::Validator
       check_allowed_types(record, field)
       check_ids(record, field, existing_ids)
       check_descriptions_html(record, field)
-      tag_group = field["tag_group"]
-      if tag_group.is_a?(String)
-        tag_group_names << tag_group
-      elsif !tag_group.nil?
-        record.errors.add(:template, I18n.t("form_templates.errors.invalid_yaml"))
-      end
     end
 
-    check_tag_groups(record, tag_group_names)
-  rescue Psych::Exception
+    check_tag_groups(record, yaml.filter_map { |f| f["tag_group"] if f.is_a?(Hash) })
+  rescue Psych::SyntaxError
     record.errors.add(:template, I18n.t("form_templates.errors.invalid_yaml"))
   end
 
@@ -82,11 +75,6 @@ class FormTemplateYamlValidator < ActiveModel::Validator
     return if !field["attributes"].is_a?(Hash)
     description = field.dig("attributes", "description")
 
-    return if description.nil?
-    if !description.is_a?(String)
-      record.errors.add(:template, I18n.t("form_templates.errors.invalid_yaml"))
-      return
-    end
     return if description.blank?
 
     unless self.class.safe_html?(description)
@@ -109,8 +97,6 @@ class FormTemplateYamlValidator < ActiveModel::Validator
 
   def check_tag_groups(record, tag_group_names)
     tag_group_names = tag_group_names.compact.map(&:downcase).uniq
-    return if tag_group_names.empty?
-
     valid_tag_group_names =
       TagGroup.where("lower(name) IN (?)", tag_group_names).pluck(:name).map(&:downcase)
     invalid_tag_groups = tag_group_names - valid_tag_group_names

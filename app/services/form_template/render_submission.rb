@@ -67,11 +67,8 @@ class FormTemplate::RenderSubmission
     category.form_templates.find_by(id: params.submission.id)
   end
 
-  def build_field_values(params:, form_template:, guardian:)
-    FormTemplate::FieldValues.new(
-      fields: form_template.fields_for(guardian),
-      answers: params.submission.answers,
-    )
+  def build_field_values(params:, form_template:)
+    FormTemplate::FieldValues.new(fields: form_template.fields, answers: params.submission.answers)
   end
 
   def answers_match_fields(field_values:)

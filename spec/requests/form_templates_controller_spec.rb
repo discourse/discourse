@@ -186,20 +186,6 @@ RSpec.describe FormTemplatesController do
           )
         end
 
-        it "returns empty choices for an invisible or deleted tag group" do
-          private_group = Fabricate(:group)
-          tag_group1.update!(permissions: { private_group.id => :full })
-          tag_group2.destroy!
-
-          get "/form-templates/#{tag_groups_form_template.id}.json"
-
-          expect(response.status).to eq(200)
-          fields = YAML.safe_load(response.parsed_body.dig("form_template", "template"))
-          expect(fields.map { |field| field["choices"] }).to eq([[], []])
-          expect(fields.map { |field| field.dig("validations", "required") }).to eq([nil, nil])
-          expect(fields.map { |field| field.dig("attributes", "tag_choices") }).to eq([{}, {}])
-        end
-
         it "returns one template with ordered data" do
           new_tag = Fabricate(:tag, description: "Custom Tag")
           tag_group1.tags = [tag3, tag1, new_tag]

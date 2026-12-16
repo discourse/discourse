@@ -388,13 +388,6 @@ export default class FormTemplateForm extends Component {
         continue;
       }
 
-      if (
-        original?.locale === locale &&
-        text === JSON.stringify(original.translations, null, 2)
-      ) {
-        continue;
-      }
-
       let translations;
       try {
         translations = JSON.parse(text);

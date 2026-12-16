@@ -3,10 +3,6 @@
 class FormTemplateSerializer < ApplicationSerializer
   attributes :id, :name, :template, :field_translations
 
-  def template
-    @options[:processed_template] || object.template
-  end
-
   def field_translations
     @options[:field_translations]
   end

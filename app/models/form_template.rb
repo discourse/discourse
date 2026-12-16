@@ -42,6 +42,9 @@ class FormTemplate < ActiveRecord::Base
             },
             allow_nil: true
 
+  class NotAllowed < StandardError
+  end
+
   def save_with_localizations!(attributes, changes)
     transaction do
       lock! if persisted?
@@ -54,9 +57,9 @@ class FormTemplate < ActiveRecord::Base
   end
 
   def fields
-    parsed_fields.each do |field|
-      field.delete("validations") unless field["validations"].is_a?(Hash)
-    end
+    YAML
+      .safe_load(template)
+      .each { |field| field.delete("validations") unless field["validations"].is_a?(Hash) }
   end
 
   def parsed_fields
@@ -65,52 +68,49 @@ class FormTemplate < ActiveRecord::Base
     YAML.safe_load(template)
   end
 
-  def processed_template(guardian, fields: parsed_fields)
-    YAML.dump(fields_for(guardian, fields:))
-  end
+  def process!(guardian)
+    parsed_template = YAML.safe_load(template)
 
-  def fields_for(guardian, fields: self.fields)
-    tag_group_names =
-      fields
-        .filter_map { |field| field["tag_group"]&.downcase if field["type"] == "tag-chooser" }
-        .uniq
+    tag_group_names = parsed_template.map { |f| f["tag_group"] }.compact.map(&:downcase).uniq
+
     tag_groups =
-      if tag_group_names.empty?
-        {}
-      else
-        TagGroup
-          .visible(guardian)
-          .includes(:base_tags)
-          .where_name(tag_group_names)
-          .index_by { |group| group.name.downcase }
-      end
+      TagGroup
+        .includes(:base_tags)
+        .visible(guardian)
+        .where("lower(name) IN (?)", tag_group_names)
+        .index_by { |tg| tg.name }
 
-    fields.map do |field|
-      next field if field["type"] != "tag-chooser" || field["tag_group"].blank?
+    parsed_template.map! do |form_field|
+      next form_field unless form_field["tag_group"]
 
-      group = tag_groups[field["tag_group"]&.downcase]
+      tag_group_name = form_field["tag_group"]
+      tags = tag_groups[tag_group_name].base_tags
+      ordered_field = {}
+
       tags =
-        (group&.base_tags || []).sort_by do |tag|
-          tag.description.presence || tag.name.tr("-", " ").upcase
+        tags.sort_by do |t|
+          # Transform the name to the displayed value before ordering
+          display = t.description.presence || t.name.tr("-", " ").upcase
+          display
         end
-      attributes =
-        (field["attributes"] || {}).merge(
-          "tag_group" => group&.name,
-          "tag_choices" =>
-            tags.filter_map { |tag| [tag.name, tag.description] if tag.description }.to_h,
-        )
 
-      processed_field =
-        field.merge(
-          "choices" => tags.map { |tag| { "id" => tag.id, "name" => tag.name } },
-          "attributes" => attributes,
-        )
-      # An unavailable group must not make the form impossible to submit.
-      if !group && field["validations"].is_a?(Hash)
-        processed_field["validations"] = field["validations"].except("required")
+      form_field.each do |key, value|
+        ordered_field[key] = value
+
+        ordered_field["choices"] = tags.map { |t| { "id" => t.id, "name" => t.name } } if key ==
+          "id"
       end
-      processed_field
+
+      ordered_field["attributes"] ||= {}
+      ordered_field["attributes"]["tag_group"] = tag_group_name
+      translated_tags = tags.select { |t| t.description }.to_h { |t| [t.name, t.description] }
+      ordered_field["attributes"]["tag_choices"] = translated_tags
+
+      ordered_field
     end
+
+    self.template = YAML.dump(parsed_template)
+    self
   end
 
   def field_translations(fields: parsed_fields)
