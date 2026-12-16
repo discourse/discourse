@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+format, path = ARGV
+if format.nil? || path.nil? || ARGV.length != 2
+  warn "Usage: extract_document_text <format> <path>"
+  exit 2
+end
+
+if format == "pdf"
+  require "json"
+  require "pdf/reader"
+
+  pages = PDF::Reader.open(path) { |reader| reader.pages.map(&:text) }
+  STDOUT.binmode
+  STDOUT.write(JSON.generate(pages))
+  exit 0
+end
+
+converters = {
+  "docx" => ["completions/docx_to_text", "DiscourseAi::Completions::DocxToText"],
+  "xlsx" => ["completions/xlsx_to_text", "DiscourseAi::Completions::XlsxToText"],
+  "odt" => ["completions/odt_to_text", "DiscourseAi::Completions::OdtToText"],
+  "ods" => ["completions/ods_to_text", "DiscourseAi::Completions::OdsToText"],
+  "rtf" => ["completions/rtf_to_text", "DiscourseAi::Completions::RtfToText"],
+  "html" => ["completions/html_to_text", "DiscourseAi::Completions::HtmlToText"],
+}.freeze
+
+entry = converters[format]
+if entry.nil?
+  warn "Unsupported document format: #{format}"
+  exit 2
+end
+
+require "rubygems"
+require "active_support/core_ext/object/blank"
+require "active_support/core_ext/string/access"
+require "active_support/core_ext/enumerable"
+require "encodings"
+require "nokogiri" if format == "html"
+require "completions/text_normalization"
+require entry[0]
+
+converter = Object.const_get(entry[1])
+result = converter.convert(path).to_s
+STDOUT.binmode
+STDOUT.write(result)
