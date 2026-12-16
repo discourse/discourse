@@ -1,4 +1,7 @@
-import { ADMIN_IA_SECTIONS, findAdminIaSection } from "discourse/lib/admin-ia";
+import {
+  ADMIN_IA_SECTIONS,
+  findAdminIaSection,
+} from "discourse/admin/lib/admin-ia";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesSectionRoute extends DiscourseRoute {

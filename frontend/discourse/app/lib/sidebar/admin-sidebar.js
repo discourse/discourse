@@ -1,6 +1,6 @@
 import { cached } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
-import { ADMIN_IA_SECTIONS } from "discourse/lib/admin-ia";
+import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
@@ -441,7 +441,7 @@ function newNavigationSections() {
           text: "All features",
           icon: "table-cells",
         },
-        ...ADMIN_IA_SECTIONS.map((section) => ({
+        ...ADMIN_IA_NAV_SECTIONS.map((section) => ({
           name: `admin_ia_section_${section.id}`,
           route: "adminFeatures.section",
           routeModels: [section.id],

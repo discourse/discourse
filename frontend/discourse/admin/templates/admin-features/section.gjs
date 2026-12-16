@@ -20,6 +20,6 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-features --section">
-    <AdminFeatureGrid @items={{@model.items}} />
+    <AdminFeatureGrid @items={{@model.items}} @sectionId={{@model.id}} />
   </div>
 </template>

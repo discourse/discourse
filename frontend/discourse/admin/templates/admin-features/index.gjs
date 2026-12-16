@@ -2,14 +2,18 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
-import { ADMIN_IA_SECTIONS } from "discourse/lib/admin-ia";
+import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 function matches(item, filter) {
-  return [item.name, item.description, ...(item.tabs ?? [])]
+  return [
+    item.name,
+    item.description,
+    ...(item.tabs ?? []).map((tab) => tab.name),
+  ]
     .join(" ")
     .toLowerCase()
     .includes(filter);
@@ -59,7 +63,10 @@ export default class AdminFeaturesIndex extends Component {
               @route="adminFeatures.section"
             >{{featureSection.name}}</LinkTo>
           </h2>
-          <AdminFeatureGrid @items={{featureSection.items}} />
+          <AdminFeatureGrid
+            @items={{featureSection.items}}
+            @sectionId={{featureSection.id}}
+          />
         </section>
       {{else}}
         <p class="admin-features__empty">No features match.</p>

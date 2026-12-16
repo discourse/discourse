@@ -458,6 +458,9 @@ export default function () {
       { path: "/features", resetNamespace: true },
       function () {
         this.route("section", { path: "/:section_id" });
+        this.route("item", { path: "/:section_id/:item_id" }, function () {
+          this.route("tab", { path: "/:tab_id" });
+        });
       }
     );
 

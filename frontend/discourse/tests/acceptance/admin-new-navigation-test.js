@@ -6,6 +6,11 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
   needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+  needs.pretender((server, helper) => {
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
+  });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
     await visit("/admin");
@@ -41,5 +46,36 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     await fillIn(".admin-features__filter", "watched words");
     assert.dom(".admin-feature-card").exists({ count: 1 });
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();
+  });
+
+  test("item page shows tabs with common settings first", async function (assert) {
+    await visit("/admin/features/appearance");
+    await click(".admin-feature-card[data-feature-id='branding']");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/logo"
+    );
+    assert.dom(".d-page-header__title").hasText("Branding");
+    assert.dom(".admin-feature-item__tab").exists({ count: 3 });
+    assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
+    assert.dom(".admin-feature-tab__advanced-toggle").exists();
+
+    await click(".admin-feature-item__tab[data-tab-id='fonts'] a");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/fonts"
+    );
+  });
+
+  test("shortcut tiles go to the canonical item", async function (assert) {
+    await visit("/admin/features/ai");
+
+    assert
+      .dom(".admin-feature-card.--shortcut[data-feature-id='translation']")
+      .hasAttribute(
+        "href",
+        "/admin/features/member-experience/localization/ai-translation"
+      );
   });
 });
