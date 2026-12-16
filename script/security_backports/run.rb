@@ -146,7 +146,14 @@ class SecurityBackports
   rescue StandardError
     report(
       title: "Could not skip backports",
-      summary: "Rerun the job to close remaining drafts and verify published backports.",
+      summary:
+        (
+          if @source["merged"]
+            "Rerun the Security Backports job triggered when source PR ##{@number} closed to finish skipping backports."
+          else
+            "Rerun the job to close remaining drafts."
+          end
+        ),
       skipped: "failed",
     )
     raise
@@ -263,6 +270,7 @@ class SecurityBackports
 
   def check_backports(approved: nil)
     @results = []
+    retired = verified_retired_backports
     plan =
       versions.filter_map do |version|
         @recovery ? rebuild(version) : verify(version)
@@ -274,6 +282,7 @@ class SecurityBackports
         nil
       end
     if @recovery && plan.size == versions.size
+      @recovery = plan + retired
       return publish_backports(plan, summary: @results.join("\n\n"))
     end
     report(
@@ -481,11 +490,6 @@ class SecurityBackports
   end
 
   def publish_backports(plan, summary:)
-    @recovery.each do |entry|
-      next if versions.include?(entry.fetch("version"))
-      verify_published(entry)
-    end
-    @recovery = plan
     report(title: "Publishing backports", summary: summary)
     raise ReleaseChanged unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
     plan.each { |entry| candidate(entry) }
@@ -538,10 +542,23 @@ class SecurityBackports
     report(title: "Release changed", summary: message)
     raise ReleaseChanged, message
   rescue StandardError
+    publication_failed
+  end
+
+  def verified_retired_backports
+    Array(@recovery).select do |entry|
+      next if versions.include?(entry.fetch("version"))
+      verify_published(entry)
+    end
+  rescue StandardError
+    publication_failed
+  end
+
+  def publication_failed
     report(
       title: "Backport publication failed",
       summary:
-        "Check the Security Backports job log and rerun the job to retry outstanding backports.",
+        "Rerun the Security Backports job triggered when source PR ##{@number} closed to verify published backports and retry the rest.",
     )
     raise
   end
