@@ -182,6 +182,29 @@ module Onebox
       string.size > length ? string[0...(string.rindex(" ", length) || length)] + "..." : string
     end
 
+    def self.count_lines(text)
+      return 0 if text.empty?
+      text.count("\n") + (text.end_with?("\n") ? 0 : 1)
+    end
+
+    def self.slice_lines(text, from:, to:)
+      return [] if from > to
+
+      start = line_start_offset(text, from)
+      finish = line_start_offset(text, to + 1)
+      text.byteslice(start, finish - start).lines
+    end
+
+    private_class_method def self.line_start_offset(text, line)
+      offset = 0
+      (line - 1).times do
+        newline = text.byteindex("\n", offset)
+        return text.bytesize if newline.nil?
+        offset = newline + 1
+      end
+      offset
+    end
+
     def self.get(meta, attr)
       (meta && meta[attr].present?) ? sanitize(meta[attr]) : nil
     end

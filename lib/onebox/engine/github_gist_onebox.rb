@@ -81,17 +81,24 @@ module Onebox
         end
 
         def content
-          lines.take(MAX_LINES).join("\n")
+          Onebox::Helpers
+            .slice_lines(text, from: 1, to: MAX_LINES)
+            .map { |line| line.delete_suffix("\n") }
+            .join("\n")
         end
 
         def truncated?
-          lines.size > MAX_LINES
+          Onebox::Helpers.count_lines(text) > MAX_LINES
         end
 
         private
 
-        def lines
-          @lines ||= @json["content"].split("\n")
+        def text
+          @text ||=
+            begin
+              last = @json["content"].rindex(/[^\n]/)
+              last ? @json["content"][0..last] : ""
+            end
         end
       end
     end
