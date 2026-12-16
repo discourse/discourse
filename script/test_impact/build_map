@@ -7,11 +7,19 @@
 #   script/test_impact/build_map [recordings dir] [map path]
 
 require_relative "map"
+require_relative "plugin_dependencies"
 
 dir = ARGV[0] || "tmp/test_impact"
 out = ARGV[1] || File.join(dir, "map.json.gz")
 recordings = Dir[File.join(dir, "recording-*.jsonl.gz")].sort
 abort "build_map: no recordings in #{dir}" if recordings.empty?
+
+# Keep the job-specific checkout in the combined map, including external plugins.
+metadata = File.join(dir, "recording-plugins.jsonl.gz")
+Zlib::GzipWriter.open(metadata) do |gz|
+  gz.puts(JSON.generate(plugin_consumers: TestImpact::PluginDependencies.scan(".")))
+end
+recordings |= [metadata]
 
 commit = IO.popen(%w[git rev-parse HEAD], err: File::NULL, &:read).strip
 map = TestImpact::Map.build(recordings, commit: $?.success? ? commit : nil)

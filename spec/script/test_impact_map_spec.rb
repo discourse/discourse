@@ -3,6 +3,7 @@
 require "tmpdir"
 
 require_relative "../../script/test_impact/map"
+require_relative "../../script/test_impact/plugin_dependencies"
 
 RSpec.describe TestImpact::Map do
   let(:site_settings) { <<~YAML }
@@ -131,6 +132,81 @@ RSpec.describe TestImpact::Map do
       +++ b/#{path}
       #{hunk_header}
     DIFF
+  end
+
+  describe "browser and plugin dependencies" do
+    let(:map) do
+      Dir.mktmpdir("test-impact") do |dir|
+        sources = {
+          "one/plugin.rb" => "module ::One\nend\nenabled_site_setting :one_enabled",
+          "two/plugin.rb" => "module ::Two\nend",
+          "two/assets/component.gjs" => 'import Item from "discourse/plugins/one/lib/item"',
+          "three/plugin.rb" => "Two::Item",
+          "one/lib/loop.rb" => 'requires_plugin "three"',
+          "four/plugin.rb" => "SiteSetting.one_enabled",
+        }
+        sources.each do |name, source|
+          path = File.join(dir, "plugins", name)
+          FileUtils.mkdir_p(File.dirname(path))
+          File.write(path, source)
+        end
+
+        recording = File.join(dir, "tests.gz")
+        Zlib::GzipWriter.open(recording) do |gz|
+          gz.puts(JSON.generate(plugin_consumers: TestImpact::PluginDependencies.scan(dir)))
+          %w[one two three four other].each do |name|
+            gz.puts(JSON.generate(spec: "plugins/#{name}/test/item-test.gjs", files: {}))
+            gz.puts(JSON.generate(spec: "plugins/#{name}/spec/item_spec.rb", files: {}))
+          end
+          gz.puts(
+            JSON.generate(
+              spec: "spec/system/page_spec.rb",
+              files: {
+                "plugins/one/lib/item.rb" => [[2, 4]],
+              },
+            ),
+          )
+        end
+        path = File.join(dir, "map.gz")
+        described_class.build([recording]).dump(path)
+        described_class.load(path)
+      end
+    end
+
+    def changed(path)
+      map.select(TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@")))
+    end
+
+    it "scopes missing JavaScript coverage to browser tests including foreign callers" do
+      selection = changed("plugins/one/assets/javascripts/item.gts")
+
+      expect(selection.unmapped).to be_empty
+      expect(selection.specs).to contain_exactly(
+        "plugins/one/test/item-test.gjs",
+        "plugins/two/test/item-test.gjs",
+        "plugins/three/test/item-test.gjs",
+        "plugins/four/test/item-test.gjs",
+        "spec/system/page_spec.rb",
+      )
+    end
+
+    it "falls back to browser tests for a module without executed ranges" do
+      expect(changed("frontend/discourse/app/lib/new.ts").specs).to eq(
+        map.specs.grep(/-test|system/).sort,
+      )
+    end
+
+    it "adds backend consumers without pulling the provider back in through a cycle" do
+      expect(changed("plugins/one/lib/item.rb").specs).to contain_exactly(
+        "spec/system/page_spec.rb",
+        "plugins/two/spec/item_spec.rb",
+        "plugins/two/test/item-test.gjs",
+        "plugins/three/spec/item_spec.rb",
+        "plugins/three/test/item-test.gjs",
+        "plugins/four/spec/item_spec.rb",
+        "plugins/four/test/item-test.gjs",
+      )
+    end
   end
 
   describe "#select" do
@@ -372,7 +448,7 @@ RSpec.describe TestImpact::Map do
       expect(selection).to have_attributes(specs: [], unmapped: ["frontend/discourse/app/new.js"])
     end
 
-    it "selects nothing for deleting a file no spec loaded or read" do
+    it "reports a deleted application module when browser coverage is missing" do
       selection = select(<<~DIFF)
         diff --git a/frontend/discourse/app/unused.js b/frontend/discourse/app/unused.js
         deleted file mode 100644
@@ -381,7 +457,10 @@ RSpec.describe TestImpact::Map do
         @@ -1,3 +0,0 @@
       DIFF
 
-      expect(selection).to have_attributes(specs: [], unmapped: [])
+      expect(selection).to have_attributes(
+        specs: [],
+        unmapped: ["frontend/discourse/app/unused.js"],
+      )
     end
 
     it "selects every spec that ran a deleted file" do

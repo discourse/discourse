@@ -39,6 +39,8 @@ module TestImpact
     # change what existing specs do.
     LOADED_BY_CONVENTION =
       %r{\Aconfig/initializers/|/(?:pre-|instance-|api-)?initializers/|/connectors/|-route-map\.g?[jt]s\z}
+    PLUGIN = %r{\Aplugins/([^/]+)/}
+    BROWSER_SOURCE = %r{\A(?:frontend/discourse/app/|plugins/[^/]+/(?:admin/)?assets/javascripts/)}
     JS_SOURCE = /\.g?[jt]s\z/
 
     # `commit` is the commit the recordings ran on, whose line numbers the map
@@ -50,6 +52,7 @@ module TestImpact
       methods = Hash.new { |h, path| h[path] = Set.new }
       boot = Hash.new { |h, path| h[path] = Set.new }
       gems = Hash.new { |h, kind| h[kind] = Set.new }
+      consumers = Hash.new { |hash, name| hash[name] = Set.new }
       seconds = Hash.new(0.0)
       indexes = INDEXES.to_h { |kind| [kind, Hash.new { |h, name| h[name] = Set.new }] }
 
@@ -57,6 +60,10 @@ module TestImpact
         Zlib::GzipReader.open(path) do |gz|
           gz.each_line do |line|
             entry = JSON.parse(line)
+            if entry["plugin_consumers"]
+              entry["plugin_consumers"].each { |name, list| consumers[name].merge(list) }
+              next
+            end
             if entry["methods"]
               entry["methods"].each { |file, list| methods[file].merge(list) }
               Hash(entry["boot"]).each { |file, list| boot[file].merge(list) }
@@ -81,6 +88,7 @@ module TestImpact
       end
       new(
         "commit" => commit,
+        "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
         "specs" => specs,
         "seconds" => specs.each_index.map { |id| seconds[id].round(2) },
         "files" => files,
@@ -96,6 +104,7 @@ module TestImpact
     def initialize(data)
       @data = data
       @specs = data["specs"]
+      @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
       @indexes = INDEXES.to_h { |kind| [kind, data[kind] || {}] }
       @gem_sets = (data["gem_sets"] || {}).transform_values(&:to_set)
@@ -171,6 +180,15 @@ module TestImpact
           next
         end
 
+        paths = [change.old_path, change.new_path].compact.uniq
+        paths.each do |name|
+          next if NOT_RUN.match?(name)
+          next if name.end_with?(".css", ".scss", ".sass")
+          next unless (plugin = name[PLUGIN, 1])
+          browser = JS_SOURCE.match?(name)
+          dependent_plugins(plugin).each { |consumer| ids.merge(plugin_tests(consumer, browser:)) }
+        end
+
         if DEPENDENCIES.match?(path)
           unmapped << path
           next
@@ -200,6 +218,16 @@ module TestImpact
         end
 
         file = old && @files[old]
+        if missing_browser_coverage?(path, file)
+          paths.each do |name|
+            ids.merge(@indexes["reads"][name] || [])
+            # Maps predating the graph cannot narrow browser coverage by plugin.
+            plugin = @data.key?("plugin_consumers") ? name[PLUGIN, 1] : nil
+            tests = plugin_tests(plugin, browser: true)
+            tests.empty? ? unmapped << name : ids.merge(tests)
+          end
+          next
+        end
         if !old
           # A new file runs when something loads it: a change to existing
           # code, which selects its own specs, or a new spec. What loads
@@ -262,6 +290,42 @@ module TestImpact
     end
 
     private
+
+    def missing_browser_coverage?(path, file)
+      return false unless BROWSER_SOURCE.match?(path) && JS_SOURCE.match?(path)
+      return false if LOADED_BY_CONVENTION.match?(path)
+      recorded = file || @files[path]
+      !recorded || recorded["ranges"].empty?
+    end
+
+    def dependent_plugins(plugin)
+      seen = Set[plugin]
+      pending = [plugin]
+      while (name = pending.pop)
+        @consumers.fetch(name, []).each { |consumer| pending << consumer if seen.add?(consumer) }
+      end
+      seen.delete(plugin)
+    end
+
+    # Include foreign specs that executed the plugin even if they never named it.
+    def plugin_tests(plugin, browser:)
+      @plugin_tests ||=
+        begin
+          groups = Hash.new { |hash, name| hash[name] = Set.new }
+          @specs.each_with_index { |spec, id| groups[spec[PLUGIN, 1]] << id }
+          @files.each do |path, file|
+            next unless (owner = path[PLUGIN, 1])
+            file["ranges"].each { |_, _, ids| groups[owner].merge(ids) }
+          end
+          groups[nil] = @specs.each_index.to_set
+          groups
+        end
+      ids = @plugin_tests[plugin]
+      return ids unless browser
+      ids.select do |id|
+        QUNIT_TEST.match?(@specs[id]) || @specs[id].match?(%r{(?:\A|/)spec/system/})
+      end
+    end
 
     # A file converted between JavaScript and TypeScript changes too much
     # for git to see a rename: the deletion and addition become one.

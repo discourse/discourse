@@ -59,6 +59,27 @@ artifacts. The label takes effect on the next push. `build_map` merges
 recordings from several jobs when they are in one directory; the run's
 `Test impact map` job does that and uploads the map as `test-impact-map`.
 
+### Browser assets and plugin dependencies
+
+Each job's `build_map` writes `recording-plugins.jsonl.gz` alongside the test
+recordings. The combined map unions those records so dependencies from
+separately checked out plugins survive the final build. The scan looks for
+plugin paths, literal `requires_plugin` calls, Ruby namespace references and
+reads of a plugin's enable setting. Selection follows these references from
+provider to consumer, including transitive consumers, once per plugin.
+
+For application JavaScript without recorded ranges, the
+fallback is all recorded system and QUnit tests for shared assets. For plugin
+assets it includes the plugin's tests, its consumers' tests and browser tests
+observed executing those plugins. Whole-file readers still run. Missing
+browser tests trigger full selection. New initializers, connectors and route
+maps still trigger full selection. With recorded JavaScript ranges, function
+selection still applies and consumer browser tests are added.
+
+Computed imports and integrations through unnamed hooks can escape the scan.
+A shared dependency cycle can select many tests. Use `test-impact-full` for
+changes with those risks.
+
 ## Selecting specs
 
 ```sh
@@ -95,7 +116,7 @@ bin/qunit $(grep -v '_spec\.rb$' <<< "$specs")
   calls, its SQL, or as a model class (`Chat::Message` for `chat_messages`);
 - `db/structure.sql` selects nothing: the test database is migrated, and CI
   checks the dump in a step of its own;
-- deleting a file no spec loaded or read selects nothing;
+- deleting an unreferenced file outside the browser asset paths selects nothing;
 - a `Gemfile.lock` change selects the specs that ran the gems whose entries
   it changes (a dependency line belongs to the gem above it), plus the specs
   that read the lockfile; a gem the suite never loaded selects nothing.
