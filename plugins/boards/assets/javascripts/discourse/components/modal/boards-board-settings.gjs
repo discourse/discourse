@@ -12,14 +12,26 @@ import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { slugify } from "discourse/lib/utilities";
 import CategorySelector from "discourse/select-kit/components/category-selector";
+import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DModal from "discourse/ui-kit/d-modal";
 import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import { buildDefaultBoardAcl } from "../../lib/boards-access-control.js";
 import { loadCategories } from "../../lib/boards-categories.js";
+import {
+  PRESET_COLUMN_COLORS,
+  tagToArray,
+} from "../../lib/boards-column-helpers.js";
+import { labelText } from "../../lib/boards-labels.js";
 import BoardsAccessControlField from "../boards-access-control-field.gjs";
 import BoardsEditableTitle from "../boards-editable-title.gjs";
+
+const MAX_LABELS = 20;
+
+function isLastIndex(index, items) {
+  return index === items.length - 1;
+}
 
 const CONSTRAINT_TYPE_OPTIONS = [
   {
@@ -76,7 +88,7 @@ export default class BoardsBoardSettings extends Component {
       acl: buildDefaultBoardAcl(this.site, this.siteSettings),
     };
 
-    return {
+    const formData = {
       name: board.name || "",
       slug: board.slug || "",
       description_raw: board.description_raw || "",
@@ -89,6 +101,16 @@ export default class BoardsBoardSettings extends Component {
       require_confirmation: board.require_confirmation ?? false,
       acl: board.acl,
     };
+
+    if (this.siteSettings.tagging_enabled) {
+      formData.labels = (board.labels || []).map((label) => ({
+        tag_name: label.tag_name,
+        color: label.color,
+        text: label.text || "",
+      }));
+    }
+
+    return formData;
   }
 
   get isNew() {
@@ -139,6 +161,49 @@ export default class BoardsBoardSettings extends Component {
     const names = tags.map((t) => (typeof t === "string" ? t : t.name));
     set("tag_names", names);
     this._checkConstraints(null, names);
+  }
+
+  @action
+  onLabelTagChange(field, tags) {
+    const tag = tags?.[0];
+    field.set(typeof tag === "object" ? tag.name : tag || "");
+  }
+
+  @action
+  validateUniqueLabelTag(name, value, { data, addError }) {
+    const tagName = value?.toLowerCase();
+    if (!tagName) {
+      return;
+    }
+
+    const sameTagCount = data.labels.filter(
+      (label) => label.tag_name?.toLowerCase() === tagName
+    ).length;
+    if (sameTagCount > 1) {
+      addError(name, {
+        title: i18n("boards.manage.labels_tag"),
+        message: i18n("boards.manage.labels_duplicate_tag"),
+      });
+    }
+  }
+
+  @action
+  addLabel(form, labels) {
+    form.addItemToCollection("labels", {
+      tag_name: "",
+      color: PRESET_COLUMN_COLORS[labels.length % PRESET_COLUMN_COLORS.length],
+      text: "",
+    });
+  }
+
+  @action
+  moveLabel(form, labels, index, offset) {
+    const moved = [...labels];
+    [moved[index], moved[index + offset]] = [
+      moved[index + offset],
+      moved[index],
+    ];
+    form.set("labels", moved);
   }
 
   @action
@@ -404,6 +469,112 @@ export default class BoardsBoardSettings extends Component {
               </form.Field>
 
             </form.Section>
+
+            {{#if this.siteSettings.tagging_enabled}}
+              <form.Section
+                class="discourse-boards-board-settings-modal__labels"
+                @subtitle={{i18n "boards.manage.labels_description"}}
+                @title={{i18n "boards.manage.labels"}}
+              >
+
+                <form.Collection
+                  class="discourse-boards-label-settings"
+                  @name="labels"
+                  @tagName="ol"
+                  as |collection index item|
+                >
+                  <li class="discourse-boards-label-settings__row">
+                    <collection.Field
+                      class="discourse-boards-label-settings__tag"
+                      @name="tag_name"
+                      @title={{i18n "boards.manage.labels_tag"}}
+                      @type="custom"
+                      @validate={{this.validateUniqueLabelTag}}
+                      @validation="required"
+                      as |field|
+                    >
+                      <field.Control>
+                        <MiniTagChooser
+                          @onChange={{fn this.onLabelTagChange field}}
+                          @options={{hash
+                            maximum=1
+                            excludeSynonyms=true
+                            allowAny=false
+                          }}
+                          @value={{tagToArray item.tag_name}}
+                        />
+                      </field.Control>
+                    </collection.Field>
+
+                    <collection.Field
+                      class="discourse-boards-label-settings__text"
+                      @name="text"
+                      @title={{i18n "boards.manage.labels_text"}}
+                      @type="input"
+                      @validation="length:0,30"
+                      as |field|
+                    >
+                      <field.Control placeholder={{item.tag_name}} />
+                    </collection.Field>
+
+                    <div class="discourse-boards-label-settings__actions">
+                      <form.Button
+                        class="btn-flat discourse-boards-label-settings__move-up"
+                        @action={{fn this.moveLabel form data.labels index -1}}
+                        @disabled={{eq index 0}}
+                        @icon="arrow-up"
+                        @translatedAriaLabel={{i18n
+                          "boards.manage.labels_move_up"
+                          label=(labelText item)
+                        }}
+                      />
+                      <form.Button
+                        class="btn-flat discourse-boards-label-settings__move-down"
+                        @action={{fn this.moveLabel form data.labels index 1}}
+                        @disabled={{isLastIndex index data.labels}}
+                        @icon="arrow-down"
+                        @translatedAriaLabel={{i18n
+                          "boards.manage.labels_move_down"
+                          label=(labelText item)
+                        }}
+                      />
+                      <form.Button
+                        class="btn-flat discourse-boards-label-settings__remove"
+                        @action={{fn collection.remove index}}
+                        @icon="trash-can"
+                        @translatedAriaLabel={{i18n
+                          "boards.manage.labels_remove"
+                          label=(labelText item)
+                        }}
+                      />
+                    </div>
+
+                    <collection.Field
+                      class="discourse-boards-label-settings__color"
+                      @name="color"
+                      @title={{i18n "boards.manage.labels_color"}}
+                      @type="color"
+                      @validation="required"
+                      as |field|
+                    >
+                      <field.Control
+                        @collapseSwatches={{true}}
+                        @colors={{PRESET_COLUMN_COLORS}}
+                      />
+                    </collection.Field>
+                  </li>
+                </form.Collection>
+
+                {{#if (lt data.labels.length MAX_LABELS)}}
+                  <form.Button
+                    class="discourse-boards-label-settings__add"
+                    @action={{fn this.addLabel form data.labels}}
+                    @icon="plus"
+                    @label="boards.manage.labels_add"
+                  />
+                {{/if}}
+              </form.Section>
+            {{/if}}
 
             {{#if this.showAdvanced}}
               <form.Section

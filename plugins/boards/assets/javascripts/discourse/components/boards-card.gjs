@@ -23,6 +23,7 @@ import { renderAvatar } from "discourse/ui-kit/helpers/d-user-avatar";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { i18n } from "discourse-i18n";
 import { loadCategory } from "../lib/boards-categories.js";
+import { labelColorStyle, labelText } from "../lib/boards-labels.js";
 import { boardsBoardUrl, boardsCardUrl } from "../lib/boards-urls.js";
 import AutoLinkedText from "./auto-linked-text.gjs";
 import BoardsFloaterAssignModal from "./modal/boards-floater-assign.gjs";
@@ -131,6 +132,22 @@ export default class BoardsCard extends Component {
     );
   }
 
+  get cardTagNames() {
+    if (this.isTopicCard) {
+      return this.topic?.tags || [];
+    }
+    return (this.args.card.tags || []).map((tag) =>
+      typeof tag === "string" ? tag : tag.name
+    );
+  }
+
+  get labels() {
+    const names = new Set(this.cardTagNames.map((name) => name.toLowerCase()));
+    return (this.args.board.labels || []).filter((label) =>
+      names.has(label.tag_name.toLowerCase())
+    );
+  }
+
   get visibleFloaterTags() {
     const tags = this.args.card.tags || [];
     if (!tags.length) {
@@ -138,9 +155,10 @@ export default class BoardsCard extends Component {
     }
 
     const columnTagNames = this.columnTagNames;
+    const labelledTagNames = this.args.board.labelledTagNames;
     return tags.filter((tag) => {
-      const name = typeof tag === "string" ? tag : tag.name;
-      return !columnTagNames.has(name?.toLowerCase());
+      const name = (typeof tag === "string" ? tag : tag.name)?.toLowerCase();
+      return !columnTagNames.has(name) && !labelledTagNames.has(name);
     });
   }
 
@@ -151,9 +169,11 @@ export default class BoardsCard extends Component {
       }
 
       const columnTagNames = this.columnTagNames;
-      const filtered = this.topic.tags.filter(
-        (tag) => !columnTagNames.has(tag.toLowerCase())
-      );
+      const labelledTagNames = this.args.board.labelledTagNames;
+      const filtered = this.topic.tags.filter((tag) => {
+        const name = tag.toLowerCase();
+        return !columnTagNames.has(name) && !labelledTagNames.has(name);
+      });
 
       return filtered.length ? renderTags(null, { tags: filtered }) : null;
     }
@@ -620,6 +640,25 @@ export default class BoardsCard extends Component {
           </DMenu>
         {{/if}}
       </div>
+
+      {{#if this.labels.length}}
+        <ul
+          aria-label={{i18n "boards.board.labels"}}
+          class="discourse-boards-card__labels"
+        >
+          {{#each this.labels key="tag_name" as |label|}}
+            <li
+              class="discourse-boards-label"
+              style={{labelColorStyle label.color}}
+              title={{labelText label}}
+            >
+              <span class="discourse-boards-label__text">{{labelText
+                  label
+                }}</span>
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
 
       {{#if this.categoryId}}
         <div class="discourse-boards-card__category-row">

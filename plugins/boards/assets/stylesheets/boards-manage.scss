@@ -116,6 +116,45 @@
   .discourse-boards-editable-title {
     padding-right: var(--space-9);
   }
+
+  .discourse-boards-label-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .discourse-boards-label-settings__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tag text actions"
+      "color color color";
+    align-items: end;
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--primary-low);
+  }
+
+  .discourse-boards-label-settings__tag {
+    grid-area: tag;
+  }
+
+  .discourse-boards-label-settings__text {
+    grid-area: text;
+  }
+
+  .discourse-boards-label-settings__actions {
+    grid-area: actions;
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .discourse-boards-label-settings__color {
+    grid-area: color;
+  }
 }
 
 .discourse-boards-card-detail-modal {

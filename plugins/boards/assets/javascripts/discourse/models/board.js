@@ -1,4 +1,4 @@
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { preloadCategories } from "../lib/boards-categories.js";
 import Column from "./column.js";
 
@@ -44,6 +44,7 @@ export default class Board {
   @tracked description_excerpt;
   @tracked description_raw;
   @tracked id;
+  @tracked labels;
   @tracked name;
   @tracked old_slug_used;
   @tracked owners;
@@ -70,5 +71,12 @@ export default class Board {
 
   get fancyTitle() {
     return this.unicode_name || this.name;
+  }
+
+  @cached
+  get labelledTagNames() {
+    return new Set(
+      (this.labels || []).map((label) => label.tag_name.toLowerCase())
+    );
   }
 }

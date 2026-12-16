@@ -5,6 +5,8 @@ import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import BoardsBoardSettings from "discourse/plugins/boards/discourse/components/modal/boards-board-settings";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
@@ -305,6 +307,156 @@ module(
       assert
         .dom(".d-access-control__row.--group[data-row-id='5']")
         .exists({ count: 1 });
+    });
+  }
+);
+
+module(
+  "Integration | Component | BoardsBoardSettings | Labels",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const ROW = ".discourse-boards-label-settings__row";
+
+    function row(position) {
+      return `${ROW}:nth-child(${position})`;
+    }
+
+    hooks.beforeEach(function () {
+      this.siteSettings.tagging_enabled = true;
+      const fabricators = new BoardsFabricators(getOwner(this));
+      const board = fabricators.board({
+        labels: [
+          { tag_id: 1, tag_name: "urgent", color: "F87168", text: "Hot" },
+          { tag_id: 2, tag_name: "blocked", color: "FCA700", text: null },
+        ],
+      });
+      board.acl = [
+        {
+          type: "user",
+          id: 7,
+          permission: "owner",
+          username: "martin",
+          display_name: "martin",
+        },
+      ];
+      this.model = {
+        board,
+        isNew: false,
+        onSave: sinon.spy(),
+        onDelete: () => {},
+      };
+      this.closeModal = sinon.spy();
+      pretender.post("/access-control/evaluate.json", () => response({}));
+    });
+
+    test("renders a row for each saved label", async function (assert) {
+      await render(
+        <template>
+          <BoardsBoardSettings @inline={{true}} @model={{this.model}} />
+        </template>
+      );
+
+      assert.dom(ROW).exists({ count: 2 });
+      assert
+        .dom(`${row(1)} .discourse-boards-label-settings__text input`)
+        .hasValue("Hot");
+      assert
+        .dom(`${row(2)} .discourse-boards-label-settings__text input`)
+        .hasValue("", "an empty label text stays empty");
+      assert
+        .dom(`${row(2)} .discourse-boards-label-settings__text input`)
+        .hasAttribute("placeholder", "blocked");
+      assert
+        .dom(`${row(1)} .discourse-boards-label-settings__move-up`)
+        .isDisabled("the first row can't move up");
+      assert
+        .dom(`${row(2)} .discourse-boards-label-settings__move-down`)
+        .isDisabled("the last row can't move down");
+    });
+
+    test("adds, removes, reorders and edits labels before saving", async function (assert) {
+      await render(
+        <template>
+          <BoardsBoardSettings
+            @closeModal={{this.closeModal}}
+            @inline={{true}}
+            @model={{this.model}}
+          />
+        </template>
+      );
+
+      await click(".discourse-boards-label-settings__add");
+      assert.dom(ROW).exists({ count: 3 }, "adds an empty row");
+
+      await click(`${row(3)} .discourse-boards-label-settings__remove`);
+      assert.dom(ROW).exists({ count: 2 }, "removes the row");
+
+      await click(`${row(2)} .discourse-boards-label-settings__move-up`);
+      await fillIn(
+        `${row(1)} .discourse-boards-label-settings__text input`,
+        "Stuck"
+      );
+      await formKit().submit();
+
+      assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
+        { tag_name: "blocked", color: "FCA700", text: "Stuck" },
+        { tag_name: "urgent", color: "F87168", text: "Hot" },
+      ]);
+    });
+
+    test("rejects a second label for the same tag", async function (assert) {
+      pretender.get("/tags/filter/search", () =>
+        response({
+          results: [{ id: "urgent", name: "urgent", text: "urgent", count: 1 }],
+        })
+      );
+
+      await render(
+        <template>
+          <BoardsBoardSettings
+            @closeModal={{this.closeModal}}
+            @inline={{true}}
+            @model={{this.model}}
+          />
+        </template>
+      );
+
+      await click(".discourse-boards-label-settings__add");
+      const chooser = selectKit(`${row(3)} .mini-tag-chooser`);
+      await chooser.expand();
+      await chooser.selectRowByName("urgent");
+      await formKit().submit();
+
+      assert
+        .dom(`${row(3)} .form-kit__errors`)
+        .includesText(i18n("boards.manage.labels_duplicate_tag"));
+      assert.false(this.model.onSave.called, "does not save");
+    });
+
+    test("hides labels and leaves them out of the save when tagging is off", async function (assert) {
+      this.siteSettings.tagging_enabled = false;
+
+      await render(
+        <template>
+          <BoardsBoardSettings
+            @closeModal={{this.closeModal}}
+            @inline={{true}}
+            @model={{this.model}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".discourse-boards-board-settings-modal__labels")
+        .doesNotExist();
+
+      await formKit().submit();
+
+      assert.false(
+        Object.hasOwn(this.model.onSave.firstCall.args[0], "labels"),
+        "does not overwrite stored labels"
+      );
     });
   }
 );

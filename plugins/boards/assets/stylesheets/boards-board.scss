@@ -803,6 +803,53 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 }
 
+.discourse-boards-card__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discourse-boards-label {
+  --discourse-boards-label-fill: var(
+    --discourse-boards-label-color,
+    var(--primary-500)
+  );
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 100%;
+  padding: 0.1em 0.5em;
+  border: 1px solid oklch(from var(--discourse-boards-label-fill) l c h / 0.4);
+  border-radius: var(--d-border-radius-small);
+  background: oklch(from var(--discourse-boards-label-fill) l c h / 0.16);
+  color: light-dark(
+    oklch(from var(--discourse-boards-label-fill) min(l, 0.42) c h),
+    oklch(from var(--discourse-boards-label-fill) max(l, 0.82) c h)
+  );
+  font-size: var(--font-down-2);
+  font-weight: 600;
+  line-height: 1.4;
+
+  &::before {
+    content: "";
+    flex-shrink: 0;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--discourse-boards-label-fill);
+  }
+
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .onebox .discourse-boards-card {
   &__title {
     font-size: var(--font-up-1);

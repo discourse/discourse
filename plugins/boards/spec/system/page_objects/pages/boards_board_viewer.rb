@@ -325,6 +325,42 @@ module PageObjects
         )
       end
 
+      def open_board_settings
+        open_controls_menu
+        find(
+          "[data-content][data-identifier='boards-board-controls'] .btn-transparent",
+          text: I18n.t("js.boards.board.board_settings"),
+        ).click
+        has_css?(".discourse-boards-board-settings-modal")
+        self
+      end
+
+      def add_label(tag_name)
+        within(".discourse-boards-board-settings-modal") do
+          find(".discourse-boards-label-settings__add").click
+        end
+        tag_chooser =
+          PageObjects::Components::SelectKit.new(
+            ".discourse-boards-label-settings__row:last-child .mini-tag-chooser",
+          )
+        tag_chooser.expand
+        tag_chooser.search(tag_name)
+        tag_chooser.select_row_by_name(tag_name)
+        self
+      end
+
+      def save_board_settings
+        find(".discourse-boards-board-settings-modal__save-board").click
+        has_no_css?(".discourse-boards-board-settings-modal")
+        self
+      end
+
+      def has_label_on_card?(card_title, label_text)
+        within(find(".discourse-boards-card", text: card_title)) do
+          has_css?(".discourse-boards-card__labels .discourse-boards-label", text: label_text)
+        end
+      end
+
       def visit_card(board, card)
         page.visit "/boards/#{board.slug}/#{board.id}/cards/#{card.id}"
         self

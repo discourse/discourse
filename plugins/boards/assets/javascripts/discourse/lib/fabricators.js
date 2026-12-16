@@ -53,6 +53,8 @@ export default class BoardsFabricators {
       can_write: args.can_write ?? true,
       can_manage: args.can_manage ?? true,
       owners: args.owners || [this.coreFabricators.user()],
+      labels: args.labels || [],
+      show_tags: args.show_tags,
     });
   }
 

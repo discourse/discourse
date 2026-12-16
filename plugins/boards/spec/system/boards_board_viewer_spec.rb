@@ -308,6 +308,32 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_tag_on_card("Refine frontend labeling workflow", "frontend")
       expect(board_viewer).to have_no_tag_on_card("Refine frontend labeling workflow", "priority")
     end
+
+    it "shows a label added in board settings on every matching card" do
+      SiteSetting.tagging_enabled = true
+      result =
+        create_board(
+          { show_tags: true },
+          with_columns: [{ title: "To Do", position: 0 }, { title: "Doing", position: 1 }],
+        )
+      board = result.board
+      first_topic = Fabricate(:topic, title: "Draft the release notes", category:, tags: [tag2])
+      second_topic = Fabricate(:topic, title: "Polish the settings screen", category:, tags: [tag2])
+      add_topic_card(board, result.column("To Do"), first_topic)
+      add_topic_card(board, result.column("Doing"), second_topic)
+
+      sign_in(admin)
+      board_viewer.visit_board(board)
+
+      expect(board_viewer).to have_tag_on_card("Draft the release notes", "frontend")
+
+      board_viewer.open_board_settings.add_label("frontend").save_board_settings
+
+      ["Draft the release notes", "Polish the settings screen"].each do |title|
+        expect(board_viewer).to have_label_on_card(title, "frontend")
+        expect(board_viewer).to have_no_tag_on_card(title, "frontend")
+      end
+    end
   end
 
   context "with floater cards" do

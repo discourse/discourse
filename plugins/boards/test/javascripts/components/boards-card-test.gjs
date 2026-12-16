@@ -151,6 +151,120 @@ module("Integration | Component | BoardsCard", function (hooks) {
   });
 });
 
+module("Integration | Component | BoardsCard | Labels", function (hooks) {
+  setupRenderingTest(hooks);
+
+  const LABEL = ".discourse-boards-card__labels .discourse-boards-label";
+
+  hooks.beforeEach(function () {
+    this.fabricators = new BoardsFabricators(getOwner(this));
+    this.board = this.fabricators.board({
+      show_tags: true,
+      labels: [
+        { tag_id: 1, tag_name: "urgent", color: "F87168", text: "Hot" },
+        { tag_id: 2, tag_name: "Blocked", color: "FCA700", text: null },
+      ],
+    });
+    this.topicCard = (tags) =>
+      this.fabricators.card({ topic: { id: 42, title: "Ship it", tags } });
+  });
+
+  test("renders matching labels in board order with their color", async function (assert) {
+    this.card = this.topicCard(["blocked", "other", "urgent"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    const labels = [...document.querySelectorAll(LABEL)];
+    assert.deepEqual(
+      labels.map((label) => label.textContent.trim()),
+      ["Hot", "Blocked"],
+      "follows the board's label order and falls back to the tag name"
+    );
+    assert
+      .dom(labels[0])
+      .hasAttribute("style", "--discourse-boards-label-color: #F87168")
+      .hasAttribute("title", "Hot");
+    assert.dom(labels[0]).doesNotHaveClass("discourse-tag");
+  });
+
+  test("hides labelled tags from the tags row and keeps the others", async function (assert) {
+    this.card = this.topicCard(["urgent", "other"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(".discourse-boards-card__tags").hasText("other");
+    assert.dom(".discourse-boards-card__tags").doesNotContainText("urgent");
+  });
+
+  test("shows labels when the board hides tags", async function (assert) {
+    this.board.show_tags = false;
+    this.card = this.topicCard(["urgent"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(LABEL).hasText("Hot");
+    assert.dom(".discourse-boards-card__tags").doesNotExist();
+  });
+
+  test("labels floater cards from their own tags", async function (assert) {
+    this.card = this.fabricators.card({
+      tags: [
+        { id: 2, name: "blocked", slug: "blocked" },
+        { id: 3, name: "other", slug: "other" },
+      ],
+    });
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(LABEL).hasText("Blocked");
+    assert.dom(".discourse-boards-card__tags").hasText("other");
+  });
+
+  test("renders no labels row when no tag matches", async function (assert) {
+    this.card = this.topicCard(["other"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(".discourse-boards-card__labels").doesNotExist();
+  });
+
+  test("renders label text literally", async function (assert) {
+    this.board.labels = [
+      { tag_id: 1, tag_name: "urgent", color: "F87168", text: "<b>Hot</b>" },
+    ];
+    this.card = this.topicCard(["urgent"]);
+
+    await render(
+      <template>
+        <BoardsCard @board={{this.board}} @card={{this.card}} />
+      </template>
+    );
+
+    assert.dom(`${LABEL} b`).doesNotExist();
+    assert.dom(LABEL).hasText("<b>Hot</b>");
+  });
+});
+
 module(
   "Integration | Component | BoardsCard | Discourse Assign",
   function (hooks) {
