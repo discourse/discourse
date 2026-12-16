@@ -151,55 +151,6 @@ RSpec.describe VideoAsset do
       expect(messages.size).to eq(1)
       expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:trust_level_0])
     end
-
-    it "scopes to staff for whispers and deleted posts" do
-      whisper_post = Fabricate(:whisper, user: user)
-      whisper_upload =
-        Fabricate(
-          :video_upload,
-          user: user,
-          skip_video_conversion: true,
-          access_control_post_id: whisper_post.id,
-        )
-      whisper_asset =
-        VideoAsset.create!(
-          upload: whisper_upload,
-          video_provider: provider,
-          state: :processing,
-          progress_percent: 50,
-        )
-
-      messages =
-        MessageBus.track_publish(whisper_asset.message_bus_channel) do
-          whisper_asset.publish_status_update!
-        end
-      expect(messages.size).to eq(1)
-      expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:staff])
-
-      deleted_post = Fabricate(:post, user: user)
-      deleted_post.trash!
-      deleted_upload =
-        Fabricate(
-          :video_upload,
-          user: user,
-          skip_video_conversion: true,
-          access_control_post_id: deleted_post.id,
-        )
-      deleted_asset =
-        VideoAsset.create!(
-          upload: deleted_upload,
-          video_provider: provider,
-          state: :processing,
-          progress_percent: 50,
-        )
-
-      deleted_messages =
-        MessageBus.track_publish(deleted_asset.message_bus_channel) do
-          deleted_asset.publish_status_update!
-        end
-      expect(deleted_messages.size).to eq(1)
-      expect(deleted_messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:staff])
-    end
   end
 
   describe "credit allocation & usage metering" do

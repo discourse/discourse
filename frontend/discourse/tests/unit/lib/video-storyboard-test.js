@@ -7,11 +7,10 @@ import {
   resolveStoryboardImageUrl,
 } from "discourse/lib/video-storyboard";
 
-const VTT_URL =
-  "https://cdn.example.com/videos/ab/tok/storyboard.vtt?token=abc&exp=999";
+const VTT_URL = "https://cdn.example.com/videos/ab/tok/storyboard.vtt";
 
 module("Unit | Utility | video-storyboard", function () {
-  test("parses WebVTT storyboard cues and preserves signed query params on sprites", function (assert) {
+  test("parses WebVTT storyboard cues and resolves same-origin sprite URLs", function (assert) {
     const vtt = [
       "WEBVTT",
       "",
@@ -39,8 +38,8 @@ module("Unit | Utility | video-storyboard", function () {
     );
     assert.strictEqual(
       cues[0].url,
-      "https://cdn.example.com/videos/ab/tok/sprite_0.jpg?token=abc&exp=999",
-      "carries the signed query over to the sprite"
+      "https://cdn.example.com/videos/ab/tok/sprite_0.jpg",
+      "resolves relative sprite path against the storyboard URL"
     );
     assert.deepEqual(
       findStoryboardCue(cues, 2).rect,
@@ -68,7 +67,7 @@ module("Unit | Utility | video-storyboard", function () {
     );
   });
 
-  test("does not send the signed query to a sprite on another origin", function (assert) {
+  test("rejects a sprite on another origin", function (assert) {
     const { url } = resolveStoryboardImageUrl(
       VTT_URL,
       "https://evil.example.org/sprite.jpg#xywh=0,0,160,90"

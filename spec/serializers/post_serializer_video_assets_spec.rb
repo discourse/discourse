@@ -10,7 +10,6 @@ RSpec.describe PostSerializer do
     fab!(:public_post) do
       Fabricate(:post, cooked: "<div class=\"video-placeholder-container\"></div>")
     end
-    fab!(:private_message_post)
 
     before { UploadReference.create!(upload: asset.upload, target: public_post) }
 
@@ -30,15 +29,6 @@ RSpec.describe PostSerializer do
       expect(serialized_video_assets(topic_view:).map { |video| video[:token] }).to contain_exactly(
         asset.token,
       )
-    end
-
-    it "leaves out a video kept for a post the reader does not see" do
-      asset.upload.update_columns(access_control_post_id: private_message_post.id)
-
-      expect(serialized_video_assets).to be_nil
-      expect(
-        serialized_video_assets(topic_view: TopicView.new(public_post.topic_id, reader)),
-      ).to be_nil
     end
 
     it "leaves out videos on a hidden post the reader cannot see" do

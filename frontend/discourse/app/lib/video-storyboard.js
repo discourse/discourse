@@ -29,12 +29,8 @@ export function resolveStoryboardImageUrl(vttUrl, ref) {
   try {
     const base = new URL(vttUrl, window.location.origin);
     const target = new URL(rawPath, base);
-    // A sprite on another origin is not part of the storyboard and must not receive its
-    // signed query.
+    // Reject sprites on another origin.
     if (target.origin === base.origin) {
-      if (!target.search && base.search) {
-        target.search = base.search;
-      }
       resolved = encodeForCssUrl(target.toString());
     }
   } catch {

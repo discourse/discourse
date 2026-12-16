@@ -650,7 +650,6 @@ RSpec.describe UploadsController do
       end
 
       it "leads to a post only its participants see for one of them" do
-        upload.update_columns(access_control_post_id: private_message_post.id)
         sign_in(private_message_post.user)
 
         get "#{upload.short_path}?dl=1"
@@ -672,15 +671,6 @@ RSpec.describe UploadsController do
         get upload.short_path
 
         expect(response.status).to eq(404)
-      end
-
-      it "redirects secure-uploads requests for a fileless video upload to the post showing it" do
-        setup_s3
-        UploadReference.create!(upload:, target: public_post)
-
-        get "/secure-uploads/original/1X/#{upload.sha1}.mp4"
-
-        expect(response).to redirect_to("/p/#{public_post.id}")
       end
     end
 

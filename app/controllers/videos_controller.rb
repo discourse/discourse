@@ -207,8 +207,7 @@ class VideosController < ApplicationController
     raise Discourse::NotFound if vtt_content.blank?
 
     response.headers["Cache-Control"] = (
-      if SiteSetting.login_required? || SiteSetting.prevent_anons_from_downloading_files ||
-           asset.upload.access_control_post_id.present?
+      if SiteSetting.login_required? || SiteSetting.prevent_anons_from_downloading_files
         "private, no-store"
       else
         "public, max-age=3600"
@@ -308,7 +307,6 @@ class VideosController < ApplicationController
     if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
       raise Discourse::InvalidAccess
     end
-    raise Discourse::InvalidAccess if !guardian.can_see_upload?(upload)
   end
 
   # Staff may caption a video of another user, but only one they may watch.

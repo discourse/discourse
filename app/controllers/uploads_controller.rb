@@ -217,7 +217,6 @@ class UploadsController < ApplicationController
     upload = upload_from_path_and_extension(path_with_ext)
 
     return render_404 if upload.blank?
-    return redirect_to_post_showing(upload) if !upload.stored?
 
     return render_404 if SiteSetting.prevent_anons_from_downloading_files && current_user.nil?
     return handle_secure_upload_request(upload, path_with_ext) if SiteSetting.secure_uploads?

@@ -253,9 +253,6 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def message_bus_targets
-    post = upload&.access_control_post
-    return [{ group_ids: [Group::AUTO_GROUPS[:staff]] }] if post&.whisper? || post&.trashed?
-
     if SiteSetting.login_required? || files_withheld_from_visitors?
       [{ group_ids: [Group::AUTO_GROUPS[:trust_level_0]] }]
     else

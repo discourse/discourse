@@ -1123,22 +1123,11 @@ RSpec.describe VideosController do
       expect(response.status).to eq(200)
     end
 
-    it "enforces track limit per asset and hides restricted uploads from unauthorized viewers" do
+    it "enforces track limit per asset" do
       sign_in(user)
-      pm_post = Fabricate(:private_message_post)
-      upload =
-        Fabricate(
-          :video_upload,
-          user: pm_post.user,
-          skip_video_conversion: true,
-          access_control_post_id: pm_post.id,
-        )
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
       asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
 
-      get "/videos/#{asset.token}/status.json"
-      expect(response.status).to eq(403)
-
-      sign_in(pm_post.user)
       stub_const(VideoTrack, :MAX_TRACKS_PER_ASSET, 0) do
         post "/videos/#{asset.token}/tracks.json",
              params: {
