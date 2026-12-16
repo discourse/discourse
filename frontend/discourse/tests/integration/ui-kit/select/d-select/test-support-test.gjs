@@ -1664,6 +1664,41 @@ module(
         );
       });
 
+      test("checks chips by value and by name", async function (assert) {
+        await render(
+          <template>
+            <DSelect @multiple={{true}} @options={{ITEMS}} @value={{array 1 3}}>
+              <:selection as |option|>Fruit: {{option.label}}</:selection>
+            </DSelect>
+          </template>
+        );
+        const select = dSelect();
+
+        assert
+          .dSelect(select)
+          .hasChip(3)
+          .hasNoChip(2)
+          .hasChipName("Apple")
+          .hasNoChipName("Banana")
+          .hasChipNames(["Apple", "Cherry pie"]);
+        const results = captured(assert, () => {
+          assert.dSelect(select).hasChip(2);
+          assert.dSelect(select).hasNoChip(1);
+          assert.dSelect(select).hasChipName("Fruit: Apple");
+          assert.dSelect(select).hasChipName("App");
+          assert.dSelect(select).hasNoChipName("Apple");
+          assert.dSelect(select).hasChipNames(["Cherry pie", "Apple"]);
+          assert
+            .dSelect(select)
+            .hasChipNames(["Fruit: Apple", "Fruit: Cherry pie"]);
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          Array(7).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
       test("checks option names, descriptions and the empty message, chained", async function (assert) {
         const fruits = [
           { id: 1, name: "Apple", note: "Crisp" },

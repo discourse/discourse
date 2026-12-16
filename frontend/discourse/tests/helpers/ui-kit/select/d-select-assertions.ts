@@ -62,6 +62,28 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks a held chip has this value. */
+  hasChip(value: unknown, message?: string): this {
+    this.#chip("value", value, true, message);
+    return this;
+  }
+
+  /** Checks a held chip carries this name, the label hook each chip carries. */
+  hasChipName(name: string, message?: string): this {
+    this.#chip("name", name, true, message);
+    return this;
+  }
+
+  /** Compares the held chips' names, the label hook each chip carries, in order. */
+  hasChipNames(names: readonly string[], message?: string): this {
+    this.context.deepEqual(
+      this.#dom.readChips().map((chip) => chip.name),
+      [...names],
+      this.#message("has chip names in order", message)
+    );
+    return this;
+  }
+
   /** Compares the held chips' values, in order, with expected values stringified. */
   hasChips(values: readonly unknown[], message?: string): this {
     this.context.deepEqual(
@@ -164,6 +186,18 @@ export class DSelectAssertions {
       names.sort(),
       description
     );
+    return this;
+  }
+
+  /** Checks no held chip has this value. */
+  hasNoChip(value: unknown, message?: string): this {
+    this.#chip("value", value, false, message);
+    return this;
+  }
+
+  /** Checks no held chip carries this name. */
+  hasNoChipName(name: string, message?: string): this {
+    this.#chip("name", name, false, message);
     return this;
   }
 
@@ -406,6 +440,26 @@ export class DSelectAssertions {
   }
 
   /** Checks a listed row's description, where `null` means it has none. */
+  #chip(
+    hook: "value" | "name",
+    key: unknown,
+    expected: boolean,
+    message?: string
+  ): void {
+    const found = this.#dom
+      .readChips()
+      .some((chip) => chip[hook] === String(key));
+    this.context.pushResult({
+      result: found === expected,
+      actual: found,
+      expected,
+      message: this.#message(
+        `${expected ? "has" : "has no"} chip with ${hook} ${String(key)}`,
+        message
+      ),
+    });
+  }
+
   #description(value: unknown, text: string | null, message?: string): void {
     const expected = text === null ? "no description" : `description ${text}`;
     this.#withPanel(() => {
