@@ -213,7 +213,7 @@ export default class EditCategoryTabsController extends Controller {
   @action
   initFormData() {
     const data = getProperties(this.model, ...SIMPLIFIED_FIELD_LIST);
-    data.description_mode ??= "topic";
+    data.description_mode ??= this.model.isNew ? "simple" : "topic";
 
     if (!this.model.styleType) {
       data.style_type = "icon";
