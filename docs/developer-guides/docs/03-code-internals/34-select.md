@@ -955,22 +955,54 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`, `by_identifier("my-select", within: ".my-form")`.
 
-| Task                               | QUnit driver                                                | System spec                                                     |
-| ---------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| Open, close, clear                 | `open()`, `close()`, `clear()`                              | `open`, `close`, `clear`                                        |
-| Type in the search                 | `search(text)`                                              | `search(text)`                                                  |
-| Pick by value, label or shown text | `select(value)`, `selectByName(name)`, `selectByText(text)` | `select(value)`, `select_by_name(name)`, `select_by_text(text)` |
-| Pick the none or create row        | `selectNone()`, `selectCreate(text)`                        | `select_none`, `select_create(text)`                            |
-| Remove a held value                | `remove(value)`, `removeByName(name)`                       | `remove(value)`, `remove_by_name(name)`                         |
-| Press keys in the select           | `press(key)`                                                | `press(*keys)`                                                  |
-| Read the listed rows and the chips | `options()`, `option(value)`, `chips()`                     | `options`, `option(value)`, `chips`                             |
+| Task                                | QUnit driver                                                                        | System spec                                                                               |
+| ----------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                           | `open`, `close`, `clear`, `focus`                                                         |
+| Type in the search                  | `search(text)`                                                                      | `search(text)`                                                                            |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)` | `select(value)`, `select_by_name(name)`, `select_by_text(text)`, `select_by_index(index)` |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                | `select_none`, `select_create(text)`                                                      |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                               | `remove(value)`, `remove_by_name(name)`                                                   |
+| Press keys in the select            | `press(key)`                                                                        | `press(*keys)`                                                                            |
+| Read the held value and name        | `value()`, `name()`                                                                 | `value`, `name`                                                                           |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                      | `query`, `placeholder`, `accessible_name`                                                 |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                             | `options`, `option(value)`, `chips`                                                       |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`        | `root`, `combobox`, `search_field`, `listbox`, `option_element(value)`                    |
 
-| Check                   | `assert.dSelect()`                          | System spec                                         |
-| ----------------------- | ------------------------------------------- | --------------------------------------------------- |
-| The held value or label | `hasValue`, `hasName`, `hasNoSelection`     | `have_value`, `have_name`, `have_no_selection`      |
-| Open or closed          | `isOpen`, `isClosed`                        | `be_open`, `be_closed`                              |
-| A listed row            | `hasOption`, `hasNoOption`, `hasOptionName` | `have_option`, `have_no_option`, `have_option_name` |
-| The held chips          | `hasChips(values)`                          | `have_chips(*values)`                               |
+| Check                    | `assert.dSelect()`                                                                                                         | System spec                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                        | `have_value`, `have_name`, `have_label`, `have_no_selection`                                                                  |
+| Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                      | `have_placeholder`, `have_accessible_name`                                                                                    |
+| Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                            | `be_open`, `be_closed`, `be_disabled`, `be_enabled`                                                                           |
+| The clear button         | `hasClear`, `hasNoClear`                                                                                                   | `have_clear`, `have_no_clear`                                                                                                 |
+| The held chips           | `hasChips(values)`, `hasLockedValue`, `hasNoLockedValue`                                                                   | `have_chips(*values)`, `have_locked_value`, `have_no_locked_value`                                                            |
+| The listbox              | `hasListbox`, `hasNoListbox`                                                                                               | `have_listbox`, `have_no_listbox`                                                                                             |
+| A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                             | `have_option`, `have_no_option`, `have_option_name`, `have_no_option_name`                                                    |
+| A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms |
+| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`                                                                            | `have_options(*values)`, `have_option_labels(*labels)`                                                                        |
+| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                           | `have_none_option`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                |
+
+Each check means the same in both layers. A check for something that is there or not, such as a
+row or the clear button, has a negative form in both. A check that states a whole value, such as
+the held value, the label or the whole list, has its negative form only in system specs, where a
+negated matcher would wait out the timeout. In QUnit, check for the value you expect.
+`hasLabel` and `have_label` fail on a multi-select, which holds chips instead of one label.
+
+Actions open the select when they need its list, so `select` and `remove` work on a closed one.
+`search` types into a closed typeahead without clicking it, and opens a select whose search field
+is in its list first. Checks and reads of the rows need an open select and fail on a closed one,
+so open it first. A negative check can't pass because the list is closed.
+
+A windowed list mounts only the rows in view. In QUnit, where lists render every row unless a
+test turns windowing on, a check that needs every row (an absence or the whole list) fails on a
+windowed list until a search narrows it. In system specs, `have_options` and `have_option_labels`
+scroll through the list instead.
+
+For a check the helpers don't cover, such as an ARIA attribute, focus or a row's own markup, pass
+one of those elements to `assert.dom()` or to a Capybara matcher. `root` is the select's outer
+element. `combobox` is the element with the combobox role, for checks on what assistive technology
+reaches, such as its ARIA attributes or focus. `searchField` is the field a search types into, for
+its value or for raw input events. On a typeahead the two are the same input; on a button select
+or a list they are not. `optionElement` is one listed row. Each fails when its element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions and
 matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
