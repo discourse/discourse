@@ -2,6 +2,7 @@
 
 require "landlock"
 require "msgpack"
+require "rbconfig"
 
 module Discourse
   class SafeExec
@@ -98,7 +99,16 @@ module Discourse
       raise ArgumentError, "fork requires a block" if !block
 
       sandbox_supported = landlock_supported?
-      read_paths = existing_paths([*DEFAULT_READ_PATHS, DYNAMIC_LINKER_CACHE_PATH, *read])
+      read_paths =
+        existing_paths(
+          [
+            *DEFAULT_READ_PATHS,
+            DYNAMIC_LINKER_CACHE_PATH,
+            RbConfig::CONFIG["rubylibprefix"],
+            RbConfig::CONFIG["rubyarchdir"],
+            *read,
+          ],
+        )
       write_paths = existing_paths(write)
       rlimits =
         build_fork_rlimits(cpu_seconds:, memory_headroom_bytes:, file_size_bytes:, open_files:)
@@ -124,7 +134,8 @@ module Discourse
               {
                 "status" => "error",
                 "class" => e.class.name,
-                "message" => e.message.to_s.byteslice(0, 4096),
+                "message" =>
+                  e.message.to_s.dup.force_encoding(Encoding::UTF_8).byteslice(0, 4096).scrub,
               }
             end
           stdout.write(MessagePack.pack(payload))
@@ -132,16 +143,23 @@ module Discourse
 
       raise TimeoutError, "Sandboxed execution timed out" if result.timed_out?
       raise ExecutionError, fork_failure_message(result) if !result.success?
+      raise ExecutionError, "Invalid sandbox response" if result.stdout.empty?
 
       response = MessagePack.unpack(result.stdout)
       if response.is_a?(Hash) && response["status"] == "ok"
         response["value"]
-      else
+      elsif response.is_a?(Hash) && response["status"] == "error"
         raise ExecutionError, "#{response["class"]}: #{response["message"]}"
+      else
+        raise ExecutionError, "Invalid sandbox response"
       end
     rescue ::Landlock::CommandError => e
-      raise OutputTooLargeError, e.message
-    rescue MessagePack::UnpackError
+      if e.message.include?("output exceeded")
+        raise OutputTooLargeError, e.message
+      else
+        raise ExecutionError, e.message
+      end
+    rescue MessagePack::UnpackError, EOFError
       raise ExecutionError, "Invalid sandbox response"
     end
 
