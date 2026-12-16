@@ -164,6 +164,8 @@ module DiscourseAi
             Tools::SettingContext,
             Tools::ReadSiteSetting,
             Tools::GetSourceVersion,
+            Tools::ListAuthoringGuides,
+            Tools::ReadAuthoringGuide,
             Tools::ListUpcomingChanges,
             Tools::ListMcpActivity,
             Tools::ConnectAiApp,
