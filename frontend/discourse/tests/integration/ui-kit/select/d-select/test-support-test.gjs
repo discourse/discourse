@@ -843,6 +843,43 @@ module(
           .hasAttribute("type", "search");
       });
 
+      test("chipElement reaches a held chip on the surface that shows it", async function (assert) {
+        await render(
+          <template>
+            <div class="trigger"><DSelect
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+              /></div>
+            <div class="strip"><DSelect
+                @hideSelected={{true}}
+                @maxVisibleChips={{1}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{array 2 3}}
+                @variant="static"
+              /></div>
+          </template>
+        );
+        const trigger = dSelect(".trigger .d-select");
+        const strip = dSelect(".strip .d-select");
+
+        assert
+          .dom(trigger.chipElement(3))
+          .hasAttribute("data-value", "3")
+          .includesText("Cherry pie");
+        assert.throws(
+          () => trigger.chipElement(2),
+          /holds no chip with value 2/,
+          "a value the select doesn't hold has no chip"
+        );
+
+        await strip.open();
+        assert
+          .dom(strip.chipElement(3))
+          .includesText("Cherry pie", "an open strip shows chips past the cap");
+      });
+
       test("options marks the none and create rows", async function (assert) {
         await render(
           <template>
@@ -1664,6 +1701,32 @@ module(
         );
       });
 
+      test("checks whether a select has a search field", async function (assert) {
+        await render(
+          <template>
+            <div class="typeahead"><DSelect @options={{ITEMS}} /></div>
+            <div class="static"><DSelect
+                @options={{ITEMS}}
+                @variant="static"
+              /></div>
+          </template>
+        );
+        const typeahead = dSelect(".typeahead .d-select");
+        const fixed = dSelect(".static .d-select");
+
+        assert.dSelect(typeahead).hasSearchField();
+        assert.dSelect(fixed).hasNoSearchField();
+        const results = captured(assert, () => {
+          assert.dSelect(typeahead).hasNoSearchField();
+          assert.dSelect(fixed).hasSearchField();
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          [false, false],
+          "each wrong expectation fails"
+        );
+      });
+
       test("checks chips by value and by name", async function (assert) {
         await render(
           <template>
@@ -1879,13 +1942,25 @@ module(
     test("labels read custom visible content rather than the name hook", async function (assert) {
       await render(
         <template>
-          <DSelect @options={{ITEMS}} @value={{2}} @variant="button">
-            <:selection>Chosen fruit</:selection>
-          </DSelect>
+          <div class="button"><DSelect
+              @options={{ITEMS}}
+              @value={{2}}
+              @variant="button"
+            >
+              <:selection>Chosen fruit</:selection>
+            </DSelect></div>
+          <div class="typeahead"><DSelect @options={{ITEMS}} @value={{3}}>
+              <:selection>Picked fruit</:selection>
+            </DSelect></div>
         </template>
       );
-      assert.dSelect().hasName("Banana");
-      assert.dSelect().hasLabel("Chosen fruit");
+      assert
+        .dSelect(".button .d-select")
+        .hasName("Banana")
+        .hasLabel("Chosen fruit");
+      assert
+        .dSelect(".typeahead .d-select")
+        .hasLabel("Picked fruit", "a typeahead shows it beside its input");
     });
   }
 );

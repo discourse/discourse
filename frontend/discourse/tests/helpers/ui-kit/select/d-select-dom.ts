@@ -312,26 +312,29 @@ export default class DSelectDOM {
   }
 
   /**
+   * Finds the element of the held chip with this value, on the surface that shows held values.
+   *
+   * @param value - The chip's value.
+   * @returns The chip's element.
+   */
+  chipElement(value: unknown): HTMLElement {
+    const chip = this.#heldChips().find(
+      (element) => element.dataset.value === String(value)
+    );
+    if (!chip) {
+      throw new Error(
+        `DSelect ${this.description} holds no chip with value ${String(value)}`
+      );
+    }
+    return chip;
+  }
+
+  /**
    * Reads the held chips, in the order they are shown: the open panel's field or strip when the
    * select keeps them there, otherwise the trigger's (or the list's) own chips.
    */
   readChips(): DSelectChipRead[] {
-    const panel = this.panel;
-    let chips: HTMLElement[];
-    switch (panel && this.root.dataset.selectionRemoval) {
-      case "strip":
-        chips = DSelectDOM.#held(panel, ".d-select__strip-item");
-        break;
-      case "panel-chips":
-        chips = DSelectDOM.#held(
-          panel,
-          ".d-select__chips.--field .d-select__chip"
-        );
-        break;
-      default:
-        chips = DSelectDOM.#held(this.root, ".d-select__chip");
-    }
-    return chips.map((chip) => ({
+    return this.#heldChips().map((chip) => ({
       value: chip.dataset.value ?? "",
       name: chip.dataset.name ?? "",
       label: DSelectDOM.#text(
@@ -380,6 +383,21 @@ export default class DSelectDOM {
         setSize: setSize == null ? null : Number(setSize),
       };
     });
+  }
+
+  #heldChips(): HTMLElement[] {
+    const panel = this.panel;
+    switch (panel && this.root.dataset.selectionRemoval) {
+      case "strip":
+        return DSelectDOM.#held(panel, ".d-select__strip-item");
+      case "panel-chips":
+        return DSelectDOM.#held(
+          panel,
+          ".d-select__chips.--field .d-select__chip"
+        );
+      default:
+        return DSelectDOM.#held(this.root, ".d-select__chip");
+    }
   }
 
   #openPanel(): HTMLElement {
