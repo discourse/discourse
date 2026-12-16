@@ -3,6 +3,7 @@ import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AdminNewBotButton from "discourse/admin/components/admin-new-bot-button";
 import AdminUserSource from "discourse/admin/components/admin-user-source";
+import { USER_ACCOUNT_TYPES } from "discourse/admin/lib/user-account-types";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
@@ -23,6 +24,33 @@ import dFormatDuration from "discourse/ui-kit/helpers/d-format-duration";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dNumber from "discourse/ui-kit/helpers/d-number";
 import { i18n } from "discourse-i18n";
+
+const ACTIVATION_FILTER_OPTIONS = [
+  { value: "all", label: i18n("admin.users.activation_filter.all") },
+  {
+    value: "activated",
+    label: i18n("admin.users.activation_filter.activated"),
+  },
+  {
+    value: "not_activated",
+    label: i18n("admin.users.activation_filter.not_activated"),
+  },
+];
+
+const ACCOUNT_TYPE_FILTER_OPTIONS = [
+  {
+    value: USER_ACCOUNT_TYPES.HUMAN,
+    label: i18n("admin.users.account_type_filter.human"),
+  },
+  {
+    value: USER_ACCOUNT_TYPES.BOT,
+    label: i18n("admin.users.account_type_filter.bot"),
+  },
+  {
+    value: USER_ACCOUNT_TYPES.ALL,
+    label: i18n("admin.users.account_type_filter.all"),
+  },
+];
 
 export default <template>
   <DPageSubheader @titleLabel={{@controller.title}}>
@@ -52,15 +80,35 @@ export default <template>
 
   <DFilterControls
     @array={{@controller.users}}
-    @defaultDropdownValue={{@controller.dropdownFilter.defaultValue}}
-    @dropdownFilterQueryParam={{@controller.dropdownFilter.queryParam}}
-    @dropdownOptions={{@controller.dropdownFilter.options}}
-    @dropdownValue={{@controller.dropdownFilter.value}}
+    @defaultDropdownValue={{if
+      @controller.showAccountTypeFilter
+      USER_ACCOUNT_TYPES.HUMAN
+      "all"
+    }}
+    @dropdownFilterQueryParam={{if
+      @controller.showAccountTypeFilter
+      "account_type"
+      (if @controller.showActivationFilter "activation")
+    }}
+    @dropdownOptions={{if
+      @controller.showAccountTypeFilter
+      ACCOUNT_TYPE_FILTER_OPTIONS
+      (if @controller.showActivationFilter ACTIVATION_FILTER_OPTIONS)
+    }}
+    @dropdownValue={{if
+      @controller.showAccountTypeFilter
+      @controller.accountType
+      (or @controller.activation "all")
+    }}
     @initialTextFilter={{@controller.initialFilter}}
     @inputPlaceholder={{i18n "search_hint"}}
     @loading={{@controller.refreshing}}
     @noResultsMessage={{i18n "search.no_results"}}
-    @onDropdownFilterChange={{@controller.dropdownFilter.onChange}}
+    @onDropdownFilterChange={{if
+      @controller.showAccountTypeFilter
+      @controller.onAccountTypeChange
+      @controller.onActivationChange
+    }}
     @onResetFilters={{@controller.onResetFilters}}
     @onTextFilterChange={{@controller.onListFilterChange}}
     @textFilterQueryParam="filter"

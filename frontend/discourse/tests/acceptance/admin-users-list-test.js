@@ -654,7 +654,7 @@ acceptance("Admin - Users List", function (needs) {
 acceptance("Admin - Users List - suspended users", function (needs) {
   needs.user();
 
-  let lastSuspensionFilter;
+  let activeParams;
   const users = [
     { id: 2, username: "sam" },
     {
@@ -679,33 +679,26 @@ acceptance("Admin - Users List - suspended users", function (needs) {
 
   needs.pretender((server, helper) => {
     server.get("/admin/users/list/active.json", (request) => {
-      lastSuspensionFilter = request.queryParams.suspension;
-      const suspended = ["temporary", "forever"];
-
-      if (request.queryParams.suspension === "not_suspended") {
-        return helper.response(
-          users.filter((user) => !suspended.includes(user.username))
-        );
-      }
-
-      if (request.queryParams.suspension === "suspended") {
-        return helper.response(
-          users.filter((user) => suspended.includes(user.username))
-        );
-      }
-
-      return helper.response(users);
+      activeParams = request.queryParams;
+      return helper.response([users[0], users[3]]);
     });
+
+    server.get("/admin/users/list/new.json", () => helper.response(users));
 
     server.get("/admin/users/list/suspended.json", () =>
       helper.response(users.slice(1, 3))
     );
   });
 
-  needs.hooks.beforeEach(() => (lastSuspensionFilter = undefined));
+  test("leaves suspended users out of the active tab", async function (assert) {
+    await visit("/admin/users/list/active");
+
+    assert.strictEqual(activeParams.exclude_suspended, "true");
+    assert.dom(".d-filter-controls__dropdown").doesNotExist();
+  });
 
   test("marks suspended users outside the suspended tab", async function (assert) {
-    await visit("/admin/users/list/active");
+    await visit("/admin/users/list/new");
 
     assert
       .dom(".user:nth-child(1) .admin-users-list__suspended")
@@ -726,37 +719,6 @@ acceptance("Admin - Users List - suspended users", function (needs) {
 
     await visit("/admin/users/list/suspended");
     assert.dom(".admin-users-list__suspended").doesNotExist();
-  });
-
-  test("filters the active tab by suspension", async function (assert) {
-    await visit("/admin/users/list/active");
-
-    assert.dom(".users-list .user").exists({ count: 4 });
-    assert.strictEqual(lastSuspensionFilter, undefined, "shows all by default");
-
-    await fillIn(".d-filter-controls__dropdown", "not_suspended");
-
-    assert.strictEqual(lastSuspensionFilter, "not_suspended");
-    assert.dom(".users-list .user").exists({ count: 2 });
-    assert.true(currentURL().includes("suspension=not_suspended"));
-
-    await fillIn(".d-filter-controls__dropdown", "suspended");
-
-    assert.strictEqual(lastSuspensionFilter, "suspended");
-    assert.dom(".users-list .user").exists({ count: 2 });
-    assert.dom(".admin-users-list__suspended").exists({ count: 2 });
-
-    await visit("/admin/users/list/new");
-    await visit("/admin/users/list/active?suspension=not_suspended");
-    assert.strictEqual(
-      lastSuspensionFilter,
-      "not_suspended",
-      "restores from the URL"
-    );
-
-    await click(".d-filter-controls__reset");
-    assert.dom(".users-list .user").exists({ count: 4 });
-    assert.strictEqual(currentURL(), "/admin/users/list/active");
   });
 });
 

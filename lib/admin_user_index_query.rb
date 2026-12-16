@@ -92,12 +92,7 @@ class AdminUserIndexQuery
   end
 
   def filter_by_suspension
-    case params[:suspension]
-    when "not_suspended"
-      @query.not_suspended
-    when "suspended"
-      @query.suspended
-    end
+    @query.not_suspended if params[:exclude_suspended].to_s == "true"
   end
 
   def filter_by_account_type

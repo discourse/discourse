@@ -14,45 +14,6 @@ import { INPUT_DELAY } from "discourse/lib/environment";
 import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 
-const ACTIVATION_FILTER_OPTIONS = [
-  { value: "all", label: i18n("admin.users.activation_filter.all") },
-  {
-    value: "activated",
-    label: i18n("admin.users.activation_filter.activated"),
-  },
-  {
-    value: "not_activated",
-    label: i18n("admin.users.activation_filter.not_activated"),
-  },
-];
-
-const ACCOUNT_TYPE_FILTER_OPTIONS = [
-  {
-    value: USER_ACCOUNT_TYPES.HUMAN,
-    label: i18n("admin.users.account_type_filter.human"),
-  },
-  {
-    value: USER_ACCOUNT_TYPES.BOT,
-    label: i18n("admin.users.account_type_filter.bot"),
-  },
-  {
-    value: USER_ACCOUNT_TYPES.ALL,
-    label: i18n("admin.users.account_type_filter.all"),
-  },
-];
-
-const SUSPENSION_FILTER_OPTIONS = [
-  { value: "all", label: i18n("admin.users.suspension_filter.all") },
-  {
-    value: "not_suspended",
-    label: i18n("admin.users.suspension_filter.not_suspended"),
-  },
-  {
-    value: "suspended",
-    label: i18n("admin.users.suspension_filter.suspended"),
-  },
-];
-
 const MAX_BULK_SELECT_LIMIT = 100;
 const USERS_PER_PAGE = 100;
 
@@ -69,9 +30,6 @@ export default class AdminUsersListShowController extends Controller {
 
   /** @type {string | null | undefined} */
   @tracked activation = null;
-
-  /** @type {string | null | undefined} */
-  @tracked suspension = null;
   @tracked refreshing = false;
 
   /** @type {string | null | undefined} */
@@ -193,44 +151,8 @@ export default class AdminUsersListShowController extends Controller {
     return this.query === "new";
   }
 
-  get showSuspensionFilter() {
-    return this.query === "active";
-  }
-
   get showSuspendedIcon() {
     return this.query !== "suspended";
-  }
-
-  get dropdownFilter() {
-    if (this.showAccountTypeFilter) {
-      return {
-        queryParam: "account_type",
-        options: ACCOUNT_TYPE_FILTER_OPTIONS,
-        value: this.accountType,
-        defaultValue: USER_ACCOUNT_TYPES.HUMAN,
-        onChange: this.onAccountTypeChange,
-      };
-    }
-
-    if (this.showActivationFilter) {
-      return {
-        queryParam: "activation",
-        options: ACTIVATION_FILTER_OPTIONS,
-        value: this.activation || "all",
-        defaultValue: "all",
-        onChange: this.onActivationChange,
-      };
-    }
-
-    if (this.showSuspensionFilter) {
-      return {
-        queryParam: "suspension",
-        options: SUSPENSION_FILTER_OPTIONS,
-        value: this.suspension || "all",
-        defaultValue: "all",
-        onChange: this.onSuspensionChange,
-      };
-    }
   }
 
   get showEmptyState() {
@@ -239,7 +161,6 @@ export default class AdminUsersListShowController extends Controller {
       this.users.length === 0 &&
       !this.listFilter &&
       !this.activation &&
-      !this.suspension &&
       (!this.showAccountTypeFilter ||
         this.accountType === USER_ACCOUNT_TYPES.HUMAN)
     );
@@ -274,14 +195,12 @@ export default class AdminUsersListShowController extends Controller {
   onResetFilters() {
     this.listFilter = null;
     this.activation = null;
-    this.suspension = null;
     this.accountType = USER_ACCOUNT_TYPES.HUMAN;
     DiscourseURL.replaceState(
       applyQueryParams(this.router.currentURL, {
         username: null,
         filter: null,
         activation: null,
-        suspension: null,
         account_type: null,
       })
     );
@@ -322,12 +241,6 @@ export default class AdminUsersListShowController extends Controller {
   @action
   onActivationChange(value) {
     this.activation = value === "all" ? null : value;
-    this.resetFilters();
-  }
-
-  @action
-  onSuspensionChange(value) {
-    this.suspension = value === "all" ? null : value;
     this.resetFilters();
   }
 
@@ -481,7 +394,7 @@ export default class AdminUsersListShowController extends Controller {
       order: this.order,
       asc: this.asc,
       activation: this.activation,
-      suspension: this.suspension,
+      exclude_suspended: this.query === "active" ? true : undefined,
       account_type: this.showAccountTypeFilter ? this.accountType : undefined,
       page,
     })
