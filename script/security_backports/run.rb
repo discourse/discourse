@@ -112,10 +112,12 @@ class SecurityBackports
     raise SkipBackports if skip?(api("pulls/#{@number}"))
   end
 
-  def skip_backports
-    if !@source["merged"] && @check&.fetch("conclusion") == "success"
-      report(title: "Closing backports", summary: "Closing drafts for the `skip-backport` label.")
-    end
+  def report_closing
+    report(title: "Closing backports", summary: "Closing drafts for the `skip-backport` label.")
+  end
+
+  def skip_backports(already_skipped: false)
+    report_closing if !@source["merged"] && @check && !already_skipped
     published = Array(@recovery).filter_map { |entry| verify_published(entry) }
     pulls = api("pulls?state=open&per_page=100", paginate: true)
     pulls.each do |pr|
@@ -130,6 +132,10 @@ class SecurityBackports
           source: @sha,
         )
       next unless branch.generated?(pr.dig("head", "sha"))
+      if already_skipped
+        report_closing
+        already_skipped = false
+      end
       api(
         "pulls/#{pr.fetch("number")}",
         method: "PATCH",
@@ -146,6 +152,7 @@ class SecurityBackports
         )
       )
     end
+    return if already_skipped
     summary = "The `skip-backport` label disables automatic backports."
     summary += " Already published to #{published.join(", ")}." if published.any?
     report(
@@ -155,6 +162,7 @@ class SecurityBackports
       skipped: @source["merged"] ? "merged" : "open",
     )
   rescue StandardError
+    raise if already_skipped
     report(
       title: "Could not skip backports",
       summary:
@@ -238,8 +246,8 @@ class SecurityBackports
         )
       end
       @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
-    elsif skip?(source)
-      return skip_backports
+    elsif skipped == "open" && skip?(source)
+      return skip_backports(already_skipped: true)
     elsif @check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"]
       approved = state.is_a?(Hash) ? state["rechecking"] : state
       report(
@@ -251,6 +259,8 @@ class SecurityBackports
       return unless eligible?(current) && current.dig("head", "sha") == @sha
       return unless current["state"] == "open"
       return skip_backports if skip?(current)
+    elsif skip?(source)
+      return skip_backports
     end
     check_backports(approved: approved)
   rescue ReleaseChanged
