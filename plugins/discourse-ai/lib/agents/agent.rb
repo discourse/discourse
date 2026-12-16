@@ -163,6 +163,7 @@ module DiscourseAi
             Tools::SearchDiscourseNavigation,
             Tools::SettingContext,
             Tools::ReadSiteSetting,
+            Tools::GetSetupGuide,
             Tools::GetSourceVersion,
             Tools::ReadSource,
             Tools::SearchSource,

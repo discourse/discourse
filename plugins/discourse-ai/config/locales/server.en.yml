@@ -462,6 +462,7 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_setup_guide: "Get site setup guide"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
@@ -1150,6 +1151,7 @@ en:
         read_site_setting: "Read site setting"
         list_upcoming_changes: "List upcoming changes"
         list_mcp_activity: "List your AI agent activity"
+        discourse_get_setup_guide: "Get site setup guide"
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
@@ -1234,6 +1236,7 @@ en:
         read_site_setting: "Read the current value of a site setting"
         list_upcoming_changes: "List available upcoming changes and their rollout state"
         list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
+        discourse_get_setup_guide: "Get the guide for setting up this site, with its current settings"
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
@@ -1337,6 +1340,7 @@ en:
           one: "Found %{count} destination"
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
+        discourse_get_setup_guide: "Read the site setup guide"
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
@@ -1622,6 +1626,9 @@ en:
       list_mcp_activity:
         errors:
           not_allowed: "Only administrators can view AI agent activity."
+      get_setup_guide:
+        errors:
+          not_allowed: "Only administrators can read the site setup guide."
       get_source_version:
         errors:
           not_allowed: "Only administrators can check the site's source version."
