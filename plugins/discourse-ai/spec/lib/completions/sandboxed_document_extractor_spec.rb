@@ -2,15 +2,20 @@
 
 RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
   describe ".extract_text" do
-    it "extracts HTML text in a sandboxed subprocess" do
+    it "extracts HTML text including links in a sandboxed subprocess" do
+      SiteSetting.allowed_href_schemes = "tel"
+
       Tempfile.create(%w[sample .html]) do |tempfile|
-        tempfile.write("<html><body><h1>Title</h1><p>Hello world</p></body></html>")
+        tempfile.write(
+          '<html><body><h1>Title</h1><p>Visit <a href="https://example.com">Example</a> or <a href="tel:123">Call</a></p></body></html>',
+        )
         tempfile.flush
 
         result = described_class.extract_text("html", tempfile.path)
 
         expect(result).to include("Title")
-        expect(result).to include("Hello world")
+        expect(result).to include("[Example](https://example.com)")
+        expect(result).to include("[Call](tel:123)")
       end
     end
 
