@@ -166,6 +166,14 @@ RSpec.describe TestImpact::Map do
               },
             ),
           )
+          gz.puts(
+            JSON.generate(
+              spec: "spec/assets_spec.rb",
+              files: {
+              },
+              reads: ["plugins/one/assets/item.scss"],
+            ),
+          )
         end
         path = File.join(dir, "map.gz")
         described_class.build([recording]).dump(path)
@@ -175,6 +183,20 @@ RSpec.describe TestImpact::Map do
 
     def changed(path)
       map.select(TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@")))
+    end
+
+    it "follows imports, settings and namespaces through cycles and keeps stylesheet readers" do
+      selection = changed("plugins/one/assets/item.scss")
+
+      expect(selection.unmapped).to be_empty
+      expect(selection.specs).to contain_exactly(
+        "plugins/one/test/item-test.gjs",
+        "plugins/two/test/item-test.gjs",
+        "plugins/three/test/item-test.gjs",
+        "plugins/four/test/item-test.gjs",
+        "spec/system/page_spec.rb",
+        "spec/assets_spec.rb",
+      )
     end
 
     it "scopes missing JavaScript coverage to browser tests including foreign callers" do
@@ -192,6 +214,12 @@ RSpec.describe TestImpact::Map do
 
     it "falls back to browser tests for a module without executed ranges" do
       expect(changed("frontend/discourse/app/lib/new.ts").specs).to eq(
+        map.specs.grep(/-test|system/).sort,
+      )
+    end
+
+    it "selects every recorded browser test for shared styles" do
+      expect(changed("app/assets/stylesheets/common.scss").specs).to eq(
         map.specs.grep(/-test|system/).sort,
       )
     end

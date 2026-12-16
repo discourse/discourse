@@ -68,7 +68,7 @@ plugin paths, literal `requires_plugin` calls, Ruby namespace references and
 reads of a plugin's enable setting. Selection follows these references from
 provider to consumer, including transitive consumers, once per plugin.
 
-For application JavaScript without recorded ranges, the
+For stylesheets and application JavaScript without recorded ranges, the
 fallback is all recorded system and QUnit tests for shared assets. For plugin
 assets it includes the plugin's tests, its consumers' tests and browser tests
 observed executing those plugins. Whole-file readers still run. Missing
@@ -76,9 +76,10 @@ browser tests trigger full selection. New initializers, connectors and route
 maps still trigger full selection. With recorded JavaScript ranges, function
 selection still applies and consumer browser tests are added.
 
-Computed imports and integrations through unnamed hooks can escape the scan.
-A shared dependency cycle can select many tests. Use `test-impact-full` for
-changes with those risks.
+CSS selection uses plugin ownership. It does not measure selector usage. Global
+selectors can affect unrelated plugins. Computed imports and integrations
+through unnamed hooks can escape the scan, and a shared dependency cycle can
+select many tests. Use `test-impact-full` for changes with those risks.
 
 ## Selecting specs
 

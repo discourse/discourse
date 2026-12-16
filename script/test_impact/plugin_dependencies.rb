@@ -20,7 +20,7 @@ module TestImpact
         directory = File.dirname(path)
         name = File.basename(directory)
         pattern =
-          "#{directory}/{plugin.rb,{app,lib,assets,admin,config,spec,test}/**/*.{rb,js,gjs,ts,gts}}"
+          "#{directory}/{plugin.rb,{app,lib,assets,admin,config,spec,test}/**/*.{rb,js,gjs,ts,gts,scss,css,sass}}"
         Dir.glob(pattern, base: root) do |file|
           next if file.include?("/vendor/") || file.include?("/node_modules/")
           source = File.read(File.join(root, file))

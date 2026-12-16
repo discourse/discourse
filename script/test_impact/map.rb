@@ -41,6 +41,7 @@ module TestImpact
       %r{\Aconfig/initializers/|/(?:pre-|instance-|api-)?initializers/|/connectors/|-route-map\.g?[jt]s\z}
     PLUGIN = %r{\Aplugins/([^/]+)/}
     BROWSER_SOURCE = %r{\A(?:frontend/discourse/app/|plugins/[^/]+/(?:admin/)?assets/javascripts/)}
+    STYLE = /\.(?:css|scss|sass)\z/
     JS_SOURCE = /\.g?[jt]s\z/
 
     # `commit` is the commit the recordings ran on, whose line numbers the map
@@ -183,9 +184,8 @@ module TestImpact
         paths = [change.old_path, change.new_path].compact.uniq
         paths.each do |name|
           next if NOT_RUN.match?(name)
-          next if name.end_with?(".css", ".scss", ".sass")
           next unless (plugin = name[PLUGIN, 1])
-          browser = JS_SOURCE.match?(name)
+          browser = STYLE.match?(name) || JS_SOURCE.match?(name)
           dependent_plugins(plugin).each { |consumer| ids.merge(plugin_tests(consumer, browser:)) }
         end
 
@@ -218,7 +218,7 @@ module TestImpact
         end
 
         file = old && @files[old]
-        if missing_browser_coverage?(path, file)
+        if STYLE.match?(path) || missing_browser_coverage?(path, file)
           paths.each do |name|
             ids.merge(@indexes["reads"][name] || [])
             # Maps predating the graph cannot narrow browser coverage by plugin.
