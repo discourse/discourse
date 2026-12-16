@@ -138,7 +138,6 @@ module(
         </template>
       );
       const select = new DSelect();
-      await select.open();
       await select.select("yearly");
 
       assert.deepEqual(changes, ["yearly"]);
@@ -314,9 +313,7 @@ module(
       assert
         .dom(".d-select__value", select.root())
         .includesText("Month", "the period is held");
-      assert
-        .dom(".d-select__clear", select.root())
-        .doesNotExist("there is no clear button");
+      assert.dSelect(select).hasNoClear("there is no clear button");
 
       await select.focus();
       await select.press("Backspace");

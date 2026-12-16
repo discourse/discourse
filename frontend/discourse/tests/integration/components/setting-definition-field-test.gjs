@@ -1846,13 +1846,13 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     assert
-      .dom("[data-name='without_none'] .d-select__clear")
-      .doesNotExist(
+      .dSelect("[data-name='without_none'] .d-select")
+      .hasNoClear(
         "a setting that doesn't allow a blank value can't be cleared"
       );
     assert
-      .dom("[data-name='no_allows_none_key'] .d-select__clear")
-      .exists(
+      .dSelect("[data-name='no_allows_none_key'] .d-select")
+      .hasClear(
         "definitions without allows_none keep the optional-field default"
       );
 
@@ -1897,8 +1897,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
         "the blank value is a choice, shown by its name"
       );
     assert
-      .dom(`${control} .d-select__clear`)
-      .doesNotExist("the blank choice is picked, not cleared to");
+      .dSelect(control)
+      .hasNoClear("the blank choice is picked, not cleared to");
 
     await dSelect(control).open();
     assert
@@ -1953,8 +1953,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     );
 
     assert
-      .dom("[data-name='set_default'] .d-select__clear")
-      .doesNotExist("a setting whose default is a value can't be cleared");
+      .dSelect("[data-name='set_default'] .d-select")
+      .hasNoClear("a setting whose default is a value can't be cleared");
 
     await dSelect("[data-name='blank_default'] .d-select").clear();
     assert.dom(".value-probe").hasText("", "a blank default can be restored");

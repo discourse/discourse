@@ -184,7 +184,6 @@ module(
         .includesText("Support crew", "a numeric string selects its group");
 
       const select = new DSelect();
-      await select.open();
       await select.selectByText("sales");
       assert.strictEqual(onChange.lastCall.args[0], 12);
 
@@ -194,7 +193,6 @@ module(
       multiple.value = true;
       held.value = [10];
       await settled();
-      await select.open();
       await select.selectByText("sales");
 
       assert.deepEqual(onChange.lastCall.args[0], [10, 12]);
@@ -220,7 +218,6 @@ module(
         "a chip shows the full name"
       );
 
-      await select.open();
       await select.selectByText("sales");
 
       assert.deepEqual(onChange.lastCall.args[0], ["support", "sales"]);
@@ -309,16 +306,13 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
-      const name = () => select.accessibleName();
-
-      assert.strictEqual(name(), i18n("select_group.group"));
+      assert.dSelect().hasAccessibleName(i18n("select_group.group"));
       multiple.value = true;
       await settled();
-      assert.strictEqual(name(), i18n("select_group.groups"));
+      assert.dSelect().hasAccessibleName(i18n("select_group.groups"));
       maximum.value = 1;
       await settled();
-      assert.strictEqual(name(), i18n("select_group.group"));
+      assert.dSelect().hasAccessibleName(i18n("select_group.group"));
     });
 
     test("forwards the caller's extra options and caret icons", async function (assert) {

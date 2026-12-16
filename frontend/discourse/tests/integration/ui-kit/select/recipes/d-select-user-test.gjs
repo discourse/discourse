@@ -255,25 +255,24 @@ module(
           />
         </template>
       );
-      const select = new DSelect();
-      const name = () => select.accessibleName();
-
-      assert.strictEqual(name(), i18n("select_user.user"));
+      assert.dSelect().hasAccessibleName(i18n("select_user.user"));
       multiple.value = true;
       await settled();
-      assert.strictEqual(name(), i18n("select_user.users"));
+      assert.dSelect().hasAccessibleName(i18n("select_user.users"));
       groups.value = "messageable";
       await settled();
-      assert.strictEqual(name(), i18n("select_user.users_or_groups"));
+      assert.dSelect().hasAccessibleName(i18n("select_user.users_or_groups"));
       emails.value = true;
       await settled();
-      assert.strictEqual(name(), i18n("select_user.users_groups_or_emails"));
+      assert
+        .dSelect()
+        .hasAccessibleName(i18n("select_user.users_groups_or_emails"));
       groups.value = undefined;
       await settled();
-      assert.strictEqual(name(), i18n("select_user.users_or_emails"));
+      assert.dSelect().hasAccessibleName(i18n("select_user.users_or_emails"));
       multiple.value = false;
       await settled();
-      assert.strictEqual(name(), i18n("select_user.user_or_email"));
+      assert.dSelect().hasAccessibleName(i18n("select_user.user_or_email"));
     });
 
     test("resolves held names in one request and keeps their spelling", async function (assert) {
@@ -1062,7 +1061,6 @@ module(
           </template>
         );
         const select = new DSelect();
-        await select.open();
         await select.select("staff");
         const group = onChange.lastCall.args[1];
         await select.open();

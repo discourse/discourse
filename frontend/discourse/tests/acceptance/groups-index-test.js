@@ -69,7 +69,7 @@ acceptance("Groups with the new select controls", function (needs) {
 
     assert.true(currentURL().includes("type=public"), "filters by the type");
 
-    await click(`${TYPE} .d-select__clear`);
+    await dSelect(TYPE).clear();
     assert.false(currentURL().includes("type="), "the clear button removes it");
   });
 });

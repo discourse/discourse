@@ -849,9 +849,7 @@ module(
       await new DSelect(optional).clear();
 
       assert.dSelect(required).hasLabel("awesome");
-      assert
-        .dom(`${required} .d-select__clear`)
-        .doesNotExist("required enums can't be cleared");
+      assert.dSelect(required).hasNoClear("required enums can't be cleared");
       await new DSelect(required).select("nice");
 
       await click(tree.nodes[1].element);

@@ -64,9 +64,7 @@ module("Integration | Component | AiUsage", function (hooks) {
     await waitFor(model);
 
     assert.dSelect(feature).hasLabel("summarize");
-    assert
-      .dom(dSelect(model).searchField())
-      .hasValue("", "waits for the model's name");
+    assert.dSelect(model).hasLabel("", "waits for the model's name");
 
     everything.resolve(
       response({

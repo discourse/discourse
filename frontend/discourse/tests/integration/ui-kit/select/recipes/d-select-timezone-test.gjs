@@ -367,7 +367,6 @@ module(
         </template>
       );
       const select = new DSelect();
-      await select.open();
       await select.select("Europe/Lisbon");
 
       assert.deepEqual(value.value, ["America/Sao_Paulo", "Europe/Lisbon"]);

@@ -2288,7 +2288,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
       await dSelect(agent).open();
 
       assert.dSelect(agent).hasNoNoneOption();
-      assert.dom(`${agent} .d-select__clear`).doesNotExist();
+      assert.dSelect(agent).hasNoClear();
     });
 
     test("an optional list words its empty state and goes back to it", async function (assert) {

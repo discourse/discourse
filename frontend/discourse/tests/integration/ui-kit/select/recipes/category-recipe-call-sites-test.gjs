@@ -406,11 +406,12 @@ module(
        */
       function assertNamedByCaption(assert, container, caption, prefix) {
         const picker = new SelectDriver(container.querySelector(".d-select"));
-        assert.strictEqual(
-          picker.accessibleName(),
-          container.querySelector(caption).textContent.trim(),
-          prefix ? `${prefix}: ${container.className}` : container.className
-        );
+        assert
+          .dSelect(picker)
+          .hasAccessibleName(
+            container.querySelector(caption).textContent.trim(),
+            prefix ? `${prefix}: ${container.className}` : container.className
+          );
       }
 
       test("each preferences list is named by its caption, with and without mute all", async function (assert) {
@@ -523,10 +524,7 @@ module(
           <template><SiteSettingComponent @setting={{setting}} /></template>
         );
 
-        assert.strictEqual(
-          new SelectDriver(".setting .d-select").accessibleName(),
-          "Picked here"
-        );
+        assert.dSelect(".setting .d-select").hasAccessibleName("Picked here");
       });
 
       test("a categories schema field is named by its label", async function (assert) {
@@ -565,11 +563,9 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            new SelectDriver().accessibleName(),
-            i18n(name),
-            `${kind}: is named ${i18n(name)}`
-          );
+          assert
+            .dSelect()
+            .hasAccessibleName(i18n(name), `${kind}: is named ${i18n(name)}`);
         }
       });
 
@@ -587,8 +583,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          new SelectDriver(".db-activity .d-select").accessibleName(),
+        assert.dSelect(".db-activity .d-select").hasAccessibleName(
           i18n("d_select.label_with_count", {
             label: i18n("categories.categories"),
             count: 0,

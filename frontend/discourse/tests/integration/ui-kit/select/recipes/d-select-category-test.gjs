@@ -262,11 +262,12 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            select().accessibleName(),
-            variant.expected,
-            `${variant.name}: is named ${variant.expected}`
-          );
+          assert
+            .dSelect(select())
+            .hasAccessibleName(
+              variant.expected,
+              `${variant.name}: is named ${variant.expected}`
+            );
         }
       });
 
@@ -339,7 +340,6 @@ module(
           "a held id renders its category"
         );
 
-        await select().open();
         await select().select(1);
 
         assert.strictEqual(
@@ -368,7 +368,6 @@ module(
             <Host @multiple={{true}} @onChange={{onChange}} @value={{held}} />
           </template>
         );
-        await select().open();
         await select().select(2);
 
         assert.deepEqual(onChange.lastCall.args[0], [
@@ -398,12 +397,10 @@ module(
           </template>
         );
 
-        await select(".multiple").open();
         await select(".multiple").select(2);
         assert.deepEqual(multipleChange.lastCall.args[0], [999999, 2]);
         await select(".multiple").close();
 
-        await select(".single").open();
         await select(".single").select(2);
         assert.strictEqual(singleChange.lastCall.args[0], 2);
       });
@@ -781,7 +778,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(select().accessibleName(), "Destination");
+        assert.dSelect(select()).hasAccessibleName("Destination");
         assert.dSelect().hasPlaceholder("Pick a home");
       });
 

@@ -960,7 +960,6 @@ module(
       const extraOptions = bulkRow([FRUIT[0], FRUIT[1], FRUIT[2]]);
 
       await renderFruit({ extraOptions, onChange, variant: "button" });
-      await dSelect().open();
       await dSelect().selectByName("Add several");
 
       assert.true(onChange.calledOnce, "one emit");
@@ -988,7 +987,6 @@ module(
           />
         </template>
       );
-      await dSelect().open();
       await dSelect().selectByName("Add several");
 
       assert.deepEqual(

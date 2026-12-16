@@ -118,7 +118,7 @@ module(
       assert.dSelect(STATUS).hasValue("pending");
       assert.dSelect(PRIORITY).hasValue("any");
       assert.dSelect(SORT_ORDER).hasValue("score");
-      assert.dom(`${STATUS} .d-select__clear`).doesNotExist();
+      assert.dSelect(STATUS).hasNoClear();
 
       await dSelect(STATUS).select("reviewed");
       await dSelect(PRIORITY).select("high");

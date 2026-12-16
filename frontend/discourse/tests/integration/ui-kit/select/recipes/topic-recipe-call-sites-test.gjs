@@ -102,7 +102,7 @@ module(
         assert.deepEqual(lookups, [[3]], "the held topic is looked up");
         const select = new DSelect();
         assert.dSelect(select).hasName("Dogs are great");
-        assert.strictEqual(select.accessibleName(), "Welcome topic");
+        assert.dSelect(select).hasAccessibleName("Welcome topic");
 
         await select.open();
         await select.search("cats");
@@ -165,10 +165,9 @@ module(
         const select = new DSelect(
           ".form-kit__field[data-name='inviteToTopic'] .d-select"
         );
-        assert.strictEqual(
-          select.accessibleName(),
-          i18n("user.invited.invite.invite_to_topic")
-        );
+        assert
+          .dSelect(select)
+          .hasAccessibleName(i18n("user.invited.invite.invite_to_topic"));
 
         await select.open();
         assert.deepEqual(searches, [{ term: " status:public" }]);
@@ -197,10 +196,9 @@ module(
         const select = new DSelect(
           ".form-kit__field[data-name='inviteToTopic'] .d-select"
         );
-        assert.strictEqual(
-          select.accessibleName(),
-          i18n("user.invited.invite.invite_to_topic")
-        );
+        assert
+          .dSelect(select)
+          .hasAccessibleName(i18n("user.invited.invite.invite_to_topic"));
         await select.open();
         assert.deepEqual(searches, [{ term: " status:public" }]);
       });
@@ -229,10 +227,9 @@ module(
           .dom(".choose-topic .d-select.--list")
           .doesNotExist("a field, not a list that resizes the modal");
         const select = new DSelect(".choose-topic .d-select");
-        assert.strictEqual(
-          select.accessibleName(),
-          i18n("choose_topic.title.search")
-        );
+        assert
+          .dSelect(select)
+          .hasAccessibleName(i18n("choose_topic.title.search"));
 
         await select.open();
         await select.search("are");

@@ -432,7 +432,7 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__clear").doesNotExist();
+      assert.dSelect(selectRoot()).hasNoClear();
       await dSelect(selectRoot()).open();
       assert.dSelect(selectRoot()).hasNoNoneOption();
     });
@@ -448,7 +448,7 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__clear").doesNotExist();
+      assert.dSelect(selectRoot()).hasNoClear();
       await dSelect(selectRoot()).open();
       assert.dSelect(selectRoot()).hasNoNoneOption();
     });
@@ -468,9 +468,10 @@ module(
       );
 
       assert.strictEqual(triggerText("bar"), "Default");
+      assert.dSelect(selectRoot("foo")).hasNoClear();
       assert
-        .dom(".d-select__clear")
-        .doesNotExist("none is a choice in the list, not an empty field");
+        .dSelect(selectRoot("bar"))
+        .hasNoClear("none is a choice in the list, not an empty field");
 
       await dSelect(selectRoot()).open();
       assert.strictEqual(noneLabel(), "Default");

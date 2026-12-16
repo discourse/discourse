@@ -219,11 +219,12 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            new DSelect().accessibleName(),
-            variant.label,
-            `${variant.name} is named ${variant.label}`
-          );
+          assert
+            .dSelect()
+            .hasAccessibleName(
+              variant.label,
+              `${variant.name} is named ${variant.label}`
+            );
         }
       });
 
@@ -238,7 +239,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(new DSelect().accessibleName(), "Required groups");
+        assert.dSelect().hasAccessibleName("Required groups");
       });
     });
 

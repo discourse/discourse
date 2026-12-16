@@ -422,11 +422,9 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{tag}} />
           </template>
         );
-        await dSelect().open();
         await dSelect().selectByText(i18n("tagging.selector_remove_filter"));
         assert.strictEqual(onChange.lastCall.args[0], ALL_TAGS_ID);
 
-        await dSelect().open();
         await dSelect().selectByText(i18n("tagging.selector_no_tags"));
         assert.strictEqual(onChange.lastCall.args[0], NO_TAG_ID);
       });
@@ -574,7 +572,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(dSelect().accessibleName(), "Narrow by tag");
+        assert.dSelect().hasAccessibleName("Narrow by tag");
       });
 
       test("an empty filter is named for what it filters and shows tags as its placeholder", async function (assert) {
@@ -851,7 +849,6 @@ module(
             <DSelectTagFilter @onChange={{onChange}} @value={{value}} />
           </template>
         );
-        await dSelect().open();
         await dSelect().selectByText(i18n("tagging.selector_remove_filter"));
         assert.strictEqual(onChange.lastCall?.args[0], ALL_TAGS_ID);
       });
@@ -1118,10 +1115,9 @@ module(
           </template>
         );
 
-        assert.strictEqual(
-          dSelect(".captioned .d-select").accessibleName(),
-          "Narrow by tags"
-        );
+        assert
+          .dSelect(".captioned .d-select")
+          .hasAccessibleName("Narrow by tags");
         assert
           .dom(dSelect(".texts .d-select").combobox())
           .hasAria("label", "Narrow topics");

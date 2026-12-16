@@ -255,7 +255,6 @@ module(
         );
         assert.dom(".d-select__chip").includesText("ui", "a held name renders");
 
-        await dSelect().open();
         await dSelect().selectByName("bug");
 
         const emitted = onChange.lastCall.args[0];
@@ -293,7 +292,6 @@ module(
             />
           </template>
         );
-        await dSelect().open();
         await dSelect().selectByName("戦略");
         await dSelect().selectByName("ui");
 
@@ -472,7 +470,6 @@ module(
           "re-picking the held tag is not a change"
         );
 
-        await dSelect().open();
         await dSelect().selectByName("bug");
         assert.strictEqual(onChange.lastCall.args[0].id, 1, "one tag object");
 
@@ -583,11 +580,12 @@ module(
             </template>
           );
 
-          assert.strictEqual(
-            dSelect().accessibleName(),
-            variant.expected,
-            `${variant.name}: is named ${variant.expected}`
-          );
+          assert
+            .dSelect()
+            .hasAccessibleName(
+              variant.expected,
+              `${variant.name}: is named ${variant.expected}`
+            );
         }
       });
 
@@ -599,7 +597,7 @@ module(
           </template>
         );
 
-        assert.strictEqual(dSelect().accessibleName(), "Topic labels");
+        assert.dSelect().hasAccessibleName("Topic labels");
       });
     });
 
@@ -618,7 +616,6 @@ module(
         await render(
           <template><DSelectTag @onChange={{onChange}} /></template>
         );
-        await dSelect().open();
         await dSelect().selectByName("bug");
 
         assert.false(
@@ -706,7 +703,6 @@ module(
             <TagFieldHost @onChange={{onChange}} @tags={{array held}} />
           </template>
         );
-        await dSelect().open();
         await dSelect().selectByName("bug");
 
         const [tags] = onChange.lastCall.args;

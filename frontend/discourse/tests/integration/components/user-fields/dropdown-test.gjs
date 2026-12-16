@@ -127,7 +127,7 @@ module(
       await settled();
 
       assert.dSelect(SELECT).hasValue("Spring");
-      assert.dom(`${SELECT} .d-select__clear`).doesNotExist();
+      assert.dSelect(SELECT).hasNoClear();
     });
   }
 );

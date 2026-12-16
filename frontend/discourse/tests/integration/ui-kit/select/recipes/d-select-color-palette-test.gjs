@@ -224,9 +224,7 @@ module(
         </template>
       );
       const select = new DSelect();
-      await select.open();
       await select.select(2);
-      await select.open();
       await select.selectByName("Light (default)");
 
       assert.deepEqual(changes, [2, null]);

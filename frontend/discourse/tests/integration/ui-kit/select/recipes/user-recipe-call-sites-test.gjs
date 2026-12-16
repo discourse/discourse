@@ -233,12 +233,9 @@ module(
         );
         await click(".edit-link-options");
 
-        assert.strictEqual(
-          new DSelect(
-            ".form-kit__field[data-name='inviteToGroups'] .d-select"
-          ).accessibleName(),
-          i18n("user.invited.invite.add_to_groups")
-        );
+        assert
+          .dSelect(".form-kit__field[data-name='inviteToGroups'] .d-select")
+          .hasAccessibleName(i18n("user.invited.invite.add_to_groups"));
       });
     });
 
@@ -280,14 +277,12 @@ module(
           <template><GroupsNew @controller={{controller}} /></template>
         );
 
-        assert.strictEqual(
-          new DSelect("#owner-selector").accessibleName(),
-          i18n("admin.groups.add_owners")
-        );
-        assert.strictEqual(
-          new DSelect("#member-selector").accessibleName(),
-          i18n("groups.members.title")
-        );
+        assert
+          .dSelect("#owner-selector")
+          .hasAccessibleName(i18n("admin.groups.add_owners"));
+        assert
+          .dSelect("#member-selector")
+          .hasAccessibleName(i18n("groups.members.title"));
 
         await pick(new DSelect(".d-select:has(#member-selector)"), "bo", "bob");
         assert.deepEqual(controller.updateUsernames.lastCall.args[0], ["bob"]);
@@ -421,10 +416,9 @@ module(
           </template>
         );
         const select = new DSelect(".advanced-search-posted-by .d-select");
-        assert.strictEqual(
-          select.accessibleName(),
-          i18n("search.advanced.posted_by.aria_label")
-        );
+        assert
+          .dSelect(select)
+          .hasAccessibleName(i18n("search.advanced.posted_by.aria_label"));
 
         await pick(select, "bo", "bob");
         assert.strictEqual(searchTerm.value.trim(), "@bob");

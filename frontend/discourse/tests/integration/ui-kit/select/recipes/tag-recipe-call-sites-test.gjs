@@ -566,11 +566,12 @@ module(
        */
       function assertNamedByCaption(assert, container, caption, prefix) {
         const picker = new SelectDriver(container.querySelector(".d-select"));
-        assert.strictEqual(
-          picker.accessibleName(),
-          container.querySelector(caption).textContent.trim(),
-          prefix ? `${prefix}: ${container.className}` : container.className
-        );
+        assert
+          .dSelect(picker)
+          .hasAccessibleName(
+            container.querySelector(caption).textContent.trim(),
+            prefix ? `${prefix}: ${container.className}` : container.className
+          );
       }
 
       test("each preferences tag list is named by its caption", async function (assert) {
@@ -690,11 +691,12 @@ module(
             <template><SiteSettingComponent @setting={{setting}} /></template>
           );
 
-          assert.strictEqual(
-            new SelectDriver(".setting .d-select").accessibleName(),
-            "Picked here",
-            `${type}: is named by its heading`
-          );
+          assert
+            .dSelect(".setting .d-select")
+            .hasAccessibleName(
+              "Picked here",
+              `${type}: is named by its heading`
+            );
         }
       });
 
