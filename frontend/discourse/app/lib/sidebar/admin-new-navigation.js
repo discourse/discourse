@@ -31,7 +31,7 @@ const PINNED = [
     "flag",
     ["moderation", "review"],
   ],
-  ["admin_ia_account", "adminSection.account", "account", "id-card"],
+  ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
   ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
 ];
 
@@ -91,10 +91,19 @@ export function pinnedLinks({ moderator = false } = {}) {
   return PINNED.map(([name, route, key, icon, routeModels]) => ({
     name,
     route,
-    routeModels,
+    routeModels: name === "admin_ia_account" ? accountModels() : routeModels,
     text: i18n(`admin.new_navigation.sidebar.${key}`),
     icon,
-  }));
+  })).filter((link) => link.routeModels !== null);
+}
+
+// Manage account has no core pages; it's pinned only once a (hosting) plugin
+// gives the feature tabs.
+function accountModels() {
+  const section = adminIaNavSections().find((s) =>
+    s.items.some((item) => item.id === "manage-account")
+  );
+  return section ? [section.id, "manage-account"] : null;
 }
 
 // A link straight to a feature (a shortcut opens the feature's home).

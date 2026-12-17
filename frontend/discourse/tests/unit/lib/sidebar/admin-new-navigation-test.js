@@ -139,6 +139,22 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("Manage account is pinned once a plugin gives it tabs", function (assert) {
+    const account = () =>
+      newNavigationSections({ router: {} })[0].links.find(
+        (l) => l.name === "admin_ia_account"
+      );
+
+    assert.strictEqual(account(), undefined);
+
+    addAdminFeatureTab({
+      section: "your-site",
+      item: "manage-account",
+      tab: { id: "billing", href: "/admin/billing" },
+    });
+    assert.deepEqual(account().routeModels, ["your-site", "manage-account"]);
+  });
+
   test("a section with one feature links to it; an empty one is left out", function (assert) {
     const links = () =>
       newNavigationSections({ router: {} }).find((s) => s.name === "features")
