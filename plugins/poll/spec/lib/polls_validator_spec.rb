@@ -402,7 +402,21 @@ RSpec.describe DiscoursePoll::PollsValidator do
       expect(PrettyText).not_to have_received(:cook)
     end
 
-    it "returns an empty hash without cooking for an oversized body without poll markup" do
+    it "rejects an oversized body without poll markup without cooking" do
+      post.raw = "a" * (SiteSetting.max_post_length + 10)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(validator.validate_polls).to eq(false)
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "returns an empty hash without cooking when an exempt admin static doc post removes poll markup" do
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = post.topic_id
+      post.acting_user = admin
       post.raw = "a" * (SiteSetting.max_post_length + 10)
       allow(PrettyText).to receive(:cook).and_call_original
 

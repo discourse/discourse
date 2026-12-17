@@ -65,6 +65,30 @@ RSpec.describe PostsController do
       expect(PollVote.where(poll_id: poll.id).count).to eq(1)
     end
 
+    it "returns 422 without removing the existing poll on an oversized edit without poll markup" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      post = PostCreator.create!(user, title: "Poll edit without markup topic", raw: poll_raw)
+      poll = post.polls.first
+      option = poll.poll_options.first
+      PollVote.create!(poll: poll, poll_option: option, user: user)
+
+      sign_in(user)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      oversized = "The quick brown fox jumps over the lazy dog. " * 800
+      put "/posts/#{post.id}.json", params: { post: { raw: oversized } }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].size).to eq(1)
+      expect(response.parsed_body["errors"].first).to include(
+        "Body is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+      expect(Poll.where(post_id: post.id).count).to eq(1)
+      expect(PollOption.where(poll_id: poll.id).count).to eq(2)
+      expect(PollVote.where(poll_id: poll.id).count).to eq(1)
+    end
+
     it "preserves the poll when an admin edits an oversized static doc post" do
       post = PostCreator.create!(admin, title: "Guidelines with poll topic", raw: poll_raw)
       SiteSetting.guidelines_topic_id = post.topic_id

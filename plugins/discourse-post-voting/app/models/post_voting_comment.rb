@@ -22,6 +22,7 @@ class PostVotingComment < ActiveRecord::Base
 
   validates_with PostVotingCommentValidator
 
+  before_validation :normalize_raw, if: :will_save_change_to_raw?
   before_validation :cook_raw, if: :will_save_change_to_raw?, unless: :raw_exceeds_max_length?
 
   has_many :votes, class_name: "PostVotingVote", as: :votable, dependent: :delete_all
@@ -52,13 +53,17 @@ class PostVotingComment < ActiveRecord::Base
 
   private
 
+  def normalize_raw
+    self.raw = self.class.normalize_raw(raw) if raw.present?
+  end
+
   def cook_raw
     self.cooked = self.class.cook(raw)
     self.cooked_version = COOKED_VERSION #TODO automatic rebaking once version is bumped
   end
 
   def raw_exceeds_max_length?
-    self.class.normalize_raw(raw).length > SiteSetting.post_voting_comment_max_raw_length
+    raw.to_s.length > SiteSetting.post_voting_comment_max_raw_length
   end
 
   def ensure_can_comment
