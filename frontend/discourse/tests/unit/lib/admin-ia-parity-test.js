@@ -1,0 +1,55 @@
+import { module, test } from "qunit";
+import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
+
+// Links today's sidebar adds at runtime, outside ADMIN_NAV_MAP.
+const CONDITIONAL_LINKS = [
+  {
+    name: "admin_customize_form_templates",
+    route: "adminCustomizeFormTemplates",
+  },
+  { name: "admin_gifs", route: "adminConfig.gifs.settings" },
+  { name: "admin_upcoming_changes", route: "adminConfig.upcomingChanges" },
+];
+
+const tabs = ADMIN_IA_SECTIONS.flatMap((s) => s.items).flatMap(
+  (item) => item.tabs ?? []
+);
+
+function covered(link) {
+  return tabs.some(
+    (tab) =>
+      (link.href && tab.href === link.href) ||
+      tab.covers?.includes(link.route) ||
+      (tab.route === link.route &&
+        tab.routeModels?.[0] === link.routeModels?.[0])
+  );
+}
+
+const todaysLinks = [
+  ...ADMIN_NAV_MAP.flatMap((section) => section.links).flatMap((link) => [
+    link,
+    ...(link.links ?? []),
+  ]),
+  ...CONDITIONAL_LINKS,
+];
+
+module("Unit | Lib | admin IA parity", function () {
+  test("every page in today's admin sidebar has a home in the new IA", function (assert) {
+    const missing = todaysLinks.filter((link) => !covered(link));
+    assert.deepEqual(
+      missing.map((link) => link.name),
+      []
+    );
+  });
+
+  test("tabs either show settings or open a page", function (assert) {
+    const dead = tabs.filter(
+      (tab) => !tab.hasSettings && !tab.route && !tab.href
+    );
+    assert.deepEqual(
+      dead.map((tab) => tab.id),
+      []
+    );
+  });
+});

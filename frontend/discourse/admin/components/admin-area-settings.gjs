@@ -43,7 +43,7 @@ export default class AdminAreaSettings extends Component {
 
   @action
   adminSettingsFilterChangedCallback(filterData) {
-    this.args.adminSettingsFilterChangedCallback(filterData.filter);
+    this.args.adminSettingsFilterChangedCallback?.(filterData.filter);
   }
 
   @bind

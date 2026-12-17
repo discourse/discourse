@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+describe "Admin new navigation" do
+  fab!(:admin)
+  let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
+
+  def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
+
+  before do
+    SiteSetting.admin_new_navigation = true
+    sign_in(admin)
+  end
+
+  it "finds a feature from the sidebar and changes one of its settings" do
+    visit "/admin"
+    find(section_link("your-site")).click
+    find(".admin-feature-card[data-feature-id='about-your-site']").click
+    find(".admin-feature-item__tab[data-tab-id='legal'] a").click
+
+    settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
+
+    expect(page).to have_current_path("/admin/features/your-site/about-your-site/legal")
+    expect(page).to have_css("#{section_link("your-site")}.active")
+    try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
+  end
+
+  it "opens today's page for features that aren't settings, keeping its section active" do
+    visit "/admin/features/appearance"
+    find(".admin-feature-card[data-feature-id='themes-and-components']").click
+
+    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_css("#{section_link("appearance")}.active")
+  end
+end

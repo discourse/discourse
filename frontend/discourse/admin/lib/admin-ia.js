@@ -19,14 +19,20 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "general",
             name: "General",
+            hasSettings: true,
+            route: "adminConfig.about",
           },
           {
             id: "legal",
             name: "Legal",
+            hasSettings: true,
+            covers: ["adminConfig.legal.settings"],
           },
           {
             id: "site-admin",
             name: "Site admin",
+            hasSettings: true,
+            route: "adminConfig.siteAdmin",
           },
         ],
       },
@@ -41,10 +47,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "setup-wizard",
             name: "Setup wizard",
+            href: "/wizard",
           },
           {
             id: "design-wizard",
             name: "Design wizard",
+            href: "/wizard",
           },
         ],
       },
@@ -58,6 +66,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminSection.account",
           },
         ],
       },
@@ -71,6 +80,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminSection.account",
           },
         ],
       },
@@ -85,18 +95,23 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "what-s-new",
             name: "What's new",
+            route: "admin.whatsNew",
           },
           {
             id: "upcoming-changes",
             name: "Upcoming changes",
+            route: "adminConfig.upcomingChanges",
           },
           {
             id: "experimental",
             name: "Experimental",
+            hasSettings: true,
+            covers: ["adminConfig.experimental.settings"],
           },
           {
             id: "manage-updates",
             name: "Manage updates",
+            route: "adminSection.account",
           },
         ],
       },
@@ -110,30 +125,39 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminEmail"],
           },
           {
             id: "server",
             name: "Server",
+            route: "adminEmail.serverSettings",
           },
           {
             id: "incoming",
             name: "Incoming",
+            href: "/admin/email",
           },
           {
             id: "appearance",
             name: "Appearance",
+            route: "adminCustomizeEmailStyle",
+            covers: ["adminCustomizeEmailStyle.edit"],
           },
           {
             id: "templates",
             name: "Templates",
+            route: "adminEmailTemplates",
           },
           {
             id: "preview",
             name: "Preview",
+            route: "adminEmail.previewDigest",
           },
           {
             id: "advanced-test",
             name: "Advanced test",
+            route: "adminEmail.advancedTest",
           },
         ],
       },
@@ -156,14 +180,17 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "themes",
             name: "Themes",
+            route: "adminConfig.customize.themes",
           },
           {
             id: "components",
             name: "Components",
+            route: "adminConfig.customize.components",
           },
           {
             id: "theme-site-settings",
             name: "Theme site settings",
+            route: "adminConfig.customize.themeSiteSettings",
           },
         ],
       },
@@ -178,14 +205,19 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "logo",
             name: "Logo",
+            hasSettings: true,
+            covers: ["adminConfig.logo"],
           },
           {
             id: "fonts",
             name: "Fonts",
+            hasSettings: true,
+            route: "adminConfig.fonts",
           },
           {
             id: "color-palettes",
             name: "Color palettes",
+            route: "adminConfig.colorPalettes",
           },
         ],
       },
@@ -199,6 +231,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.interface"],
           },
         ],
       },
@@ -212,6 +246,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.navigation.settings"],
           },
         ],
       },
@@ -225,6 +261,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminConfig.adminWelcomeBanner",
           },
         ],
       },
@@ -250,17 +287,35 @@ export const ADMIN_IA_SECTIONS = [
             name: "Posting",
             description:
               "Posting rules and limits, sharing, and the stats and thresholds that decide what's popular.",
+            hasSettings: true,
+            covers: [
+              "adminConfig.content",
+              "adminConfig.content.sharing",
+              "adminConfig.content.postsAndTopics",
+              "adminConfig.content.statsAndThresholds",
+            ],
           },
           {
             id: "categories",
             name: "Categories",
             description: "Create, arrange and secure categories.",
+            hasSettings: true,
+            route: "adminConfig.categoryManagement.type",
+            routeModels: ["all"],
+            covers: [
+              "adminConfig.content.categoriesAndTags",
+              "adminConfig.categoryManagement",
+              "adminConfig.categoryManagement.settings",
+            ],
           },
           {
             id: "tags",
             name: "Tags",
             description:
               "Tag topics, set up tag groups and decide who can tag.",
+            hasSettings: true,
+            href: "/tag_groups",
+            covers: ["adminConfig.content.categoriesAndTags"],
           },
         ],
       },
@@ -275,10 +330,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
           {
             id: "incoming-webhooks",
             name: "Incoming webhooks",
+            href: "/admin/plugins/chat",
           },
         ],
       },
@@ -293,18 +350,22 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "live-rooms",
             name: "Live rooms",
+            hasSettings: true,
           },
           {
             id: "recordings",
             name: "Recordings",
+            href: "/admin/site_settings/category/all_results?filter=live",
           },
           {
             id: "reports",
             name: "Reports",
+            href: "/admin/site_settings/category/all_results?filter=live",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/site_settings/category/all_results?filter=live",
           },
         ],
         isNew: true,
@@ -320,10 +381,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
           {
             id: "holidays",
             name: "Holidays",
+            href: "/admin/plugins/discourse-calendar",
           },
         ],
       },
@@ -347,6 +410,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -361,6 +425,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -375,6 +440,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -389,14 +455,17 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "blogs",
             name: "Blogs",
+            hasSettings: true,
           },
           {
             id: "themes",
             name: "Themes",
+            href: "/admin/site_settings/category/all_results?filter=blog",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/site_settings/category/all_results?filter=blog",
           },
         ],
       },
@@ -410,6 +479,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -424,6 +494,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -438,22 +509,30 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "analytics",
             name: "Analytics",
+            hasSettings: true,
+            covers: ["adminAnalytics"],
           },
           {
             id: "search-engines",
             name: "Search engines",
+            href: "/admin/config/analytics-and-seo",
           },
           {
             id: "crawlers",
             name: "Crawlers",
+            href: "/admin/config/analytics-and-seo",
           },
           {
             id: "permalinks",
             name: "Permalinks",
+            hasSettings: true,
+            route: "adminPermalinks",
+            covers: ["adminPermalinks.settings"],
           },
           {
             id: "robots-txt",
             name: "Robots.txt",
+            route: "adminCustomizeRobotsTxt",
           },
         ],
       },
@@ -477,10 +556,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "boards",
             name: "Boards",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/site_settings/category/all_results?filter=boards",
           },
         ],
         isNew: true,
@@ -496,6 +577,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -510,30 +592,37 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "workflows",
             name: "Workflows",
+            hasSettings: true,
           },
           {
             id: "executions",
             name: "Executions",
+            href: "/admin/plugins/discourse-workflows",
           },
           {
             id: "variables",
             name: "Variables",
+            href: "/admin/plugins/discourse-workflows",
           },
           {
             id: "credentials",
             name: "Credentials",
+            href: "/admin/plugins/discourse-workflows",
           },
           {
             id: "data-tables",
             name: "Data tables",
+            href: "/admin/plugins/discourse-workflows",
           },
           {
             id: "templates",
             name: "Templates",
+            href: "/admin/plugins/discourse-workflows",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-workflows",
           },
         ],
         isNew: true,
@@ -549,10 +638,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "automations",
             name: "Automations",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/automation",
           },
         ],
       },
@@ -576,6 +667,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.notifications.settings"],
           },
         ],
       },
@@ -590,6 +683,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.userDefaults.settings"],
           },
         ],
       },
@@ -604,10 +699,13 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "languages",
             name: "Languages",
+            hasSettings: true,
+            covers: ["adminConfig.localization.settings"],
           },
           {
             id: "site-texts",
             name: "Site texts",
+            route: "adminSiteText",
           },
           {
             id: "ai-translation",
@@ -615,6 +713,7 @@ export const ADMIN_IA_SECTIONS = [
             description:
               "Translate posts so everyone can read them in their own language.",
             ai: true,
+            hasSettings: true,
           },
         ],
       },
@@ -628,16 +727,20 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.search.settings"],
           },
           {
             id: "synonyms",
             name: "Synonyms",
+            href: "/admin/site_settings/category/all_results?filter=search",
           },
           {
             id: "ai-search",
             name: "AI search",
             description: "AI-powered search that understands what people mean.",
             ai: true,
+            hasSettings: true,
           },
         ],
       },
@@ -652,6 +755,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -665,6 +769,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-follow",
           },
         ],
       },
@@ -691,21 +796,25 @@ export const ADMIN_IA_SECTIONS = [
             name: "Formatting",
             description:
               "Extras for the composer: math, footnotes, spoilers, checklists, details, local dates and more.",
+            hasSettings: true,
           },
           {
             id: "polls",
             name: "Polls",
             description: "Let members add polls to their posts.",
+            hasSettings: true,
           },
           {
             id: "templates",
             name: "Templates",
             description: "Reusable replies and topic formats.",
+            hasSettings: true,
           },
           {
             id: "form-templates",
             name: "Form templates",
             description: "Structured forms for new topics.",
+            route: "adminCustomizeFormTemplates",
           },
         ],
       },
@@ -721,16 +830,22 @@ export const ADMIN_IA_SECTIONS = [
             id: "emoji",
             name: "Emoji",
             description: "Emoji sets and custom emoji.",
+            hasSettings: true,
+            route: "adminEmojis",
+            covers: ["adminEmojis.settings"],
           },
           {
             id: "gifs",
             name: "GIFs",
             description: "Search and insert GIFs from the composer.",
+            hasSettings: true,
+            covers: ["adminConfig.gifs.settings"],
           },
           {
             id: "reactions",
             name: "Reactions",
             description: "Let members respond with more than a like.",
+            hasSettings: true,
           },
         ],
       },
@@ -746,11 +861,15 @@ export const ADMIN_IA_SECTIONS = [
             id: "files",
             name: "Files",
             description: "Uploads, attachments and file types.",
+            hasSettings: true,
+            covers: ["adminConfig.files.settings"],
           },
           {
             id: "onebox",
             name: "Onebox",
             description: "Rich previews for pasted links.",
+            hasSettings: true,
+            covers: ["adminConfig.onebox.settings"],
           },
         ],
       },
@@ -774,14 +893,18 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "badges",
             name: "Badges",
+            route: "adminBadges",
           },
           {
             id: "groupings",
             name: "Groupings",
+            route: "adminBadges",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminBadges.settings"],
           },
         ],
       },
@@ -796,10 +919,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "leaderboards",
             name: "Leaderboards",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-gamification",
           },
         ],
       },
@@ -814,6 +939,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-rewind",
           },
         ],
         isNew: true,
@@ -829,6 +955,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -843,6 +970,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -866,21 +994,28 @@ export const ADMIN_IA_SECTIONS = [
             id: "all-users",
             name: "All users",
             description: "Browse, search and manage member accounts.",
+            route: "adminUsersList.show",
+            routeModels: ["active"],
+            covers: ["adminUsers", "adminUsersList.show"],
           },
           {
             id: "user-fields",
             name: "User fields",
             description:
               "Extra profile fields members fill in when they sign up or edit their profile.",
+            route: "adminUserFields",
           },
           {
             id: "user-notes",
             name: "User notes",
             description: "Private notes staff can leave on a member's profile.",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminUsers.settings"],
           },
         ],
       },
@@ -896,16 +1031,21 @@ export const ADMIN_IA_SECTIONS = [
             name: "All groups",
             description:
               "Organize members into groups and grant access together.",
+            route: "adminGroups",
           },
           {
             id: "group-permissions",
             name: "Group permissions",
             description:
               "See what each group can see, create and reply to across your categories.",
+            hasSettings: true,
+            covers: ["adminConfig.groupPermissions.settings"],
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminGroups.settings"],
           },
         ],
       },
@@ -929,18 +1069,25 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "sign-up-and-login",
             name: "Sign-up & login",
+            hasSettings: true,
+            covers: ["adminConfig.login", "adminConfig.login.settings"],
           },
           {
             id: "discourse-id",
             name: "Discourse ID",
+            route: "adminConfig.login.discourse-id",
           },
           {
             id: "social-logins",
             name: "Social logins",
+            hasSettings: true,
+            route: "adminConfig.login.authenticators",
           },
           {
             id: "discourseconnect",
             name: "DiscourseConnect",
+            hasSettings: true,
+            covers: ["adminConfig.login.discourseconnect"],
           },
         ],
       },
@@ -956,32 +1103,42 @@ export const ADMIN_IA_SECTIONS = [
             id: "apple",
             name: "Apple",
             description: "Sign in with Apple.",
+            hasSettings: true,
           },
           {
             id: "amazon",
             name: "Amazon",
             description: "Sign in with an Amazon account.",
+            hasSettings: true,
           },
           {
             id: "microsoft",
             name: "Microsoft",
             description: "Sign in with Microsoft and Entra ID accounts.",
+            hasSettings: true,
           },
           {
             id: "oauth2",
             name: "OAuth2",
             description: "Connect any OAuth2 identity provider.",
+            hasSettings: true,
+            route: "adminConfig.login.plugin-tab",
+            routeModels: ["oauth2"],
           },
           {
             id: "openid-connect",
             name: "OpenID Connect",
             description:
               "Use your own OpenID Connect provider for single sign-on.",
+            hasSettings: true,
+            route: "adminConfig.login.plugin-tab",
+            routeModels: ["oidc"],
           },
           {
             id: "lti",
             name: "LTI",
             description: "Launch Discourse from your learning platform.",
+            hasSettings: true,
           },
         ],
       },
@@ -996,15 +1153,19 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.security.settings"],
           },
           {
             id: "captcha",
             name: "Captcha",
             description: "Ask for a captcha at sign-up and login.",
+            hasSettings: true,
           },
           {
             id: "captcha-test",
             name: "Captcha test",
+            href: "/admin/config/security",
           },
         ],
       },
@@ -1019,22 +1180,28 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "staff-actions",
             name: "Staff actions",
+            route: "adminLogs.staffActionLogs",
+            covers: ["adminLogs"],
           },
           {
             id: "screened-emails",
             name: "Screened emails",
+            route: "adminLogs.screenedEmails",
           },
           {
             id: "screened-ips",
             name: "Screened IPs",
+            route: "adminLogs.screenedIpAddresses",
           },
           {
             id: "screened-urls",
             name: "Screened URLs",
+            route: "adminLogs.screenedUrls",
           },
           {
             id: "search-logs",
             name: "Search logs",
+            route: "adminSearchLogs",
           },
         ],
       },
@@ -1058,10 +1225,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "queue",
             name: "Queue",
+            route: "review",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/review",
           },
         ],
       },
@@ -1075,10 +1244,14 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "flags",
             name: "Flags",
+            route: "adminConfig.flags.index",
+            covers: ["adminConfig.flags"],
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.flags.settings"],
           },
         ],
       },
@@ -1092,34 +1265,51 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "block",
             name: "Block",
+            route: "adminWatchedWords.action",
+            routeModels: ["block"],
+            covers: ["adminWatchedWords"],
           },
           {
             id: "censor",
             name: "Censor",
+            route: "adminWatchedWords.action",
+            routeModels: ["censor"],
           },
           {
             id: "require-approval",
             name: "Require approval",
+            route: "adminWatchedWords.action",
+            routeModels: ["require_approval"],
           },
           {
             id: "flag",
             name: "Flag",
+            route: "adminWatchedWords.action",
+            routeModels: ["flag"],
           },
           {
             id: "replace",
             name: "Replace",
+            route: "adminWatchedWords.action",
+            routeModels: ["replace"],
           },
           {
             id: "link",
             name: "Link",
+            route: "adminWatchedWords.action",
+            routeModels: ["link"],
           },
           {
             id: "tag",
             name: "Tag",
+            route: "adminWatchedWords.action",
+            routeModels: ["tag"],
           },
           {
             id: "silence",
             name: "Silence",
+            route: "adminWatchedWords.action",
+            routeModels: ["silence"],
           },
         ],
       },
@@ -1133,6 +1323,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.trustLevels.settings"],
           },
         ],
       },
@@ -1146,12 +1338,15 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.spam.settings"],
           },
           {
             id: "ai-spam-detection",
             name: "AI spam detection",
             description: "Catch spam from new members before anyone sees it.",
             ai: true,
+            href: "/admin/config/spam",
           },
         ],
       },
@@ -1165,6 +1360,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-ai/ai-features",
           },
         ],
         ai: true,
@@ -1179,6 +1375,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
         ai: true,
@@ -1201,22 +1398,27 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "highlights",
             name: "Highlights",
+            route: "admin.dashboard",
           },
           {
             id: "traffic",
             name: "Traffic",
+            href: "/admin/dashboard/general",
           },
           {
             id: "engagement",
             name: "Engagement",
+            href: "/admin/dashboard/general",
           },
           {
             id: "search",
             name: "Search",
+            href: "/admin/dashboard/general",
           },
           {
             id: "system",
             name: "System",
+            href: "/admin/dashboard/general",
           },
         ],
       },
@@ -1231,10 +1433,13 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "reports",
             name: "Reports",
+            route: "adminReports",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminReports.dashboardSettings"],
           },
         ],
       },
@@ -1248,10 +1453,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "queries",
             name: "Queries",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/explorer",
           },
         ],
       },
@@ -1265,6 +1472,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
         ai: true,
@@ -1289,26 +1497,32 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "models",
             name: "Models",
+            href: "/admin/plugins/discourse-ai/ai-llms",
           },
           {
             id: "credentials",
             name: "Credentials",
+            href: "/admin/plugins/discourse-ai/ai-llms",
           },
           {
             id: "tools",
             name: "Tools",
+            href: "/admin/plugins/discourse-ai/ai-llms",
           },
           {
             id: "usage",
             name: "Usage",
+            href: "/admin/plugins/discourse-ai/ai-llms",
           },
           {
             id: "logs",
             name: "Logs",
+            href: "/admin/plugins/discourse-ai/ai-llms",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1323,6 +1537,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1338,6 +1553,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/site_settings/category/all_results?filter=ai_report",
           },
         ],
       },
@@ -1351,10 +1567,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "agents",
             name: "Agents",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-ai/ai-personas",
           },
         ],
       },
@@ -1368,6 +1586,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
         isNew: true,
@@ -1382,6 +1601,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1396,6 +1616,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1422,6 +1643,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1435,6 +1657,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1524,10 +1747,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "providers",
             name: "Providers",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/chat-integration",
           },
         ],
       },
@@ -1541,6 +1766,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
         ai: true,
@@ -1556,6 +1782,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1569,10 +1796,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "filters",
             name: "Filters",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-patreon",
           },
         ],
       },
@@ -1587,6 +1816,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/site_settings/category/all_results?filter=salesforce",
           },
         ],
       },
@@ -1600,6 +1830,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1613,10 +1844,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "feeds",
             name: "Feeds",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/rss_polling",
           },
         ],
       },
@@ -1639,14 +1872,18 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "api-keys",
             name: "API keys",
+            route: "adminApiKeys",
           },
           {
             id: "user-api-keys",
             name: "User API keys",
+            hasSettings: true,
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminApiKeys.settings"],
           },
         ],
       },
@@ -1660,6 +1897,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminWebHooks",
           },
         ],
       },
@@ -1674,26 +1912,34 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "capabilities",
             name: "Capabilities",
+            route: "adminConfig.mcp.capabilities",
+            covers: ["adminConfig.mcp.index"],
           },
           {
             id: "access",
             name: "Access",
+            route: "adminConfig.mcp.access",
           },
           {
             id: "oauth-clients",
             name: "OAuth clients",
+            route: "adminConfig.mcp.clients",
           },
           {
             id: "authorizations",
             name: "Authorizations",
+            route: "adminConfig.mcp.authorizations",
           },
           {
             id: "activity",
             name: "Activity",
+            route: "adminConfig.mcp.activity",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.mcp.settings"],
           },
         ],
       },
@@ -1707,18 +1953,24 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "hosts",
             name: "Hosts",
+            route: "adminEmbedding.index",
+            covers: ["adminEmbedding"],
           },
           {
             id: "posts-and-topics",
             name: "Posts & topics",
+            route: "adminEmbedding.postsAndTopics",
           },
           {
             id: "crawlers",
             name: "Crawlers",
+            route: "adminEmbedding.crawlers",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminEmbedding.settings"],
           },
         ],
       },
@@ -1732,22 +1984,29 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.developer.settings"],
           },
           {
             id: "error-logs",
             name: "Error logs",
+            href: "/logs",
           },
           {
             id: "background-jobs",
             name: "Background jobs",
+            href: "/sidekiq",
           },
           {
             id: "safe-mode",
             name: "Safe mode",
+            href: "/safe-mode",
           },
           {
             id: "styleguide",
             name: "Styleguide",
+            hasSettings: true,
+            href: "/styleguide",
           },
         ],
       },
@@ -1762,6 +2021,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["adminConfig.rate-limits.settings"],
           },
         ],
       },
@@ -1785,18 +2046,22 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "ad-slots",
             name: "Ad slots",
+            hasSettings: true,
           },
           {
             id: "house-ads",
             name: "House ads",
+            href: "/admin/plugins/adplugin",
           },
           {
             id: "dfp-gam",
             name: "DFP / GAM",
+            href: "/admin/plugins/adplugin",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/adplugin",
           },
         ],
       },
@@ -1810,6 +2075,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
           },
         ],
       },
@@ -1824,18 +2090,22 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "products",
             name: "Products",
+            hasSettings: true,
           },
           {
             id: "coupons",
             name: "Coupons",
+            href: "/admin/plugins/discourse-subscriptions",
           },
           {
             id: "subscriptions",
             name: "Subscriptions",
+            href: "/admin/plugins/discourse-subscriptions",
           },
           {
             id: "settings",
             name: "Settings",
+            href: "/admin/plugins/discourse-subscriptions",
           },
         ],
       },
@@ -1858,6 +2128,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminSiteSettingsCategory",
+            routeModels: ["all_results"],
           },
         ],
       },
@@ -1872,6 +2144,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminPlugins.index",
           },
         ],
       },
@@ -1885,14 +2158,18 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "backups",
             name: "Backups",
+            route: "admin.backups",
           },
           {
             id: "logs",
             name: "Logs",
+            route: "admin.backups.logs",
           },
           {
             id: "settings",
             name: "Settings",
+            hasSettings: true,
+            covers: ["admin.backups.settings"],
           },
         ],
       },
@@ -1906,22 +2183,28 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "sent",
             name: "Sent",
+            route: "adminEmailLogs.sent",
+            covers: ["adminEmailLogs"],
           },
           {
             id: "skipped",
             name: "Skipped",
+            route: "adminEmailLogs.skipped",
           },
           {
             id: "bounced",
             name: "Bounced",
+            route: "adminEmailLogs.bounced",
           },
           {
             id: "received",
             name: "Received",
+            route: "adminEmailLogs.received",
           },
           {
             id: "rejected",
             name: "Rejected",
+            route: "adminEmailLogs.rejected",
           },
         ],
       },
@@ -1935,6 +2218,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
+            route: "adminProblemChecks",
           },
         ],
       },

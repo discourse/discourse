@@ -64,4 +64,20 @@ RSpec.describe Admin::AdminController do
       end
     end
   end
+
+  describe "features pages" do
+    let(:path) { "/admin/features/appearance/branding/logo" }
+
+    it "serves the admin app to admins" do
+      sign_in(admin)
+      get path
+      expect(response.status).to eq(200)
+    end
+
+    it "is not found for moderators" do
+      sign_in(moderator)
+      get path
+      expect(response.status).to eq(404)
+    end
+  end
 end

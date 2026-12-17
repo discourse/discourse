@@ -1,16 +1,14 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
-import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 
 // Spike: one tab of a feature page. Common settings show up front; advanced
 // settings (and settings a purpose-built form will replace) sit behind a
-// disclosure. Legacy settings are only counted.
+// disclosure. Legacy settings are only counted. Functionality that isn't a
+// setting (lists, editors, logs) opens the admin page that has it today.
 export default class AdminFeatureTab extends Component {
   @tracked showAdvanced = false;
-
-  ignoreFilterChange = () => {};
 
   toggleAdvanced = () => {
     this.showAdvanced = !this.showAdvanced;
@@ -31,16 +29,14 @@ export default class AdminFeatureTab extends Component {
     return this.args.settings.legacy?.length ?? 0;
   }
 
-  get isEmpty() {
-    return !this.common.length && !this.advanced.length && !this.legacyCount;
+  get hasPage() {
+    return Boolean(this.args.tab.route || this.args.tab.href);
   }
 
   get advancedLabel() {
     const count = this.advanced.length;
     const noun = count === 1 ? "setting" : "settings";
-    return this.showAdvanced
-      ? `Hide ${count} advanced ${noun}`
-      : `Show ${count} advanced ${noun}`;
+    return `${this.showAdvanced ? "Hide" : "Show"} ${count} advanced ${noun}`;
   }
 
   <template>
@@ -49,22 +45,19 @@ export default class AdminFeatureTab extends Component {
         <p class="admin-feature-tab__description">{{@tab.description}}</p>
       {{/if}}
 
-      {{#if this.isEmpty}}
-        <div class="admin-feature-tab__placeholder">
-          <p>This tab has no settings of its own yet. Its content lives on the
-            <a href={{getURL @item.currentHref}}>current admin page</a>
-            for now.</p>
-        </div>
+      {{#if this.hasPage}}
+        <DButton
+          class="btn-default admin-feature-tab__page"
+          @href={{@tab.href}}
+          @icon="up-right-from-square"
+          @route={{@tab.route}}
+          @routeModels={{@tab.routeModels}}
+          @translatedLabel="Manage {{@tab.name}}"
+        />
       {{/if}}
 
       {{#if this.common.length}}
-        <section class="admin-feature-tab__common">
-          <AdminAreaSettings
-            @adminSettingsFilterChangedCallback={{this.ignoreFilterChange}}
-            @names={{this.common}}
-            @showBreadcrumb={{false}}
-          />
-        </section>
+        <AdminAreaSettings @names={{this.common}} @showBreadcrumb={{false}} />
       {{/if}}
 
       {{#if this.advanced.length}}
@@ -77,7 +70,6 @@ export default class AdminFeatureTab extends Component {
           />
           {{#if this.showAdvanced}}
             <AdminAreaSettings
-              @adminSettingsFilterChangedCallback={{this.ignoreFilterChange}}
               @names={{this.advanced}}
               @showBreadcrumb={{false}}
             />

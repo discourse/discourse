@@ -120,13 +120,6 @@
   color: var(--primary-medium);
 }
 
-.admin-feature-item {
-  &__current {
-    margin: 0.5em 0 1em;
-    font-size: var(--font-down-1);
-  }
-}
-
 .admin-feature-tab {
   display: flex;
   flex-direction: column;
@@ -135,6 +128,10 @@
   &__description {
     margin: 0;
     color: var(--primary-high);
+  }
+
+  &__page {
+    align-self: flex-start;
   }
 
   &__placeholder {

@@ -1,9 +1,12 @@
-import getURL from "discourse/lib/get-url";
+import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+function firstModel(tab) {
+  return tab.routeModels?.[0];
+}
 
 export default <template>
   <div class="admin-feature-item" data-feature-id={{@model.item.id}}>
@@ -25,23 +28,27 @@ export default <template>
       </:breadcrumbs>
       <:tabs>
         {{#each @model.item.tabs as |tab|}}
-          <DNavItem
-            class="admin-feature-item__tab"
-            data-tab-id={{tab.id}}
-            @i18nLabel={{tab.name}}
-            @route="adminFeatures.item.tab"
-            @routeParam={{tab.id}}
-          />
+          {{#if (opensElsewhere tab)}}
+            <DNavItem
+              class="admin-feature-item__tab --elsewhere"
+              data-tab-id={{tab.id}}
+              @i18nLabel={{tab.name}}
+              @path={{tab.href}}
+              @route={{tab.route}}
+              @routeParam={{firstModel tab}}
+            />
+          {{else}}
+            <DNavItem
+              class="admin-feature-item__tab"
+              data-tab-id={{tab.id}}
+              @i18nLabel={{tab.name}}
+              @route="adminFeatures.item.tab"
+              @routeParam={{tab.id}}
+            />
+          {{/if}}
         {{/each}}
       </:tabs>
     </DPageHeader>
-
-    <p class="admin-feature-item__current">
-      <a href={{getURL @model.item.currentHref}}>
-        {{dIcon "up-right-from-square"}}
-        Open the current admin page for this
-      </a>
-    </p>
 
     {{outlet}}
   </div>

@@ -1,0 +1,98 @@
+import { render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+
+const settingsTab = (id) => ({ id, name: id, hasSettings: true });
+
+module("Integration | Component | AdminFeatureCard", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("shows the item, its badges and up to four tabs", async function (assert) {
+    const item = {
+      id: "watched-words",
+      name: "Watched words",
+      icon: "eye",
+      description: "Block or replace words.",
+      isNew: true,
+      ai: true,
+      tabs: ["a", "b", "c", "d", "e", "f"].map(settingsTab),
+    };
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="moderation" />
+      </template>
+    );
+
+    assert.dom(".admin-feature-card__title").hasText("Watched words");
+    assert
+      .dom(".admin-feature-card__description")
+      .hasText("Block or replace words.");
+    assert.dom(".admin-feature-card__badge").exists({ count: 2 });
+    assert.dom(".admin-feature-card__tab:not(.--more)").exists({ count: 4 });
+    assert.dom(".admin-feature-card__tab.--more").hasText("+2");
+    assert
+      .dom(".admin-feature-card")
+      .hasAttribute("href", "/admin/features/moderation/watched-words");
+  });
+
+  test("hides tab chips for single-tab items", async function (assert) {
+    const item = {
+      id: "x",
+      name: "X",
+      icon: "gear",
+      tabs: [settingsTab("settings")],
+    };
+
+    await render(
+      <template><AdminFeatureCard @item={{item}} @sectionId="s" /></template>
+    );
+
+    assert.dom(".admin-feature-card__tabs").doesNotExist();
+  });
+
+  test("goes straight to today's page when the first tab is a page elsewhere", async function (assert) {
+    const item = {
+      id: "developer",
+      name: "Developer",
+      icon: "code",
+      tabs: [{ id: "error-logs", name: "Error logs", href: "/logs" }],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="developers" />
+      </template>
+    );
+
+    assert.dom(".admin-feature-card").hasAttribute("href", "/logs");
+  });
+
+  test("shortcuts point at their canonical item", async function (assert) {
+    const item = {
+      id: "translation",
+      name: "Translation",
+      icon: "language",
+      shortcut: true,
+      canonicalSection: "member-experience",
+      canonicalSectionName: "Member experience",
+      canonicalItem: "localization",
+      canonicalTab: "ai-translation",
+    };
+
+    await render(
+      <template><AdminFeatureCard @item={{item}} @sectionId="ai" /></template>
+    );
+
+    assert
+      .dom(".admin-feature-card.--shortcut")
+      .hasAttribute(
+        "href",
+        "/admin/features/member-experience/localization/ai-translation"
+      );
+    assert
+      .dom(".admin-feature-card__lives-in")
+      .hasText("Lives in Member experience");
+  });
+});
