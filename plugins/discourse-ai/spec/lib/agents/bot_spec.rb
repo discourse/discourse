@@ -225,35 +225,16 @@ RSpec.describe DiscourseAi::Agents::Bot do
         stub_const(DiscourseAi::Agents::ToolDiscovery, :MINIMUM_SELECTED_TOOLS, 2) { example.run }
       end
 
-      it "loads a custom tool on demand while keeping a custom prompt hook upfront" do
-        custom_tool =
-          Fabricate(
-            :ai_tool,
-            enabled: true,
-            script: "function invoke() { return { status: 'ready' }; }",
-          )
-        prompt_tool =
-          Fabricate(
-            :ai_tool,
-            enabled: true,
-            name: "Prompt instructions",
-            tool_name: "prompt_instructions",
-            script: "function customSystemMessage() { return 'Use the forum timezone.'; }",
-          )
-        record =
-          Fabricate(
-            :ai_agent,
-            tools: ["custom-#{custom_tool.id}", "custom-#{prompt_tool.id}", "ListTags"],
-          )
+      it "keeps a deferred custom tool's context upfront and adds its system message when the model calls it" do
+        custom_tool = Fabricate(:ai_tool, enabled: true, script: <<~JS)
+              function invoke() { return { status: "ready" }; }
+              function customContext() { return "Forum timezone is UTC"; }
+              function customSystemMessage() { return "Reply in topic " + context.topic_id; }
+            JS
+        record = Fabricate(:ai_agent, tools: ["custom-#{custom_tool.id}", "ListTags"])
         agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
-        discover =
-          DiscourseAi::Completions::ToolCall.new(
-            id: "discover",
-            name: "tool_discovery",
-            parameters: {
-              queries: [custom_tool.tool_name],
-            },
-          )
+        discovery_context.topic_id = 42
+        instructions = "Reply in topic 42"
         invoke =
           DiscourseAi::Completions::ToolCall.new(
             id: "invoke",
@@ -262,20 +243,29 @@ RSpec.describe DiscourseAi::Agents::Bot do
             },
           )
 
+        # recorded prompts share one messages array, so copy each call's system message
+        system_messages = []
+        allow(DiscourseAi::Completions::Llm).to receive(
+          :record_prompt,
+        ).and_wrap_original do |m, prompt, options|
+          system_messages << prompt.messages.first[:content].dup
+          m.call(prompt, options)
+        end
+
+        # the first call is to the unloaded tool, so recovery loads it for the retry
         DiscourseAi::Completions::Llm.with_prepared_responses(
-          [discover, invoke, "Done"],
+          [invoke, invoke, "Done"],
         ) do |_, _, prompts|
           expect(agent_bot.reply(discovery_context).last.first).to eq("Done")
-          expect(prompts.first.tools.map(&:name)).to contain_exactly(
-            "tool_discovery",
-            prompt_tool.tool_name,
+          expect(prompts.first.tools.map(&:name)).to contain_exactly("tool_discovery")
+          expect(prompts.first.messages).to include(
+            a_hash_including(type: :user, content: include("Forum timezone is UTC")),
           )
-          expect(prompts.first.messages.first[:content]).to include("Use the forum timezone.")
           expect(prompts[1].tools.map(&:name)).to contain_exactly(
             "tool_discovery",
-            prompt_tool.tool_name,
             custom_tool.tool_name,
           )
+          expect(system_messages.map { |message| message.scan(instructions).size }).to eq([0, 1, 1])
           expect(prompts.last.messages).to include(
             a_hash_including(
               type: :tool,
