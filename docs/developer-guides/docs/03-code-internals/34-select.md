@@ -1072,10 +1072,7 @@ Reads return what is on the page now, without waiting, so check through the asse
 matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
 `not_to have_option`: the negated form waits the whole Capybara timeout before it passes.
 
-A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the trigger with its caret, icon and caption, the label, the
-placeholder, the hidden chip count, the messages, group headers, dividers, the search field, the
-list's header and footer, and its loading rows.
-Reach the part through the helpers instead, and measure it through an element read. A test with
-no read for the part it needs, such as one that reads the stylesheets, can turn the rule off for
-that line and say why.
+A lint rule stops tests outside the select's own suites from naming the class of any select part.
+In a test that uses these helpers, it also stops lookups by the option role. Reach the part through
+the helpers instead, and measure it through an element read. A test with no read for the part it
+needs, such as one that reads the stylesheets, can turn the rule off for that line and say why.

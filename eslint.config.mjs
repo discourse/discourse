@@ -1,8 +1,14 @@
 import DiscourseRecommended from "@discourse/lint-configs/eslint";
 
-/** DSelect parts the test helpers read, matched as a selector inside a string. */
-const DSELECT_HELPER_PARTS =
-  "/d-select__(option|option-description|empty|placeholder|value|input|filter|chip|clear|limit|min-chars|type-hint|narrow|error|error-message|loading-status|group-header|divider|trigger|caret|caption|leading-icon|selection-icon|option-icon|option-selected-icon|glyph|chips-more|footer|list-header|listbox|skeleton|pending-icon)(?![\\w-])/";
+/** Any DSelect part's class, matched as a selector inside a string. */
+const DSELECT_PART_CLASS = "/d-select__[a-z]/";
+
+/** A lookup by the option role, matched as a selector inside a string. */
+const OPTION_ROLE = "/\\[role=['\"]?option['\"]?\\]/";
+
+/** A test module that reaches a DSelect through the helpers. */
+const USES_DSELECT_HELPERS =
+  'Program:has(ImportDeclaration[source.value=/d-select-helper$/], MemberExpression[property.name="dSelect"])';
 
 export default [
   ...DiscourseRecommended,
@@ -111,9 +117,16 @@ export default [
       "no-restricted-syntax": [
         "error",
         {
-          selector: `Literal[value=${DSELECT_HELPER_PARTS}], TemplateElement[value.raw=${DSELECT_HELPER_PARTS}]`,
+          selector: `Literal[value=${DSELECT_PART_CLASS}], TemplateElement[value.raw=${DSELECT_PART_CLASS}]`,
           message:
             "Reach DSelect parts through dSelect() and assert.dSelect() instead of their classes. The select guide's Testing section lists the helpers.",
+        },
+        {
+          // Other components' tests read rows by their role for good reasons, so only tests that
+          // use the DSelect helpers are held to them.
+          selector: `${USES_DSELECT_HELPERS} :matches(Literal[value=${OPTION_ROLE}], TemplateElement[value.raw=${OPTION_ROLE}])`,
+          message:
+            "Reach DSelect rows through dSelect().optionElements(), optionElement() and the row checks instead of their role. The select guide's Testing section lists the helpers.",
         },
       ],
     },
