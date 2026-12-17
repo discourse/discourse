@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 class McpController < ApplicationController
+  DEFERRED_INFLIGHT_TTL_SECONDS = 60
+  DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS = 1
+  RELEASE_DEFERRED_SLOT_SCRIPT = DiscourseRedis::EvalHelper.new <<~LUA
+    if redis.call("get", KEYS[1]) == ARGV[1] then
+      return redis.call("del", KEYS[1])
+    else
+      return 0
+    end
+  LUA
+  private_constant :DEFERRED_INFLIGHT_TTL_SECONDS,
+                   :DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS,
+                   :RELEASE_DEFERRED_SLOT_SCRIPT
+
   skip_before_action :check_xhr,
                      :preload_json,
                      :verify_authenticity_token,
@@ -38,6 +51,40 @@ class McpController < ApplicationController
     end
 
     payload = JSON.parse(raw_payload)
+<<<<<<< refs/backport/target
+=======
+    if deferred_tool_call?(payload, request_context)
+      enqueue_deferred_tool_call(payload:, request_context:)
+    else
+      render_mcp_response(payload, request_context:)
+    end
+  rescue RateLimiter::LimitExceeded => error
+    render_rate_limit_error(error, request_context)
+  rescue JSON::ParserError
+    render json: jsonrpc_error(nil, -32_700, "Parse error"), status: :bad_request
+  rescue DiscourseMcp::AuthenticationError => error
+    render_authentication_error(error)
+  end
+
+  def method_not_allowed
+    head :method_not_allowed, allow: "POST"
+  end
+
+  private
+
+  def deferred_tool_call?(payload, request_context)
+    return false unless payload.is_a?(Hash) && payload["method"] == "tools/call"
+    params = payload["params"]
+    return false unless params.is_a?(Hash) && params["name"].is_a?(String)
+
+    primitive = DiscourseMcp.registry.find(:tool, params["name"])
+    primitive&.deferred? &&
+      DiscourseMcp::Catalog.new(request_context:).find(:tool, primitive.identifier).present?
+  end
+
+  def render_mcp_response(payload, request_context: nil)
+    request_context ||= DiscourseMcp::Authenticator.new(request).authenticate!
+>>>>>>> refs/backport/source
     mcp_response =
       DiscourseMcp::Server.new(request: request, request_context: request_context).call(payload)
     mcp_response.headers.each { |name, value| response.set_header(name, value) }
@@ -53,8 +100,62 @@ class McpController < ApplicationController
 
     render json: encoded_response, status: mcp_response.http_status
   rescue RateLimiter::LimitExceeded => error
+<<<<<<< refs/backport/target
+=======
+    render_rate_limit_error(error, request_context)
+  rescue DiscourseMcp::AuthenticationError => error
+    render_authentication_error(error)
+  end
+
+  def enqueue_deferred_tool_call(payload:, request_context:)
+    slot_key = deferred_slot_key(request_context.user_id)
+    token = SecureRandom.hex(16)
+    if !Discourse.redis.set(slot_key, token, nx: true, ex: DEFERRED_INFLIGHT_TTL_SECONDS)
+      return(
+        render_rate_limited(
+          retry_after_seconds: DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS,
+          request_context:,
+        )
+      )
+    end
+
+    handed_off = false
+    begin
+      hijack(user_id: request_context.user_id) do
+        render_mcp_response(payload)
+      ensure
+        release_deferred_slot(slot_key:, token:)
+      end
+      handed_off = response.status == 418
+    ensure
+      release_deferred_slot(slot_key:, token:) if !handed_off
+    end
+  end
+
+  def deferred_slot_key(user_id)
+    "mcp-deferred-inflight:#{user_id}"
+  end
+
+  def release_deferred_slot(slot_key:, token:)
+    namespaced_key =
+      (
+        if Discourse.redis.respond_to?(:namespace_key)
+          Discourse.redis.namespace_key(slot_key)
+        else
+          slot_key
+        end
+      )
+    RELEASE_DEFERRED_SLOT_SCRIPT.eval(Discourse.redis, [namespaced_key], [token])
+  end
+
+  def render_rate_limit_error(error, request_context)
+    render_rate_limited(retry_after_seconds: error.available_in, request_context:)
+  end
+
+  def render_rate_limited(retry_after_seconds:, request_context:)
+>>>>>>> refs/backport/source
     record_rate_limited_audit(request_context)
-    response.set_header("Retry-After", error.available_in.to_s)
+    response.set_header("Retry-After", retry_after_seconds.to_s)
     render json: jsonrpc_error(nil, -32_000, "Rate limit exceeded"), status: :too_many_requests
   rescue JSON::ParserError
     render json: jsonrpc_error(nil, -32_700, "Parse error"), status: :bad_request
