@@ -2314,6 +2314,53 @@ HTML
       cooked_emoji_replacement = PrettyText.cook("red cap/infrared cap")
       expect(cooked_emoji_replacement.scan('title=":smile:"').size).to eq(2)
       expect(cooked_emoji_replacement).not_to include("infra")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "discourse",
+        replacement: "Discourse forum",
+      )
+      expect(PrettyText.cook("DISCOURSE :smile:")).to include("<p>Discourse forum <img ")
+      expect(PrettyText.cook("DISCOURSE :smile:")).not_to include("Discourse forum forum")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "city",
+        replacement: "town",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "new york city",
+        replacement: "NYC",
+      )
+      expect(PrettyText.cook("NEW YORK CITY :smile:")).to include("<p>NYC <img ")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astratown",
+        replacement: "astracity",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "bravo",
+        replacement: ":smile:",
+      )
+      cooked_link_with_emoji = PrettyText.cook("[:smile: ASTRATOWN](https://example.com)")
+      expect(cooked_link_with_emoji).to include('title=":smile:"')
+      expect(cooked_link_with_emoji).to include(" ASTRATOWN</a>")
+      expect(cooked_link_with_emoji).not_to include("astracity")
+
+      cooked_link_with_emoji_rule = PrettyText.cook("[BRAVO](https://example.com)")
+      expect(cooked_link_with_emoji_rule).to include(">BRAVO</a>")
+      expect(cooked_link_with_emoji_rule).not_to include('title=":smile:"')
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
