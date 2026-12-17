@@ -103,6 +103,8 @@
 }
 
 .topic-footer-presence {
+  // Grid places this below the posts, but it precedes them in DOM order.
+  overflow-anchor: none;
   grid-column: 1;
   grid-row: 3;
   min-width: 0;
