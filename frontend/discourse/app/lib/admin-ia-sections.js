@@ -4,7 +4,6 @@
 export const ADMIN_IA_NAV_SECTIONS = [
   {
     id: "your-site",
-    name: "Your site",
     icon: "globe",
     routes: [
       "admin.whatsNew",
@@ -27,7 +26,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "appearance",
-    name: "Appearance",
     icon: "paintbrush",
     routes: [
       "adminConfig.adminWelcomeBanner",
@@ -44,7 +42,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "talk-together",
-    name: "Talk together",
     icon: "comments",
     routes: [
       "adminConfig.categoryManagement",
@@ -60,7 +57,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "organize-and-publish",
-    name: "Organize and publish",
     icon: "book-open",
     routes: [
       "adminAnalytics",
@@ -78,14 +74,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "collaborate",
-    name: "Collaborate",
     icon: "handshake",
     routes: [],
     plugins: ["automation", "discourse-assign", "discourse-workflows"],
   },
   {
     id: "member-experience",
-    name: "Member experience",
     icon: "face-smile",
     routes: [
       "adminConfig.localization.settings",
@@ -98,7 +92,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "writing",
-    name: "Writing",
     icon: "pen-nib",
     routes: [
       "adminConfig.files.settings",
@@ -112,7 +105,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "recognition",
-    name: "Recognition",
     icon: "award",
     routes: ["adminBadges", "adminBadges.settings"],
     plugins: [
@@ -123,7 +115,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "people",
-    name: "People",
     icon: "users",
     routes: [
       "adminConfig.groupPermissions.settings",
@@ -139,7 +130,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "login-and-security",
-    name: "Login & security",
     icon: "right-to-bracket",
     routes: [
       "adminConfig.login",
@@ -161,7 +151,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "moderation",
-    name: "Moderation",
     icon: "shield-halved",
     routes: [
       "adminConfig.flags",
@@ -178,7 +167,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "analytics",
-    name: "Analytics",
     icon: "chart-line",
     routes: [
       "admin.dashboard",
@@ -191,14 +179,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "ai",
-    name: "AI",
     icon: "wand-magic-sparkles",
     routes: [],
     plugins: ["discourse-ai"],
   },
   {
     id: "integrations",
-    name: "Integrations",
     icon: "plug",
     routes: [],
     plugins: [
@@ -210,7 +196,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "developers",
-    name: "Developers",
     icon: "code",
     routes: [
       "adminApiKeys",
@@ -235,14 +220,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
   {
     id: "monetization",
-    name: "Monetization",
     icon: "coins",
     routes: [],
     plugins: ["adplugin", "discourse-affiliate", "discourse-subscriptions"],
   },
   {
     id: "advanced",
-    name: "Advanced",
     icon: "screwdriver-wrench",
     routes: [
       "admin.backups",

@@ -2,15 +2,23 @@
 // `api.addAdminFeature`.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { ADMIN_IA_SETTINGS } from "discourse/admin/lib/admin-ia-settings";
+import {
+  localizeAdminIaItem,
+  localizeAdminIaSection,
+} from "discourse/lib/admin-ia-i18n";
 import { pluginFeatureItems } from "discourse/lib/admin-ia-plugin-features";
 
+const sectionName = (id) =>
+  localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
+
 export function adminIaSections() {
-  return ADMIN_IA_SECTIONS.map((section) => {
-    const items = pluginFeatureItems(section.id);
-    return items.length
-      ? { ...section, items: [...section.items, ...items] }
-      : section;
-  });
+  return ADMIN_IA_SECTIONS.map((section) => ({
+    ...localizeAdminIaSection(section),
+    items: [
+      ...section.items.map((item) => localizeAdminIaItem(item, sectionName)),
+      ...pluginFeatureItems(section.id),
+    ],
+  }));
 }
 
 // What a staff member can use: admins see everything; moderators see only the

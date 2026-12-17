@@ -1,5 +1,6 @@
 // Spike: features plugins add to the admin IA with `api.addAdminFeature`.
 // Lives in the app bundle so the sidebar can place them.
+import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
 import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
 
 let features = [];
@@ -54,7 +55,8 @@ export function unplacedFeatureLinks() {
 // The sidebar's sections, with the routes and plugins that added features
 // cover, for highlighting and for keeping placed plugins out of "Other pages".
 export function adminIaNavSections() {
-  return ADMIN_IA_NAV_SECTIONS.map((section) => {
+  return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
+    const section = localizeAdminIaSection(navSection);
     const items = pluginFeatureItems(section.id);
     if (!items.length) {
       return section;
