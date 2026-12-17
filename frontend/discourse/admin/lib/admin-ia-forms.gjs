@@ -17,6 +17,7 @@ import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
+import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
@@ -62,6 +63,10 @@ const watchedWords = (actionKey) => <template>
     @onChangeQueryParams={{@onChangeQueryParams}}
     @queryParams={{@queryParams}}
   />
+</template>;
+
+const embedding = (page) => <template>
+  <AdminFeatureEmbedding @page={{page}} />
 </template>;
 
 const WATCHED_WORD_ACTIONS = [
@@ -121,6 +126,18 @@ const ADMIN_IA_FORMS = {
   },
   "email-settings/server": {
     component: AdminEmailServerSettings,
+    embedsPage: true,
+  },
+  "embed-on-your-site/hosts": {
+    component: embedding("hosts"),
+    embedsPage: true,
+  },
+  "embed-on-your-site/posts-and-topics": {
+    component: embedding("posts-and-topics"),
+    embedsPage: true,
+  },
+  "embed-on-your-site/crawlers": {
+    component: embedding("crawlers"),
     embedsPage: true,
   },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
