@@ -76,11 +76,7 @@ module PageObjects
       end
 
       def wait_for_solution_update(topic, message_id)
-        wait_for_browser_condition(<<~JS, "/topic/#{topic.id}", message_id)
-          window.MessageBus?.callbacks.some(
-            (callback) => callback.channel === arguments[0] && callback.last_id >= arguments[1]
-          )
-        JS
+        wait_for_message_bus_subscription("/topic/#{topic.id}", last_id: message_id)
         page.driver.with_browser_page(&:settled)
       end
 

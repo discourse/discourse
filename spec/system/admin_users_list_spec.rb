@@ -29,17 +29,6 @@ describe "Admin Users Page" do
   describe "bulk user delete" do
     let(:confirmation_modal) { PageObjects::Modals::BulkUserDeleteConfirmation.new }
 
-    def wait_for_bulk_delete_subscription
-      # The first poll starts at the latest message, so it must run before a delete publishes.
-      try_until_success do
-        expect(
-          page.evaluate_script(
-            "window.MessageBus.callbacks.find((c) => c.channel === '/bulk-user-delete')?.last_id ?? -1",
-          ),
-        ).to be >= 0
-      end
-    end
-
     it "disables checkboxes for users that can't be deleted or suspended" do
       admin_users_page.visit
 
@@ -89,7 +78,7 @@ describe "Admin Users Page" do
       confirmation_modal.fill_in_confirmation_phrase(user_count: 2)
       expect(confirmation_modal).to have_confirm_button_enabled
 
-      wait_for_bulk_delete_subscription
+      wait_for_message_bus_subscription("/bulk-user-delete")
       confirmation_modal.confirm
 
       expect(confirmation_modal).to have_successful_log_entry_for_user(
@@ -149,7 +138,7 @@ describe "Admin Users Page" do
       expect(confirmation_modal).to be_open
 
       confirmation_modal.fill_in_confirmation_phrase(user_count: 2)
-      wait_for_bulk_delete_subscription
+      wait_for_message_bus_subscription("/bulk-user-delete")
       confirmation_modal.confirm
 
       expect(confirmation_modal).to have_content("Starting bulk delete…")
@@ -237,7 +226,7 @@ describe "Admin Users Page" do
       confirmation_modal.fill_in_reason("spamming")
       expect(confirmation_modal).to have_confirm_button_enabled
 
-      confirmation_modal.wait_for_progress_subscription
+      wait_for_message_bus_subscription("/bulk-user-suspend")
       confirmation_modal.confirm
 
       expect(confirmation_modal).to have_successful_log_entry_for_user(
