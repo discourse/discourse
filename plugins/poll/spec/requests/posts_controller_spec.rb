@@ -21,6 +21,19 @@ RSpec.describe PostsController do
       expect(response.status).to eq(422)
     end
 
+    it "returns 422 rather than 500 when topic_id is a boolean JSON value" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      sign_in(user)
+
+      post "/posts.json",
+           params: { topic_id: true, raw: "Yes, that looks good to me." }.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+
+      expect(response.status).to eq(422)
+    end
+
     it "creates a poll when skip_validations allows an oversized body" do
       topic = Fabricate(:topic)
       poll_raw = "[poll]\n* a\n* b\n[/poll]\n" + ("x" * SiteSetting.max_post_length)
