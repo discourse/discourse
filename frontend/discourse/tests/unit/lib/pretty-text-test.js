@@ -3536,6 +3536,55 @@ var bar = 'bar';
         `${expectedLinkPrefix}<a href="https://example.com">${expectedLinkText}</a></p>`
       );
     }
+
+    for (const [pattern, replacement, input, expectedStart] of [
+      [
+        "(?=(cat))",
+        "kitten",
+        "a cat tail :heart:",
+        `<p>a ${"\u25a0".repeat(3)} tail <img `,
+      ],
+      [
+        "(?<=(cat))",
+        "m",
+        "a cat tail :heart:",
+        `<p>a ${"\u25a0".repeat(3)} tail <img `,
+      ],
+      ["a (?=(cat))", "x", "a cat :heart:", `<p>a ${"\u25a0".repeat(3)} <img `],
+      [
+        "(?<=(cat)) b",
+        "x",
+        "a cat b :heart:",
+        `<p>a ${"\u25a0".repeat(3)} b <img `,
+      ],
+      [
+        "q|(?=(cat) *)",
+        "x",
+        "a cat :heart:",
+        `<p>a ${"\u25a0".repeat(3)} <img `,
+      ],
+      ["(?=(cat))", ":star:", "a cat", `<p>a ${"\u25a0".repeat(3)}</p>`],
+      ["(?<=(cat))", ":star:", "a cat", `<p>a ${"\u25a0".repeat(3)}</p>`],
+    ]) {
+      const censoredCaptureEngine = build(
+        deepMerge({}, rawOpts, {
+          siteSettings: { watched_words_regular_expressions: true },
+          censoredRegexp: [{ "(cat)": { case_sensitive: true } }],
+          watchedWordsReplace: {
+            [pattern]: {
+              word: pattern,
+              replacement,
+              case_sensitive: true,
+            },
+          },
+        })
+      );
+      const cooked = censoredCaptureEngine.cook(input);
+      assert.true(
+        cooked.startsWith(expectedStart),
+        `expected ${pattern} => ${replacement} on ${input} to preserve censorship, got ${cooked}`
+      );
+    }
   });
 
   test("watched words replace with bad regex", function (assert) {

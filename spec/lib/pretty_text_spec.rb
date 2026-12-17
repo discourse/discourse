@@ -5798,6 +5798,18 @@ HTML
           large: "#{"a x " * 12_000}z end :smile:",
           expected_b: 12_000,
         },
+        {
+          pattern: "^a.*x z|a| x.*z(?= +end)",
+          small: "#{"a x " * 3_000}z end :smile:",
+          large: "#{"a x " * 12_000}z end :smile:",
+          expected_b: 12_000,
+        },
+        {
+          pattern: "^a.*x z|a| x.*z(?= +end)",
+          small: "#{"a  x " * 3_000}z end :smile:",
+          large: "#{"a  x " * 12_000}z end :smile:",
+          expected_b: 12_000,
+        },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
         Fabricate(
