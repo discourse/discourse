@@ -78,6 +78,443 @@ describe "MCP transport" do
     McpPrimitive.create!(kind: "tool", identifier: "discourse_current_user_get", enabled: true)
   end
 
+<<<<<<< refs/backport/target
+=======
+  def defer_current_user_tool
+    registry = DiscourseMcp::Registry.new
+    registry.register_tool(
+      "discourse_current_user_get",
+      title: "Deferred current user",
+      description: "An opt-in deferred tool",
+      required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+      implementation: DiscourseMcp::Tools::CurrentUser,
+      defer: true,
+    )
+    allow(DiscourseMcp).to receive(:registry).and_return(registry)
+  end
+
+  describe "#create" do
+    fab!(:category)
+
+    it "lets a tool choose a smaller result when the complete response exceeds the byte limit" do
+      name = "size_aware_tool"
+      full_result = DiscourseMcp::ToolHelpers.text_and_structured(message: "雪" * 3000)
+      fallback = DiscourseMcp::ToolHelpers.text_and_structured(message: "short")
+      registry = DiscourseMcp::Registry.new
+      registry.register_tool(
+        name,
+        title: "Size-aware tool",
+        description: "Returns a message that fits the response",
+        required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+        implementation: ->(arguments:, request_context:) do
+          request_context.result_fits?(full_result) ? full_result : fallback
+        end,
+      )
+      allow(DiscourseMcp).to receive(:registry).and_return(registry)
+      McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+      request_headers = headers.merge("HTTP_MCP_NAME" => name)
+      request_payload = payload.deep_merge(id: 'request-"雪"', params: { name: })
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        full_result[:structuredContent].stringify_keys,
+      )
+      SiteSetting.mcp_max_response_bytes = response.body.bytesize
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.body.bytesize).to eq(SiteSetting.mcp_max_response_bytes)
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        full_result[:structuredContent].stringify_keys,
+      )
+
+      request_payload[:id] += "x"
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "structuredContent")).to eq(
+        fallback[:structuredContent].stringify_keys,
+      )
+    end
+
+    it "requires repository scope rather than theme scope for source access" do
+      name = "discourse_source_version"
+      McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::THEMES_READ)
+      request_payload = payload.deep_dup
+      request_payload[:params][:name] = name
+      request_headers = headers.merge("HTTP_MCP_NAME" => name)
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(403)
+
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::REPOSITORY_READ)
+      request_headers[
+        "HTTP_AUTHORIZATION"
+      ] = "Bearer #{McpOauthAccessToken.issue!(authorization: authorization)}"
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      expect(response.parsed_body.dig("result", "structuredContent", "source")).to include(
+        "site_version" => Discourse::VERSION::STRING,
+        "source_revision" => Discourse.git_version,
+        "public_permalink_verified" => false,
+      )
+    end
+
+    it "requires theme write scope and returns compilation failures without changing saved code" do
+      theme = Fabricate(:theme, component: true)
+      name = "discourse_set_theme_code"
+      McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+      request_payload = payload.deep_dup
+      request_payload[:params][:name] = name
+      request_payload[:params][:arguments] = {
+        theme_id: theme.id,
+        expected_code_revision: DiscourseMcp::Tools::ThemeSupport.code_revision(theme),
+        css: "body { color: red; }",
+      }
+      request_headers = headers.merge("HTTP_MCP_NAME" => name)
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(403)
+      expect(theme.reload.theme_fields).to be_empty
+
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::THEMES_WRITE)
+      request_headers[
+        "HTTP_AUTHORIZATION"
+      ] = "Bearer #{McpOauthAccessToken.issue!(authorization: authorization)}"
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      saved = response.parsed_body.dig("result", "structuredContent")
+      expect(saved["verification"]).to include("saved" => true, "browser_verified" => false)
+
+      request_payload[:params][:arguments].merge!(
+        expected_code_revision: saved.dig("theme", "code_revision"),
+        css: "body { color: blue;",
+      )
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(true)
+      expect(theme.reload.theme_fields.find_by(name: "scss").value).to eq("body { color: red; }")
+    end
+
+    it "requires moderation scope rather than content scope to pin topics" do
+      topic = Fabricate(:topic)
+      name = "discourse_set_topic_pin"
+      McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
+      request_payload = payload.deep_dup
+      request_payload[:params][:name] = name
+      request_payload[:params][:arguments] = { topic_id: topic.id, mode: "global" }
+      request_headers = headers.merge("HTTP_MCP_NAME" => name)
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(403)
+      expect(topic.reload.pinned_at).to be_nil
+
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::MODERATION_WRITE)
+      request_headers[
+        "HTTP_AUTHORIZATION"
+      ] = "Bearer #{McpOauthAccessToken.issue!(authorization: authorization)}"
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      expect(topic.reload.pinned_globally).to eq(true)
+      expect(DiscourseMcp.registry.find(:tool, name).risk).to eq(:moderation)
+    end
+
+    it "requires moderation scope for user restrictions and returns persisted state" do
+      user = Fabricate(:user)
+      request_payload = payload.deep_dup
+      unscoped_headers = headers
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::MODERATION_WRITE)
+      scoped_headers =
+        headers.merge(
+          "HTTP_AUTHORIZATION" =>
+            "Bearer #{McpOauthAccessToken.issue!(authorization: authorization)}",
+        )
+
+      %w[suspend unsuspend silence unsilence].each do |operation|
+        name = "discourse_#{operation}_user"
+        McpPrimitive.create!(kind: "tool", identifier: name, enabled: true)
+        request_payload[:params][:name] = name
+        arguments = { username: user.username, confirm: true }
+        if %w[suspend silence].include?(operation)
+          arguments.merge!(duration_days: 2, reason: "Repeated abuse")
+        end
+        request_payload[:params][:arguments] = arguments
+        post "/mcp",
+             params: request_payload.to_json,
+             headers: unscoped_headers.merge("HTTP_MCP_NAME" => name)
+        expect(response.status).to eq(403)
+
+        post "/mcp",
+             params: request_payload.to_json,
+             headers: scoped_headers.merge("HTTP_MCP_NAME" => name)
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("result", "isError")).to eq(false)
+        expect(response.parsed_body.dig("result", "structuredContent")).to include(
+          "operation" => operation,
+          "changed" => true,
+          "user" =>
+            include(
+              "id" => user.id,
+              "suspended" => user.reload.suspended?,
+              "silenced" => user.silenced?,
+            ),
+        )
+      end
+    end
+
+    it "requires moderation scope to close and reopen topics" do
+      topic = Fabricate(:topic)
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_set_topic_closed", enabled: true)
+      request_payload = payload.deep_dup
+      request_payload[:params][:name] = "discourse_set_topic_closed"
+      request_payload[:params][:arguments] = { topic_id: topic.id, closed: true }
+      post "/mcp",
+           params: request_payload.to_json,
+           headers: headers.merge("HTTP_MCP_NAME" => "discourse_set_topic_closed")
+      expect(response.status).to eq(403)
+      expect(topic.reload.closed).to eq(false)
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::MODERATION_WRITE)
+      request_headers =
+        headers.merge(
+          "HTTP_MCP_NAME" => "discourse_set_topic_closed",
+          "HTTP_AUTHORIZATION" =>
+            "Bearer #{McpOauthAccessToken.issue!(authorization: authorization)}",
+        )
+
+      [true, false].each do |closed|
+        request_payload[:params][:arguments] = { topic_id: topic.id, closed: closed }
+        post "/mcp", params: request_payload.to_json, headers: request_headers
+        expect(response.status).to eq(200)
+        expect(response.parsed_body.dig("result", "isError")).to eq(false)
+        expect(response.parsed_body.dig("result", "structuredContent")).to include(
+          "topic_id" => topic.id,
+          "closed" => closed,
+        )
+        expect(topic.reload.closed).to eq(closed)
+      end
+    end
+
+    it "returns topic validation errors and accepts a corrected category" do
+      SiteSetting.allow_uncategorized_topics = false
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_create_topic", enabled: true)
+      authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
+      arguments = {
+        title: "A topic created through MCP",
+        raw: "A complete topic body for this test.",
+      }
+      request_payload = payload.deep_dup
+      request_payload[:params][:name] = "discourse_create_topic"
+      request_payload[:params][:arguments] = arguments
+      request_headers = headers.merge("HTTP_MCP_NAME" => "discourse_create_topic")
+
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(true)
+      expect(response.parsed_body.dig("result", "content").sole["text"]).to include(
+        "Category can't be blank",
+      )
+
+      arguments[:category_id] = category.id
+      post "/mcp", params: request_payload.to_json, headers: request_headers
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "isError")).to eq(false)
+      topic = Topic.find(response.parsed_body.dig("result", "structuredContent", "topic_id"))
+      expect(topic).to have_attributes(category_id: category.id, user_id: admin.id)
+    end
+  end
+
+  it "runs fast tools without waiting for deferred work" do
+    io = StringIO.new
+    Scheduler::Defer.capture_later do
+      post "/mcp", params: payload.to_json, headers:, env: { "rack.hijack" => -> { io } }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("result", "structuredContent", "username")).to eq(
+        admin.username,
+      )
+      expect(io.string).to be_empty
+      expect(McpAuditLog.last.outcome).to eq("success")
+    end
+  end
+
+  it "runs opt-in tools after releasing the request worker and records their results" do
+    defer_current_user_tool
+    io = StringIO.new
+    Scheduler::Defer.capture_later do
+      post "/mcp", params: payload.to_json, headers:, env: { "rack.hijack" => -> { io } }
+      expect(response.status).to eq(418)
+      expect(io.string).to be_empty
+      expect(McpAuditLog.count).to eq(0)
+    end
+    expect(io.string).to start_with("HTTP/1.1 200")
+    result = JSON.parse(io.string.split("\r\n\r\n", 2).last)
+    expect(result.dig("result", "isError")).to eq(false)
+    expect(McpAuditLog.last).to have_attributes(
+      tool: "discourse_current_user_get",
+      outcome: "success",
+    )
+  end
+
+  it "defers discourse_upload_file under the authenticated user's queue bucket and discards incomplete downloads" do
+    SiteSetting.authorized_extensions = "jpg|jpeg|png|gif|txt"
+    McpPrimitive.create!(kind: "tool", identifier: "discourse_upload_file", enabled: true)
+    authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
+    upload_token = McpOauthAccessToken.issue!(authorization:)
+    upload_headers =
+      headers.merge(
+        "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
+        "HTTP_MCP_NAME" => "discourse_upload_file",
+      )
+
+    stub_request(:get, "https://example.com/logo.png").to_return(
+      status: 200,
+      body: File.binread(Rails.root.join("spec/fixtures/images/logo.png")),
+      headers: {
+        "Content-Type" => "image/png",
+      },
+    )
+
+    received_timeouts = []
+    allow(FinalDestination).to receive(:new).and_wrap_original do |method, *args, **kwargs|
+      received_timeouts << kwargs[:total_timeout]
+      method.call(*args, **kwargs)
+    end
+
+    Scheduler::Defer.pause
+    Scheduler::Defer.async = true
+    50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
+
+    io = StringIO.new
+    request_payload =
+      payload.deep_merge(
+        params: {
+          name: "discourse_upload_file",
+          arguments: {
+            upload_type: "composer",
+            url: "https://example.com/logo.png",
+          },
+        },
+      )
+    post "/mcp",
+         params: request_payload.to_json,
+         headers: upload_headers,
+         env: {
+           "rack.hijack" => -> { io },
+         }
+
+    expect(response.status).to eq(418)
+    expect(Upload.where(user_id: admin.id).count).to eq(0)
+
+    Scheduler::Defer.do_all_work
+    expect(io.string).to start_with("HTTP/1.1 200")
+    expect(JSON.parse(io.string.split("\r\n\r\n", 2).last).dig("result", "isError")).to eq(false)
+    expect(received_timeouts).to eq([nil])
+    expect(Upload.where(user_id: admin.id).count).to eq(1)
+
+    incomplete_response = Net::HTTPOK.new("1.1", "200", "OK")
+    incomplete_response["content-type"] = "text/plain"
+    FinalDestination
+      .any_instance
+      .stubs(:get)
+      .yields(incomplete_response, "partial", URI("https://example.com/incomplete.txt"))
+      .returns(nil)
+
+    incomplete_io = StringIO.new
+    incomplete_payload =
+      payload.deep_merge(
+        params: {
+          name: "discourse_upload_file",
+          arguments: {
+            upload_type: "composer",
+            url: "https://example.com/incomplete.txt",
+          },
+        },
+      )
+    post "/mcp",
+         params: incomplete_payload.to_json,
+         headers: upload_headers,
+         env: {
+           "rack.hijack" => -> { incomplete_io },
+         }
+
+    expect(response.status).to eq(418)
+    Scheduler::Defer.do_all_work
+    expect(incomplete_io.string).to start_with("HTTP/1.1 200")
+    expect(
+      JSON.parse(incomplete_io.string.split("\r\n\r\n", 2).last).dig("result", "isError"),
+    ).to eq(true)
+    expect(Upload.where(user_id: admin.id).count).to eq(1)
+  ensure
+    Scheduler::Defer.stop!
+    Scheduler::Defer.async = false
+    Scheduler::Defer.resume
+    Scheduler::Defer.do_all_work
+  end
+
+  it "rejects a token revoked while a tool call waits to run" do
+    defer_current_user_tool
+    io = StringIO.new
+    Scheduler::Defer.capture_later do
+      post "/mcp", params: payload.to_json, headers:, env: { "rack.hijack" => -> { io } }
+      McpOauthAccessToken.where(mcp_oauth_authorization_id: authorization.id).update_all(
+        revoked_at: Time.current,
+      )
+    end
+    expect(io.string).to start_with("HTTP/1.1 401")
+    expect(io.string.downcase).to include("www-authenticate:")
+    expect(McpAuditLog.count).to eq(0)
+  end
+
+  it "preserves rate-limit responses raised by deferred tools" do
+    RateLimiter.enable
+    registry = DiscourseMcp::Registry.new
+    registry.register_tool(
+      "limited_tool",
+      title: "Limited tool",
+      description: "A tool with its own rate limit",
+      defer: true,
+      required_scopes: [DiscourseMcp::Scopes::PROFILE_READ],
+      implementation: ->(arguments:, request_context:) do
+        RateLimiter.new(
+          request_context.user,
+          "mcp-deferred-tool",
+          1,
+          1.minute,
+          apply_limit_to_staff: true,
+        ).performed!
+        DiscourseMcp::ToolHelpers.text_and_structured(allowed: true)
+      end,
+    )
+    allow(DiscourseMcp).to receive(:registry).and_return(registry)
+    McpPrimitive.create!(kind: "tool", identifier: "limited_tool", enabled: true)
+    request_payload = payload.deep_merge(params: { name: "limited_tool" })
+    request_headers = headers.merge("HTTP_MCP_NAME" => "limited_tool")
+    post "/mcp", params: request_payload.to_json, headers: request_headers
+    expect(response.status).to eq(200)
+
+    io = StringIO.new
+    Scheduler::Defer.capture_later do
+      post "/mcp",
+           params: request_payload.to_json,
+           headers: request_headers,
+           env: {
+             "rack.hijack" => -> { io },
+           }
+      expect(response.status).to eq(418)
+    end
+    expect(io.string).to start_with("HTTP/1.1 429")
+    expect(io.string.downcase).to include("retry-after:")
+    expect(JSON.parse(io.string.split("\r\n\r\n", 2).last).dig("error", "message")).to eq(
+      "Rate limit exceeded",
+    )
+    expect(McpAuditLog.last.outcome).to eq("rate_limited")
+  end
+
+>>>>>>> refs/backport/source
   it "filters hidden private-message content before paginating for MCP participants" do
     participant = Fabricate(:user)
     author = Fabricate(:user)
