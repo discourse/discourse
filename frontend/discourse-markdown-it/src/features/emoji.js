@@ -473,194 +473,6 @@ function findReplacerMatches(regex, str, unicode) {
   return out;
 }
 
-function advanceMatchCursor(list, cursor, targetStart, targetEnd) {
-  while (cursor < list.length) {
-    const item = list[cursor];
-    if (
-      item.start < targetStart ||
-      (item.start === targetStart && item.end < targetEnd)
-    ) {
-      cursor++;
-    } else {
-      break;
-    }
-  }
-  return cursor;
-}
-
-function hasExactMatchAt(list, cursor, targetStart, targetEnd) {
-  return (
-    cursor < list.length &&
-    list[cursor].start === targetStart &&
-    list[cursor].end === targetEnd
-  );
-}
-
-function isAsciiWordChar(ch) {
-  const code = ch.charCodeAt(0);
-  return (
-    (code >= 0x30 && code <= 0x39) ||
-    (code >= 0x41 && code <= 0x5a) ||
-    (code >= 0x61 && code <= 0x7a) ||
-    code === 0x5f
-  );
-}
-
-function findEmojiRanges(
-  content,
-  state,
-  enableShortcuts,
-  inlineEmoji,
-  customEmojiTranslation
-) {
-  const ranges = [];
-  for (let i = 0; i < content.length - 1; i++) {
-    const match = matchEmojiAt(
-      content,
-      i,
-      state,
-      enableShortcuts,
-      inlineEmoji,
-      customEmojiTranslation
-    );
-    if (match) {
-      ranges.push({ start: i, end: i + match.offset });
-      i += match.offset - 1;
-    }
-  }
-  return ranges;
-}
-
-function containsEmoji(
-  str,
-  state,
-  emojiUnicodeReplacer,
-  enableShortcuts,
-  inlineEmoji,
-  customEmojiTranslation
-) {
-  if (!str) {
-    return false;
-  }
-  if (emojiUnicodeReplacer) {
-    str = emojiUnicodeReplacer(str);
-  }
-  for (let i = 0; i < str.length - 1; i++) {
-    if (
-      matchEmojiAt(
-        str,
-        i,
-        state,
-        enableShortcuts,
-        inlineEmoji,
-        customEmojiTranslation
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-const UNICODE_LETTER_RE = /\p{L}/u;
-const WHITESPACE_RE = /\s/;
-
-function maskCensoredRangesNeutral(content, ranges) {
-  const parts = [];
-  let lastPos = 0;
-
-  for (const { start, end } of ranges) {
-    if (start > lastPos) {
-      parts.push(content.slice(lastPos, start));
-    }
-    const clampedStart = Math.max(start, lastPos);
-    if (end > clampedStart) {
-      let masked = "";
-      for (let i = clampedStart; i < end; i++) {
-        const code = content.charCodeAt(i);
-        if (
-          (code >= 0x61 && code <= 0x7a) ||
-          (code >= 0x41 && code <= 0x5a) ||
-          (code >= 0x30 && code <= 0x39)
-        ) {
-          masked += "_";
-        } else if (code === 0x5f) {
-          masked += "a";
-        } else if (code >= 0x4e00 && code <= 0x9fff) {
-          masked += code === 0x9fff ? "\u4e00" : String.fromCharCode(code + 1);
-        } else if (
-          code >= 0xd800 &&
-          code <= 0xdbff &&
-          i + 1 < end &&
-          content.charCodeAt(i + 1) >= 0xdc00 &&
-          content.charCodeAt(i + 1) <= 0xdfff
-        ) {
-          const pair = content.slice(i, i + 2);
-          if (UNICODE_LETTER_RE.test(pair)) {
-            masked +=
-              content.codePointAt(i) === 0x10400 ? "\u{10401}" : "\u{10400}";
-          } else {
-            masked += CENSOR_CHAR + CENSOR_CHAR;
-          }
-          i++;
-        } else {
-          const ch = content[i];
-          if (WHITESPACE_RE.test(ch)) {
-            masked += ch === "\n" || ch === "\r" ? ch : " ";
-          } else if (UNICODE_LETTER_RE.test(ch)) {
-            masked += code === 0x00e0 ? "\u00e1" : "\u00e0";
-          } else {
-            masked += code === 0x25a0 ? "\u25a1" : CENSOR_CHAR;
-          }
-        }
-      }
-      parts.push(masked);
-      lastPos = end;
-    }
-  }
-
-  parts.push(content.slice(lastPos));
-  return parts.join("");
-}
-
-function analyzeContextualAssertions(source) {
-  let hasWordBoundary = false;
-  let hasLookaround = false;
-  let inCharClass = false;
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (ch === "\\") {
-      if (!inCharClass && (source[i + 1] === "b" || source[i + 1] === "B")) {
-        hasWordBoundary = true;
-      }
-      i++;
-      continue;
-    }
-    if (inCharClass) {
-      if (ch === "]") {
-        inCharClass = false;
-      }
-      continue;
-    }
-    if (ch === "[") {
-      inCharClass = true;
-      continue;
-    }
-    if (ch === "(" && source[i + 1] === "?") {
-      const next = source[i + 2];
-      if (
-        next === "=" ||
-        next === "!" ||
-        (next === "<" && (source[i + 3] === "=" || source[i + 3] === "!"))
-      ) {
-        hasLookaround = true;
-        break;
-      }
-    }
-  }
-  return { hasWordBoundary, hasLookaround };
-}
-
 function applyEmoji(
   content,
   state,
@@ -692,65 +504,18 @@ function applyEmoji(
       emojiDenyList
     );
 
-    let neutralMasked = null;
-    let emojiRanges = null;
     let anyReplaced = false;
-    const getEmojiRanges = () => {
-      if (emojiRanges === null) {
-        emojiRanges = findEmojiRanges(
-          content,
-          state,
-          enableShortcuts,
-          inlineEmoji,
-          customEmojiTranslation
-        );
-      }
-      return emojiRanges;
-    };
 
-    for (const {
-      regex,
-      hasWordBoundary,
-      hasLookaround,
-      replacement,
-      unicode,
-    } of watchedWordReplacers) {
-      let replacementHasEmoji = null;
-      const getReplacementHasEmoji = () => {
-        if (replacementHasEmoji === null) {
-          replacementHasEmoji = containsEmoji(
-            replacement,
-            state,
-            emojiUnicodeReplacer,
-            enableShortcuts,
-            inlineEmoji,
-            customEmojiTranslation
-          );
-        }
-        return replacementHasEmoji;
-      };
-
-      if (
-        censoredRanges &&
-        hasLookaround &&
-        !getReplacementHasEmoji() &&
-        getEmojiRanges().length === 0
-      ) {
-        continue;
-      }
-
+    for (const { regex, replacement, unicode } of watchedWordReplacers) {
       const matches = findReplacerMatches(regex, content, unicode);
       if (matches.length === 0) {
         continue;
       }
 
-      let neutralMatches = null;
       const parts = [];
       const nextCensoredRanges = censoredRanges ? [] : null;
       let lastPos = 0;
       let checkIdx = 0;
-      let emojiIdx = 0;
-      let neutralIdx = 0;
       let cIdx = 0;
       let delta = 0;
       for (const {
@@ -775,62 +540,6 @@ function applyEmoji(
             censoredRanges[checkIdx].start < fullEnd
           ) {
             continue;
-          }
-
-          let needsContextualCheck = hasLookaround;
-          if (!needsContextualCheck && hasWordBoundary) {
-            needsContextualCheck =
-              (checkIdx > 0 &&
-                censoredRanges[checkIdx - 1].end === fullStart &&
-                isAsciiWordChar(content[fullStart - 1])) ||
-              (checkIdx < censoredRanges.length &&
-                censoredRanges[checkIdx].start === fullEnd &&
-                isAsciiWordChar(content[fullEnd]));
-          }
-
-          if (needsContextualCheck) {
-            let involvesEmoji = getReplacementHasEmoji();
-            if (!involvesEmoji) {
-              const ranges = getEmojiRanges();
-              while (
-                emojiIdx < ranges.length &&
-                ranges[emojiIdx].end <= matchIndex
-              ) {
-                emojiIdx++;
-              }
-              if (emojiIdx < ranges.length) {
-                involvesEmoji =
-                  matchIndex < matchEnd
-                    ? ranges[emojiIdx].start < matchEnd
-                    : ranges[emojiIdx].start < matchIndex;
-              }
-            }
-
-            if (!involvesEmoji) {
-              continue;
-            }
-
-            if (neutralMatches === null) {
-              neutralMasked =
-                neutralMasked ??
-                maskCensoredRangesNeutral(content, censoredRanges);
-              neutralMatches = findReplacerMatches(
-                regex,
-                neutralMasked,
-                unicode
-              );
-            }
-            neutralIdx = advanceMatchCursor(
-              neutralMatches,
-              neutralIdx,
-              matchIndex,
-              matchEnd
-            );
-            if (
-              !hasExactMatchAt(neutralMatches, neutralIdx, matchIndex, matchEnd)
-            ) {
-              continue;
-            }
           }
 
           while (
@@ -865,8 +574,6 @@ function applyEmoji(
         parts.push(content.slice(lastPos));
         content = parts.join("");
         anyReplaced = true;
-        neutralMasked = null;
-        emojiRanges = null;
       }
     }
 
@@ -1031,18 +738,11 @@ export function setup(helper) {
     const flags = unicode ? "gu" : "g";
     const replacers = md.options.discourse.watchedWordsReplace
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
-          ([regexpString, options]) => {
-            const assertions = unicode
-              ? { hasWordBoundary: false, hasLookaround: false }
-              : analyzeContextualAssertions(regexpString);
-            return {
-              regex: new RegExp(regexpString, flags),
-              hasWordBoundary: assertions.hasWordBoundary,
-              hasLookaround: assertions.hasLookaround,
-              replacement: options.replacement ?? "",
-              unicode,
-            };
-          }
+          ([regexpString, options]) => ({
+            regex: new RegExp(regexpString, flags),
+            replacement: options.replacement ?? "",
+            unicode,
+          })
         )
       : [];
     const watchedWordReplacers = replacers.length > 0 ? replacers : null;
