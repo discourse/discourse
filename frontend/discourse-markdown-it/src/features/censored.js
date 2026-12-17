@@ -2,7 +2,7 @@ import { censorFn } from "pretty-text/censored-words";
 
 export const CENSOR_CHAR = String.fromCharCode(9632);
 
-export function applyCensoredRanges(content, ranges) {
+function applyCensoredRanges(content, ranges) {
   if (!ranges || ranges.length === 0) {
     return content;
   }
