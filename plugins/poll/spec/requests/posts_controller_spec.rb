@@ -34,7 +34,7 @@ RSpec.describe PostsController do
       expect(response.status).to eq(422)
     end
 
-    it "canonicalizes padded and nonbreaking-space poll bodies before NewPostManager handlers run" do
+    it "canonicalizes padded poll bodies before NewPostManager handlers cook them" do
       user = Fabricate(:user, trust_level: TrustLevel[1])
       sign_in(user)
 
@@ -51,6 +51,11 @@ RSpec.describe PostsController do
       expect(response.status).to eq(422)
       expect(cooked_lengths).not_to be_empty
       expect(cooked_lengths.max).to be <= SiteSetting.max_post_length
+    end
+
+    it "creates a multiple choice poll when a list marker uses a nonbreaking space" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      sign_in(user)
 
       nbsp_poll = "[poll type=multiple min=1 max=3]\n* one\n* two\n*\u00A0three\n[/poll]"
       post "/posts.json", params: { title: "NBSP poll topic title", raw: nbsp_poll }
