@@ -6984,12 +6984,12 @@ en:
       clear_input: "Clear search"
       clear_scope: "Remove scope"
       back_to_parent: "Back"
-      no_results: "No matching results for \"%{query}\""
+      no_results: 'No matching results for "%{query}"'
       no_items: "Start typing to search or run a command"
       results_count:
         one: "%{count} result available"
         other: "%{count} results available"
-      search_all: "Search all for \"%{query}\""
+      search_all: 'Search all for "%{query}"'
       copied_link: "Topic link copied to clipboard"
       anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
       anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
@@ -7949,6 +7949,84 @@ en:
         result_count:
           one: '%{count} result for "%{filter}"'
           other: '%{count} results for "%{filter}"'
+
+      new_navigation:
+        sidebar:
+          pinned: "Pinned"
+          favorites: "Favorites"
+          features: "Features"
+          other_pages: "Other"
+          home: "Home"
+          dashboard: "Dashboard"
+          history: "History"
+          recent_changes: "Recent changes"
+          review: "Review"
+          account: "Manage account"
+          logs: "Logs & screening"
+          reports: "Reports"
+          all_features: "All features"
+        features:
+          title: "All features"
+          breadcrumb: "Features"
+          filter_placeholder: "Filter features or tabs"
+          no_results: "No features match."
+        card:
+          new: "New"
+          ai: "AI"
+          lives_in: "Lives in %{section}"
+        tab:
+          manage: "Manage %{name}"
+          show_advanced:
+            one: "Show %{count} advanced setting"
+            other: "Show %{count} advanced settings"
+          hide_advanced:
+            one: "Hide %{count} advanced setting"
+            other: "Hide %{count} advanced settings"
+          legacy_hidden:
+            one: "%{count} legacy setting is hidden. Search All settings to find it."
+            other: "%{count} legacy settings are hidden. Search All settings to find them."
+        favorite:
+          add: "Favorite"
+          added: "Favorited"
+        home:
+          title: "Home"
+          greeting_morning: "Good morning, %{name}"
+          greeting_afternoon: "Good afternoon, %{name}"
+          greeting_evening: "Good evening, %{name}"
+          favorites: "Favorites"
+          recent: "Recent"
+          explore: "Explore"
+        history:
+          title: "History"
+          description: "Admin pages you opened in the last 30 days. Only you can see this."
+          filter_placeholder: "Filter history"
+          clear: "Clear history"
+          empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
+        recent_changes:
+          title: "Recent changes"
+          description: "Site setting changes from the staff action log. Revert writes the previous value back and logs it."
+          filter_placeholder: "Filter by setting"
+          setting: "Setting"
+          change: "Change"
+          by: "By"
+          when: "When"
+          revert: "Revert"
+          reverted: "Reverted %{setting}"
+          empty: "No setting changes found."
+        all_settings:
+          title: "All settings"
+          description: "Every site setting, grouped by where it lives."
+          classic_view: "Classic view"
+          no_other_home: "No other home"
+          hidden_legacy:
+            one: '%{count} unchanged legacy setting is hidden. Pick "Legacy" to see it.'
+            other: '%{count} unchanged legacy settings are hidden. Pick "Legacy" to see them.'
+          levels:
+            all: "All levels"
+            common: "Common"
+            advanced: "Advanced"
+            form: "In a form"
+            legacy: "Legacy"
 
       new_features:
         title: "What's new?"
@@ -11031,7 +11109,7 @@ en:
         ip_address_list:
           count: "%{count} / %{max}"
           invalid_empty: "IP address cannot be blank."
-          invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
+          invalid_entry: "“%{entry}” is not an IP address or CIDR range."
           list_label: "Allowed IP addresses"
           placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
           remove_entry: "Remove %{entry}"

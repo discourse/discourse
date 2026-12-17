@@ -17,7 +17,10 @@ export default <template>
     >
       <:breadcrumbs>
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem @label="Features" @path="/admin/features" />
+        <DBreadcrumbsItem
+          @label={{i18n "admin.new_navigation.features.breadcrumb"}}
+          @path="/admin/features"
+        />
         <DBreadcrumbsItem
           @label={{@model.section.name}}
           @path="/admin/features/{{@model.section.id}}"

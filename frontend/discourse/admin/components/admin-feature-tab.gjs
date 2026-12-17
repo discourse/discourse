@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import DButton from "discourse/ui-kit/d-button";
+import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page. Common settings show up front; advanced
 // settings (and settings a purpose-built form will replace) sit behind a
@@ -34,9 +35,10 @@ export default class AdminFeatureTab extends Component {
   }
 
   get advancedLabel() {
-    const count = this.advanced.length;
-    const noun = count === 1 ? "setting" : "settings";
-    return `${this.showAdvanced ? "Hide" : "Show"} ${count} advanced ${noun}`;
+    const key = this.showAdvanced ? "hide_advanced" : "show_advanced";
+    return i18n(`admin.new_navigation.tab.${key}`, {
+      count: this.advanced.length,
+    });
   }
 
   <template>
@@ -52,7 +54,10 @@ export default class AdminFeatureTab extends Component {
           @icon="up-right-from-square"
           @route={{@tab.route}}
           @routeModels={{@tab.routeModels}}
-          @translatedLabel="Manage {{@tab.name}}"
+          @translatedLabel={{i18n
+            "admin.new_navigation.tab.manage"
+            name=@tab.name
+          }}
         />
       {{/if}}
 
@@ -79,8 +84,10 @@ export default class AdminFeatureTab extends Component {
 
       {{#if this.legacyCount}}
         <p class="admin-feature-tab__legacy">
-          {{this.legacyCount}}
-          legacy settings are hidden. Search All settings to find them.
+          {{i18n
+            "admin.new_navigation.tab.legacy_hidden"
+            count=this.legacyCount
+          }}
         </p>
       {{/if}}
     </div>

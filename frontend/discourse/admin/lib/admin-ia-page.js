@@ -1,10 +1,11 @@
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { i18n } from "discourse-i18n";
 
 const PAGES = {
-  adminAllSettings: "All settings",
-  adminHome: "Home",
-  adminHistory: "History",
-  adminRecentChanges: "Recent changes",
+  adminAllSettings: "admin.new_navigation.all_settings.title",
+  adminHome: "admin.new_navigation.home.title",
+  adminHistory: "admin.new_navigation.history.title",
+  adminRecentChanges: "admin.new_navigation.recent_changes.title",
 };
 
 function params(routeInfo) {
@@ -31,7 +32,7 @@ export function pageForRoute(routeInfo) {
   }
 
   if (PAGES[routeInfo.name]) {
-    return { title: PAGES[routeInfo.name], icon: "house" };
+    return { title: i18n(PAGES[routeInfo.name]), icon: "house" };
   }
 
   const { section_id, item_id, tab_id } = params(routeInfo);

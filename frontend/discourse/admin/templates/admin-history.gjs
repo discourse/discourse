@@ -5,13 +5,16 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <DPageHeader
-    @descriptionLabel="Admin pages you opened in the last 30 days. Only you can see this."
+    @descriptionLabel={{i18n "admin.new_navigation.history.description"}}
     @hideTabs={{true}}
-    @titleLabel="History"
+    @titleLabel={{i18n "admin.new_navigation.history.title"}}
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem @label="History" @path="/admin/history" />
+      <DBreadcrumbsItem
+        @label={{i18n "admin.new_navigation.history.title"}}
+        @path="/admin/history"
+      />
     </:breadcrumbs>
   </DPageHeader>
   <AdminHistory />

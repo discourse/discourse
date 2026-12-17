@@ -25,7 +25,11 @@ export default class AdminFeatureFavorite extends Component {
       class="admin-feature-favorite {{if this.isFavorite '--active'}}"
       @action={{this.toggle}}
       @icon={{if this.isFavorite "star" "far-star"}}
-      @translatedLabel={{if this.isFavorite "Favorited" "Favorite"}}
+      @label={{if
+        this.isFavorite
+        "admin.new_navigation.favorite.added"
+        "admin.new_navigation.favorite.add"
+      }}
     />
   </template>
 }

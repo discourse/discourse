@@ -4,6 +4,7 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminSearch from "discourse/admin/components/admin-search";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { recentPages } from "discourse/lib/admin-features-pages";
+import { i18n } from "discourse-i18n";
 
 // Spike: suggestions until Explore has real signals: new features the admin
 // hasn't opened yet.
@@ -30,7 +31,9 @@ export default class AdminHome extends Component {
   get greeting() {
     const hour = new Date().getHours();
     const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-    return `Good ${part}, ${this.currentUser.name || this.currentUser.username}`;
+    return i18n(`admin.new_navigation.home.greeting_${part}`, {
+      name: this.currentUser.name || this.currentUser.username,
+    });
   }
 
   get recent() {
@@ -52,9 +55,16 @@ export default class AdminHome extends Component {
 
       {{#each
         (array
-          (hash title="Favorites" pages=this.adminFeaturesFavorites.pages)
-          (hash title="Recent" pages=this.recent)
-          (hash title="Explore" pages=this.explore)
+          (hash
+            title=(i18n "admin.new_navigation.home.favorites")
+            pages=this.adminFeaturesFavorites.pages
+          )
+          (hash
+            title=(i18n "admin.new_navigation.home.recent") pages=this.recent
+          )
+          (hash
+            title=(i18n "admin.new_navigation.home.explore") pages=this.explore
+          )
         )
         as |group|
       }}

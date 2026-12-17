@@ -93,7 +93,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     await visit("/admin/features/appearance/branding/logo");
     await visit("/admin/home");
 
-    assert.dom(".admin-home__greeting").includesText("Good");
+    const user = this.owner.lookup("service:current-user");
+    assert
+      .dom(".admin-home__greeting")
+      .includesText(user.name || user.username);
     assert.dom(".admin-home .admin-search__input-container").exists();
     assert.dom(".admin-home").includesText("Branding › Logo");
   });

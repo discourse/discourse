@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminRecentChanges from "discourse/admin/components/admin-recent-changes";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 const change = {
   id: 7,
@@ -47,6 +48,6 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
 
     assert
       .dom(".admin-recent-changes__table")
-      .includesText("No setting changes found.");
+      .includesText(i18n("admin.new_navigation.recent_changes.empty"));
   });
 });

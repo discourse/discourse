@@ -1,17 +1,15 @@
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { ADMIN_IA_SETTINGS } from "discourse/admin/lib/admin-ia-settings";
+import { i18n } from "discourse-i18n";
 
 // Spike: All settings, grouped by where each setting lives in the new IA.
 
-export const LEVELS = [
-  { id: "all", name: "All levels" },
-  { id: "common", name: "Common" },
-  { id: "advanced", name: "Advanced" },
-  { id: "form", name: "In a form" },
-  { id: "legacy", name: "Legacy" },
-];
-
-const NO_HOME = "No other home";
+export function levelOptions() {
+  return ["all", "common", "advanced", "form", "legacy"].map((id) => ({
+    id,
+    name: i18n(`admin.new_navigation.all_settings.levels.${id}`),
+  }));
+}
 
 let homes;
 function settingHomes() {
@@ -53,7 +51,7 @@ export function groupAllSettings(settings, level = "all") {
   for (const setting of settings) {
     const home = settingHomes().get(setting.setting) ?? {
       level: "advanced",
-      title: NO_HOME,
+      title: i18n("admin.new_navigation.all_settings.no_other_home"),
       order: Infinity,
     };
     if (level !== "all" && home.level !== level) {

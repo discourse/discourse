@@ -5,13 +5,14 @@ import AdminFilteredSiteSettings from "discourse/admin/components/admin-filtered
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import {
   groupAllSettings,
-  LEVELS,
+  levelOptions,
 } from "discourse/admin/lib/admin-ia-all-settings";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import { i18n } from "discourse-i18n";
 
 // Spike: every site setting, grouped by its home in the new IA, with a level
 // filter. Legacy settings stay out of the way unless changed or asked for.
@@ -21,6 +22,8 @@ export default class AdminAllSettings extends Component {
   @tracked level = "all";
   @tracked settings = [];
   @tracked loading = true;
+
+  levels = levelOptions();
 
   setLevel = (level) => (this.level = level);
 
@@ -40,14 +43,16 @@ export default class AdminAllSettings extends Component {
       <div class="admin-all-settings__levels">
         <ComboBox
           class="admin-all-settings__level"
-          @content={{LEVELS}}
+          @content={{this.levels}}
           @onChange={{this.setLevel}}
           @value={{this.level}}
         />
         {{#if this.grouped.hiddenLegacy}}
           <span class="admin-all-settings__hidden">
-            {{this.grouped.hiddenLegacy}}
-            unchanged legacy settings are hidden. Pick "Legacy" to see them.
+            {{i18n
+              "admin.new_navigation.all_settings.hidden_legacy"
+              count=this.grouped.hiddenLegacy
+            }}
           </span>
         {{/if}}
       </div>

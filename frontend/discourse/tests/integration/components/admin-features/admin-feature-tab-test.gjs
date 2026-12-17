@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 const requestedNames = (query) =>
   [query["filter_names[]"] ?? query.filter_names].flat();
@@ -44,10 +45,10 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-setting='logo_small']").doesNotExist();
     assert
       .dom(".admin-feature-tab__advanced-toggle")
-      .hasText("Show 2 advanced settings");
+      .hasText(i18n("admin.new_navigation.tab.show_advanced", { count: 2 }));
     assert
       .dom(".admin-feature-tab__legacy")
-      .includesText("1 legacy settings are hidden");
+      .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
 
     await click(".admin-feature-tab__advanced-toggle");
 
@@ -73,7 +74,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-tab__page").hasText("Manage Emoji");
+    assert
+      .dom(".admin-feature-tab__page")
+      .hasText(i18n("admin.new_navigation.tab.manage", { name: "Emoji" }));
     assert
       .dom(".admin-feature-tab__page")
       .hasAttribute("href", "/admin/customize/emojis");

@@ -6,6 +6,7 @@ import {
 } from "discourse/admin/lib/admin-ia-destination";
 import getURL from "discourse/lib/get-url";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
 
 const MAX_TABS = 4;
 
@@ -54,10 +55,14 @@ export default class AdminFeatureCard extends Component {
         <span class="admin-feature-card__icon">{{dIcon @item.icon}}</span>
         <h3 class="admin-feature-card__title">{{@item.name}}</h3>
         {{#if @item.isNew}}
-          <span class="admin-feature-card__badge">New</span>
+          <span class="admin-feature-card__badge">{{i18n
+              "admin.new_navigation.card.new"
+            }}</span>
         {{/if}}
         {{#if @item.ai}}
-          <span class="admin-feature-card__badge --ai">AI</span>
+          <span class="admin-feature-card__badge --ai">{{i18n
+              "admin.new_navigation.card.ai"
+            }}</span>
         {{/if}}
         {{#if @item.shortcut}}
           <span class="admin-feature-card__shortcut">{{dIcon
@@ -69,8 +74,10 @@ export default class AdminFeatureCard extends Component {
         <p class="admin-feature-card__description">{{@item.description}}</p>
       {{/if}}
       {{#if @item.shortcut}}
-        <p class="admin-feature-card__lives-in">Lives in
-          {{@item.canonicalSectionName}}</p>
+        <p class="admin-feature-card__lives-in">{{i18n
+            "admin.new_navigation.card.lives_in"
+            section=@item.canonicalSectionName
+          }}</p>
       {{else if (showTabs @item.tabs)}}
         <ul class="admin-feature-card__tabs">
           {{#each (visibleTabs @item.tabs) as |tab|}}

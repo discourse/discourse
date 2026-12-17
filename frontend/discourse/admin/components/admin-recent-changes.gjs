@@ -7,6 +7,7 @@ import discourseDebounce from "discourse/lib/debounce";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
+import { i18n } from "discourse-i18n";
 
 // Spike: recent site setting changes, from the staff action log, with Revert.
 export default class AdminRecentChanges extends Component {
@@ -28,7 +29,11 @@ export default class AdminRecentChanges extends Component {
         data: { [change.subject]: change.previous_value ?? "" },
       });
       this.toasts.success({
-        data: { message: `Reverted ${change.subject}` },
+        data: {
+          message: i18n("admin.new_navigation.recent_changes.reverted", {
+            setting: change.subject,
+          }),
+        },
       });
       await this.load();
     } catch (error) {
@@ -62,7 +67,9 @@ export default class AdminRecentChanges extends Component {
     <div class="admin-recent-changes">
       <input
         class="admin-recent-changes__filter"
-        placeholder="Filter by setting"
+        placeholder={{i18n
+          "admin.new_navigation.recent_changes.filter_placeholder"
+        }}
         type="search"
         value={{this.filter}}
         {{on "input" this.updateFilter}}
@@ -71,10 +78,18 @@ export default class AdminRecentChanges extends Component {
         <table class="d-table admin-recent-changes__table">
           <thead class="d-table__header">
             <tr class="d-table__row">
-              <th class="d-table__header-cell">Setting</th>
-              <th class="d-table__header-cell">Change</th>
-              <th class="d-table__header-cell">By</th>
-              <th class="d-table__header-cell">When</th>
+              <th class="d-table__header-cell">{{i18n
+                  "admin.new_navigation.recent_changes.setting"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "admin.new_navigation.recent_changes.change"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "admin.new_navigation.recent_changes.by"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "admin.new_navigation.recent_changes.when"
+                }}</th>
               <th class="d-table__header-cell"></th>
             </tr>
           </thead>
@@ -98,13 +113,15 @@ export default class AdminRecentChanges extends Component {
                   <DButton
                     class="btn-default btn-small admin-recent-changes__revert"
                     @action={{fn this.revert change}}
-                    @translatedLabel="Revert"
+                    @label="admin.new_navigation.recent_changes.revert"
                   />
                 </td>
               </tr>
             {{else}}
               <tr class="d-table__row">
-                <td class="d-table__cell" colspan="5">No setting changes found.</td>
+                <td class="d-table__cell" colspan="5">{{i18n
+                    "admin.new_navigation.recent_changes.empty"
+                  }}</td>
               </tr>
             {{/each}}
           </tbody>

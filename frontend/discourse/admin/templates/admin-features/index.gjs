@@ -38,17 +38,23 @@ export default class AdminFeaturesIndex extends Component {
   }
 
   <template>
-    <DPageHeader @hideTabs={{true}} @titleLabel="All features">
+    <DPageHeader
+      @hideTabs={{true}}
+      @titleLabel={{i18n "admin.new_navigation.features.title"}}
+    >
       <:breadcrumbs>
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem @label="Features" @path="/admin/features" />
+        <DBreadcrumbsItem
+          @label={{i18n "admin.new_navigation.features.breadcrumb"}}
+          @path="/admin/features"
+        />
       </:breadcrumbs>
     </DPageHeader>
 
     <div class="admin-features">
       <input
         class="admin-features__filter"
-        placeholder="Filter features or tabs"
+        placeholder={{i18n "admin.new_navigation.features.filter_placeholder"}}
         type="search"
         value={{this.filter}}
         {{on "input" this.updateFilter}}
@@ -69,7 +75,9 @@ export default class AdminFeaturesIndex extends Component {
           />
         </section>
       {{else}}
-        <p class="admin-features__empty">No features match.</p>
+        <p class="admin-features__empty">{{i18n
+            "admin.new_navigation.features.no_results"
+          }}</p>
       {{/each}}
     </div>
   </template>

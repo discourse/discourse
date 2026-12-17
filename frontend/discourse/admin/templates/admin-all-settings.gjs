@@ -5,19 +5,22 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <DPageHeader
-    @descriptionLabel="Every site setting, grouped by where it lives."
+    @descriptionLabel={{i18n "admin.new_navigation.all_settings.description"}}
     @hideTabs={{true}}
-    @titleLabel="All settings"
+    @titleLabel={{i18n "admin.new_navigation.all_settings.title"}}
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem @label="All settings" @path="/admin/all-settings" />
+      <DBreadcrumbsItem
+        @label={{i18n "admin.new_navigation.all_settings.title"}}
+        @path="/admin/all-settings"
+      />
     </:breadcrumbs>
     <:actions as |actions|>
       <actions.Default
+        @label="admin.new_navigation.all_settings.classic_view"
         @route="adminSiteSettingsCategory"
         @routeModels="all_results"
-        @translatedLabel="Classic view"
       />
     </:actions>
   </DPageHeader>

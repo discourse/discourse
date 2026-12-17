@@ -1,5 +1,6 @@
 import { module, test } from "qunit";
 import { groupAllSettings } from "discourse/admin/lib/admin-ia-all-settings";
+import { i18n } from "discourse-i18n";
 
 const setting = (name, value = "", def = "") => ({
   setting: name,
@@ -23,7 +24,10 @@ module("Unit | Lib | admin IA all settings", function () {
     assert.deepEqual(titles(groupAllSettings(settings)), [
       ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
       ["Talk together › Discussion › Posting", ["allow_uppercase_posts"]],
-      ["No other home", ["not_in_the_ia"]],
+      [
+        i18n("admin.new_navigation.all_settings.no_other_home"),
+        ["not_in_the_ia"],
+      ],
     ]);
   });
 

@@ -5,13 +5,16 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <DPageHeader
-    @descriptionLabel="Site setting changes from the staff action log. Revert writes the previous value back and logs it."
+    @descriptionLabel={{i18n "admin.new_navigation.recent_changes.description"}}
     @hideTabs={{true}}
-    @titleLabel="Recent changes"
+    @titleLabel={{i18n "admin.new_navigation.recent_changes.title"}}
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem @label="Recent changes" @path="/admin/recent-changes" />
+      <DBreadcrumbsItem
+        @label={{i18n "admin.new_navigation.recent_changes.title"}}
+        @path="/admin/recent-changes"
+      />
     </:breadcrumbs>
   </DPageHeader>
   <AdminRecentChanges />

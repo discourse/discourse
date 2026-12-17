@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import DButton from "discourse/ui-kit/d-button";
+import { i18n } from "discourse-i18n";
 
 // Spike: this admin's visited admin pages, newest first, grouped by day.
 export function groupByDay(visits, filter = "") {
@@ -40,7 +41,7 @@ export default class AdminHistory extends Component {
       <div class="admin-history__controls">
         <input
           class="admin-history__filter"
-          placeholder="Filter history"
+          placeholder={{i18n "admin.new_navigation.history.filter_placeholder"}}
           type="search"
           value={{this.filter}}
           {{on "input" this.updateFilter}}
@@ -49,7 +50,7 @@ export default class AdminHistory extends Component {
           class="btn-default admin-history__clear"
           @action={{this.clear}}
           @icon="trash-can"
-          @translatedLabel="Clear history"
+          @label="admin.new_navigation.history.clear"
         />
       </div>
       {{#each this.days as |group|}}
@@ -60,8 +61,9 @@ export default class AdminHistory extends Component {
           {{/each}}
         </section>
       {{else}}
-        <p class="admin-history__empty">No pages yet. Pages you open in the
-          admin show up here for 30 days, only for you.</p>
+        <p class="admin-history__empty">{{i18n
+            "admin.new_navigation.history.empty"
+          }}</p>
       {{/each}}
     </div>
   </template>
