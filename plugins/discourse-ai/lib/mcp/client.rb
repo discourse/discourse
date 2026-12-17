@@ -126,31 +126,16 @@ module DiscourseAi
           )
         end
 
-<<<<<<< refs/backport/target
-        discovery =
-          DiscourseAi::Mcp::OAuthDiscovery.discover!(server, challenge_header: e.challenge_header)
-        server.store_oauth_discovery!(discovery) if server.persisted?
-
-        raise AuthorizationRequiredError,
-              I18n.t(
-                "discourse_ai.mcp_servers.errors.oauth_authorization_required",
-                issuer: discovery.issuer,
-              )
-      rescue AuthorizationRequiredError
-=======
         issuer =
           server.oauth_issuer.presence ||
-            as_authorization_error do
-              DiscourseAi::Mcp::OAuthDiscovery.discover!(
-                server,
-                challenge_header: e.challenge_header,
-              ).issuer
-            end
+            DiscourseAi::Mcp::OAuthDiscovery.discover!(
+              server,
+              challenge_header: e.challenge_header,
+            ).issuer
 
         raise AuthorizationRequiredError,
               I18n.t("discourse_ai.mcp_servers.errors.oauth_authorization_required", issuer: issuer)
-      rescue AuthorizationError
->>>>>>> refs/backport/source
+      rescue AuthorizationRequiredError
         raise
       rescue Net::ReadTimeout, Net::OpenTimeout
         raise Error, I18n.t("discourse_ai.mcp_servers.errors.timeout")
