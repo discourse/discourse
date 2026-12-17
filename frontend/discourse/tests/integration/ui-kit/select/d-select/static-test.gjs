@@ -187,6 +187,28 @@ module(
         .dom("[role='option']")
         .exists({ count: ITEMS.length }, "and the whole list is back");
     });
+
+    test("reopening a select clears a previous roving highlight", async function (assert) {
+      await render(
+        <template><DSelect @options={{ITEMS}} @variant="button" /></template>
+      );
+
+      await click(".d-select__trigger");
+      assert
+        .dom("[role='option'].--active")
+        .doesNotExist("a button select opens with no highlight");
+
+      await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
+      assert
+        .dom("[role='option'].--active")
+        .exists("arrowing down seeds the highlight");
+
+      await triggerKeyEvent(".d-select__filter", "keydown", "Escape");
+      await click(".d-select__trigger");
+      assert
+        .dom("[role='option'].--active")
+        .doesNotExist("reopening does not restore the stale highlight");
+    });
   }
 );
 module(

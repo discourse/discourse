@@ -25,7 +25,9 @@ import {
   Host,
   ITEMS,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
+import { controlledEngine } from "discourse/tests/helpers/ui-kit/select/select-extension-helpers";
 import DModal from "discourse/ui-kit/d-modal";
+import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
@@ -962,6 +964,96 @@ module(
           "once the lock clears, pointer opening works even though DMenu wired its listeners at mount"
         );
     });
+
+    test("locking a control while it is open closes the overlay", async function (assert) {
+      class LockHost extends Component {
+        @tracked locked = false;
+
+        @action
+        lock() {
+          this.locked = true;
+        }
+
+        <template>
+          <button class="do-lock" type="button" {{on "click" this.lock}}>
+            lock
+          </button>
+          <DSelect
+            @disabled={{this.locked}}
+            @identifier="test-select"
+            @options={{ITEMS}}
+            @value={{1}}
+            @variant="static"
+          >
+            <:selection as |option|>
+              {{~option.record.name~}}
+            </:selection>
+            <:option as |option|>
+              {{~option.record.name~}}
+            </:option>
+          </DSelect>
+        </template>
+      }
+
+      await render(<template><LockHost /></template>);
+
+      await click("[role='combobox']");
+      assert.dom("[role='listbox']").exists("the control opens");
+
+      await click(".do-lock");
+      assert
+        .dom("[role='listbox']")
+        .doesNotExist(
+          "becoming disabled while open closes the overlay so its content can't be used"
+        );
+    });
+
+    test("a locked option ignores activation until it is unlocked", async function (assert) {
+      // Closing on lock awaits the exit animation, so the lock must gate activation itself.
+      const { engine } = controlledEngine();
+      const descriptor = engine.buildRows(ITEMS)[1];
+
+      class LockedItemHost extends Component {
+        @tracked locked = true;
+
+        @action
+        unlock() {
+          this.locked = false;
+        }
+
+        <template>
+          <button class="do-unlock" type="button" {{on "click" this.unlock}}>
+            unlock
+          </button>
+          <ul role="listbox">
+            <SelectOptionContent
+              @descriptor={{descriptor}}
+              @engine={{engine}}
+              @locked={{this.locked}}
+            >
+              {{descriptor.record.name}}
+            </SelectOptionContent>
+          </ul>
+        </template>
+      }
+
+      await render(<template><LockedItemHost /></template>);
+
+      await click("[role='option']");
+      assert.strictEqual(
+        engine.value,
+        null,
+        "activating a locked option does not change the value"
+      );
+
+      await click(".do-unlock");
+      await click("[role='option']");
+      assert.strictEqual(
+        engine.value,
+        2,
+        "the same option activates once the lock is lifted"
+      );
+    });
   }
 );
 module(
@@ -1356,6 +1448,23 @@ module(
           "an empty select names only the field"
         )
         .doesNotHaveClass("--has-value", "nor is it marked as holding one");
+    });
+
+    test("a static control root names only the field, since the combobox exposes its value", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Category"}}
+            @value={{1}}
+            @variant="static"
+          />
+        </template>
+      );
+
+      assert
+        .dom(".d-select[role='combobox']")
+        .hasAria("label", "Category", "the root names the field alone");
     });
   }
 );

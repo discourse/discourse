@@ -127,7 +127,7 @@ module(
       assert.dom(".d-select__chip").exists({ count: 1 }, "one chip removed");
     });
 
-    test("Backspace on the empty input removes the last chip; not with text; not mid-composition", async function (assert) {
+    test("Backspace on the empty input removes the last chip; not Delete, not with text, not mid-composition", async function (assert) {
       await render(<template><MultiHost @value={{array 1 2}} /></template>);
 
       const input = find(TRIGGER_INPUT);
@@ -135,6 +135,14 @@ module(
       assert.dom(".d-select__chip").exists({ count: 2 });
 
       input.focus();
+      await triggerKeyEvent(input, "keydown", "Delete");
+      assert
+        .dom(".d-select__chip")
+        .exists(
+          { count: 2 },
+          "Delete leaves the chips: nothing sits after the caret"
+        );
+
       await triggerKeyEvent(input, "keydown", "Backspace");
       assert
         .dom(".d-select__chip")
