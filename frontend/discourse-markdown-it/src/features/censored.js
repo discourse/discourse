@@ -23,6 +23,11 @@ function censorTree(state, censor) {
   }
 
   recurse(state.tokens, (token) => {
+    if (token._skipCensor) {
+      delete token._skipCensor;
+      return;
+    }
+
     if (token.content) {
       let content = censor(token.content);
       if (token._censoredRanges) {

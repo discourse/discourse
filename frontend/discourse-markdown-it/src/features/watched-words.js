@@ -1,3 +1,5 @@
+import { overlapsRange } from "../watched-word-replacer.js";
+
 const MAX_MATCHES = 100;
 
 function isLinkOpen(str) {
@@ -195,6 +197,10 @@ export function setup(helper) {
 
           if (currentToken.type === "text") {
             const text = currentToken.content;
+            const replacedRanges = currentToken._replacedRanges;
+            if (replacedRanges) {
+              delete currentToken._replacedRanges;
+            }
 
             let matches;
             if (cache.has(text)) {
@@ -212,9 +218,23 @@ export function setup(helper) {
             const nodes = [];
             let level = currentToken.level;
             let lastPos = 0;
+            let applied = false;
 
             let token;
             for (let ln = 0; ln < matches.length; ln++) {
+              if (
+                !matches[ln].link &&
+                replacedRanges &&
+                overlapsRange(
+                  replacedRanges,
+                  matches[ln].index,
+                  matches[ln].index + matches[ln].text.length,
+                  true
+                )
+              ) {
+                continue;
+              }
+
               let linkUrl = null;
               if (matches[ln].link) {
                 if (htmlLinkLevel > 0) {
@@ -229,6 +249,8 @@ export function setup(helper) {
               if (matches[ln].index < lastPos) {
                 continue;
               }
+
+              applied = true;
 
               if (matches[ln].index > lastPos) {
                 token = new state.Token("text", "", 0);
@@ -267,6 +289,10 @@ export function setup(helper) {
               }
 
               lastPos = matches[ln].index + matches[ln].text.length;
+            }
+
+            if (!applied) {
+              continue;
             }
 
             if (lastPos < text.length) {
