@@ -3842,6 +3842,34 @@ HTML
       expect(cooked_adjacent_zero_width).to end_with(
         "#{WordWatcher::REPLACEMENT_LETTER * 5} end</p>",
       )
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red[ ]")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?=green +end)",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      cooked_between_censors = PrettyText.cook("red green end :heart:")
+      expect(cooked_between_censors).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 4}<img ")
+      expect(cooked_between_censors).to include('title=":star:"')
+      expect(cooked_between_censors).to include("#{WordWatcher::REPLACEMENT_LETTER * 5} end ")
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red.green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?<=red)#{WordWatcher::REPLACEMENT_LETTER}(?=green)",
+        replacement: "FLAG",
+        case_sensitive: true,
+      )
+      cooked_literal_square = PrettyText.cook("red#{WordWatcher::REPLACEMENT_LETTER}green :heart:")
+      expect(cooked_literal_square).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 9} <img ")
+      expect(cooked_literal_square).not_to include("FLAG")
     end
 
     it "preserves positive lookahead emoji replacements between censored ranges" do
@@ -5585,6 +5613,8 @@ HTML
         { pattern: "a(?: x)?(?= |$)", expected_b: 8_000 },
         { pattern: 'a(?: x)?(?= +\S)', expected_b: 8_000 },
         { pattern: 'a(?: x)?(?= +\S)|q', expected_b: 8_000 },
+        { pattern: '(?<!y)a(?: x)?(?= +\S)', expected_b: 8_000 },
+        { pattern: '(?<!y)a(?: x)?(?= +\S)|q', expected_b: 8_000 },
         { pattern: "a x|a|z$", expected_b: 8_000 },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
@@ -5746,6 +5776,46 @@ HTML
       expect(large_losing_cooked.count("b")).to eq(32_001)
       expect(large_losing_elapsed).to be < 1
       expect(large_losing_elapsed).to be < (small_losing_elapsed * 7 + 0.05)
+
+      [
+        {
+          pattern: "^a.*x z|a|q(?= +z)|a.*b",
+          small: "#{"a " * 5_900}b q z x z :smile:",
+          large: "#{"a " * 23_600}b q z x z :smile:",
+          expected_b: 23_602,
+        },
+        {
+          pattern: "^a.*xz|a|a.*z(?= +end)",
+          small: "#{"ax" * 5_900}z end :smile:",
+          large: "#{"ax" * 23_600}z end :smile:",
+          expected_b: 23_600,
+        },
+      ].each do |entry|
+        WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: entry[:pattern],
+          replacement: "b",
+          case_sensitive: true,
+        )
+        PrettyText.cook("warm up the v8 context")
+
+        small_variant_elapsed =
+          3.times.map { Benchmark.realtime { PrettyText.cook(entry[:small]) } }.sort[1]
+        large_variant_cooked = nil
+        large_variant_elapsed =
+          3
+            .times
+            .map { Benchmark.realtime { large_variant_cooked = PrettyText.cook(entry[:large]) } }
+            .sort[
+            1
+          ]
+
+        expect(large_variant_cooked.count("b")).to eq(entry[:expected_b])
+        expect(large_variant_elapsed).to be < 1
+        expect(large_variant_elapsed).to be < (small_variant_elapsed * 7 + 0.05)
+      end
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
