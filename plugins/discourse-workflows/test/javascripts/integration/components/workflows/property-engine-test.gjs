@@ -2320,8 +2320,26 @@ module("Integration | Component | workflows property engine", function (hooks) {
   });
 
   module("with the new select controls", function (nestedHooks) {
+    const TOOL = ".form-kit__field[data-name='tool_name'] .d-select";
+
     nestedHooks.beforeEach(function () {
       this.siteSettings.enable_new_select_controls = true;
+      this.useMcpTool = (toolName) => {
+        this.configuration = { mcp_server_id: 42, tool_name: toolName };
+        this.nodeType = "action:mcp_tool";
+        this.nodeTypes = [{ name: this.nodeType, version: "1.0" }];
+        this.schema = {
+          tool_name: {
+            type: "string",
+            type_options: {
+              load_options_method: "tools",
+              load_options_depends_on: ["mcp_server_id"],
+            },
+            ui: { control: "combo_box" },
+            control_options: { load_selected_option: true },
+          },
+        };
+      };
       this.nodeType = "action:example";
       this.listOptions = (method, options) => {
         this.nodeTypes = [
@@ -2594,6 +2612,45 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
       assert.strictEqual(formApi.get("agent_id"), 1);
       assert.strictEqual(formApi.get("agent_name"), "Support Bot");
+    });
+
+    test("a remote list names a saved value beyond its first page", async function (assert) {
+      pretender.post(
+        "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+        (request) => {
+          const { filter } = JSON.parse(request.requestBody);
+          const tools = [
+            { id: "weekly_forecast", name: "Weekly weather forecast" },
+            { id: "forecast", name: "Weather forecast" },
+            { id: "lookup", name: "Look up a city" },
+          ];
+          // Without a search, the server answers with its first page only.
+          return response(
+            filter
+              ? tools.filter(({ id }) => id.includes(filter))
+              : tools.slice(0, 2)
+          );
+        }
+      );
+      this.useMcpTool("lookup");
+
+      await renderEngine(this);
+
+      assert.dSelect(TOOL).hasLabel("Look up a city");
+    });
+
+    test("a remote list that can't name a saved value shows it as it is, without an error dialog", async function (assert) {
+      const alert = sinon.spy(this.owner.lookup("service:dialog"), "alert");
+      pretender.post(
+        "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+        () => response(500, { errors: ["Could not load tools"] })
+      );
+      this.useMcpTool("lookup");
+
+      await renderEngine(this);
+
+      assert.dSelect(TOOL).hasLabel("lookup");
+      assert.false(alert.called, "a failed lookup leaves the editor open");
     });
 
     test("ids can be typed into a free list", async function (assert) {

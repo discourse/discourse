@@ -292,6 +292,24 @@ export default class ComboBoxField extends Component {
     return this.formatOptions(options);
   }
 
+  /**
+   * Names saved values that the remote list's first page may leave out, by searching for each.
+   * A failed search leaves the value unnamed without an error dialog.
+   *
+   * @param {Array<string|number>} values - The saved values to name.
+   * @returns {Promise<Array<Object>>} The options whose ids match the values.
+   */
+  @action
+  async resolveSavedOptions(values) {
+    const ids = values.map(String);
+    const answers = await Promise.all(
+      ids.map((id) => this.loadRemoteOptions(id, { showError: false }))
+    );
+    return answers
+      .flat()
+      .filter((option) => option && ids.includes(String(option.id)));
+  }
+
   @action
   handleChange(value, selectedItem = null) {
     if (selectedItem) {
@@ -390,6 +408,10 @@ export default class ComboBoxField extends Component {
             @onChange={{this.handleChange}}
             @options={{this.options}}
             @required={{@schema.required}}
+            @resolveValues={{if
+              this.controlOptions.load_selected_option
+              this.resolveSavedOptions
+            }}
             @value={{@field.value}}
           />
           {{#if this.showActionButton}}
