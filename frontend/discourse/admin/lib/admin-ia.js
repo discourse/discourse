@@ -143,6 +143,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "themes",
             route: "adminConfig.customize.themes",
+            covers: ["adminCustomizeThemes"],
           },
           {
             id: "components",

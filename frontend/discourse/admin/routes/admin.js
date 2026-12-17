@@ -1,6 +1,8 @@
 import { tracked } from "@glimmer/tracking";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
+import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
@@ -33,6 +35,7 @@ export default class AdminRoute extends DiscourseRoute {
       this.adminFeaturesHistory.load();
     }
     this.router.on("routeDidChange", this, this.recordVisit);
+    this.router.on("routeDidChange", this, this.redirectToEmbeddedTab);
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
       (event) => this.showAdminSearchModal(event),
@@ -52,6 +55,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   deactivate(transition) {
     this.router.off("routeDidChange", this, this.recordVisit);
+    this.router.off("routeDidChange", this, this.redirectToEmbeddedTab);
     this.controllerFor("application").set("showTop", true);
 
     this.keyboardShortcuts.unbind({
@@ -61,6 +65,21 @@ export default class AdminRoute extends DiscourseRoute {
     if (!transition?.to.name.startsWith("admin")) {
       this.adminSidebarStateManager.stopForcingAdminSidebar();
     }
+  }
+
+  // Spike: today's page for a tab that embeds it opens inside the tab. After
+  // the change, not during it: routes that redirect (e.g. the users list
+  // index) would otherwise break the URL update.
+  redirectToEmbeddedTab(transition) {
+    if (!this.#usesNewNavigation) {
+      return;
+    }
+    next(() => {
+      const url = embeddedTabUrl(transition.to);
+      if (url && this.router.currentRouteName === transition.to.name) {
+        this.router.replaceWith(url);
+      }
+    });
   }
 
   recordVisit() {

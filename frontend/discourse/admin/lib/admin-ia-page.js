@@ -1,3 +1,4 @@
+import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
 
@@ -15,14 +16,6 @@ function params(routeInfo) {
     all = { ...route.params, ...all };
   }
   return all;
-}
-
-function routeNames(routeInfo) {
-  const names = [];
-  for (let route = routeInfo; route; route = route.parent) {
-    names.push(route.name);
-  }
-  return names;
 }
 
 // Spike: the current admin page as a favorite. Pages the IA doesn't know
@@ -59,18 +52,11 @@ export function pageForRoute(routeInfo) {
     return { title, icon: item.icon };
   }
 
-  for (const name of routeNames(routeInfo)) {
-    for (const s of adminIaSections()) {
-      for (const item of s.items) {
-        const tab = item.tabs?.find(
-          (t) => t.route === name || t.covers?.includes(name)
-        );
-        if (tab) {
-          const title =
-            item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
-          return { title, icon: item.icon };
-        }
-      }
-    }
+  const found = featureTabForRoute(routeInfo);
+  if (found) {
+    const { item, tab } = found;
+    const title =
+      item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+    return { title, icon: item.icon };
   }
 }

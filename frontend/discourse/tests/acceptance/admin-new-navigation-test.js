@@ -45,6 +45,24 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     server.delete("/admin/features/favorites.json", () =>
       helper.response({ pages: [] })
     );
+    server.get("/admin/api/keys", () => helper.response({ keys: [] }));
+  });
+
+  test("today's page for an embedded tab opens inside the tab", async function (assert) {
+    await visit("/admin/api/keys");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/developers/api-keys/api-keys"
+    );
+  });
+
+  test("a user's page stays put and links back into the Users tab", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+
+    await click(".d-breadcrumbs__item a[href='/admin/users/list']");
+    assert.strictEqual(currentURL(), "/admin/features/people/users/all-users");
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {

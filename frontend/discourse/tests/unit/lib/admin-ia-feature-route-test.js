@@ -1,0 +1,90 @@
+import { module, test } from "qunit";
+import {
+  embeddedTabUrl,
+  featureTabForRoute,
+  featureTabUrl,
+} from "discourse/admin/lib/admin-ia-feature-route";
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+
+const route = (name, params = {}, parent = null, queryParams = {}) => ({
+  name,
+  params,
+  parent,
+  queryParams,
+});
+
+// Leaf first, as Ember's RouteInfo parents.
+const DETAIL_PAGES = [
+  [["adminUser.index", "adminUser", "adminUsers"], "users/all-users"],
+  [["adminBadges.show", "adminBadges"], "badges/badges"],
+  [
+    [
+      "adminCustomizeThemes.show.index",
+      "adminCustomizeThemes.show",
+      "adminCustomizeThemes",
+    ],
+    "themes-and-components/themes",
+  ],
+  [["adminApiKeys.show", "adminApiKeys"], "api-keys/api-keys"],
+  [["adminWebHooks.show", "adminWebHooks"], "webhooks/settings"],
+];
+
+const chain = (names) =>
+  names.reduceRight((parent, name) => route(name, {}, parent), null);
+
+module("Unit | Lib | admin IA feature route", function () {
+  test("today's page of an embedded tab opens the tab", function (assert) {
+    for (const section of adminIaSections()) {
+      for (const item of section.items) {
+        for (const tab of item.tabs) {
+          if (
+            item.shortcut ||
+            !tab.route ||
+            !adminIaForm(item, tab)?.embedsPage
+          ) {
+            continue;
+          }
+          const params = Object.fromEntries(
+            (tab.routeModels ?? []).map((model, i) => [`p${i}`, model])
+          );
+          assert.strictEqual(
+            embeddedTabUrl(route(tab.route, params)),
+            featureTabUrl({ section, item, tab }),
+            `${item.id}/${tab.id}`
+          );
+        }
+      }
+    }
+    assert.strictEqual(
+      embeddedTabUrl(route("adminApiKeys.index")),
+      "/admin/features/developers/api-keys/api-keys"
+    );
+  });
+
+  test("detail pages and filtered views stay on today's page", function (assert) {
+    assert.strictEqual(
+      embeddedTabUrl(route("adminUsersList.show", { filter: "new" })),
+      undefined
+    );
+    assert.strictEqual(
+      embeddedTabUrl(
+        route("adminLogs.staffActionLogs", {}, null, { filters: "x" })
+      ),
+      undefined
+    );
+    assert.strictEqual(embeddedTabUrl(route("adminBadges.show")), undefined);
+    assert.strictEqual(
+      embeddedTabUrl(route("adminApiKeys.index", {}, null, { order: null })),
+      "/admin/features/developers/api-keys/api-keys",
+      "unset query params don't count"
+    );
+  });
+
+  test("detail pages belong to the tab they're reached from", function (assert) {
+    for (const [names, expected] of DETAIL_PAGES) {
+      const { item, tab } = featureTabForRoute(chain(names)) ?? {};
+      assert.strictEqual(`${item?.id}/${tab?.id}`, expected, names[0]);
+    }
+  });
+});

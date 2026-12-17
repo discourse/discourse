@@ -37,6 +37,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.interface",
       "adminConfig.logo",
       "adminConfig.navigation.settings",
+      "adminCustomizeThemes",
     ],
     plugins: [],
   },
