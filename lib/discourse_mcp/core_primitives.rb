@@ -1587,6 +1587,7 @@ module DiscourseMcp
         title: "Upload file",
         description: "Uploads base64 data or a remote HTTP(S) file for the authenticated user.",
         implementation: Tools::UploadFile,
+        defer: true,
         input_schema:
           object_schema(
             {
