@@ -424,15 +424,13 @@ class DiscoursePoll::Poll
     end
   end
 
-  def self.extract(raw, topic_id, user_id = nil, enforce_max_length: true)
+  def self.extract(raw, topic_id, user_id = nil)
     # Poll Post handlers get called very early in the post
     # creation process. `raw` could be nil here.
     return [] if raw.blank?
 
     # bail-out early if the post does not contain a poll
     return [] if !raw.include?("[/poll]")
-
-    return [] if enforce_max_length && raw.length > SiteSetting.max_post_length
 
     # TODO: we should fix the callback mess so that the cooked version is available
     # in the validators instead of cooking twice
