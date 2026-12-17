@@ -3202,6 +3202,43 @@ RSpec.describe SessionController do
         expect(response).to redirect_to(topic.relative_url)
       end
 
+      it "redeems a second invite and redirects the returning user to the group's private topic" do
+        login_with_sso_and_invite
+        user = User.find_by_email("bob@bob.com")
+        expect(invite.users).to include(user)
+        sign_out
+
+        group = Fabricate(:group)
+        topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+        second_invite = Fabricate(:invite, email: nil, invited_by: admin)
+        second_invite.groups << group
+        second_invite.topics << topic
+
+        post "/invites/#{second_invite.invite_key}/sso"
+        login_with_sso
+
+        expect(session[:current_user_id]).to eq(user.id)
+        aggregate_failures do
+          expect(second_invite.users).to include(user)
+          expect(group.users).to include(user)
+          expect(response).to redirect_to(topic.relative_url)
+        end
+      end
+
+      it "signs the user in without consuming another use of the same invite link" do
+        invite.update!(max_redemptions_allowed: 2)
+        login_with_sso_and_invite
+        user = User.find_by_email("bob@bob.com")
+        expect(invite.reload.redemption_count).to eq(1)
+        sign_out
+
+        post "/invites/#{invite.invite_key}/sso"
+        login_with_sso
+
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(invite.reload.redemption_count).to eq(1)
+      end
+
       it "adds the user to the appropriate invite groups" do
         invited_group = InvitedGroup.create!(invite: invite, group: Fabricate(:group))
         login_with_sso_and_invite
