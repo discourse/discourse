@@ -102,21 +102,13 @@ export class DSelectAssertions {
 
   /** Compares the held chips' names, the label hook each chip carries, in order. */
   hasChipNames(names: readonly string[], message?: string): this {
-    this.context.deepEqual(
-      this.#dom.readChips().map((chip) => chip.name),
-      [...names],
-      this.#message("has chip names in order", message)
-    );
+    this.#chipList("name", names, message);
     return this;
   }
 
   /** Compares the held chips' values, in order, with expected values stringified. */
   hasChips(values: readonly unknown[], message?: string): this {
-    this.context.deepEqual(
-      this.#dom.readChips().map((chip) => chip.value),
-      values.map(String),
-      this.#message("has chips in order", message)
-    );
+    this.#chipList("value", values, message);
     return this;
   }
 
@@ -493,13 +485,13 @@ export class DSelectAssertions {
 
   /** Checks the listed row with this value has no description. */
   hasNoOptionDescription(value: unknown, message?: string): this {
-    this.#description(value, null, message);
+    this.#rowField(value, "description", null, message);
     return this;
   }
 
   /** Checks the listed row with this value draws no icon. */
   hasNoOptionIcon(value: unknown, message?: string): this {
-    this.#optionIcon(value, null, message);
+    this.#rowField(value, "icon", null, message);
     return this;
   }
 
@@ -571,25 +563,19 @@ export class DSelectAssertions {
 
   /** Checks the description of the listed row with this value. */
   hasOptionDescription(value: unknown, text: string, message?: string): this {
-    this.#description(value, text, message);
+    this.#rowField(value, "description", text, message);
     return this;
   }
 
   /** Checks the icon a listed row draws before its label. A glyph counts by the icon inside it. */
   hasOptionIcon(value: unknown, icon: string, message?: string): this {
-    this.#optionIcon(value, icon, message);
+    this.#rowField(value, "icon", icon, message);
     return this;
   }
 
   /** Compares the open panel's visible row labels, in order. */
   hasOptionLabels(labels: readonly string[], message?: string): this {
-    this.#withEveryOption(() => {
-      this.context.deepEqual(
-        this.#dom.readOptions().map((option) => option.label),
-        [...labels],
-        this.#message("has option labels in order", message)
-      );
-    }, message);
+    this.#rowList("label", labels, message);
     return this;
   }
 
@@ -601,25 +587,13 @@ export class DSelectAssertions {
 
   /** Compares the open panel's row names, the label hook each row carries, in order. */
   hasOptionNames(names: readonly string[], message?: string): this {
-    this.#withEveryOption(() => {
-      this.context.deepEqual(
-        this.#dom.readOptions().map((option) => option.name),
-        [...names],
-        this.#message("has option names in order", message)
-      );
-    }, message);
+    this.#rowList("name", names, message);
     return this;
   }
 
   /** Compares the complete rendered option order, with expected values stringified. */
   hasOptions(values: readonly unknown[], message?: string): this {
-    this.#withEveryOption((panel) => {
-      this.context.deepEqual(
-        this.#dom.options(panel).map((option) => option.dataset.value),
-        values.map(String),
-        this.#message("has options in order", message)
-      );
-    }, message);
+    this.#rowList("value", values, message);
     return this;
   }
 
@@ -752,23 +726,17 @@ export class DSelectAssertions {
     });
   }
 
-  /** Checks a listed row's description, where `null` means it has none. */
-  #description(value: unknown, text: string | null, message?: string): void {
-    const expected = text === null ? "no description" : `description ${text}`;
-    this.#withPanel(() => {
-      const option = this.#dom
-        .readOptions()
-        .find((row) => row.value === String(value));
-      this.context.pushResult({
-        result: option !== undefined && option.description === text,
-        actual: option ? option.description : "no such option",
-        expected: text,
-        message: this.#message(
-          `option ${String(value)} has ${expected}`,
-          message
-        ),
-      });
-    }, message);
+  /** Compares one field of the held chips, in order, with expected values stringified. */
+  #chipList(
+    field: "value" | "name",
+    expected: readonly unknown[],
+    message?: string
+  ): void {
+    this.context.deepEqual(
+      this.#dom.readChips().map((chip) => chip[field]),
+      expected.map(String),
+      this.#message(`has chip ${field}s in order`, message)
+    );
   }
 
   /**
@@ -887,25 +855,6 @@ export class DSelectAssertions {
     }, message);
   }
 
-  /** Checks a listed row's icon, where `null` means it draws none. */
-  #optionIcon(value: unknown, icon: string | null, message?: string): void {
-    const expected = icon === null ? "no icon" : `icon ${icon}`;
-    this.#withPanel(() => {
-      const option = this.#dom
-        .readOptions()
-        .find((row) => row.value === String(value));
-      this.context.pushResult({
-        result: option !== undefined && option.icon === icon,
-        actual: option ? option.icon : "no such option",
-        expected: icon,
-        message: this.#message(
-          `option ${String(value)} has ${expected}`,
-          message
-        ),
-      });
-    }, message);
-  }
-
   /** Checks an open select shows a part, or doesn't. */
   #panelPart(
     part: Element | null,
@@ -920,6 +869,42 @@ export class DSelectAssertions {
       } else {
         dom.doesNotExist(this.#message(`has no ${name}`, message));
       }
+    }, message);
+  }
+
+  /** Checks a field of the listed row for `value`, where `null` means the row has none. */
+  #rowField(
+    value: unknown,
+    field: "description" | "icon",
+    expected: string | null,
+    message?: string
+  ): void {
+    const what = expected === null ? `no ${field}` : `${field} ${expected}`;
+    this.#withPanel(() => {
+      const option = this.#dom
+        .readOptions()
+        .find((row) => row.value === String(value));
+      this.context.pushResult({
+        result: option !== undefined && option[field] === expected,
+        actual: option ? option[field] : "no such option",
+        expected,
+        message: this.#message(`option ${String(value)} has ${what}`, message),
+      });
+    }, message);
+  }
+
+  /** Compares one field of every listed row, in order, with expected values stringified. */
+  #rowList(
+    field: "value" | "name" | "label",
+    expected: readonly unknown[],
+    message?: string
+  ): void {
+    this.#withEveryOption(() => {
+      this.context.deepEqual(
+        this.#dom.readOptions().map((option) => option[field]),
+        expected.map(String),
+        this.#message(`has option ${field}s in order`, message)
+      );
     }, message);
   }
 
