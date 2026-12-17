@@ -14,7 +14,7 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("preferences", {
+      api.registerCommandCenterUserLink("preferences", {
         name: "preferences-rewind",
         route: "preferences.rewind",
         label: "discourse_rewind.title",
@@ -22,17 +22,17 @@ export default {
         // Same conditions as `RewindPreferencesNav` in the horizontal nav: the
         // site setting gates the tab so it does not vanish when a user turns
         // rewind off for themselves.
-        displayed: ({ siteSettings, user }) =>
-          siteSettings.discourse_rewind_enabled && !!user?.is_rewind_active,
+        displayed: ({ siteSettings, currentUser }) =>
+          siteSettings.discourse_rewind_enabled && currentUser.is_rewind_active,
       });
 
       if (this.rewind.enabled) {
-        api.addUserNavSidebarLink("activity", {
+        api.registerCommandCenterUserLink("activity", {
           name: "activity-rewind",
           route: "userActivity.rewind",
           label: "discourse_rewind.title",
           icon: "repeat",
-          displayed: ({ user }) => !!user?.is_rewind_active,
+          displayed: ({ currentUser }) => currentUser.is_rewind_active,
         });
 
         if (this.rewind.active) {
