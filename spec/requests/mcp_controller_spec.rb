@@ -85,7 +85,7 @@ describe "MCP transport" do
         user: admin,
         client: client,
         redirect_uri: client.redirect_uris.first,
-        requested_scopes: [DiscourseMcp::Scopes::CONTENT_WRITE],
+        requested_scopes: [DiscourseMcp::INITIAL_SCOPE, DiscourseMcp::Scopes::CONTENT_WRITE],
       )
     upload_token = McpOauthAccessToken.issue!(authorization: upload_grant)
     stub_request(:get, "https://example.com/logo.png").to_return(
