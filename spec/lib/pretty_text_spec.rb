@@ -2751,6 +2751,61 @@ HTML
     end
   end
 
+  describe "reference expansion budget" do
+    let(:title) { "x" * 15_900 }
+
+    it "bounds the HTML produced by repeated uses of link and image reference titles" do
+      link = PrettyText.cook(%([a]: /u "#{title}"\n\n) + ("[a] " * 200))
+      image = PrettyText.cook(%([a]: /i.png "#{title}"\n\n) + ("![a] " * 200))
+
+      expect(link.bytesize).to be < 200_000
+      expect(link).to include('href="/u"')
+      expect(image.bytesize).to be < 200_000
+      expect(image).to include('src="/i.png"')
+    end
+
+    it "keeps the attributes of reference links and images used once" do
+      cooked = PrettyText.cook(<<~MD)
+        [a]: /u "link title"
+        [b]: /i.png "image title"
+
+        [a] ![b]
+      MD
+
+      doc = Nokogiri::HTML5.fragment(cooked)
+      expect(doc.at_css("a")["href"]).to eq("/u")
+      expect(doc.at_css("a")["title"]).to eq("link title")
+      expect(doc.at_css("img")["src"]).to eq("/i.png")
+      expect(doc.at_css("img")["title"]).to eq("image title")
+    end
+
+    it "cooks reference links that share a paragraph with inline bbcode" do
+      cooked = PrettyText.cook(%([a]: /u "#{title}"\n\n) + ("[a] " * 200) + "[b]bold[/b]")
+
+      expect(cooked.bytesize).to be < 200_000
+      expect(cooked).to include('<span class="bbcode-b">bold</span>')
+    end
+
+    it "collapses over-budget attachment reference links without failing" do
+      cooked = PrettyText.cook(%([a]: /file.pdf "#{title}"\n\n) + ("[file|attachment][a] " * 200))
+
+      expect(cooked.bytesize).to be < 200_000
+      expect(cooked).to include('class="attachment"')
+      expect(cooked).to include("[file|attachment]")
+    end
+
+    it "bounds reference links expanded through url bbcode" do
+      href = "https://example.com/#{"y" * 15_900}"
+      cooked = PrettyText.cook(%([a]: #{href}\n\n) + ("[url]*[a]*[/url] " * 200))
+      direct = PrettyText.cook("[url]https://example.com/abc[/url]")
+
+      expect(cooked.bytesize).to be < 200_000
+      expect(cooked).to include('data-bbcode="true"')
+      expect(cooked).to include("[<em>a</em>]")
+      expect(direct).to include('href="https://example.com/abc"')
+    end
+  end
+
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")
