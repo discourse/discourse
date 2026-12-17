@@ -8,7 +8,7 @@ on:
 jobs:
   backport:
     if: |
-      github.repository == 'discourse/discourse' && github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["discourse/discourse", "discourse/discourse-private-mirror"]'), github.repository) && github.event.pull_request.head.repo.full_name == github.repository &&
         startsWith(github.head_ref, 'backport/')
     uses: ./.github/workflows/security-backports.yml
     secrets: inherit
