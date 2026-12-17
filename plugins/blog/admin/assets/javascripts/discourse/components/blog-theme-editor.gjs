@@ -270,6 +270,7 @@ export default class BlogThemeEditor extends Component {
       site: sample.site,
       article: sample.article,
       articles: sample.articles,
+      related_articles: sample.related_articles,
       page: sample.page,
       labels: sample.labels,
     };

@@ -490,6 +490,48 @@ describe FinalDestination::HTTP do
       end
     end
 
+    it "stops reading a response whose chunk framing runs past the cap" do
+      server = TCPServer.new("127.0.0.1", 0)
+      flooder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n")
+          trailer = "X-Junk: #{"a" * 64.kilobytes}\r\n"
+          loop { client.write(trailer) }
+        rescue IOError, SystemCallError
+        ensure
+          client&.close
+        end
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.max_body_bytes = 1.kilobyte
+
+      expect { http.start { |h| h.get("/") } }.to raise_error(FinalDestination::ResponseTooLarge)
+    ensure
+      flooder&.kill
+      server&.close
+    end
+
+    it "stops reading once a response is over its limit" do
+      io = Net::BufferedIO.new(StringIO.new("x" * 10)).extend(described_class::BoundedBufferedIO)
+      io.bytes_left = 3
+
+      expect { io.read(20) }.to raise_error(FinalDestination::ResponseTooLarge)
+      expect { io.read(20) }.to raise_error(FinalDestination::ResponseTooLarge)
+    end
+
+    it "gives each response on a reused connection its own byte allowance" do
+      body = "x" * 512.kilobytes
+      with_http_server(respond: ->(_req, res) { res.body = body }) do |port|
+        http = FinalDestination::HTTP.new("test.invalid", port)
+        http.max_body_bytes = body.bytesize
+
+        sizes = http.start { |h| Array.new(5) { h.get("/").body.bytesize } }
+
+        expect(sizes).to all(eq(body.bytesize))
+      end
+    end
+
     it "reads a larger body when the caller raises the cap" do
       stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
         with_http_server(respond: gzip_bomb) do |port|

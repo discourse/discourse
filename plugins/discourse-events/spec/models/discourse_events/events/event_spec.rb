@@ -152,15 +152,11 @@ RSpec.describe DiscourseEvents::Events::Event do
       ) { Fabricate(:event, post: post, livestream: true, location: livestream_url) }
     end
 
-    it "skips onebox warming when the onebox is cached" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key(livestream_url),
-        { onebox: "<aside>cached</aside>" },
-      )
+    it "skips onebox warming once the host is no longer allowed" do
+      event = Fabricate(:event, post: post, livestream: true, location: livestream_url)
+      SiteSetting.livestream_allowed_hosts = "twitch.tv"
 
-      expect_not_enqueued_with(job: :warm_livestream_onebox) do
-        Fabricate(:event, post: post, livestream: true, location: livestream_url)
-      end
+      expect_not_enqueued_with(job: :warm_livestream_onebox) { event.warm_livestream_onebox }
     end
 
     it "skips onebox warming for events that are not livestreams" do
@@ -210,17 +206,6 @@ RSpec.describe DiscourseEvents::Events::Event do
           url: "https://youtu.be/abc",
         },
       ) { event.update!(recording_url: "youtu.be/abc") }
-    end
-
-    it "skips onebox warming when the onebox is cached" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key("https://youtu.be/abc"),
-        { onebox: "<aside>cached</aside>" },
-      )
-
-      expect_not_enqueued_with(job: :warm_recording_onebox) do
-        Fabricate(:event, post: post, recording_url: "https://youtu.be/abc")
-      end
     end
 
     it "does not warm the onebox when an unrelated attribute changes" do

@@ -44,12 +44,19 @@ ko:
             canned_reply:
               label: "댓글쓰기"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "스팸"
       review_bulk:
         refresh: "새로 고침"
         columns:
           user: "사용자"
+          reason: "이유"
           created: "생성됨"
           status: "상태"
+      review_scan:
+        pagination:
+          previous: "이전값"
+          next: "다음"
       copied: "복사되었습니다"
       ai_decoded_transcript:
         type: "형식"
@@ -317,6 +324,14 @@ ko:
         primary_badge: "기본"
         promote_to_tag:
           tag_name: "태그명"
+        activity:
+          views: "조회"
+          posts: "글"
+          topics: "글"
+          neutral: "중립국"
+          top_topics: "주요 글"
+          participant_posts:
+            other: "글 %{count}개"
         hierarchy:
           topics_count:
             other: "%{count}개의 글"

@@ -231,6 +231,21 @@ describe "Simplified Category Creation" do
       expect(group_chooser).to have_selected_name(group.name)
     end
 
+    it "lets an admin switch from a short description to a new About topic" do
+      category_page.visit_general(Fabricate(:category, description_mode: :simple))
+
+      form.field("description_mode").select("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_save"))
+
+      category_page.save_settings
+      expect(page).to have_button(I18n.t("js.category.description_mode.edit_topic"))
+      expect(page).to have_no_content(I18n.t("js.category.description_mode.topic_after_save"))
+
+      page.refresh
+      expect(form.field("description_mode")).to have_value("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_help"))
+    end
+
     it "opens the About topic with its first post ready to edit" do
       category_with_definition = Fabricate(:category_with_definition)
       composer = PageObjects::Components::Composer.new

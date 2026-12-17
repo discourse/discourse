@@ -4391,6 +4391,8 @@ hr:
       save_error: Dogodila se greška pri spremanju kategorije.
       validations:
         icon_required: "Odaberi ikonu."
+      description_mode:
+        simple: "Jednostavni način rada"
       icon_search_placeholder: "Traži…"
       description: "Opis"
       logo_description: "Preporučeni omjer slike 1:1 s minimalnom veličinom od 200 px. Ako je ostavljeno prazno, slika neće biti prikazana."
@@ -4408,8 +4410,6 @@ hr:
       delete_error: "Dogodila se greška pri brisanju kategrije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
       latest_topics: "Posljednje teme"
-      description_expand: "Prikaži više"
-      description_collapse: "Prikaži manje"
       already_used: "Ova boja se koristi u drugoj kategoriji."
       security: "Sigurnost"
       security_add_group: "Dodajte grupu"
@@ -5832,9 +5832,6 @@ hr:
           sub_pages:
             server_settings:
               title: "Postavke poslužitelja"
-            preview_summary:
-              title: "Pregled sažetka"
-              header_description: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima"
             advanced_test:
               title: "Napredni test"
             templates:
@@ -6122,6 +6119,9 @@ hr:
         single_user: "Pojedinačni korisnik"
         user_placeholder: Unesite korisničko ime
         description_placeholder: Za što će se koristiti ovaj ključ?
+        ip:
+          site: "Zadana web lokacija"
+          default_label: "Zadana web lokacija:"
         save: Spremi
         revoked: Opoziv
         expires: Istječe
@@ -6132,12 +6132,8 @@ hr:
           never: nikada
           until: "Do %{date}"
         delete: Trajno brisanje
-        not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
         continue: Nastavi
         scopes:
-          description: |
-            Prilikom korištenja opsega, API ključ možete ograničiti na određeni skup krajnjih točaka.
-            Također možete definirati koji će parametri biti dopušteni. Zarezima odvojite više vrijednosti.
           title: Opsezi
           granular: Granularni
           read_only: Samo za čitanje
@@ -6698,6 +6694,7 @@ hr:
             text: "Nakon zaglavlja"
           footer:
             text: "Podnožje"
+          email: "Email"
           embedded_scss:
             text: "Ugrađeni CSS"
           color_definitions:
@@ -6819,7 +6816,10 @@ hr:
         details_title: "Prikaži detalje e-mail poruke"
         test_email_address: "e-mail adresa za testiranje"
         sent_test: "poslano!"
-        preview_digest_desc: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima."
+        preview_types:
+          digest: "Sažetak"
+        preview_default_theme: "Zadana web lokacija"
+        preview_subject: "predmet"
         refresh: "Osvježi"
         send_digest_label: "Pošalji ovaj rezultat na:"
         send_digest: "Pošalji"
@@ -6828,7 +6828,6 @@ hr:
         html: "hmtl"
         text: "tekst"
         html_preview: "Pregled sadržaja e-pošte"
-        no_result: "Nije pronađen rezultat za sažetak."
         incoming_emails:
           from_address: "Od"
           to_addresses: "Za"
@@ -6901,6 +6900,8 @@ hr:
           modal_title: "Detalji"
           no_previous: "Nema predhodne vrijednosti."
           deleted: "Nema nove vrijednosti. Zapis je obrisan."
+          api_key_allowed_ips_default: "Zadana web lokacija"
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "obriši korisnika"
             change_trust_level: "promijeni razinu povjerenja"
@@ -7113,6 +7114,9 @@ hr:
               key: "maksimum"
             type:
               key: "tip"
+        localizations:
+          title: "Prijevodi"
+          unknown_source_language: "Nepoznato"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."

@@ -142,6 +142,11 @@
         margin-top: 0;
       }
 
+      // The language picker extends above the code block.
+      > pre:first-child {
+        margin-top: var(--space-2);
+      }
+
       > :last-child {
         margin-bottom: 0;
       }

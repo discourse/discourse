@@ -105,6 +105,15 @@ module Documentation
 
           def configuration_schema
             {
+              general_category_settings: {
+                permissions: {
+                  type: :json,
+                  default: {
+                    Group::AUTO_GROUPS[:everyone] => CategoryGroup.permission_types[:create_post],
+                    Group::AUTO_GROUPS[:staff] => CategoryGroup.permission_types[:full],
+                  },
+                },
+              },
               category_settings: {
                 doc_initial_index: {
                   default: nil,

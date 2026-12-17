@@ -72,6 +72,26 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     end
   end
 
+  module BoundedBufferedIO
+    attr_writer :bytes_left
+
+    private
+
+    def rbuf_fill
+      raise_if_over_limit
+      buffered = rbuf_size
+      super
+      @bytes_left -= rbuf_size - buffered
+      raise_if_over_limit
+    end
+
+    def raise_if_over_limit
+      if @bytes_left < 0
+        raise FinalDestination::ResponseTooLarge.new("response exceeded its byte limit")
+      end
+    end
+  end
+
   module BoundedBody
     attr_accessor :max_body_bytes
 
@@ -187,8 +207,8 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     end
 
     connect_with_timeout(time_left(@open_timeout)) { super }
-    @socket.extend(DeadlineBufferedIO)
-    apply_deadline
+    @socket.extend(DeadlineBufferedIO, BoundedBufferedIO)
+    apply_limits
   rescue StandardError
     @deadline = nil
     raise
@@ -204,7 +224,7 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     return super if !started?
 
     @deadline ||= new_deadline
-    apply_deadline
+    apply_limits
 
     super(req, body) do |response|
       response.extend(BoundedBody)
@@ -229,10 +249,11 @@ class FinalDestination::HTTP < Net::HTTP # rubocop:disable Discourse/UseSafeHttp
     Process.clock_gettime(Process::CLOCK_MONOTONIC) + total_timeout
   end
 
-  def apply_deadline
+  def apply_limits
     @socket.deadline = @deadline
     @socket.idle_read_timeout = read_timeout
     @socket.idle_write_timeout = write_timeout
+    @socket.bytes_left = Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH + 2 * max_body_bytes
   end
 
   def time_left(timeout)

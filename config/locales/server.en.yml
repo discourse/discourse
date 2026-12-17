@@ -104,6 +104,7 @@ en:
       moderation_operation_failed: "The moderation action could not be verified. Read the user's current state before retrying."
       moderation_user_not_found: "User not found. Use an exact existing username."
       post_not_found: "Post not found"
+      secure_upload_not_supported: "Secure uploads can't be read through MCP"
       post_not_created: "The post could not be created"
       user_directory_disabled: "The user directory is disabled"
       filter_only_for_filtered_view: "Filter is only supported by the filtered view"
@@ -6933,13 +6934,19 @@ en:
       reserved_id: "has a reserved keyword as id: %{id}"
       unsafe_description: "has an unsafe HTML description"
       invalid_tag_group: "has invalid tag group: %{tag_group_name}"
-      invalid_translations: "must contain only valid text for fields and choices in the source form template"
-      invalid_translation_paths: "for %{language} contain invalid fields, keys, or choices: %{paths}. Check them against the source template."
-      translations_too_long: "for %{language} exceed the limit of %{count} characters."
-      source_locale_required_with_translations: "cannot be cleared until all translations are removed"
-      source_locale_required: "requires a source language to be set on the form template"
-      source_locale_has_translation: "matches an existing translation; remove that translation before selecting this source language"
-      locale_same_as_source: "is already the source language of this form template"
+      invalid_translations: "must contain only translated text for the form template"
+      translations_too_long:
+        one: "must total at most %{count} character"
+        other: "must total at most %{count} characters"
+      source_locale_required: "requires an original language on the form template"
+      source_locale_has_translation: "The selected original language already has a translation. Remove that translation first."
+      locale_same_as_source: "is already the original language of this form template"
+      invalid_translation: "The translation contains characters that are not allowed."
+      translations_outdated: "The form template changed after you opened its translations. Reload the page and try again."
+      translation_too_long:
+        one: "The translation of “%{source}” must be at most %{count} character."
+        other: "The translation of “%{source}” must be at most %{count} characters."
+      unsafe_translation: "The translation of “%{source}” can only contain links as HTML."
 
   emoji:
     export:

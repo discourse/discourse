@@ -93,10 +93,13 @@ id:
               label: "Balas"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Segarkan"
         columns:
           user: "Pengguna"
+          reason: "Alasan"
           created: "Dibuat"
           status: "Status"
       copied: "Disalin"
@@ -312,6 +315,12 @@ id:
           topic: "Topik"
           primary: "Utama"
         primary_badge: "Utama"
+        activity:
+          posts: "Pos"
+          topics: "Topik"
+          top_topics: "Topik unggulan"
+          participant_posts:
+            other: "%{count} post"
         hierarchy:
           topics_count:
             other: "%{count} topik"

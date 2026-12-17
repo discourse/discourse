@@ -10,14 +10,25 @@ class SecurityBackports
   class ReleaseChanged < StandardError
   end
 
+  class ChecksPending < StandardError
+  end
+
   REPOSITORY = "discourse/discourse"
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
   SKIP = "skip-backport"
   CLOSED_BY_SKIP = "<!-- Closed by skip-backport -->"
+  IN_FLIGHT = %w[requested queued pending waiting in_progress]
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
-  private_constant :BACKPORT, :REPOSITORY, :MAIN, :RELEASE, :CHECK, :SKIP, :CLOSED_BY_SKIP
+  private_constant :BACKPORT,
+                   :REPOSITORY,
+                   :MAIN,
+                   :RELEASE,
+                   :CHECK,
+                   :SKIP,
+                   :CLOSED_BY_SKIP,
+                   :IN_FLIGHT
 
   def initialize
     @payload = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH")))
@@ -30,11 +41,13 @@ class SecurityBackports
   def run
     return unless ENV.fetch("GITHUB_REPOSITORY") == REPOSITORY
     source_numbers.each do |number|
+      @check = nil
       source = api("pulls/#{number}")
       next unless eligible?(source)
       process(source)
     rescue StandardError => e
       @errors << "Source ##{number}: #{e.message}"
+      fail_unfinished_check
     end
     raise @errors.join("\n") if @errors.any?
   end
@@ -113,7 +126,11 @@ class SecurityBackports
   end
 
   def report_closing
-    report(title: "Closing backports", summary: "Closing drafts for the `skip-backport` label.")
+    report(
+      title: "Closing backports",
+      summary: "Closing drafts for the `skip-backport` label.",
+      pending: true,
+    )
   end
 
   def skip_backports(already_skipped: false)
@@ -149,6 +166,7 @@ class SecurityBackports
         report(
           title: "Backports need verification",
           summary: "The `skip-backport` label was removed. Wait for the next readiness check.",
+          pending: true,
         )
       )
     end
@@ -194,14 +212,16 @@ class SecurityBackports
         %w[labeled unlabeled].include?(@payload["action"])
     return unless publish || source["state"] == "open" || resume || label_event
 
-    runs =
+    pages =
       api(
         "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=all&per_page=100",
+        paginate: true,
       )
     @check =
-      runs
-        .fetch("check_runs")
-        .find { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
+      pages
+        .flat_map { |page| page.fetch("check_runs") }
+        .select { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
+        .max_by { |c| c.fetch("id") }
     @before = nil
     @recovery = nil
     @mismatches = {}
@@ -243,6 +263,7 @@ class SecurityBackports
         report(
           title: "Publishing backports",
           summary: "Verifying the merged source and release revisions.",
+          pending: true,
         )
       end
       @before ||= previous_main if source.fetch("merge_commit_sha") == @sha
@@ -250,11 +271,14 @@ class SecurityBackports
       return skip_backports(already_skipped: true)
     elsif @check&.fetch("conclusion") == "success" || state.is_a?(Hash) && state["rechecking"]
       approved = state.is_a?(Hash) ? state["rechecking"] : state
-      report(
-        title: "Rechecking backports",
-        summary: "Checking current revisions.",
-        rechecking: approved,
-      )
+      if @check&.fetch("conclusion") == "success"
+        report(
+          title: "Rechecking backports",
+          summary: "Checking current revisions.",
+          rechecking: approved,
+          pending: true,
+        )
+      end
       current = api("pulls/#{@number}")
       return unless eligible?(current) && current.dig("head", "sha") == @sha
       return unless current["state"] == "open"
@@ -290,6 +314,7 @@ class SecurityBackports
 
   def check_backports(approved: nil)
     @results = []
+    @waiting = 0
     retired = verified_retired_backports
     plan =
       versions.filter_map do |version|
@@ -310,10 +335,11 @@ class SecurityBackports
       summary: @results.join("\n\n"),
       plan: plan,
       rechecking: approved,
+      pending: plan.size + @waiting == versions.size,
     )
   end
 
-  def report(title:, summary:, plan: nil, rechecking: nil, skipped: nil)
+  def report(title:, summary:, plan: nil, rechecking: nil, skipped: nil, pending: false)
     ready = plan && plan.size == versions.size
     state = ready ? plan : @recovery && { recover: @recovery }
     state[:before] = @before if @before && @recovery && !ready
@@ -329,24 +355,34 @@ class SecurityBackports
       title = "Published backports need investigation" if ready
       summary = [*@mismatches.values, summary].join("\n\n")
       ready = false
+      pending = false
     end
     state = { published: plan } if ready && @recovery && !skipped
     text = state ? JSON.generate(state) : ""
-    result = {
-      name: CHECK,
-      status: "completed",
-      conclusion: ready ? "success" : "failure",
-      output: {
-        title: title,
-        summary: summary,
-        text: text,
-      },
-    }
-    if @check
-      api("check-runs/#{@check.fetch("id")}", method: "PATCH", **result)
+    in_progress = pending && !ready
+    result = { name: CHECK, output: { title: title, summary: summary, text: text } }
+    if in_progress
+      result[:status] = "in_progress"
     else
-      api("check-runs", method: "POST", head_sha: @sha, external_id: @id, **result)
+      result.merge!(status: "completed", conclusion: ready ? "success" : "failure")
     end
+    if @check && !(in_progress && @check["status"] == "completed")
+      @check = api("check-runs/#{@check.fetch("id")}", method: "PATCH", **result)
+    else
+      @check = api("check-runs", method: "POST", head_sha: @sha, external_id: @id, **result)
+    end
+  end
+
+  def fail_unfinished_check
+    return unless @check&.fetch("status") == "in_progress"
+    api(
+      "check-runs/#{@check.fetch("id")}",
+      method: "PATCH",
+      status: "completed",
+      conclusion: "failure",
+    )
+  rescue StandardError => e
+    @errors << "Source ##{@number}: #{e.message}"
   end
 
   def managed?(pr:, version:, number: @number)
@@ -472,10 +508,17 @@ class SecurityBackports
     end
     blocking = blocking_workflows(pr: pr, release: release)
     if blocking.any?
-      @results << "#{label} · #{blocking.join(", ")}"
+      @waiting += 1 if waiting_on_ci?(blocking)
+      statuses =
+        blocking.map do |name, run|
+          status = run && (run["conclusion"] || run["status"])
+          "#{name} #{status&.tr("_", " ") || "pending"}"
+        end
+      @results << "#{label} · #{statuses.join(", ")}"
       return
     end
     if tip(head) != revision || tip(base) != release
+      @waiting += 1
       @results << "#{label} changed during verification"
       return
     end
@@ -494,7 +537,7 @@ class SecurityBackports
     sha = pr.dig("head", "sha")
     runs =
       api("actions/runs?head_sha=#{sha}&event=pull_request&per_page=100").fetch("workflow_runs")
-    %w[tests linting].filter_map do |name|
+    %w[tests linting].each_with_object({}) do |name, blocking|
       run =
         runs.find do |r|
           r["path"] == ".github/workflows/#{name}.yml" &&
@@ -504,13 +547,16 @@ class SecurityBackports
               .any? { |p| p["number"] == pr["number"] && p.dig("base", "sha") == release }
         end
       next if run && run["status"] == "completed" && run["conclusion"] == "success"
-      status = run && (run["conclusion"] || run["status"])
-      "#{name.capitalize} #{status&.tr("_", " ") || "pending"}"
+      blocking[name.capitalize] = run
     end
   end
 
+  def waiting_on_ci?(blocking)
+    blocking.values.all? { |run| run.nil? || IN_FLIGHT.include?(run["status"]) }
+  end
+
   def publish_backports(plan, summary:)
-    report(title: "Publishing backports", summary: summary)
+    report(title: "Publishing backports", summary: summary, pending: true)
     raise ReleaseChanged unless plan.map { |entry| entry.fetch("version") }.sort == versions.sort
     plan.each { |entry| candidate(entry) }
     plan.each do |entry|
@@ -556,10 +602,16 @@ class SecurityBackports
     )
   rescue SkipBackports
     skip_backports
+  rescue ChecksPending
+    report(
+      title: "Waiting for backport CI",
+      summary: "Publication resumes when backport Tests and Linting pass.",
+      pending: true,
+    )
   rescue ReleaseChanged
     message =
       "The release changed during publication. The next release event will retry outstanding backports."
-    report(title: "Release changed", summary: message)
+    report(title: "Release changed", summary: message, pending: true)
     raise ReleaseChanged, message
   rescue StandardError
     publication_failed
@@ -602,6 +654,7 @@ class SecurityBackports
     raise "Closed backport" unless pr["state"] == "open"
     blocking = blocking_workflows(pr: pr, release: entry.fetch("base"))
     raise ReleaseChanged unless tip(pr.dig("base", "ref")) == entry.fetch("base")
+    raise ChecksPending if blocking.any? && waiting_on_ci?(blocking)
     raise "Backport checks changed" if blocking.any?
     pr
   end

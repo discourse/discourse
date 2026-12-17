@@ -163,15 +163,23 @@ it:
               description: "Quando viene specificato un valore, imposta il limite massimo del numero di token generabili dal modello. Rispetta il limite massimo di token di output del LLM"
     discourse_ai:
       title: "IA"
+      review_assessment:
+        custom_instructions: "Istruzioni personalizzate"
+        outcome_not_spam: "Non è spam"
+        outcome_spam: "Spam"
       review_bulk:
         refresh: "Aggiorna"
         columns:
           user: "Utente"
-          reason: "Contrassegnato come"
+          reason: "Motivo"
           created: "Creato"
           status: "Stato"
       dsa_classification:
         suggest: "Suggerisci con l'IA"
+      review_scan:
+        pagination:
+          previous: "Precedente"
+          next: "Avanti"
       copied: "Copiato"
       ai_decoded_transcript:
         tool: "Strumento"
@@ -280,6 +288,7 @@ it:
           setting_groups:
             automation: "Automazione"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Istruzioni personalizzate"
           setting_groups:
             settings: "Impostazioni"
         image_caption:
@@ -685,6 +694,17 @@ it:
           tag_name: "Nome etichetta"
         views:
           list: "Elenco"
+        activity:
+          views: "Visualizzazioni"
+          posts: "Messaggi"
+          topics: "Argomenti"
+          negative: "Negativo"
+          neutral: "Neutrale"
+          positive: "Positivo"
+          top_topics: "Argomenti di punta"
+          participant_posts:
+            one: "%{count} messaggio"
+            other: "%{count} messaggi"
         hierarchy:
           topics_count:
             one: "%{count} argomento"

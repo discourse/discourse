@@ -75,7 +75,6 @@ zh_CN:
     ai_ask_ai_report_max_asks: "每份报告分析的最大请求数。使用所选时间段内的所有请求，或截至此限制的最新请求，以较少者为准。较大的报告需要更多模型上下文信息，因此可能费用更高。"
     ai_ask_ai_report_recipient_groups: "接收每周自动发送的报告私信的群组，也可添加到手动发送的报告私信中。报告包含用户提出的问题。留空则仅在仪表盘上显示自动报告。"
     discourse_ai_enabled: "启用 Discourse AI 插件。"
-    enable_ai_bot_starred_conversations: "允许用户为 AI 机器人对话添加星标，并在“星标”边栏部分显示。"
     ai_default_llm_model: "默认语言模型适用于未指定自身语言模型的 AI 特征和代理。"
     ai_artifact_security: "AI 工件系统会生成包含可运行代码的 iframe。严格模式将强制额外点击才能运行代码。宽松模式则立即运行代码。混合模式允许用户提供 data-ai-artifact-autorun 来立即显示。禁用模式则会禁用工件系统。"
     ai_toxicity_enabled: "启用毒性模块。"
@@ -325,6 +324,11 @@ zh_CN:
       title: "😲 惊讶"
       description: "使用选定的情绪分类后端，将帖子分类为“惊讶”情绪。"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "新话题审批"
+        must_approve_users: "账户审批"
+        invite_only: "仅限邀请"
     ask_ai_reports:
       no_model: "在生成报告之前，请配置默认的AI语言模型。"
       no_asks: "此期间没有符合报告设置的问题。"
@@ -406,8 +410,6 @@ zh_CN:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1642,6 +1644,12 @@ zh_CN:
       errors:
         disabled: "AI 翻译功能未完全配置。"
         all_posts_translated: "此话题中的所有帖子均已翻译。"
+    concepts:
+      activity_report:
+        dashboard_label: "概念"
+        metrics:
+          views: "浏览量"
+          posts: "帖子"
     llm_credit_allocation:
       limit_exceeded_user: "此社区今天已达到其 AI 点数上限。请在 %{reset_time} 后重试或联系您的站点管理员获取更多信息。"
       limit_exceeded_admin: "您已达到 AI 点数上限。请在 %{reset_time} 后重试。"

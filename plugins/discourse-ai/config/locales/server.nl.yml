@@ -197,6 +197,10 @@ nl:
     emotion_surprise:
       title: "😲 Verrassing"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "Goedkeuring nieuw topic"
+        invite_only: "Alleen op uitnodiging"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -228,8 +232,6 @@ nl:
           name: "Afbeelding genereren..."
         image_generation_custom:
           name: "Aangepast"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -931,6 +933,11 @@ nl:
       errors:
         disabled: "De AI-vertaalfunctie is niet volledig geconfigureerd."
         all_posts_translated: "Alle berichten in dit topic zijn al vertaald."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Weergaven"
+          posts: "Berichten"
     llm_credit_allocation:
       limit_exceeded_user: "Deze community heeft zijn AI-creditlimiet voor vandaag bereikt. Probeer het opnieuw na %{reset_time} of neem contact op met je sitebeheerder voor meer informatie."
       limit_exceeded_admin: "Je hebt je AI-creditlimiet bereikt. Probeer het na %{reset_time} opnieuw."

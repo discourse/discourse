@@ -3121,6 +3121,8 @@ sl:
       save_error: Prišlo je do napake pri shranjevanju kategorije.
       validations:
         icon_required: "Izberite ikono."
+      description_mode:
+        simple: "Enostavni način"
       description: "Opis"
       background_color: "Barva"
       styles:
@@ -3130,8 +3132,6 @@ sl:
       delete_error: "Prišlo je do napake pri brisanju kategorije."
       no_description: "Dodajte opis kategorije."
       latest_topics: "Zadnje teme"
-      description_expand: "Več"
-      description_collapse: "Manj"
       already_used: "Ta barva je že uporabljena na drugi kategoriji."
       security: "Varnost"
       security_add_group: "Dodaj skupino"
@@ -4222,6 +4222,8 @@ sl:
         continue: "Nadaljuj"
         revoke: "Odstrani"
         revoked: "Preklican"
+        ip_access:
+          any: "Katerikoli"
       api:
         generate_master: "Ustvari glavni API ključ"
         user: "Uporabnik"
@@ -4231,6 +4233,9 @@ sl:
         revoke: "Prekliči"
         show_details: Podrobnosti
         description: Opis
+        ip:
+          site: "Privzeto za mesto"
+          default_label: "Privzeto za mesto:"
         save: Shrani
         revoked: Preklican
         expires: Poteče
@@ -4240,7 +4245,6 @@ sl:
           title: Poteče
           never: Nikoli
           until: "Do %{date}"
-        not_shown_again: Ta ključ ne bo več prikazan. Preden nadaljujete, si ustvarite kopijo.
         continue: Nadaljuj
         scopes:
           action: Dejanje
@@ -4493,6 +4497,7 @@ sl:
           remote_theme_edits: "Če želite urediti to temo, morate <a href='%{repoURL}' target='_blank'>predlagati spremembo v njenem repozitoriju</a>"
           scss:
             text: "CSS"
+          email: "E-naslov"
           all_filter: "Vse"
           active_filter: "Aktivni"
           inactive_filter: "Nedejaven"
@@ -4534,6 +4539,10 @@ sl:
         time: "Čas"
         user: "Uporabnik"
         sent_test: "poslano!"
+        preview_types:
+          digest: "Povzetek"
+        preview_default_theme: "Privzeto za mesto"
+        preview_subject: "Naslov"
         refresh: "Osveži"
         text: "besedilo"
         incoming_emails:
@@ -4589,6 +4598,8 @@ sl:
           modal_title: "Podrobnosti"
           no_previous: "Ni prejšnje vrednosti."
           deleted: "Ni nove vsebine. Vsebina je bila izbrisana."
+          api_key_allowed_ips_default: "Privzeto za mesto"
+          api_key_allowed_ips_none: "Brez"
           actions:
             delete_user: "izbriši uporabnika"
             change_trust_level: "spremeni nivo zaupanja"
@@ -4717,6 +4728,8 @@ sl:
               key: "največ"
             type:
               key: "tip"
+        localizations:
+          unknown_source_language: "Neznano"
       impersonate:
         title: "Poosebi uporabnika"
         help: "Uporabljajte to orodje za poosebljanje uporabnika za iskanje in odpravljanje napak. Ko končate se morate odjaviti."

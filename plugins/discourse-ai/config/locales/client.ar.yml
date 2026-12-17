@@ -243,15 +243,23 @@ ar:
               description: "السماح بوضع الوسوم على المنشورات التي ينشئها مستخدم النظام."
     discourse_ai:
       title: "الذكاء الاصطناعي"
+      review_assessment:
+        custom_instructions: "التعليمات المُخصَّصة"
+        outcome_not_spam: "غير عشوائي"
+        outcome_spam: "عشوائي"
       review_bulk:
         refresh: "تحديث"
         columns:
           user: "المستخدم"
-          reason: "صفة الإبلاغ"
+          reason: "السبب"
           created: "تاريخ الإنشاء"
           status: "الحالة"
       dsa_classification:
         suggest: "الاقتراح باستخدام الذكاء الاصطناعي"
+      review_scan:
+        pagination:
+          previous: "السابق"
+          next: "التالي"
       copied: "تم النسخ"
       ai_decoded_transcript:
         thinking: "التفكير"
@@ -425,6 +433,7 @@ ar:
             automation: "الأتمتة"
             agents: "الوكلاء"
         review_queue:
+          ai_reviewable_action_custom_instructions: "التعليمات المُخصَّصة"
           setting_groups:
             settings: "الإعدادان"
         image_caption:
@@ -1108,6 +1117,28 @@ ar:
           tag_name: "اسم الوسم"
         views:
           list: "إدراج"
+        activity:
+          views: "مرات العرض"
+          posts: "المنشورات"
+          topics: "الموضوعات"
+          negative: "سلبية"
+          neutral: "محايدة"
+          positive: "إيجابية"
+          top_topics: "الموضوعات الأكثر نشاطًا"
+          participant_posts:
+            zero: "منشوران %{count})"
+            one: "منشور %{count}"
+            two: "منشوران %{count})"
+            few: "منشوران %{count})"
+            many: "منشوران %{count})"
+            other: "منشوران %{count})"
+          participant_reactions:
+            zero: "%{count} تفاعلات"
+            one: "تفاعل واحد (%{count})"
+            two: "%{count} تفاعلات"
+            few: "تفاعلان (%{count})"
+            many: "تفاعلان (%{count})"
+            other: "%{count} تفاعلات"
         hierarchy:
           topics_count:
             zero: "%{count} موضوع"
@@ -1385,7 +1416,6 @@ ar:
           enable_reasoning: "تفعيل الاستدلال المنطقي (ينطبق فقط على نماذج الاستدلال)"
           adaptive_thinking: "تفعيل التفكير التكيفي (موصى به لنماذج Claude 4.6)"
           enable_thinking: "تفعيل ميزة التفكير (نماذج Gemini 2.5 — تستخدم ميزانية الرموز)"
-          thinking_level: "مستوى التفكير (نماذج Gemini 3 — يتحكم في عمق الاستدلال المنطقي)"
           thinking_tokens: "عدد الرموز المستخدمة في التفكير"
           reasoning_tokens: "عدد الرموز المُستخدَمة في الاستدلال المنطقي"
           disable_temperature: "إيقاف ميزة الحرارة (بعض نماذج التفكير لا تدعم هذه الميزة)"

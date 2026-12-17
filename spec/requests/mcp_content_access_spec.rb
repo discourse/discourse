@@ -1039,4 +1039,31 @@ describe "MCP content access" do
       expect { tool_result }.not_to change { Topic.where(user:).count }
     end
   end
+
+  describe "discourse_read_post_upload" do
+    fab!(:image) { Fabricate(:image_upload, width: 40, height: 30) }
+    fab!(:topic_post, :post)
+
+    before do
+      UploadReference.create!(target: topic_post, upload: image)
+      UploadReference.create!(target: message, upload: image)
+    end
+
+    it "returns the image as image content" do
+      authorize
+      call_tool("discourse_read_post_upload", { post_id: topic_post.id, upload: image.short_url })
+
+      expect(response.status).to eq(200)
+      result = response.parsed_body["result"]
+      expect(result).not_to have_key("structuredContent")
+      expect(result["content"].map { |block| block["type"] }).to eq(%w[text image resource_link])
+    end
+
+    it "requires the private message scope for uploads in private messages" do
+      authorize
+      call_tool("discourse_read_post_upload", { post_id: message.id, upload: image.short_url })
+
+      expect_missing_scope("mcp:private-messages:read")
+    end
+  end
 end

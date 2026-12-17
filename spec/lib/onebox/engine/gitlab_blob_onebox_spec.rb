@@ -22,6 +22,26 @@ RSpec.describe Onebox::Engine::GitlabBlobOnebox do
     it "includes blob contents" do
       expect(html).to include("module Onebox")
     end
+
+    it "allocates as much for a long file as for a short one" do
+      allocations_rendering("x\n")
+      short_file = allocations_rendering("x\n" * 1_000)
+      long_file = allocations_rendering("x\n" * 10_000)
+
+      expect(long_file).to be_within(100).of(short_file)
+    end
+
+    def allocations_rendering(contents)
+      stub_request(
+        :get,
+        "https://gitlab.com/discourse/onebox/raw/master/lib/onebox/engine/gitlab_blob_onebox.rb",
+      ).to_return(status: 200, body: contents)
+      onebox = described_class.new(@link)
+
+      allocated_before = GC.stat(:total_allocated_objects)
+      onebox.to_html
+      GC.stat(:total_allocated_objects) - allocated_before
+    end
   end
 
   describe ".===" do

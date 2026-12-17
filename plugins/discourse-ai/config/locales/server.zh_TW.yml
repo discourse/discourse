@@ -64,7 +64,6 @@ zh_TW:
         description: "使用 AI 自動標記主題"
   site_settings:
     discourse_ai_enabled: "啟用 Discourse AI 外掛。"
-    enable_ai_bot_starred_conversations: "允許使用者將 AI 機器人對話加上星號，並在側邊欄的「已加星號」區段中顯示。"
     ai_artifact_security: "AI 成品系統會產生包含可執行程式碼的 IFRAME。嚴格模式會要求額外點擊一次才執行程式碼；寬鬆模式會立即執行程式碼；混合模式允許使用者提供 data-ai-artifact-autorun，使其立即顯示；停用模式則會停用成品系統。"
     ai_toxicity_enabled: "啟用有害內容模組。"
     ai_toxicity_inference_service_api_endpoint: "有害內容模組 API 的執行 URL"
@@ -237,6 +236,10 @@ zh_TW:
     emotion_surprise:
       title: "😲 驚訝"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "新主題核准"
+        invite_only: "僅限邀請"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -276,8 +279,6 @@ zh_TW:
           name: "圖像產生…"
         image_generation_custom:
           name: "自訂"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1167,6 +1168,11 @@ zh_TW:
       errors:
         disabled: "AI 翻譯功能尚未完整設定。"
         all_posts_translated: "此主題中的所有貼文都已翻譯。"
+    concepts:
+      activity_report:
+        metrics:
+          views: "觀看"
+          posts: "新發表的貼文"
     llm_credit_allocation:
       limit_exceeded_user: "此社群今天的 AI 點數已達上限。請在 %{reset_time} 後再試一次，或聯絡網站管理員以取得更多資訊。"
       limit_exceeded_admin: "你的 AI 點數已達上限。請在 %{reset_time} 後再試一次。"

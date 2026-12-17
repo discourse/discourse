@@ -539,8 +539,6 @@ gl:
   staff_category_description: "Categoría privada para discusións do equipo. Os temas son visíbeis unicamente para administradores e moderadores."
   category:
     topic_prefix: "Acerca da categoría %{category}"
-    replace_paragraph: "(Substitúa este parágrafo cunha breve descrición da súa nova categoría. Este texto aparecerá na área de selección de categoría, así que procure que non supere os 200 caracteres.)"
-    post_template: "%{replace_paragraph}\n\nUtilice os seguintes parágrafos para unha descrición máis detallada ou para estabelecer unha especie de guía ou as regras da categoría:\n\n- Para que debería utilizar esta categoría a xente?\n\n- Que a distingue exactamente doutras categorías xa existentes?\n\n- Que temas se deberían tratar nesta categoría?\n\n- Necesitamos esta categoría? Podería fusionarse con outra categoría ou subcategoría?\n"
     errors:
       not_found: "Non foi posíbel atopar a categoría!"
       uncategorized_parent: "Sen categoría non pode ter unha categoría principal"

@@ -156,6 +156,9 @@ it:
     emotion_surprise:
       title: "😲 Sorpresa"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Solo su invito"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -612,6 +615,11 @@ it:
       updated: "aggiornamento"
       set: "imposta"
       removed: "rimosso"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visualizzazioni"
+          posts: "Messaggi"
     errors:
       quota_exceeded: "Hai superato la quota per questo modello. Riprova tra %{relative_time}."
       no_query_specified: Il parametro di query è obbligatorio, specificalo.

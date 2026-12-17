@@ -4654,6 +4654,8 @@ tr_TR:
         icon_required: "Simge seçin."
         groups_required: "Bu onay modu için en az bir grup seçin."
       name: "Kategori adı"
+      description_mode:
+        simple: "Basit mod"
       icon_search_placeholder: "Ara…"
       description: "Açıklama"
       logo: "Kategori logosu görüntüsü"
@@ -4680,9 +4682,6 @@ tr_TR:
       no_description: "Lütfen bu kategori için bir açıklama ekleyin."
       change_in_category_topic: "Açıklamayı düzenle"
       latest_topics: "En son konular"
-      description_updated: "Açıklama güncellendi"
-      description_expand: "Daha fazla göster"
-      description_collapse: "Daha az göster"
       already_used: "Bu renk başka bir kategori tarafından kullanılmış."
       color_palette: "Renk paleti"
       security: "Güvenlik"
@@ -6328,9 +6327,6 @@ tr_TR:
             server_settings:
               title: "Sunucu ayarları"
               header_description: "Üyelerinize gönderilen e-postalar için ayarları yapılandırın"
-            preview_summary:
-              title: "Özeti ön izle"
-              header_description: "Aktif olmayan kullanıcılara gönderilen özet e-postaların içeriğini ön izleyin"
             advanced_test:
               title: "Gelişmiş test"
               header_description: "Discourse'un alınan e-postaları nasıl işlediğine bakın"
@@ -6382,7 +6378,6 @@ tr_TR:
           header_description: "Eklentiler, topluluğunuzu ek özelliklerle zenginleştirir. Hem önceden yüklenen hem de özel eklentiler aşağıda listelenmiştir."
         api_keys:
           title: "API anahtarları"
-          header_description: "API anahtarları özelliği, Discourse'u harici sistemlerle güvenli bir şekilde entegre etmenize ve eylemleri otomatikleştirmenize olanak tanır. Yöneticiler, kaynaklara ve hassas verilere erişimi kontrol etmek için belirli kapsamlara sahip anahtarlar oluşturabilir. Kapsamlar işlevselliği sınırlayarak gelişmiş güvenlik sağlar."
           keywords: "token|kapsam"
         webhooks:
           title: "Web Kancaları"
@@ -6654,7 +6649,6 @@ tr_TR:
         no_custom_groups: "Yeni bir özel grup oluşturun"
       api_keys:
         title: "API anahtarları"
-        description: "API anahtarları özelliği, Discourse'u harici sistemlerle güvenli bir şekilde entegre etmenize ve eylemleri otomatikleştirmenize olanak tanır. Yöneticiler, kaynaklara ve hassas verilere erişimi kontrol etmek için belirli kapsamlara sahip anahtarlar oluşturabilir. Kapsamlar işlevselliği sınırlayarak gelişmiş güvenlik sağlar."
         add: "API anahtarı ekle"
         edit: "Düzenle"
         save: "Kaydet"
@@ -6667,6 +6661,8 @@ tr_TR:
         revoked: "İptal edildi"
         delete: Kalıcı olarak sil
         no_api_keys: "Henüz API anahtarınız yok."
+        ip_access:
+          any: "Herhangi biri"
       api:
         generate_master: "Ana API Anahtarı Oluşturun"
         none: "Şu anda aktif API anahtarı bulunmuyor."
@@ -6695,6 +6691,9 @@ tr_TR:
         single_user: "Tek kullanıcı"
         user_placeholder: Kullanıcı adı girin
         description_placeholder: Bu anahtar ne için kullanılacak?
+        ip:
+          site: "Site varsayılanı"
+          default_label: "Site varsayılanı:"
         save: Kaydet
         revoked: İptal edildi
         expires: Bitiş tarihi
@@ -6705,12 +6704,8 @@ tr_TR:
           never: Asla
           until: "Şu zamana kadar: %{date}"
         delete: Kalıcı olarak sil
-        not_shown_again: Bu tuş tekrar gösterilmeyecek. Devam etmeden önce bir kopyasını aldığınızdan emin olun.
         continue: Devam et
         scopes:
-          description: |
-            Kapsamları kullanırken, bir API anahtarını belirli bir uç nokta kümesiyle sınırlayabilirsiniz.
-            Hangi parametrelere izin verileceğini de tanımlayabilirsiniz. Birden çok değeri ayırmak için virgül kullanın.
           title: Kapsamlar
           one_or_more: En az bir kapsam seçilmelidir.
           granular: Ayrıntılı
@@ -7501,6 +7496,7 @@ tr_TR:
           footer:
             text: "Altbilgi"
             title: "Sayfanın alt kısmında oluşturulacak temel HTML"
+          email: "E-posta"
           embedded_scss:
             text: "Gömülü CSS"
             title: "Discourse yorumları başka bir siteye yerleştirildiğinde eklenecek CSS"
@@ -7673,7 +7669,6 @@ tr_TR:
         settings: "Ayarlar"
         templates: "Şablonlar"
         templates_title: "E-posta şablonları"
-        preview_digest: "Özeti ön izle"
         advanced_test:
           title: "Gelişmiş test"
           desc: "Discourse'un alınan e-postaları nasıl işlediğini görün. E-postayı doğru bir şekilde işleyebilmek için lütfen orijinal e-posta mesajının tamamını aşağıya yapıştırın."
@@ -7699,7 +7694,10 @@ tr_TR:
         send_test: "Test e-postası gönder"
         sent_test: "gönderildi!"
         delivery_method: "Teslimat yöntemi"
-        preview_digest_desc: "Aktif olmayan kullanıcılara gönderilen özet e-postaların içeriğini ön izleyin."
+        preview_types:
+          digest: "Özet"
+        preview_default_theme: "Site varsayılanı"
+        preview_subject: "Konu"
         refresh: "Yenile"
         send_digest_label: "Bu sonucu şuraya gönder:"
         send_digest: "Gönder"
@@ -7709,7 +7707,6 @@ tr_TR:
         text: "metin"
         html_preview: "E-posta İçeriği Ön İzlemesi"
         last_seen_user: "Son görülen kullanıcı:"
-        no_result: "Özet için sonuç bulunamadı."
         reply_key: "Yanıtla tuşu"
         post_link_with_smtp: "Gönderi ve SMTP detayları"
         skipped_reason: "Atlama nedeni"
@@ -7792,6 +7789,8 @@ tr_TR:
           no_previous: "Bir önceki değer yok."
           deleted: "Yeni değer yok. Kayıt silindi."
           filter_date_time: "Tarih ve saati filtreleyin"
+          api_key_allowed_ips_default: "Site varsayılanı"
+          api_key_allowed_ips_none: "Hiçbiri"
           actions:
             permanently_delete_post_revisions: "gönderi revizyonlarını kalıcı olarak sil"
             delete_user: "kullanıcıyı sil"
@@ -8084,6 +8083,9 @@ tr_TR:
               description: "Giriş alanları için beklenen giriş türünü belirtebilirsiniz (metin|e-posta|tarih|numara|url|tel|renk)"
         preview_modal:
           title: "Şablonu ön izle"
+        localizations:
+          title: "Çeviriler"
+          unknown_source_language: "Bilinmeyen"
         field_placeholders:
           validations: "doğrulamaları buraya girin"
           id: "buraya-kimlik-girin"
@@ -8680,6 +8682,8 @@ tr_TR:
           modal_no: "Hayır, yalnızca ileriye dönük değişiklikleri uygula"
         simple_list:
           add_item: "Öge ekle…"
+        ip_address_list:
+          remove_entry: "%{entry} öğesini kaldır"
         json_schema:
           edit: Düzenleyiciyi Başlat
           modal_title: "Düzenle: %{name}"

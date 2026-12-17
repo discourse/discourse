@@ -367,6 +367,7 @@ acceptance("Blog themes", function (needs) {
           site: { title: "Example blog" },
           article: { title: "Published sample", body_html: "<p>Body</p>" },
           articles: [{ title: "Published sample" }],
+          related_articles: [{ title: "Related sample" }],
           labels: { read_more: "Read more", posted: "Posted %{date}" },
         },
         tags: ["for", "if", "raw"],
@@ -382,8 +383,9 @@ acceptance("Blog themes", function (needs) {
     );
     const view = codeEditorView('[data-name="template_layout"]');
 
-    assert.true(
-      (await typeAndComplete(view, "{{ si", "site")).includes("site"),
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ si", "site"),
+      ["site"],
       "top-level variables"
     );
     await typeAndComplete(view, "{{ content", "content_html");
@@ -402,6 +404,11 @@ acceptance("Blog themes", function (needs) {
       await typeAndComplete(view, "{{ articles.first.", "title"),
       ["title"],
       "list elements resolve through first"
+    );
+    assert.deepEqual(
+      await typeAndComplete(view, "{{ rel", "related_articles"),
+      ["related_articles"],
+      "the articles related to the one on the page"
     );
 
     assert.deepEqual(

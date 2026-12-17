@@ -3692,6 +3692,8 @@ nb_NO:
       save_error: Det oppstod en feil ved lagrinen av denne kategorien.
       validations:
         icon_required: "Velg et ikon."
+      description_mode:
+        simple: "Enkel modus"
       icon_search_placeholder: "Søk…"
       description: "Beskrivelse"
       background_color: "Farge"
@@ -3704,8 +3706,6 @@ nb_NO:
       delete_error: "Det oppstod en feil ved å slette denne kategorien."
       no_description: "Legg til en beskrivelse for denne kategorien."
       latest_topics: "Siste emner"
-      description_expand: "Vis mer"
-      description_collapse: "Vis mindre"
       already_used: "Denne fargen er i bruk av en annen kategori"
       security: "Sikkerhet"
       security_add_group: "Legg til gruppe"
@@ -4576,8 +4576,6 @@ nb_NO:
           title: "Komponenter"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Forhåndsvis innholde i oppsummerings-e-postene som sendes til inaktive brukere"
             templates:
               title: "Maler"
         email_logs:
@@ -4798,6 +4796,9 @@ nb_NO:
         revoke: "Trekk tilbake"
         show_details: Detaljer
         description: Beskrivelse
+        ip:
+          site: "Nettstedsstandard"
+          default_label: "Nettstedsstandard:"
         save: Lagre
         expires: Utløper
         expired: Utløpt
@@ -5160,6 +5161,7 @@ nb_NO:
             text: "Etter hode"
           footer:
             text: "Fot"
+          email: "E-post"
           embedded_scss:
             text: "Innebygd CSS"
           all_filter: "Alle"
@@ -5241,7 +5243,10 @@ nb_NO:
         user: "Bruker"
         test_email_address: "e-postadresse å teste"
         sent_test: "sendt!"
-        preview_digest_desc: "Forhåndsvis innholde i oppsummerings-e-postene som sendes til inaktive brukere."
+        preview_types:
+          digest: "Sammendrag"
+        preview_default_theme: "Nettstedsstandard"
+        preview_subject: "Emne"
         refresh: "Refresh"
         send_digest_label: "Send dette resultatet til:"
         send_digest: "Send"
@@ -5249,7 +5254,6 @@ nb_NO:
         html: "html"
         text: "tekst"
         html_preview: "Forhåndsvisning av e-innhold"
-        no_result: "Ingen resultater funnet for oppsummering."
         incoming_emails:
           from_address: "Fra"
           to_addresses: "Til"
@@ -5316,6 +5320,8 @@ nb_NO:
           modal_title: "Detaljer"
           no_previous: "Det finnes ingen forrige verdi."
           deleted: "Ingen ny verdi. Posten ble slettet."
+          api_key_allowed_ips_default: "Nettstedsstandard"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             delete_user: "slett bruker"
             change_trust_level: "endre tillitsnivå"
@@ -5483,6 +5489,9 @@ nb_NO:
               key: "største"
             type:
               key: "type"
+        localizations:
+          title: "Oversettelser"
+          unknown_source_language: "Ukjent"
       impersonate:
         title: "Fremstå som"
         help: "Bruk dette verktøyet for å fremstå som en annen bruker for feilsøking. Du må logge ut når du er ferdig."

@@ -469,8 +469,6 @@ ca:
   staff_category_description: "Categoria privada per a converses de l'equip responsable. Els temes només seran visibles per a discussions entre moderadors i administradors."
   category:
     topic_prefix: "Quant a la categoria %{category} "
-    replace_paragraph: "(Substituïu aquest primer paràgraf per una descripció breu de la vostra nova categoria. Aquesta guia apareixerà en l'àrea de selecció de categories, de manera que intenteu mantenir-la per sota dels 200 caràcters.)"
-    post_template: "%{replace_paragraph}\n\nFeu servir els paràgrafs següents per a una descripció més llarga o per a establir guies o regles de categoria:\n\n- Per què la gent hauria de fer servir aquesta categoria? Per a què serveix?\n\n- Com es diferencia realment de les altres categories que ja tenim?\n\n- Què haurien de contenir generalment els temes d'aquesta categoria?\n\n- Ens cal aquesta categoria? Podem combinar-la amb una altra categoria o subcategoria?\n"
     errors:
       not_found: "Categoria no trobada!"
       uncategorized_parent: "'Sense categoria' no pot tenir una categoria primària"

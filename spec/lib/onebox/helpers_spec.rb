@@ -13,6 +13,22 @@ RSpec.describe Onebox::Helpers do
     it { expect(described_class.truncate(" #{test_string} ", 6)).to eq(" Chops...") }
   end
 
+  describe ".count_lines" do
+    it { expect(described_class.count_lines("")).to eq(0) }
+    it { expect(described_class.count_lines("a")).to eq(1) }
+    it { expect(described_class.count_lines("a\n")).to eq(1) }
+    it { expect(described_class.count_lines("a\n\nb")).to eq(3) }
+  end
+
+  describe ".slice_lines" do
+    let(:text) { "1\n2\n3\n4" }
+
+    it { expect(described_class.slice_lines(text, from: 2, to: 3)).to eq(%W[2\n 3\n]) }
+    it { expect(described_class.slice_lines(text, from: 3, to: 9)).to eq(%W[3\n 4]) }
+    it { expect(described_class.slice_lines(text, from: 9, to: 10)).to eq([]) }
+    it { expect(described_class.slice_lines(text, from: 3, to: 2)).to eq([]) }
+  end
+
   describe "fetch_response" do
     around do |example|
       previous_options = Onebox.options.to_h

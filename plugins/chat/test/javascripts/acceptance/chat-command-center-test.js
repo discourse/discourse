@@ -293,6 +293,9 @@ acceptance("Chat | Command center", function (needs) {
       "places Chat ahead of Categories for matching query in full-page chat"
     );
 
+    // a group that arrives after the order lock renders below locked groups,
+    // so load the remote channel first and then refine the query
+    await fillIn(".command-center__input", "suppor");
     await fillIn(".command-center__input", "support");
     const fullPageSupportGroups = groupOrder();
     assert.true(

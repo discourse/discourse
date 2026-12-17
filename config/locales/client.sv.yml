@@ -3050,7 +3050,6 @@ sv:
       resend_countdown: "Skicka verifieringskoden igen (%{count} s)"
       code_resent: "Vi har skickat en ny kod."
       use_different_email: "Använd en annan e-postadress"
-      use_password_instead: "Logga in med lösenord i stället"
       email_me_code: "Skicka mig en engångskod för inloggning via e-post"
       signup_title: "Skapa ditt konto"
       signup_email_instructions: "Ange din e-postadress för att gå med i den här gemenskapen."
@@ -5292,6 +5291,8 @@ sv:
         groups_required: "Välj minst en grupp för det här godkännandeläget."
       name: "Kategorins namn"
       name_and_style: "Kategorinamn och utseende"
+      description_mode:
+        simple: "Enkelt läge"
       choose_style: "Välj kategoriutseende (aktuellt: %{style})"
       choose_style_with_icon: "Välj kategoriutseende (ikonen %{name})"
       choose_style_with_emoji: "Välj kategoriutseende (emojin %{name})"
@@ -5327,9 +5328,6 @@ sv:
       change_in_category_topic: "Redigera beskrivning"
       latest_topics: "Aktuella ämnen"
       view_all_topics: "Visa alla ämnen (%{number})"
-      description_updated: "Beskrivningen har uppdaterats"
-      description_expand: "Visa mer"
-      description_collapse: "Visa mindre"
       already_used: "Den här färgen används redan av en annan kategori"
       color_palette: "Färgpalett"
       security: "Säkerhet"
@@ -7337,9 +7335,6 @@ sv:
             server_settings:
               title: "Serverinställningar"
               header_description: "Konfigurera inställningar för e-postmeddelanden som skickas till medlemmarna"
-            preview_summary:
-              title: "Förhandsgranska sammanfattningen"
-              header_description: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare"
             advanced_test:
               title: "Avancerat test"
               header_description: "Se hur Discourse behandlar inkommande e-post"
@@ -7391,7 +7386,6 @@ sv:
           header_description: "Insticksmoduler ger forumet fler funktioner. Både förinstallerade och egna insticksmoduler visas nedan."
         api_keys:
           title: "API-nycklar"
-          header_description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsområden som begränsar åtkomsten till resurser och känsliga uppgifter. Behörighetsområdena begränsar vad nyckeln kan göra och stärker säkerheten."
           keywords: "åtkomsttoken|behörighetsområde"
         webhooks:
           title: "Webhookar"
@@ -8043,7 +8037,6 @@ sv:
         no_custom_groups: "Skapa en egen grupp"
       api_keys:
         title: "API-nycklar"
-        description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsomfattningar som styr åtkomsten till resurser och känsliga data. Omfattningarna begränsar funktionerna och stärker säkerheten."
         add: "Lägg till API-nyckel"
         edit: "Redigera"
         save: "Spara"
@@ -8062,6 +8055,10 @@ sv:
         show_all: "Visa alla nycklar"
         no_keys_for_user: "Det finns inga API-nycklar för det här kontot."
         load_more: "Läs in fler nycklar"
+        ip_access:
+          any: "Valfri"
+          restricted: "Begränsad"
+          blocked: "Blockerad"
       api:
         generate_master: "Generera API-huvudnyckel"
         none: "Det finns inga aktiva API-nycklar just nu."
@@ -8090,6 +8087,9 @@ sv:
         single_user: "Enskild användare"
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
+        ip:
+          site: "Standard för webbplatsen"
+          default_label: "Standard för webbplatsen:"
         save: Spara
         new_key: Skapa ny nyckel
         revoked: Upphävd
@@ -8101,12 +8101,8 @@ sv:
           never: Aldrig
           until: "Tills %{date}"
         delete: Radera permanent
-        not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
         continue: Fortsätt
         scopes:
-          description: |
-            När du använder omfång kan du begränsa en API-nyckel till en specifik uppsättning slutpunkter.
-            Du kan också definiera vilka parametrar som ska tillåtas. Använd kommatecken för att separera flera värden.
           title: Omfattningar
           one_or_more: Minst ett behörighetsområde måste väljas.
           granular: Granulär
@@ -8934,6 +8930,7 @@ sv:
           footer:
             text: "Sidfot"
             title: "Grundläggande HTML som renderas längst ned på sidan"
+          email: "E-postadress"
           embedded_scss:
             text: "Inbäddad CSS"
             title: "CSS som används när Discourse-kommentarer bäddas in på en annan webbplats"
@@ -9110,7 +9107,6 @@ sv:
         settings: "Inställningar"
         templates: "Mallar"
         templates_title: "E-postmallar"
-        preview_digest: "Förhandsgranska sammanfattning"
         advanced_test:
           title: "Avancerat test"
           desc: "Se hur Discourse hanterar mottagen e-post. För att kunna hantera e-posten korrekt klistrar du in hela e-postmeddelandet i original nedanför."
@@ -9136,7 +9132,11 @@ sv:
         send_test: "Skicka testmejl"
         sent_test: "skickat!"
         delivery_method: "Leveransmetod"
-        preview_digest_desc: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare."
+        preview_types:
+          digest: "Sammanfattning"
+          password_reset_code: "Kod för återställning av lösenord"
+        preview_default_theme: "Standard för webbplatsen"
+        preview_subject: "Ämne"
         refresh: "Uppdatera"
         send_digest_label: "Skicka detta resultat till:"
         send_digest: "Skicka"
@@ -9146,7 +9146,6 @@ sv:
         text: "text"
         html_preview: "Förhandsgranskning e-postinnehåll "
         last_seen_user: "Senast aktiv:"
-        no_result: "Hittade inga resultat för sammanfattning."
         reply_key: "Svarsnyckel"
         post_link_with_smtp: "Inläggs- och SMTP-information"
         skipped_reason: "Orsak till uteblivet utskick"
@@ -9232,6 +9231,8 @@ sv:
           no_previous: "Det finns inget tidigare värde."
           deleted: "Inget nytt värde. Registreringen raderades."
           filter_date_time: "Filtrera datum och tid"
+          api_key_allowed_ips_default: "Standard för webbplatsen"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             permanently_delete_post_revisions: "radera inläggsversioner permanent"
             mcp_client_updated: "uppdatera MCP OAuth-klient"
@@ -9544,6 +9545,9 @@ sv:
               description: "För inmatningsfält kan du ange vilken typ av inmatning som bör förväntas (text|e-post|datum|nummer|url|tel|färg)"
         preview_modal:
           title: "Förhandsgranskningsmall"
+        localizations:
+          title: "Översättningar"
+          unknown_source_language: "Okänd"
         field_placeholders:
           validations: "ange valideringar här"
           id: "ange-id-här"
@@ -10249,6 +10253,8 @@ sv:
           modal_no: "Nej, tillämpa enbart ändringar fr.o.m. nu"
         simple_list:
           add_item: "Lägg till objekt…"
+        ip_address_list:
+          remove_entry: "Ta bort %{entry}"
         json_schema:
           edit: Öppna redigerare
           modal_title: "Redigera %{name}"

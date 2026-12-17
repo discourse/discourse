@@ -11,7 +11,6 @@ es:
       title: "ideas"
       description: "Recopilar ideas y dejar que los miembros voten por sus favoritas."
   site_settings:
-    enable_ideas_category_type_setup: "Activa la opción del tipo de categoría «Ideas» al configurar la creación de una categoría."
     topic_voting_enabled: '¿Permitir a los usuarios votar sobre temas?'
     topic_voting_enable_vote_limits: 'Limitar el número de votos por usuario en función del nivel de confianza.'
     topic_voting_tl0_vote_limit: '¿Cuántos votos activos tienen permitidos los usuarios de NC0?'

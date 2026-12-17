@@ -41,6 +41,13 @@ a deferred, interactive Discourse discussion below each article.
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
   Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
   readers can see on the blog's public articles, by name, for a tag menu.
+- Related articles. Templates get `related_articles`: on an article page, up to three
+  other articles from the same blog, with the same fields as the cards in `articles`.
+  Articles that share a tag readers can see come first, newest first, and the latest
+  other articles fill the remaining places. The list is empty on standalone pages and
+  on every other page. The layout template gets it too, which is how a theme shows the
+  list below the discussion. The articles are only looked up when a template reads the
+  list, so a theme that doesn't show them costs nothing.
 - Standalone pages, such as Contact or Privacy, marked in the article settings. They're
   served at their own path and listed in the sitemap, but left out of the homepage,
   archive, search, tag and author pages, and the feed. They render with the `page`

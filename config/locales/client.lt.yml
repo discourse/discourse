@@ -3262,7 +3262,6 @@ lt:
       resend_countdown: "Išsiųsti kodą dar kartą (%{count}s)"
       code_resent: "Išsiuntėme naują kodą."
       use_different_email: "Naudokite kitą el. pašto adresą"
-      use_password_instead: "Prisijunkite naudodami savo slaptažodį"
       email_me_code: "Atsiųskite man vienkartinį prisijungimo kodą el. paštu"
       signup_title: "Sukurti naują paskyrą"
       user_fields_title: "Beveik baigta"
@@ -5735,6 +5734,8 @@ lt:
         icon_required: "Pasirinkite ikoną."
         groups_required: "Pasirinkite bent vieną grupę šiam patvirtinimo režimui."
       name: "Kategorijos pavadinimas"
+      description_mode:
+        simple: "Paprastas režimas"
       icon_search_placeholder: "Paieška…"
       description: "Aprašymas"
       logo: "Kategorijos logotipo paveikslėlis"
@@ -5766,9 +5767,6 @@ lt:
       change_in_category_topic: "Redaguoti aprašymą"
       latest_topics: "Naujausios temos"
       view_all_topics: "Peržiūrėti visas temas (%{number})"
-      description_updated: "Aprašymas atnaujintas"
-      description_expand: "Rodyti daugiau"
-      description_collapse: "Rodyti mažiau"
       already_used: "Ši spalva jau priskirta prie kitos kategorijos"
       color_palette: "Spalvų paletė"
       security: "Saugumo"
@@ -7852,9 +7850,6 @@ lt:
             server_settings:
               title: "Serverio nustatymai"
               header_description: "Konfigūruokite nariams siunčiamų el. laiškų nustatymus"
-            preview_summary:
-              title: "Peržiūrėti santrauką"
-              header_description: "Peržiūrėti neaktyviems vartotojams siunčiamų apibendrinamųjų el. laiškų turinį"
             advanced_test:
               title: "Išplėstinis testas"
               header_description: "Sužinokite, kaip Discourse apdoroja gautus el. laiškus"
@@ -7906,7 +7901,6 @@ lt:
           header_description: "Įskiepiai praturtina jūsų bendruomenę papildomomis funkcijomis. Žemiau pateikiami tiek iš anksto įdiegti, tiek pasirinktiniai įskiepiai."
         api_keys:
           title: "API raktai"
-          header_description: "API raktų funkcija leidžia saugiai integruoti „Discourse“ su išorinėmis sistemomis ir automatizuoti veiksmus. Administratoriai gali kurti raktus su konkrečiomis taikymo sritimis, kad galėtų kontroliuoti prieigą prie išteklių ir konfidencialių duomenų. Taikymo sritys riboja funkcionalumą, užtikrinant didesnį saugumą."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -8630,7 +8624,6 @@ lt:
         no_custom_groups: "Sukurti naują pasirinktinę grupę"
       api_keys:
         title: "API raktai"
-        description: "API raktų funkcija leidžia saugiai integruoti „Discourse“ su išorinėmis sistemomis ir automatizuoti veiksmus. Administratoriai gali kurti raktus su konkrečiais taikymo sritimis, kad galėtų kontroliuoti prieigą prie išteklių ir jautrių duomenų. Taikymo sritys riboja funkcionalumą, užtikrindamos didesnį saugumą."
         add: "Pridėti API raktą"
         edit: "Redaguoti"
         save: "Išsaugoti"
@@ -8643,6 +8636,9 @@ lt:
         revoked: "Atšauktas"
         delete: Ištrinti visam laikui
         no_api_keys: "Dar neturite jokių API raktų."
+        ip_access:
+          restricted: "Apribota"
+          blocked: "Užblokuota"
       api:
         generate_master: "Generuoti pagrindinį API raktą"
         none: "Šiuo metu nėra jokių aktyvių API raktų."
@@ -8671,6 +8667,9 @@ lt:
         single_user: "Vienas vartotojas"
         user_placeholder: Įveskite vartotojo vardą
         description_placeholder: Kam bus naudojamas šis raktas?
+        ip:
+          site: "Numatytoji svetainė"
+          default_label: "Numatytoji svetainė:"
         save: Saugoti
         revoked: Atšauktas
         expires: Galiojimo laikas baigiasi
@@ -8681,12 +8680,8 @@ lt:
           never: Niekada
           until: "Iki %{date}"
         delete: Ištrinti visam laikui
-        not_shown_again: Šis raktas daugiau nebus rodomas. Prieš tęsdami būtinai nukopijuokite.
         continue: Tęsti
         scopes:
-          description: |
-            Naudodami taikymo sritis, galite apriboti API raktą iki konkretaus galinių taškų rinkinio.
-            Taip pat galite apibrėžti, kurie parametrai bus leidžiami. Kelias reikšmes atskirkite kableliais.
           title: Taikymo sritys
           one_or_more: Turi būti pasirinkta bent viena taikymo sritis.
           granular: Granular
@@ -9113,6 +9108,7 @@ lt:
             text: "Po viršaus"
           footer:
             text: "Apačia"
+          email: "E. paštas"
           embedded_scss:
             text: "Įterptas CSS"
           color_definitions:
@@ -9196,7 +9192,10 @@ lt:
         user: "Vartotojas"
         test_email_address: "el. pašto adresas testavimui"
         sent_test: "išsiųsta!"
-        preview_digest_desc: "Parodyti el. laiško turinį, siunčiamą neaktyviems vartotojams"
+        preview_types:
+          digest: "Santrauka"
+        preview_default_theme: "Numatytoji svetainė"
+        preview_subject: "Tema"
         refresh: "Atnaujinti"
         send_digest_label: "Siųsti šį rezultatą:"
         send_digest: "Siųsti"
@@ -9204,7 +9203,6 @@ lt:
         html: "html"
         text: "tekstas"
         html_preview: "El. Pašto turinio peržiūra"
-        no_result: "Nerasta rezultatų suvestinei."
         incoming_emails:
           from_address: "Nuo"
           to_addresses: "Kam"
@@ -9271,6 +9269,8 @@ lt:
           modal_title: "Detalės"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
+          api_key_allowed_ips_default: "Numatytoji svetainė"
+          api_key_allowed_ips_none: "Nėra"
           actions:
             mcp_client_updated: "atnaujinti MCP OAuth klientą"
             delete_user: "ištrinti vartotoją"
@@ -9458,6 +9458,9 @@ lt:
               key: "maksimalus"
             type:
               key: "tipas"
+        localizations:
+          title: "Vertimai"
+          unknown_source_language: "Nežinoma"
       impersonate:
         title: "apsimesti kitu vartotoju"
         help: "Naudok šį įrankį, kad pavaizduotum kito vartotojo paskyrą dėl klaidų paieškos ir sistemos atstatymo. Kai tik baigsi procedūrą, turėsi atsijungti."
@@ -9880,6 +9883,8 @@ lt:
         default_categories:
           modal_yes: "Taip"
           modal_no: "Ne, taikykite pakeitimus tik į priekį"
+        ip_address_list:
+          remove_entry: "Pašalinti %{entry}"
         json_schema:
           edit: Paleiskite redaktorių
           modal_title: "Redaguoti %{name}"

@@ -347,9 +347,17 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: SchemaDefinition.integer(minimum: 1),
-          from: SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
-          to: SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+          topic_id: SchemaDefinition.integer(minimum: 1, description: "ID of the topic"),
+          from:
+            SchemaDefinition.string(
+              pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              description: "First day to include, as YYYY-MM-DD (default 30 days ago)",
+            ),
+          to:
+            SchemaDefinition.string(
+              pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              description: "Last day to include, as YYYY-MM-DD (default today)",
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -359,15 +367,29 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        topic = Topic.find_by(id: arguments.fetch("topic_id"))
-        if topic.blank? || !request_context.guardian.can_see?(topic)
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments.fetch("topic_id"),
+            guardian: request_context.guardian,
+            from: arguments["from"],
+            to: arguments["to"],
+          ) do |topic|
+            ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+          end,
+        )
+      end
+
+      # The block runs each caller's own check on the topic before stats load.
+      def self.read!(topic_id, guardian:, from: nil, to: nil)
+        topic = Topic.find_by(id: topic_id)
+        if topic.blank? || !guardian.can_see?(topic)
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.topic_not_found")
         end
-        ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :read)
+        yield topic if block_given?
 
-        from = arguments["from"] ? parse_date(arguments["from"]) : 30.days.ago.to_date
-        to = arguments["to"] ? parse_date(arguments["to"]) : Date.current
-        stats = TopicViewStatsQuery.call(topic:, guardian: request_context.guardian, from:, to:)
+        range_from = from ? parse_date(from) : 30.days.ago.to_date
+        range_to = to ? parse_date(to) : Date.current
+        stats = TopicViewStatsQuery.call(topic:, guardian:, from: range_from, to: range_to)
         rows =
           stats.map do |stat|
             {
@@ -376,22 +398,22 @@ module DiscourseMcp
             }
           end
 
-        ToolHelpers.text_and_structured(
+        {
           topic_id: topic.id,
           view_stats: rows,
           meta: {
-            from: arguments["from"],
-            to: arguments["to"],
-            default_range_days: arguments["from"] || arguments["to"] ? nil : 30,
+            from:,
+            to:,
+            default_range_days: from || to ? nil : 30,
             upstream_max_rows: TopicViewStatsQuery::MAX_STATS,
             returned: rows.length,
           },
-        )
+        }
       end
 
       def self.parse_date(value)
         Date.iso8601(value)
-      rescue Date::Error
+      rescue Date::Error, TypeError
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.invalid_date")
       end
       private_class_method :parse_date
@@ -477,6 +499,7 @@ module DiscourseMcp
           truncated: SchemaDefinition::BOOLEAN,
           accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
           topic_accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
+          uploads: SchemaDefinition.array(items: PostUploads::UPLOAD_SCHEMA),
         )
 
       def self.call(arguments:, request_context:)
@@ -494,6 +517,8 @@ module DiscourseMcp
             :accepted_answer,
             :topic_accepted_answer,
           )
+        uploads = PostUploads.visible(PostUploads.for_post(post), request_context)
+        result[:uploads] = uploads.map { |upload| PostUploads.as_json(upload) }
         ToolHelpers.text_and_structured(result)
       end
     end

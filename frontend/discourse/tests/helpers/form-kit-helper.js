@@ -292,14 +292,19 @@ class Field {
         );
         await click(radio);
         break;
-      case "color":
-        const swatch = this.element.querySelector(
-          `.form-kit__control-color-swatch[data-color="${value.toUpperCase()}"]`
+      case "color": {
+        const paletteButton = this.element.querySelector(
+          ".form-kit__control-color-swatches-btn"
         );
-        if (swatch) {
-          await click(swatch);
+        const selector = `.form-kit__control-color-swatch[data-color="${value.toUpperCase()}"]`;
+        if (paletteButton) {
+          await click(paletteButton);
+          await click(`.color-swatches-menu-content ${selector}`);
+        } else {
+          await click(this.element.querySelector(selector));
         }
         break;
+      }
       default:
         throw new Error("Unsupported field type");
     }
