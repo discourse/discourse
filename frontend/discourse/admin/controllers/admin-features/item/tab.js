@@ -3,23 +3,30 @@ import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 
-// Spike: query params of embedded tabs. Today's lists write their filters
-// and sorting to the URL themselves (DFilterControls); the tab hands them
-// back on load, so filtered views can be shared. `list` (the users list
-// picker) is a real query param, so Back moves between lists.
+// Spike: query params of embedded tabs, so filtered views can be shared.
+// Tabs report changes to the params declared here (`list` pushes, so Back
+// moves between users lists). Today's lists that write their own filters
+// and sorting to the URL (DFilterControls) get them handed back on load.
 export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
+  @tracked filter = null;
   @tracked list = null;
+  @tracked type = null;
 
-  queryParams = ["list"];
+  queryParams = ["filter", "list", "type"];
 
   get tabQueryParams() {
-    return { ...this.router.currentRoute?.queryParams, list: this.list };
+    const { filter, list, type } = this;
+    return { ...this.router.currentRoute?.queryParams, filter, list, type };
   }
 
   @action
-  changeTabQueryParams({ list }) {
-    this.list = list;
+  changeTabQueryParams(params) {
+    for (const [name, value] of Object.entries(params)) {
+      if (this.queryParams.includes(name)) {
+        this[name] = value ?? null;
+      }
+    }
   }
 }

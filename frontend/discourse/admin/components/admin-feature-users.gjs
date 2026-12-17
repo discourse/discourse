@@ -38,7 +38,10 @@ export default class AdminFeatureUsers extends Component {
 
   @action
   selectList(value) {
-    this.args.onChangeQueryParams({ list: value === "active" ? null : value });
+    this.args.onChangeQueryParams({
+      list: value === "active" ? null : value,
+      filter: null,
+    });
   }
 
   @action

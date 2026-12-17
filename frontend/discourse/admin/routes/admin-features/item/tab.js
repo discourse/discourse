@@ -5,6 +5,11 @@ import DiscourseRoute from "discourse/routes/discourse";
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service router;
 
+  queryParams = {
+    filter: { replace: true },
+    type: { replace: true },
+  };
+
   model(params) {
     const { section, item } = this.modelFor("adminFeatures.item") ?? {};
     const tab = item?.tabs.find((t) => t.id === params.tab_id);

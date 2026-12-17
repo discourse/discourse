@@ -9,7 +9,8 @@ import { INPUT_DELAY } from "discourse/lib/environment";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Spike: People › Groups › All groups is today's groups list (GroupList, as
-// on /admin/groups), loading in the tab instead of through route params.
+// on /admin/groups), loading in the tab; filter and type live in the tab's
+// query params.
 export default class AdminFeatureGroups extends Component {
   @service store;
 
@@ -21,6 +22,8 @@ export default class AdminFeatureGroups extends Component {
 
   constructor() {
     super(...arguments);
+    this.filter = this.args.queryParams?.filter ?? "";
+    this.type = this.args.queryParams?.type ?? null;
     this.load();
   }
 
@@ -42,6 +45,7 @@ export default class AdminFeatureGroups extends Component {
   @action
   onTypeChanged(type) {
     this.type = type;
+    this.args.onChangeQueryParams?.({ type });
     this.load();
   }
 
@@ -52,6 +56,7 @@ export default class AdminFeatureGroups extends Component {
 
   #filter(filter) {
     this.filter = filter;
+    this.args.onChangeQueryParams?.({ filter: filter || null });
     this.load();
   }
 

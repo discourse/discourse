@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { fillIn, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
@@ -24,5 +25,34 @@ module("Integration | Component | AdminFeatureGroups", function (hooks) {
     await waitFor(".group-box[data-group-name='mods']");
 
     assert.dom(".group-box").exists({ count: 1 });
+  });
+
+  test("starts from the tab's query params and reports filter changes", async function (assert) {
+    pretender.get("/groups.json", ({ queryParams: { filter, type } }) => {
+      assert.step(`${filter} ${type}`);
+      return response({
+        groups: [],
+        extras: { type_filters: [] },
+        total_rows_groups: 0,
+      });
+    });
+    const params = new (class {
+      @tracked values = { filter: "mods", type: "custom" };
+      change = (changes) => (this.values = { ...this.values, ...changes });
+    })();
+
+    await render(
+      <template>
+        <AdminFeatureGroups
+          @onChangeQueryParams={{params.change}}
+          @queryParams={{params.values}}
+        />
+      </template>
+    );
+    await fillIn(".groups-header-filters-name", "staff");
+    await waitFor(".groups-header-filters-name");
+
+    assert.verifySteps(["mods custom", "staff custom"]);
+    assert.strictEqual(params.values.filter, "staff");
   });
 });
