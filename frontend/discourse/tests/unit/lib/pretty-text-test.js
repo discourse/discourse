@@ -3066,6 +3066,57 @@ var bar = 'bar';
     assert.false(cookedLongRun.includes("news"));
   });
 
+  test("watched words contextual assertions preserve genuine boundaries alongside censorship", function (assert) {
+    const clubEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(note)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(\\b(?:book )?club :heart:)": {
+            word: "\\b(?:book )?club :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedNotebook = clubEngine.cook("notebook club :heart:");
+    assert.true(cookedNotebook.startsWith("<p>■■■■book <img "));
+    assert.true(cookedNotebook.includes('title=":star:"'));
+    assert.false(cookedNotebook.includes('title=":heart:"'));
+
+    const flankedEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(^\\s*big news :heart:|\\bnews :heart:(?: \\W{3})?)": {
+            word: "^\\s*big news :heart:|\\bnews :heart:(?: \\W{3})?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(tag(?= secret|\\s*$))": {
+            word: "tag(?= secret|\\s*$)",
+            replacement: "label",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedFlanked = flankedEngine.cook("secret big news :heart: secret");
+    assert.true(cookedFlanked.startsWith("<p>■■■■■■ big <img "));
+    assert.true(cookedFlanked.includes('title=":star:"'));
+    assert.true(cookedFlanked.endsWith(" ■■■■■■</p>"));
+
+    const cookedTag = flankedEngine.cook("tag secret :heart:");
+    assert.true(cookedTag.startsWith("<p>tag ■■■■■■ <img "));
+    assert.false(cookedTag.includes("label"));
+    assert.strictEqual(flankedEngine.cook("tag secret"), "<p>tag ■■■■■■</p>");
+    assert.strictEqual(flankedEngine.cook("tag"), "<p>label</p>");
+  });
+
   test("watched words replace with bad regex", function (assert) {
     const opts = {
       siteSettings: { watched_words_regular_expressions: true },
