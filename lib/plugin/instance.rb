@@ -794,11 +794,11 @@ class Plugin::Instance
   def notify_after_initialize
     initializers.each do |callback|
       callback.call(self)
-    rescue ActiveRecord::StatementInvalid => e
-      # When running `db:migrate` for the first time on a new database,
-      # plugin initializers might try to use models.
+    rescue ActiveRecord::StatementInvalid, RuntimeError => e
+      # While migrations are pending (e.g. during `db:migrate`), plugin
+      # initializers might use models whose tables or enum columns don't exist yet.
       # Tolerate it.
-      raise e unless e.message.try(:include?, "PG::UndefinedTable")
+      raise e unless pending_migration_error?(e)
     end
   end
 
@@ -2081,5 +2081,14 @@ class Plugin::Instance
       use_new_show_route: true,
       auto_generated: true,
     }
+  end
+
+  def pending_migration_error?(error)
+    if error.is_a?(ActiveRecord::StatementInvalid)
+      error.message.to_s.include?("PG::UndefinedTable")
+    else
+      # Raised by Rails when an enum's column has not been added yet
+      error.message.to_s.start_with?("Undeclared attribute type for enum")
+    end
   end
 end
