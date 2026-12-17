@@ -8362,8 +8362,6 @@ en:
             search:
               settings:
                 name: "Settings"
-              synonyms:
-                name: "Synonyms"
             composer:
               formatting:
                 name: "Formatting"
@@ -8388,8 +8386,6 @@ en:
             badges:
               badges:
                 name: "Badges"
-              groupings:
-                name: "Groupings"
               settings:
                 name: "Settings"
             users:

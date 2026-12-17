@@ -334,10 +334,6 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             covers: ["adminConfig.search.settings"],
           },
-          {
-            id: "synonyms",
-            href: "/admin/site_settings/category/all_results?filter=search",
-          },
         ],
       },
     ],
@@ -410,10 +406,6 @@ export const ADMIN_IA_SECTIONS = [
         tabs: [
           {
             id: "badges",
-            route: "adminBadges",
-          },
-          {
-            id: "groupings",
             route: "adminBadges",
           },
           {

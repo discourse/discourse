@@ -184,7 +184,7 @@ tabs:
     toggle_setting: ai_translation_enabled
 - section: member-experience
   item: search
-  after: synonyms
+  after: settings
   tab:
     id: ai-search
     ai: true

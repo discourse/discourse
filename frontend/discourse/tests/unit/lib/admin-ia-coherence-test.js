@@ -17,7 +17,6 @@ const NOT_IN_PLACE_YET = [
   "all-settings/settings",
   "backups/backups",
   "backups/logs",
-  "badges/groupings",
   "dashboard/engagement",
   "dashboard/highlights",
   "dashboard/search",
@@ -26,7 +25,6 @@ const NOT_IN_PLACE_YET = [
   "email-settings/appearance",
   "localization/site-texts",
   "reports/reports",
-  "search/synonyms",
 ];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
