@@ -286,6 +286,137 @@ function findCensoredRanges(
   return ranges.length > 0 ? ranges : null;
 }
 
+function findCensoredRangesWithDenyList(
+  content,
+  censor,
+  state,
+  enableShortcuts,
+  inlineEmoji,
+  customEmojiTranslation,
+  emojiDenyList
+) {
+  if (!censor) {
+    return null;
+  }
+
+  let activeDenied = null;
+  if (emojiDenyList?.length > 0) {
+    for (const emoji of emojiDenyList) {
+      const token = `:${emoji}:`;
+      if (content.includes(token)) {
+        activeDenied = activeDenied || [];
+        activeDenied.push(token);
+      }
+    }
+  }
+
+  if (!activeDenied) {
+    return findCensoredRanges(
+      content,
+      censor,
+      state,
+      enableShortcuts,
+      inlineEmoji,
+      customEmojiTranslation
+    );
+  }
+
+  let stripped = content;
+  let indexMap = Array.from({ length: content.length }, (_, idx) => idx);
+  for (const token of activeDenied) {
+    const tokenLen = token.length;
+    const parts = [];
+    const nextMap = [];
+    let lastPos = 0;
+    let idx = stripped.indexOf(token);
+    while (idx !== -1) {
+      parts.push(stripped.slice(lastPos, idx));
+      for (let k = lastPos; k < idx; k++) {
+        nextMap.push(indexMap[k]);
+      }
+      lastPos = idx + tokenLen;
+      idx = stripped.indexOf(token, lastPos);
+    }
+    parts.push(stripped.slice(lastPos));
+    for (let k = lastPos; k < stripped.length; k++) {
+      nextMap.push(indexMap[k]);
+    }
+    stripped = parts.join("");
+    indexMap = nextMap;
+  }
+
+  const strippedRanges = findCensoredRanges(
+    stripped,
+    censor,
+    state,
+    enableShortcuts,
+    inlineEmoji,
+    customEmojiTranslation
+  );
+  if (!strippedRanges) {
+    return null;
+  }
+
+  const mappedRanges = [];
+  for (const { start, end } of strippedRanges) {
+    let runStart = indexMap[start];
+    let runEnd = runStart + 1;
+    for (let k = start + 1; k < end; k++) {
+      const origIdx = indexMap[k];
+      if (origIdx === runEnd) {
+        runEnd++;
+      } else {
+        mappedRanges.push({ start: runStart, end: runEnd });
+        runStart = origIdx;
+        runEnd = origIdx + 1;
+      }
+    }
+    mappedRanges.push({ start: runStart, end: runEnd });
+  }
+
+  return mappedRanges;
+}
+
+function findReplacerMatches(regex, str, unicode) {
+  const matches = [];
+  regex.lastIndex = 0;
+  let match = regex.exec(str);
+  while (match) {
+    const captured = match[1];
+    if (captured !== undefined) {
+      const matchIndex = match.index + match[0].indexOf(captured);
+      matches.push({ start: matchIndex, end: matchIndex + captured.length });
+    }
+    if (match[0].length === 0) {
+      regex.lastIndex =
+        match.index +
+        (unicode && str.codePointAt(match.index) > 0xffff ? 2 : 1);
+    }
+    match = regex.exec(str);
+  }
+  return matches;
+}
+
+function intersectMatches(unmasked, masked) {
+  const shared = [];
+  let uIdx = 0;
+  let mIdx = 0;
+  while (uIdx < unmasked.length && mIdx < masked.length) {
+    const u = unmasked[uIdx];
+    const m = masked[mIdx];
+    if (u.start === m.start && u.end === m.end) {
+      shared.push(u);
+      uIdx++;
+      mIdx++;
+    } else if (u.start < m.start || (u.start === m.start && u.end < m.end)) {
+      uIdx++;
+    } else {
+      mIdx++;
+    }
+  }
+  return shared;
+}
+
 function stripDeniedEmoji(content, token, censoredRanges) {
   if (!censoredRanges || censoredRanges.length === 0) {
     return content.replaceAll(token, "");
@@ -369,67 +500,68 @@ function applyEmoji(
   let censoredRanges = null;
 
   if (content && watchedWordReplacers) {
-    censoredRanges = findCensoredRanges(
+    censoredRanges = findCensoredRangesWithDenyList(
       content,
       censor,
       state,
       enableShortcuts,
       inlineEmoji,
-      customEmojiTranslation
+      customEmojiTranslation,
+      emojiDenyList
     );
 
     let matchInput = censoredRanges
       ? applyCensoredRanges(content, censoredRanges)
       : content;
+    let anyReplaced = false;
 
     for (const { regex, replacement, unicode } of watchedWordReplacers) {
-      regex.lastIndex = 0;
-      let match = regex.exec(matchInput);
-      if (!match) {
+      let matches = findReplacerMatches(regex, content, unicode);
+      if (matches.length === 0) {
         continue;
+      }
+
+      if (censoredRanges) {
+        const maskedMatches = findReplacerMatches(regex, matchInput, unicode);
+        if (maskedMatches.length === 0) {
+          continue;
+        }
+        matches = intersectMatches(matches, maskedMatches);
+        if (matches.length === 0) {
+          continue;
+        }
       }
 
       const parts = [];
       let lastPos = 0;
       let cIdx = 0;
       let delta = 0;
-      while (match) {
-        const captured = match[1];
-        if (captured !== undefined) {
-          const matchIndex = match.index + match[0].indexOf(captured);
-          const matchEnd = matchIndex + captured.length;
-          if (matchIndex >= lastPos) {
-            let blockedByCensor = false;
-            if (censoredRanges) {
-              while (
-                cIdx < censoredRanges.length &&
-                censoredRanges[cIdx].end <= matchIndex
-              ) {
-                censoredRanges[cIdx].start += delta;
-                censoredRanges[cIdx].end += delta;
-                cIdx++;
-              }
-              if (
-                cIdx < censoredRanges.length &&
-                censoredRanges[cIdx].start < matchEnd
-              ) {
-                blockedByCensor = true;
-              }
+      for (const { start: matchIndex, end: matchEnd } of matches) {
+        if (matchIndex >= lastPos) {
+          let blockedByCensor = false;
+          if (censoredRanges) {
+            while (
+              cIdx < censoredRanges.length &&
+              censoredRanges[cIdx].end <= matchIndex
+            ) {
+              censoredRanges[cIdx].start += delta;
+              censoredRanges[cIdx].end += delta;
+              cIdx++;
             }
-
-            if (!blockedByCensor) {
-              parts.push(content.slice(lastPos, matchIndex), replacement);
-              lastPos = matchEnd;
-              delta += replacement.length - captured.length;
+            if (
+              cIdx < censoredRanges.length &&
+              censoredRanges[cIdx].start < matchEnd
+            ) {
+              blockedByCensor = true;
             }
           }
+
+          if (!blockedByCensor) {
+            parts.push(content.slice(lastPos, matchIndex), replacement);
+            lastPos = matchEnd;
+            delta += replacement.length - (matchEnd - matchIndex);
+          }
         }
-        if (match[0].length === 0) {
-          regex.lastIndex =
-            match.index +
-            (unicode && matchInput.codePointAt(match.index) > 0xffff ? 2 : 1);
-        }
-        match = regex.exec(matchInput);
       }
 
       if (censoredRanges) {
@@ -443,10 +575,15 @@ function applyEmoji(
       if (lastPos > 0 || parts.length > 0) {
         parts.push(content.slice(lastPos));
         content = parts.join("");
+        anyReplaced = true;
         matchInput = censoredRanges
           ? applyCensoredRanges(content, censoredRanges)
           : content;
       }
+    }
+
+    if (!anyReplaced) {
+      censoredRanges = null;
     }
   }
 
