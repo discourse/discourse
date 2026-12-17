@@ -10,6 +10,7 @@ import {
   allToggleSettings,
   toggleSettingFor,
 } from "discourse/admin/lib/admin-ia-toggles";
+import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import {
   addAdminFeature,
   addAdminFeatureTab,
@@ -273,5 +274,21 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.true(
       listedAdminIaSections({ admin: true }).some((s) => s.id === "collaborate")
     );
+  });
+
+  test("canOpenAdminPage", function (assert) {
+    const moderator = { admin: false, moderator: true };
+    const opens = (url) => canOpenAdminPage(url, moderator);
+
+    assert.true(opens("/admin/features/moderation"));
+    assert.true(opens("/admin/features/people/users/all-users?list=new"));
+    assert.true(opens("/admin/users/list/active"), "the server decides");
+    assert.false(opens("/admin/features/appearance"));
+    assert.false(
+      opens("/admin/features/moderation/spam"),
+      "admin-only feature"
+    );
+    assert.false(opens("/admin/recent-changes"));
+    assert.true(canOpenAdminPage("/admin/recent-changes", { admin: true }));
   });
 });

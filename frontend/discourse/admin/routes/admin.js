@@ -22,7 +22,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   // Spike: History and Favorites for the `admin_new_navigation` upcoming change.
   get #usesNewNavigation() {
-    return this.siteSettings.admin_new_navigation && this.currentUser?.admin;
+    return this.siteSettings.admin_new_navigation && this.currentUser?.staff;
   }
 
   titleToken() {
@@ -71,7 +71,7 @@ export default class AdminRoute extends DiscourseRoute {
   // the change, not during it: routes that redirect (e.g. the users list
   // index) would otherwise break the URL update.
   redirectToEmbeddedTab(transition) {
-    if (!this.#usesNewNavigation) {
+    if (!this.#usesNewNavigation || !this.currentUser.admin) {
       return;
     }
     next(() => {

@@ -29,7 +29,8 @@ const PINNED = [
 ];
 
 // Moderators have no Home: /admin stays their dashboard. Their pinned links
-// mirror today's moderator sidebar; `item` is the feature each one opens.
+// mirror today's moderator sidebar, plus History; `item` is the feature each
+// one opens.
 const MODERATOR_PINNED = [
   {
     name: "admin_ia_dashboard",
@@ -37,6 +38,12 @@ const MODERATOR_PINNED = [
     key: "dashboard",
     icon: "gauge-high",
     item: "dashboard",
+  },
+  {
+    name: "admin_ia_history",
+    route: "adminHistory",
+    key: "history",
+    icon: "clock-rotate-left",
   },
   {
     name: "admin_review",
@@ -231,8 +238,7 @@ function favoritesSection(favorites) {
   };
 }
 
-// Moderators get the same navigation, trimmed to what they can use. Favorites
-// (the admin-features-favorites service) are admin-only.
+// Moderators get the same navigation, trimmed to what they can use.
 export function newNavigationSections({
   router,
   moderator = false,
@@ -268,7 +274,7 @@ export function newNavigationSections({
       hideSectionHeader: true,
       links: pinnedLinks({ moderator }),
     },
-    ...(favorites && !moderator ? [favoritesSection(favorites)] : []),
+    ...(favorites ? [favoritesSection(favorites)] : []),
     {
       name: "features",
       text: i18n("admin.new_navigation.sidebar.features"),

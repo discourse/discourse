@@ -91,6 +91,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       pinned.links.map((l) => [l.name, l.route]),
       [
         ["admin_ia_dashboard", "admin.dashboard"],
+        ["admin_ia_history", "adminHistory"],
         ["admin_review", "review"],
         ["admin_ia_users", "adminFeatures.item"],
         ["admin_ia_whats_new", "admin.whatsNew"],
@@ -172,12 +173,11 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       ["reorder", ["/admin/badges", "/admin/users"]],
       ["add", "/admin/backups"],
     ]);
-    assert.strictEqual(
-      newNavigationSections({ router: {}, favorites, moderator: true }).find(
+    assert.true(
+      newNavigationSections({ router: {}, favorites, moderator: true }).some(
         (s) => s.name === "favorites"
       ),
-      undefined,
-      "not for moderators"
+      "moderators too"
     );
   });
 });

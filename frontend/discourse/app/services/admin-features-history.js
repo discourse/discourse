@@ -1,14 +1,17 @@
 import { tracked } from "@glimmer/tracking";
-import Service from "@ember/service";
+import Service, { service } from "@ember/service";
+import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 const URL = "/admin/features/history.json";
 const MAX_VISITS = 500;
 
-// Spike: the admin pages this admin visited, stored per admin on the server
-// (which keeps 30 days, up to 500 visits).
+// Spike: the admin pages this staff member visited, stored per user on the
+// server (which keeps 30 days, up to 500 visits).
 export default class AdminFeaturesHistory extends Service {
+  @service currentUser;
+
   @tracked visits = [];
 
   #loading;
@@ -17,10 +20,9 @@ export default class AdminFeaturesHistory extends Service {
     this.#loading ??= ajax(URL)
       .then(
         (result) =>
-          (this.visits = result.visits.map((visit) => ({
-            ...visit,
-            at: Date.parse(visit.at),
-          })))
+          (this.visits = result.visits
+            .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
+            .map((visit) => ({ ...visit, at: Date.parse(visit.at) })))
       )
       .catch(() => (this.#loading = null));
     return this.#loading;

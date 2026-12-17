@@ -348,6 +348,21 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
 acceptance("Admin - new navigation for moderators", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+  needs.pretender((server, helper) => {
+    const page = (url, title) => ({ url, title, icon: "link", at: new Date() });
+    server.get("/admin/features/history.json", () =>
+      helper.response({
+        visits: [
+          page("/admin/features/people/users/all-users", "Users"),
+          page("/admin/features/appearance/branding/logo", "Logo"),
+        ],
+      })
+    );
+    server.post("/admin/features/history.json", () => helper.response({}));
+    server.get("/admin/features/favorites.json", () =>
+      helper.response({ pages: [page("/admin/all-settings", "All settings")] })
+    );
+  });
 
   test("shows only what moderators can use", async function (assert) {
     await visit("/admin/features/people");
@@ -377,8 +392,22 @@ acceptance("Admin - new navigation for moderators", function (needs) {
   });
 
   test("admin-only pages send moderators to the dashboard", async function (assert) {
-    await visit("/admin/history");
+    await visit("/admin/all-settings");
 
     assert.strictEqual(currentURL(), "/admin");
+  });
+
+  test("History and Favorites leave out pages only admins can open", async function (assert) {
+    await visit("/admin/history");
+
+    assert.strictEqual(currentURL(), "/admin/history");
+    const titles = [...document.querySelectorAll(".admin-feature-tile__title")];
+    assert.true(titles.some((title) => title.textContent === "Users"));
+    assert.false(titles.some((title) => title.textContent === "Logo"));
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='favorites'] .sidebar-section-link"
+      )
+      .doesNotExist();
   });
 });

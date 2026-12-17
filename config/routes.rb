@@ -178,13 +178,13 @@ Discourse::Application.routes.draw do
       get "recent-changes" => "staff#index", :constraints => staff_html
       get "features" => "staff#index", :constraints => staff_html
       get "features/explore" => "features#explore", :constraints => AdminConstraint.new
-      get "features/history" => "features#history", :constraints => AdminConstraint.new
-      post "features/history" => "features#record_visit", :constraints => AdminConstraint.new
-      delete "features/history" => "features#clear_history", :constraints => AdminConstraint.new
-      get "features/favorites" => "features#favorites", :constraints => AdminConstraint.new
-      post "features/favorites" => "features#add_favorite", :constraints => AdminConstraint.new
-      put "features/favorites" => "features#reorder_favorites", :constraints => AdminConstraint.new
-      delete "features/favorites" => "features#remove_favorite", :constraints => AdminConstraint.new
+      get "features/history" => "feature_pages#history"
+      post "features/history" => "feature_pages#record_visit"
+      delete "features/history" => "feature_pages#clear_history"
+      get "features/favorites" => "feature_pages#favorites"
+      post "features/favorites" => "feature_pages#add_favorite"
+      put "features/favorites" => "feature_pages#reorder_favorites"
+      delete "features/favorites" => "feature_pages#remove_favorite"
       get "features/:section_id" => "staff#index", :constraints => staff_html
       get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
       get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
