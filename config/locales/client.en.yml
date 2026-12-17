@@ -8282,12 +8282,6 @@ en:
                 name: "Setup wizard"
               design_wizard:
                 name: "Design wizard"
-            manage_account:
-              settings:
-                name: "Settings"
-            support:
-              settings:
-                name: "Settings"
             updates:
               what_s_new:
                 name: "What's new"

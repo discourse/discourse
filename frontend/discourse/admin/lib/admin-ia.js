@@ -48,23 +48,13 @@ export const ADMIN_IA_SECTIONS = [
         id: "manage-account",
         icon: "id-card",
         currentHref: "/admin/section/account",
-        tabs: [
-          {
-            id: "settings",
-            route: "adminSection.account",
-          },
-        ],
+        tabs: [],
       },
       {
         id: "support",
         icon: "life-ring",
         currentHref: "/admin/section/account",
-        tabs: [
-          {
-            id: "settings",
-            route: "adminSection.account",
-          },
-        ],
+        tabs: [],
       },
       {
         id: "updates",
@@ -104,7 +94,7 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "incoming",
-            href: "/admin/email",
+            hasSettings: true,
           },
           {
             id: "appearance",

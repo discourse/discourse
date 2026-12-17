@@ -2855,71 +2855,71 @@ email:
   reply_by_email_enabled:
     default: false
     validator: "ReplyByEmailEnabledValidator"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
     admin_level: common
   reply_by_email_address:
     default: ""
     validator: "ReplyByEmailAddressValidator"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
     admin_level: common
   alternative_reply_by_email_addresses:
     default: ""
     validator: "AlternativeReplyByEmailAddressesValidator"
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   find_related_post_with_key:
     default: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
     admin_level: legacy
   manual_polling_enabled:
     default: false
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_enabled:
     default: false
     validator: "POP3PollingEnabledSettingValidator"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_ssl:
     default: true
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_openssl_verify:
     default: true
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_period_mins:
     default: 5
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_host:
     default: ""
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_port:
     default: 995
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_username:
     default: ""
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_password:
     default: ""
     secret: true
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   pop3_polling_delete_from_server:
     default: true
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   log_mail_processing_failures:
     default: false
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   incoming_email_prefer_html:
     default: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   strip_incoming_email_lines:
     default: false
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   email_in:
     default: false
     client: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   email_in_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2932,7 +2932,7 @@ email:
   email_in_authserv_id:
     default: ""
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   email_in_spam_header:
     type: enum
     default: "none"
@@ -2942,7 +2942,7 @@ email:
       - X-Spam-Status
       - X-SES-Spam-Verdict
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   enable_smtp:
     default: false
     client: true
@@ -2995,7 +2995,7 @@ email:
     default: 90
     max: 36500
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   delete_email_logs_after_days:
     default: 90
     max: 36500
@@ -3009,14 +3009,14 @@ email:
   enable_staged_users:
     default: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   email_in_allow_system_user_fallback:
     default: false
     hidden: true
   maximum_staged_users_per_email:
     default: 10
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   maximum_recipients_per_new_group_email:
     default: 10
     min: 1
@@ -3027,21 +3027,21 @@ email:
     type: list
     list_type: simple
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   block_auto_generated_emails:
     default: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   ignore_by_title:
     type: list
     list_type: simple
     default: ""
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   ignore_by_title_regex:
     default: ""
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   mailgun_api_key:
     default: ""
     regex: '^((key-)?\h{32}|\h{32}-\h{8}-\h{8})$'
@@ -3105,13 +3105,13 @@ email:
     default: "pkcs7|x-vcard|pgp-keys|pgp-signature"
     list_type: compact
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   blocked_attachment_filenames:
     type: list
     default: "smime.p7s|signature.asc|winmail.dat"
     list_type: compact
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   forwarded_emails_behaviour:
     type: enum
     default: hide
@@ -3120,15 +3120,15 @@ email:
       - quote
       - create_replies
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   always_show_trimmed_content:
     default: false
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   trim_incoming_emails:
     default: true
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   private_email:
     default: false
     area: "email"
@@ -3155,16 +3155,16 @@ email:
   raw_email_max_length:
     default: 220000
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   raw_rejected_email_max_length:
     default: 4000
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   delete_rejected_email_after_days:
     default: 90
     validator: "DeleteRejectedEmailAfterDaysValidator"
     area: "email"
-    admin_tab: email-settings/settings
+    admin_tab: email-settings/incoming
   enable_secondary_emails:
     client: true
     default: true

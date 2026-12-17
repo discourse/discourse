@@ -24,13 +24,11 @@ const NOT_IN_PLACE_YET = [
   "dashboard/system",
   "dashboard/traffic",
   "email-settings/appearance",
-  "email-settings/incoming",
   "embed-on-your-site/crawlers",
   "embed-on-your-site/hosts",
   "embed-on-your-site/posts-and-topics",
   "localization/site-texts",
   "login-and-authentication/discourse-id",
-  "manage-account/settings",
   "mcp-server/access",
   "mcp-server/activity",
   "mcp-server/authorizations",
@@ -39,7 +37,6 @@ const NOT_IN_PLACE_YET = [
   "plugins/settings",
   "reports/reports",
   "search/synonyms",
-  "support/settings",
 ];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);

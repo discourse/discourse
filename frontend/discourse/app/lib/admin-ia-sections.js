@@ -19,7 +19,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmail.previewDigest",
       "adminEmail.serverSettings",
       "adminEmailTemplates",
-      "adminSection.account",
     ],
     plugins: [],
     items: [
@@ -34,10 +33,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "manage-account",
         icon: "id-card",
+        empty: true,
       },
       {
         id: "support",
         icon: "life-ring",
+        empty: true,
       },
       {
         id: "updates",
