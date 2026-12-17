@@ -35,6 +35,7 @@ features:
     icon: face-smile-beam
     current_href: /admin/reports/sentiment_analysis
     ai: true
+    plugin: discourse-ai
   tabs:
   - id: settings
   - id: report
@@ -91,6 +92,7 @@ features:
     id: automated-reports
     icon: file-invoice
     current_href: /admin/site_settings/category/all_results?filter=ai_report
+    plugin: discourse-ai
   tabs:
   - id: settings
     route: adminPlugins.show.discourse-ai-features.edit
@@ -120,6 +122,7 @@ features:
     icon: lightbulb
     current_href: /admin/site_settings/category/all_results?filter=concept
     is_new: true
+    plugin: discourse-ai
   tabs:
   - id: settings
 - section: ai
@@ -138,6 +141,7 @@ features:
     id: image-caption
     icon: image
     current_href: /admin/site_settings/category/all_results?filter=ai_helper_image_caption
+    plugin: discourse-ai
   tabs:
   - id: settings
 - section: ai
@@ -146,6 +150,7 @@ features:
     id: sentiment-and-emotion
     icon: face-grin-beam
     current_href: /admin/site_settings/category/all_results?filter=sentiment
+    plugin: discourse-ai
     toggle_setting: ai_sentiment_enabled
   tabs:
   - id: settings
@@ -155,6 +160,7 @@ features:
     id: summaries
     icon: list-ul
     current_href: /admin/site_settings/category/all_results?filter=summar
+    plugin: discourse-ai
     toggle_setting: ai_summarization_enabled
   tabs:
   - id: settings
@@ -165,6 +171,7 @@ features:
     icon: discord
     current_href: /admin/site_settings/category/all_results?filter=discord
     ai: true
+    plugin: discourse-ai
   tabs:
   - id: settings
 tabs:

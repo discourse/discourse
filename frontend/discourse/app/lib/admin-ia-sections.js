@@ -176,7 +176,19 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmojis",
       "adminEmojis.settings",
     ],
-    plugins: [],
+    plugins: [
+      "checklist",
+      "discourse-details",
+      "discourse-graphviz",
+      "discourse-lazy-videos",
+      "discourse-local-dates",
+      "discourse-math",
+      "discourse-reactions",
+      "discourse-templates",
+      "footnote",
+      "poll",
+      "spoiler-alert",
+    ],
     items: [
       {
         id: "composer",
@@ -216,7 +228,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminUsers.settings",
       "adminUsersList.show",
     ],
-    plugins: [],
+    plugins: ["discourse-user-notes"],
     items: [
       {
         id: "users",
@@ -242,7 +254,15 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.login.settings",
       "adminConfig.security.settings",
     ],
-    plugins: [],
+    plugins: [
+      "discourse-apple-auth",
+      "discourse-captcha",
+      "discourse-login-with-amazon",
+      "discourse-lti",
+      "discourse-microsoft-auth",
+      "discourse-oauth2-basic",
+      "discourse-openid-connect",
+    ],
     items: [
       {
         id: "login-and-authentication",
@@ -371,7 +391,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmbedding.settings",
       "adminWebHooks",
     ],
-    plugins: [],
+    plugins: ["styleguide"],
     items: [
       {
         id: "api-keys",

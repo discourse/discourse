@@ -185,6 +185,18 @@ export function activeSectionId(routeInfo) {
       return section.id;
     }
   }
+
+  // Any other page of a plugin belongs to the section that places it most.
+  let plugin;
+  for (let route = routeInfo; route && !plugin; route = route.parent) {
+    plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
+  }
+  if (plugin) {
+    const count = (s) => s.plugins.filter((id) => id === plugin).length;
+    return adminIaNavSections()
+      .filter((s) => count(s))
+      .sort((a, b) => count(b) - count(a))[0]?.id;
+  }
 }
 
 // Plugin admin pages the registry doesn't place yet, so they stay reachable.

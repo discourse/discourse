@@ -8,5 +8,6 @@ features:
     id: presence
     icon: signal
     current_href: /admin/site_settings/category/all_results?filter=presence
+    plugin: discourse-presence
   tabs:
   - id: settings

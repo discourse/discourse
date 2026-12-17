@@ -8,5 +8,6 @@ features:
     id: anniversaries
     icon: cake-candles
     current_href: /admin/site_settings/category/all_results?filter=anniversar
+    plugin: discourse-cakeday
   tabs:
   - id: settings

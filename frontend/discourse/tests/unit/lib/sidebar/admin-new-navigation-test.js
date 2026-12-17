@@ -63,6 +63,17 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "a detail page reached from an embedded tab"
     );
     assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminPlugins.show.settings",
+          {},
+          route("adminPlugins.show", { plugin_id: "poll" })
+        )
+      ),
+      "writing",
+      "a plugin's page, in the section that places the plugin"
+    );
+    assert.strictEqual(
       activeSectionId(route("admin.dashboard")),
       undefined,
       "Home"
@@ -84,6 +95,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     const links = [
       { name: "chat", routeModels: ["chat"] },
       { name: "captcha", routeModels: ["discourse-captcha"] },
+      { name: "poll", routeModels: ["poll"] },
       { name: "custom", routeModels: ["my-custom-plugin"] },
     ];
 
