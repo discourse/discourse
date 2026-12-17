@@ -2580,6 +2580,51 @@ HTML
         "<p>X #{WordWatcher::REPLACEMENT_LETTER * 14} <img ",
       )
       expect(cooked_watermelon_emoji).to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "北京大学出版社",
+        replacement: "X",
+      )
+      expect(PrettyText.cook("北京大学出版社 red北京大学出版社")).to eq(
+        "<p>X #{WordWatcher::REPLACEMENT_LETTER * 3}X</p>",
+      )
+      cooked_cjk_emoji = PrettyText.cook("北京大学出版社 red北京大学出版社 :heart:")
+      expect(cooked_cjk_emoji).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3}X <img ")
+      expect(cooked_cjk_emoji).to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "heart")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":heart:",
+        replacement: ":star:",
+      )
+      cooked_heart_pair = PrettyText.cook("heart :heart:")
+      expect(cooked_heart_pair).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 5} <img ")
+      expect(cooked_heart_pair).to include('title=":star:"')
+      expect(cooked_heart_pair).not_to include('title=":heart:"')
+
+      cooked_heart_only = PrettyText.cook(":heart:")
+      expect(cooked_heart_only).to include('title=":star:"')
+      expect(cooked_heart_only).not_to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "tada")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :tada:",
+        replacement: "excellent :star:",
+      )
+      cooked_tada_phrase = PrettyText.cook("great :tada:")
+      expect(cooked_tada_phrase).to start_with("<p>excellent <img ")
+      expect(cooked_tada_phrase).to include('title=":star:"')
+      expect(cooked_tada_phrase).not_to include('title=":tada:"')
     end
 
     it "preserves word boundaries and Unicode wildcard counts alongside emojis" do
@@ -3004,6 +3049,33 @@ HTML
       cooked_link = PrettyText.cook("[bravo](https://example.com)")
       expect(cooked_link).to include(">bravo</a>")
       expect(cooked_link).not_to include('title=":smile:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red(?= watermelon)")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "watermelon",
+        replacement: "X",
+      )
+      expect(PrettyText.cook("watermelon red watermelon")).to eq(
+        "<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} X</p>",
+      )
+      cooked_lookahead = PrettyText.cook("watermelon red watermelon :heart:")
+      expect(cooked_lookahead).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} X <img ")
+      expect(cooked_lookahead).to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "(?<=watermelon )red")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "watermelon",
+        replacement: "X",
+      )
+      cooked_lookbehind = PrettyText.cook("watermelon red :heart:")
+      expect(cooked_lookbehind).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked_lookbehind).to include('title=":heart:"')
     end
 
     it "preserves regexp alternatives alongside emojis and lookarounds" do
