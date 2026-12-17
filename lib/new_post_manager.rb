@@ -348,6 +348,8 @@ class NewPostManager
     result
   end
 
+  private
+
   def build_validation_post(raw: PostCreator.canonicalize_raw(@args[:raw]))
     effective_user = @args[:acting_user] || @user
     post =
@@ -364,8 +366,6 @@ class NewPostManager
     end
     post
   end
-
-  private
 
   def oversized_raw_result
     return if @args[:skip_validations]

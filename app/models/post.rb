@@ -1436,6 +1436,15 @@ class Post < ActiveRecord::Base
     throw :abort
   end
 
+  def run_validations!
+    if PostValidator.raw_exceeds_max_length?(self)
+      PostValidator.new.validate(self)
+      return errors.empty?
+    end
+
+    super
+  end
+
   def access_control_post_id_for_upload
     id
   end

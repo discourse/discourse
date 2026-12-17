@@ -395,7 +395,7 @@ RSpec.describe DiscoursePoll::PollsValidator do
       post.raw = "[poll]\n* 1\n* 2\n[/poll]\n" + ("a" * SiteSetting.max_post_length)
       allow(PrettyText).to receive(:cook).and_call_original
 
-      expect(validator.validate_polls).to eq(false)
+      expect(post.valid?).to eq(false)
       expect(post.errors[:raw].first).to include(
         "is limited to #{SiteSetting.max_post_length} characters",
       )
@@ -406,7 +406,7 @@ RSpec.describe DiscoursePoll::PollsValidator do
       post.raw = "a" * (SiteSetting.max_post_length + 10)
       allow(PrettyText).to receive(:cook).and_call_original
 
-      expect(validator.validate_polls).to eq(false)
+      expect(post.valid?).to eq(false)
       expect(post.errors[:raw].first).to include(
         "is limited to #{SiteSetting.max_post_length} characters",
       )
