@@ -2329,8 +2329,19 @@ HTML
 
       expect(PrettyText.cook("DISCOURSE :smile:")).to include("<p>Discourse forum <img ")
       expect(PrettyText.cook("DISCOURSE :smile:")).not_to include("Discourse forum forum")
+      expect(PrettyText.cook("discourse :smile:")).to include("<p>Discourse forum <img ")
+      expect(PrettyText.cook("discourse :smile:")).not_to include("Discourse forum forum")
       expect(PrettyText.cook("NEW YORK CITY :smile:")).to include("<p>NYC <img ")
       expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go",
+        replacement: "go",
+      )
+      expect(PrettyText.cook("go go go go")).to eq("<p>go go</p>")
+      expect(PrettyText.cook("go go go go :heart:")).to start_with("<p>go go <img ")
     end
 
     it "preserves leading-wildcard replacements beside an emoji sharing the same suffix" do
@@ -2447,6 +2458,19 @@ HTML
       cooked_link_with_trailing_emoji = PrettyText.cook("[ASTRATOWN :smile:](https://example.com)")
       expect(cooked_link_with_trailing_emoji).to include(">ASTRATOWN <img ")
       expect(cooked_link_with_trailing_emoji).not_to include("astracity")
+
+      cooked_lower_link = PrettyText.cook("[astratown :smile:](https://example.com)")
+      expect(cooked_lower_link).to include(">astratown <img ")
+      expect(cooked_lower_link).not_to include("astracity")
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "at",
+        replacement: ":star:",
+      )
+      expect(PrettyText.cook("[cat at](https://example.org)")).to include(">cat at</a>")
+      expect(PrettyText.cook("[bravo](https://example.org)")).to include(">bravo</a>")
 
       expect(PrettyText.cook('<a href="https://example.org">new york/yorkshire</a>')).to include(
         ">NYC/yorkshire</a>",
@@ -3127,8 +3151,48 @@ HTML
         replacement: "<b>excellent</b>",
         html: true,
       )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "name",
+        replacement: "<b>OK</b>",
+        html: true,
+      )
 
       expect(PrettyText.cook("very great :tada: today")).to eq("<p>very <b>excellent</b> today</p>")
+      expect(PrettyText.cook("very great :tada: today :heart:")).to start_with(
+        "<p>very <b>excellent</b> today <img ",
+      )
+      expect(PrettyText.cook("{name} :heart:")).to start_with("<p>{<b>OK</b>} <img ")
+      expect(PrettyText.cook("[{name}](https://example.org)")).to include(">{name}</a>")
+    end
+
+    it "preserves word boundaries when recovering wildcard replacements before censored ranges" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "cat")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo*",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "visit :heart:/*",
+        replacement: ":star:",
+      )
+
+      mask = WordWatcher::REPLACEMENT_LETTER * 3
+      expect(PrettyText.cook("foo/cat")).to end_with(">/#{mask}</p>")
+      expect(PrettyText.cook("foo-cat")).to end_with(">-#{mask}</p>")
+      expect(PrettyText.cook("foo,cat")).to end_with(">,#{mask}</p>")
+      expect(PrettyText.cook("foo cat")).to end_with("> #{mask}</p>")
+      expect(PrettyText.cook("foo/ cat")).to end_with("> #{mask}</p>")
+
+      cooked_phrase = PrettyText.cook("visit :heart:/cat")
+      expect(cooked_phrase).to start_with("<p>visit <img ")
+      expect(cooked_phrase).to include('title=":heart:"')
+      expect(cooked_phrase).to end_with(">/#{mask}</p>")
     end
 
     it "preserves censor precedence, single replacement, and link exclusion in regexp mode" do
@@ -5835,13 +5899,37 @@ HTML
           pattern: "^a.*x z|a|y.*z(?= +end)",
           small: "#{"a y z x " * 3_000}z end :smile:",
           large: "#{"a y z x " * 12_000}z end :smile:",
-          expected_b: 2,
+          expected_b: 12_000,
         },
         {
           pattern: "^a.*x z|a|(?<foo$bar>y.*z(?= +end))",
           small: "#{"a y z x " * 3_000}z end :smile:",
           large: "#{"a y z x " * 12_000}z end :smile:",
-          expected_b: 2,
+          expected_b: 12_000,
+        },
+        {
+          pattern: "^a.*x z|a|q(?= +end)",
+          small: "a #{"q a" * 3_000} end x z :smile:",
+          large: "a #{"q a" * 12_000} end x z :smile:",
+          expected_b: 12_001,
+        },
+        {
+          pattern: "^a.*x z|a|q(?= +end)w",
+          small: "a #{"q a" * 3_000} x z :smile:",
+          large: "a #{"q a" * 12_000} x z :smile:",
+          expected_b: 12_001,
+        },
+        {
+          pattern: "^a.*x z|a|(?:q(?= +end)|r)",
+          small: "a #{"q a" * 3_000} x z :smile:",
+          large: "a #{"q a" * 12_000} x z :smile:",
+          expected_b: 12_001,
+        },
+        {
+          pattern: "a.*(?= +end)",
+          small: "#{"a" * 3_000} x end :smile:",
+          large: "#{"a" * 12_000} x end :smile:",
+          expected_b: 1,
         },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all

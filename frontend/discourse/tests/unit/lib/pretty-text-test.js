@@ -3539,6 +3539,46 @@ var bar = 'bar';
         `expected ${pattern} => ${replacement} on ${input} to preserve censorship, got ${cooked}`
       );
     }
+
+    const htmlAndSingleEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(go go)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "go go",
+              replacement: "go",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(name)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "name",
+              replacement: "<b>OK</b>",
+              case_sensitive: false,
+              html: true,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(at)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "at",
+              replacement: ":star:",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+    assert.true(
+      htmlAndSingleEngine
+        .cook("go go go go :heart:")
+        .startsWith("<p>go go <img ")
+    );
+    assert.true(
+      htmlAndSingleEngine
+        .cook("{name} :heart:")
+        .startsWith("<p>{<b>OK</b>} <img ")
+    );
+    assert.strictEqual(
+      htmlAndSingleEngine.cook("[cat at](https://example.org)"),
+      '<p><a href="https://example.org">cat at</a></p>'
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {
