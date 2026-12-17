@@ -161,7 +161,8 @@ module DiscourseAi
             when "s"
               count = child["c"].to_i
               count = 1 if count < 1
-              out << (" " * count)
+              remaining = max_extracted_text_chars - out.length
+              out << (" " * [count, remaining].min) if remaining.positive?
             when "line-break"
               out << "\n"
             else
