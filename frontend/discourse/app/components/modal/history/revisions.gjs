@@ -64,6 +64,12 @@ export default class Revisions extends Component {
       id="revisions"
       ...attributes
     >
+      {{#unless (or @isUnified @diffHidden)}}
+        <div class="revision-comparison-labels">
+          <span>{{i18n "post.revisions.displays.before"}}</span>
+          <span>{{i18n "post.revisions.displays.after"}}</span>
+        </div>
+      {{/unless}}
       {{#if @model.locale_changes}}
         <div class="row revision__locale">
           <div class="revision-content --previous">
@@ -73,7 +79,7 @@ export default class Revisions extends Component {
             </div>
           </div>
 
-          {{#if (or @mobileView (eq @viewMode "inline"))}}
+          {{#if @isUnified}}
             &rarr;&nbsp;
           {{/if}}
 
@@ -188,7 +194,7 @@ export default class Revisions extends Component {
             }}
           </span>
 
-          {{#if (or @mobileView (eq @viewMode "inline"))}}
+          {{#if @isUnified}}
             &rarr;&nbsp;
           {{/if}}
 
