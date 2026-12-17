@@ -1,10 +1,13 @@
 import { censorFn } from "pretty-text/censored-words";
 import { buildEmojiUrl, isCustomEmoji } from "pretty-text/emoji";
 import { translations } from "pretty-text/emoji/data";
-import { CENSOR_CHAR } from "./censored.js";
+import { applyCensoredRanges, CENSOR_CHAR } from "./censored.js";
 
 const MAX_NAME_LENGTH = 60;
 const ZERO_WIDTH_SPACE = 0x200b;
+const RIGHT_CONTEXT_ASSERTION_RE = /(?:\\(?:b|B)|\(\?[=!]|[$])/;
+const LOOKAROUND_RE = /\(\?[=!<]/;
+const END_OR_NEG_LOOKAHEAD_RE = /(?:\(\?!|[$])/;
 
 function isValidEmojiPrecedingChar(charCode, state) {
   // Check common cases first (space/punct), then rare zero-width space
@@ -448,7 +451,30 @@ function findCensoredRangesWithDenyList(
   return mappedRanges;
 }
 
-function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
+function pushCapturedMatch(match, out) {
+  const captured = match[1];
+  if (captured !== undefined) {
+    const matchIndex = match.index + match[0].indexOf(captured);
+    out.push({
+      start: matchIndex,
+      end: matchIndex + captured.length,
+    });
+  }
+}
+
+function getBoundedStickyRegex(regex, rem, cache) {
+  let bounded = cache.get(rem);
+  if (!bounded) {
+    bounded = new RegExp(
+      `(?:${regex.source})(?=[\\s\\S]{${rem}})`,
+      `${regex.flags.replace("g", "")}y`
+    );
+    cache.set(rem, bounded);
+  }
+  return bounded;
+}
+
+function scanUncensoredGap(regex, str, gapStart, gapEnd, out, withFullBounds) {
   const gapSlice = str.slice(0, gapEnd);
   regex.lastIndex = gapStart;
   let match = regex.exec(gapSlice);
@@ -456,10 +482,19 @@ function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
     const captured = match[1];
     if (captured !== undefined) {
       const matchIndex = match.index + match[0].indexOf(captured);
-      out.push({
-        start: matchIndex,
-        end: matchIndex + captured.length,
-      });
+      if (withFullBounds) {
+        out.push({
+          fullStart: match.index,
+          fullEnd: match.index + match[0].length,
+          start: matchIndex,
+          end: matchIndex + captured.length,
+        });
+      } else {
+        out.push({
+          start: matchIndex,
+          end: matchIndex + captured.length,
+        });
+      }
     }
     if (match[0].length === 0) {
       regex.lastIndex =
@@ -472,12 +507,137 @@ function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
   }
 }
 
+function scanRegexpGap(
+  regex,
+  str,
+  gapStart,
+  gapEnd,
+  windowEnd,
+  prevCensorEnd,
+  context,
+  out
+) {
+  const truncatedWindow = windowEnd < str.length;
+  const windowStr = truncatedWindow ? str.slice(0, windowEnd) : str;
+
+  const passesFullEndCheck = (start) => {
+    if (!truncatedWindow || !context.hasEndOrNegLookahead) {
+      return true;
+    }
+    const sticky = context.getStickyRegex();
+    sticky.lastIndex = start;
+    return sticky.exec(context.getMaskedStr()) !== null;
+  };
+
+  let overlapStart = -1;
+  regex.lastIndex = gapStart;
+  let match = regex.exec(windowStr);
+  while (match && match.index < gapEnd) {
+    const mStart = match.index;
+    const mEnd = mStart + match[0].length;
+    if (mEnd > gapEnd) {
+      overlapStart = mStart;
+      break;
+    }
+    if (passesFullEndCheck(mStart)) {
+      pushCapturedMatch(match, out);
+    }
+    if (match[0].length === 0) {
+      regex.lastIndex = mStart + 1;
+      if (regex.lastIndex >= gapEnd) {
+        break;
+      }
+    }
+    match = regex.exec(windowStr);
+  }
+
+  if (overlapStart === -1) {
+    return;
+  }
+
+  const rem = windowStr.length - gapEnd;
+  const bounded = getBoundedStickyRegex(regex, rem, context.boundedCache);
+  bounded.lastIndex = overlapStart;
+  const startMatch = bounded.exec(windowStr);
+  let nextPos = overlapStart + 1;
+  if (startMatch) {
+    if (passesFullEndCheck(overlapStart)) {
+      pushCapturedMatch(startMatch, out);
+    }
+    nextPos = overlapStart + Math.max(startMatch[0].length, 1);
+  }
+
+  if (nextPos >= gapEnd) {
+    return;
+  }
+
+  const maskedStr = context.getMaskedStr();
+  const maskedWindow = truncatedWindow
+    ? maskedStr.slice(0, windowEnd)
+    : maskedStr;
+
+  regex.lastIndex = nextPos;
+  let mMatch = regex.exec(maskedWindow);
+  while (mMatch && mMatch.index < gapEnd) {
+    const cStart = mMatch.index;
+    const cEnd = cStart + mMatch[0].length;
+
+    if (cEnd > gapEnd) {
+      const gapCandidates = [];
+      scanUncensoredGap(regex, maskedStr, cStart, gapEnd, gapCandidates, true);
+      for (const candidate of gapCandidates) {
+        const needsValidation =
+          context.hasRightContext ||
+          context.hasLookaround ||
+          candidate.fullStart === prevCensorEnd;
+        if (!needsValidation) {
+          out.push({ start: candidate.start, end: candidate.end });
+        } else {
+          bounded.lastIndex = candidate.fullStart;
+          const validated = bounded.exec(windowStr);
+          if (validated && passesFullEndCheck(candidate.fullStart)) {
+            pushCapturedMatch(validated, out);
+          }
+        }
+      }
+      break;
+    }
+
+    const touchesBoundary = cEnd === gapEnd || cStart === prevCensorEnd;
+    const validateLookaround =
+      !touchesBoundary &&
+      context.hasLookaround &&
+      context.validationWork + (windowStr.length - cStart) <=
+        context.validationLimit;
+
+    if (touchesBoundary || validateLookaround) {
+      if (validateLookaround) {
+        context.validationWork += windowStr.length - cStart;
+      }
+      bounded.lastIndex = cStart;
+      const validated = bounded.exec(windowStr);
+      if (validated && passesFullEndCheck(cStart)) {
+        pushCapturedMatch(validated, out);
+      }
+    } else if (passesFullEndCheck(cStart)) {
+      pushCapturedMatch(mMatch, out);
+    }
+
+    if (mMatch[0].length === 0) {
+      regex.lastIndex = cStart + 1;
+      if (regex.lastIndex >= gapEnd) {
+        break;
+      }
+    }
+    mMatch = regex.exec(maskedWindow);
+  }
+}
+
 function findReplacerMatches(regex, str, unicode, censoredRanges) {
   const out = [];
   regex.lastIndex = 0;
   let cIdx = 0;
-  let rewindWork = 0;
-  const rewindLimit = Math.max(str.length * 2, 1024);
+  let regexpContext = null;
   let match = regex.exec(str);
   while (match) {
     const captured = match[1];
@@ -509,28 +669,61 @@ function findReplacerMatches(regex, str, unicode, censoredRanges) {
             for (let r = cIdx; r <= lastOverlap; r++) {
               const gapEnd = censoredRanges[r].start;
               if (searchPos < gapEnd) {
-                scanUncensoredGap(regex, str, searchPos, gapEnd, out);
+                scanUncensoredGap(regex, str, searchPos, gapEnd, out, false);
               }
               searchPos = censoredRanges[r].end;
             }
             regex.lastIndex = searchPos;
             cIdx = lastOverlap + 1;
           } else {
-            const beforeCensor = fullStart < censoredRanges[cIdx].start;
-            const nextStart = beforeCensor
-              ? fullStart + 1
-              : censoredRanges[cIdx].end;
-            const stepWork = Math.max(0, fullEnd - nextStart);
-            if (rewindWork + stepWork <= rewindLimit) {
-              rewindWork += stepWork;
-              regex.lastIndex = nextStart;
-              if (!beforeCensor) {
-                cIdx++;
-              }
-            } else {
-              regex.lastIndex = censoredRanges[lastOverlap].end;
-              cIdx = lastOverlap + 1;
+            if (!regexpContext) {
+              let maskedStr = null;
+              let stickyRegex = null;
+              regexpContext = {
+                hasRightContext: RIGHT_CONTEXT_ASSERTION_RE.test(regex.source),
+                hasLookaround: LOOKAROUND_RE.test(regex.source),
+                hasEndOrNegLookahead: END_OR_NEG_LOOKAHEAD_RE.test(
+                  regex.source
+                ),
+                boundedCache: new Map(),
+                validationWork: 0,
+                validationLimit: Math.max(str.length * 2, 4096),
+                getMaskedStr() {
+                  maskedStr ??= applyCensoredRanges(str, censoredRanges);
+                  return maskedStr;
+                },
+                getStickyRegex() {
+                  stickyRegex ??= new RegExp(
+                    regex.source,
+                    `${regex.flags.replace("g", "")}y`
+                  );
+                  return stickyRegex;
+                },
+              };
             }
+
+            let searchPos = fullStart;
+            for (let r = cIdx; r <= lastOverlap; r++) {
+              const gapEnd = censoredRanges[r].start;
+              if (searchPos < gapEnd) {
+                const windowEnd =
+                  r < lastOverlap ? censoredRanges[r + 1].start : str.length;
+                const prevCensorEnd = r > 0 ? censoredRanges[r - 1].end : -1;
+                scanRegexpGap(
+                  regex,
+                  str,
+                  searchPos,
+                  gapEnd,
+                  windowEnd,
+                  prevCensorEnd,
+                  regexpContext,
+                  out
+                );
+              }
+              searchPos = censoredRanges[r].end;
+            }
+            regex.lastIndex = searchPos;
+            cIdx = lastOverlap + 1;
           }
 
           match = regex.exec(str);
@@ -538,11 +731,7 @@ function findReplacerMatches(regex, str, unicode, censoredRanges) {
         }
       }
 
-      const matchIndex = fullStart + match[0].indexOf(captured);
-      out.push({
-        start: matchIndex,
-        end: matchIndex + captured.length,
-      });
+      pushCapturedMatch(match, out);
     }
     if (match[0].length === 0) {
       regex.lastIndex =
