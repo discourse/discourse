@@ -100,6 +100,7 @@ class FileHelper
     skip_rate_limit: false,
     verbose: false,
     validate_uri: true,
+    total_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -119,6 +120,7 @@ class FileHelper
         timeout: read_timeout,
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
+        total_timeout: total_timeout,
       )
 
     fd.get do |response, chunk, uri|
@@ -152,7 +154,7 @@ class FileHelper
 
       if tmp.size > max_file_size
         unless retain_on_max_file_size_exceeded
-          tmp.close
+          tmp.close!
           tmp = nil
         end
 
@@ -162,6 +164,9 @@ class FileHelper
 
     tmp&.rewind
     tmp
+  rescue StandardError
+    tmp&.close!
+    raise
   end
 
   IMAGE_OPTIMIZATION_RLIMITS = {
