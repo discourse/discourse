@@ -1,19 +1,20 @@
-import { applyEmojiToContent, applyOnlyEmojiClassToTokens } from "./emoji.js";
-
 const MAX_MATCHES = 100;
 
-function applyOnlyEmojiPerLine(tokens) {
-  let lineStart = 0;
-  for (let i = 0; i <= tokens.length; i++) {
-    if (
-      i === tokens.length ||
-      tokens[i].type === "softbreak" ||
-      tokens[i].type === "hardbreak"
-    ) {
-      applyOnlyEmojiClassToTokens(tokens.slice(lineStart, i));
-      lineStart = i + 1;
-    }
+function pushTextToken(nodes, content, level, state) {
+  if (!content) {
+    return;
   }
+
+  const previous = nodes[nodes.length - 1];
+  if (previous && previous.type === "text" && previous.level === level) {
+    previous.content += content;
+    return;
+  }
+
+  const token = new state.Token("text", "", 0);
+  token.content = content;
+  token.level = level;
+  nodes.push(token);
 }
 
 function compileWatchedWordRegexp(regexpString, options) {
@@ -77,7 +78,7 @@ export function setup(helper) {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
             pattern: compileWatchedWordRegexp(regexpString, options),
-            replacement: options.replacement,
+            replacement: options.replacement ?? "",
             link: false,
             html: options.html,
           });
@@ -91,7 +92,7 @@ export function setup(helper) {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
             pattern: compileWatchedWordRegexp(regexpString, options),
-            replacement: options.replacement,
+            replacement: options.replacement ?? "",
             link: true,
           });
         }
@@ -104,7 +105,7 @@ export function setup(helper) {
 
     const cache = new Map();
 
-    md.core.ruler.push("watched-words", (state) => {
+    const applyWatchedWords = (state) => {
       for (let j = 0, l = state.tokens.length; j < l; j++) {
         if (state.tokens[j].type !== "inline") {
           continue;
@@ -112,7 +113,6 @@ export function setup(helper) {
 
         let tokens = state.tokens[j].children;
         const replacements = new Map();
-        let replacedWithEmoji = false;
 
         let htmlLinkLevel = 0;
 
@@ -176,8 +176,9 @@ export function setup(helper) {
           if (currentToken.type === "link_close") {
             i--;
             while (
-              tokens[i].level !== currentToken.level &&
-              tokens[i].type !== "link_open"
+              i >= 0 &&
+              (tokens[i].level !== currentToken.level ||
+                tokens[i].type !== "link_open")
             ) {
               i--;
             }
@@ -227,10 +228,12 @@ export function setup(helper) {
               }
 
               if (matches[ln].index > lastPos) {
-                token = new state.Token("text", "", 0);
-                token.content = text.slice(lastPos, matches[ln].index);
-                token.level = level;
-                nodes.push(token);
+                pushTextToken(
+                  nodes,
+                  text.slice(lastPos, matches[ln].index),
+                  level,
+                  state
+                );
               }
 
               if (matches[ln].link) {
@@ -263,34 +266,14 @@ export function setup(helper) {
                 token.level = level;
                 nodes.push(token);
               } else {
-                const emojiTokens = md.options.discourse.features.emoji
-                  ? applyEmojiToContent(matches[ln].replacement, state, {
-                      applyOnlyEmoji: false,
-                    })
-                  : null;
-
-                if (emojiTokens) {
-                  replacedWithEmoji = true;
-                  for (const emojiToken of emojiTokens) {
-                    emojiToken.level = level;
-                    nodes.push(emojiToken);
-                  }
-                } else {
-                  token = new state.Token("text", "", 0);
-                  token.content = matches[ln].replacement;
-                  token.level = level;
-                  nodes.push(token);
-                }
+                pushTextToken(nodes, matches[ln].replacement, level, state);
               }
 
               lastPos = matches[ln].index + matches[ln].text.length;
             }
 
             if (lastPos < text.length) {
-              token = new state.Token("text", "", 0);
-              token.content = text.slice(lastPos);
-              token.level = level;
-              nodes.push(token);
+              pushTextToken(nodes, text.slice(lastPos), level, state);
             }
 
             replacements.set(i, nodes);
@@ -299,11 +282,13 @@ export function setup(helper) {
 
         state.tokens[j].children =
           md.options.discourse.helpers.applyReplacements(tokens, replacements);
-
-        if (replacedWithEmoji) {
-          applyOnlyEmojiPerLine(state.tokens[j].children);
-        }
       }
-    });
+    };
+
+    try {
+      md.core.ruler.before("emoji", "watched-words", applyWatchedWords);
+    } catch {
+      md.core.ruler.push("watched-words", applyWatchedWords);
+    }
   });
 }
