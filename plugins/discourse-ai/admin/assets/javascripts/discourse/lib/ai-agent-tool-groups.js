@@ -8,6 +8,7 @@ const TOOL_GROUPS = {
     "MarkAsSolved",
     "Read",
     "ReadPost",
+    "GetPostReplies",
     "GetTopicViewStats",
     "Search",
     "SearchUploadedDocuments",

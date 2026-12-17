@@ -470,6 +470,7 @@ en:
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
+        get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
@@ -1053,6 +1054,10 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_get_post_replies:
+          read_private:
+            name: "Read private"
+            description: "Include replies the requester can see. The agent can use private results in shared conversations."
         discourse_get_topic_view_stats:
           read_private:
             name: "Read private"
@@ -1150,6 +1155,7 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_get_post_replies: "Get post replies"
         discourse_get_topic_view_stats: "Get topic view stats"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
@@ -1236,6 +1242,7 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
@@ -1304,6 +1311,7 @@ en:
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Got the replies around post %{post_id}"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
