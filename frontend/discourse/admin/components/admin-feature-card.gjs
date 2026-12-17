@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
   firstTab,
@@ -70,6 +71,7 @@ export default class AdminFeatureCard extends Component {
               "admin.new_navigation.card.ai"
             }}</span>
         {{/if}}
+        <AdminFeatureModeratorBadge @item={{@item}} />
         {{#if @item.shortcut}}
           <span class="admin-feature-card__shortcut">{{dIcon
               "up-right-from-square"

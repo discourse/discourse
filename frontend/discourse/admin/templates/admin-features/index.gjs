@@ -1,8 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
@@ -20,6 +21,8 @@ function matches(item, filter) {
 }
 
 export default class AdminFeaturesIndex extends Component {
+  @service currentUser;
+
   @tracked filter = "";
 
   updateFilter = (event) => {
@@ -28,10 +31,11 @@ export default class AdminFeaturesIndex extends Component {
 
   get sections() {
     const filter = this.filter.trim().toLowerCase();
+    const sections = visibleAdminIaSections(this.currentUser);
     if (!filter) {
-      return adminIaSections();
+      return sections;
     }
-    return adminIaSections()
+    return sections
       .map((section) => ({
         ...section,
         items: section.items.filter((item) => matches(item, filter)),

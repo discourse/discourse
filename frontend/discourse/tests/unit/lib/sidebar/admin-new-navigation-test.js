@@ -1,6 +1,7 @@
 import { module, test } from "qunit";
 import {
   activeSectionId,
+  newNavigationSections,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
@@ -57,6 +58,35 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       unplacedPluginLinks(links).map((l) => l.name),
       ["custom"]
+    );
+  });
+
+  test("moderators get the same navigation, trimmed to what they can use", function (assert) {
+    const router = { currentRoute: null };
+    const [pinned, features] = newNavigationSections({
+      router,
+      moderator: true,
+    });
+
+    assert.deepEqual(
+      pinned.links.map((l) => [l.name, l.route]),
+      [
+        ["admin_ia_dashboard", "admin.dashboard"],
+        ["admin_review", "review"],
+        ["admin_ia_logs", "adminLogs.staffActionLogs"],
+        ["admin_ia_reports", "adminReports.index"],
+      ]
+    );
+    assert.deepEqual(
+      features.links.map((l) => l.name),
+      [
+        "admin_ia_all_features",
+        "admin_ia_section_your-site",
+        "admin_ia_section_people",
+        "admin_ia_section_login-and-security",
+        "admin_ia_section_moderation",
+        "admin_ia_section_analytics",
+      ]
     );
   });
 });

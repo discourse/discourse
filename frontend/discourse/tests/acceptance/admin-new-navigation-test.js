@@ -161,21 +161,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 });
 
-acceptance("Admin - new navigation (spike) - moderator", function (needs) {
-  needs.user({ admin: false, moderator: true });
-  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
-
-  test("moderators keep today's sidebar and can't open the new pages", async function (assert) {
-    await visit("/admin/features");
-
-    assert.strictEqual(currentURL(), "/admin");
-    assert
-      .dom(".sidebar-section[data-section-name='admin-features']")
-      .doesNotExist();
-    assert.dom(".sidebar-section-link[data-link-name='admin_users']").exists();
-  });
-});
-
 acceptance("Admin - new navigation (spike) - change off", function (needs) {
   needs.user({ admin: true });
   needs.settings({ admin_new_navigation: false });
@@ -184,5 +169,32 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
     await visit("/admin");
 
     assert.strictEqual(currentURL(), "/admin");
+  });
+});
+
+acceptance("Admin - new navigation for moderators", function (needs) {
+  needs.user({ admin: false, moderator: true });
+  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+
+  test("shows only what moderators can use", async function (assert) {
+    await visit("/admin/features/people");
+
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      )
+      .doesNotExist();
+    assert.dom(".admin-feature-card").exists({ count: 2 }, "Users and Groups");
+    assert
+      .dom(
+        ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
+      )
+      .hasAttribute("href", "/admin/users/list/active");
+  });
+
+  test("admin-only features send moderators back", async function (assert) {
+    await visit("/admin/features/appearance/branding");
+
+    assert.strictEqual(currentURL(), "/admin/features");
   });
 });

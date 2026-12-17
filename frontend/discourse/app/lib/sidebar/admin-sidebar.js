@@ -432,7 +432,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       "service:admin-nav-manager"
     );
 
-    if (siteSettings.admin_new_navigation && currentUser?.admin) {
+    if (siteSettings.admin_new_navigation && currentUser?.staff) {
       const extraLinks = Object.values(
         additionalAdminSidebarSectionLinks
       ).flat();
@@ -444,6 +444,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       ).pages;
       return newNavigationSections({
         router,
+        moderator: !currentUser.admin,
         favorites,
         pluginLinks,
         extraLinks,

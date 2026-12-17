@@ -1,4 +1,5 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
+import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
@@ -33,6 +34,7 @@ export default <template>
         />
       </:breadcrumbs>
       <:actions as |actions|>
+        <AdminFeatureModeratorBadge @item={{@model.item}} />
         <AdminFeatureFavorite @actions={{actions}} />
         <AdminFeatureToggle
           @name={{@model.item.name}}

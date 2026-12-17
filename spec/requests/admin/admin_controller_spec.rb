@@ -66,22 +66,23 @@ RSpec.describe Admin::AdminController do
   end
 
   describe "new navigation pages" do
-    paths = %w[
-      /admin/history
-      /admin/recent-changes
-      /admin/all-settings
-      /admin/features/appearance/branding/logo
-    ]
+    def status_for(user, path)
+      sign_in(user)
+      get path
+      response.status
+    end
 
-    it "are served to admins and not found for moderators" do
-      paths.each do |path|
-        sign_in(admin)
-        get path
-        expect(response.status).to eq(200), path
+    it "serves admin-only pages to admins and not to moderators" do
+      %w[/admin/history /admin/recent-changes /admin/all-settings].each do |path|
+        expect(status_for(admin, path)).to eq(200), path
+        expect(status_for(moderator, path)).to eq(404), path
+      end
+    end
 
-        sign_in(moderator)
-        get path
-        expect(response.status).to eq(404), path
+    it "serves feature pages to all staff, leaving what moderators can use to the app" do
+      %w[/admin/features /admin/features/people/users /admin/dashboard].each do |path|
+        expect(status_for(admin, path)).to eq(200), path
+        expect(status_for(moderator, path)).to eq(200), path
       end
     end
 

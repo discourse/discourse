@@ -62,6 +62,9 @@ export function adminIaNavSections() {
 
     return {
       ...section,
+      moderator:
+        section.moderator ||
+        items.some((item) => item.tabs.some((tab) => tab.moderator)),
       routes: [
         ...section.routes,
         ...items.flatMap((item) =>

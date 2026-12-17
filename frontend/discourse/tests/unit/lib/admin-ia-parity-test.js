@@ -52,4 +52,24 @@ module("Unit | Lib | admin IA parity", function () {
       []
     );
   });
+
+  test("moderators can still reach every page today's sidebar gives them", function (assert) {
+    const moderatorTabs = tabs.filter((tab) => tab.moderator);
+    const missing = todaysLinks
+      .filter((link) => link.moderator)
+      .filter(
+        (link) =>
+          !moderatorTabs.some(
+            (tab) =>
+              tab.covers?.includes(link.route) ||
+              (tab.route === link.route &&
+                tab.routeModels?.[0] === link.routeModels?.[0])
+          )
+      );
+
+    assert.deepEqual(
+      missing.map((link) => link.name),
+      []
+    );
+  });
 });

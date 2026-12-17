@@ -23,6 +23,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminSection.account",
     ],
     plugins: [],
+    moderator: true,
   },
   {
     id: "appearance",
@@ -134,6 +135,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminUsersList.show",
     ],
     plugins: [],
+    moderator: true,
   },
   {
     id: "login-and-security",
@@ -155,6 +157,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminSearchLogs",
     ],
     plugins: [],
+    moderator: true,
   },
   {
     id: "moderation",
@@ -171,6 +174,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "review",
     ],
     plugins: ["discourse-ai"],
+    moderator: true,
   },
   {
     id: "analytics",
@@ -183,6 +187,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminReports.dashboardSettings",
     ],
     plugins: ["explorer"],
+    moderator: true,
   },
   {
     id: "ai",

@@ -7972,6 +7972,8 @@ en:
         card:
           new: "New"
           ai: "AI"
+          moderator: "Moderators"
+          moderator_title: "Moderators can use this too"
           lives_in: "Lives in %{section}"
         tab:
           manage: "Manage %{name}"

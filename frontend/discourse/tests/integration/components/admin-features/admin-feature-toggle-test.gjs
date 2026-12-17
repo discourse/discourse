@@ -10,6 +10,7 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
+    this.owner.lookup("service:current-user").set("admin", true);
     pretender.get("/admin/config/site_settings.json", () =>
       response({ site_settings: [boolSetting("chat_enabled", true)] })
     );
@@ -53,6 +54,20 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
       <template>
         <AdminFeatureToggle @name="Solved" @setting="solved_enabled" />
         <AdminFeatureToggle @name="Branding" />
+      </template>
+    );
+
+    assert.dom(".admin-feature-toggle").doesNotExist();
+  });
+
+  test("renders nothing for moderators, who can't change settings", async function (assert) {
+    this.owner
+      .lookup("service:current-user")
+      .setProperties({ admin: false, moderator: true });
+
+    await render(
+      <template>
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
       </template>
     );
 

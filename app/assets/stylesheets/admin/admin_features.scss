@@ -99,6 +99,14 @@
       background: var(--tertiary-low);
       color: var(--tertiary);
     }
+
+    &.--moderator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+      background: var(--primary-very-low);
+      color: var(--primary-high);
+    }
   }
 
   &__shortcut {

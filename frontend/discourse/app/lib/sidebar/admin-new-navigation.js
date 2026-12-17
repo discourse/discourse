@@ -6,28 +6,40 @@ import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
 
+const PINNED = [
+  ["admin_ia_home", "admin.dashboard", "home", "house"],
+  ["admin_ia_dashboard", "adminDashboard", "dashboard", "gauge-high"],
+  ["admin_ia_history", "adminHistory", "history", "clock-rotate-left"],
+  [
+    "admin_ia_recent_changes",
+    "adminRecentChanges",
+    "recent_changes",
+    "list-check",
+  ],
+  ["admin_review", "review", "review", "flag"],
+  ["admin_ia_account", "adminSection.account", "account", "id-card"],
+  ["admin_ia_logs", "adminLogs.staffActionLogs", "logs", "scroll"],
+  ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
+];
+
+// Moderators have no Home: /admin stays their dashboard.
+const MODERATOR_PINNED = {
+  admin_ia_dashboard: "admin.dashboard",
+  admin_review: "review",
+  admin_ia_logs: "adminLogs.staffActionLogs",
+  admin_ia_reports: "adminReports.index",
+};
+
 // The fixed links at the top of the sidebar, outside any section.
-export function pinnedLinks() {
-  return [
-    ["admin_ia_home", "admin.dashboard", "home", "house"],
-    ["admin_ia_dashboard", "adminDashboard", "dashboard", "gauge-high"],
-    ["admin_ia_history", "adminHistory", "history", "clock-rotate-left"],
-    [
-      "admin_ia_recent_changes",
-      "adminRecentChanges",
-      "recent_changes",
-      "list-check",
-    ],
-    ["admin_review", "review", "review", "flag"],
-    ["admin_ia_account", "adminSection.account", "account", "id-card"],
-    ["admin_ia_logs", "adminLogs.staffActionLogs", "logs", "scroll"],
-    ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
-  ].map(([name, route, key, icon]) => ({
-    name,
-    route,
-    text: i18n(`admin.new_navigation.sidebar.${key}`),
-    icon,
-  }));
+export function pinnedLinks({ moderator = false } = {}) {
+  return PINNED.filter(([name]) => !moderator || MODERATOR_PINNED[name]).map(
+    ([name, route, key, icon]) => ({
+      name,
+      route: moderator ? MODERATOR_PINNED[name] : route,
+      text: i18n(`admin.new_navigation.sidebar.${key}`),
+      icon,
+    })
+  );
 }
 
 function routeNames(routeInfo) {
@@ -66,20 +78,31 @@ export function unplacedPluginLinks(pluginLinks) {
   );
 }
 
+// Moderators get the same navigation, trimmed to what they can use.
 export function newNavigationSections({
   router,
+  moderator = false,
   favorites = [],
   pluginLinks = [],
   extraLinks = [],
 }) {
-  const otherLinks = [
-    ...unplacedPluginLinks(pluginLinks),
-    ...unplacedFeatureLinks(),
-    ...extraLinks,
-  ];
+  const otherLinks = moderator
+    ? extraLinks.filter((link) => link.moderator)
+    : [
+        ...unplacedPluginLinks(pluginLinks),
+        ...unplacedFeatureLinks(),
+        ...extraLinks,
+      ];
+  const sections = adminIaNavSections().filter(
+    (section) => !moderator || section.moderator
+  );
 
   return [
-    { name: "root", hideSectionHeader: true, links: pinnedLinks() },
+    {
+      name: "root",
+      hideSectionHeader: true,
+      links: pinnedLinks({ moderator }),
+    },
     ...(favorites.length
       ? [
           {
@@ -106,7 +129,7 @@ export function newNavigationSections({
           text: i18n("admin.new_navigation.sidebar.all_features"),
           icon: "table-cells",
         },
-        ...adminIaNavSections().map((section) => ({
+        ...sections.map((section) => ({
           name: `admin_ia_section_${section.id}`,
           route: "adminFeatures.section",
           routeModels: [section.id],

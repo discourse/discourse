@@ -2,6 +2,7 @@ import { module, test } from "qunit";
 import {
   findAdminIaItem,
   tabSettings,
+  visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
 import {
   addAdminFeature,
@@ -57,5 +58,29 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     const [link] = sections.find((s) => s.name === "other").links;
     assert.strictEqual(link.name, "admin_ia_feature_polls");
     assert.strictEqual(link.route, "adminPlugins.show.poll-reports");
+  });
+
+  test("moderators see only the tabs, items and sections they can use", function (assert) {
+    const moderator = { admin: false, moderator: true };
+    const people = visibleAdminIaSections(moderator).find(
+      (s) => s.id === "people"
+    );
+
+    assert.deepEqual(
+      people.items.map((i) => [i.id, i.tabs.map((t) => t.id)]),
+      [
+        ["users", ["all-users"]],
+        ["groups", ["all-groups"]],
+      ]
+    );
+    assert.false(
+      visibleAdminIaSections(moderator).some((s) => s.id === "appearance"),
+      "no admin-only sections"
+    );
+    assert.strictEqual(
+      visibleAdminIaSections({ admin: true }).length,
+      visibleAdminIaSections({ admin: true, moderator: true }).length,
+      "admins see everything"
+    );
   });
 });

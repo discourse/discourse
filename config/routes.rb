@@ -10,6 +10,10 @@ USERNAME_ROUTE_FORMAT = /[%\w.\-]+?/ unless defined?(USERNAME_ROUTE_FORMAT)
 BACKUP_ROUTE_FORMAT = /.+\.(sql\.gz|tar\.gz|tgz)/i unless defined?(BACKUP_ROUTE_FORMAT)
 
 Discourse::Application.routes.draw do
+  # Admin app pages that share a path with a JSON endpoint, or that moderators
+  # reach too: serve the app only for HTML requests.
+  html_only = ->(request) { request.format.html? }
+
   def patch(*)
   end # Disable PATCH requests
 
@@ -171,12 +175,11 @@ Discourse::Application.routes.draw do
       get "history" => "admin#index", :constraints => AdminConstraint.new
       get "all-settings" => "admin#index", :constraints => AdminConstraint.new
       get "recent-changes" => "admin#index", :constraints => AdminConstraint.new
-      get "features" => "admin#index", :constraints => AdminConstraint.new
+      get "features" => "staff#index", :constraints => html_only
       get "features/explore" => "features#explore", :constraints => AdminConstraint.new
-      get "features/:section_id" => "admin#index", :constraints => AdminConstraint.new
-      get "features/:section_id/:item_id" => "admin#index", :constraints => AdminConstraint.new
-      get "features/:section_id/:item_id/:tab_id" => "admin#index",
-          :constraints => AdminConstraint.new
+      get "features/:section_id" => "staff#index", :constraints => html_only
+      get "features/:section_id/:item_id" => "staff#index", :constraints => html_only
+      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => html_only
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"
@@ -434,10 +437,7 @@ Discourse::Application.routes.draw do
 
       get "version_check" => "versions#show"
 
-      get "dashboard" => "admin#index",
-          :constraints => ->(request) do
-            request.format.html? && AdminConstraint.new.matches?(request)
-          end
+      get "dashboard" => "staff#index", :constraints => ->(request) { request.format.html? }
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new

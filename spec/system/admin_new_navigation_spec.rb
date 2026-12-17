@@ -72,4 +72,19 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings [data-setting='logo']")
     expect(page).to have_css(".admin-all-settings", text: "Appearance › Branding › Logo")
   end
+
+  context "as a moderator" do
+    fab!(:moderator)
+
+    before { sign_in(moderator) }
+
+    it "finds the pages they can use through the trimmed navigation" do
+      visit "/admin"
+      find(section_link("people")).click
+      find(".admin-feature-card[data-feature-id='users'] .admin-feature-card__link").click
+
+      expect(page).to have_current_path("/admin/users/list/active")
+      expect(page).to have_no_css(section_link("appearance"))
+    end
+  end
 end

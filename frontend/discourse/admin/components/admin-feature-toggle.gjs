@@ -4,22 +4,24 @@ import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import { i18n } from "discourse-i18n";
 
 // Spike: switches a feature on or off with its enabling site setting. Renders
-// nothing when the site doesn't have that setting.
+// nothing when the site doesn't have that setting, or for moderators, who
+// can't change site settings.
 export default class AdminFeatureToggle extends Component {
   @service adminFeatureToggles;
+  @service currentUser;
 
   toggle = () => this.adminFeatureToggles.toggle(this.args.setting);
 
   constructor() {
     super(...arguments);
-    if (this.args.setting) {
+    if (this.args.setting && this.currentUser?.admin) {
       this.adminFeatureToggles.load();
     }
   }
 
   get available() {
     return (
-      Boolean(this.args.setting) &&
+      Boolean(this.currentUser?.admin && this.args.setting) &&
       this.adminFeatureToggles.has(this.args.setting)
     );
   }

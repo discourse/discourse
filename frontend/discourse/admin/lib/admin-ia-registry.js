@@ -13,12 +13,34 @@ export function adminIaSections() {
   });
 }
 
-export function findAdminIaSection(id) {
-  return adminIaSections().find((section) => section.id === id);
+// What a staff member can use: admins see everything; moderators see only the
+// tabs marked `moderator`, and the items and sections that have some.
+export function visibleAdminIaSections(user) {
+  const sections = adminIaSections();
+  if (user?.admin) {
+    return sections;
+  }
+
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items
+        .filter((item) => !item.shortcut)
+        .map((item) => ({
+          ...item,
+          tabs: item.tabs.filter((tab) => tab.moderator),
+        }))
+        .filter((item) => item.tabs.length),
+    }))
+    .filter((section) => section.items.length);
 }
 
-export function findAdminIaItem(sectionId, itemId) {
-  return findAdminIaSection(sectionId)?.items.find(
+export function findAdminIaSection(id, user = { admin: true }) {
+  return visibleAdminIaSections(user).find((section) => section.id === id);
+}
+
+export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
+  return findAdminIaSection(sectionId, user)?.items.find(
     (item) => item.id === itemId && !item.shortcut
   );
 }
