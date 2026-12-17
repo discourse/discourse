@@ -19,6 +19,7 @@ import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups"
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
+import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
@@ -136,6 +137,10 @@ const ADMIN_IA_FORMS = {
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  "updates/upcoming-changes": {
+    component: AdminFeatureUpcomingChanges,
+    embedsPage: true,
+  },
   "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
   ...Object.fromEntries(
     WATCHED_WORD_ACTIONS.map((actionKey) => [
