@@ -2751,6 +2751,43 @@ HTML
     end
   end
 
+  describe "reference expansion budget" do
+    let(:title) { "x" * 15_900 }
+
+    it "bounds repeated reference links and images while keeping inline bbcode intact" do
+      link = PrettyText.cook(%([a]: /u "#{title}"\n\n) + ("[a] " * 200) + "[b]bold[/b]")
+      image = PrettyText.cook(%([a]: /i.png "#{title}"\n\n) + ("![a] " * 200))
+
+      expect(link.bytesize).to be < 200_000
+      expect(link).to include('href="/u"')
+      expect(link).to include('<span class="bbcode-b">bold</span>')
+      expect(image.bytesize).to be < 200_000
+      expect(image).to include('src="/i.png"')
+    end
+
+    it "collapses over-budget attachment reference links without failing" do
+      cooked = PrettyText.cook(%([a]: /file.pdf "#{title}"\n\n) + ("[file|attachment][a] " * 200))
+
+      expect(cooked.bytesize).to be < 200_000
+      expect(cooked).to include('class="attachment"')
+      expect(cooked).to include("[file|attachment]")
+    end
+
+    it "bounds reference links expanded through url bbcode without dropping explicit bbcode urls" do
+      exact_title = "x" * 998
+      cooked =
+        PrettyText.cook(
+          %([a]: /u "#{exact_title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 100) +
+            "\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
+        )
+      doc = Nokogiri::HTML5.fragment(cooked)
+      expect(cooked).to include("[<em>guide</em>]")
+      expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
+        ["Explicit guide", "https://example.com/guide"],
+      )
+    end
+  end
+
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")
