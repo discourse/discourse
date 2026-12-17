@@ -728,7 +728,9 @@ RSpec.describe TestImpact::Job do
         (1..100).map { |id| "plugins/#{plugin}/test/javascripts/integration/feature-#{id}-test.js" }
       end
 
-    expect(run("frontend/plugins", specs: files)).to match(["list", anything, files])
+    expect(run("frontend/plugins", specs: files)).to match(
+      ["list", a_string_including("of the job's files"), files],
+    )
   end
 
   it "runs only the oversized plugin by directory" do
@@ -736,7 +738,7 @@ RSpec.describe TestImpact::Job do
     other = "plugins/two/test/javascripts/feature-test.js"
 
     expect(run("frontend/plugins", specs: files + [other])).to match(
-      ["list", anything, ["plugins/one/test", other]],
+      ["list", a_string_including("of the job's files"), ["plugins/one/test", other]],
     )
   end
 
