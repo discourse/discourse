@@ -12,9 +12,18 @@ features:
     toggle_setting: discourse_subscriptions_enabled
   tabs:
   - id: products
+    route: adminPlugins.show.discourse-subscriptions-products
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
   - id: coupons
-    href: /admin/plugins/discourse-subscriptions
+    route: adminPlugins.show.discourse-subscriptions-coupons
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
   - id: subscriptions
-    href: /admin/plugins/discourse-subscriptions
+    route: adminPlugins.show.discourse-subscriptions-subscriptions
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
   - id: settings
-    href: /admin/plugins/discourse-subscriptions

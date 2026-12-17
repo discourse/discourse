@@ -26,28 +26,8 @@ RSpec.describe "Bundled plugins' admin features" do
   # Tabs show their settings in place (`admin_tab` in settings.yml) or open the
   # plugin's own page for that tab, never the plugin's catch-all page.
   it "has no tab that only links to its plugin's page" do
-    not_fixed_yet = %w[
-      blog/themes
-      blog/settings
-      chat/incoming-webhooks
-      ads/house-ads
-      ads/dfp-gam
-      ads/settings
-      events/holidays
-      rewind/settings
-      subscriptions/coupons
-      subscriptions/subscriptions
-      subscriptions/settings
-      workflows/executions
-      workflows/variables
-      workflows/credentials
-      workflows/data-tables
-      workflows/templates
-      workflows/settings
-      live/recordings
-      live/reports
-      live/settings
-    ]
+    # Rewind's only setting is a hidden upcoming change; it has no admin page.
+    exceptions = %w[rewind/settings]
 
     linking =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
@@ -60,6 +40,6 @@ RSpec.describe "Bundled plugins' admin features" do
         end
       end
 
-    expect(linking).to match_array(not_fixed_yet)
+    expect(linking).to match_array(exceptions)
   end
 end

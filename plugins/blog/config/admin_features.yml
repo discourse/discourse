@@ -11,7 +11,13 @@ features:
     plugin: blog
   tabs:
   - id: blogs
+    route: adminPlugins.show.discourse-blog-blogs
+    route_models:
+    - blog
+    plugin: blog
   - id: themes
-    href: /admin/plugins/blog
+    route: adminPlugins.show.discourse-blog-themes
+    route_models:
+    - blog
+    plugin: blog
   - id: settings
-    href: /admin/plugins/blog

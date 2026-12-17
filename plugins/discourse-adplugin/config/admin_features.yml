@@ -12,8 +12,12 @@ features:
   tabs:
   - id: ad-slots
   - id: house-ads
-    href: /admin/plugins/discourse-adplugin
+    route: adminPlugins.show.houseAds
+    route_models:
+    - discourse-adplugin
+    plugin: discourse-adplugin
   - id: dfp-gam
-    href: /admin/plugins/discourse-adplugin
-  - id: settings
-    href: /admin/plugins/discourse-adplugin
+    route: adminPlugins.show.dfpSettings
+    route_models:
+    - discourse-adplugin
+    plugin: discourse-adplugin

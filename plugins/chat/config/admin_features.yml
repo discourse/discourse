@@ -13,4 +13,7 @@ features:
   tabs:
   - id: settings
   - id: incoming-webhooks
-    href: /admin/plugins/chat
+    route: adminPlugins.show.discourse-chat-incoming-webhooks
+    route_models:
+    - chat
+    plugin: chat

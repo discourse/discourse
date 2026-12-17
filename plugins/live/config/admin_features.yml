@@ -13,9 +13,18 @@ features:
     toggle_setting: live_enabled
   tabs:
   - id: live-rooms
+    route: adminPlugins.show.live-rooms
+    route_models:
+    - live
+    plugin: live
   - id: recordings
-    href: /admin/plugins/live
+    route: adminPlugins.show.live-recordings
+    route_models:
+    - live
+    plugin: live
   - id: reports
-    href: /admin/plugins/live
+    route: adminPlugins.show.live-dashboard
+    route_models:
+    - live
+    plugin: live
   - id: settings
-    href: /admin/plugins/live

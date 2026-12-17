@@ -13,4 +13,7 @@ features:
   tabs:
   - id: settings
   - id: holidays
-    href: /admin/plugins/discourse-events
+    route: adminPlugins.show.discourse-events-holidays
+    route_models:
+    - discourse-events
+    plugin: discourse-events

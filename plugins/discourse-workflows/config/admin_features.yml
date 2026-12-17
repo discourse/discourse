@@ -12,15 +12,33 @@ features:
     plugin: discourse-workflows
   tabs:
   - id: workflows
+    route: adminPlugins.show.discourse-workflows
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: executions
-    href: /admin/plugins/discourse-workflows
+    route: adminPlugins.show.discourse-workflows-executions
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: variables
-    href: /admin/plugins/discourse-workflows
+    route: adminPlugins.show.discourse-workflows-variables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: credentials
-    href: /admin/plugins/discourse-workflows
+    route: adminPlugins.show.discourse-workflows-credentials
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: data-tables
-    href: /admin/plugins/discourse-workflows
+    route: adminPlugins.show.discourse-workflows-data-tables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: templates
-    href: /admin/plugins/discourse-workflows
+    route: adminPlugins.show.discourse-workflows-templates
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
   - id: settings
-    href: /admin/plugins/discourse-workflows
