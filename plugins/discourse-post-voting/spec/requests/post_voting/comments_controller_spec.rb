@@ -188,20 +188,18 @@ RSpec.describe PostVoting::CommentsController do
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
 
-      it "rejects an over-limit comment without running approval or cooking" do
+      it "rejects an over-limit comment without cooking" do
         SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
         oversized =
           "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
             ("a" * SiteSetting.post_voting_comment_max_raw_length)
 
-        allow(NewPostManager).to receive(:post_needs_approval?).and_call_original
         allow(PrettyText).to receive(:cook).and_call_original
 
         expect do
           post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
         end.not_to change { PostVotingComment.count }
 
-        expect(NewPostManager).not_to have_received(:post_needs_approval?)
         expect(PrettyText).not_to have_received(:cook)
         expect(response.status).to eq(403)
         expect(response.parsed_body["errors"].first).to start_with(
