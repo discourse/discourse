@@ -15,8 +15,8 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::BANNER_TOPIC) 
 
     banner_until = fields.dig("banner_until", "value") || nil
 
-    username = fields.dig("user", "value") || Discourse.system_user.username
-    next unless user = User.find_by(username: username)
+    user = utils.resolve_actor(fields["user"])
+    next unless user
     next unless Guardian.new(user).can_banner_topic?(topic)
 
     topic.make_banner!(user, banner_until)
