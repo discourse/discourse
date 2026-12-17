@@ -3041,6 +3041,42 @@ var bar = 'bar';
     assert.true(cookedDigits.includes('title=":sunny:"'));
     assert.true(cookedDigits.endsWith(" ■■■</p>"));
     assert.false(cookedDigits.includes('title=":smile:"'));
+
+    const resumeOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:[^\\p{L}\\p{N}]|^)(red go|blue sky)(?=[^\\p{L}\\p{N}]|$)": {
+              case_sensitive: false,
+            },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:[^\\p{L}\\p{N}]|^)(go go)(?=[^\\p{L}\\p{N}]|$)": {
+            word: "go go",
+            replacement: "blue",
+            case_sensitive: false,
+          },
+          "(?:[^\\p{L}\\p{N}]|^)(go :heart: go)(?=[^\\p{L}\\p{N}]|$)": {
+            word: "go :heart: go",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedFormed = resumeOverlapEngine.cook("red go go go sky :heart:");
+    assert.true(cookedFormed.startsWith("<p>■■■■■■ ■■■■■■■■ <img "));
+    assert.true(cookedFormed.includes('title=":heart:"'));
+
+    const cookedEmojiOverlap = resumeOverlapEngine.cook(
+      "red go :heart: go :heart: go"
+    );
+    assert.true(cookedEmojiOverlap.startsWith("<p>■■■■■■ <img "));
+    assert.strictEqual(cookedEmojiOverlap.match(/title=":heart:"/g)?.length, 1);
+    assert.strictEqual(cookedEmojiOverlap.match(/title=":star:"/g)?.length, 1);
+    assert.false(cookedEmojiOverlap.includes("go"));
   });
 
   test("watched words replace with bad regex", function (assert) {
