@@ -2107,7 +2107,9 @@ var bar = 'bar';
       opts,
       '<p>test <a href="https://discourse.org">fun</a> funny</p>'
     );
+  });
 
+  test("watched words replace and link adjacent to emojis", function (assert) {
     const adjacentOpts = {
       siteSettings: { enable_emoji_shortcuts: true },
       watchedWordsReplace: {
@@ -2144,7 +2146,9 @@ var bar = 'bar';
       adjacentOpts,
       `<p><a href="https://example.com/films">films!</a><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
     );
+  });
 
+  test("watched words per-segment link budget and overlapping emoji phrases", function (assert) {
     const perSegmentBudgetOpts = {
       watchedWordsReplace: {
         "(?:\\W|^)(colour)(?=\\W|$)": {
@@ -2331,7 +2335,9 @@ var bar = 'bar';
         .cook("中\u{10400} :heart:")
         .startsWith("<p>!中!\u{10400} <img ")
     );
+  });
 
+  test("watched words link and replace precedence inside HTML anchors", function (assert) {
     const plainOverlapEngine = build(
       deepMerge({}, rawOpts, {
         watchedWordsReplace: {
@@ -2461,7 +2467,9 @@ var bar = 'bar';
       anchorInactiveLinkEngine.cook("very great :tada: today"),
       "<p>very <b>excellent</b> today</p>"
     );
+  });
 
+  test("watched words censorship precedence and Unicode boundaries alongside emojis", function (assert) {
     const censorAndBoundaryEngine = build(
       deepMerge({}, rawOpts, {
         censoredRegexp: [
@@ -2591,7 +2599,9 @@ var bar = 'bar';
     assert.true(cookedTadaPhrase.startsWith("<p>excellent <img "));
     assert.true(cookedTadaPhrase.includes('title=":star:"'));
     assert.false(cookedTadaPhrase.includes('title=":tada:"'));
+  });
 
+  test("watched words single-pass censorship, feature overrides, and lookarounds alongside emojis", function (assert) {
     const singlePassCensorEngine = build(
       deepMerge({}, rawOpts, {
         siteSettings: {
@@ -2685,7 +2695,9 @@ var bar = 'bar';
         .cook("tag secret :heart:")
         .startsWith(`<p><b>label</b> ${"\u25a0".repeat(6)} <img `)
     );
+  });
 
+  test("watched words denied emoji boundaries and punctuation or anchored alternatives beside censored words", function (assert) {
     const deniedBoundaryEngine = build(
       deepMerge({}, rawOpts, {
         emojiDenyList: ["smile"],
@@ -2761,6 +2773,60 @@ var bar = 'bar';
     assert.true(cookedSuffixPunct.includes('title=":star:"'));
     assert.true(cookedSuffixPunct.includes(`> ${"\u25a0".repeat(6)}</p>`));
     assert.false(cookedSuffixPunct.includes('title=":heart:"'));
+
+    const anchoredAlternativeEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(^\\s*big news :heart:|news :heart:)": {
+            word: "^\\s*big news :heart:|news :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(hot :smile: today\\s*$|hot :smile:)": {
+            word: "hot :smile: today\\s*$|hot :smile:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedAnchoredStart = anchoredAlternativeEngine.cook(
+      "secret big news :heart:"
+    );
+    assert.true(
+      cookedAnchoredStart.startsWith(`<p>${"\u25a0".repeat(6)} big <img `)
+    );
+    assert.true(cookedAnchoredStart.includes('title=":star:"'));
+    assert.false(cookedAnchoredStart.includes('title=":heart:"'));
+
+    const cookedAnchoredEnd = anchoredAlternativeEngine.cook(
+      "hot :smile: today secret"
+    );
+    assert.true(cookedAnchoredEnd.includes('title=":sunny:"'));
+    assert.true(cookedAnchoredEnd.includes(` today ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedAnchoredEnd.includes('title=":smile:"'));
+  });
+
+  test("watched words dense replacements and regexp fallbacks beside emojis", function (assert) {
+    const htmlAnchorEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go\\S*)(?=\\W|$)": {
+            word: "go go*",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
 
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
