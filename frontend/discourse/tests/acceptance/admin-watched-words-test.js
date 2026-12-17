@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import pretender, {
   fixturesByUrl,
@@ -252,21 +253,32 @@ acceptance("Admin - Watched Words", function (needs) {
   });
 
   test("displays CSV upload validation errors from message bus", async function (assert) {
+    const messageBus = this.container.lookup("service:message-bus");
+    const subscribeSpy = sinon.spy(messageBus, "subscribe");
+
     await visit("/admin/customize/watched_words/action/replace");
+
+    assert.true(
+      subscribeSpy.calledWith("/watched_words/upload", sinon.match.func, 0),
+      "subscribes with the server message_bus_last_id instead of -1"
+    );
 
     await publishToMessageBus("/watched_words/upload", {
       words_updated: 0,
       errors: [
-        "astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)",
+        '<img src=x class="injected-probe">astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)',
       ],
     });
 
     assert
       .dom(".dialog-body")
       .containsText(
-        "astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)",
-        "displays the rejected row validation error in the dialog"
+        '<img src=x class="injected-probe">astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)',
+        "displays the escaped rejected row validation error in the dialog"
       );
+    assert
+      .dom(".dialog-body .injected-probe")
+      .doesNotExist("does not inject raw HTML from CSV validation errors");
   });
 });
 

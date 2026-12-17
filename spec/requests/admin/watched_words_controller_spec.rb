@@ -53,6 +53,9 @@ RSpec.describe Admin::WatchedWordsController do
         expect(watched_words["compiled_regular_expressions"]["block"].first).to eq(
           WordWatcher.serialized_regexps_for_action(:block).first.deep_stringify_keys,
         )
+        expect(watched_words["message_bus_last_id"]).to eq(
+          MessageBus.last_id("/watched_words/upload"),
+        )
       end
     end
   end
@@ -418,6 +421,36 @@ RSpec.describe Admin::WatchedWordsController do
         expect(messages.first.data["errors"]).to include(
           a_string_including("astra*one*two*three", "too many wildcards"),
         )
+      end
+
+      it "reports success without errors when importing up to MAX_WORDS_PER_ACTION" do
+        stub_const(WatchedWord, "MAX_WORDS_PER_ACTION", 2) do
+          Fabricate(
+            :watched_word,
+            word: "existing",
+            replacement: "one",
+            action: WatchedWord.actions[:replace],
+          )
+
+          csv = "secondword,two,false\n"
+
+          messages =
+            MessageBus.track_publish("/watched_words/upload") do
+              post "/admin/customize/watched_words/upload.json",
+                   params: {
+                     action_key: "replace",
+                     file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
+                   }
+            end
+
+          expect(response.status).to eq(200)
+          expect(
+            WatchedWord.where(action: WatchedWord.actions[:replace]).pluck(:word),
+          ).to contain_exactly("existing", "secondword")
+          expect(messages.size).to eq(1)
+          expect(messages.first.data["words_updated"]).to eq(1)
+          expect(messages.first.data["errors"]).to be_nil
+        end
       end
     end
   end
