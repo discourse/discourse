@@ -455,7 +455,7 @@ function isAsciiLetter(ch) {
 }
 
 function overlapsCensoredRange(censoredRanges, start, end) {
-  if (!censoredRanges || start >= end) {
+  if (!censoredRanges || start > end) {
     return false;
   }
   let lo = 0;
@@ -985,6 +985,175 @@ function getMinConsumedLen(source) {
   return res ? res.minLen : 0;
 }
 
+function skipQuantifier(source, startIdx) {
+  let i = startIdx;
+  const q = source[i];
+  if (q === "*" || q === "+" || q === "?") {
+    i++;
+    if (source[i] === "?") {
+      i++;
+    }
+    return i;
+  }
+  if (q === "{") {
+    let j = i + 1;
+    let minDigits = 0;
+    while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+      minDigits++;
+      j++;
+    }
+    if (minDigits > 0 && (source[j] === "}" || source[j] === ",")) {
+      if (source[j] === "}") {
+        j++;
+      } else {
+        j++;
+        while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+          j++;
+        }
+        if (source[j] !== "}") {
+          return startIdx;
+        }
+        j++;
+      }
+      if (source[j] === "?") {
+        j++;
+      }
+      return j;
+    }
+  }
+  return startIdx;
+}
+
+function hasTopLevelAlternation(source) {
+  let depth = 0;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      i++;
+    } else if (ch === "[") {
+      i = skipCharClass(source, i) - 1;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+    } else if (ch === "|" && depth === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractTrailingAssertion(part, baseFlags) {
+  let s = part;
+  while (
+    s.length >= 2 &&
+    s[0] === "(" &&
+    findMatchingParen(s, 0) === s.length - 1
+  ) {
+    let innerStart = -1;
+    if (s[1] !== "?") {
+      innerStart = 1;
+    } else if (s[2] === ":") {
+      innerStart = 3;
+    } else if (s[2] === "<" && s[3] !== "=" && s[3] !== "!") {
+      const close = s.indexOf(">", 3);
+      if (close !== -1) {
+        innerStart = close + 1;
+      }
+    }
+    if (innerStart === -1) {
+      break;
+    }
+    const inner = s.slice(innerStart, -1);
+    if (hasTopLevelAlternation(inner)) {
+      break;
+    }
+    s = inner;
+  }
+
+  let trailingStart = -1;
+  let i = 0;
+  while (i < s.length) {
+    const atomStart = i;
+    const ch = s[i];
+    let isAssertion = false;
+    let atomEnd;
+
+    if (ch === "\\") {
+      const next = s[i + 1];
+      if (!next) {
+        return null;
+      }
+      if (next === "b" || next === "B") {
+        isAssertion = true;
+        atomEnd = i + 2;
+      } else if (next === "x" && isHexDigit(s[i + 2]) && isHexDigit(s[i + 3])) {
+        atomEnd = i + 4;
+      } else if (next === "u" && isHex4(s, i + 2)) {
+        atomEnd = i + 6;
+      } else if (next === "c" && isAsciiLetter(s[i + 2])) {
+        atomEnd = i + 3;
+      } else {
+        atomEnd = i + 2;
+      }
+    } else if (ch === "[") {
+      atomEnd = skipCharClass(s, i);
+    } else if (ch === "(") {
+      const close = findMatchingParen(s, i);
+      if (close === -1) {
+        return null;
+      }
+      if (
+        s[i + 1] === "?" &&
+        (s[i + 2] === "=" ||
+          s[i + 2] === "!" ||
+          (s[i + 2] === "<" && (s[i + 3] === "=" || s[i + 3] === "!")))
+      ) {
+        isAssertion = true;
+      }
+      atomEnd = close + 1;
+    } else if (ch === "^" || ch === "$") {
+      isAssertion = true;
+      atomEnd = i + 1;
+    } else if (ch === "|") {
+      return null;
+    } else {
+      atomEnd = i + 1;
+    }
+
+    const quantEnd = skipQuantifier(s, atomEnd);
+    if (quantEnd > atomEnd) {
+      isAssertion = false;
+      atomEnd = quantEnd;
+    }
+
+    if (isAssertion) {
+      if (trailingStart === -1) {
+        trailingStart = atomStart;
+      }
+    } else {
+      trailingStart = -1;
+    }
+    i = atomEnd;
+  }
+
+  if (trailingStart === -1) {
+    return null;
+  }
+
+  const tail = s.slice(trailingStart);
+  if (analyzeRightContext(tail).maxLookaheadLen !== Infinity) {
+    return null;
+  }
+
+  const relaxedFlags = baseFlags.replace("d", "");
+  try {
+    return new RegExp(tail, `${relaxedFlags}g`);
+  } catch {
+    return null;
+  }
+}
+
 function buildRelaxedBody(source, baseFlags) {
   let out = "";
   let i = 0;
@@ -998,6 +1167,13 @@ function buildRelaxedBody(source, baseFlags) {
       if (next === "b" || next === "B") {
         out += "(?:)";
         i += 2;
+      } else if (next === "k" && source[i + 2] === "<") {
+        const close = source.indexOf(">", i + 3);
+        if (close === -1) {
+          return null;
+        }
+        out += source.slice(i, close + 1);
+        i = close + 1;
       } else {
         out += source.slice(i, i + 2);
         i += 2;
@@ -1018,20 +1194,26 @@ function buildRelaxedBody(source, baseFlags) {
         }
         out += "(?:)";
         i = close + 1;
-      } else if (
-        kind === "<" &&
-        (source[i + 3] === "=" || source[i + 3] === "!")
-      ) {
-        const close = findMatchingParen(source, i);
-        if (close === -1) {
-          return null;
+      } else if (kind === "<") {
+        if (source[i + 3] === "=" || source[i + 3] === "!") {
+          const close = findMatchingParen(source, i);
+          if (close === -1) {
+            return null;
+          }
+          const lookbehind = source.slice(i, close + 1);
+          if (analyzeRightContext(lookbehind).hasRightContext) {
+            return null;
+          }
+          out += lookbehind;
+          i = close + 1;
+        } else {
+          const close = source.indexOf(">", i + 3);
+          if (close === -1) {
+            return null;
+          }
+          out += source.slice(i, close + 1);
+          i = close + 1;
         }
-        const lookbehind = source.slice(i, close + 1);
-        if (analyzeRightContext(lookbehind).hasRightContext) {
-          return null;
-        }
-        out += lookbehind;
-        i = close + 1;
       } else {
         out += "(";
         i++;
@@ -1044,10 +1226,7 @@ function buildRelaxedBody(source, baseFlags) {
 
   const relaxedFlags = baseFlags.replace("d", "");
   try {
-    return {
-      global: new RegExp(out, `${relaxedFlags}g`),
-      sticky: new RegExp(out, `${relaxedFlags}y`),
-    };
+    return new RegExp(out, `${relaxedFlags}y`);
   } catch {
     return null;
   }
@@ -1231,12 +1410,11 @@ function splitTopLevelAlternation(source, flags) {
       pendingFiniteParts.push(part);
     } else {
       flushFinite();
-      const relaxed = buildRelaxedBody(wrapped, baseFlags);
       branches.push({
         global: new RegExp(wrapped, `${baseFlags}g`),
         sticky: new RegExp(wrapped, `${baseFlags}y`),
-        relaxedGlobal: relaxed?.global ?? null,
-        relaxedSticky: relaxed?.sticky ?? null,
+        relaxedSticky: buildRelaxedBody(wrapped, baseFlags),
+        tailGlobal: extractTrailingAssertion(part, baseFlags),
         context,
       });
     }
@@ -1374,6 +1552,26 @@ function scanFiniteContextGap(
   }
 }
 
+function hasTailMatchInRange(tailGlobal, state, str, minEnd, gapEnd) {
+  if (minEnd > gapEnd) {
+    return false;
+  }
+  if (state.tailExhausted) {
+    return false;
+  }
+  if (state.tailMatch && state.tailMatch.index >= minEnd) {
+    return state.tailMatch.index <= gapEnd;
+  }
+  tailGlobal.lastIndex = minEnd;
+  const match = tailGlobal.exec(str);
+  state.tailMatch = match;
+  if (!match) {
+    state.tailExhausted = true;
+    return false;
+  }
+  return match.index <= gapEnd;
+}
+
 function nextBranchGapMatch(
   branch,
   state,
@@ -1419,15 +1617,17 @@ function nextBranchGapMatch(
   }
 
   while (searchPos <= gapEnd) {
-    if (branch.relaxedGlobal) {
-      branch.relaxedGlobal.lastIndex = searchPos;
-      const relaxed = branch.relaxedGlobal.exec(gapSlice);
-      if (!relaxed) {
-        return null;
-      }
-      if (relaxed.index > searchPos) {
-        searchPos = relaxed.index;
-      }
+    if (
+      branch.tailGlobal &&
+      !hasTailMatchInRange(
+        branch.tailGlobal,
+        state,
+        str,
+        searchPos + ctx.minConsumedLen,
+        gapEnd
+      )
+    ) {
+      return null;
     }
 
     let m;
@@ -1503,6 +1703,19 @@ function matchBranchStickyAt(
       return state.match;
     }
 
+    if (
+      branch.tailGlobal &&
+      !hasTailMatchInRange(
+        branch.tailGlobal,
+        state,
+        str,
+        p + ctx.minConsumedLen,
+        gapEnd
+      )
+    ) {
+      return null;
+    }
+
     if (branch.relaxedSticky) {
       branch.relaxedSticky.lastIndex = p;
       if (!branch.relaxedSticky.exec(gapSlice)) {
@@ -1565,6 +1778,19 @@ function scanSplitBranchesGap(
       if (m === undefined) {
         const maxStart = gapEnd - branches[b].context.minConsumedLen;
         if (maxStart < pos) {
+          current[b] = null;
+          continue;
+        }
+        if (
+          branches[b].tailGlobal &&
+          !hasTailMatchInRange(
+            branches[b].tailGlobal,
+            branchStates[b],
+            str,
+            pos + branches[b].context.minConsumedLen,
+            gapEnd
+          )
+        ) {
           current[b] = null;
           continue;
         }
@@ -1658,22 +1884,17 @@ function findReplacerMatches(
     if (captured !== undefined) {
       const fullStart = match.index;
       const fullEnd = fullStart + match[0].length;
-      const captureSpan = match.indices?.[1];
-      const spanStart = captureSpan
-        ? Math.min(fullStart, captureSpan[0])
-        : fullStart;
-      const spanEnd = captureSpan ? Math.max(fullEnd, captureSpan[1]) : fullEnd;
 
       if (censoredRanges) {
         while (
           cIdx < censoredRanges.length &&
-          censoredRanges[cIdx].end <= spanStart
+          censoredRanges[cIdx].end <= fullStart
         ) {
           cIdx++;
         }
         if (
           cIdx < censoredRanges.length &&
-          censoredRanges[cIdx].start < spanEnd
+          censoredRanges[cIdx].start < fullEnd
         ) {
           if (
             unicode ||
@@ -1683,7 +1904,7 @@ function findReplacerMatches(
             let lastOverlap = cIdx;
             while (
               lastOverlap + 1 < censoredRanges.length &&
-              censoredRanges[lastOverlap + 1].start < spanEnd
+              censoredRanges[lastOverlap + 1].start < fullEnd
             ) {
               lastOverlap++;
             }
@@ -1706,6 +1927,8 @@ function findReplacerMatches(
               branchStates ??= rightContext.branches.map(() => ({
                 match: null,
                 exhausted: false,
+                tailMatch: null,
+                tailExhausted: false,
               }));
             }
 
