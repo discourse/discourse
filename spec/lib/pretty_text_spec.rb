@@ -2604,6 +2604,41 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: "I love :heart:",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "love :heart:",
+        replacement: ":smile:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":heart:",
+        replacement: ":sunny:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":wave:",
+        replacement: "hello",
+      )
+
+      phrases = (["I love :heart:"] * 51).join(" ")
+      cooked_leading_wave = PrettyText.cook(":wave: #{phrases}")
+      expect(cooked_leading_wave).to start_with("<p>hello <img ")
+      expect(cooked_leading_wave.scan('title=":star:"').size).to eq(51)
+
+      cooked_trailing_wave = PrettyText.cook("#{phrases} :wave:")
+      expect(cooked_trailing_wave).to end_with(" hello</p>")
+      expect(cooked_trailing_wave.scan('title=":star:"').size).to eq(51)
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )

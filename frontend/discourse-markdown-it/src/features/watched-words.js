@@ -125,7 +125,15 @@ function isLinkClose(str) {
   return /^<\/a\s*>/i.test(str);
 }
 
-function collectMatches(text, matchers, matches, limit, emojiSpans = null) {
+function compareMatches(a, b) {
+  return (
+    a.index - b.index ||
+    a.matcherIndex - b.matcherIndex ||
+    b.text.length - a.text.length
+  );
+}
+
+function collectMatches(text, matchers, matches, limit) {
   let added = 0;
 
   for (const {
@@ -143,11 +151,6 @@ function collectMatches(text, matchers, matches, limit, emojiSpans = null) {
     if (word.test(text)) {
       for (const match of text.matchAll(pattern)) {
         const index = match.index + match[0].indexOf(match[1]);
-        const end = index + match[1].length;
-
-        if (emojiSpans && !coversWholeEmojiSpan(index, end, emojiSpans)) {
-          continue;
-        }
 
         matches.push({
           index,
@@ -167,6 +170,32 @@ function collectMatches(text, matchers, matches, limit, emojiSpans = null) {
   }
 }
 
+function nextEmojiCoveringMatch(iterator, matcher, emojiSpans, minIndex) {
+  for (let step = iterator.next(); !step.done; step = iterator.next()) {
+    const match = step.value;
+    const index = match.index + match[0].indexOf(match[1]);
+    if (index < minIndex) {
+      continue;
+    }
+
+    const end = index + match[1].length;
+    if (!coversWholeEmojiSpan(index, end, emojiSpans)) {
+      continue;
+    }
+
+    return {
+      index,
+      text: match[1],
+      replacement: matcher.replacement,
+      link: matcher.link,
+      html: matcher.html,
+      matcherIndex: matcher.matcherIndex,
+    };
+  }
+
+  return null;
+}
+
 function findSegmentMatches(text, replaceMatchers, linkMatchers, cache) {
   if (cache.has(text)) {
     return cache.get(text);
@@ -180,7 +209,7 @@ function findSegmentMatches(text, replaceMatchers, linkMatchers, cache) {
     collectMatches(text, linkMatchers, matches, MAX_MATCHES);
   }
 
-  matches.sort((a, b) => a.index - b.index || a.matcherIndex - b.matcherIndex);
+  matches.sort(compareMatches);
   cache.set(text, matches);
   return matches;
 }
@@ -197,18 +226,7 @@ function findAllMatches(
     return findSegmentMatches(text, replaceMatchers, linkMatchers, cache);
   }
 
-  const matches = [];
-
-  if (replaceMatchers.length > 0) {
-    collectMatches(
-      text,
-      replaceMatchers,
-      matches,
-      MAX_MATCHES + emojiSpans.length,
-      emojiSpans
-    );
-  }
-
+  const segmentMatches = [];
   for (const seg of segments) {
     if (seg.isEmoji) {
       continue;
@@ -222,7 +240,7 @@ function findAllMatches(
     );
 
     for (const segMatch of segMatches) {
-      matches.push({
+      segmentMatches.push({
         index: seg.start + segMatch.index,
         text: segMatch.text,
         replacement: segMatch.replacement,
@@ -233,12 +251,77 @@ function findAllMatches(
     }
   }
 
-  return matches.sort(
-    (a, b) =>
-      a.index - b.index ||
-      a.matcherIndex - b.matcherIndex ||
-      b.text.length - a.text.length
-  );
+  const streams = [];
+  for (const matcher of replaceMatchers) {
+    if (!matcher.word.test(text)) {
+      continue;
+    }
+
+    const iterator = text.matchAll(matcher.pattern);
+    const first = nextEmojiCoveringMatch(iterator, matcher, emojiSpans, 0);
+    if (first) {
+      streams.push({
+        current: first,
+        advance(minIndex) {
+          this.current = nextEmojiCoveringMatch(
+            iterator,
+            matcher,
+            emojiSpans,
+            minIndex
+          );
+        },
+      });
+    }
+  }
+
+  if (streams.length === 0) {
+    return segmentMatches;
+  }
+
+  if (segmentMatches.length > 0) {
+    let segIdx = 0;
+    streams.push({
+      current: segmentMatches[0],
+      advance(minIndex) {
+        segIdx++;
+        while (
+          segIdx < segmentMatches.length &&
+          segmentMatches[segIdx].index < minIndex
+        ) {
+          segIdx++;
+        }
+        this.current =
+          segIdx < segmentMatches.length ? segmentMatches[segIdx] : null;
+      },
+    });
+  }
+
+  const matches = [];
+
+  while (streams.length > 0) {
+    let bestIdx = 0;
+    for (let i = 1; i < streams.length; i++) {
+      if (compareMatches(streams[i].current, streams[bestIdx].current) < 0) {
+        bestIdx = i;
+      }
+    }
+
+    const best = streams[bestIdx].current;
+    matches.push(best);
+    const lastPos = best.index + best.text.length;
+
+    streams[bestIdx].advance(lastPos);
+    for (let i = streams.length - 1; i >= 0; i--) {
+      if (i !== bestIdx && streams[i].current.index < lastPos) {
+        streams[i].advance(lastPos);
+      }
+      if (!streams[i].current) {
+        streams.splice(i, 1);
+      }
+    }
+  }
+
+  return matches;
 }
 
 // We need this to load after mentions and hashtags which are priority 0
