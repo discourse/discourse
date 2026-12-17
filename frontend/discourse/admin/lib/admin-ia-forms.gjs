@@ -32,11 +32,13 @@ import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
 import EmailLogsBounced from "discourse/admin/components/email-logs/bounced";
 import EmailLogsReceived from "discourse/admin/components/email-logs/received";
 import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
+import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
@@ -136,6 +138,14 @@ const ADMIN_IA_FORMS = {
   },
   "themes-and-components/themes": {
     component: AdminFeatureThemes,
+    embedsPage: true,
+  },
+  "themes-and-components/theme-site-settings": {
+    component: ThemeSiteSettings,
+    embedsPage: true,
+  },
+  "welcome-banner/settings": {
+    component: AdminWelcomeBannerForm,
     embedsPage: true,
   },
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },

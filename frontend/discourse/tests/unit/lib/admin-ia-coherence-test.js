@@ -43,9 +43,7 @@ const NOT_IN_PLACE_YET = [
   "reports/reports",
   "search/synonyms",
   "support/settings",
-  "themes-and-components/theme-site-settings",
   "users/user-fields",
-  "welcome-banner/settings",
 ];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
