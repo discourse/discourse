@@ -5,9 +5,9 @@ import { i18n } from "discourse-i18n";
 
 const VERB = /^(turn on|turn off|enable|disable)\s+/;
 
-let toggleables;
+// Not cached: plugins can add features after the first call.
 function toggleableFeatures() {
-  toggleables ??= adminIaSections()
+  return adminIaSections()
     .flatMap((section) =>
       section.items.flatMap((item) => [
         { name: item.name, setting: toggleSettingFor(item.id) },
@@ -18,7 +18,6 @@ function toggleableFeatures() {
       ])
     )
     .filter((feature) => feature.setting);
-  return toggleables;
 }
 
 // Spike: admin actions for the command center. "chat" offers to turn Chat on or

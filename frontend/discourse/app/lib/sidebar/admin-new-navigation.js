@@ -20,7 +20,6 @@ const PINNED = [
   ],
   ["admin_review", "review", "review", "flag"],
   ["admin_ia_account", "adminSection.account", "account", "id-card"],
-  ["admin_ia_logs", "adminLogs.staffActionLogs", "logs", "scroll"],
   ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
 ];
 
@@ -28,7 +27,6 @@ const PINNED = [
 const MODERATOR_PINNED = {
   admin_ia_dashboard: "admin.dashboard",
   admin_review: "review",
-  admin_ia_logs: "adminLogs.staffActionLogs",
   admin_ia_reports: "adminReports.index",
 };
 

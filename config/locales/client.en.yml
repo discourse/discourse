@@ -7978,8 +7978,8 @@ en:
         tab:
           manage: "Manage %{name}"
           advanced:
-            one: "Advanced settings (%{count})"
-            other: "Advanced settings (%{count})"
+            one: "All settings (%{count})"
+            other: "All settings (%{count})"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
@@ -7995,7 +7995,6 @@ en:
           greeting_morning: "Good morning, %{name}"
           greeting_afternoon: "Good afternoon, %{name}"
           greeting_evening: "Good evening, %{name}"
-          favorites: "Favorites"
           recent: "Recent"
           explore: "Explore"
           search: "Search admin or run an action…"

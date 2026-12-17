@@ -114,24 +114,20 @@ export const ADMIN_IA_SETTINGS = {
     ],
   },
   "composer/formatting": {
-    common: [
+    advanced: [
       "checklist_enabled",
       "details_enabled",
       "discourse_graphviz_enabled",
       "lazy_videos_enabled",
-      "discourse_local_dates_enabled",
-      "discourse_math_enabled",
-      "enable_markdown_footnotes",
-      "spoiler_enabled",
-    ],
-    advanced: [
       "lazy_youtube_enabled",
       "lazy_vimeo_enabled",
       "lazy_tiktok_enabled",
       "discourse_local_dates_email_timezone",
       "discourse_local_dates_email_format",
+      "discourse_local_dates_enabled",
       "discourse_local_dates_default_formats",
       "discourse_local_dates_default_timezones",
+      "discourse_math_enabled",
       "discourse_math_provider",
       "discourse_math_enable_latex_delimiters",
       "discourse_math_mathjax_output",
@@ -139,7 +135,9 @@ export const ADMIN_IA_SETTINGS = {
       "discourse_math_zoom_on_click",
       "discourse_math_enable_accessibility",
       "discourse_math_enable_asciimath",
+      "enable_markdown_footnotes",
       "display_footnotes_inline",
+      "spoiler_enabled",
     ],
   },
   "developer/settings": {

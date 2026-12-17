@@ -77,7 +77,6 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       [
         ["admin_ia_dashboard", "admin.dashboard"],
         ["admin_review", "review"],
-        ["admin_ia_logs", "adminLogs.staffActionLogs"],
         ["admin_ia_reports", "adminReports.index"],
       ]
     );

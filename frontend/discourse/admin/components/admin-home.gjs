@@ -28,7 +28,6 @@ export function exploreSuggestions(visitedUrls, limit = 3) {
 }
 
 export default class AdminHome extends Component {
-  @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service commandCenter;
   @service currentUser;
@@ -48,10 +47,11 @@ export default class AdminHome extends Component {
     });
   }
 
+  // Up to two rows of three.
   get recent() {
-    const pinned = this.adminFeaturesFavorites.pages.map((page) => page.url);
     return recentPages(this.adminFeaturesHistory.visits, {
-      exclude: ["/admin", "/admin/history", ...pinned],
+      exclude: ["/admin", "/admin/history"],
+      limit: 6,
     });
   }
 
@@ -89,11 +89,6 @@ export default class AdminHome extends Component {
 
       {{#each
         (array
-          (hash
-            id="favorites"
-            title=(i18n "admin.new_navigation.home.favorites")
-            pages=this.adminFeaturesFavorites.pages
-          )
           (hash
             id="recent"
             title=(i18n "admin.new_navigation.home.recent")
