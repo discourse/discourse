@@ -414,6 +414,85 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("bounds reference definition expansion", function (assert) {
+    const title = "x".repeat(15_900);
+    const linkCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}`
+    );
+    const imageCooked = build().cook(
+      `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+
+    assert.true(
+      linkCooked.length < 200_000,
+      "repeated link reference uses stay bounded"
+    );
+    assert.true(
+      linkCooked.includes('href="/u"'),
+      "in-budget link references keep their href"
+    );
+    assert.true(
+      imageCooked.length < 200_000,
+      "repeated image reference uses stay bounded"
+    );
+    assert.true(
+      imageCooked.includes('src="/i.png"'),
+      "in-budget image references keep their src"
+    );
+
+    const mixedCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
+    );
+    assert.true(
+      mixedCooked.length < 200_000,
+      "mixed reference and inline bbcode output stays bounded"
+    );
+    assert.true(
+      mixedCooked.includes('<span class="bbcode-b">bold</span>'),
+      "inline bbcode sharing the paragraph with collapsed references still cooks"
+    );
+
+    const attachmentCooked = build().cook(
+      `[a]: /file.pdf "${title}"\n\n${"[file|attachment][a] ".repeat(200)}`
+    );
+    assert.true(
+      attachmentCooked.length < 200_000,
+      "repeated attachment reference links stay bounded"
+    );
+    assert.true(
+      attachmentCooked.includes('class="attachment"'),
+      "in-budget attachment reference link keeps its attachment class"
+    );
+    assert.true(
+      attachmentCooked.includes("[file|attachment]"),
+      "over-budget attachment reference links collapse without crashing"
+    );
+
+    const bbcodeHref = `https://example.com/${"y".repeat(15_900)}`;
+    const bbcodeUrlCooked = build().cook(
+      `[a]: ${bbcodeHref}\n\n${"[url]*[a]*[/url] ".repeat(200)}`
+    );
+    assert.true(
+      bbcodeUrlCooked.length < 200_000,
+      "references expanded through url bbcode stay bounded"
+    );
+
+    const exactTitle = "x".repeat(998);
+    const explicitBbcodeCooked = build().cook(
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+    assert.true(
+      explicitBbcodeCooked.includes("[<em>guide</em>]"),
+      "reference-derived url bbcode collapses when budget reaches zero"
+    );
+    assert.true(
+      explicitBbcodeCooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode matching a reference destination stays clickable at zero remaining budget"
+    );
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
