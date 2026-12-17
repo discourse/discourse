@@ -12,6 +12,7 @@ import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advan
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
+import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
@@ -79,6 +80,10 @@ const ADMIN_IA_FORMS = {
   "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
   "email-settings/advanced-test": {
     component: AdminEmailAdvancedTest,
+    embedsPage: true,
+  },
+  "email-settings/templates": {
+    component: AdminFeatureEmailTemplates,
     embedsPage: true,
   },
   "email-settings/server": {
