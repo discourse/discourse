@@ -1,8 +1,6 @@
 import { module, test } from "qunit";
 import {
   activeSectionId,
-  DEFAULT_PINNED,
-  pinnedLinks,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
@@ -39,6 +37,11 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "a child of a covered page"
     );
     assert.strictEqual(
+      activeSectionId(route("admin.dashboard")),
+      undefined,
+      "Home"
+    );
+    assert.strictEqual(
       activeSectionId(route("discovery.latest")),
       undefined,
       "anything else"
@@ -54,19 +57,6 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       unplacedPluginLinks(links).map((l) => l.name),
       ["custom"]
-    );
-  });
-
-  test("pinnedLinks keeps the menu order and drops unknown names", function (assert) {
-    assert.deepEqual(
-      pinnedLinks().map((l) => l.name),
-      DEFAULT_PINNED
-    );
-    assert.deepEqual(
-      pinnedLinks(["admin_ia_backups", "gone", "admin_ia_home"]).map(
-        (l) => l.name
-      ),
-      ["admin_ia_home", "admin_ia_backups"]
     );
   });
 });

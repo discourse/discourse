@@ -60,7 +60,7 @@ describe "Admin new navigation" do
   it "keeps a private history and favorites, shown on Home" do
     visit "/admin/features/appearance/branding/fonts"
     find(".admin-feature-favorite").click
-    visit "/admin/home"
+    visit "/admin"
 
     expect(page).to have_css(".admin-home__group", text: "Branding › Fonts")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")

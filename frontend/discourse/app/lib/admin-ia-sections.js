@@ -178,6 +178,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
     icon: "chart-line",
     routes: [
       "admin.dashboard",
+      "adminDashboard",
       "adminReports",
       "adminReports.dashboardSettings",
     ],

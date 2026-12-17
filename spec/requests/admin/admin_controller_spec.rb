@@ -67,7 +67,6 @@ RSpec.describe Admin::AdminController do
 
   describe "new navigation pages" do
     paths = %w[
-      /admin/home
       /admin/history
       /admin/recent-changes
       /admin/all-settings
@@ -84,6 +83,17 @@ RSpec.describe Admin::AdminController do
         get path
         expect(response.status).to eq(404), path
       end
+    end
+
+    it "serves the app at /admin/dashboard while dashboard.json stays JSON" do
+      sign_in(admin)
+
+      get "/admin/dashboard"
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("text/html")
+
+      get "/admin/dashboard.json"
+      expect(response.parsed_body).to be_a(Hash)
     end
   end
 end

@@ -1,6 +1,5 @@
 import { cached } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
-import AdminPinnedLinksModal from "discourse/components/sidebar/edit-navigation-menu/admin-pinned-links-modal";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
@@ -28,10 +27,6 @@ const SECTION_HEADER_ACTIONS = {
     available: ({ currentUser }) => currentUser?.can_run_design_wizard,
     action: ({ designWizard, router }) =>
       designWizard.launch({ returnUrl: router.currentURL }),
-  },
-  customize_pinned: {
-    available: () => true,
-    action: ({ modal }) => modal.show(AdminPinnedLinksModal),
   },
 };
 
@@ -447,13 +442,8 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       const favorites = getOwnerWithFallback(this).lookup(
         "service:admin-features-favorites"
       ).pages;
-      const pinned = getOwnerWithFallback(this).lookup(
-        "service:admin-pinned-links"
-      ).names;
-      const modal = getOwnerWithFallback(this).lookup("service:modal");
       return newNavigationSections({
         router,
-        pinned,
         favorites,
         pluginLinks,
         extraLinks,
@@ -463,7 +453,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
           this.adminSidebarStateManager,
           router,
           currentUser,
-          { currentUser, designWizard, modal, router }
+          { currentUser, designWizard, router }
         )
       );
     }

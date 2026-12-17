@@ -33,21 +33,20 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .exists();
   });
 
-  test("pinned links can be customized", async function (assert) {
+  test("pinned links sit above the sections, outside any section header", async function (assert) {
     await visit("/admin");
-    await click(
-      ".sidebar-section[data-section-name='admin-root'] .sidebar-section-header-button"
-    );
-    await click("#sidebar-admin-pinned-form__input--admin_ia_dashboard");
-    await click("#sidebar-admin-pinned-form__input--admin_ia_backups");
-    await click(".sidebar__edit-navigation-menu__save-button");
 
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_dashboard']")
+      .dom(
+        ".sidebar-section[data-section-name='admin-root'] .sidebar-section-header"
+      )
       .doesNotExist();
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_backups']")
-      .exists();
+      .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
+      .hasClass("active", "/admin is Home");
+
+    await click(".sidebar-section-link[data-link-name='admin_ia_dashboard']");
+    assert.strictEqual(currentURL(), "/admin/dashboard");
   });
 
   test("section page lists that section's features", async function (assert) {
@@ -142,7 +141,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
   test("Home greets the admin and suggests recent pages", async function (assert) {
     await visit("/admin/features/appearance/branding/logo");
-    await visit("/admin/home");
+    await visit("/admin");
 
     const user = this.owner.lookup("service:current-user");
     assert
@@ -153,7 +152,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("Home search offers actions that lead to All settings", async function (assert) {
-    await visit("/admin/home");
+    await visit("/admin");
     await fillIn(".admin-home .admin-search__input-field", "logo");
     await click("[data-action-type='search'] a");
 
@@ -182,7 +181,7 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
   needs.settings({ admin_new_navigation: false });
 
   test("the new pages go to the dashboard", async function (assert) {
-    await visit("/admin/home");
+    await visit("/admin");
 
     assert.strictEqual(currentURL(), "/admin");
   });

@@ -3,7 +3,8 @@ import { i18n } from "discourse-i18n";
 
 const PAGES = {
   adminAllSettings: "admin.new_navigation.all_settings.title",
-  adminHome: "admin.new_navigation.home.title",
+  "admin.dashboard": "admin.new_navigation.home.title",
+  adminDashboard: "admin.config.dashboard.title",
   adminHistory: "admin.new_navigation.history.title",
   adminRecentChanges: "admin.new_navigation.recent_changes.title",
 };

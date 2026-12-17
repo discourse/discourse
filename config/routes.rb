@@ -168,7 +168,6 @@ Discourse::Application.routes.draw do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
-      get "home" => "admin#index", :constraints => AdminConstraint.new
       get "history" => "admin#index", :constraints => AdminConstraint.new
       get "all-settings" => "admin#index", :constraints => AdminConstraint.new
       get "recent-changes" => "admin#index", :constraints => AdminConstraint.new
@@ -435,6 +434,10 @@ Discourse::Application.routes.draw do
 
       get "version_check" => "versions#show"
 
+      get "dashboard" => "admin#index",
+          :constraints => ->(request) do
+            request.format.html? && AdminConstraint.new.matches?(request)
+          end
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new

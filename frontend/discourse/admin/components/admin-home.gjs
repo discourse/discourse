@@ -50,7 +50,7 @@ export default class AdminHome extends Component {
   get recent() {
     const pinned = this.adminFeaturesFavorites.pages.map((page) => page.url);
     return recentPages(this.adminFeaturesHistory.visits, {
-      exclude: ["/admin/home", "/admin/history", ...pinned],
+      exclude: ["/admin", "/admin/history", ...pinned],
     });
   }
 
