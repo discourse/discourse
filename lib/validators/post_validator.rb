@@ -11,9 +11,8 @@ class PostValidator < ActiveModel::Validator
     user&.staged? || (user&.admin? && Discourse.static_doc_topic_ids.include?(topic_id))
   end
 
-  def self.max_post_length_for(record)
-    overhead = record.system_generated_post_length_overhead_for_validation
-    SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
+  def self.max_post_length_for(_record)
+    SiteSetting.max_post_length
   end
 
   def self.raw_exceeds_max_length?(record)
