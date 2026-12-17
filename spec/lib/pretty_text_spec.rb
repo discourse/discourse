@@ -2191,6 +2191,35 @@ HTML
       expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
     end
 
+    it "keeps censoring leading wildcards with two inner wildcards across repeated and consecutive matches" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
+      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
+      long_inner = "r#{"e" * 20}d c#{"a" * 20}t"
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/#{hyphenated_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
+      expect(PrettyText.cook(long_inner)).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*e*d")
+
+      expect(PrettyText.cook("blue/infrared")).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 4}/#{WordWatcher::REPLACEMENT_LETTER * 8}</p>",
+      )
+    end
+
     it "keeps replacing and linking words that follow an earlier match in the same run" do
       Fabricate(
         :watched_word,
@@ -3402,6 +3431,14 @@ HTML
 
         expect(cook_duration(single_inner_raw)).to be < 2,
         "#{action} single-inner wildcard cook exceeded budget"
+
+        WatchedWord.destroy_all
+        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*r*r*x", replacement:)
+
+        expect(cook_duration("r" * 32_000)).to be < 2,
+        "#{action} two-inner leading wildcard cook exceeded budget"
+        expect(cook_duration("r和" * 16_000)).to be < 2,
+        "#{action} two-inner leading wildcard CJK cook exceeded budget"
 
         WatchedWord.destroy_all
         Fabricate.build(
