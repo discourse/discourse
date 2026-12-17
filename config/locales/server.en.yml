@@ -876,6 +876,9 @@ en:
           attributes:
             word:
               too_many: "Too many words for that action"
+              too_many_wildcards:
+                one: "has too many wildcards inside the word (maximum is %{count})"
+                other: "has too many wildcards inside the word (maximum is %{count})"
             base:
               invalid_url: "Replacement URL is invalid"
               invalid_tag_list: "Replacement tag list is invalid"
