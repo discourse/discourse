@@ -43,6 +43,20 @@ module Boards
         end
       end
 
+      # Run inside the writer's transaction while it holds the board lock.
+      def enforce_column_retention!(card:, column:)
+        return if column.tag_id.blank? || prune_tagged_columns([column.id]).zero?
+
+        # Use the result of pruning so validation and eviction use the same topic snapshot.
+        unless Card.exists?(card.id)
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.topic_outside_column_retention_limit"),
+                )
+        end
+
+        Publisher.publish_board_updates_after_commit([column.board_id])
+      end
+
       private
 
       def lock_boards(boards)
