@@ -22,6 +22,7 @@ import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
+import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
@@ -206,6 +207,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
+  "plugins/settings": {
+    component: AdminFeaturePlugins,
+    embedsPage: true,
+  },
   "problem-checks/settings": {
     component: AdminFeatureProblemChecks,
     embedsPage: true,

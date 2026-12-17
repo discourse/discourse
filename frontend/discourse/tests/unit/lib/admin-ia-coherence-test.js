@@ -25,7 +25,6 @@ const NOT_IN_PLACE_YET = [
   "dashboard/traffic",
   "email-settings/appearance",
   "localization/site-texts",
-  "plugins/settings",
   "reports/reports",
   "search/synonyms",
 ];
