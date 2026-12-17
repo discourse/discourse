@@ -469,12 +469,33 @@ function skipCharClass(source, startIdx) {
   return i < source.length ? i + 1 : source.length;
 }
 
-function measureLookaheadSequence(source, startIdx) {
+function findMatchingParen(source, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      i++;
+    } else if (ch === "[") {
+      i = skipCharClass(source, i) - 1;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function measureLookaheadSequence(source, startIdx, atTail) {
   let i = startIdx;
   let branchAdvance = 0;
   let branchMaxReach = 0;
   let maxAdvance = 0;
   let maxReach = 0;
+  let hasCapture = false;
 
   while (i < source.length && source[i] !== ")") {
     const ch = source[i];
@@ -493,6 +514,7 @@ function measureLookaheadSequence(source, startIdx) {
 
     let atomAdvance = 0;
     let atomReach = 0;
+    let atomHasCapture = false;
 
     if (ch === "\\") {
       const esc = source[i + 1];
@@ -522,25 +544,38 @@ function measureLookaheadSequence(source, startIdx) {
       atomAdvance = 1;
       atomReach = 1;
     } else if (ch === "$") {
-      return null;
+      atomAdvance = 0;
+      atomReach = 1;
+      i++;
     } else if (ch === "^") {
       i++;
     } else if (ch === "(") {
       if (source[i + 1] === "?") {
         const kind = source[i + 2];
         if (kind === "=" || kind === "!") {
-          const sub = measureLookaheadSequence(source, i + 3);
+          const sub = measureLookaheadSequence(source, i + 3, true);
           if (!sub) {
             return null;
           }
+          atomHasCapture = sub.hasCapture;
           atomAdvance = 0;
           atomReach = sub.maxReach;
           i = sub.endIdx;
         } else if (kind === ":") {
-          const sub = measureLookaheadSequence(source, i + 3);
+          const groupClose = findMatchingParen(source, i);
+          if (groupClose === -1) {
+            return null;
+          }
+          const afterGroup = source[groupClose + 1];
+          const sub = measureLookaheadSequence(
+            source,
+            i + 3,
+            atTail && (afterGroup === ")" || afterGroup === "|")
+          );
           if (!sub) {
             return null;
           }
+          atomHasCapture = sub.hasCapture;
           atomAdvance = sub.maxAdvance;
           atomReach = sub.maxReach;
           i = sub.endIdx;
@@ -553,10 +588,11 @@ function measureLookaheadSequence(source, startIdx) {
           if (close === -1) {
             return null;
           }
-          const sub = measureLookaheadSequence(source, close + 1);
+          const sub = measureLookaheadSequence(source, close + 1, false);
           if (!sub) {
             return null;
           }
+          atomHasCapture = true;
           atomAdvance = sub.maxAdvance;
           atomReach = sub.maxReach;
           i = sub.endIdx;
@@ -564,10 +600,11 @@ function measureLookaheadSequence(source, startIdx) {
           return null;
         }
       } else {
-        const sub = measureLookaheadSequence(source, i + 1);
+        const sub = measureLookaheadSequence(source, i + 1, false);
         if (!sub) {
           return null;
         }
+        atomHasCapture = true;
         atomAdvance = sub.maxAdvance;
         atomReach = sub.maxReach;
         i = sub.endIdx;
@@ -580,9 +617,28 @@ function measureLookaheadSequence(source, startIdx) {
       i++;
     }
 
+    if (atomHasCapture) {
+      hasCapture = true;
+    }
+
     const q = source[i];
     if (q === "*" || q === "+") {
-      return null;
+      let j = i + 1;
+      if (source[j] === "?") {
+        j++;
+      }
+      if (
+        !atTail ||
+        atomHasCapture ||
+        (source[j] !== ")" && source[j] !== "|")
+      ) {
+        return null;
+      }
+      i = j;
+      if (q === "*") {
+        atomAdvance = 0;
+        atomReach = 0;
+      }
     } else if (q === "?") {
       i++;
       if (source[i] === "?") {
@@ -596,6 +652,7 @@ function measureLookaheadSequence(source, startIdx) {
       }
       if (minDigits.length > 0 && (source[j] === "}" || source[j] === ",")) {
         let maxCount;
+        let unbounded = false;
         if (source[j] === "}") {
           maxCount = Number(minDigits);
           j++;
@@ -605,14 +662,27 @@ function measureLookaheadSequence(source, startIdx) {
           while (j < source.length && source[j] >= "0" && source[j] <= "9") {
             maxDigits += source[j++];
           }
-          if (source[j] !== "}" || maxDigits.length === 0) {
+          if (source[j] !== "}") {
             return null;
           }
-          maxCount = Number(maxDigits);
+          if (maxDigits.length === 0) {
+            unbounded = true;
+            maxCount = Number(minDigits);
+          } else {
+            maxCount = Number(maxDigits);
+          }
           j++;
         }
         if (source[j] === "?") {
           j++;
+        }
+        if (
+          unbounded &&
+          (!atTail ||
+            atomHasCapture ||
+            (source[j] !== ")" && source[j] !== "|"))
+        ) {
+          return null;
         }
         i = j;
         if (maxCount === 0) {
@@ -648,7 +718,7 @@ function measureLookaheadSequence(source, startIdx) {
     maxReach = branchMaxReach;
   }
 
-  return { endIdx: i + 1, maxAdvance, maxReach };
+  return { endIdx: i + 1, maxAdvance, maxReach, hasCapture };
 }
 
 function analyzeRightContext(source) {
@@ -704,7 +774,7 @@ function analyzeRightContext(source) {
         }
       } else if (kind === "=" || kind === "!") {
         hasRightContext = true;
-        const measured = measureLookaheadSequence(source, i + 3);
+        const measured = measureLookaheadSequence(source, i + 3, true);
         if (!measured) {
           maxLookaheadLen = Infinity;
           break;
@@ -728,38 +798,32 @@ function splitTopLevelAlternation(source, flags) {
     return null;
   }
 
-  let depth = 0;
-  let innerEnd = -1;
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (ch === "\\") {
-      i++;
-    } else if (ch === "[") {
-      i = skipCharClass(source, i) - 1;
-    } else if (ch === "(") {
-      depth++;
-    } else if (ch === ")") {
-      depth--;
-      if (depth === 0) {
-        innerEnd = i;
-        break;
-      }
-    }
-  }
-
-  if (innerEnd !== source.length - 1) {
+  if (findMatchingParen(source, 0) !== source.length - 1) {
     return null;
   }
 
-  const inner = source.slice(1, -1);
+  let inner = source.slice(1, -1);
+  while (
+    inner.length >= 4 &&
+    inner[0] === "(" &&
+    inner[1] === "?" &&
+    inner[2] === ":" &&
+    findMatchingParen(inner, 0) === inner.length - 1
+  ) {
+    inner = inner.slice(3, -1);
+  }
+
   const parts = [];
   let partStart = 0;
-  depth = 0;
+  let depth = 0;
   for (let i = 0; i < inner.length; i++) {
     const ch = inner[i];
     if (ch === "\\") {
       const next = inner[i + 1];
-      if (next >= "1" && next <= "9") {
+      if (
+        (next >= "1" && next <= "9") ||
+        (next === "k" && inner[i + 2] === "<")
+      ) {
         return null;
       }
       i++;
@@ -780,11 +844,12 @@ function splitTopLevelAlternation(source, flags) {
   }
   parts.push(inner.slice(partStart));
 
-  const stickyFlags = `${flags.replace("g", "")}y`;
+  const baseFlags = flags.replace("g", "").replace("y", "");
   return parts.map((part) => {
     const wrapped = `(${part})`;
     return {
-      sticky: new RegExp(wrapped, stickyFlags),
+      global: new RegExp(wrapped, `${baseFlags}g`),
+      sticky: new RegExp(wrapped, `${baseFlags}y`),
       context: analyzeRightContext(wrapped),
     };
   });
@@ -811,15 +876,22 @@ function matchBoundedStickyAtStart(
   gapEnd,
   cache
 ) {
-  const checkEnd =
-    rightContext.maxLookaheadLen < Infinity
-      ? Math.min(str.length, gapEnd + rightContext.maxLookaheadLen)
-      : str.length;
-  const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
-  const rem = checkStr.length - gapEnd;
+  if (rightContext.maxLookaheadLen < Infinity) {
+    const checkEnd = Math.min(
+      str.length,
+      gapEnd + rightContext.maxLookaheadLen
+    );
+    const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
+    const rem = checkStr.length - gapEnd;
+    const bounded = getBoundedRegex(regex, rem, true, cache);
+    bounded.lastIndex = fullStart;
+    return bounded.exec(checkStr);
+  }
+
+  const rem = str.length - gapEnd;
   const bounded = getBoundedRegex(regex, rem, true, cache);
   bounded.lastIndex = fullStart;
-  return bounded.exec(checkStr);
+  return bounded.exec(str);
 }
 
 function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
@@ -866,6 +938,163 @@ function scanFiniteContextGap(
   }
 }
 
+function nextBranchGapMatch(
+  branch,
+  state,
+  str,
+  pos,
+  gapEnd,
+  gapSlice,
+  branchGlobalCaches,
+  branchStickyCaches
+) {
+  const ctx = branch.context;
+  if (!ctx.hasRightContext) {
+    branch.global.lastIndex = pos;
+    return branch.global.exec(gapSlice);
+  }
+
+  if (ctx.maxLookaheadLen < Infinity) {
+    const checkEnd = Math.min(str.length, gapEnd + ctx.maxLookaheadLen);
+    const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
+    const rem = checkStr.length - gapEnd;
+    let cache = branchGlobalCaches.get(branch);
+    if (!cache) {
+      cache = new Map();
+      branchGlobalCaches.set(branch, cache);
+    }
+    const bounded = getBoundedRegex(branch.global, rem, false, cache);
+    bounded.lastIndex = pos;
+    return bounded.exec(checkStr);
+  }
+
+  if (state.exhausted) {
+    return null;
+  }
+
+  let searchPos = pos;
+  if (state.match && state.match.index >= searchPos) {
+    if (state.match.index >= gapEnd) {
+      return null;
+    }
+    if (state.match.index + state.match[0].length <= gapEnd) {
+      return state.match;
+    }
+  }
+
+  while (searchPos < gapEnd) {
+    let m;
+    if (state.match && state.match.index >= searchPos) {
+      m = state.match;
+    } else {
+      branch.global.lastIndex = searchPos;
+      m = branch.global.exec(str);
+      state.match = m;
+      if (!m) {
+        state.exhausted = true;
+        return null;
+      }
+    }
+
+    if (m.index >= gapEnd) {
+      return null;
+    }
+
+    if (m.index + m[0].length <= gapEnd) {
+      return m;
+    }
+
+    let stickyCache = branchStickyCaches.get(branch);
+    if (!stickyCache) {
+      stickyCache = new Map();
+      branchStickyCaches.set(branch, stickyCache);
+    }
+    const shorter = matchBoundedStickyAtStart(
+      branch.sticky,
+      ctx,
+      str,
+      m.index,
+      gapEnd,
+      stickyCache
+    );
+    if (shorter) {
+      return shorter;
+    }
+    searchPos = m.index + 1;
+  }
+
+  return null;
+}
+
+function scanSplitBranchesGap(
+  branches,
+  branchStates,
+  str,
+  gapStart,
+  gapEnd,
+  branchGlobalCaches,
+  branchStickyCaches,
+  out
+) {
+  const gapSlice = str.slice(0, gapEnd);
+  const count = branches.length;
+  const current = new Array(count);
+  let pos = gapStart;
+
+  for (let b = 0; b < count; b++) {
+    current[b] = nextBranchGapMatch(
+      branches[b],
+      branchStates[b],
+      str,
+      pos,
+      gapEnd,
+      gapSlice,
+      branchGlobalCaches,
+      branchStickyCaches
+    );
+  }
+
+  while (pos < gapEnd) {
+    let bestIdx = -1;
+    let bestStart = Infinity;
+    for (let b = 0; b < count; b++) {
+      const m = current[b];
+      if (m && m.index < bestStart) {
+        bestStart = m.index;
+        bestIdx = b;
+      }
+    }
+
+    if (bestIdx === -1) {
+      break;
+    }
+
+    const chosen = current[bestIdx];
+    pushCapturedMatch(chosen, out);
+    pos = chosen.index + Math.max(chosen[0].length, 1);
+
+    if (pos >= gapEnd) {
+      break;
+    }
+
+    for (let b = 0; b < count; b++) {
+      const m = current[b];
+      if (m && m.index < pos) {
+        current[b] = nextBranchGapMatch(
+          branches[b],
+          branchStates[b],
+          str,
+          pos,
+          gapEnd,
+          gapSlice,
+          branchGlobalCaches,
+          branchStickyCaches
+        );
+      }
+    }
+  }
+}
+
 function findReplacerMatches(
   regex,
   str,
@@ -877,7 +1106,9 @@ function findReplacerMatches(
   regex.lastIndex = 0;
   let cIdx = 0;
   let boundedCache = null;
-  let branchBoundedCaches = null;
+  let branchGlobalCaches = null;
+  let branchStickyCaches = null;
+  let branchStates = null;
   let match = regex.exec(str);
   while (match) {
     const captured = match[1];
@@ -896,7 +1127,11 @@ function findReplacerMatches(
           cIdx < censoredRanges.length &&
           censoredRanges[cIdx].start < fullEnd
         ) {
-          if (unicode || rightContext.maxLookaheadLen < Infinity) {
+          if (
+            unicode ||
+            rightContext.maxLookaheadLen < Infinity ||
+            rightContext.branches
+          ) {
             let lastOverlap = cIdx;
             while (
               lastOverlap + 1 < censoredRanges.length &&
@@ -906,14 +1141,41 @@ function findReplacerMatches(
             }
 
             let searchPos = fullStart;
-            const finiteRightContext = !unicode && rightContext.hasRightContext;
+            const useSplitBranches =
+              !unicode &&
+              rightContext.maxLookaheadLen === Infinity &&
+              rightContext.branches;
+            const finiteRightContext =
+              !unicode &&
+              rightContext.hasRightContext &&
+              rightContext.maxLookaheadLen < Infinity;
+
             if (finiteRightContext) {
               boundedCache ??= new Map();
+            } else if (useSplitBranches) {
+              branchGlobalCaches ??= new Map();
+              branchStickyCaches ??= new Map();
+              branchStates ??= rightContext.branches.map(() => ({
+                match: null,
+                exhausted: false,
+              }));
             }
+
             for (let r = cIdx; r <= lastOverlap; r++) {
               const gapEnd = censoredRanges[r].start;
               if (searchPos < gapEnd) {
-                if (finiteRightContext) {
+                if (useSplitBranches) {
+                  scanSplitBranchesGap(
+                    rightContext.branches,
+                    branchStates,
+                    str,
+                    searchPos,
+                    gapEnd,
+                    branchGlobalCaches,
+                    branchStickyCaches,
+                    out
+                  );
+                } else if (finiteRightContext) {
                   scanFiniteContextGap(
                     regex,
                     str,
@@ -933,58 +1195,15 @@ function findReplacerMatches(
             cIdx = lastOverlap + 1;
           } else if (fullStart < censoredRanges[cIdx].start) {
             const gapEnd = censoredRanges[cIdx].start;
-            let shorter = null;
-            if (rightContext.stickyBranches) {
-              let gapSlice = null;
-              for (const branch of rightContext.stickyBranches) {
-                if (!branch.context.hasRightContext) {
-                  gapSlice ??= str.slice(0, gapEnd);
-                  branch.sticky.lastIndex = fullStart;
-                  const bMatch = branch.sticky.exec(gapSlice);
-                  if (bMatch) {
-                    shorter = bMatch;
-                    break;
-                  }
-                } else {
-                  branch.sticky.lastIndex = fullStart;
-                  const bMatch = branch.sticky.exec(str);
-                  if (bMatch) {
-                    if (bMatch.index + bMatch[0].length <= gapEnd) {
-                      shorter = bMatch;
-                      break;
-                    }
-                    branchBoundedCaches ??= new Map();
-                    let branchCache = branchBoundedCaches.get(branch);
-                    if (!branchCache) {
-                      branchCache = new Map();
-                      branchBoundedCaches.set(branch, branchCache);
-                    }
-                    const sub = matchBoundedStickyAtStart(
-                      branch.sticky,
-                      branch.context,
-                      str,
-                      fullStart,
-                      gapEnd,
-                      branchCache
-                    );
-                    if (sub) {
-                      shorter = sub;
-                      break;
-                    }
-                  }
-                }
-              }
-            } else {
-              boundedCache ??= new Map();
-              shorter = matchBoundedStickyAtStart(
-                regex,
-                rightContext,
-                str,
-                fullStart,
-                gapEnd,
-                boundedCache
-              );
-            }
+            boundedCache ??= new Map();
+            const shorter = matchBoundedStickyAtStart(
+              regex,
+              rightContext,
+              str,
+              fullStart,
+              gapEnd,
+              boundedCache
+            );
             if (shorter) {
               pushCapturedMatch(shorter, out);
               regex.lastIndex = fullStart + Math.max(shorter[0].length, 1);
@@ -1275,7 +1494,7 @@ export function setup(helper) {
               ? { hasRightContext: false, maxLookaheadLen: 0 }
               : analyzeRightContext(regexpString);
             if (!unicode && rightContext.maxLookaheadLen === Infinity) {
-              rightContext.stickyBranches = splitTopLevelAlternation(
+              rightContext.branches = splitTopLevelAlternation(
                 regexpString,
                 flags
               );
