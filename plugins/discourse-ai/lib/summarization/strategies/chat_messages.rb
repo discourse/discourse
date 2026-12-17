@@ -11,7 +11,14 @@ module DiscourseAi
         # but if there are > 1 days of messages then we can show it.
         def self.eligible?(channel, today:)
           messages = summarizable_messages(channel)
-          oldest = messages.order(:created_at).pick(:created_at)
+          # A range keeps the channel ID in the sort order so the global
+          # created_at index can't satisfy it.
+          oldest =
+            messages
+              .unscope(where: :chat_channel_id)
+              .where("chat_messages.chat_channel_id BETWEEN :id AND :id", id: channel.id)
+              .order(:chat_channel_id, :created_at)
+              .pick(:created_at)
           return false unless oldest
 
           messages.where("chat_messages.created_at > ?", oldest + 24.hours).exists? ||
