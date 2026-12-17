@@ -594,7 +594,7 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-assigned",
         route: "userActivity.assigned",
         label: "discourse_assign.assigned",
