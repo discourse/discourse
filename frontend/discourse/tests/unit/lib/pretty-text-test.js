@@ -3405,6 +3405,56 @@ var bar = 'bar';
     assert.true(cookedBoundaryZeroWidth.includes('title=":heart:"'));
     assert.true(cookedBoundaryZeroWidth.includes('title=":star:"'));
     assert.true(cookedBoundaryZeroWidth.includes(`${"\u25a0".repeat(5)} end`));
+
+    const adjacentCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [
+          { "(red[ ])": { case_sensitive: false } },
+          { "(green)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "((?=green +end))": {
+            word: "(?=green +end)",
+            replacement: ":star:",
+            case_sensitive: true,
+          },
+        },
+      })
+    );
+    const cookedAdjacentCensor = adjacentCensorEngine.cook(
+      "red green end :heart:"
+    );
+    assert.true(
+      cookedAdjacentCensor.startsWith(`<p>${"\u25a0".repeat(4)}<img `)
+    );
+    assert.true(cookedAdjacentCensor.includes('title=":star:"'));
+    assert.true(cookedAdjacentCensor.includes(`${"\u25a0".repeat(5)} end `));
+
+    const literalSquareCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [{ "(red.green)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?<=red)\u25a0(?=green))": {
+            word: "(?<=red)\u25a0(?=green)",
+            replacement: "FLAG",
+            case_sensitive: true,
+          },
+        },
+      })
+    );
+    const cookedLiteralSquare = literalSquareCensorEngine.cook(
+      "red\u25a0green :heart:"
+    );
+    assert.true(
+      cookedLiteralSquare.startsWith(`<p>${"\u25a0".repeat(9)} <img `)
+    );
+    assert.false(cookedLiteralSquare.includes("FLAG"));
   });
 
   test("watched words replace with bad regex", function (assert) {
