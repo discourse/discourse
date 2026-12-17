@@ -612,7 +612,8 @@ after_initialize do
     triggerables %i[recurring topic_tags_changed post_created_edited]
 
     script do |context, fields, automation|
-      sender = User.find_by(username: fields.dig("sender", "value")) || Discourse.system_user
+      sender = utils.resolve_actor(fields["sender"])
+      next unless sender
       channel = Chat::Channel.find_by(id: fields.dig("chat_channel_id", "value"))
       placeholders = { channel_name: channel.title(sender) }.merge(context["placeholders"] || {})
 
