@@ -18,8 +18,8 @@ RSpec.describe Hijack do
       set_response!(ActionDispatch::Response.new)
     end
 
-    def hijack_test(&blk)
-      hijack(&blk)
+    def hijack_test(**opts, &blk)
+      hijack(**opts, &blk)
     end
   end
 
@@ -226,12 +226,56 @@ RSpec.describe Hijack do
     expect(ran).to eq(false)
   end
 
+  it "runs the hijacked block on the defer thread even when dequeued before hijack.call finishes" do
+    Scheduler::Defer.async = true
+    request_thread = Thread.current
+    executed_thread = nil
+    done = Queue.new
+    io = StringIO.new
+    slow_tester = Hijack::Tester.new
+    slow_tester.request.env["rack.hijack"] = lambda do
+      sleep 0.05
+      io
+    end
+
+    slow_tester.hijack_test do
+      executed_thread = Thread.current
+      render plain: "off-worker"
+      done << true
+    end
+
+    expect(slow_tester.response.status).to eq(418)
+    expect(done.pop(timeout: 5)).to eq(true)
+    expect(executed_thread).not_to eq(request_thread)
+  ensure
+    Scheduler::Defer.stop!(finish_work: true)
+    Scheduler::Defer.async = false
+  end
+
   it "handles the queue being full" do
     Scheduler::Defer.stubs(:later).raises(WorkQueue::WorkQueueFull.new)
 
     tester.hijack_test {}
 
     expect(tester.response.status).to eq(503)
+  end
+
+  it "schedules under an explicit user_id bucket when provided" do
+    Scheduler::Defer.pause
+    Scheduler::Defer.async = true
+    50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
+
+    tester.hijack_test(user_id: 42) { render plain: "isolated" }
+
+    expect(tester.response.status).to eq(418)
+    Scheduler::Defer.do_all_work
+    expect(tester.io.string).to start_with("HTTP/1.1 200")
+    expect(tester.io.string).to include("isolated")
+  ensure
+    Scheduler::Defer.stop!
+    Scheduler::Defer.async = false
+    Scheduler::Defer.resume
+    Scheduler::Defer.do_all_work
   end
 
   context "when there is a current user" do
