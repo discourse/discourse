@@ -28,7 +28,7 @@ function emojiTokenCode(token) {
   return null;
 }
 
-function conflictsWithEmojiSpan(matchStart, matchEnd, emojiSpans) {
+function coversWholeEmojiSpan(matchStart, matchEnd, emojiSpans) {
   let lo = 0;
   let hi = emojiSpans.length;
   while (lo < hi) {
@@ -45,7 +45,7 @@ function conflictsWithEmojiSpan(matchStart, matchEnd, emojiSpans) {
   }
 
   if (emojiSpans[lo].start < matchStart || emojiSpans[lo].end > matchEnd) {
-    return true;
+    return false;
   }
 
   let lastLo = lo;
@@ -59,7 +59,7 @@ function conflictsWithEmojiSpan(matchStart, matchEnd, emojiSpans) {
     }
   }
 
-  return emojiSpans[lastLo].end > matchEnd;
+  return emojiSpans[lastLo].end <= matchEnd;
 }
 
 function emitRange(nodes, segments, cursor, from, to, level, state) {
@@ -125,9 +125,18 @@ function isLinkClose(str) {
   return /^<\/a\s*>/i.test(str);
 }
 
-function collectMatches(text, matchers, emojiSpans, matches) {
-  for (const { word, pattern, replacement, link, html } of matchers) {
-    if (matches.length >= MAX_MATCHES) {
+function collectMatches(text, matchers, matches, limit, emojiSpans = null) {
+  let added = 0;
+
+  for (const {
+    word,
+    pattern,
+    replacement,
+    link,
+    html,
+    matcherIndex,
+  } of matchers) {
+    if (added >= limit) {
       break;
     }
 
@@ -136,11 +145,7 @@ function collectMatches(text, matchers, emojiSpans, matches) {
         const index = match.index + match[0].indexOf(match[1]);
         const end = index + match[1].length;
 
-        if (
-          emojiSpans &&
-          emojiSpans.length > 0 &&
-          conflictsWithEmojiSpan(index, end, emojiSpans)
-        ) {
+        if (emojiSpans && !coversWholeEmojiSpan(index, end, emojiSpans)) {
           continue;
         }
 
@@ -150,14 +155,34 @@ function collectMatches(text, matchers, emojiSpans, matches) {
           replacement,
           link,
           html,
+          matcherIndex,
         });
+        added++;
 
-        if (matches.length >= MAX_MATCHES) {
+        if (added >= limit) {
           break;
         }
       }
     }
   }
+}
+
+function findSegmentMatches(text, replaceMatchers, linkMatchers, cache) {
+  if (cache.has(text)) {
+    return cache.get(text);
+  }
+
+  const matches = [];
+  if (replaceMatchers.length > 0) {
+    collectMatches(text, replaceMatchers, matches, MAX_MATCHES);
+  }
+  if (linkMatchers.length > 0) {
+    collectMatches(text, linkMatchers, matches, MAX_MATCHES);
+  }
+
+  matches.sort((a, b) => a.index - b.index || a.matcherIndex - b.matcherIndex);
+  cache.set(text, matches);
+  return matches;
 }
 
 function findAllMatches(
@@ -166,53 +191,54 @@ function findAllMatches(
   replaceMatchers,
   linkMatchers,
   emojiSpans,
-  linkCache
+  cache
 ) {
+  if (emojiSpans.length === 0) {
+    return findSegmentMatches(text, replaceMatchers, linkMatchers, cache);
+  }
+
   const matches = [];
 
   if (replaceMatchers.length > 0) {
-    collectMatches(text, replaceMatchers, emojiSpans, matches);
+    collectMatches(
+      text,
+      replaceMatchers,
+      matches,
+      MAX_MATCHES + emojiSpans.length,
+      emojiSpans
+    );
   }
 
-  if (linkMatchers.length > 0 && matches.length < MAX_MATCHES) {
-    if (emojiSpans.length === 0) {
-      collectMatches(text, linkMatchers, null, matches);
-    } else {
-      for (const seg of segments) {
-        if (matches.length >= MAX_MATCHES) {
-          break;
-        }
-        if (seg.isEmoji) {
-          continue;
-        }
+  for (const seg of segments) {
+    if (seg.isEmoji) {
+      continue;
+    }
 
-        const segText = seg.token.content;
-        let segMatches;
-        if (linkCache.has(segText)) {
-          segMatches = linkCache.get(segText);
-        } else {
-          segMatches = [];
-          collectMatches(segText, linkMatchers, null, segMatches);
-          linkCache.set(segText, segMatches);
-        }
+    const segMatches = findSegmentMatches(
+      seg.token.content,
+      replaceMatchers,
+      linkMatchers,
+      cache
+    );
 
-        for (const segMatch of segMatches) {
-          if (matches.length >= MAX_MATCHES) {
-            break;
-          }
-          matches.push({
-            index: seg.start + segMatch.index,
-            text: segMatch.text,
-            replacement: segMatch.replacement,
-            link: segMatch.link,
-            html: segMatch.html,
-          });
-        }
-      }
+    for (const segMatch of segMatches) {
+      matches.push({
+        index: seg.start + segMatch.index,
+        text: segMatch.text,
+        replacement: segMatch.replacement,
+        link: segMatch.link,
+        html: segMatch.html,
+        matcherIndex: segMatch.matcherIndex,
+      });
     }
   }
 
-  return matches.sort((a, b) => a.index - b.index);
+  return matches.sort(
+    (a, b) =>
+      a.index - b.index ||
+      a.matcherIndex - b.matcherIndex ||
+      b.text.length - a.text.length
+  );
 }
 
 // We need this to load after mentions and hashtags which are priority 0
@@ -230,6 +256,7 @@ export function setup(helper) {
   helper.registerPlugin((md) => {
     const replaceMatchers = [];
     const linkMatchers = [];
+    let matcherIndex = 0;
 
     if (md.options.discourse.watchedWordsReplace) {
       Object.entries(md.options.discourse.watchedWordsReplace).forEach(
@@ -240,6 +267,7 @@ export function setup(helper) {
             replacement: options.replacement ?? "",
             link: false,
             html: options.html,
+            matcherIndex: matcherIndex++,
           });
         }
       );
@@ -253,6 +281,7 @@ export function setup(helper) {
             pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement ?? "",
             link: true,
+            matcherIndex: matcherIndex++,
           });
         }
       );
@@ -264,7 +293,6 @@ export function setup(helper) {
 
     const allowEmojiRuns = replaceMatchers.length > 0;
     const cache = new Map();
-    const linkCache = new Map();
 
     const applyWatchedWords = (state) => {
       for (let j = 0, l = state.tokens.length; j < l; j++) {
@@ -405,22 +433,14 @@ export function setup(helper) {
               text += segText;
             }
 
-            let matches;
-            if (emojiSpans.length === 0 && cache.has(text)) {
-              matches = cache.get(text);
-            } else {
-              matches = findAllMatches(
-                text,
-                segments,
-                replaceMatchers,
-                linkMatchers,
-                emojiSpans,
-                linkCache
-              );
-              if (emojiSpans.length === 0) {
-                cache.set(text, matches);
-              }
-            }
+            const matches = findAllMatches(
+              text,
+              segments,
+              replaceMatchers,
+              linkMatchers,
+              emojiSpans,
+              cache
+            );
 
             if (matches.length === 0) {
               continue;
