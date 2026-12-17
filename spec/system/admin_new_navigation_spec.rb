@@ -133,6 +133,15 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings", text: "Appearance › Branding › Logo")
   end
 
+  it "reviews flagged posts without leaving the admin" do
+    Fabricate(:reviewable_flagged_post)
+    visit "/admin"
+    find(".sidebar-section-link[data-link-name='admin_review']").click
+
+    expect(page).to have_current_path("/admin/features/moderation/review/queue")
+    expect(page).to have_css(".admin-feature-tab__page-embed .review-item")
+  end
+
   context "as a moderator" do
     fab!(:moderator)
 

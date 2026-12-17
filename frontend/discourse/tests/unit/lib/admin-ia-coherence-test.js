@@ -41,7 +41,6 @@ const NOT_IN_PLACE_YET = [
   "plugins/settings",
   "problem-checks/settings",
   "reports/reports",
-  "review/queue",
   "search/synonyms",
   "support/settings",
   "themes-and-components/theme-site-settings",

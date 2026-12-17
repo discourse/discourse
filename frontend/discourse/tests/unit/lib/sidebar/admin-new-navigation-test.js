@@ -92,7 +92,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       [
         ["admin_ia_dashboard", "admin.dashboard"],
         ["admin_ia_history", "adminHistory"],
-        ["admin_review", "review"],
+        ["admin_review", "adminFeatures.item"],
         ["admin_ia_users", "adminFeatures.item"],
         ["admin_ia_whats_new", "admin.whatsNew"],
       ]

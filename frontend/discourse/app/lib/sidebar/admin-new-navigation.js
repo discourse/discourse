@@ -23,7 +23,13 @@ const PINNED = [
     "recent_changes",
     "list-check",
   ],
-  ["admin_review", "review", "review", "flag"],
+  [
+    "admin_review",
+    "adminFeatures.item",
+    "review",
+    "flag",
+    ["moderation", "review"],
+  ],
   ["admin_ia_account", "adminSection.account", "account", "id-card"],
   ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
 ];
@@ -47,7 +53,8 @@ const MODERATOR_PINNED = [
   },
   {
     name: "admin_review",
-    route: "review",
+    route: "adminFeatures.item",
+    routeModels: ["moderation", "review"],
     key: "review",
     icon: "flag",
     item: "review",
@@ -80,9 +87,10 @@ export function pinnedLinks({ moderator = false } = {}) {
       icon,
     }));
   }
-  return PINNED.map(([name, route, key, icon]) => ({
+  return PINNED.map(([name, route, key, icon, routeModels]) => ({
     name,
     route,
+    routeModels,
     text: i18n(`admin.new_navigation.sidebar.${key}`),
     icon,
   }));
