@@ -8,6 +8,7 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
+import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
@@ -33,6 +34,7 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     ownsSettings: true,
   },
+  "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "discussion/posting": { component: AdminHeatPresets },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
   "moderation/flags": { component: FlagsSwitch, embedsPage: true },
