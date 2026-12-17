@@ -62,7 +62,6 @@ function select(scope = "") {
   return dSelect(`${scope} .d-select`.trim());
 }
 
-/** The held selection a closed single trigger shows, whichever variant renders it. */
 /** Server rows for the categories the client already knows, as the search endpoint returns them. */
 function serverRow(category) {
   return {
@@ -298,18 +297,14 @@ module(
           </template>
         );
 
+        assert.dom(".single .d-select").hasClass("d-select-category");
+        assert.dSelect(select(".single")).isSingle();
+        assert.dom(".default .d-select").hasClass("d-select-category");
         assert
-          .dom(".single .d-select")
-          .hasClass("d-select-category")
-          .doesNotHaveClass("--multiple");
-        assert
-          .dom(".default .d-select")
-          .hasClass("d-select-category")
-          .doesNotHaveClass("--multiple", "single unless asked, like DSelect");
-        assert
-          .dom(".multiple .d-select")
-          .hasClass("d-select-category")
-          .hasClass("--multiple");
+          .dSelect(select(".default"))
+          .isSingle("single unless asked, like DSelect");
+        assert.dom(".multiple .d-select").hasClass("d-select-category");
+        assert.dSelect(select(".multiple")).isMultiple();
 
         await select(".single").open();
         assert.true(

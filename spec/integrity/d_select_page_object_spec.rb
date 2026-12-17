@@ -20,6 +20,13 @@ RSpec.describe "DSelect system spec page object" do
   end
 
   it "pairs the waiting state checks with their opposites" do
-    expect(public_methods).to include("open?", "closed?", "disabled?", "enabled?")
+    expect(public_methods).to include(
+      "open?",
+      "closed?",
+      "disabled?",
+      "enabled?",
+      "multiple?",
+      "single?",
+    )
   end
 end

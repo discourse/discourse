@@ -830,9 +830,7 @@ module(
         await dSelect().open();
         await dSelect().press("Backspace");
         assert.false(onChange.called, "not from the empty search field");
-        assert
-          .dom(".d-select__trigger")
-          .includesText("other", "the filter keeps its tag");
+        assert.dSelect().hasLabel("other", "the filter keeps its tag");
       });
 
       test("the all-tags shortcut is how a single filter clears", async function (assert) {
@@ -1033,7 +1031,7 @@ module(
         );
         await dSelect().open();
 
-        assert.dom(".d-select__trigger").hasClass("--multiple");
+        assert.dSelect().isMultiple();
         assert.dSelect().hasOptionName("alpha", "the panel is open");
         assert.dom(".d-select__footer").doesNotExist();
       });

@@ -181,8 +181,8 @@ module(
         </template>
       );
       assert
-        .dom(".d-select__trigger")
-        .includesText("Support crew", "a numeric string selects its group");
+        .dSelect()
+        .hasLabel("Support crew", "a numeric string selects its group");
 
       const select = dSelect();
       await select.selectByText("sales");

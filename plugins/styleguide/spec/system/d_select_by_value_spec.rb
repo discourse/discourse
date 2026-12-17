@@ -36,6 +36,8 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select).to be_enabled
     expect(default_select).to have_no_clear
     expect { multi.has_label?("Voyager 1") }.to raise_error(ArgumentError, /have_chips/)
+    expect(default_select).to be_single
+    expect(multi).to be_multiple
     # Each check also says no when it should, read once without the wait.
     using_wait_time(0) do
       expect(default_select.has_placeholder?("Choose a mountain")).to eq(false)
@@ -44,6 +46,8 @@ describe "UiKit | DSelect page object by value" do
       expect(default_select.has_no_accessible_name?("Options")).to eq(false)
       expect(default_select.disabled?).to eq(false)
       expect(default_select.has_clear?).to eq(false)
+      expect(default_select.multiple?).to eq(false)
+      expect(multi.single?).to eq(false)
     end
 
     opened = PageObjects::Components::UiKit::DSelect.by_identifier("sg-multi")
@@ -364,6 +368,17 @@ describe "UiKit | DSelect page object by value" do
       expect(grouped.has_no_group_headers?).to eq(false)
     end
     grouped.close
+
+    visit "/styleguide/molecules/select?group=list"
+    single_list = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-single']")
+    many_list =
+      PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-hide-selected']")
+    expect(single_list).to be_single
+    expect(many_list).to be_multiple
+    using_wait_time(0) do
+      expect(single_list.multiple?).to eq(false)
+      expect(many_list.single?).to eq(false)
+    end
   end
 
   it "works on mobile", mobile: true do

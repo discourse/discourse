@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -209,8 +209,8 @@ module(
       );
 
       assert
-        .dom(".form-kit__control-tag-chooser.d-select__trigger")
-        .doesNotHaveClass("--multiple", "one tag is a single select");
+        .dSelect(".form-kit__control-tag-chooser")
+        .isSingle("one tag is a single select");
 
       await formKit().field("foo").selectByName("monkey");
       await formKit().submit();
@@ -243,7 +243,7 @@ module(
           </Form>
         </template>
       );
-      await click(".form-kit__control-tag-chooser.d-select__trigger");
+      await dSelect(".form-kit__control-tag-chooser").open();
 
       assert.dom("[role='option'].x-select-tag").exists();
     });
@@ -271,7 +271,7 @@ module(
           </Form>
         </template>
       );
-      await click(".form-kit__control-tag-chooser.d-select__trigger");
+      await dSelect(".form-kit__control-tag-chooser").open();
 
       assert.strictEqual(requests.at(-1)?.prioritizeRecentTags, "true");
     });
@@ -388,9 +388,7 @@ module(
         </template>
       );
 
-      assert
-        .dom(".form-kit__control-tag-chooser.d-select__trigger")
-        .hasClass("--disabled");
+      assert.dSelect(".form-kit__control-tag-chooser").isDisabled();
     });
 
     test("search props reach the tag search", async function (assert) {

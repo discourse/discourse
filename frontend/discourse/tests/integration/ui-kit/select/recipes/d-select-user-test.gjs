@@ -821,7 +821,7 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__trigger").includesText("Topic author");
+      assert.dSelect().hasLabel("Topic author");
       assert.deepEqual(requests, [], "a special value is never looked up");
     });
 
@@ -1097,7 +1097,7 @@ module(
           <template><DSelectUser @load={{load}} @value="bob" /></template>
         );
 
-        assert.dom(".d-select__trigger").includesText("bob");
+        assert.dSelect().hasLabel("bob");
         assert.deepEqual(
           requests.map((params) => params.usernames),
           ["bob"],

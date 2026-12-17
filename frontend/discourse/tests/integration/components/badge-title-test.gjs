@@ -150,7 +150,7 @@ module("Integration | Component | BadgeTitle", function (hooks) {
         </template>
       );
 
-      assert.dom(".d-select__trigger").includesText("Test");
+      assert.dSelect().hasLabel("Test");
 
       await dSelect().clear();
       await click(".badge-title .btn-primary");

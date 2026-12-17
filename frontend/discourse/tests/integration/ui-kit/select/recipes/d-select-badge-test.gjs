@@ -102,7 +102,7 @@ module(
       assert
         .dom(".d-select__trigger .d-select__glyph img")
         .hasAttribute("src", "/images/gardener.png");
-      assert.dom(".d-select__trigger").includesText("Gardener");
+      assert.dSelect().hasLabel("Gardener");
 
       value.value = 1;
       await settled();

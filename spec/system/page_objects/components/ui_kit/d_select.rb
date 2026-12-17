@@ -372,6 +372,15 @@ module PageObjects
           page.has_css?(disabled_selector(false))
         end
 
+        # Waits for the select to hold several values. Use `single?` for the negative.
+        def multiple?
+          page.has_css?(multiple_selector(true))
+        end
+
+        def single?
+          page.has_css?(multiple_selector(false))
+        end
+
         # Whether a held value's chip is locked: marked locked, with no remove control a user can
         # still press.
         def has_locked_value?(value)
@@ -901,7 +910,7 @@ module PageObjects
 
         # `wait: 0` because it reads an already-resolved node, where waiting would only delay a
         # legitimate `false`. A list is multi unless its listbox allows one selection.
-        def multiple?
+        def holds_several?
           if list?
             return(root.has_no_css?("[role='listbox']:not([aria-multiselectable='true'])", wait: 0))
           end
@@ -939,7 +948,7 @@ module PageObjects
         end
 
         def refuse_label_on_multiple
-          return unless multiple?
+          return unless holds_several?
 
           raise ArgumentError,
                 "a multi-select holds chips, not one label; check them with have_chips"
@@ -951,6 +960,15 @@ module PageObjects
           root_state = disabled ? "[aria-disabled='true']" : ":not([aria-disabled='true'])"
           "#{root_selector} .d-select__input#{input}, " \
             "#{root_selector}:not(:has(.d-select__input))#{root_state}"
+        end
+
+        # A list says how many values it holds on its listbox, and a trigger with `--multiple`.
+        def multiple_selector(multiple)
+          listbox =
+            multiple ? "[aria-multiselectable='true']" : ":not([aria-multiselectable='true'])"
+          trigger = multiple ? ".--multiple" : ":not(.--multiple)"
+          "#{root_selector}.--list [role='listbox']#{listbox}, " \
+            "#{root_selector}:not(.--list)#{trigger}"
         end
 
         def message_selector(kind)

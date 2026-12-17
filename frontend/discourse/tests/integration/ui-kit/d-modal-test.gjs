@@ -1048,7 +1048,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      await click(".d-select__trigger");
+      await dSelect().open();
       await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
       assert.dom(document.activeElement).hasAttribute("role", "option");
 

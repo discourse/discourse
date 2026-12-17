@@ -540,6 +540,15 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the select holds several values. A list says so on its listbox. */
+  isMultiple(message?: string): this {
+    this.context.true(
+      this.#dom.isMultiple,
+      this.#message("holds several values", message)
+    );
+    return this;
+  }
+
   /** A mounted linked panel denotes an open select, including empty states. */
   isOpen(message?: string): this {
     const open = this.#dom.panel !== null && this.#expanded !== "false";
@@ -552,7 +561,16 @@ export class DSelectAssertions {
     return this;
   }
 
-  /** Checks a listed row's description, where `null` means it has none. */
+  /** The opposite of `isMultiple`. */
+  isSingle(message?: string): this {
+    this.context.false(
+      this.#dom.isMultiple,
+      this.#message("holds one value", message)
+    );
+    return this;
+  }
+
+  /** Checks whether a held chip carries this value or name. */
   #chip(
     hook: "value" | "name",
     key: unknown,
@@ -573,6 +591,7 @@ export class DSelectAssertions {
     });
   }
 
+  /** Checks a listed row's description, where `null` means it has none. */
   #description(value: unknown, text: string | null, message?: string): void {
     const expected = text === null ? "no description" : `description ${text}`;
     this.#withPanel(() => {

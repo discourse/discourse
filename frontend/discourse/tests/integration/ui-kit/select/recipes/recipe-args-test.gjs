@@ -316,7 +316,7 @@ const FIELD_PROBES = {
   multiple: {
     args: (recipe) => ({ multiple: true, value: [oneValue(recipe)] }),
     async check(assert, root) {
-      assert.dom(root).hasClass("--multiple", "it holds several values");
+      assert.dSelect(root).isMultiple("it holds several values");
     },
   },
   noneOption: {

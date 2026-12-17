@@ -184,7 +184,7 @@ module(
               </Form>
             </template>
           );
-          assert.dom(".d-select__trigger").doesNotHaveClass("--multiple");
+          assert.dSelect().isSingle();
           await formKit().field("foo").selectByName("bug");
           await formKit().submit();
           assert.deepEqual(

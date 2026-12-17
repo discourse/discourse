@@ -529,7 +529,9 @@ module(
           </template>
         );
 
-        assert.dom(".d-select__trigger").doesNotHaveClass("--typeahead");
+        assert
+          .dSelect()
+          .hasNoSearchField("a button trigger has no search field of its own");
         await dSelect().open();
         assert.dSelect().hasSearchField("the search is in the panel");
       });
@@ -965,7 +967,7 @@ module(
         let typing;
         try {
           await waitUntil(() => lookup);
-          find(".d-select__trigger").click();
+          dSelect().root().click();
           await waitUntil(() => searches.length);
           answerSearches();
           typing = dSelect().search("available");

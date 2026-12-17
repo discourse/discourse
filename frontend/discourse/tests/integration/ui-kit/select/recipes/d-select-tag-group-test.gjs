@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { render, triggerKeyEvent } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
@@ -178,10 +178,7 @@ module(
           .dom(dSelect(".multiple-host .d-select").chipElement("Retired"))
           .includesText("Retired")
           .doesNotIncludeText("Unknown item");
-        assert.dom(".single-host .d-select__trigger").includesText("Retired");
-        assert
-          .dom(".single-host .d-select__trigger")
-          .doesNotIncludeText("Unknown item");
+        assert.dSelect(".single-host .d-select").hasLabel("Retired");
       });
     });
 
@@ -364,7 +361,7 @@ module(
           .dom(".custom-footer")
           .hasText("Footer", "footer block is forwarded");
         await dSelect().close();
-        await triggerKeyEvent(".d-select__trigger", "keydown", "Backspace");
+        await dSelect().press("Backspace");
         assert.strictEqual(
           value.value,
           null,

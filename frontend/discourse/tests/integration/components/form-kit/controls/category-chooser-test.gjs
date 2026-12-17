@@ -251,9 +251,7 @@ module(
         </template>
       );
 
-      assert
-        .dom(`${CONTROL}.d-select__trigger, ${CONTROL} .d-select__trigger`)
-        .hasClass("--disabled");
+      assert.dSelect(CONTROL).isDisabled();
     });
 
     test("a field error marks the control invalid", async function (assert) {
