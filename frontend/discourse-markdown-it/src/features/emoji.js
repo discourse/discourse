@@ -1,3 +1,4 @@
+import { censorFn } from "pretty-text/censored-words";
 import { buildEmojiUrl, isCustomEmoji } from "pretty-text/emoji";
 import { translations } from "pretty-text/emoji/data";
 
@@ -192,6 +193,34 @@ function getEmojiTokenByTranslation(
   }
 }
 
+function findCensoredRanges(content, censor) {
+  if (!censor) {
+    return null;
+  }
+
+  const censored = censor(content);
+  if (censored === content) {
+    return null;
+  }
+
+  const ranges = [];
+  let start = -1;
+  for (let i = 0; i < content.length; i++) {
+    if (censored[i] !== content[i]) {
+      if (start === -1) {
+        start = i;
+      }
+    } else if (start !== -1) {
+      ranges.push({ start, end: i });
+      start = -1;
+    }
+  }
+  if (start !== -1) {
+    ranges.push({ start, end: content.length });
+  }
+  return ranges;
+}
+
 function applyEmoji(
   content,
   state,
@@ -200,6 +229,7 @@ function applyEmoji(
   inlineEmoji,
   customEmojiTranslation,
   watchedWordReplacers,
+  censor,
   emojiDenyList
 ) {
   let result = null;
@@ -210,6 +240,8 @@ function applyEmoji(
   }
 
   if (content && watchedWordReplacers) {
+    const censoredRanges = findCensoredRanges(content, censor);
+
     for (const { regex, replacement, unicode } of watchedWordReplacers) {
       regex.lastIndex = 0;
       let match = regex.exec(content);
@@ -219,13 +251,37 @@ function applyEmoji(
 
       const parts = [];
       let lastPos = 0;
+      let cIdx = 0;
+      let delta = 0;
       while (match) {
         const captured = match[1];
         if (captured !== undefined) {
           const matchIndex = match.index + match[0].indexOf(captured);
+          const matchEnd = matchIndex + captured.length;
           if (matchIndex >= lastPos) {
-            parts.push(content.slice(lastPos, matchIndex), replacement);
-            lastPos = matchIndex + captured.length;
+            let blockedByCensor = false;
+            if (censoredRanges) {
+              while (
+                cIdx < censoredRanges.length &&
+                censoredRanges[cIdx].end <= matchIndex
+              ) {
+                censoredRanges[cIdx].start += delta;
+                censoredRanges[cIdx].end += delta;
+                cIdx++;
+              }
+              if (
+                cIdx < censoredRanges.length &&
+                censoredRanges[cIdx].start < matchEnd
+              ) {
+                blockedByCensor = true;
+              }
+            }
+
+            if (!blockedByCensor) {
+              parts.push(content.slice(lastPos, matchIndex), replacement);
+              lastPos = matchEnd;
+              delta += replacement.length - captured.length;
+            }
           }
         }
         if (match[0].length === 0) {
@@ -235,8 +291,19 @@ function applyEmoji(
         }
         match = regex.exec(content);
       }
-      parts.push(content.slice(lastPos));
-      content = parts.join("");
+
+      if (censoredRanges) {
+        while (cIdx < censoredRanges.length) {
+          censoredRanges[cIdx].start += delta;
+          censoredRanges[cIdx].end += delta;
+          cIdx++;
+        }
+      }
+
+      if (lastPos > 0 || parts.length > 0) {
+        parts.push(content.slice(lastPos));
+        content = parts.join("");
+      }
     }
   }
 
@@ -373,22 +440,30 @@ export function setup(helper) {
     opts.customEmoji = state.customEmoji;
     opts.emojiCDNUrl = siteSettings.external_emoji_url;
     opts.emojiDenyList = state.emojiDenyList;
+    opts.watchedWordsRegularExpressions =
+      !!siteSettings.watched_words_regular_expressions;
   });
 
   helper.registerPlugin((md) => {
+    const unicode = !md.options.discourse.watchedWordsRegularExpressions;
+    const flags = unicode ? "gu" : "g";
     const replacers = md.options.discourse.watchedWordsReplace
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
-          ([regexpString, options]) => {
-            const unicode = regexpString.includes("(?<!\\S)\\S*|(?<=\\S)");
-            return {
-              regex: new RegExp(regexpString, unicode ? "gu" : "g"),
-              replacement: options.replacement ?? "",
-              unicode,
-            };
-          }
+          ([regexpString, options]) => ({
+            regex: new RegExp(regexpString, flags),
+            replacement: options.replacement ?? "",
+            unicode,
+          })
         )
       : [];
     const watchedWordReplacers = replacers.length > 0 ? replacers : null;
+    const censoredRegexps = md.options.discourse.censoredRegexp;
+    const censor =
+      watchedWordReplacers &&
+      Array.isArray(censoredRegexps) &&
+      censoredRegexps.length > 0
+        ? censorFn(censoredRegexps, String.fromCharCode(9632))
+        : null;
 
     md.core.ruler.push("emoji", (state) =>
       md.options.discourse.helpers.textReplace(state, (c, s) =>
@@ -400,6 +475,7 @@ export function setup(helper) {
           md.options.discourse.features.inlineEmoji,
           md.options.discourse.customEmojiTranslation,
           watchedWordReplacers,
+          censor,
           md.options.discourse.emojiDenyList
         )
       )
