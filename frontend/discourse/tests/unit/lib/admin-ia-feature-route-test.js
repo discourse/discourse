@@ -1,14 +1,16 @@
 import { module, test } from "qunit";
 import {
   embeddedTabUrl,
-  FEATURE_DETAIL_PAGES,
-  featureDetailUrl,
   featureTabForRoute,
   featureTabUrl,
-  legacyDetailUrl,
 } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  FEATURE_DETAIL_PAGES,
+  featureDetailUrl,
+  legacyDetailUrl,
+} from "discourse/lib/admin-ia-detail-urls";
 
 const route = (name, params = {}, parent = null, queryParams = {}) => ({
   name,
@@ -121,12 +123,20 @@ module("Unit | Lib | admin IA feature route", function () {
 
   test("every detail page belongs to a registry tab", function (assert) {
     const tabs = adminIaSections().flatMap((section) =>
-      section.items.flatMap((item) =>
-        (item.tabs ?? []).map((tab) => `${item.id}/${tab.id}`)
-      )
+      section.items
+        .filter((item) => !item.shortcut)
+        .flatMap((item) =>
+          (item.tabs ?? []).map((tab) => `${section.id}/${item.id}/${tab.id}`)
+        )
     );
     for (const page of FEATURE_DETAIL_PAGES) {
-      assert.true(tabs.includes(page.tab), page.tab);
+      const url = featureDetailUrl(`${page.prefix}/1`, () => ({
+        name: page.routes[0],
+      }));
+      assert.true(
+        tabs.some((tab) => url.startsWith(`/admin/features/${tab}/`)),
+        page.tab
+      );
     }
   });
 

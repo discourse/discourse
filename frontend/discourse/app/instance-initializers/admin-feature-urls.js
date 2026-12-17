@@ -3,7 +3,7 @@ import NoneLocation from "@ember/routing/none-location";
 import {
   featureDetailUrl,
   legacyDetailUrl,
-} from "discourse/admin/lib/admin-ia-feature-route";
+} from "discourse/lib/admin-ia-detail-urls";
 import DiscourseURL from "discourse/lib/url";
 
 // Spike (`admin_new_navigation`): for admins, detail pages of embedded tabs
