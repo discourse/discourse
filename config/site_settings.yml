@@ -166,7 +166,7 @@ required:
     type: list
     list_type: simple
     area: "analytics"
-    admin_tab: tracking-and-seo/analytics
+    admin_tab: tracking-and-seo/search-engines
     admin_level: common
   company_name:
     default: ""
@@ -345,7 +345,7 @@ basic:
   google_site_verification_token:
     default: ""
     area: "analytics"
-    admin_tab: tracking-and-seo/analytics
+    admin_tab: tracking-and-seo/search-engines
     admin_level: common
   top_menu:
     client: true
@@ -658,12 +658,12 @@ basic:
   enable_sitemap:
     default: true
     area: "analytics"
-    admin_tab: tracking-and-seo/analytics
+    admin_tab: tracking-and-seo/search-engines
     admin_level: common
   sitemap_page_size:
     default: 10000
     area: "analytics"
-    admin_tab: tracking-and-seo/analytics
+    admin_tab: tracking-and-seo/search-engines
   enable_user_tips:
     client: true
     default: false
@@ -3929,11 +3929,12 @@ security:
     regex: "^(Lax|Strict|Disabled|None)$"
   enable_escaped_fragments:
     default: true
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
     admin_level: legacy
   allow_index_in_robots_txt:
     default: true
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/search-engines
+    admin_level: common
   allow_indexing_non_canonical_urls:
     default: true
     hidden: true
@@ -4052,28 +4053,31 @@ security:
     default: ""
     list_type: compact
     requires_confirmation: "simple"
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
   blocked_crawler_user_agents:
     type: list
     default: "mauibot|semrushbot|ahrefsbot|blexbot|seo spider"
     list_type: compact
     requires_confirmation: "simple"
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
+    admin_level: common
   slow_down_crawler_user_agents:
     type: list
     default: "gptbot|claudebot|anthropic-ai|brightbot"
     list_type: compact
     requires_confirmation: "simple"
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
+    admin_level: common
   slow_down_crawler_rate:
     default: 60
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
+    admin_level: common
   llms_txt:
     default: ""
     type: upload
     authorized_extensions: "txt|md"
     max_file_size_kb: 512
-    admin_tab: security/settings
+    admin_tab: tracking-and-seo/crawlers
   content_security_policy:
     default: true
     requires_confirmation: "simple_on_disable"

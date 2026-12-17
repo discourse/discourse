@@ -49,9 +49,6 @@ const NOT_IN_PLACE_YET = [
   "search/synonyms",
   "support/settings",
   "themes-and-components/theme-site-settings",
-  "tracking-and-seo/crawlers",
-  "tracking-and-seo/robots-txt",
-  "tracking-and-seo/search-engines",
   "users/user-fields",
   "welcome-banner/settings",
 ];

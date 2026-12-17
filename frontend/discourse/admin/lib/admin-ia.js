@@ -265,11 +265,11 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "search-engines",
-            href: "/admin/config/analytics-and-seo",
+            hasSettings: true,
           },
           {
             id: "crawlers",
-            href: "/admin/config/analytics-and-seo",
+            hasSettings: true,
           },
           {
             id: "permalinks",
