@@ -39,7 +39,7 @@ interface DDateTimeInputSignature {
     /** The selected date and time. */
     date?: DDateTimeInputDate | null;
 
-    /** The date that the pickers start from when no date is selected. */
+    /** The earliest date that can be picked. */
     relativeDate?: DDateTimeInputDate | null;
 
     /** Whether to show the time input. Defaults to `true`. */
