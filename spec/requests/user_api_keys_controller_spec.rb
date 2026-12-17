@@ -833,6 +833,25 @@ RSpec.describe UserApiKeysController do
       expect(response.parsed_body.dig("device_auth", "expires_at")).to be_nil
     end
 
+    it "keeps every approval token a browser session generates" do
+      first_request = create_pending_device_request
+      second_request = create_pending_device_request
+      sign_in(Fabricate(:user, refresh_auto_groups: true))
+
+      post "/user-api-key/activate.json", params: { code: first_request["user_code"] }
+      first_token = response.parsed_body["approval_token"]
+      post "/user-api-key/activate.json", params: { code: second_request["user_code"] }
+      second_token = response.parsed_body["approval_token"]
+      expect(first_token).to be_present
+      expect(second_token).to be_present
+
+      post "/user-api-key/device/deny.json", params: { approval_token: first_token }
+      expect(response.parsed_body["denied"]).to eq(true)
+
+      post "/user-api-key/device/deny.json", params: { approval_token: second_token }
+      expect(response.parsed_body["denied"]).to eq(true)
+    end
+
     it "does not consume a manual user code for users who cannot authorize keys" do
       body = create_pending_device_request
       SiteSetting.user_api_key_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
