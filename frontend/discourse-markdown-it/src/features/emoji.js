@@ -448,19 +448,18 @@ function findCensoredRangesWithDenyList(
   return mappedRanges;
 }
 
-function findReplacerMatches(regex, str, unicode) {
-  const matches = [];
+function findReplacerMatches(regex, str, unicode, offset = 0, out = []) {
   regex.lastIndex = 0;
   let match = regex.exec(str);
   while (match) {
     const captured = match[1];
     if (captured !== undefined) {
       const matchIndex = match.index + match[0].indexOf(captured);
-      matches.push({
-        fullStart: match.index,
-        fullEnd: match.index + match[0].length,
-        start: matchIndex,
-        end: matchIndex + captured.length,
+      out.push({
+        fullStart: offset + match.index,
+        fullEnd: offset + match.index + match[0].length,
+        start: offset + matchIndex,
+        end: offset + matchIndex + captured.length,
       });
     }
     if (match[0].length === 0) {
@@ -470,7 +469,54 @@ function findReplacerMatches(regex, str, unicode) {
     }
     match = regex.exec(str);
   }
+  return out;
+}
+
+function findReplacerMatchesInSegments(regex, str, censoredRanges, unicode) {
+  const matches = [];
+  let segStart = 0;
+
+  for (const { start, end } of censoredRanges) {
+    if (start > segStart) {
+      findReplacerMatches(
+        regex,
+        str.slice(segStart, start),
+        unicode,
+        segStart,
+        matches
+      );
+    }
+    segStart = end;
+  }
+
+  if (segStart < str.length) {
+    findReplacerMatches(regex, str.slice(segStart), unicode, segStart, matches);
+  }
+
   return matches;
+}
+
+function advanceMatchCursor(list, cursor, targetStart, targetEnd) {
+  while (cursor < list.length) {
+    const item = list[cursor];
+    if (
+      item.start < targetStart ||
+      (item.start === targetStart && item.end < targetEnd)
+    ) {
+      cursor++;
+    } else {
+      break;
+    }
+  }
+  return cursor;
+}
+
+function hasExactMatchAt(list, cursor, targetStart, targetEnd) {
+  return (
+    cursor < list.length &&
+    list[cursor].start === targetStart &&
+    list[cursor].end === targetEnd
+  );
 }
 
 function hasContextualAssertion(source) {
@@ -505,17 +551,6 @@ function hasContextualAssertion(source) {
     }
   }
   return false;
-}
-
-function execStickyAt(stickyRegex, str, fullStart) {
-  stickyRegex.lastIndex = fullStart;
-  const match = stickyRegex.exec(str);
-  if (!match || match[1] === undefined) {
-    return null;
-  }
-  const captured = match[1];
-  const start = match.index + match[0].indexOf(captured);
-  return { start, end: start + captured.length };
 }
 
 function applyEmoji(
@@ -554,7 +589,7 @@ function applyEmoji(
 
     for (const {
       regex,
-      stickyRegex,
+      contextual,
       replacement,
       unicode,
     } of watchedWordReplacers) {
@@ -563,14 +598,23 @@ function applyEmoji(
         continue;
       }
 
-      if (censoredRanges && stickyRegex && masked === null) {
-        masked = applyCensoredRanges(content, censoredRanges);
+      let segmentMatches = null;
+      let maskedMatches = null;
+      if (censoredRanges && contextual) {
+        segmentMatches = findReplacerMatchesInSegments(
+          regex,
+          content,
+          censoredRanges,
+          unicode
+        );
       }
 
       const parts = [];
       const nextCensoredRanges = censoredRanges ? [] : null;
       let lastPos = 0;
       let checkIdx = 0;
+      let segIdx = 0;
+      let maskIdx = 0;
       let cIdx = 0;
       let delta = 0;
       for (const {
@@ -597,14 +641,31 @@ function applyEmoji(
             continue;
           }
 
-          if (stickyRegex) {
-            const maskedMatch = execStickyAt(stickyRegex, masked, fullStart);
+          if (contextual) {
+            segIdx = advanceMatchCursor(
+              segmentMatches,
+              segIdx,
+              matchIndex,
+              matchEnd
+            );
             if (
-              !maskedMatch ||
-              maskedMatch.start !== matchIndex ||
-              maskedMatch.end !== matchEnd
+              !hasExactMatchAt(segmentMatches, segIdx, matchIndex, matchEnd)
             ) {
-              continue;
+              if (maskedMatches === null) {
+                masked = masked ?? applyCensoredRanges(content, censoredRanges);
+                maskedMatches = findReplacerMatches(regex, masked, unicode);
+              }
+              maskIdx = advanceMatchCursor(
+                maskedMatches,
+                maskIdx,
+                matchIndex,
+                matchEnd
+              );
+              if (
+                !hasExactMatchAt(maskedMatches, maskIdx, matchIndex, matchEnd)
+              ) {
+                continue;
+              }
             }
           }
 
@@ -807,10 +868,7 @@ export function setup(helper) {
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
           ([regexpString, options]) => ({
             regex: new RegExp(regexpString, flags),
-            stickyRegex:
-              !unicode && hasContextualAssertion(regexpString)
-                ? new RegExp(regexpString, "y")
-                : null,
+            contextual: !unicode && hasContextualAssertion(regexpString),
             replacement: options.replacement ?? "",
             unicode,
           })

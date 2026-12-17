@@ -2736,6 +2736,51 @@ var bar = 'bar';
     assert.true(cookedHan.includes('title=":rocket:"'));
     assert.true(cookedHan.includes(`> ${"\u25a0".repeat(2)}</p>`));
     assert.false(cookedHan.includes('title=":tada:"'));
+
+    const contextualSuffixEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(\\bnews :heart:(?: \\W{3})?)": {
+            word: "\\bnews :heart:(?: \\W{3})?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(note :smile:(?: \\W{3})?|(?<=big )sale)": {
+            word: "note :smile:(?: \\W{3})?|(?<=big )sale",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(^\\s*big info :tada:|\\binfo :tada:)": {
+            word: "^\\s*big info :tada:|\\binfo :tada:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedBoundarySuffix = contextualSuffixEngine.cook(
+      "news :heart: secret"
+    );
+    assert.true(cookedBoundarySuffix.includes('title=":star:"'));
+    assert.true(cookedBoundarySuffix.includes(`> ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedBoundarySuffix.includes('title=":heart:"'));
+
+    const cookedAltSuffix = contextualSuffixEngine.cook("note :smile: secret");
+    assert.true(cookedAltSuffix.includes('title=":sunny:"'));
+    assert.true(cookedAltSuffix.includes(`> ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedAltSuffix.includes('title=":smile:"'));
+
+    const cookedAnchoredBoundary = contextualSuffixEngine.cook(
+      "secret big info :tada:"
+    );
+    assert.true(
+      cookedAnchoredBoundary.startsWith(`<p>${"\u25a0".repeat(6)} big <img `)
+    );
+    assert.true(cookedAnchoredBoundary.includes('title=":rocket:"'));
+    assert.false(cookedAnchoredBoundary.includes('title=":tada:"'));
   });
 
   test("watched words dense replacements and regexp fallbacks beside emojis", function (assert) {
