@@ -624,6 +624,23 @@ module(
         );
     });
 
+    test("the first iOS focus shows the handle once the editor returns onscreen", async function (assert) {
+      const capabilities = this.owner.lookup("service:capabilities");
+      sinon.stub(capabilities, "touchFirst").get(() => true);
+      sinon.stub(capabilities, "isIOS").value(true);
+      const [editor] = await setupRichEditor(assert, NESTED_DOC);
+      const { view } = editor;
+
+      // Model focusOffScreen without depending on animation frame timing.
+      view.dom.style.transform = "translateY(-99999px)";
+      await triggerEvent(view.dom, "click");
+      assert.dom(handle()).doesNotHaveClass("--visible");
+
+      view.dom.style.transform = "";
+      await waitFor(".composer-drag-handle.--visible");
+      assert.dom(handle()).hasClass("--visible", "no second tap needed");
+    });
+
     test("a touch-first editor keeps the current block's handle available", async function (assert) {
       sinon
         .stub(this.owner.lookup("service:capabilities"), "touchFirst")
@@ -711,6 +728,41 @@ module(
       assert
         .dom('.fk-d-menu[data-identifier="composer-node-menu"]')
         .hasAttribute("role", "none", "the button list has no dialog wrapper");
+    });
+
+    test("formatting keeps inline marks and the current level costs no undo step", async function (assert) {
+      const original = "Before\n\nA **bold** idea";
+      const [editor] = await setupRichEditor(assert, original, {
+        withMenus: true,
+      });
+      const { view } = editor;
+      await hoverBlock(view, 1);
+      await click(".composer-drag-handle");
+      await waitFor(".composer-node-menu__heading");
+      const focusHandle = sinon.spy(handle(), "focus");
+      await click(".composer-node-menu__heading");
+      assert.false(
+        focusHandle.called,
+        "closing skips the handle on the way back to the editor"
+      );
+      assert.dom(view.dom).isFocused();
+
+      assert.strictEqual(editor.value, "Before\n\n## A **bold** idea");
+      assert.strictEqual(
+        view.state.selection.$head.parent.type.name,
+        "heading"
+      );
+
+      await triggerKeyEvent(view.dom, "keydown", "Enter", { altKey: true });
+      await waitFor(".composer-node-menu__heading-2");
+      assert
+        .dom(".composer-node-menu__heading-2")
+        .hasAttribute("aria-pressed", "true");
+      assert.dom(".composer-node-menu__heading-2 .d-icon-check").exists();
+      await click(".composer-node-menu__heading-2");
+      undo(view.state, view.dispatch);
+      await settled();
+      assert.strictEqual(editor.value, original);
     });
 
     test("Alt+Enter opens the current block's node actions", async function (assert) {
@@ -1526,12 +1578,14 @@ module(
       assert.deepEqual(
         classNames(nodeActionsFor("paragraph", target)),
         [
+          "composer-node-menu__heading",
+          "---",
           "composer-node-menu__move-down",
           "composer-node-menu__duplicate",
           "---",
           "composer-node-menu__delete",
         ],
-        "a plain block gets keyboard-accessible movement and shared actions"
+        "a plain block gets its conversions, then movement and shared actions"
       );
     });
 
@@ -1575,7 +1629,7 @@ module(
       const [editor] = await setupRichEditor(assert, DOC);
       const items = nodeActionsFor("paragraph", firstBlock(editor.view));
 
-      items.find((i) => i.className.endsWith("duplicate")).action();
+      items.find((i) => i.className?.endsWith("duplicate")).action();
       await settled();
 
       assert.true(
@@ -1639,7 +1693,7 @@ module(
       const [editor] = await setupRichEditor(assert, DOC);
       const items = nodeActionsFor("paragraph", firstBlock(editor.view));
 
-      items.find((i) => i.className.endsWith("move-down")).action();
+      items.find((i) => i.className?.endsWith("move-down")).action();
       await settled();
 
       assert.true(
@@ -1671,7 +1725,7 @@ module(
       });
 
       const items = nodeActionsFor("list_item", target);
-      items.find((item) => item.className.endsWith("move-down")).action();
+      items.find((item) => item.className?.endsWith("move-down")).action();
       await settled();
 
       assert.true(
@@ -1683,6 +1737,167 @@ module(
         editor.value.startsWith("* Parent"),
         "the outer list item stays in place"
       );
+    });
+
+    test("a list item's menu toggles the spacing of its own list", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_DOC);
+      const { view } = editor;
+      const itemTarget = (text) => {
+        let target;
+        view.state.doc.descendants((node, pos) => {
+          if (
+            node.type.name === "list_item" &&
+            node.firstChild.textContent === text
+          ) {
+            target = { node, pos, view, pluginParams: {} };
+          }
+        });
+        return target;
+      };
+      const compact = (text) =>
+        nodeActionsFor("list_item", itemTarget(text)).find((item) =>
+          item.className?.endsWith("compact-list")
+        );
+
+      assert.true(
+        compact("First nested").active,
+        "a list written without blank lines is offered as compact"
+      );
+      assert.deepEqual(
+        classNames(nodeActionsFor("list_item", itemTarget("First nested"))),
+        [
+          "composer-node-menu__bullet-list",
+          "composer-node-menu__ordered-list",
+          "composer-node-menu__compact-list",
+          "---",
+          "composer-node-menu__move-down",
+          "composer-node-menu__duplicate",
+          "---",
+          "composer-node-menu__delete",
+        ],
+        "the list's own actions lead the shared set"
+      );
+
+      compact("First nested").action();
+      await settled();
+
+      assert.strictEqual(
+        editor.value,
+        "* Parent\n  * First nested\n\n  * Second nested\n\nLast paragraph.",
+        "only the nested list gains the blank lines"
+      );
+      assert.false(
+        compact("First nested").active,
+        "and its item now offers to compact it again"
+      );
+      assert.true(
+        compact("Parent").active,
+        "while the outer list is unchanged"
+      );
+
+      compact("Second nested").action();
+      await settled();
+
+      assert.strictEqual(editor.value, NESTED_DOC, "the toggle round-trips");
+    });
+
+    test("a whole list's menu toggles its spacing", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "1. One\n2. Two");
+      const { view } = editor;
+      const target = firstBlock(view);
+
+      assert.strictEqual(target.node.type.name, "ordered_list");
+
+      nodeActionsFor("ordered_list", target)
+        .find((item) => item.className?.endsWith("compact-list"))
+        .action();
+      await settled();
+
+      assert.strictEqual(editor.value, "1. One\n\n2. Two");
+    });
+
+    test("a list's menu switches it between bulleted and numbered", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "* One\n* Two");
+      const { view } = editor;
+      const actions = () => nodeActionsFor("bullet_list", firstBlock(view));
+      const byName = (name) =>
+        nodeActionsFor(firstBlock(view).node.type.name, firstBlock(view)).find(
+          (item) => item.className?.endsWith(name)
+        );
+
+      assert.true(byName("bullet-list").active, "the current type is marked");
+      assert.false(byName("ordered-list").active);
+
+      byName("ordered-list").action();
+      await settled();
+
+      assert.strictEqual(
+        editor.value,
+        "1. One\n2. Two",
+        "the items are kept and renumbered"
+      );
+      assert.strictEqual(firstBlock(view).node.type.name, "ordered_list");
+      assert.true(byName("ordered-list").active);
+      assert.true(
+        byName("compact-list").active,
+        "and the spacing survives the change of type"
+      );
+
+      byName("bullet-list").action();
+      await settled();
+
+      assert.strictEqual(
+        editor.value,
+        "* One\n* Two",
+        "the switch round-trips"
+      );
+      assert.strictEqual(
+        actions().length,
+        3 + 1 + 4,
+        "list actions, divider, shared"
+      );
+    });
+
+    test("a paragraph's menu turns it into a heading and back", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      const byName = (name) =>
+        nodeActionsFor(firstBlock(view).node.type.name, firstBlock(view)).find(
+          (item) => item.className?.endsWith(name)
+        );
+
+      assert.deepEqual(
+        classNames(nodeActionsFor("paragraph", firstBlock(view))).slice(0, 2),
+        ["composer-node-menu__heading", "---"],
+        "a paragraph offers a single heading conversion, not every level"
+      );
+
+      byName("heading").action();
+      await settled();
+
+      assert.true(
+        editor.value.startsWith("## First paragraph.\n\nSecond paragraph."),
+        `the block becomes a heading, got: ${editor.value.slice(0, 40)}`
+      );
+      assert.true(byName("heading-2").active, "the new level is marked");
+      assert.false(byName("heading-1").active);
+      assert.deepEqual(
+        classNames(nodeActionsFor("heading", firstBlock(view))).slice(0, 6),
+        [
+          "composer-node-menu__paragraph",
+          "composer-node-menu__heading-1",
+          "composer-node-menu__heading-2",
+          "composer-node-menu__heading-3",
+          "composer-node-menu__heading-4",
+          "---",
+        ],
+        "a heading offers the way back and the other levels"
+      );
+
+      byName("paragraph").action();
+      await settled();
+
+      assert.strictEqual(editor.value, DOC, "the change round-trips");
     });
 
     test("the handle stays with its block when the pointer leaves", async function (assert) {

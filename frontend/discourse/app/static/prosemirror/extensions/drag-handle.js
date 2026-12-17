@@ -53,6 +53,7 @@ class DragHandleView {
   #view;
   #pluginParams;
   #touchFirst;
+  #focusObserver;
   #shortcuts;
   #previousAriaKeyShortcuts;
   #pointerTarget = null;
@@ -335,6 +336,12 @@ class DragHandleView {
 
     if (this.#touchFirst) {
       view.dom.classList.add("has-touch-drag-handle");
+      if (capabilities.isIOS) {
+        // focusOffScreen temporarily translates the editor out of its
+        // scrollport. Reposition when it returns, even without a second tap.
+        this.#focusObserver = new MutationObserver(this.#render);
+        this.#focusObserver.observe(view.dom, { attributeFilter: ["style"] });
+      }
       // A tap at the current caret fires neither focus nor a selection change.
       view.dom.addEventListener("click", this.#onFocus);
     } else {
@@ -439,6 +446,9 @@ class DragHandleView {
         modalForMobile: true,
         autofocus: true,
         trapTab: true,
+        // The command or onClose returns focus to the editor. Focusing the
+        // handle in between would dismiss the keyboard a second time.
+        focusTarget: () => null,
         onClose: () => {
           closed = true;
           if (!this.#destroyed) {
@@ -451,6 +461,7 @@ class DragHandleView {
         },
         data: {
           className: MENU_IDENTIFIER,
+          showActiveIcon: true,
           items,
           run: (item) => {
             if (
@@ -466,7 +477,9 @@ class DragHandleView {
             this.#menu?.close();
             this.#applying = true;
             try {
-              item.action?.();
+              if (item.action?.() === false) {
+                return;
+              }
             } finally {
               this.#applying = false;
             }
@@ -551,6 +564,7 @@ class DragHandleView {
     this.#finishDrag();
     this.#cleanupPointerDrag();
     this.#tooltip?.destroy();
+    this.#focusObserver?.disconnect();
     this.#view.dom.classList.remove("has-touch-drag-handle");
     this.#view.dom.removeEventListener("click", this.#onFocus);
     this.#menu?.destroy?.();
@@ -1211,11 +1225,14 @@ function sharedNodeActions(params) {
   const $pos = view.state.doc.resolve(pos);
   const index = $pos.index();
   const actions = [];
+  const isItem = node.type === view.state.schema.nodes.list_item;
 
   if (index > 0) {
     actions.push({
       icon: "arrow-up",
-      label: i18n("composer.node.move_up"),
+      label: i18n(
+        isItem ? "composer.node.move_up_item" : "composer.node.move_up"
+      ),
       className: "composer-node-menu__move-up",
       announcement: i18n("composer.node.moved_up"),
       action: () => moveBlock(params, -1),
@@ -1224,7 +1241,9 @@ function sharedNodeActions(params) {
   if (index < $pos.parent.childCount - 1) {
     actions.push({
       icon: "arrow-down",
-      label: i18n("composer.node.move_down"),
+      label: i18n(
+        isItem ? "composer.node.move_down_item" : "composer.node.move_down"
+      ),
       className: "composer-node-menu__move-down",
       announcement: i18n("composer.node.moved_down"),
       action: () => moveBlock(params, 1),
@@ -1236,7 +1255,9 @@ function sharedNodeActions(params) {
   if (node.type.spec.duplicable !== false) {
     actions.push({
       icon: "copy",
-      label: i18n("composer.node.duplicate"),
+      label: i18n(
+        isItem ? "composer.node.duplicate_item" : "composer.node.duplicate"
+      ),
       className: "composer-node-menu__duplicate",
       announcement: i18n("composer.node.duplicated"),
       action: () => {
@@ -1252,7 +1273,9 @@ function sharedNodeActions(params) {
     { divider: true },
     {
       icon: "trash-can",
-      label: i18n("composer.node.delete"),
+      label: i18n(
+        isItem ? "composer.node.delete_item" : "composer.node.delete"
+      ),
       className: "composer-node-menu__delete",
       announcement: i18n("composer.node.deleted"),
       dangerous: true,

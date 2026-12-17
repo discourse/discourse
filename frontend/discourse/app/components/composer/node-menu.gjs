@@ -2,6 +2,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 
 /**
  * Dropdown of actions for a node in the rich editor, shown from its action
@@ -33,6 +34,9 @@ const NodeMenu = <template>
             >
               <span class="d-button-label">
                 <span class="d-button-label__text">{{item.label}}</span>
+                {{#if (and @data.showActiveIcon item.active)}}
+                  {{dIcon "check" class="d-button-label__active-icon"}}
+                {{/if}}
                 <shortcut.Kbd class="shortcut" />
               </span>
             </DButton>

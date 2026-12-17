@@ -186,6 +186,22 @@
     color: var(--token-color-text-default);
     font-size: var(--font-down-1);
 
+    .mobile-view & {
+      min-height: 44px;
+    }
+
+    .d-button-label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex: 1;
+      text-align: start;
+    }
+
+    .d-button-label__active-icon {
+      margin-inline-start: auto;
+    }
+
     .d-icon {
       width: 1rem;
       color: var(--token-color-icon-subtle);

@@ -17,6 +17,7 @@ import htmlInline, { htmlInlineInput } from "./html-inline.js";
 import image from "./image.js";
 import link from "./link.ts";
 import linkToolbar from "./link-toolbar.js";
+import listActions from "./list-actions.js";
 import markdownPaste from "./markdown-paste.js";
 import mention from "./mention.js";
 import onebox from "./onebox.js";
@@ -65,6 +66,7 @@ const defaultExtensions: RichEditorExtension[] = [
   wordPaste,
   orderedList,
   bulletList,
+  listActions,
   wrap,
   trailingInlineSpace,
   overrideDragGhost,

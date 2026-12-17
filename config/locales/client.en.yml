@@ -4027,6 +4027,17 @@ en:
         moved_down: "Block moved down"
         duplicated: "Block duplicated"
         deleted: "Block deleted"
+        compact_list: "Compact list"
+        list_tightened: "List spacing tightened"
+        list_loosened: "List spacing loosened"
+        changed_to_bullet_list: "Changed to bulleted list"
+        changed_to_ordered_list: "Changed to numbered list"
+        move_up_item: "Move item up"
+        move_down_item: "Move item down"
+        duplicate_item: "Duplicate item"
+        delete_item: "Delete item"
+        changed_to_paragraph: "Changed to paragraph"
+        changed_to_heading: "Changed to heading %{levelNumber}"
 
       unsupported_token: "The rich text editor doesn’t support all features used in this post; switching you to the Markdown editor."
 
