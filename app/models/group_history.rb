@@ -21,30 +21,48 @@ class GroupHistory < ActiveRecord::Base
   end
 
   def self.filters
-    %i[acting_user target_user action subject]
+    %i[acting_user target_user action subject subject_contains start_date end_date]
   end
 
   def self.with_filters(group, params = {})
     records =
       includes(:acting_user, :target_user).where(group_id: group.id).order(
-        "group_histories.created_at DESC",
+        created_at: :desc,
+        id: :desc,
       )
 
     if params.present?
-      params = params.slice(*filters)
       records = records.where(action: actions[params[:action].to_sym]) if params[:action].present?
       records = records.where(subject: params[:subject]) if params[:subject].present?
 
+      if params[:subject_contains].present?
+        term = sanitize_sql_like(params[:subject_contains])
+        records = records.where("subject ILIKE ?", "%#{term}%")
+      end
+
+      if params[:start_date].present? || params[:end_date].present?
+        from = filter_time(params, :start_date)
+        to = filter_time(params, :end_date)
+        records = records.where(created_at: from...to)
+      end
+
       %i[acting_user target_user].each do |filter|
         if params[filter].present?
-          id = User.where(username_lower: params[filter]).pluck(:id)
-          records = records.where("#{filter}_id" => id)
+          user = User.where(username_lower: User.normalize_username(params[filter]))
+          records = records.where("#{filter}_id" => user.select(:id))
         end
       end
     end
 
     records
   end
+
+  def self.filter_time(params, key)
+    Time.iso8601(params[key]) if params[key].present?
+  rescue ArgumentError
+    raise Discourse::InvalidParameters.new(key)
+  end
+  private_class_method :filter_time
 end
 
 # == Schema Information
