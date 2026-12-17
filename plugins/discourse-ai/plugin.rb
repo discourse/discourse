@@ -385,6 +385,7 @@ after_initialize do
     Guardian.prepend DiscourseAi::GuardianExtensions
     Topic.prepend DiscourseAi::TopicExtensions
     Post.prepend DiscourseAi::PostExtensions
+    Reviewable.prepend DiscourseAi::ReviewableExtensions
   end
 
   # AI bots reply via `skip_guardian: true`, so the reachability warning is misleading.
