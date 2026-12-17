@@ -17,12 +17,13 @@ function findAllMatches(text, matchers) {
     }
 
     for (const match of text.matchAll(pattern)) {
-      if (match[1] === undefined) {
+      const span = match.indices?.[1];
+      if (match[1] === undefined || !span) {
         continue;
       }
 
       matches.push({
-        index: match.index + match[0].indexOf(match[1]),
+        index: span[0],
         text: match[1],
         replacement,
         link,
@@ -59,7 +60,7 @@ export function setup(helper) {
           matchers.push({
             pattern: new RegExp(
               regexpString,
-              options.case_sensitive ? "gu" : "gui"
+              options.case_sensitive ? "gud" : "guid"
             ),
             replacement: options.replacement ?? "",
             link: false,
@@ -75,7 +76,7 @@ export function setup(helper) {
           matchers.push({
             pattern: new RegExp(
               regexpString,
-              options.case_sensitive ? "gu" : "gui"
+              options.case_sensitive ? "gud" : "guid"
             ),
             replacement: options.replacement,
             link: true,
