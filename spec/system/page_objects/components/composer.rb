@@ -88,6 +88,40 @@ module PageObjects
         self
       end
 
+      def drag_rich_editor_block(source:, after:, &block)
+        draggable_blocks = "#{RICH_EDITOR} > *, #{RICH_EDITOR} li"
+        source_block = find(draggable_blocks, text: source, exact_text: true)
+        target_block = find(draggable_blocks, text: after, exact_text: true)
+
+        source_block.hover
+        target = target_block.native.bounding_box
+        drag_with_pointer(
+          from: ".composer-drag-handle.--visible",
+          to: {
+            x: target["x"] + target["width"] / 2,
+            y: target["y"] + target["height"] - 1,
+          },
+          &block
+        )
+        self
+      end
+
+      def has_dragging_rich_editor_block?
+        has_css?("#{RICH_EDITOR}.is-dragging-block")
+      end
+
+      def has_rich_editor_drop_indicator?
+        has_css?(".composer-drag-handle__drop-indicator.--visible")
+      end
+
+      def has_rich_editor_blocks?(*blocks)
+        ordered_text =
+          Regexp.new(blocks.map { |text| Regexp.escape(text) }.join(".*"), Regexp::MULTILINE)
+
+        has_css?(RICH_EDITOR, text: ordered_text) &&
+          blocks.all? { |text| has_css?("#{RICH_EDITOR} > *", text:, exact_text: true, count: 1) }
+      end
+
       # The composer's height is driven by this variable, so matching it is how the
       # resize is observed. Named for what it reads rather than for the height, which
       # would suggest measuring the box.
@@ -473,6 +507,15 @@ module PageObjects
 
       def has_nested_list_item?(text)
         has_css?("#{RICH_EDITOR} li > ul > li", text:, exact_text: true)
+      end
+
+      def has_nested_list_items?(*items)
+        selector = "#{RICH_EDITOR} li > :is(ul, ol) > li"
+        ordered_text =
+          Regexp.new(items.map { |text| Regexp.escape(text) }.join(".*"), Regexp::MULTILINE)
+
+        has_css?(selector, count: items.length) &&
+          has_css?("#{RICH_EDITOR} li > :is(ul, ol)", text: ordered_text)
       end
 
       def has_top_level_list_item?(text)

@@ -29,6 +29,8 @@ const extension = {
       selectable: true,
       isolating: true,
       defining: true,
+      // Two polls sharing a name are rejected on save.
+      duplicable: false,
       parseDOM: [
         {
           tag: "div.poll",
