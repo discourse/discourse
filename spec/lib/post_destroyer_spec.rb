@@ -1002,6 +1002,36 @@ RSpec.describe PostDestroyer do
       expect(guardian.can_delete_all_posts_and_topics?).to be_falsey
     end
 
+    it "aborts immediate topic withdrawal if another user replies after the eligibility check" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+      original_raw = first_post.raw
+
+      destroyer = PostDestroyer.new(trusted_author, first_post)
+
+      expect(destroyer.immediate_author_withdrawal?).to eq(true)
+
+      reply = nil
+
+      allow(destroyer).to receive(:perform_delete).and_wrap_original do |original, *args, **kwargs|
+        reply = create_post(topic: Topic.find(topic.id), user: ordinary_author)
+
+        expect(Guardian.new(trusted_author).can_delete_topic?(Topic.find(topic.id))).to eq(false)
+
+        original.call(*args, **kwargs)
+      end
+
+      destroyer.destroy
+
+      expect(reply).to be_present
+      expect(topic.reload).not_to be_trashed
+      expect(first_post.reload).not_to be_trashed
+      expect(first_post.raw).to eq(original_raw)
+      expect(first_post.user_deleted?).to eq(false)
+      expect(first_post.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(reply.reload).not_to be_trashed
+    end
+
     it "preserves restrictions on deleting topics containing other users' replies" do
       first_post = create_post(user: trusted_author)
       create_post(topic: first_post.topic, user: ordinary_author)

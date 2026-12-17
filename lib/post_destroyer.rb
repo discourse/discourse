@@ -93,9 +93,11 @@ class PostDestroyer
 
     should_reset_bumped_at = @post.is_last_reply? && !@post.whisper?
 
+    immediate_withdrawal_requested = immediate_author_withdrawal?
+
     if delete_removed_posts_after < 1 || post_is_reviewable? || can_moderate_this_topic? ||
-         immediate_author_withdrawal? || permanent?
-      return unless perform_delete
+         immediate_withdrawal_requested || permanent?
+      return unless perform_delete(immediate_withdrawal_requested: immediate_withdrawal_requested)
     elsif @user.id == @post.user_id
       return if @post.user_deleted?
 
@@ -227,7 +229,7 @@ class PostDestroyer
   # When a post is properly deleted. Well, it's still soft deleted, but it will no longer
   # show up in the topic
   # Permanent option allows to hard delete.
-  def perform_delete
+  def perform_delete(immediate_withdrawal_requested: immediate_author_withdrawal?)
     immediately_withdrawn = false
     # All posts in the topic must be force deleted if the first is force
     # deleted (except @post which is destroyed by current instance).
@@ -239,15 +241,26 @@ class PostDestroyer
 
     deleted =
       Post.transaction do
-        if !permanent? && @user.id == @post.user_id && !can_moderate_this_topic? &&
-             !post_is_reviewable?
+        if immediate_withdrawal_requested ||
+             (
+               !permanent? && @user.id == @post.user_id && !can_moderate_this_topic? &&
+                 !post_is_reviewable?
+             )
           @post.reload(lock: true)
           @post.set_preloaded_custom_fields(nil)
 
           next false if @post.trashed?
         end
 
-        if immediate_author_withdrawal?
+        if immediate_withdrawal_requested
+          # Abort if the post has moved since the original eligibility check.
+          next false unless @topic&.id == @post.topic_id
+
+          @topic.reload(lock: true)
+          @post.topic = @topic
+
+          next false unless immediate_author_withdrawal?
+
           immediately_withdrawn = true
           @post.custom_fields[IMMEDIATELY_WITHDRAWN] = true
           @post.save_custom_fields
