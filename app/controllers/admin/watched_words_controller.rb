@@ -74,7 +74,7 @@ class Admin::WatchedWordsController < Admin::StaffController
                 action_key: action_key,
                 case_sensitive: "true" == row[2]&.strip&.downcase,
               )
-            if watched_word.valid?
+            if watched_word.errors.empty?
               words_updated += 1
               StaffActionLogger.new(current_user).log_watched_words_creation(watched_word)
             else
