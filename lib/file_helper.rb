@@ -100,6 +100,11 @@ class FileHelper
     skip_rate_limit: false,
     verbose: false,
     validate_uri: true,
+<<<<<<< refs/backport/target
+=======
+    read_timeout: nil,
+    total_timeout: nil,
+>>>>>>> refs/backport/source
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -119,6 +124,12 @@ class FileHelper
         timeout: read_timeout,
         include_port_in_host_header: include_port_in_host_header,
         headers: extra_headers,
+<<<<<<< refs/backport/target
+=======
+        max_body_bytes: max_file_size + 1,
+        read_timeout: read_timeout,
+        total_timeout: total_timeout || 1.hour,
+>>>>>>> refs/backport/source
       )
 
     fd.get do |response, chunk, uri|
@@ -162,6 +173,9 @@ class FileHelper
 
     tmp&.rewind
     tmp
+  rescue StandardError
+    tmp&.close!
+    raise
   end
 
   IMAGE_OPTIMIZATION_RLIMITS = {
