@@ -1908,6 +1908,172 @@ var bar = 'bar';
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
   });
 
+  test("watched words replace every match in a token-dense paragraph", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(fun)(?=\\W|$)": {
+          word: "fun",
+          replacement: "times",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const segments = Array.from({ length: 100 }, () => "**fun**");
+    const expected = Array.from(
+      { length: 100 },
+      () => "<strong>times</strong>"
+    );
+
+    assert.cookedOptions(
+      segments.join(" "),
+      opts,
+      `<p>${expected.join(" ")}</p>`
+    );
+  });
+
+  test("watched words replace stays consistent alongside emojis, links, and censorship", function (assert) {
+    const opts = {
+      censoredRegexp: [
+        {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            { case_sensitive: false },
+        },
+      ],
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{M}\\p{N}\\p{Pc}]*)red cap)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "*red cap",
+            replacement: "raincap",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(betis)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "betis",
+            replacement: ":poop:",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "cat",
+            replacement: "blue",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(go go)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "go go",
+            replacement: "go",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(york)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "york",
+            replacement: "<b>Y</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(astrafiller)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "astrafiller",
+            case_sensitive: false,
+          },
+      },
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(new york)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "new york",
+            replacement: "https://example.com/ny",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "red cap/infrared cap :smile:",
+      opts,
+      `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "betis BETIS",
+      opts,
+      `<p><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"> <img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      ":smile: betis",
+      opts,
+      `<p><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"> <img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "**betis**",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></strong></p>`
+    );
+    assert.cookedOptions(
+      '<a href="https://example.com">betis</a>',
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></a></p>`
+    );
+    assert.cookedOptions(
+      "**:smile:**\ncat",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"></strong><br>\nblue</p>`
+    );
+    assert.cookedOptions(
+      "[:wave:](https://example.com)\ncat",
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/wave.png?v=${v}" title=":wave:" class="emoji only-emoji" alt=":wave:" loading="lazy" width="20" height="20"></a><br>\nblue</p>`
+    );
+    assert.cookedOptions("red cat", opts, "<p>■■■■■■■</p>");
+    assert.cookedOptions(
+      "go go GO GO :heart:",
+      opts,
+      `<p>go go <img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "[cat :smile:](https://example.com)",
+      opts,
+      `<p><a href="https://example.com">cat <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></a></p>`
+    );
+    assert.cookedOptions(
+      '<a href="https://example.com">new york</a>',
+      opts,
+      '<p><a href="https://example.com">new <b>Y</b></a></p>'
+    );
+    assert.cookedOptions(
+      "Before astrafiller after",
+      opts,
+      "<p>Before  after</p>"
+    );
+
+    const spaceReplaceOpts = {
+      siteSettings: { watched_words_regular_expressions: true },
+      watchedWordsReplace: {
+        "( )": {
+          word: " ",
+          replacement: "hello",
+          case_sensitive: false,
+        },
+      },
+    };
+    assert.cookedOptions(
+      ":smile: :heart:",
+      spaceReplaceOpts,
+      `<p><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20">hello<img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+  });
+
+  test("quote headers use the display name captured by the last username attribute", function (assert) {
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3, username:y"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="y" data-display-name="A, post:2, username:x" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A, post:2, username:x:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="x" data-display-name="A" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+  });
+
   test("watched words link", function (assert) {
     const opts = {
       watchedWordsLink: {
