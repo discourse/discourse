@@ -19,28 +19,10 @@ module PageObjects
         self
       end
 
-      def reload_with_paused_pagination(topic)
+      def reload_with_pending_pagination
         # Capybara's refresh waits for AJAX to settle, but pagination is intentionally held open.
-        started = Queue.new
-        resume = Queue.new
-        path = %r{/n/#{Regexp.escape(topic.slug)}/#{topic.id}\.json\?.*\bpage=1(?:&|$)}
-        pause =
-          lambda do |event|
-            next unless event.payload[:path].match?(path)
-
-            started << true
-            resume.pop
-          end
-
-        ActiveSupport::Notifications.subscribed(pause, "start_processing.action_controller") do
-          page.execute_script("window.location.reload()")
-          unless started.pop(timeout: Capybara.default_max_wait_time)
-            raise Capybara::ExpectationNotMet, "Timed out waiting for root pagination"
-          end
-          yield
-        end
-      ensure
-        resume.close
+        page.execute_script("window.location.reload()")
+        self
       end
 
       # In-app navigation via DiscourseURL.routeTo — exercises the same
@@ -333,6 +315,11 @@ module PageObjects
 
       def current_scroll_position
         page.evaluate_script("window.scrollY")
+      end
+
+      def with_root_pagination_paused(topic, &block)
+        pattern = %r{/n/#{Regexp.escape(topic.slug)}/#{topic.id}\.json\?.*\bpage=1(?:&|$)}
+        PageObjects::CDP.new.with_paused_request(pattern, &block)
       end
 
       def disable_cloaking
