@@ -963,6 +963,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     |
 | Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            |
 | Read a message                      | `message(kind)`                                                                                    |
+| Read the group headers              | `groupHeaders()`                                                                                   |
 | Wait for a message                  | `waitForMessage(kind)`                                                                             |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` |
 
@@ -981,6 +982,8 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
 | The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
 | Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
+| Group headers            | `hasGroupHeaders(texts)`, `hasNoGroupHeaders`                                                                                           |
+| Dividers                 | `hasDividerBefore`, `hasDividerAfter`, `hasDividersBefore(values)`, `hasNoDividers`, and `hasNo` forms of the first two                 |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
 form. A check that states a whole value, such as the held value, the label or the whole list, has
@@ -1008,14 +1011,19 @@ is optional in `hasMessage`, and an error's text leaves out its retry button. A 
 while a load is pending can't be checked after the select settles, because settling waits for the
 load. `waitForMessage` waits for it instead.
 
+A divider only sits between two rows. `hasDividerBefore` and `hasDividerAfter` check one side of
+a row, and fail for a row that isn't listed. `hasDividersBefore` names the row below each divider,
+in order, so it also says there are no others. Group headers are checked and read by the text they
+show, which a `:groupHeader` block can change.
+
 `search` and `paste` wait for the select to settle. To check what it shows before it answers,
 pass `{ settle: false }`: the text goes into a search field that is already there, and `paste`
 returns its event at once. `defaultPrevented` on that event says whether the select took the
 paste.
 
 A windowed list mounts only the rows in view. Lists render every row in tests unless a test turns
-windowing on. On a windowed list, a check that needs every row (an absence or the whole list)
-fails until a search narrows it.
+windowing on. On a windowed list, a check that needs every row (an absence, the whole list, a
+divider or a group header) fails until a search narrows it.
 
 For a check the helpers don't cover, such as an ARIA attribute, focus or a row's own markup, pass
 one of those elements to `assert.dom()`. `root` is the select's outer element. `combobox` is the
@@ -1028,6 +1036,6 @@ element is missing.
 Reads return what is on the page now, without waiting, so check through the assertions.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the label, the placeholder, the messages and the search field.
-Reach the part through the helpers instead. A test that measures one of these parts, such as where
-a description sits, can turn the rule off for that line and say why.
+rows, descriptions, chips, the label, the placeholder, the messages, group headers, dividers and
+the search field. Reach the part through the helpers instead. A test that measures one of these
+parts, such as where a description sits, can turn the rule off for that line and say why.

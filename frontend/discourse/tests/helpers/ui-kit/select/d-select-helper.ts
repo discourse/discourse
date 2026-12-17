@@ -98,6 +98,11 @@ class DSelect {
     await focus(this.#dom.controller);
   }
 
+  /** The text each group header of the open list shows, in order. Requires an open select. */
+  groupHeaders(): string[] {
+    return this.#dom.groupHeaders();
+  }
+
   /** The open panel's listbox, for checks on it such as its ARIA. Fails when none shows. */
   listbox(): HTMLElement {
     return this.#required(this.#dom.listbox, "the listbox") as HTMLElement;

@@ -115,7 +115,45 @@ export class DSelectAssertions {
     return this;
   }
 
-  /** Checks the text the open panel shows when no option matches. */
+  /** Checks a divider sits right after the listed row for `value`. */
+  hasDividerAfter(value: unknown, message?: string): this {
+    this.#divider(value, "after", true, message);
+    return this;
+  }
+
+  /** Checks a divider sits right before the listed row for `value`. */
+  hasDividerBefore(value: unknown, message?: string): this {
+    this.#divider(value, "before", true, message);
+    return this;
+  }
+
+  /** Checks the dividers sit right before exactly these rows, in order. */
+  hasDividersBefore(values: readonly unknown[], message?: string): this {
+    this.#withEveryOption((panel) => {
+      const sequence = this.#dom.dividedValues(panel);
+      this.context.deepEqual(
+        sequence.filter(
+          (value, index) => value !== null && sequence[index - 1] === null
+        ),
+        values.map(String),
+        this.#message("has dividers before", message)
+      );
+    }, message);
+    return this;
+  }
+
+  /** Checks the open list's group headers, in order, by the text each one shows. */
+  hasGroupHeaders(texts: readonly string[], message?: string): this {
+    this.#withEveryOption(() => {
+      this.context.deepEqual(
+        this.#dom.groupHeaders(),
+        [...texts],
+        this.#message("has group headers in order", message)
+      );
+    }, message);
+    return this;
+  }
+
   /**
    * Checks the held label: the text a typeahead's input or the trigger shows. Fails on a
    * multi-select, which holds chips.
@@ -234,7 +272,48 @@ export class DSelectAssertions {
     return this;
   }
 
-  /** Checks the open panel doesn't say that no option matches. */
+  /** Checks no divider sits right after the listed row for `value`. */
+  hasNoDividerAfter(value: unknown, message?: string): this {
+    this.#divider(value, "after", false, message);
+    return this;
+  }
+
+  /** Checks no divider sits right before the listed row for `value`. */
+  hasNoDividerBefore(value: unknown, message?: string): this {
+    this.#divider(value, "before", false, message);
+    return this;
+  }
+
+  /** Checks the open list draws no divider. */
+  hasNoDividers(message?: string): this {
+    this.#withEveryOption((panel) => {
+      const count = this.#dom
+        .dividedValues(panel)
+        .filter((value) => value === null).length;
+      this.context.pushResult({
+        result: count === 0,
+        actual: count,
+        expected: 0,
+        message: this.#message("has no dividers", message),
+      });
+    }, message);
+    return this;
+  }
+
+  /** Checks the open list has no group headers. */
+  hasNoGroupHeaders(message?: string): this {
+    this.#withEveryOption(() => {
+      const headers = this.#dom.groupHeaders();
+      this.context.pushResult({
+        result: headers.length === 0,
+        actual: headers,
+        expected: [],
+        message: this.#message("has no group headers", message),
+      });
+    }, message);
+    return this;
+  }
+
   /** Checks no listbox shows: the select is closed, or its panel has no rows to pick. */
   hasNoListbox(message?: string): this {
     this.context
@@ -506,6 +585,40 @@ export class DSelectAssertions {
         expected: text,
         message: this.#message(
           `option ${String(value)} has ${expected}`,
+          message
+        ),
+      });
+    }, message);
+  }
+
+  /**
+   * Checks whether a divider sits on one side of a listed row. A row that isn't listed fails both
+   * ways, so a check can't pass on the wrong value. It needs every row mounted, because a windowed
+   * list can't vouch for a row's neighbour.
+   */
+  #divider(
+    value: unknown,
+    side: "before" | "after",
+    expected: boolean,
+    message?: string
+  ): void {
+    this.#withEveryOption((panel) => {
+      const sequence = this.#dom.dividedValues(panel);
+      const index = sequence.indexOf(String(value));
+      const neighbour = sequence[side === "before" ? index - 1 : index + 1];
+      const found = neighbour === null;
+      let actual = `no divider ${side}`;
+      if (index === -1) {
+        actual = "no such row";
+      } else if (found) {
+        actual = `a divider ${side}`;
+      }
+      this.context.pushResult({
+        result: index !== -1 && found === expected,
+        actual,
+        expected: `${expected ? "a" : "no"} divider ${side}`,
+        message: this.#message(
+          `has ${expected ? "a" : "no"} divider ${side} ${String(value)}`,
           message
         ),
       });

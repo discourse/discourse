@@ -187,6 +187,13 @@ export default class DSelectDOM {
     return DSelectDOM.#text(copy);
   }
 
+  /** An element's text without its hidden parts, as it shows on screen. */
+  static #shownText(element: Element): string {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll("[hidden]").forEach((part) => part.remove());
+    return DSelectDOM.#text(copy);
+  }
+
   /** Collapses an element's text the way it reads on screen. */
   static #text(element: Element): string {
     return (element.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -371,6 +378,29 @@ export default class DSelectDOM {
       ),
       locked: DSelectDOM.isLocked(chip),
     }));
+  }
+
+  /**
+   * The open list's option values in order, with `null` for each divider. A divider only sits
+   * between two options, so its neighbours in this list are the rows around it.
+   */
+  dividedValues(panel: HTMLElement): (string | null)[] {
+    return Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '[role="option"][data-value], .d-select__divider'
+      )
+    ).map((row) =>
+      row.classList.contains("d-select__divider")
+        ? null
+        : (row.dataset.value ?? "")
+    );
+  }
+
+  /** The text each group header of the open list shows, in order. Requires an open select. */
+  groupHeaders(): string[] {
+    return Array.from(
+      this.#openPanel().querySelectorAll(".d-select__group-header")
+    ).map((header) => DSelectDOM.#shownText(header));
   }
 
   /**
