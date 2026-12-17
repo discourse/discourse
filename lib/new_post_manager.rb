@@ -348,7 +348,7 @@ class NewPostManager
     result
   end
 
-  def build_validation_post(raw: @args[:raw])
+  def build_validation_post(raw: PostCreator.canonicalize_raw(@args[:raw]))
     effective_user = @args[:acting_user] || @user
     post =
       Post.new(
@@ -382,8 +382,9 @@ class NewPostManager
     max_length = PostValidator.max_post_length_for(probe_post)
     message =
       I18n.t("errors.messages.too_long_validation", count: max_length, length: canonical_raw.length)
+    probe_post.errors.add(:raw, message)
     result = NewPostResult.new(:created_post, false)
-    result.errors.add(:base, "#{Post.human_attribute_name(:raw)} #{message}")
+    result.check_errors_from(probe_post)
     result
   end
 end

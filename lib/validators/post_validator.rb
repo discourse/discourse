@@ -16,10 +16,12 @@ class PostValidator < ActiveModel::Validator
     SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
   end
 
-  def self.raw_exceeds_max_length?(record, raw: record.raw)
+  def self.raw_exceeds_max_length?(record)
+    length = record.raw.to_s.length
+    return false if length <= SiteSetting.max_post_length
     return false if skips_content_validation?(record)
 
-    raw.to_s.length > max_post_length_for(record)
+    length > max_post_length_for(record)
   end
 
   def validate(record)

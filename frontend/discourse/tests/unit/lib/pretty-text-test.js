@@ -477,14 +477,19 @@ module("Unit | Utility | pretty-text", function (hooks) {
       "references expanded through url bbcode stay bounded"
     );
 
+    const exactTitle = "x".repeat(998);
     const explicitBbcodeCooked = build().cook(
-      `[a]: /u "${title}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(200)}\n\n[url=https://example.com/guide]Explicit guide[/url]`
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+    assert.true(
+      explicitBbcodeCooked.includes("[<em>guide</em>]"),
+      "reference-derived url bbcode collapses when budget reaches zero"
     );
     assert.true(
       explicitBbcodeCooked.includes(
         '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
       ),
-      "explicit url bbcode matching a reference destination stays clickable after budget exhaustion"
+      "explicit url bbcode matching a reference destination stays clickable at zero remaining budget"
     );
   });
 
