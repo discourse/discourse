@@ -171,6 +171,7 @@
       }
 
       p[data-placeholder]::before {
+        @include ellipsis;
         padding-top: 0;
         line-height: inherit;
         color: var(--primary-medium);
