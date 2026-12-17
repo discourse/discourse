@@ -251,6 +251,7 @@ module DiscourseAi
           return post_jsonrpc(method, **options.merge(allow_oauth_retry: false))
         end
 
+<<<<<<< refs/backport/target
         discovery =
           DiscourseAi::Mcp::OAuthDiscovery.discover!(server, challenge_header: e.challenge_header)
         server.store_oauth_discovery!(discovery) if server.persisted?
@@ -261,6 +262,20 @@ module DiscourseAi
                 issuer: discovery.issuer,
               )
       rescue AuthorizationRequiredError
+=======
+        issuer =
+          server.oauth_issuer.presence ||
+            as_authorization_error do
+              DiscourseAi::Mcp::OAuthDiscovery.discover!(
+                server,
+                challenge_header: e.challenge_header,
+              ).issuer
+            end
+
+        raise AuthorizationRequiredError,
+              I18n.t("discourse_ai.mcp_servers.errors.oauth_authorization_required", issuer: issuer)
+      rescue AuthorizationError
+>>>>>>> refs/backport/source
         raise
       rescue Net::ReadTimeout, Net::OpenTimeout
         raise Error, I18n.t("discourse_ai.mcp_servers.errors.timeout")
