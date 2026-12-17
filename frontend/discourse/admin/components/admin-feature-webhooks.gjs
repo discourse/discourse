@@ -35,7 +35,7 @@ export default class AdminFeatureWebhooks extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{if this.webhooks false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.webhooks null}}>
       <WebhooksList @webhooks={{this.webhooks}} />
     </DConditionalLoadingSpinner>
   </template>

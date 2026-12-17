@@ -38,9 +38,7 @@ export default class AdminFeatureUpcomingChanges extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner
-      @condition={{if this.upcomingChanges false true}}
-    >
+    <DConditionalLoadingSpinner @condition={{eq this.upcomingChanges null}}>
       <AdminConfigAreasUpcomingChanges
         @changeNamesFilter={{this.changeNamesFilter}}
         @onClearChangeNamesFilter={{this.clearChangeNamesFilter}}

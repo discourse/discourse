@@ -50,6 +50,11 @@ export const FEATURE_DETAIL_PAGES = [
     routes: ["adminSearchLogs.term"],
   },
   {
+    tab: "tracking-and-seo/permalinks",
+    prefix: "/admin/config/permalinks",
+    routes: ["adminPermalinks.new", "adminPermalinks.edit"],
+  },
+  {
     tab: "emoji-and-reactions/emoji",
     prefix: "/admin/config/emoji",
     routes: ["adminEmojis.new", "adminEmojis.import"],

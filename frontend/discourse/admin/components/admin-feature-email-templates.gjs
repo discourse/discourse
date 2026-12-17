@@ -33,7 +33,7 @@ export default class AdminFeatureEmailTemplates extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.templates false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.templates null}}>
       <AdminEmailTemplatesList
         @onToggleOverridden={{this.toggleOverridden}}
         @showOverriddenOnly={{this.showOverriddenOnly}}

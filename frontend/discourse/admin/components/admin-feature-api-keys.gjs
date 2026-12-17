@@ -79,7 +79,7 @@ export default class AdminFeatureApiKeys extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DConditionalLoadingSpinner @condition={{if this.apiKeys false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.apiKeys null}}>
       <ApiKeysList
         @apiKeys={{this.apiKeys}}
         @asc={{this.isAscending}}

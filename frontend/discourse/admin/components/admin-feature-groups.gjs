@@ -61,7 +61,7 @@ export default class AdminFeatureGroups extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.groups false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.groups null}}>
       <GroupList
         @filter={{this.filter}}
         @groups={{this.groups}}

@@ -24,7 +24,7 @@ export default class AdminFeatureRobotsTxt extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.robots false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.robots null}}>
       <AdminRobotsTxtForm @model={{this.robots}} />
     </DConditionalLoadingSpinner>
   </template>

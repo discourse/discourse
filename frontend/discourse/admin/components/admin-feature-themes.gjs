@@ -23,7 +23,7 @@ export default class AdminFeatureThemes extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.themes false true}}>
+    <DConditionalLoadingSpinner @condition={{eq this.themes null}}>
       <Themes @themes={{this.themes}} />
     </DConditionalLoadingSpinner>
   </template>

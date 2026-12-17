@@ -16,6 +16,7 @@ import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges"
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
@@ -143,6 +144,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
+  "tracking-and-seo/permalinks": {
+    component: AdminFeaturePermalinks,
+    embedsPage: true,
+  },
   "tracking-and-seo/robots-txt": {
     component: AdminFeatureRobotsTxt,
     embedsPage: true,
