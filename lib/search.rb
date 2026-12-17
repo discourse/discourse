@@ -1078,20 +1078,22 @@ class Search
   end
 
   def find_grouped_results
-    if @results.type_filter.present?
-      if Search.facets.exclude?(@results.type_filter)
-        raise Discourse::InvalidAccess.new("invalid type filter")
+    Topic::KeywordSearch.with_statement_timeout do
+      if @results.type_filter.present?
+        if Search.facets.exclude?(@results.type_filter)
+          raise Discourse::InvalidAccess.new("invalid type filter")
+        end
+        # calling protected methods
+        send("#{@results.type_filter}_search")
+      else
+        if @term.present? && !@search_context
+          user_search
+          category_search
+          tags_search
+          groups_search
+        end
+        topic_search
       end
-      # calling protected methods
-      send("#{@results.type_filter}_search")
-    else
-      if @term.present? && !@search_context
-        user_search
-        category_search
-        tags_search
-        groups_search
-      end
-      topic_search
     end
 
     @results
