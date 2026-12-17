@@ -2469,14 +2469,30 @@ var bar = 'bar';
             replacement: ":tada:",
             case_sensitive: false,
           },
-          "(big news :heart|news :heart: :smile:)": {
-            word: "big news :heart|news :heart: :smile:",
+          "(BIG NEWS :heart|news :heart: :smile:)": {
+            word: "BIG NEWS :heart|news :heart: :smile:",
             replacement: ":rocket:",
             case_sensitive: false,
           },
         },
       })
     );
+
+    const cookedWithoutWinner = partialCutOverlapEngine.cook(
+      "big news :heart: :smile:"
+    );
+    assert.true(cookedWithoutWinner.startsWith("<p>big <img "));
+    assert.strictEqual(
+      cookedWithoutWinner.match(/title=":rocket:"/g)?.length,
+      1
+    );
+    assert.false(cookedWithoutWinner.includes("news"));
+
+    const cookedUpperAlt = partialCutOverlapEngine.cook(
+      "BIG NEWS :heart: :smile:"
+    );
+    assert.true(cookedUpperAlt.startsWith("<p>BIG <img "));
+    assert.strictEqual(cookedUpperAlt.match(/title=":rocket:"/g)?.length, 1);
 
     const cookedPartialOverlap = partialCutOverlapEngine.cook(
       "very big news :heart: :smile:"
@@ -2490,6 +2506,26 @@ var bar = 'bar';
       1
     );
     assert.false(cookedPartialOverlap.includes("news"));
+
+    const suffixBesideEmojiEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)((?:(?<!\\S)\\S*|(?<=\\S)\\w*)cat)(?=\\W|$)": {
+            word: "*cat",
+            replacement: "animal",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedCatBang = suffixBesideEmojiEngine.cook("bobcat!:CAT:");
+    assert.true(cookedCatBang.startsWith("<p>animal!<img "));
+    assert.true(cookedCatBang.includes('title=":cat:"'));
+
+    const cookedCatSlash = suffixBesideEmojiEngine.cook("bobcat/:CAT:");
+    assert.true(cookedCatSlash.startsWith("<p>animal/<img "));
+    assert.true(cookedCatSlash.includes('title=":cat:"'));
   });
 
   test("watched words replace with bad regex", function (assert) {

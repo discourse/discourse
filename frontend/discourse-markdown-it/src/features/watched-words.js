@@ -5,6 +5,8 @@ import {
 } from "./emoji.js";
 
 const MAX_MATCHES = 100;
+const MAX_PARTIAL_CUT_RETRIES = 32;
+const MAX_PARTIAL_CUT_WORK = 1024;
 
 function emojiTokenCode(token) {
   if (token.type !== "emoji") {
@@ -165,6 +167,105 @@ function compareMatches(a, b) {
   );
 }
 
+function findMatchBeforeCut(
+  text,
+  matcher,
+  matchStart,
+  minIndex,
+  cutStart,
+  emojiSpans,
+  blockedNonEmojiEnd
+) {
+  const prefixStart = matchStart > 0 ? stepBackCodePoint(text, matchStart) : 0;
+  const prefix = text.slice(prefixStart, cutStart);
+  const pattern = matcher.pattern;
+  const savedLastIndex = pattern.lastIndex;
+  pattern.lastIndex = matchStart - prefixStart;
+
+  let result = null;
+  let match;
+  while ((match = pattern.exec(prefix)) !== null) {
+    const localIndex = match.index + match[0].indexOf(match[1]);
+    const index = prefixStart + localIndex;
+    const end = index + match[1].length;
+
+    if (match[0].length === 0) {
+      pattern.lastIndex = advanceCodePoint(prefix, match.index);
+    }
+
+    if (index < minIndex) {
+      if (end > minIndex) {
+        const localMin = minIndex - prefixStart;
+        const prevBoundary = stepBackCodePoint(prefix, localMin);
+        const rewind = match.index < prevBoundary ? prevBoundary : localMin;
+        if (rewind > match.index) {
+          pattern.lastIndex = rewind;
+        }
+      }
+      continue;
+    }
+
+    let overlapsEmoji = false;
+    if (emojiSpans && emojiSpans.length > 0) {
+      const overlap = inspectEmojiOverlap(index, end, emojiSpans);
+      if (overlap.partial) {
+        const innerCut = overlap.cutSpan;
+        const localCutStart = innerCut.start - prefixStart;
+        const localCutEnd = innerCut.end - prefixStart;
+        let nextLocalPos;
+        if (index < innerCut.start) {
+          const prevBoundary = stepBackCodePoint(prefix, localCutStart);
+          nextLocalPos =
+            match.index < prevBoundary ? prevBoundary : localCutStart;
+        } else if (prefixStart + match.index < innerCut.start) {
+          nextLocalPos = localCutStart;
+        } else {
+          const afterSpan = stepBackCodePoint(prefix, localCutEnd);
+          nextLocalPos = afterSpan > match.index ? afterSpan : localCutEnd;
+        }
+        if (nextLocalPos > match.index) {
+          pattern.lastIndex = nextLocalPos;
+        }
+        continue;
+      }
+      overlapsEmoji = overlap.overlaps;
+    }
+
+    if (
+      !overlapsEmoji &&
+      blockedNonEmojiEnd > 0 &&
+      index < blockedNonEmojiEnd
+    ) {
+      if (end > blockedNonEmojiEnd) {
+        const localBlocked = blockedNonEmojiEnd - prefixStart;
+        const prevBoundary = stepBackCodePoint(prefix, localBlocked);
+        const rewind = match.index < prevBoundary ? prevBoundary : localBlocked;
+        if (rewind > match.index) {
+          pattern.lastIndex = rewind;
+        }
+      }
+      continue;
+    }
+
+    result = {
+      match: {
+        index,
+        text: match[1],
+        replacement: matcher.replacement,
+        link: matcher.link,
+        html: matcher.html,
+        matcherIndex: matcher.matcherIndex,
+        overlapsEmoji,
+      },
+      nextSearchPos: prefixStart + pattern.lastIndex,
+    };
+    break;
+  }
+
+  pattern.lastIndex = savedLastIndex;
+  return result;
+}
+
 function nextPatternMatch(
   text,
   matcher,
@@ -176,10 +277,20 @@ function nextPatternMatch(
   const pattern = matcher.pattern;
   pattern.lastIndex = searchPos;
 
+  let checkedCutSpan = null;
+  let bestBeforeCut = null;
+  let partialCutSpan = null;
+  let partialCutAttempts = 0;
+  let partialCutWork = 0;
+
   let match;
   while ((match = pattern.exec(text)) !== null) {
     const index = match.index + match[0].indexOf(match[1]);
     const end = index + match[1].length;
+
+    if (bestBeforeCut && index > bestBeforeCut.match.index) {
+      return bestBeforeCut;
+    }
 
     if (match[0].length === 0) {
       pattern.lastIndex = advanceCodePoint(text, match.index);
@@ -201,29 +312,83 @@ function nextPatternMatch(
       const overlap = inspectEmojiOverlap(index, end, emojiSpans);
       if (overlap.partial) {
         const cutSpan = overlap.cutSpan;
-        let nextPos;
         if (index < cutSpan.start) {
+          if (checkedCutSpan !== cutSpan) {
+            checkedCutSpan = cutSpan;
+            const beforeCut = findMatchBeforeCut(
+              text,
+              matcher,
+              match.index,
+              minIndex,
+              cutSpan.start,
+              emojiSpans,
+              blockedNonEmojiEnd
+            );
+            if (beforeCut) {
+              if (beforeCut.match.index <= index) {
+                return beforeCut;
+              }
+              if (
+                !bestBeforeCut ||
+                beforeCut.match.index < bestBeforeCut.match.index
+              ) {
+                bestBeforeCut = beforeCut;
+              }
+            }
+          }
+
+          if (partialCutSpan !== cutSpan) {
+            partialCutSpan = cutSpan;
+            partialCutAttempts = 0;
+            partialCutWork = 0;
+          }
+          partialCutAttempts++;
+          partialCutWork += end - match.index;
+
           const prevBoundary = stepBackCodePoint(text, cutSpan.start);
-          nextPos = match.index < prevBoundary ? prevBoundary : cutSpan.start;
-        } else if (match.index < cutSpan.start) {
+          const jumpPos =
+            match.index < prevBoundary ? prevBoundary : cutSpan.start;
+          const stepPos = advanceCodePoint(text, match.index);
+
+          if (
+            partialCutAttempts < MAX_PARTIAL_CUT_RETRIES &&
+            partialCutWork < MAX_PARTIAL_CUT_WORK &&
+            stepPos < jumpPos
+          ) {
+            pattern.lastIndex = stepPos;
+            continue;
+          }
+
+          if (bestBeforeCut) {
+            return bestBeforeCut;
+          }
+
+          if (jumpPos > match.index) {
+            if (jumpPos > index) {
+              return {
+                match: {
+                  index: jumpPos,
+                  skipStart: index,
+                  text: "",
+                  isSkip: true,
+                  matcherIndex: matcher.matcherIndex,
+                },
+                nextSearchPos: jumpPos,
+              };
+            }
+            pattern.lastIndex = jumpPos;
+          }
+          continue;
+        }
+
+        let nextPos;
+        if (match.index < cutSpan.start) {
           nextPos = cutSpan.start;
         } else {
           const afterSpan = stepBackCodePoint(text, cutSpan.end);
           nextPos = afterSpan > match.index ? afterSpan : cutSpan.end;
         }
         if (nextPos > match.index) {
-          if (index < cutSpan.start && nextPos > index) {
-            return {
-              match: {
-                index: nextPos,
-                skipStart: index,
-                text: "",
-                isSkip: true,
-                matcherIndex: matcher.matcherIndex,
-              },
-              nextSearchPos: nextPos,
-            };
-          }
           pattern.lastIndex = nextPos;
         }
         continue;
@@ -261,7 +426,7 @@ function nextPatternMatch(
     };
   }
 
-  return null;
+  return bestBeforeCut;
 }
 
 function createMatcherStream(text, matcher, minIndex, emojiSpans) {
