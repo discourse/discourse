@@ -3733,6 +3733,107 @@ HTML
       expect(cooked_anchor).not_to include('title=":star:"')
     end
 
+    it "supports named capture groups and backreferences containing dollar signs in regexp replacements" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?<price$>USD)\\s+\\k<price$>",
+        replacement: "DOLLARS",
+      )
+
+      expect(PrettyText.cook("ordinary words")).to eq("<p>ordinary words</p>")
+      expect(PrettyText.cook("USD USD :heart:")).to start_with("<p>DOLLARS <img ")
+    end
+
+    it "preserves right lookahead context and word boundaries when recovering regexp matches between censored ranges" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|go(?= sky \S)',
+        replacement: "blue",
+        case_sensitive: true,
+      )
+
+      cooked_lower = PrettyText.cook("red go sky green :heart:")
+      cooked_upper = PrettyText.cook("RED go sky green :heart:")
+      expect(cooked_lower).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3} #{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+      expect(cooked_lower).to eq(cooked_upper)
+    end
+
+    it "preserves positive lookahead emoji replacements between censored ranges" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|news :heart:(?=\s+\S)',
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+
+      cooked_lower = PrettyText.cook("red news :heart: green")
+      cooked_upper = PrettyText.cook("RED news :heart: green")
+      expect(cooked_lower).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked_lower).to include('title=":star:"')
+      expect(cooked_lower).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 5}</p>")
+      expect(cooked_lower).not_to include('title=":heart:"')
+      expect(cooked_lower).to eq(cooked_upper)
+    end
+
+    it "preserves end-anchored lookahead emoji replacements between censored ranges" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|news :heart:(?=\s+green$)',
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+
+      cooked_lower = PrettyText.cook("red news :heart: green")
+      cooked_upper = PrettyText.cook("RED news :heart: green")
+      expect(cooked_lower).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked_lower).to include('title=":star:"')
+      expect(cooked_lower).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 5}</p>")
+      expect(cooked_lower).not_to include('title=":heart:"')
+      expect(cooked_lower).to eq(cooked_upper)
+    end
+
+    it "does not fire negative lookahead or word boundary alternatives against artificial gap ends" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|news :heart:(?!\s+\S)|news :heart: go\b',
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+
+      cooked_neg_lower = PrettyText.cook("red news :heart: green")
+      cooked_neg_upper = PrettyText.cook("RED news :heart: green")
+      expect(cooked_neg_lower).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 3} news <img ")
+      expect(cooked_neg_lower).to include('title=":heart:"')
+      expect(cooked_neg_lower).not_to include('title=":star:"')
+      expect(cooked_neg_lower).to eq(cooked_neg_upper)
+
+      cooked_boundary_lower = PrettyText.cook("red news :heart: gogreen")
+      cooked_boundary_upper = PrettyText.cook("RED news :heart: gogreen")
+      expect(cooked_boundary_lower).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3} news <img ",
+      )
+      expect(cooked_boundary_lower).to include('title=":heart:"')
+      expect(cooked_boundary_lower).to end_with(" go#{WordWatcher::REPLACEMENT_LETTER * 5}</p>")
+      expect(cooked_boundary_lower).not_to include('title=":star:"')
+      expect(cooked_boundary_lower).to eq(cooked_boundary_upper)
+    end
+
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")
