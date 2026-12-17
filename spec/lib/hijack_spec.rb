@@ -245,6 +245,11 @@ RSpec.describe Hijack do
     Scheduler::Defer.do_all_work
     expect(tester.io.string).to start_with("HTTP/1.1 200")
     expect(tester.io.string).to include("isolated")
+
+    50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: 42) {} }
+    full_tester = Hijack::Tester.new
+    full_tester.hijack_test(user_id: 42) { render plain: "rejected" }
+    expect(full_tester.response.status).to eq(503)
   ensure
     Scheduler::Defer.stop!
     Scheduler::Defer.async = false
