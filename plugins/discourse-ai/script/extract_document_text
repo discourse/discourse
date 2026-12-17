@@ -4,56 +4,68 @@
 require "optparse"
 
 allowed_href_schemes = ""
+max_chars = nil
+
 OptionParser
-  .new { |opts| opts.on("--allowed-href-schemes=SCHEMES") { |value| allowed_href_schemes = value } }
+  .new do |opts|
+    opts.on("--allowed-href-schemes=SCHEMES") { |value| allowed_href_schemes = value }
+    opts.on("--max-chars=COUNT", Integer) { |value| max_chars = value }
+  end
   .parse!(ARGV)
 
 format, path = ARGV
 if format.nil? || path.nil? || ARGV.length != 2
-  warn "Usage: extract_document_text <format> <path> [--allowed-href-schemes=SCHEMES]"
+  warn "Usage: extract_document_text <format> <path> [--allowed-href-schemes=SCHEMES] [--max-chars=COUNT]"
   exit 2
 end
 
-if format == "pdf"
-  require "json"
-  require "pdf/reader"
+convert_opts = max_chars ? { max_chars: } : {}
 
-  pages = PDF::Reader.open(path) { |reader| reader.pages.map(&:text) }
-  STDOUT.binmode
-  STDOUT.write(JSON.generate(pages))
-  exit 0
-end
+output =
+  case format
+  when "pdf"
+    require "json"
+    require "pdf/reader"
 
-converters = {
-  "docx" => ["completions/docx_to_text", "DiscourseAi::Completions::DocxToText"],
-  "xlsx" => ["completions/xlsx_to_text", "DiscourseAi::Completions::XlsxToText"],
-  "odt" => ["completions/odt_to_text", "DiscourseAi::Completions::OdtToText"],
-  "ods" => ["completions/ods_to_text", "DiscourseAi::Completions::OdsToText"],
-  "rtf" => ["completions/rtf_to_text", "DiscourseAi::Completions::RtfToText"],
-  "html" => ["completions/html_to_text", "DiscourseAi::Completions::HtmlToText"],
-}.freeze
+    pages = PDF::Reader.open(path) { |reader| reader.pages.map(&:text) }
+    JSON.generate(pages)
+  when "rtf"
+    require_relative "document_extractors/rtf"
 
-entry = converters[format]
-if entry.nil?
-  warn "Unsupported document format: #{format}"
-  exit 2
-end
+    DiscourseAi::DocumentExtractors::Rtf.convert(path, **convert_opts)
+  when "docx"
+    require "rubygems"
+    require_relative "document_extractors/docx"
 
-require "rubygems"
-require "active_support/core_ext/object/blank"
-require "active_support/core_ext/string/access"
-require "active_support/core_ext/enumerable"
-require "encodings"
-require "nokogiri" if format == "html"
-require "completions/text_normalization"
-require entry[0]
+    DiscourseAi::DocumentExtractors::Docx.convert(path, **convert_opts)
+  when "xlsx"
+    require "rubygems"
+    require_relative "document_extractors/xlsx"
 
-converter = Object.const_get(entry[1])
-result =
-  if format == "html"
-    converter.convert(path, allowed_href_schemes:).to_s
+    DiscourseAi::DocumentExtractors::Xlsx.convert(path, **convert_opts)
+  when "odt"
+    require "rubygems"
+    require_relative "document_extractors/odt"
+
+    DiscourseAi::DocumentExtractors::Odt.convert(path, **convert_opts)
+  when "ods"
+    require "rubygems"
+    require_relative "document_extractors/ods"
+
+    DiscourseAi::DocumentExtractors::Ods.convert(path, **convert_opts)
+  when "html"
+    require "rubygems"
+    require_relative "document_extractors/html"
+
+    DiscourseAi::DocumentExtractors::Html.convert(
+      path,
+      allowed_href_schemes:,
+      **convert_opts,
+    )
   else
-    converter.convert(path).to_s
+    warn "Unsupported document format: #{format}"
+    exit 2
   end
+
 STDOUT.binmode
-STDOUT.write(result)
+STDOUT.write(output.to_s)
