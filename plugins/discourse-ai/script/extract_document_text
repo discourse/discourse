@@ -1,9 +1,16 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "optparse"
+
+allowed_href_schemes = ""
+OptionParser
+  .new { |opts| opts.on("--allowed-href-schemes=SCHEMES") { |value| allowed_href_schemes = value } }
+  .parse!(ARGV)
+
 format, path = ARGV
 if format.nil? || path.nil? || ARGV.length != 2
-  warn "Usage: extract_document_text <format> <path>"
+  warn "Usage: extract_document_text <format> <path> [--allowed-href-schemes=SCHEMES]"
   exit 2
 end
 
@@ -44,7 +51,7 @@ require entry[0]
 converter = Object.const_get(entry[1])
 result =
   if format == "html"
-    converter.convert(path, allowed_href_schemes: ENV["DISCOURSE_ALLOWED_HREF_SCHEMES"].to_s).to_s
+    converter.convert(path, allowed_href_schemes:).to_s
   else
     converter.convert(path).to_s
   end
