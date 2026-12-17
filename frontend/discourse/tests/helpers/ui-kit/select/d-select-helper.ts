@@ -4,9 +4,11 @@ import {
   focus,
   settled,
   triggerKeyEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import DSelectDOM, {
   type DSelectChipRead,
+  type DSelectMessageKind,
   type DSelectOptionRead,
   type DSelectScope,
   type DSelectTarget,
@@ -99,6 +101,11 @@ class DSelect {
   /** The open panel's listbox, for checks on it such as its ARIA. Fails when none shows. */
   listbox(): HTMLElement {
     return this.#required(this.#dom.listbox, "the listbox") as HTMLElement;
+  }
+
+  /** The text the open list shows for the `kind` message, or `null` when it shows none. */
+  message(kind: DSelectMessageKind): string | null {
+    return this.#dom.message(kind);
   }
 
   /** The held name; a multi-select's names are joined with commas. `""` when nothing is held. */
@@ -248,10 +255,19 @@ class DSelect {
     await this.#selectKind("none");
   }
 
-  /** Gives failed actions a diagnostic naming the select and missing target. */
   /** The held value; a multi-select's values are joined with commas. `""` when nothing is held. */
   value(): string {
     return this.root().dataset.value ?? "";
+  }
+
+  /**
+   * Waits until the open list shows the `kind` message. Use it for a message that shows while
+   * something is pending, such as the loading status, where settling would wait for the load.
+   */
+  async waitForMessage(kind: DSelectMessageKind): Promise<void> {
+    await waitUntil(() => this.#dom.panel && this.#dom.message(kind) != null, {
+      timeoutMessage: `DSelect ${this.#dom.description}: no ${kind} message showed`,
+    });
   }
 
   #dispatchPaste(text: string): ClipboardEvent {
@@ -290,6 +306,7 @@ class DSelect {
     }
   }
 
+  /** Gives failed actions a diagnostic naming the select and missing target. */
   #required(element: Element | null | undefined, target: string): Element {
     if (!element) {
       throw new Error(
