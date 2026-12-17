@@ -2284,39 +2284,12 @@ HTML
         word: "*red cap",
         replacement: "raincap",
       )
-
-      expect(PrettyText.cook("red cap/infrared cap")).to eq("<p>raincap/raincap</p>")
-
-      cooked_with_emoji = PrettyText.cook("red cap/infrared cap :smile:")
-      expect(cooked_with_emoji).to include("<p>raincap/raincap <img ")
-      expect(cooked_with_emoji).not_to include("infraraincap")
-
-      cooked_upper_with_emoji = PrettyText.cook("RED CAP/INFRARED CAP :smile:")
-      expect(cooked_upper_with_emoji).to include("<p>raincap/raincap <img ")
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "*red cap",
-        replacement: ":smile:",
-      )
-
-      cooked_emoji_replacement = PrettyText.cook("red cap/infrared cap")
-      expect(cooked_emoji_replacement.scan('title=":smile:"').size).to eq(2)
-      expect(cooked_emoji_replacement).not_to include("infra")
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
         word: "discourse",
         replacement: "Discourse forum",
       )
-      expect(PrettyText.cook("DISCOURSE :smile:")).to include("<p>Discourse forum <img ")
-      expect(PrettyText.cook("DISCOURSE :smile:")).not_to include("Discourse forum forum")
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2329,9 +2302,42 @@ HTML
         word: "new york city",
         replacement: "NYC",
       )
-      expect(PrettyText.cook("NEW YORK CITY :smile:")).to include("<p>NYC <img ")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astrafiller",
+        replacement: nil,
+      )
 
-      WatchedWord.destroy_all
+      expect(PrettyText.cook("red cap/infrared cap")).to eq("<p>raincap/raincap</p>")
+
+      cooked_with_emoji = PrettyText.cook("red cap/infrared cap :smile:")
+      expect(cooked_with_emoji).to include("<p>raincap/raincap <img ")
+      expect(cooked_with_emoji).not_to include("infraraincap")
+
+      cooked_upper_with_emoji = PrettyText.cook("RED CAP/INFRARED CAP :smile:")
+      expect(cooked_upper_with_emoji).to include("<p>raincap/raincap <img ")
+
+      expect(PrettyText.cook("DISCOURSE :smile:")).to include("<p>Discourse forum <img ")
+      expect(PrettyText.cook("DISCOURSE :smile:")).not_to include("Discourse forum forum")
+      expect(PrettyText.cook("NEW YORK CITY :smile:")).to include("<p>NYC <img ")
+      expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
+    end
+
+    it "replaces leading-wildcard watched words with emoji shortcodes" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+
+      cooked_emoji_replacement = PrettyText.cook("red cap/infrared cap")
+      expect(cooked_emoji_replacement.scan('title=":smile:"').size).to eq(2)
+      expect(cooked_emoji_replacement).not_to include("infra")
+    end
+
+    it "keeps watched-word replacements out of markdown link labels and link rules out of HTML anchors" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2344,6 +2350,19 @@ HTML
         word: "bravo",
         replacement: ":smile:",
       )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "new york",
+        replacement: "NYC",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "york*",
+        replacement: "https://example.com/york",
+      )
+
       cooked_link_with_emoji = PrettyText.cook("[:smile: ASTRATOWN](https://example.com)")
       expect(cooked_link_with_emoji).to include('title=":smile:"')
       expect(cooked_link_with_emoji).to include(" ASTRATOWN</a>")
@@ -2357,7 +2376,12 @@ HTML
       expect(cooked_link_with_trailing_emoji).to include(">ASTRATOWN <img ")
       expect(cooked_link_with_trailing_emoji).not_to include("astracity")
 
-      WatchedWord.destroy_all
+      expect(PrettyText.cook('<a href="https://example.org">new york/yorkshire</a>')).to include(
+        ">NYC/yorkshire</a>",
+      )
+    end
+
+    it "replaces emoji shortcodes and phrases without rewriting standalone unicode emoji" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2370,12 +2394,14 @@ HTML
         word: "great :tada:",
         replacement: "excellent :star:",
       )
+
       expect(PrettyText.cook(":smile:")).to include('title=":heart:"')
       expect(PrettyText.cook("great :tada:")).to include("<p>excellent <img ")
       expect(PrettyText.cook("great :tada:")).to include('title=":star:"')
       expect(PrettyText.cook("🎉")).not_to include('title=":star:"')
+    end
 
-      WatchedWord.destroy_all
+    it "replaces unicode emoji aliases alongside shortcode watched words" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2388,62 +2414,11 @@ HTML
         word: ":tada:",
         replacement: ":star:",
       )
+
       expect(PrettyText.cook(":rocket: 🚀 :tada: 🎉").scan('title=":star:"').size).to eq(4)
+    end
 
-      WatchedWord.destroy_all
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red cat")
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:link],
-        word: "cat",
-        replacement: "https://example.com/",
-      )
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "dog",
-        replacement: "puppy",
-      )
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bad phrase")
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "bad",
-        replacement: "<b>bad</b>",
-        html: true,
-      )
-      expect(PrettyText.cook("red cat")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
-      expect(PrettyText.cook("red dog")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
-      expect(PrettyText.cook("bad phrase")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 10}</p>")
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:link],
-        word: "smile",
-        replacement: "https://example.com/",
-      )
-      cooked_emoji_link = PrettyText.cook("smile :smile:")
-      expect(cooked_emoji_link).to include('<a href="https://example.com/"')
-      expect(cooked_emoji_link).to include('title=":smile:"')
-      expect(cooked_emoji_link).not_to include(":<a ")
-      expect(PrettyText.cook(":smile:")).to include('title=":smile:"')
-      expect(PrettyText.cook(":smile:")).not_to include("<a ")
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:link],
-        word: "*rocket*",
-        replacement: "https://example.com/",
-      )
-      cooked_wildcard_emoji_link = PrettyText.cook("rockets :rocket: 🚀")
-      expect(cooked_wildcard_emoji_link.scan("<a ").size).to eq(1)
-      expect(cooked_wildcard_emoji_link).to include(">rockets</a>")
-      expect(cooked_wildcard_emoji_link.scan('title=":rocket:"').size).to eq(2)
-
-      WatchedWord.destroy_all
+    it "respects case sensitivity on emoji shortcode and emoticon replacements" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2470,6 +2445,58 @@ HTML
         word: "bye :(",
         replacement: "goodbye",
       )
+
+      expect(PrettyText.cook(":wave:")).to eq("<p>waving</p>")
+      expect(PrettyText.cook(":WAVE:")).to include('title=":wave:"')
+      expect(PrettyText.cook(":ROCKET:")).to eq("<p>launched</p>")
+      expect(PrettyText.cook(":rocket:")).to include('title=":rocket:"')
+      expect(PrettyText.cook(":)")).to eq("<p>happy</p>")
+      expect(PrettyText.cook("hi :) there")).to eq("<p>hi happy there</p>")
+      expect(PrettyText.cook("bye :(")).to eq("<p>goodbye</p>")
+    end
+
+    it "gives censor watched words precedence over link and replace rules" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red cat")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "cat",
+        replacement: "https://example.com/",
+      )
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "dog",
+        replacement: "puppy",
+      )
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bad phrase")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "bad",
+        replacement: "<b>bad</b>",
+        html: true,
+      )
+
+      expect(PrettyText.cook("red cat")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
+      expect(PrettyText.cook("red dog")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
+      expect(PrettyText.cook("bad phrase")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 10}</p>")
+    end
+
+    it "links watched words adjacent to emojis without corrupting emoji tokens" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "smile",
+        replacement: "https://example.com/",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*rocket*",
+        replacement: "https://example.com/",
+      )
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:link],
@@ -2483,13 +2510,17 @@ HTML
         replacement: "https://example.com/books",
       )
 
-      expect(PrettyText.cook(":wave:")).to eq("<p>waving</p>")
-      expect(PrettyText.cook(":WAVE:")).to include('title=":wave:"')
-      expect(PrettyText.cook(":ROCKET:")).to eq("<p>launched</p>")
-      expect(PrettyText.cook(":rocket:")).to include('title=":rocket:"')
-      expect(PrettyText.cook(":)")).to eq("<p>happy</p>")
-      expect(PrettyText.cook("hi :) there")).to eq("<p>hi happy there</p>")
-      expect(PrettyText.cook("bye :(")).to eq("<p>goodbye</p>")
+      cooked_emoji_link = PrettyText.cook("smile :smile:")
+      expect(cooked_emoji_link).to include('<a href="https://example.com/"')
+      expect(cooked_emoji_link).to include('title=":smile:"')
+      expect(cooked_emoji_link).not_to include(":<a ")
+      expect(PrettyText.cook(":smile:")).to include('title=":smile:"')
+      expect(PrettyText.cook(":smile:")).not_to include("<a ")
+
+      cooked_wildcard_emoji_link = PrettyText.cook("rockets :rocket: 🚀")
+      expect(cooked_wildcard_emoji_link.scan("<a ").size).to eq(1)
+      expect(cooked_wildcard_emoji_link).to include(">rockets</a>")
+      expect(cooked_wildcard_emoji_link.scan('title=":rocket:"').size).to eq(2)
 
       cooked_film_adjacent = PrettyText.cook("films!:heart:")
       expect(cooked_film_adjacent).to include(">films!</a><img ")
@@ -2506,14 +2537,16 @@ HTML
       cooked_books_after = PrettyText.cook(":heart:/books")
       expect(cooked_books_after).to include('title=":heart:"')
       expect(cooked_books_after).to include(">/books</a></p>")
+    end
 
-      WatchedWord.destroy_all
+    it "enforces per-segment watched-word link caps across emojis and overlapping replacements" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:link],
         word: "book",
         replacement: "https://example.com/books",
       )
+
       many_books_raw = "#{(["book"] * 60).join(" ")} :heart: #{(["book"] * 60).join(" ")}"
       expect(PrettyText.cook(many_books_raw).scan('href="https://example.com/books"').size).to eq(
         120,
@@ -2547,7 +2580,29 @@ HTML
         '<p><a href="https://example.com/books" rel="noopener nofollow ugc">book</a> end <img ',
       )
 
-      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "new book",
+        replacement: "NYC",
+      )
+
+      split_60_60 = "#{(["book"] * 60).join(" ")} new book #{(["book"] * 60).join(" ")} :heart:"
+      cooked_60_60 = PrettyText.cook(split_60_60)
+      expect(cooked_60_60.scan('href="https://example.com/books"').size).to eq(100)
+      expect(cooked_60_60).to include(" NYC ")
+
+      split_99_100 = "#{(["book"] * 99).join(" ")} new book #{(["book"] * 100).join(" ")} :heart:"
+      expect(PrettyText.cook(split_99_100).scan('href="https://example.com/books"').size).to eq(100)
+
+      repeated_overlaps =
+        "#{Array.new(5) { "#{(["book"] * 50).join(" ")} new book" }.join(" ")} :heart:"
+      expect(
+        PrettyText.cook(repeated_overlaps).scan('href="https://example.com/books"').size,
+      ).to eq(100)
+    end
+
+    it "preserves repeated overlapping emoji phrase replacements" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2581,8 +2636,9 @@ HTML
       cooked_trailing_wave = PrettyText.cook("#{phrases} :wave:")
       expect(cooked_trailing_wave).to end_with(" hello</p>")
       expect(cooked_trailing_wave.scan('title=":star:"').size).to eq(51)
+    end
 
-      WatchedWord.destroy_all
+    it "rewinds overlapping replace rules across text and emoji runs" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2595,30 +2651,6 @@ HTML
         word: ":heart: :heart:",
         replacement: ":sunny:",
       )
-      cooked_emoji_pair = PrettyText.cook("great :heart: :heart: :heart:")
-      expect(cooked_emoji_pair.scan('title=":star:"').size).to eq(1)
-      expect(cooked_emoji_pair.scan('title=":sunny:"').size).to eq(1)
-      expect(cooked_emoji_pair).not_to include('title=":heart:"')
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "great :heart: now",
-        replacement: ":star:",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "now now",
-        replacement: ":sunny:",
-      )
-      cooked_emoji_then_text_pair = PrettyText.cook("great :heart: now now now")
-      expect(cooked_emoji_then_text_pair.scan('title=":star:"').size).to eq(1)
-      expect(cooked_emoji_then_text_pair.scan('title=":sunny:"').size).to eq(1)
-      expect(cooked_emoji_then_text_pair).not_to include("now")
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2631,13 +2663,6 @@ HTML
         word: "soon :wave: soon",
         replacement: ":sunny:",
       )
-      cooked_text_then_emoji_pair = PrettyText.cook("okay soon :wave: soon :wave: soon")
-      expect(cooked_text_then_emoji_pair).to start_with("<p>good <img ")
-      expect(cooked_text_then_emoji_pair.scan('title=":wave:"').size).to eq(1)
-      expect(cooked_text_then_emoji_pair.scan('title=":sunny:"').size).to eq(1)
-      expect(cooked_text_then_emoji_pair).not_to include("soon")
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2650,67 +2675,6 @@ HTML
         word: "I :heart: I",
         replacement: "Y",
       )
-      cooked_single_char_overlap = PrettyText.cook("say I :heart: I :heart: I")
-      expect(cooked_single_char_overlap).to start_with("<p>X <img ")
-      expect(cooked_single_char_overlap).to end_with(" Y</p>")
-      expect(cooked_single_char_overlap.scan('title=":heart:"').size).to eq(1)
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "film*",
-        replacement: "movie",
-      )
-      expect(PrettyText.cook("film films!:heart:")).to eq("<p>movie movie</p>")
-      expect(PrettyText.cook("films!:heart: film")).to eq("<p>movie movie</p>")
-      expect(PrettyText.cook("film films!:heart: film")).to eq("<p>movie movie movie</p>")
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "great :heart: now",
-        replacement: "super",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "*cap",
-        replacement: "hat",
-      )
-      expect(PrettyText.cook("great :heart: now/redcap")).to eq("<p>super/hat</p>")
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "great :heart: now",
-        replacement: "super",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:link],
-        word: "*cap",
-        replacement: "https://example.com/cap",
-      )
-      expect(PrettyText.cook("great :heart: now/redcap")).to eq(
-        '<p>super/<a href="https://example.com/cap" rel="noopener nofollow ugc">redcap</a></p>',
-      )
-
-      WatchedWord.destroy_all
-      SiteSetting.watched_words_regular_expressions = true
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: '(?=\p{L})',
-        replacement: "!",
-      )
-      expect(PrettyText.cook("\u{10400} :heart:")).to include("<p>!\u{10400} <img ")
-      expect(PrettyText.cook("中\u{10400} :heart:")).to include("<p>!中!\u{10400} <img ")
-      SiteSetting.watched_words_regular_expressions = false
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2723,12 +2687,6 @@ HTML
         word: "go go",
         replacement: ":rocket:",
       )
-      cooked_plain_overlap = PrettyText.cook("lets go go go")
-      expect(cooked_plain_overlap.scan('title=":tada:"').size).to eq(1)
-      expect(cooked_plain_overlap.scan('title=":rocket:"').size).to eq(1)
-      expect(cooked_plain_overlap).not_to include("go")
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2741,11 +2699,72 @@ HTML
         word: "now now",
         replacement: "soon",
       )
+
+      cooked_emoji_pair = PrettyText.cook("great :heart: :heart: :heart:")
+      expect(cooked_emoji_pair.scan('title=":star:"').size).to eq(1)
+      expect(cooked_emoji_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_emoji_pair).not_to include('title=":heart:"')
+
+      cooked_text_then_emoji_pair = PrettyText.cook("okay soon :wave: soon :wave: soon")
+      expect(cooked_text_then_emoji_pair).to start_with("<p>good <img ")
+      expect(cooked_text_then_emoji_pair.scan('title=":wave:"').size).to eq(1)
+      expect(cooked_text_then_emoji_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_text_then_emoji_pair).not_to include("soon")
+
+      cooked_single_char_overlap = PrettyText.cook("say I :heart: I :heart: I")
+      expect(cooked_single_char_overlap).to start_with("<p>X <img ")
+      expect(cooked_single_char_overlap).to end_with(" Y</p>")
+      expect(cooked_single_char_overlap.scan('title=":heart:"').size).to eq(1)
+
+      cooked_plain_overlap = PrettyText.cook("lets go go go")
+      expect(cooked_plain_overlap.scan('title=":tada:"').size).to eq(1)
+      expect(cooked_plain_overlap.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_plain_overlap).not_to include("go")
+
       cooked_plain_before_emoji = PrettyText.cook("great now now now :heart:")
       expect(cooked_plain_before_emoji).to start_with("<p>super soon <img ")
       expect(cooked_plain_before_emoji).to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "rewinds overlapping emoji-spanning replace rules before repeated trailing words" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "now now",
+        replacement: ":sunny:",
+      )
+
+      cooked_emoji_then_text_pair = PrettyText.cook("great :heart: now now now")
+      expect(cooked_emoji_then_text_pair.scan('title=":star:"').size).to eq(1)
+      expect(cooked_emoji_then_text_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_emoji_then_text_pair).not_to include("now")
+    end
+
+    it "preserves wildcard replace and link rules across emoji boundaries" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "film*",
+        replacement: "movie",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: "super",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*cap",
+        replacement: "hat",
+      )
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2758,30 +2777,8 @@ HTML
         word: "york*",
         replacement: "https://example.com/york",
       )
-      cooked_replace_and_link = PrettyText.cook("new york/yorkshire")
-      expect(cooked_replace_and_link).to include('title=":statue_of_liberty:"')
-      expect(cooked_replace_and_link).to include(
-        '/<a href="https://example.com/york" rel="noopener nofollow ugc">yorkshire</a></p>',
-      )
-
-      WatchedWord.destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "new york",
-        replacement: "NYC",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:link],
-        word: "york*",
-        replacement: "https://example.com/york",
-      )
-      expect(PrettyText.cook('<a href="https://example.org">new york/yorkshire</a>')).to include(
-        ">NYC/yorkshire</a>",
-      )
-
-      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "a b", replacement: "X")
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "b *", replacement: "Y")
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2794,17 +2791,39 @@ HTML
         word: "go go*",
         replacement: ":rocket:",
       )
+
+      expect(PrettyText.cook("film films!:heart:")).to eq("<p>movie movie</p>")
+      expect(PrettyText.cook("films!:heart: film")).to eq("<p>movie movie</p>")
+      expect(PrettyText.cook("film films!:heart: film")).to eq("<p>movie movie movie</p>")
+      expect(PrettyText.cook("great :heart: now/redcap")).to eq("<p>super/hat</p>")
+
+      cooked_replace_and_link = PrettyText.cook("new york/yorkshire")
+      expect(cooked_replace_and_link).to include('title=":statue_of_liberty:"')
+      expect(cooked_replace_and_link).to include(
+        '/<a href="https://example.com/york" rel="noopener nofollow ugc">yorkshire</a></p>',
+      )
+
+      expect(PrettyText.cook("a b b :heart:")).to eq("<p>X Y</p>")
+
       cooked_go_heart = PrettyText.cook("lets go go go!:heart:")
       expect(cooked_go_heart.scan('title=":tada:"').size).to eq(1)
       expect(cooked_go_heart.scan('title=":rocket:"').size).to eq(1)
       expect(cooked_go_heart).not_to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
-      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "a b", replacement: "X")
-      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "b *", replacement: "Y")
-      expect(PrettyText.cook("a b b :heart:")).to eq("<p>X Y</p>")
-
-      WatchedWord.destroy_all
+    it "preserves overlapping link and wildcard replace rules around emojis" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: "super",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*cap",
+        replacement: "https://example.com/cap",
+      )
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:link],
@@ -2812,11 +2831,6 @@ HTML
         replacement: "https://example.com/ab",
       )
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "b *", replacement: "Y")
-      expect(PrettyText.cook("a b b :heart:")).to eq(
-        '<p><a href="https://example.com/ab" rel="noopener nofollow ugc">a b</a> Y</p>',
-      )
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -2829,11 +2843,33 @@ HTML
         word: "go *g*",
         replacement: "REPL",
       )
+
+      expect(PrettyText.cook("great :heart: now/redcap")).to eq(
+        '<p>super/<a href="https://example.com/cap" rel="noopener nofollow ugc">redcap</a></p>',
+      )
+      expect(PrettyText.cook("a b b :heart:")).to eq(
+        '<p><a href="https://example.com/ab" rel="noopener nofollow ugc">a b</a> Y</p>',
+      )
+
       cooked_grin = PrettyText.cook("lets go go :grin: and go :grin:")
       expect(cooked_grin).to include('title=":tada:"')
       expect(cooked_grin).to end_with(" REPL and REPL</p>")
+    end
 
-      WatchedWord.destroy_all
+    it "handles zero-width astral regexp replacements alongside emojis" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '(?=\p{L})',
+        replacement: "!",
+      )
+
+      expect(PrettyText.cook("\u{10400} :heart:")).to include("<p>!\u{10400} <img ")
+      expect(PrettyText.cook("中\u{10400} :heart:")).to include("<p>!中!\u{10400} <img ")
+    end
+
+    it "recovers valid regexp alternatives after partial emoji cuts and overlapping wins" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(
         :watched_word,
@@ -2841,17 +2877,33 @@ HTML
         word: "foo :heart|:heart: :smile:",
         replacement: "REPL",
       )
-      expect(PrettyText.cook("foo :heart: :smile:")).to eq("<p>foo REPL</p>")
-      SiteSetting.watched_words_regular_expressions = false
-
-      WatchedWord.destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: "astrafiller",
-        replacement: nil,
+        word: "very big",
+        replacement: ":tada:",
       )
-      expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "big news :heart|news :heart: :smile:",
+        replacement: ":rocket:",
+      )
+
+      expect(PrettyText.cook("foo :heart: :smile:")).to eq("<p>foo REPL</p>")
+
+      cooked_overlap = PrettyText.cook("very big news :heart: :smile:")
+      expect(cooked_overlap.scan('title=":tada:"').size).to eq(1)
+      expect(cooked_overlap.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_overlap).not_to include("news")
+      expect(cooked_overlap).not_to include('title=":heart:"')
+      expect(cooked_overlap).not_to include('title=":smile:"')
+
+      cooked_repeated =
+        PrettyText.cook("very big news :heart: :smile: and very big news :heart: :smile:")
+      expect(cooked_repeated.scan('title=":tada:"').size).to eq(2)
+      expect(cooked_repeated.scan('title=":rocket:"').size).to eq(2)
+      expect(cooked_repeated).not_to include("news")
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
