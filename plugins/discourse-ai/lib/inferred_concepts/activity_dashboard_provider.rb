@@ -85,7 +85,11 @@ module DiscourseAi
         return nil if filters.empty? || (filters.keys - FILTER_KEYS).any?
         return nil if filters.values.any? { |value| !value.is_a?(String) || value.blank? }
         return nil if filters["category"] && !Category.exists?(id: filters["category"].to_i)
-        return nil if filters["group"] && !Group.exists?(id: filters["group"].to_i)
+        if filters["group"]
+          id = filters["group"].to_i
+          return nil if !Group.exists?(id: id)
+          return nil if ActivityReport::ALL_LOGGED_IN_GROUP_IDS.include?(id)
+        end
         return nil if filters["metric"] && ActivityReport::METRICS.exclude?(filters["metric"])
         filters
       end
@@ -97,6 +101,7 @@ module DiscourseAi
             value = filters[key] || filters[key.to_sym]
             next if value.blank? || value.to_s == "false"
             next if key == "metric" && value.to_s == ActivityReport::METRICS.first
+            next if key == "group" && ActivityReport.group_from(value).nil?
             hash[key] = value.to_s
           end
         preset.empty? ? DEFAULT_IDENTIFIER : Rack::Utils.build_query(preset.sort.to_h)
