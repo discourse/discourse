@@ -1573,25 +1573,28 @@ class BulkImport::Generic < BulkImport::Base
     external_id_counts = source_external_ids.values.compact.tally
     updates = []
     renamed_users = []
-    User.unscoped.where(id: matches.keys).find_each do |user|
-      row = matches.fetch(user.id)
-      source_id = row["id"].to_i
-      external_id = source_external_ids[user.id]
-      if mapping_counts[user.id] != 1 || @users[source_id] != user.id ||
-           !primary_emails[user.id]&.casecmp?(row["email"]) ||
-           external_id_counts[external_id].to_i > 1 ||
-           conflicting_external_id?(external_id, user.id, external_ids[user.id])
-        log_import_issue("ambiguous existing user skipped", "user #{source_id}")
-        next
-      end
+    User
+      .unscoped
+      .where(id: matches.keys)
+      .find_each do |user|
+        row = matches.fetch(user.id)
+        source_id = row["id"].to_i
+        external_id = source_external_ids[user.id]
+        if mapping_counts[user.id] != 1 || @users[source_id] != user.id ||
+             !primary_emails[user.id]&.casecmp?(row["email"]) ||
+             external_id_counts[external_id].to_i > 1 ||
+             conflicting_external_id?(external_id, user.id, external_ids[user.id])
+          log_import_issue("ambiguous existing user skipped", "user #{source_id}")
+          next
+        end
 
-      @matched_users[source_id] = user.id
-      update = existing_user_update(user, row)
-      if update[:username_lower] && update[:username_lower] != user.username_lower
-        renamed_users << user
+        @matched_users[source_id] = user.id
+        update = existing_user_update(user, row)
+        if update[:username_lower] && update[:username_lower] != user.username_lower
+          renamed_users << user
+        end
+        updates << update
       end
-      updates << update
-    end
 
     columns = %i[
       username
