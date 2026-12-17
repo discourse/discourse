@@ -3770,6 +3770,34 @@ HTML
       cooked_greedy = PrettyText.cook("a x y#{" " * 20}z :heart:")
       expect(cooked_greedy).to include('title=":star:"')
       expect(cooked_greedy).not_to include(" x ")
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "news .*green|(?=green +end)",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      cooked_zero_width = PrettyText.cook("news :heart: green end")
+      expect(cooked_zero_width).to include('title=":heart:"')
+      expect(cooked_zero_width).to include('title=":star:"')
+      expect(cooked_zero_width).to end_with("#{WordWatcher::REPLACEMENT_LETTER * 5} end</p>")
+
+      WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "news .*green|news :heart: |(?=green +end)",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      cooked_adjacent_zero_width = PrettyText.cook("news :heart: green end")
+      expect(cooked_adjacent_zero_width.scan('title=":star:"').size).to eq(2)
+      expect(cooked_adjacent_zero_width).to end_with(
+        "#{WordWatcher::REPLACEMENT_LETTER * 5} end</p>",
+      )
     end
 
     it "preserves positive lookahead emoji replacements between censored ranges" do
@@ -5539,6 +5567,8 @@ HTML
         { pattern: "(?:a x|a(?= x+))", expected_b: 8_000 },
         { pattern: "a(?: x)?(?= +)", expected_b: 8_000 },
         { pattern: "a(?: x)?(?= |$)", expected_b: 8_000 },
+        { pattern: 'a(?: x)?(?= +\S)', expected_b: 8_000 },
+        { pattern: 'a(?: x)?(?= +\S)|q', expected_b: 8_000 },
         { pattern: "a x|a|z$", expected_b: 8_000 },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
@@ -5672,6 +5702,34 @@ HTML
       expect(large_xplus_cooked.scan("OK").size).to eq(8_000)
       expect(large_xplus_elapsed).to be < 1
       expect(large_xplus_elapsed).to be < (small_xplus_elapsed * 7 + 0.05)
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "x")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "^a.*x z|a|a.*b|q(?= +z)",
+        replacement: "b",
+        case_sensitive: true,
+      )
+      PrettyText.cook("warm up the v8 context")
+
+      small_losing = "#{"a" * 8_000}b x z :smile:"
+      large_losing = "#{"a" * 32_000}b x z :smile:"
+      small_losing_elapsed =
+        3.times.map { Benchmark.realtime { PrettyText.cook(small_losing) } }.sort[1]
+      large_losing_cooked = nil
+      large_losing_elapsed =
+        3
+          .times
+          .map { Benchmark.realtime { large_losing_cooked = PrettyText.cook(large_losing) } }
+          .sort[
+          1
+        ]
+
+      expect(large_losing_cooked.count("b")).to eq(32_001)
+      expect(large_losing_elapsed).to be < 1
+      expect(large_losing_elapsed).to be < (small_losing_elapsed * 7 + 0.05)
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
