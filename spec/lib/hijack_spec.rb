@@ -18,8 +18,8 @@ RSpec.describe Hijack do
       set_response!(ActionDispatch::Response.new)
     end
 
-    def hijack_test(&blk)
-      hijack(&blk)
+    def hijack_test(**opts, &blk)
+      hijack(**opts, &blk)
     end
   end
 
@@ -232,6 +232,17 @@ RSpec.describe Hijack do
     tester.hijack_test {}
 
     expect(tester.response.status).to eq(503)
+  end
+
+  it "schedules under an explicit user_id bucket when provided" do
+    Scheduler::Defer.capture_later do |jobs|
+      tester.hijack_test(user_id: 42) { render plain: "isolated" }
+      expect(tester.response.status).to eq(418)
+      expect(jobs).to contain_exactly(include(current_user: 42, force: false))
+    end
+
+    expect(tester.io.string).to start_with("HTTP/1.1 200")
+    expect(tester.io.string).to include("isolated")
   end
 
   context "when there is a current user" do
