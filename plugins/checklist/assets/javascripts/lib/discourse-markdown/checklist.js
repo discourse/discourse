@@ -121,7 +121,7 @@ function processChecklist(state) {
       baseLine === undefined
         ? new Map()
         : markerLocations(block.content, baseLine, lineMarkerCounts);
-    const replacements = [];
+    const replacements = new Map();
     let nesting = 0;
 
     for (let index = 0; index < block.children.length; index += 1) {
@@ -135,7 +135,7 @@ function processChecklist(state) {
       if (nesting !== 0) {
         const text = new state.Token("text", "", 0);
         text.content = token.content;
-        replacements.push({ index, newTokens: [text] });
+        replacements.set(index, [text]);
         continue;
       }
 
@@ -154,19 +154,16 @@ function processChecklist(state) {
         }
       }
 
-      replacements.push({
-        index,
-        newTokens: [checkbox, new state.Token("check_close", "span", -1)],
-      });
+      replacements.set(index, [
+        checkbox,
+        new state.Token("check_close", "span", -1),
+      ]);
     }
 
-    for (let index = replacements.length - 1; index >= 0; index -= 1) {
-      block.children = state.md.utils.arrayReplaceAt(
-        block.children,
-        replacements[index].index,
-        replacements[index].newTokens
-      );
-    }
+    block.children = state.md.options.discourse.helpers.applyReplacements(
+      block.children,
+      replacements
+    );
   }
 }
 
