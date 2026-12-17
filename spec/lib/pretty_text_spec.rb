@@ -2447,6 +2447,70 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: ":wave:",
+        replacement: "waving",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":ROCKET:",
+        replacement: "launched",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":)",
+        replacement: "happy",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "bye :(",
+        replacement: "goodbye",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "film*",
+        replacement: "https://example.com/films",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*book*",
+        replacement: "https://example.com/books",
+      )
+
+      expect(PrettyText.cook(":wave:")).to eq("<p>waving</p>")
+      expect(PrettyText.cook(":WAVE:")).to include('title=":wave:"')
+      expect(PrettyText.cook(":ROCKET:")).to eq("<p>launched</p>")
+      expect(PrettyText.cook(":rocket:")).to include('title=":rocket:"')
+      expect(PrettyText.cook(":)")).to eq("<p>happy</p>")
+      expect(PrettyText.cook("hi :) there")).to eq("<p>hi happy there</p>")
+      expect(PrettyText.cook("bye :(")).to eq("<p>goodbye</p>")
+
+      cooked_film_adjacent = PrettyText.cook("films!:heart:")
+      expect(cooked_film_adjacent).to include(">films!</a><img ")
+      expect(cooked_film_adjacent).to include('title=":heart:"')
+
+      cooked_film_unicode = PrettyText.cook("film🚀")
+      expect(cooked_film_unicode).to include('<a href="https://example.com/films"')
+      expect(cooked_film_unicode).to include('title=":rocket:"')
+
+      cooked_books_before = PrettyText.cook("books/:heart:")
+      expect(cooked_books_before).to include(">books/</a><img ")
+      expect(cooked_books_before).to include('title=":heart:"')
+
+      cooked_books_after = PrettyText.cook(":heart:/books")
+      expect(cooked_books_after).to include('title=":heart:"')
+      expect(cooked_books_after).to include(">/books</a></p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )

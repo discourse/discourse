@@ -258,6 +258,7 @@ function applyEmoji(
         result.push(text);
       }
 
+      token.meta = { source: content.slice(i, i + offset) };
       result.push(token);
 
       end = start = i + offset;
