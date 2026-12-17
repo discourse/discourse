@@ -2168,7 +2168,11 @@ HTML
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*red cat")
 
       censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
     end
 
     it "keeps replacing and linking words that follow an earlier match in the same run" do
@@ -2186,7 +2190,9 @@ HTML
       )
 
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq("<p>good/good</p>")
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+      expect(PrettyText.cook("blue cat/darkblue cat").scan("https://example.com/").size).to eq(2)
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress

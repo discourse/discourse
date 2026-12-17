@@ -240,7 +240,8 @@ class WordWatcher
       regexp = word.gsub(/([.*+?^${}()|\[\]\\])/, '\\\\\1')
 
       if bounded_wildcards
-        regexp = regexp.sub(/\A\\\*/) { '(?:(?<!\S)\S*)?' }
+        regexp =
+          regexp.sub(/\A\\\*/) { "(?:(?<!\\S)\\S*|(?<=\\S)(?<!#{WORD_CHARS})#{WORD_CHARS}*)?" }
         regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_wildcard_length(word)}}" }
       end
 

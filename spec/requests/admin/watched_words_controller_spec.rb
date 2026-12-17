@@ -218,6 +218,39 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.parsed_body["errors"]).to include(a_string_including("too many wildcards"))
         expect(existing.reload.action).to eq(WatchedWord.actions[:block])
       end
+
+      it "serializes bounded wildcards for JS actions to match PrettyText.cook" do
+        replace_word =
+          Fabricate(
+            :watched_word,
+            action: WatchedWord.actions[:replace],
+            word: "alpha*omega",
+            replacement: "fixed",
+          )
+        block_word =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "beta*gamma")
+
+        get "/admin/customize/watched_words.json"
+
+        expect(response.status).to eq(200)
+        words = response.parsed_body["words"]
+        serialized_replace = words.find { |entry| entry["id"] == replace_word.id }
+        serialized_block = words.find { |entry| entry["id"] == block_word.id }
+
+        replace_regex = Regexp.new(serialized_replace["regexp"])
+        block_regex = Regexp.new(serialized_block["regexp"])
+
+        within_bound = "alpha#{"x" * WordWatcher::MAX_INNER_WILDCARD_LENGTH}omega"
+        beyond_bound = "alpha#{"x" * (WordWatcher::MAX_INNER_WILDCARD_LENGTH + 1)}omega"
+
+        expect(replace_regex.match?(within_bound)).to eq(true)
+        expect(PrettyText.cook(within_bound)).to eq("<p>fixed</p>")
+
+        expect(replace_regex.match?(beyond_bound)).to eq(false)
+        expect(PrettyText.cook(beyond_bound)).to eq("<p>#{beyond_bound}</p>")
+
+        expect(block_regex.match?("beta#{"x" * 40}gamma")).to eq(true)
+      end
     end
   end
 
