@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
-require "nokogiri"
-require "compression/safe_zip_reader"
-
 module DiscourseAi
   module Completions
     class DocxToText
+<<<<<<< refs/backport/target
       MAX_ENTRY_XML_BYTES = 10 * 1024 * 1024
       MAX_TOTAL_XML_BYTES = 30 * 1024 * 1024
       MAX_ZIP_ENTRIES = 1_000
@@ -425,6 +423,10 @@ module DiscourseAi
           .gsub(/[ \t]+\n/, "\n")
           .gsub(/\n[ \t]+/, "\n")
           .rstrip
+=======
+      def self.convert(path)
+        SandboxedDocumentExtractor.extract_text("docx", path)
+>>>>>>> refs/backport/source
       end
 
       def normalize_document_text(text)
