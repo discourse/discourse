@@ -41,13 +41,17 @@ class SecurityBackports
     @errors = []
   end
 
+  def list_sources
+    numbers = supported_repository? ? source_numbers : []
+    File.write(ENV.fetch("GITHUB_OUTPUT"), "sources=#{JSON.generate(numbers)}\n", mode: "a")
+  end
+
   def run
-    return if [REPOSITORY, MIRROR].none?(@repository)
-    source_numbers.each do |number|
-      @check = nil
+    return unless supported_repository?
+    number = Integer(ENV.fetch("SOURCE"))
+    begin
       source = api("pulls/#{number}")
-      next unless eligible?(source)
-      process(source)
+      process(source) if eligible?(source)
     rescue StandardError => e
       @errors << "Source ##{number}: #{e.message}"
       fail_unfinished_check
@@ -56,6 +60,8 @@ class SecurityBackports
   end
 
   private
+
+  def supported_repository? = [REPOSITORY, MIRROR].include?(@repository)
 
   def api(path, method: "GET", bot: false, paginate: false, **params)
     endpoint = path.start_with?("/") ? path : "repos/#{@repository}/#{path}"
@@ -205,16 +211,8 @@ class SecurityBackports
     @number = source.fetch("number")
     @sha = source.fetch("head").fetch("sha")
     @id = "security-backports-#{@number}"
-    publish =
-      @payload["action"] == "closed" && @event&.fetch("number") == @number && @event["merged"] &&
-        source["merged"]
-    resume =
-      source["merged"] &&
-        (@backport || @branch.to_s.start_with?(RELEASE) || ENV["GITHUB_EVENT_NAME"] == "push")
-    label_event =
-      source["merged"] && @event&.fetch("number") == @number &&
-        %w[labeled unlabeled].include?(@payload["action"])
-    return unless publish || source["state"] == "open" || resume || label_event
+    merge_event = @payload["action"] == "closed" && @event&.fetch("number") == @number
+    return unless source["state"] == "open" || source["merged"]
 
     pages =
       api(
@@ -244,11 +242,10 @@ class SecurityBackports
         return skip_backports
       end
       @recovery = state["recover"] if state.is_a?(Hash)
-      return skip_backports if (publish && skip?(@event)) || skip?(source)
-      return if label_event
+      return skip_backports if (merge_event && skip?(@event)) || skip?(source)
       unless @recovery
-        return unless publish
         if skipped
+          return unless merge_event
           report(
             title: "Backports were not verified",
             summary:
@@ -258,11 +255,11 @@ class SecurityBackports
         end
         if state.is_a?(Hash) && state["rechecking"]
           @recovery = state.fetch("rechecking")
-        else
-          unless state.is_a?(Array) && @check&.fetch("conclusion") == "success"
-            raise "Missing passing readiness check"
-          end
+        elsif state.is_a?(Array) && @check&.fetch("conclusion") == "success"
           @recovery = state
+        else
+          return unless merge_event
+          raise "Missing passing readiness check"
         end
         report(
           title: "Publishing backports",
@@ -686,4 +683,6 @@ class SecurityBackports
   end
 end
 
-SecurityBackports.new.run if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  ARGV.first == "sources" ? SecurityBackports.new.list_sources : SecurityBackports.new.run
+end
