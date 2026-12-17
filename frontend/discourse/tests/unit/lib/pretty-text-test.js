@@ -3373,6 +3373,43 @@ var bar = 'bar';
       cookedLiteralSquare.startsWith(`<p>${"\u25a0".repeat(9)} <img `)
     );
     assert.false(cookedLiteralSquare.includes("FLAG"));
+
+    const assertionCaptureCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [{ "(?=(cat))": { case_sensitive: false } }],
+      })
+    );
+    assert.strictEqual(
+      assertionCaptureCensorEngine.cook("a cat"),
+      `<p>a ${"\u25a0".repeat(3)}</p>`
+    );
+
+    const quantifiedLookbehindEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [{ "(x)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?<=(?:b+a){2})go(?: x)?(?= +\\S))": {
+            word: "(?<=(?:b+a){2})go(?: x)?(?= +\\S)",
+            replacement: "OK",
+            case_sensitive: true,
+          },
+        },
+      })
+    );
+    const cookedQuantifiedLookbehind = quantifiedLookbehindEngine.cook(
+      "babbbbbbbbbbago x :heart:"
+    );
+    assert.true(
+      cookedQuantifiedLookbehind.startsWith(
+        `<p>babbbbbbbbbbaOK ${"\u25a0"} <img `
+      )
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {

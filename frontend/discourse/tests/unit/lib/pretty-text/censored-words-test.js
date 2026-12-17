@@ -90,4 +90,28 @@ module("Unit | Pretty Text | Censored Words", function (hooks) {
       "\u25a0".repeat(9)
     );
   });
+
+  test("censorRangesFn and censorFn use exact capture indices for repeated text and assertions", function (assert) {
+    const repeatedRule = [{ "go (go)": { case_sensitive: false } }];
+    assert.deepEqual(censorRangesFn(repeatedRule)("go go"), [
+      { start: 3, end: 5 },
+    ]);
+    assert.strictEqual(censorFn(repeatedRule, "*")("go go"), "go **");
+
+    const lookaheadRule = [{ "(?=(cat))": { case_sensitive: false } }];
+    assert.deepEqual(censorRangesFn(lookaheadRule)("cat"), [
+      { start: 0, end: 3 },
+    ]);
+    assert.strictEqual(censorFn(lookaheadRule, "*")("cat"), "***");
+    assert.deepEqual(censorRangesFn(lookaheadRule)("a cat"), [
+      { start: 2, end: 5 },
+    ]);
+    assert.strictEqual(censorFn(lookaheadRule, "*")("a cat"), "a ***");
+
+    const lookbehindRule = [{ "(?<=(cat))": { case_sensitive: false } }];
+    assert.deepEqual(censorRangesFn(lookbehindRule)("cat"), [
+      { start: 0, end: 3 },
+    ]);
+    assert.strictEqual(censorFn(lookbehindRule, "*")("cat"), "***");
+  });
 });

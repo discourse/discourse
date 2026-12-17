@@ -5599,6 +5599,8 @@ HTML
         { pattern: 'a(?: x)?(?= +\S)|q', expected_b: 8_000 },
         { pattern: '(?<!y)a(?: x)?(?= +\S)', expected_b: 8_000 },
         { pattern: '(?<!y)a(?: x)?(?= +\S)|q', expected_b: 8_000 },
+        { pattern: '(?<!\x79)a(?: x)?(?= +\S)', expected_b: 8_000 },
+        { pattern: '(?<!\u0079)a(?: x)?(?= +\S)', expected_b: 8_000 },
         { pattern: "a x|a|z$", expected_b: 8_000 },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
@@ -5770,6 +5772,12 @@ HTML
         },
         {
           pattern: "^a.*xz|a|a.*z(?= +end)",
+          small: "#{"ax" * 5_900}z end :smile:",
+          large: "#{"ax" * 23_600}z end :smile:",
+          expected_b: 23_600,
+        },
+        {
+          pattern: "^a.*xz|a|x.*z(?= +end)",
           small: "#{"ax" * 5_900}z end :smile:",
           large: "#{"ax" * 23_600}z end :smile:",
           expected_b: 23_600,

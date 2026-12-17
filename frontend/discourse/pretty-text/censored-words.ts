@@ -49,6 +49,28 @@ export function applyCensoredRanges(
   return parts.join("");
 }
 
+function normalizeRanges(ranges: CensoredRange[]): CensoredRange[] {
+  if (ranges.length <= 1) {
+    return ranges;
+  }
+
+  ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: CensoredRange[] = [ranges[0]];
+  for (let i = 1; i < ranges.length; i++) {
+    const range = ranges[i];
+    const prev = merged[merged.length - 1];
+    if (range.start < prev.end) {
+      if (range.end > prev.end) {
+        prev.end = range.end;
+      }
+    } else {
+      merged.push(range);
+    }
+  }
+
+  return merged;
+}
+
 /**
  * Builds a function that returns the consumed `[start, end)` spans matched by
  * the given censored word expressions.
@@ -64,7 +86,7 @@ export function censorRangesFn(
   if (regexpList?.length) {
     const censorRegexps = regexpList.map((entry) => {
       const [regexp, options] = Object.entries(entry)[0];
-      return new RegExp(regexp, options.case_sensitive ? "gu" : "gui");
+      return new RegExp(regexp, options.case_sensitive ? "gud" : "guid");
     });
 
     return function (text: string): CensoredRange[] {
@@ -72,49 +94,51 @@ export function censorRangesFn(
       let masked = text;
 
       censorRegexps.forEach((censorRegexp) => {
-        masked = masked.replace(
-          censorRegexp,
-          (fullMatch, ...args: unknown[]) => {
-            const offsetIdx = args.findIndex((g) => typeof g === "number");
-            const offset = args[offsetIdx] as number;
-            const stringMatch = args
-              .slice(0, offsetIdx)
-              .find((g) => typeof g === "string") as string | undefined;
+        censorRegexp.lastIndex = 0;
+        const passRanges: CensoredRange[] = [];
+        let match = censorRegexp.exec(masked);
 
-            if (!stringMatch) {
-              return fullMatch;
+        while (match) {
+          const indices = match.indices;
+          if (indices) {
+            for (let i = 1; i < match.length; i++) {
+              const captured = match[i];
+              const span = indices[i];
+              if (typeof captured === "string" && span) {
+                if (span[1] > span[0]) {
+                  passRanges.push({ start: span[0], end: span[1] });
+                }
+                break;
+              }
             }
-
-            const start = offset + fullMatch.indexOf(stringMatch);
-            ranges.push({ start, end: start + stringMatch.length });
-
-            return fullMatch.replace(
-              stringMatch,
-              MASK_CHAR.repeat(stringMatch.length)
-            );
           }
-        );
+
+          if (match[0].length === 0) {
+            const cp =
+              match.index < masked.length
+                ? masked.codePointAt(match.index)
+                : undefined;
+            const nextIdx =
+              match.index + (cp !== undefined && cp > 0xffff ? 2 : 1);
+            if (nextIdx > masked.length) {
+              break;
+            }
+            censorRegexp.lastIndex = nextIdx;
+          }
+
+          match = censorRegexp.exec(masked);
+        }
+
+        if (passRanges.length > 0) {
+          const normalizedPass = normalizeRanges(passRanges);
+          for (const range of normalizedPass) {
+            ranges.push(range);
+          }
+          masked = applyCensoredRanges(masked, normalizedPass, MASK_CHAR);
+        }
       });
 
-      if (ranges.length <= 1) {
-        return ranges;
-      }
-
-      ranges.sort((a, b) => a.start - b.start || a.end - b.end);
-      const merged: CensoredRange[] = [ranges[0]];
-      for (let i = 1; i < ranges.length; i++) {
-        const range = ranges[i];
-        const prev = merged[merged.length - 1];
-        if (range.start < prev.end) {
-          if (range.end > prev.end) {
-            prev.end = range.end;
-          }
-        } else {
-          merged.push(range);
-        }
-      }
-
-      return merged;
+      return normalizeRanges(ranges);
     };
   }
 
