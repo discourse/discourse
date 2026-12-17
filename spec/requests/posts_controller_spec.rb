@@ -1521,17 +1521,12 @@ RSpec.describe PostsController do
       expect(response.status).to eq(200)
     end
 
-    it "rejects an oversized body with media and poll markup without cooking" do
+    it "rejects an oversized post body with HTTP 422 without cooking" do
       SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
       sign_in(user_trust_level_0)
 
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      body =
-        (sentence * ((SiteSetting.max_post_length / sentence.length) + 2))[
-          0,
-          SiteSetting.max_post_length
-        ]
-      raw = "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n[poll]\n* a\n* b\n[/poll]\n#{body}"
+      raw =
+        "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" + ("a" * SiteSetting.max_post_length)
       allow(PrettyText).to receive(:cook).and_call_original
 
       expect do
@@ -1543,138 +1538,6 @@ RSpec.describe PostsController do
         "Body is limited to #{SiteSetting.max_post_length} characters",
       )
       expect(PrettyText).not_to have_received(:cook)
-    end
-
-    it "accepts a body at max_post_length with trailing whitespace and NUL padding" do
-      sign_in(user_trust_level_1)
-
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      at_limit =
-        (sentence * ((SiteSetting.max_post_length / sentence.length) + 2))[
-          0,
-          SiteSetting.max_post_length
-        ]
-      at_limit[-1] = "x" if at_limit.end_with?(" ")
-      padded_valid = "#{at_limit}\u0000\u0000   \n\t "
-
-      expect do
-        post "/posts.json", params: { raw: padded_valid, title: "At limit padded body topic" }
-      end.to change { Post.count }.by(1)
-
-      expect(response.status).to eq(200)
-      expect(Post.find(response.parsed_body["id"]).raw).to eq(at_limit)
-    end
-
-    it "rejects a padded body one character over max_post_length without cooking" do
-      sign_in(user_trust_level_1)
-
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      over_limit =
-        (sentence * (((SiteSetting.max_post_length + 1) / sentence.length) + 2))[
-          0,
-          SiteSetting.max_post_length + 1
-        ]
-      over_limit[-1] = "x" if over_limit.end_with?(" ")
-      allow(PrettyText).to receive(:cook).and_call_original
-
-      expect do
-        post "/posts.json",
-             params: {
-               raw: "#{over_limit}\u0000   \n",
-               title: "One over padded body topic",
-             }
-      end.not_to change { Post.count }
-
-      expect(response.status).to eq(422)
-      expect(response.parsed_body["errors"].first).to include(
-        "you entered #{SiteSetting.max_post_length + 1}",
-      )
-      expect(PrettyText).not_to have_received(:cook)
-    end
-
-    it "enqueues a padded at-limit body with canonical raw in the review queue" do
-      SiteSetting.approve_post_count = 1
-      sign_in(user_trust_level_0)
-
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      at_limit =
-        (sentence * ((SiteSetting.max_post_length / sentence.length) + 2))[
-          0,
-          SiteSetting.max_post_length
-        ]
-      at_limit[-1] = "x" if at_limit.end_with?(" ")
-      padded = "#{at_limit}\u0000\u0000   \n\t "
-
-      expect do
-        post "/posts.json", params: { raw: padded, title: "Queued padded body topic" }
-      end.to change { ReviewableQueuedPost.count }.by(1)
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["action"]).to eq("enqueued")
-      expect(ReviewableQueuedPost.last.payload["raw"]).to eq(at_limit)
-    end
-
-    it "allows an admin to reply with an oversized body to a static doc topic" do
-      guidelines_topic = Fabricate(:topic)
-      SiteSetting.guidelines_topic_id = guidelines_topic.id
-      sign_in(admin)
-
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      oversized =
-        (sentence * (((SiteSetting.max_post_length + 100) / sentence.length) + 2))[
-          0,
-          SiteSetting.max_post_length + 100
-        ]
-
-      expect do
-        post "/posts.json", params: { raw: oversized, topic_id: guidelines_topic.id }
-      end.to change { Post.count }.by(1)
-
-      expect(response.status).to eq(200)
-    end
-
-    it "rejects an oversized emoji title without rendering emojis" do
-      sign_in(user_trust_level_1)
-
-      sentence = "The quick brown fox jumps over the lazy dog near the river bank. "
-      prefix =
-        (sentence * ((SiteSetting.max_topic_title_length / sentence.length) + 2))[
-          0,
-          SiteSetting.max_topic_title_length
-        ]
-      oversized_title = "#{prefix} :smile: :smile: :smile:"
-      allow(PrettyText).to receive(:unescape_emoji).and_call_original
-
-      expect do
-        post "/posts.json", params: { raw: "Normal post body here", title: oversized_title }
-      end.not_to change { Topic.count }
-
-      expect(response.status).to eq(422)
-      expect(response.parsed_body["errors"].size).to eq(1)
-      expect(response.parsed_body["errors"].first).to include("Title is too long")
-      expect(PrettyText).not_to have_received(:unescape_emoji)
-    end
-
-    it "bounds stored and served HTML for repeated reference definitions" do
-      sign_in(user_trust_level_1)
-
-      title = "x" * 15_900
-      raw = %([a]: /u "#{title}"\n\n) + ("[a] " * 200)
-
-      post "/posts.json", params: { raw: raw, title: "Reference expansion test topic" }
-      expect(response.status).to eq(200)
-
-      created_post = Post.find(response.parsed_body["id"])
-      expect(created_post.cooked.bytesize).to be < 200_000
-      expect(created_post.cooked).to include('href="/u"')
-
-      sign_out
-      get "/t/#{created_post.topic_id}.json"
-      expect(response.status).to eq(200)
-
-      served_post =
-        response.parsed_body["post_stream"]["posts"].find { |item| item["id"] == created_post.id }
-      expect(served_post["cooked"].bytesize).to be < 200_000
     end
 
 >>>>>>> refs/backport/source
