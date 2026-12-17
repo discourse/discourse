@@ -996,7 +996,12 @@ RSpec.describe NewPostManager do
   end
 
   describe "oversized raw handling" do
-    after { NewPostManager.clear_handlers! }
+    around do |example|
+      original_handlers = NewPostManager.sorted_handlers.dup
+      example.run
+    ensure
+      NewPostManager.sorted_handlers.replace(original_handlers)
+    end
 
     it "rejects an oversized body before running handlers or cooking" do
       handler_called = false
@@ -1021,7 +1026,8 @@ RSpec.describe NewPostManager do
       expect(PrettyText).not_to have_received(:cook)
     end
 
-    it "canonicalizes padded raw input before running handlers" do
+    it "canonicalizes padded raw input before length checks and handlers" do
+      SiteSetting.max_post_length = "hello world".length
       seen_raw = nil
       NewPostManager.add_handler(1) do |manager|
         seen_raw = manager.args[:raw]
