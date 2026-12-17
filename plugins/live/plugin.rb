@@ -112,7 +112,10 @@ after_initialize do
 
   Discourse::Application.routes.append { mount ::Live::Engine, at: "/live" }
 
-  Guardian.prepend Live::GuardianExtension
+  reloadable_patch do
+    Guardian.prepend Live::GuardianExtension
+    User.include Live::UserExtension
+  end
 
   register_reviewable_type ReviewableLiveUser
 

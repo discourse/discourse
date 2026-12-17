@@ -47,7 +47,8 @@ after_initialize do
       ]
     end
   end
-  UserUpdater::OPTION_ATTR.push(:notification_level_when_assigned, :email_level_when_assigned)
+  register_editable_user_option(:notification_level_when_assigned)
+  register_editable_user_option(:email_level_when_assigned)
 
   reloadable_patch do |plugin|
     Guardian.prepend(DiscourseAssign::GuardianExtensions)
