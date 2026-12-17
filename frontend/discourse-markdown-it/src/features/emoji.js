@@ -456,11 +456,11 @@ function isAsciiLetter(ch) {
 
 function pushCapturedMatch(match, out) {
   const captured = match[1];
-  if (captured !== undefined) {
-    const matchIndex = match.index + match[0].indexOf(captured);
+  const span = match.indices?.[1];
+  if (captured !== undefined && span) {
     out.push({
-      start: matchIndex,
-      end: matchIndex + captured.length,
+      start: span[0],
+      end: span[1],
     });
   }
 }
@@ -812,9 +812,17 @@ function minConsumedSequence(source, startIdx, stopAtParen) {
       if (!esc) {
         return null;
       }
-      if (esc === "b" || esc === "B" || (esc >= "1" && esc <= "9")) {
+      if (esc === "b" || esc === "B") {
         atomMin = 0;
         i += 2;
+      } else if (
+        esc === "0" &&
+        !(source[i + 2] >= "0" && source[i + 2] <= "7")
+      ) {
+        atomMin = 1;
+        i += 2;
+      } else if (esc >= "0" && esc <= "9") {
+        return null;
       } else if (esc === "k" && source[i + 2] === "<") {
         const close = source.indexOf(">", i + 3);
         if (close === -1) {
@@ -1199,6 +1207,16 @@ function matchBoundedStickyAtStart(
     const match = bounded.exec(subStr);
     if (match && sliceStart > 0) {
       match.index += sliceStart;
+      if (match.indices) {
+        for (let k = 0; k < match.indices.length; k++) {
+          if (match.indices[k]) {
+            match.indices[k] = [
+              match.indices[k][0] + sliceStart,
+              match.indices[k][1] + sliceStart,
+            ];
+          }
+        }
+      }
     }
     return match;
   }
@@ -1375,15 +1393,15 @@ function matchBranchStickyAt(
     ) {
       return state.match;
     }
-  }
 
-  branch.sticky.lastIndex = p;
-  const full = branch.sticky.exec(str);
-  if (!full) {
-    return null;
-  }
-  if (full.index + full[0].length <= gapEnd) {
-    return full;
+    branch.sticky.lastIndex = p;
+    const full = branch.sticky.exec(str);
+    if (!full) {
+      return null;
+    }
+    if (full.index + full[0].length <= gapEnd) {
+      return full;
+    }
   }
 
   let stickyCache = branchStickyCaches.get(branch);
@@ -1420,7 +1438,6 @@ function scanSplitBranchesGap(
     let bestIdx = -1;
     let bestStart = Infinity;
     let bestMatch = null;
-    const atGapEnd = pos === gapEnd;
 
     for (let b = 0; b < count; b++) {
       if (bestStart === pos) {
@@ -1429,27 +1446,17 @@ function scanSplitBranchesGap(
 
       let m = current[b];
       if (m === undefined) {
-        if (atGapEnd) {
-          if (!branches[b].context.canMatchEmpty) {
-            current[b] = null;
-            continue;
-          }
-          m = matchBranchStickyAt(
-            branches[b],
-            branchStates[b],
-            str,
-            gapEnd,
-            gapEnd,
-            gapSlice,
-            branchStickyCaches
-          );
-          current[b] = m;
-        } else if (
-          bestStart < Infinity &&
-          bestStart - pos <= STICKY_PREFIX_LIMIT
+        const prefixEnd =
+          bestStart < Infinity
+            ? bestStart
+            : gapEnd + (branches[b].context.canMatchEmpty ? 1 : 0);
+        if (
+          (bestStart < Infinity ||
+            branches[b].context.maxLookaheadLen === Infinity) &&
+          prefixEnd - pos <= STICKY_PREFIX_LIMIT
         ) {
           m = null;
-          for (let p = pos; p < bestStart; p++) {
+          for (let p = pos; p < prefixEnd; p++) {
             const found = matchBranchStickyAt(
               branches[b],
               branchStates[b],
@@ -1464,7 +1471,7 @@ function scanSplitBranchesGap(
               break;
             }
           }
-          if (m) {
+          if (m || bestStart === Infinity) {
             current[b] = m;
           }
         } else {
@@ -1529,17 +1536,22 @@ function findReplacerMatches(
     if (captured !== undefined) {
       const fullStart = match.index;
       const fullEnd = fullStart + match[0].length;
+      const captureSpan = match.indices?.[1];
+      const spanStart = captureSpan
+        ? Math.min(fullStart, captureSpan[0])
+        : fullStart;
+      const spanEnd = captureSpan ? Math.max(fullEnd, captureSpan[1]) : fullEnd;
 
       if (censoredRanges) {
         while (
           cIdx < censoredRanges.length &&
-          censoredRanges[cIdx].end <= fullStart
+          censoredRanges[cIdx].end <= spanStart
         ) {
           cIdx++;
         }
         if (
           cIdx < censoredRanges.length &&
-          censoredRanges[cIdx].start < fullEnd
+          censoredRanges[cIdx].start < spanEnd
         ) {
           if (
             unicode ||
@@ -1549,7 +1561,7 @@ function findReplacerMatches(
             let lastOverlap = cIdx;
             while (
               lastOverlap + 1 < censoredRanges.length &&
-              censoredRanges[lastOverlap + 1].start < fullEnd
+              censoredRanges[lastOverlap + 1].start < spanEnd
             ) {
               lastOverlap++;
             }
@@ -1912,7 +1924,7 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     const unicode = !md.options.discourse.watchedWordsRegularExpressions;
-    const flags = unicode ? "gu" : "g";
+    const flags = unicode ? "gud" : "gd";
     const replacers = md.options.discourse.watchedWordsReplace
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
           ([regexpString, options]) => {
