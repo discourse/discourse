@@ -2,7 +2,7 @@ import DiscourseRecommended from "@discourse/lint-configs/eslint";
 
 /** DSelect parts the test helpers read, matched as a selector inside a string. */
 const DSELECT_HELPER_PARTS =
-  "/d-select__(option|option-description|empty|placeholder|value|input|filter|chip|clear|limit|min-chars|type-hint|narrow|error|error-message|loading-status|group-header|divider|trigger|caret|caption|leading-icon|selection-icon|option-icon|option-selected-icon|glyph|chips-more)(?![\\w-])/";
+  "/d-select__(option|option-description|empty|placeholder|value|input|filter|chip|clear|limit|min-chars|type-hint|narrow|error|error-message|loading-status|group-header|divider|trigger|caret|caption|leading-icon|selection-icon|option-icon|option-selected-icon|glyph|chips-more|footer|list-header|listbox|skeleton|pending-icon)(?![\\w-])/";
 
 export default [
   ...DiscourseRecommended,

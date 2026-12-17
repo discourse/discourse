@@ -103,6 +103,12 @@ class DSelect {
     await focus(this.#dom.controller);
   }
 
+  /** The open list's footer, for checks on the content the call site gives it. */
+  footerElement(): Element {
+    this.#dom.openPanel();
+    return this.#required(this.#dom.footer, "the footer");
+  }
+
   /** The text each group header of the open list shows, in order. Requires an open select. */
   groupHeaders(): string[] {
     return this.#dom.groupHeaders();
@@ -114,6 +120,26 @@ class DSelect {
    */
   iconElement(): Element {
     return this.#required(this.#dom.icon, "the icon");
+  }
+
+  /**
+   * The element that shows the held label, for checks on its own markup or position: a
+   * typeahead's input, or the trigger's value or placeholder. Fails on a multi-select, which holds
+   * chips instead.
+   */
+  labelElement(): Element {
+    if (this.#dom.isMultiple) {
+      throw new Error(
+        `DSelect ${this.#dom.description} holds chips, not one label; reach a chip with chipElement`
+      );
+    }
+    return this.#required(this.#dom.labelElement, "the label");
+  }
+
+  /** The open list's header, for checks on the content the call site gives it. */
+  listHeaderElement(): Element {
+    this.#dom.openPanel();
+    return this.#required(this.#dom.listHeader, "the list header");
   }
 
   /** The open panel's listbox, for checks on it such as its ARIA. Fails when none shows. */
@@ -135,6 +161,17 @@ class DSelect {
   option(value: unknown): DSelectOptionRead | null {
     return (
       this.options().find((option) => option.value === String(value)) ?? null
+    );
+  }
+
+  /**
+   * A listed row's description, for checks on its own markup or position. Requires an open
+   * select, and fails when the row has no description.
+   */
+  optionDescriptionElement(value: unknown): Element {
+    return this.#required(
+      this.#dom.optionDescription(this.optionElement(value)),
+      `the description of row ${String(value)}`
     );
   }
 
@@ -161,6 +198,14 @@ class DSelect {
   /** Reads the listed rows in order. Requires an open select. */
   options(): DSelectOptionRead[] {
     return this.#dom.readOptions();
+  }
+
+  /**
+   * The open panel, for checks on the list as a whole, such as its size or its scrolling. On a
+   * list, the list itself. Fails on a closed select.
+   */
+  panelElement(): HTMLElement {
+    return this.#dom.openPanel();
   }
 
   /**
@@ -290,12 +335,32 @@ class DSelect {
   }
 
   /**
+   * Waits for the placeholder rows that stand in for the results while they load. Settling waits
+   * for the load itself, so start the load without awaiting it.
+   */
+  async waitForLoadingList(): Promise<void> {
+    await waitUntil(() => this.#dom.loadingList, {
+      timeoutMessage: `DSelect ${this.#dom.description}: no loading list showed`,
+    });
+  }
+
+  /**
    * Waits until the open list shows the `kind` message. Use it for a message that shows while
    * something is pending, such as the loading status, where settling would wait for the load.
    */
   async waitForMessage(kind: DSelectMessageKind): Promise<void> {
     await waitUntil(() => this.#dom.panel && this.#dom.message(kind) != null, {
       timeoutMessage: `DSelect ${this.#dom.description}: no ${kind} message showed`,
+    });
+  }
+
+  /**
+   * Waits for an update to start running, which the trigger shows. Settling waits for the update
+   * itself, so start it without awaiting it. Fails on a list, which shows no pending update.
+   */
+  async waitForPendingUpdate(): Promise<void> {
+    await waitUntil(() => this.#dom.updatePending, {
+      timeoutMessage: `DSelect ${this.#dom.description}: no update started`,
     });
   }
 

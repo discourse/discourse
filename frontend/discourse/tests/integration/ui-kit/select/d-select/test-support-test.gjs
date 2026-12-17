@@ -2201,6 +2201,229 @@ module(
         );
       });
 
+      test("checks and reads the footer and the list header", async function (assert) {
+        await render(
+          <template>
+            <div class="framed"><DSelect @options={{ITEMS}}>
+                <:listHeader>Suggested</:listHeader>
+                <:footer><a href="/fruits">All fruits</a></:footer>
+              </DSelect></div>
+            <div class="bare"><DSelect @options={{ITEMS}} /></div>
+          </template>
+        );
+        const framed = dSelect(".framed .d-select");
+        const bare = dSelect(".bare .d-select");
+
+        assert.throws(() => framed.footerElement(), /closed/);
+        const closed = captured(assert, () => {
+          assert.dSelect(framed).hasFooter();
+          assert.dSelect(framed).hasNoListHeader();
+        });
+
+        await framed.open();
+        assert.dSelect(framed).hasFooter().hasListHeader();
+        assert.dom(framed.listHeaderElement()).hasText("Suggested");
+        assert.dom("a", framed.footerElement()).hasAttribute("href", "/fruits");
+        const shown = captured(assert, () => {
+          assert.dSelect(framed).hasNoFooter();
+          assert.dSelect(framed).hasNoListHeader();
+        });
+        await framed.close();
+
+        await bare.open();
+        assert.dSelect(bare).hasNoFooter().hasNoListHeader();
+        assert.throws(() => bare.footerElement(), /footer/);
+        assert.throws(() => bare.listHeaderElement(), /list header/);
+        const missing = captured(assert, () => {
+          assert.dSelect(bare).hasFooter();
+          assert.dSelect(bare).hasListHeader();
+        });
+
+        assert.deepEqual(
+          [...closed, ...shown, ...missing].map((result) => result.result),
+          Array(6).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("checks and waits for the loading list", async function (assert) {
+        let release;
+        const answer = new Promise((resolve) => (release = resolve));
+        const slow = () => answer;
+        await render(
+          <template><DSelect @debounce={{false}} @load={{slow}} /></template>
+        );
+        const select = dSelect();
+
+        const waiting = select.waitForLoadingList();
+        const opening = select.open();
+        await waiting;
+        assert.dSelect(select).hasLoadingList();
+        const loading = captured(assert, () => {
+          assert.dSelect(select).hasNoLoadingList();
+        });
+
+        release(ITEMS);
+        await opening;
+        assert.dSelect(select).hasNoLoadingList();
+        const loaded = captured(assert, () => {
+          assert.dSelect(select).hasLoadingList();
+        });
+
+        await select.close();
+        const closed = captured(assert, () => {
+          assert.dSelect(select).hasLoadingList();
+          assert.dSelect(select).hasNoLoadingList();
+        });
+
+        assert.deepEqual(
+          [...loading, ...loaded, ...closed].map((result) => result.result),
+          Array(4).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("rows paging in below the loaded ones are not the loading list", async function (assert) {
+        enableVirtualization();
+        let release;
+        const rest = new Promise((resolve) => (release = resolve));
+        const rows = (from) =>
+          Array.from({ length: 50 }, (_, index) => ({
+            id: from + index,
+            name: `Row ${from + index}`,
+          }));
+        const load = async (_filter, { page }) => {
+          if (page > 1) {
+            await rest;
+            return { options: rows(51), total: 100 };
+          }
+          return { options: rows(1), total: 100 };
+        };
+        await render(
+          <template><DSelect @debounce={{false}} @load={{load}} /></template>
+        );
+        const select = dSelect();
+        await select.open();
+
+        try {
+          const viewport = find(".d-select__content .d-virtual-list");
+          viewport.scrollTop = viewport.scrollHeight;
+          await waitUntil(() =>
+            find("[role='listbox']:not(.--loading) .d-select__skeleton")
+          );
+          assert.dSelect(select).hasNoLoadingList();
+        } finally {
+          release();
+          await settled();
+        }
+      });
+
+      test("checks and waits for a pending update", async function (assert) {
+        let release;
+        const answer = new Promise((resolve) => (release = resolve));
+        const later = (_record, control) =>
+          control.update(async (scope) => {
+            await answer;
+            scope.select(ITEMS[1]);
+          });
+        const options = [
+          selectOption({ id: "later", name: "Later" }, { onSelect: later }),
+          ...ITEMS,
+        ];
+        await render(
+          <template>
+            <div class="single"><DSelect @options={{options}} /></div>
+            <div class="list"><DSelectList @options={{ITEMS}} /></div>
+          </template>
+        );
+        const select = dSelect(".single .d-select");
+
+        assert.dSelect(select).hasNoPendingUpdate();
+        const idle = captured(assert, () => {
+          assert.dSelect(select).hasPendingUpdate();
+        });
+
+        const picking = select.select("later");
+        await select.waitForPendingUpdate();
+        assert.dSelect(select).hasPendingUpdate();
+        const pending = captured(assert, () => {
+          assert.dSelect(select).hasNoPendingUpdate();
+        });
+
+        release();
+        await picking;
+        await settled();
+        assert.dSelect(select).hasNoPendingUpdate();
+
+        const list = dSelect(".list .d-select");
+        assert.throws(() => assert.dSelect(list).hasNoPendingUpdate(), /list/);
+
+        assert.deepEqual(
+          [...idle, ...pending].map((result) => result.result),
+          Array(2).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("reads the label, a row's description and the panel as elements", async function (assert) {
+        const described = [
+          { id: 1, name: "Apple", description: "Crisp" },
+          { id: 2, name: "Beet" },
+        ];
+        await render(
+          <template>
+            <div class="held"><DSelect
+                @descriptionField="description"
+                @options={{described}}
+                @value={{1}}
+                @variant="button"
+              /></div>
+            <div class="empty"><DSelect
+                @options={{ITEMS}}
+                @texts={{hash placeholder="Pick one"}}
+                @variant="button"
+              /></div>
+            <div class="typed"><DSelect @options={{ITEMS}} @value={{1}} /></div>
+            <div class="many"><DSelect
+                @multiple={{true}}
+                @options={{ITEMS}}
+              /></div>
+            <div class="list"><DSelectList @options={{ITEMS}} /></div>
+          </template>
+        );
+        const held = dSelect(".held .d-select");
+
+        assert.dom(held.labelElement()).hasText("Apple");
+        assert
+          .dom(dSelect(".empty .d-select").labelElement())
+          .hasText("Pick one");
+        assert
+          .dom(dSelect(".typed .d-select").labelElement())
+          .hasValue("Apple", "a typeahead shows its label in its input");
+        assert.throws(() => dSelect(".many .d-select").labelElement(), /chips/);
+
+        assert.throws(() => held.panelElement(), /closed/);
+        assert.throws(() => held.optionDescriptionElement(1), /closed/);
+        await held.open();
+        assert.dom(held.optionDescriptionElement(1)).hasText("Crisp");
+        assert.throws(() => held.optionDescriptionElement(2), /description/);
+        assert.true(
+          held.panelElement().contains(held.optionElement(1)),
+          "the panel holds the rows"
+        );
+        assert.false(
+          held.root().contains(held.panelElement()),
+          "and is not the trigger"
+        );
+
+        const list = dSelect(".list .d-select");
+        assert.strictEqual(
+          list.panelElement(),
+          list.root(),
+          "a list is its own panel"
+        );
+      });
+
       test("checks and reads group headers and dividers", async function (assert) {
         const groupHeader = (key) => `Section ${key}`;
         const divided = [

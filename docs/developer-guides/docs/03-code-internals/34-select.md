@@ -951,44 +951,47 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` accepts a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`.
 
-| Task                                | Driver                                                                                             |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                          |
-| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                      |
-| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                |
-| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                               |
-| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                              |
-| Press keys in the select            | `press(key)`                                                                                       |
-| Read the held value and name        | `value()`, `name()`                                                                                |
-| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     |
-| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            |
-| Read a message                      | `message(kind)`                                                                                    |
-| Read the group headers              | `groupHeaders()`                                                                                   |
-| Wait for a message                  | `waitForMessage(kind)`                                                                             |
-| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` |
-| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                      |
+| Task                                | Driver                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                                                                               |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                                                                           |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                                                                     |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                                                                                    |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                                                                                   |
+| Press keys in the select            | `press(key)`                                                                                                                                            |
+| Read the held value and name        | `value()`, `name()`                                                                                                                                     |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                                                                          |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                                                                                 |
+| Read a message                      | `message(kind)`                                                                                                                                         |
+| Read the group headers              | `groupHeaders()`                                                                                                                                        |
+| Wait for a load or an update        | `waitForMessage(kind)`, `waitForLoadingList()`, `waitForPendingUpdate()`                                                                                |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `labelElement()`, `optionElement(value)`, `optionDescriptionElement(value)`, `chipElement(value)` |
+| Reach a part of the open list       | `panelElement()`, `listHeaderElement()`, `footerElement()`                                                                                              |
+| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                                                                           |
 
-| Check                    | `assert.dSelect()`                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     |
-| Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
-| Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
-| Single or multiple       | `isSingle`, `isMultiple`                                                                                                                |
-| The trigger              | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        |
-| The clear button         | `hasClear`, `hasNoClear`                                                                                                                |
-| The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
-| The hidden chip count    | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  |
-| The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    |
-| The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            |
-| A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
-| A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
-| A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
-| A row's icon             | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  |
-| The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
-| The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
-| Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
-| Group headers            | `hasGroupHeaders(texts)`, `hasNoGroupHeaders`                                                                                           |
-| Dividers                 | `hasDividerBefore`, `hasDividerAfter`, `hasDividersBefore(values)`, `hasNoDividers`, and `hasNo` forms of the first two                 |
+| Check                        | `assert.dSelect()`                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The held selection           | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     |
+| Shown text                   | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
+| Open, closed, disabled       | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
+| Single or multiple           | `isSingle`, `isMultiple`                                                                                                                |
+| The trigger                  | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        |
+| The clear button             | `hasClear`, `hasNoClear`                                                                                                                |
+| The held chips               | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
+| The hidden chip count        | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  |
+| The search field             | `hasSearchField`, `hasNoSearchField`                                                                                                    |
+| The listbox                  | `hasListbox`, `hasNoListbox`                                                                                                            |
+| A listed row                 | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
+| A row's state                | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
+| A row's description          | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
+| A row's icon                 | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  |
+| The whole list, in order     | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
+| The none and create rows     | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
+| Messages                     | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
+| Loading and updates          | `hasLoadingList`, `hasNoLoadingList`, `hasPendingUpdate`, `hasNoPendingUpdate`                                                          |
+| Group headers                | `hasGroupHeaders(texts)`, `hasNoGroupHeaders`                                                                                           |
+| The list's header and footer | `hasListHeader`, `hasNoListHeader`, `hasFooter`, `hasNoFooter`                                                                          |
+| Dividers                     | `hasDividerBefore`, `hasDividerAfter`, `hasDividersBefore(values)`, `hasNoDividers`, and `hasNo` forms of the first two                 |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
 form. A check that states a whole value, such as the held value, the label or the whole list, has
@@ -1022,6 +1025,12 @@ is optional in `hasMessage`, and an error's text leaves out its retry button. A 
 while a load is pending can't be checked after the select settles, because settling waits for the
 load. `waitForMessage` waits for it instead.
 
+While the results load, placeholder rows stand in for them, which `hasLoadingList` checks. While
+an update from `control.update` runs, the trigger shows a spinner in place of its caret, which
+`hasPendingUpdate` checks. A list shows no spinner, so the update checks fail there. Settling waits
+for the load or the update, so start it without awaiting it, then wait with `waitForLoadingList`
+or `waitForPendingUpdate`.
+
 A divider only sits between two rows. `hasDividerBefore` and `hasDividerAfter` check one side of
 a row, and fail for a row that isn't listed. `hasDividersBefore` names the row below each divider,
 in order, so it also says there are no others. Group headers are checked and read by the text they
@@ -1041,15 +1050,20 @@ one of those elements to `assert.dom()`. `root` is the select's outer element. `
 element with the combobox role, for checks on what assistive technology reaches, such as its ARIA
 attributes or focus. `searchField` is the field a search types into, for its value or for raw
 input events. On a typeahead the two are the same input; on a button select or a list they are
-not. `optionElement` is one listed row, and `chipElement` one held chip. The icon reads return the
-caret, the trigger's icon or one row's icon, for a check on its turn, size or image. Each fails
-when its element is missing.
+not. `labelElement` shows the held label: a typeahead's input, or the trigger's value or
+placeholder. Like `hasLabel`, it fails on a multi-select. `optionElement` is one listed row,
+`optionDescriptionElement` its description, and `chipElement` one held chip. The icon reads return
+the caret, the trigger's icon or one row's icon, for a check on its turn, size or image.
+`panelElement` is the open list, or a list itself. `listHeaderElement` and `footerElement` hold
+what the call site gives the `:listHeader` and `:footer` blocks. Each fails when its element is
+missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
 rows, descriptions, chips, the trigger with its caret, icon and caption, the label, the
-placeholder, the hidden chip count, the messages, group headers, dividers and the search field.
+placeholder, the hidden chip count, the messages, group headers, dividers, the search field, the
+list's header and footer, and its loading rows.
 Reach the part through the helpers instead, and measure it through an element read. A test with
 no read for the part it needs, such as one that reads the stylesheets, can turn the rule off for
 that line and say why.
