@@ -1908,6 +1908,94 @@ var bar = 'bar';
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
   });
 
+  test("watched words replace stays consistent alongside emojis", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{M}\\p{N}\\p{Pc}]*)red cap)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "*red cap",
+            replacement: "raincap",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "red cap/infrared cap",
+      opts,
+      "<p>raincap/raincap</p>"
+    );
+    assert.cookedOptions(
+      "red cap/infrared cap :smile:",
+      opts,
+      `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+
+    const singlePassOpts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(discourse)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "discourse",
+            replacement: "Discourse forum",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(bravo)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "bravo",
+            replacement: ":smile:",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "DISCOURSE :smile:",
+      singlePassOpts,
+      `<p>Discourse forum <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "[BRAVO](https://example.com)",
+      singlePassOpts,
+      '<p><a href="https://example.com">BRAVO</a></p>'
+    );
+  });
+
+  test("watched words replace every match in a token-dense paragraph", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(fun)(?=\\W|$)": {
+          word: "fun",
+          replacement: "times",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const segments = Array.from({ length: 100 }, () => "**fun**");
+    const expected = Array.from(
+      { length: 100 },
+      () => "<strong>times</strong>"
+    );
+
+    assert.cookedOptions(
+      segments.join(" "),
+      opts,
+      `<p>${expected.join(" ")}</p>`
+    );
+  });
+
+  test("quote headers use the display name captured by the last username attribute", function (assert) {
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3, username:y"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="y" data-display-name="A, post:2, username:x" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A, post:2, username:x:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="x" data-display-name="A" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+  });
+
   test("watched words link", function (assert) {
     const opts = {
       watchedWordsLink: {
