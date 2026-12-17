@@ -81,6 +81,12 @@ class PostCreator
     str.gsub("\u0000", "")
   end
 
+  def self.canonicalize_raw(raw)
+    raw = raw.to_s
+    raw = raw.delete("\u0000") if raw.include?("\u0000")
+    TextCleaner.normalize_whitespaces(raw).rstrip
+  end
+
   def spam?
     @spam
   end
@@ -178,7 +184,7 @@ class PostCreator
 
     return true if skip_validations?
 
-    if @post.has_host_spam?
+    if !PostValidator.raw_exceeds_max_length?(@post) && @post.has_host_spam?
       @spam = true
       errors.add(:base, I18n.t(:spamming_host))
       return false
@@ -559,7 +565,7 @@ class PostCreator
   end
 
   def setup_post
-    @opts[:raw] = TextCleaner.normalize_whitespaces(@opts[:raw] || "").rstrip
+    @opts[:raw] = self.class.canonicalize_raw(@opts[:raw])
 
     post =
       Post.new(
