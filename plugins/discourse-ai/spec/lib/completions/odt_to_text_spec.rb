@@ -113,6 +113,14 @@ RSpec.describe DiscourseAi::Completions::OdtToText do
     end
   end
 
+  it "extracts content when wrapped in a root directory" do
+    with_zipped_document(
+      "odt",
+      "__MACOSX/._content.xml" => "metadata",
+      "archive/content.xml" => odt_content("<text:p>Wrapped text</text:p>"),
+    ) { |path| expect(described_class.convert(path)).to eq("Wrapped text") }
+  end
+
   it "returns blank text when content.xml is missing" do
     with_odt("META-INF/manifest.xml" => "<manifest/>") do |path|
       expect(described_class.convert(path)).to eq("")

@@ -22,6 +22,8 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
     end
 
     it "raises CommandError when output exceeds max_output_bytes" do
+      skip "Requires Landlock support" unless Discourse::SafeExec.landlock_supported?
+
       Tempfile.create(%w[large .html]) do |tempfile|
         tempfile.write("<html><body><p>#{"a" * 4096}</p></body></html>")
         tempfile.flush
