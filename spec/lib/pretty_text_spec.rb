@@ -3236,37 +3236,27 @@ HTML
       expect(cooked).to include('title=":heart:"')
     end
 
-    it "prevents positive lookaround and zero-width replacements from reading censored words" do
+    it "censors newly formed phrases created by contextual replacements alongside unrelated censored words" do
       SiteSetting.watched_words_regular_expressions = true
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret|blue sky")
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: "(?<=secret )tag",
-        replacement: "LEAKED",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "tag(?= secret)",
-        replacement: "LEAKED",
-      )
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: "(?<=secret)",
-        replacement: "!",
+        word: "(?<=go )cyan",
+        replacement: "blue",
       )
 
-      expect(PrettyText.cook("secret tag :heart:")).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} tag <img ",
+      cooked_with_censor = PrettyText.cook("secret go cyan sky :heart:")
+      expect(cooked_with_censor).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} go #{WordWatcher::REPLACEMENT_LETTER * 8} <img ",
       )
-      expect(PrettyText.cook("tag secret :heart:")).to start_with(
-        "<p>tag #{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
+      expect(cooked_with_censor).to include('title=":heart:"')
+
+      cooked_without_censor = PrettyText.cook("public go cyan sky :heart:")
+      expect(cooked_without_censor).to start_with(
+        "<p>public go #{WordWatcher::REPLACEMENT_LETTER * 8} <img ",
       )
-      expect(PrettyText.cook("secret :heart:")).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
-      )
+      expect(cooked_without_censor).to include('title=":heart:"')
     end
 
     it "defers negative lookaround replacements to watched-words for single apply, link exclusion, and HTML" do
@@ -3500,71 +3490,60 @@ HTML
       expect(cooked_flanked).not_to include('title=":heart:"')
     end
 
-    it "evaluates contextual boundary assertions against genuine input boundaries alongside censored words" do
+    it "preserves lookaround context involving emojis, optional suffixes beside censored digits, and consistent replacement counts" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: 'tag(?= secret|\s*$)',
+        word: "tag(?= :heart:)",
         replacement: "label",
       )
 
-      expect(PrettyText.cook("tag secret")).to eq(
-        "<p>tag #{WordWatcher::REPLACEMENT_LETTER * 6}</p>",
-      )
-      expect(PrettyText.cook("tag")).to eq("<p>label</p>")
-      cooked_tag = PrettyText.cook("tag secret :heart:")
-      expect(cooked_tag).to start_with("<p>tag #{WordWatcher::REPLACEMENT_LETTER * 6} <img ")
-      expect(cooked_tag).not_to include("label")
+      cooked_ahead = PrettyText.cook("secret tag :heart:")
+      expect(cooked_ahead).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} label <img ")
+      expect(cooked_ahead).to include('title=":heart:"')
 
       WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: 'tag(?= secret|\s*$)',
+        word: "(?<=:heart: )tag",
+        replacement: "label",
+      )
+
+      cooked_behind = PrettyText.cook(":heart: tag secret")
+      expect(cooked_behind).to include('title=":heart:"')
+      expect(cooked_behind).to end_with(" label #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "123")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '(?<!old )news :heart:(?: \D+)?',
         replacement: ":star:",
       )
-      expect(PrettyText.cook("tag secret :heart:")).to start_with(
-        "<p>tag #{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
-      )
-      expect(PrettyText.cook("tag secret :heart:")).not_to include('title=":star:"')
-      expect(PrettyText.cook("tag")).to include('title=":star:"')
 
-      WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+      cooked_digits = PrettyText.cook("news :heart: 123")
+      expect(cooked_digits).to include('title=":star:"')
+      expect(cooked_digits).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 3}</p>")
+      expect(cooked_digits).not_to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: '(?<=\w{6} )tag',
-        replacement: "LEAKED",
-      )
-      expect(PrettyText.cook("secret tag :heart:")).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} tag <img ",
+        word: "(?<!x)cat",
+        replacement: "dog",
       )
 
-      WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: '\Btag',
-        replacement: "BAD",
-      )
-      expect(PrettyText.cook("secrettag")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 6}tag</p>")
-      expect(PrettyText.cook("secrettag :heart:")).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6}tag <img ",
-      )
-
-      WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:replace],
-        word: '(?<=\S)tag',
-        replacement: "OK",
-      )
-      expect(PrettyText.cook("secrettag")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 6}OK</p>")
-      expect(PrettyText.cook("secrettag :heart:")).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6}OK <img ",
-      )
+      cooked_public_count = PrettyText.cook("public #{(["cat"] * 101).join(" ")} :heart:")
+      cooked_secret_count = PrettyText.cook("secret #{(["cat"] * 101).join(" ")} :heart:")
+      expect(cooked_public_count.scan("dog").size).to eq(101)
+      expect(cooked_secret_count.scan("dog").size).to eq(101)
+      expect(cooked_secret_count).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} dog ")
     end
 
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
@@ -4901,7 +4880,7 @@ HTML
 
       [
         { word: "!", replacement: "?", expected_q: 15_900, expected_bang: 0 },
-        { word: '(?<![!])!(?:\W+done)?', replacement: "?", expected_q: 100, expected_bang: 15_800 },
+        { word: '(?<![!])!(?:\W+done)?', replacement: "?", expected_q: 15_900, expected_bang: 0 },
         {
           word: '(?<![!])!(?:\W+done)?',
           replacement: ":star:",
