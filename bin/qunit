@@ -19,7 +19,6 @@ class QunitRunner
   TEST_FILE_GLOB = "*-test.{js,gjs,ts,gts}"
 
   def initialize(args)
-    @paths = []
     @test_files = []
     @verbose = ENV["ACTIONS_STEP_DEBUG"] == "true"
     @dry_run = false
@@ -72,6 +71,7 @@ class QunitRunner
           Usage: bin/qunit [options] [files|directories]
 
           Runs the Discourse QUnit suite. By default, tests will be run against the running Rails server and existing JS assets.
+          Paths from different plugins run separately against the same Rails server.
           Add --standalone to spin up an isolated Rails server and run a standalone asset build.
         BANNER
 
@@ -189,17 +189,30 @@ class QunitRunner
 
     ensure_supported_target!
 
-    @paths = args
-
-    detect_plugin_targets!
-    expand_directory_paths!
+    @paths_by_target = args.group_by { |path| target_from_path(path) }
+    if args.empty?
+      @target ||= "core"
+      detect_plugin_targets!
+      @paths_by_target[@target] = []
+    else
+      targets = @paths_by_target.keys
+      if targets.size > 1 && targets.include?("core")
+        puts "Error: Cannot mix multiple plugin/core targets when running specific files"
+        exit 1
+      end
+      if @target && @target != targets.join(",")
+        puts "Files are for '#{targets.join(",")}', but target was configured as '#{@target}'"
+        exit 1
+      end
+    end
+    expand_directory_paths!(args)
   end
 
   def detect_plugin_targets!
-    if resolved_target.include?(",")
-      @plugin_targets = resolved_target.split(",").map(&:strip)
+    if @target.include?(",")
+      @plugin_targets = @target.split(",").map(&:strip)
       puts "Running tests for #{@plugin_targets.join(", ")}" if @verbose
-    elsif resolved_target == "plugins"
+    elsif @target == "plugins"
       @plugin_targets = find_all_plugins_with_tests
       puts "Discovered #{@plugin_targets.length} plugins with tests" if @verbose
     end
@@ -225,10 +238,10 @@ class QunitRunner
       .map { |plugin_dir_name| resolve_plugin_namespace(plugin_dir_name) }
   end
 
-  def expand_directory_paths!
+  def expand_directory_paths!(paths)
     expanded = []
 
-    @paths.each do |path|
+    paths.each do |path|
       if File.directory?(path)
         if !test_directory?(path)
           abort "Error: #{path} is not a test directory. Pass frontend/discourse/tests, one of its subdirectories, or a plugin directory."
@@ -262,17 +275,22 @@ class QunitRunner
       puts "  #{@test_files.join("\n  ")}"
     end
 
-    target = resolved_target
-    puts "Target: #{target}" if @verbose
+    # Each plugin needs its own filter and browser workers, but they can
+    # share the standalone server and the build with plugins loaded.
+    filters = @paths_by_target.transform_values { |paths| build_file_path_filter(paths) }
+    check_dev_environment!
+    run_ember_build if @standalone_mode && ENV["QUNIT_REUSE_BUILD"] != "1"
 
-    file_path_filter = build_file_path_filter(@paths)
-
-    run_ember_exam(file_path_filter: file_path_filter, filter: @filter)
+    status = 0
+    filters.each do |target, file_path_filter|
+      puts "Target: #{target}" if @verbose
+      result = run_ember_exam(target:, file_path_filter:, filter: @filter)
+      status = result unless result.zero?
+    end
+    exit status
   end
 
-  def run_ember_exam(filter: nil, file_path_filter: nil)
-    check_dev_environment!
-
+  def run_ember_exam(target:, filter:, file_path_filter:)
     puts "\nRunning tests against Rails on localhost:#{@rails_port}"
     puts "  Using existing build in frontend/discourse/dist" unless @standalone_mode
 
@@ -303,13 +321,11 @@ class QunitRunner
     env["QUNIT_BROWSER_INACTIVITY_TIMEOUT"] = @browser_inactivity_timeout.to_s
 
     parallel = !@plugin_targets.any? && present_string(@parallel)
-    reuse_build = ENV["QUNIT_REUSE_BUILD"] == "1" || !@standalone_mode
 
-    query = build_query
+    query = build_query(target)
 
     args = []
 
-    run_ember_build unless reuse_build
     if @qunit_path
       env["THEME_TEST_PAGES"] = build_theme_test_pages(query)
       args += %w[pnpm testem ci -f testem.js]
@@ -333,11 +349,11 @@ class QunitRunner
 
     if @dry_run
       puts "[dry-run] tests not executed"
-      exit 0
+      return 0
     end
 
     system(env, *args, chdir: dir)
-    exit $?.exitstatus
+    $?.exitstatus || 1
   end
 
   def convert_to_ember_relative_path(file_path)
@@ -595,7 +611,7 @@ class QunitRunner
     plugin_path?(path) ? "#{relative}/" : "./#{relative}/"
   end
 
-  def build_query
+  def build_query(target)
     params = {}
     if @qunit_path
       # Only include seed manually if we're running without ember exam
@@ -605,7 +621,7 @@ class QunitRunner
     params["theme_name"] = @theme_name if @theme_name
     params["theme_url"] = @theme_url if @theme_url
     params["theme_id"] = @theme_id if @theme_id
-    params["target"] = resolved_target if resolved_target && !@plugin_targets.any?
+    params["target"] = target if !@plugin_targets.any?
     params["report_requests"] = "1" if @report_requests
     params["report_memory"] = "1" if @report_memory
     params["testem"] = "1"
@@ -632,35 +648,12 @@ class QunitRunner
     @frontend_dir ||= File.expand_path("../frontend/discourse", __dir__)
   end
 
-  def resolved_target
-    @resolved_target ||=
-      begin
-        implicit_target = (target_from_paths(@paths) if @paths.any?)
-
-        if @target && implicit_target && @target != implicit_target
-          puts "Files are for '#{implicit_target}', but target was configured as '#{@target}'"
-          exit 1
-        end
-
-        implicit_target || @target || "core"
-      end
-  end
-
   def resolved_seed
     @resolved_seed ||= present_string(@seed) || SecureRandom.alphanumeric(8)
   end
 
   def should_load_plugins?
-    resolved_target != "core"
-  end
-
-  def target_from_paths(paths)
-    targets = paths.map { |path| target_from_path(path) }.uniq
-    if targets.length > 1
-      puts "Error: Cannot mix multiple plugin/core targets when running specific files"
-      exit 1
-    end
-    targets.first
+    !@paths_by_target.key?("core")
   end
 
   def target_from_path(path)
