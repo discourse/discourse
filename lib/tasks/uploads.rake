@@ -373,6 +373,7 @@ def regenerate_missing_optimized
                   max_file_size: SiteSetting.max_image_size_kb.kilobytes,
                   tmp_file_name: "discourse-missing",
                   follow_redirect: true,
+                  total_timeout: 1.minute,
                 )
               rescue StandardError
                 nil
@@ -1163,6 +1164,7 @@ def fix_missing_s3
           upload.url,
           max_file_size: 30.megabytes,
           tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+          total_timeout: 3.minutes,
         )
       downloaded_from = upload.url
     rescue => e
@@ -1173,6 +1175,7 @@ def fix_missing_s3
               upload.origin,
               max_file_size: 30.megabytes,
               tmp_file_name: "#{SecureRandom.hex}.#{upload.extension}",
+              total_timeout: 3.minutes,
             )
           downloaded_from = upload.origin
         rescue => e
