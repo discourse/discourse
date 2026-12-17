@@ -7,7 +7,7 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
 
       Tempfile.create(%w[sample .html]) do |tempfile|
         tempfile.write(
-          '<html><body><h1>Title</h1><p>Visit <a href="https://example.com">Example</a> or <a href="tel:123">Call</a></p></body></html>',
+          '<html><body><h1>Title</h1><p>Visit <a href="https://example.com">Example</a>, <a href="tel:123">Call</a>, or <a href="javascript:alert(1)">Blocked</a></p></body></html>',
         )
         tempfile.flush
 
@@ -16,6 +16,8 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
         expect(result).to include("Title")
         expect(result).to include("[Example](https://example.com)")
         expect(result).to include("[Call](tel:123)")
+        expect(result).to include("Blocked")
+        expect(result).not_to include("javascript:")
       end
     end
 

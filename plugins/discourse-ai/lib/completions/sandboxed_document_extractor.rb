@@ -7,9 +7,8 @@ require "discourse/safe_exec"
 module DiscourseAi
   module Completions
     class SandboxedDocumentExtractor
-      SCRIPT_PATH = File.expand_path("../../script/extract_document_text", __dir__)
-      CORE_LIB_PATH = Rails.root.join("lib").to_s
-      PLUGIN_LIB_PATH = File.expand_path("..", __dir__)
+      SCRIPT_DIR = File.expand_path("../../script", __dir__)
+      SCRIPT_PATH = File.join(SCRIPT_DIR, "extract_document_text")
       DYNAMIC_LINKER_CACHE_PATH = "/etc/ld.so.cache"
 
       DEFAULT_TIMEOUT_SECONDS = 10
@@ -23,12 +22,12 @@ module DiscourseAi
       PDF_MAX_OUTPUT_BYTES = 20 * 1024 * 1024
 
       FORMAT_GEMS = {
-        "docx" => %w[activesupport nokogiri rubyzip].freeze,
-        "xlsx" => %w[activesupport nokogiri rubyzip].freeze,
-        "odt" => %w[activesupport nokogiri rubyzip].freeze,
-        "ods" => %w[activesupport nokogiri rubyzip].freeze,
-        "rtf" => %w[activesupport].freeze,
-        "html" => %w[activesupport nokogiri].freeze,
+        "docx" => %w[nokogiri rubyzip].freeze,
+        "xlsx" => %w[nokogiri rubyzip].freeze,
+        "odt" => %w[nokogiri rubyzip].freeze,
+        "ods" => %w[nokogiri rubyzip].freeze,
+        "rtf" => [].freeze,
+        "html" => %w[nokogiri].freeze,
         "pdf" => %w[pdf-reader].freeze,
       }.freeze
 
@@ -38,11 +37,23 @@ module DiscourseAi
         timeout: DEFAULT_TIMEOUT_SECONDS,
         cpu_seconds: DEFAULT_CPU_SECONDS,
         memory_bytes: DEFAULT_MEMORY_BYTES,
-        max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES
+        max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES,
+        max_chars: TextNormalization::MAX_EXTRACTED_TEXT_CHARS
       )
-        run(format, path, timeout:, cpu_seconds:, memory_bytes:, max_output_bytes:).force_encoding(
-          Encoding::UTF_8,
-        )
+        extra_args = ["--max-chars", max_chars.to_s]
+        if format == "html"
+          extra_args += ["--allowed-href-schemes", SiteSetting.allowed_href_schemes.to_s]
+        end
+
+        run(
+          format,
+          path,
+          timeout:,
+          cpu_seconds:,
+          memory_bytes:,
+          max_output_bytes:,
+          extra_args:,
+        ).force_encoding(Encoding::UTF_8)
       end
 
       def self.extract_pdf_pages(
@@ -56,11 +67,19 @@ module DiscourseAi
         JSON.parse(output)
       end
 
-      def self.run(format, path, timeout:, cpu_seconds:, memory_bytes:, max_output_bytes:)
+      def self.run(
+        format,
+        path,
+        timeout:,
+        cpu_seconds:,
+        memory_bytes:,
+        max_output_bytes:,
+        extra_args: []
+      )
         gem_names =
           FORMAT_GEMS.fetch(format) { raise ArgumentError, "Unsupported format: #{format}" }
         specs = collect_gem_specs(gem_names)
-        load_paths = [CORE_LIB_PATH, PLUGIN_LIB_PATH, *specs.flat_map(&:full_require_paths)].uniq
+        load_paths = specs.flat_map(&:full_require_paths).uniq
         gem_roots = specs.map(&:full_gem_path).uniq
 
         read_paths =
@@ -70,9 +89,7 @@ module DiscourseAi
               DYNAMIC_LINKER_CACHE_PATH,
               RbConfig::CONFIG["rubylibprefix"],
               RbConfig::CONFIG["rubyarchdir"],
-              CORE_LIB_PATH,
-              PLUGIN_LIB_PATH,
-              SCRIPT_PATH,
+              SCRIPT_DIR,
               *gem_roots,
               path,
             ],
@@ -84,9 +101,6 @@ module DiscourseAi
 
         rlimits = { cpu_seconds:, file_size_bytes: 0, open_files: DEFAULT_OPEN_FILES }
         rlimits[:memory_bytes] = memory_bytes if !RUBY_PLATFORM.include?("darwin")
-
-        extra_args =
-          format == "html" ? ["--allowed-href-schemes", SiteSetting.allowed_href_schemes.to_s] : []
 
         Discourse::SafeExec.capture(
           RbConfig.ruby,
