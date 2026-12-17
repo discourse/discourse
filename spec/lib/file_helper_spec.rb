@@ -106,15 +106,25 @@ RSpec.describe FileHelper do
       tmpfile&.unlink
     end
 
-    it "passes a custom total_timeout to FinalDestination" do
-      FinalDestination.expects(:new).with(url, has_entry(total_timeout: 10)).returns(stub(get: nil))
+    it "defaults total_timeout to nil and forwards a custom value to FinalDestination" do
+      FinalDestination
+        .expects(:new)
+        .with(url, has_entry(total_timeout: nil))
+        .returns(stub(get: nil))
+
+      expect(FileHelper.download(url, max_file_size: 10_000, tmp_file_name: "trouttmp")).to be_nil
+
+      FinalDestination
+        .expects(:new)
+        .with(url, has_entry(total_timeout: 1.hour))
+        .returns(stub(get: nil))
 
       expect(
         FileHelper.download(
           url,
           max_file_size: 10_000,
           tmp_file_name: "trouttmp",
-          total_timeout: 10,
+          total_timeout: 1.hour,
         ),
       ).to be_nil
     end
