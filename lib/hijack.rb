@@ -6,7 +6,7 @@ require "method_profiler"
 # For cases where we are making remote calls like onebox or proxying files and so on this helps
 # free up a unicorn worker while the remote IO is happening
 module Hijack
-  def hijack(info: nil, &blk)
+  def hijack(info: nil, user_id: current_user&.id, &blk)
     controller_class = self.class
 
     if hijack = request.env["rack.hijack"]
@@ -27,26 +27,15 @@ module Hijack
 
       transfer_timings = MethodProfiler.transfer
 
-      scheduled = Concurrent::Promises.resolvable_event
-
-      begin
-        Scheduler::Defer.later(
-          "hijack #{params["controller"]} #{params["action"]} #{info}",
-          force: false,
-          current_user: current_user&.id,
-          &scheduled.method(:resolve)
-        )
-      rescue WorkQueue::WorkQueueFull
-        return render plain: "", status: :service_unavailable
-      end
-
       # duplicate headers so other middleware does not mess with it
       # on the way down the stack
       original_headers = response.headers.dup
 
-      io = hijack.call
+      io_ready = Concurrent::Promises.resolvable_future
+      request_thread = Thread.current
+      ran_inline = false
 
-      scheduled.on_resolution! do
+      run_hijacked = ->(io) do
         MethodProfiler.start(transfer_timings)
         begin
           Thread.current[Logster::Logger::LOGSTER_ENV] = env
@@ -165,6 +154,33 @@ module Hijack
           tempfiles&.each(&:close!)
         end
       end
+
+      begin
+        Scheduler::Defer.later(
+          "hijack #{params["controller"]} #{params["action"]} #{info}",
+          force: false,
+          current_user: user_id,
+        ) do
+          if io_ready.pending? && Thread.current == request_thread
+            ran_inline = true
+          else
+            io_ready.wait
+            run_hijacked.call(io_ready.value) if !io_ready.rejected?
+          end
+        end
+      rescue WorkQueue::WorkQueueFull
+        return render plain: "", status: :service_unavailable
+      end
+
+      begin
+        io = hijack.call
+      rescue StandardError => e
+        io_ready.reject(e)
+        raise
+      end
+
+      io_ready.fulfill(io)
+      run_hijacked.call(io) if ran_inline
 
       # not leaked out, we use 418 ... I am a teapot to denote that we are hijacked
       render plain: "", status: 418
