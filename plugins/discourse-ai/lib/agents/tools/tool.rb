@@ -61,6 +61,11 @@ module DiscourseAi
             false
           end
 
+          # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
+          def reviewable_by_moderator?
+            true
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false

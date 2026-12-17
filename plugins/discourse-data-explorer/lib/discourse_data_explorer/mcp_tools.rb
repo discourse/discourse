@@ -55,17 +55,14 @@ module DiscourseDataExplorer
         }
       end
 
-      def log_change(request_context, action, query, arguments:)
+      def log_change(user, action, query, arguments:, oauth_client_id: nil)
         details = {
           query_id: query.id,
-          oauth_client_id: request_context.oauth_client_id,
+          oauth_client_id:,
           fields: arguments.keys & %w[name sql description group_ids],
-        }
+        }.compact
         details[:group_ids] = arguments["group_ids"] if arguments.key?("group_ids")
-        StaffActionLogger.new(request_context.user).log_custom(
-          "data_explorer_query_#{action}",
-          details,
-        )
+        StaffActionLogger.new(user).log_custom("data_explorer_query_#{action}", details)
       end
 
       def parameter_json(parameter)
@@ -90,23 +87,38 @@ module DiscourseDataExplorer
       OUTPUT_SCHEMA = SAVED_QUERY_SCHEMA
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          create!(
+            arguments,
+            guardian: request_context.guardian,
+            oauth_client_id: request_context.oauth_client_id,
+          ),
+        )
+      end
+
+      # Checks a create without saving, so approvals only queue writes that can run.
+      def self.check!(arguments, guardian:)
+        guardian.ensure_is_admin!
         Support.validate_fields!(arguments)
         Support.validate_groups!(arguments["group_ids"])
+      end
+
+      def self.create!(arguments, guardian:, oauth_client_id: nil)
+        check!(arguments, guardian:)
         query = nil
         Query.transaction do
           result =
             ::DiscourseDataExplorer::CreateQuery.call(
-              guardian: request_context.guardian,
+              guardian:,
               params: arguments.slice("name", "sql", "description", "group_ids"),
             )
           if result.failure?
             raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.invalid_fields")
           end
           query = result.query
-          Support.log_change(request_context, "created", query, arguments:)
+          Support.log_change(guardian.user, "created", query, arguments:, oauth_client_id:)
         end
-        DiscourseMcp::ToolHelpers.text_and_structured(Support.saved_query_json(query))
+        Support.saved_query_json(query)
       end
     end
 
@@ -115,22 +127,37 @@ module DiscourseDataExplorer
       OUTPUT_SCHEMA = SAVED_QUERY_SCHEMA
 
       def self.call(arguments:, request_context:)
-        query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
-        query_params = arguments.slice("name", "sql", "description")
-        if query_params.empty? && !arguments.key?("group_ids")
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          update!(
+            arguments,
+            guardian: request_context.guardian,
+            oauth_client_id: request_context.oauth_client_id,
+          ),
+        )
+      end
+
+      # Checks an update without saving it and returns the query.
+      def self.check!(arguments, guardian:)
+        query = Support.query!(arguments.fetch("id"), guardian:, admin: true)
+        if arguments.slice("name", "sql", "description").empty? && !arguments.key?("group_ids")
           raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.no_changes")
         end
         Support.validate_fields!(arguments)
         Support.validate_groups!(arguments["group_ids"])
+        query
+      end
+
+      def self.update!(arguments, guardian:, oauth_client_id: nil)
+        query = check!(arguments, guardian:)
+        query_params = arguments.slice("name", "sql", "description")
         query.with_lock do
           if query.hidden
             raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
           end
           QueryUpdater.update(query:, query_params:, group_ids: arguments["group_ids"])
-          Support.log_change(request_context, "updated", query, arguments:)
+          Support.log_change(guardian.user, "updated", query, arguments:, oauth_client_id:)
         end
-        DiscourseMcp::ToolHelpers.text_and_structured(Support.saved_query_json(query))
+        Support.saved_query_json(query)
       end
     end
 
@@ -143,16 +170,30 @@ module DiscourseDataExplorer
         )
 
       def self.call(arguments:, request_context:)
-        query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          delete!(
+            arguments.fetch("id"),
+            guardian: request_context.guardian,
+            oauth_client_id: request_context.oauth_client_id,
+          ),
+        )
+      end
+
+      # Checks a delete without running it and returns the query.
+      def self.check!(id, guardian:)
+        Support.query!(id, guardian:, admin: true)
+      end
+
+      def self.delete!(id, guardian:, oauth_client_id: nil)
+        query = check!(id, guardian:)
         query.with_lock do
           if query.hidden
             raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.query_not_found")
           end
           QueryDestroyer.destroy(query:)
-          Support.log_change(request_context, "deleted", query, arguments:)
+          Support.log_change(guardian.user, "deleted", query, arguments: {}, oauth_client_id:)
         end
-        DiscourseMcp::ToolHelpers.text_and_structured(id: query.id, deleted: true)
+        { id: query.id, deleted: true }
       end
     end
 
@@ -183,10 +224,14 @@ module DiscourseDataExplorer
         )
 
       def self.call(arguments:, request_context:)
-        query =
-          Support.query!(arguments.fetch("id"), guardian: request_context.guardian, admin: true)
-
         DiscourseMcp::ToolHelpers.text_and_structured(
+          read!(arguments.fetch("id"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(id, guardian:)
+        query = Support.query!(id, guardian:, admin: true)
+        {
           id: query.id,
           name: query.name,
           description: query.description,
@@ -196,7 +241,7 @@ module DiscourseDataExplorer
           sql: query.sql,
           param_info:
             query.params.uniq(&:identifier).map { |parameter| Support.parameter_json(parameter) },
-        )
+        }
       end
     end
 
@@ -240,7 +285,13 @@ module DiscourseDataExplorer
         )
 
       def self.call(arguments:, request_context:)
-        query = Support.query!(arguments.fetch("id"), guardian: request_context.guardian)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          run!(arguments, guardian: request_context.guardian),
+        )
+      end
+
+      def self.run!(arguments, guardian:)
+        query = Support.query!(arguments.fetch("id"), guardian:)
         QueryRunRateLimiter.perform!(query_id: query.id)
         query.record_run!
 
@@ -248,7 +299,7 @@ module DiscourseDataExplorer
           QueryRunner.run(
             query,
             arguments["params"],
-            current_user: request_context.user,
+            current_user: guardian.user,
             explain: arguments.fetch("explain", false),
             limit: Support.limit(arguments["limit"]),
           )
@@ -269,8 +320,7 @@ module DiscourseDataExplorer
         }
         output[:explain] = result[:explain] if result[:explain]
         output[:relations] = result[:relations] if result[:relations].present?
-
-        DiscourseMcp::ToolHelpers.text_and_structured(output)
+        output
       end
     end
   end
