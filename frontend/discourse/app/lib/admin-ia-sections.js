@@ -23,6 +23,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
     ],
     plugins: [],
     moderator: true,
+    moderatorItems: [
+      {
+        id: "updates",
+        icon: "arrows-rotate",
+      },
+    ],
   },
   {
     id: "appearance",
@@ -118,6 +124,16 @@ export const ADMIN_IA_NAV_SECTIONS = [
     ],
     plugins: [],
     moderator: true,
+    moderatorItems: [
+      {
+        id: "users",
+        icon: "users",
+      },
+      {
+        id: "groups",
+        icon: "user-group",
+      },
+    ],
   },
   {
     id: "login-and-security",
@@ -129,15 +145,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.login.discourseconnect",
       "adminConfig.login.settings",
       "adminConfig.security.settings",
-      "adminLogs",
-      "adminLogs.screenedEmails",
-      "adminLogs.screenedIpAddresses",
-      "adminLogs.screenedUrls",
-      "adminLogs.staffActionLogs",
-      "adminSearchLogs",
     ],
     plugins: [],
-    moderator: true,
   },
   {
     id: "moderation",
@@ -148,12 +157,32 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.flags.settings",
       "adminConfig.spam.settings",
       "adminConfig.trustLevels.settings",
+      "adminLogs",
+      "adminLogs.screenedEmails",
+      "adminLogs.screenedIpAddresses",
+      "adminLogs.screenedUrls",
+      "adminLogs.staffActionLogs",
+      "adminSearchLogs",
       "adminWatchedWords",
       "adminWatchedWords.action",
       "review",
     ],
     plugins: [],
     moderator: true,
+    moderatorItems: [
+      {
+        id: "review",
+        icon: "flag",
+      },
+      {
+        id: "watched-words",
+        icon: "eye",
+      },
+      {
+        id: "logs-and-screening",
+        icon: "user-shield",
+      },
+    ],
   },
   {
     id: "analytics",
@@ -166,6 +195,16 @@ export const ADMIN_IA_NAV_SECTIONS = [
     ],
     plugins: [],
     moderator: true,
+    moderatorItems: [
+      {
+        id: "dashboard",
+        icon: "gauge-high",
+      },
+      {
+        id: "reports",
+        icon: "chart-bar",
+      },
+    ],
   },
   {
     id: "ai",

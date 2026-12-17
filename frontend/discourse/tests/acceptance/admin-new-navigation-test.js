@@ -345,6 +345,11 @@ acceptance("Admin - new navigation for moderators", function (needs) {
         ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
       )
       .doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_feature_logs-and-screening']"
+      )
+      .exists("Moderation's features, directly");
     assert.dom(".admin-feature-card").exists({ count: 2 }, "Users and Groups");
     assert
       .dom(

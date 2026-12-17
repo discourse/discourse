@@ -180,9 +180,14 @@ export function adminIaNavSections() {
       return section;
     }
 
+    const moderatorItems = pluginFeatureItems(section.id).filter(
+      (item) => item.moderator
+    );
+
     return {
       ...section,
       moderator: section.moderator || tabs.some((tab) => tab.moderator),
+      moderatorItems: [...(section.moderatorItems ?? []), ...moderatorItems],
       routes: [
         ...section.routes,
         ...tabs.map((tab) => tab.route).filter(Boolean),

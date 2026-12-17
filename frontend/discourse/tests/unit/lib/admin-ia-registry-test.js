@@ -2,6 +2,7 @@ import { module, test } from "qunit";
 import {
   findAdminIaItem,
   findAdminIaSection,
+  listedAdminIaSections,
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
@@ -198,6 +199,56 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       visibleAdminIaSections({ admin: true }).length,
       visibleAdminIaSections({ admin: true, moderator: true }).length,
       "admins see everything"
+    );
+  });
+
+  test("Moderation points at every feature moderators can use elsewhere", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "insights", icon: "eye" },
+      tabs: [{ id: "overview", route: "adminReports.index", moderator: true }],
+    });
+    const shortcuts = findAdminIaSection("moderation")
+      .items.filter((item) => item.shortcut)
+      .map((item) => [item.canonicalSection, item.id]);
+
+    assert.deepEqual(shortcuts, [
+      ["your-site", "updates"],
+      ["people", "users"],
+      ["people", "groups"],
+      ["analytics", "dashboard"],
+      ["analytics", "reports"],
+      ["analytics", "insights"],
+    ]);
+    assert.true(
+      findAdminIaSection("moderation").items.some(
+        (item) => item.id === "logs-and-screening" && !item.shortcut
+      ),
+      "Logs & screening lives in Moderation"
+    );
+  });
+
+  test("moderators reach their features through Moderation", function (assert) {
+    const moderator = { admin: false, moderator: true };
+    const [moderation] = listedAdminIaSections(moderator);
+
+    assert.strictEqual(listedAdminIaSections(moderator).length, 1);
+    assert.deepEqual(
+      moderation.items.map((item) => item.id),
+      [
+        "review",
+        "watched-words",
+        "logs-and-screening",
+        "updates",
+        "users",
+        "groups",
+        "dashboard",
+        "reports",
+      ]
+    );
+    assert.true(
+      findAdminIaItem("people", "users", moderator).tabs.length > 0,
+      "shortcuts open the feature's home"
     );
   });
 });

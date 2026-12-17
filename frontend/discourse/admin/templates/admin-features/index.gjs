@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
-import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { listedAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
@@ -31,7 +31,7 @@ export default class AdminFeaturesIndex extends Component {
 
   get sections() {
     const filter = this.filter.trim().toLowerCase();
-    const sections = visibleAdminIaSections(this.currentUser);
+    const sections = listedAdminIaSections(this.currentUser);
     if (!filter) {
       return sections;
     }

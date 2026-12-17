@@ -4,7 +4,7 @@ import { i18n } from "discourse-i18n";
 
 function featureForSetting(setting) {
   for (const section of adminIaSections()) {
-    for (const item of section.items) {
+    for (const item of section.items.filter((i) => !i.shortcut)) {
       const url = `/admin/features/${section.id}/${item.id}`;
       if (toggleSettingFor(item.id) === setting) {
         return { name: item.name, icon: item.icon, url };

@@ -9,13 +9,15 @@ const VERB = /^(turn on|turn off|enable|disable)\s+/;
 function toggleableFeatures() {
   return adminIaSections()
     .flatMap((section) =>
-      section.items.flatMap((item) => [
-        { name: item.name, setting: toggleSettingFor(item.id) },
-        ...(item.tabs ?? []).map((tab) => ({
-          name: `${item.name} › ${tab.name}`,
-          setting: toggleSettingFor(item.id, tab.id),
-        })),
-      ])
+      section.items
+        .filter((item) => !item.shortcut)
+        .flatMap((item) => [
+          { name: item.name, setting: toggleSettingFor(item.id) },
+          ...(item.tabs ?? []).map((tab) => ({
+            name: `${item.name} › ${tab.name}`,
+            setting: toggleSettingFor(item.id, tab.id),
+          })),
+        ])
     )
     .filter((feature) => feature.setting);
 }

@@ -6,6 +6,10 @@ import {
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
 import {
+  MODERATION_SECTION,
+  moderatorShortcuts,
+} from "discourse/lib/admin-ia-moderation";
+import {
   placeAfter,
   pluginFeatures,
   pluginFeatureTabs,
@@ -33,8 +37,28 @@ function withPluginTabs(item) {
   };
 }
 
+function withModeratorShortcuts(sections) {
+  const shortcuts = moderatorShortcuts(sections).map(({ section, item }) => ({
+    id: item.id,
+    icon: item.icon,
+    name: item.name,
+    description: item.description,
+    moderator: true,
+    shortcut: true,
+    canonicalItem: item.id,
+    canonicalSection: section.id,
+    canonicalSectionName: section.name,
+  }));
+
+  return sections.map((section) =>
+    section.id === MODERATION_SECTION
+      ? { ...section, items: [...section.items, ...shortcuts] }
+      : section
+  );
+}
+
 export function adminIaSections() {
-  return ADMIN_IA_SECTIONS.map((section) => {
+  const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
       section.items.map((item) => withPluginTabs(item)),
       pluginFeatures(section.id).map(({ after, item }) => ({
@@ -48,6 +72,7 @@ export function adminIaSections() {
       items: items.map((item) => localizeAdminIaItem(item, sectionName)),
     };
   });
+  return withModeratorShortcuts(sections);
 }
 
 // What a staff member can use: admins see everything; moderators see only the
@@ -62,14 +87,24 @@ export function visibleAdminIaSections(user) {
     .map((section) => ({
       ...section,
       items: section.items
-        .filter((item) => !item.shortcut)
-        .map((item) => ({
-          ...item,
-          tabs: item.tabs.filter((tab) => tab.moderator),
-        }))
-        .filter((item) => item.tabs.length),
+        .filter((item) => item.moderator)
+        .map((item) =>
+          item.shortcut
+            ? item
+            : { ...item, tabs: item.tabs.filter((tab) => tab.moderator) }
+        )
+        .filter((item) => item.shortcut || item.tabs.length),
     }))
     .filter((section) => section.items.length);
+}
+
+// The sections All features lists: moderators reach their features through
+// Moderation only, so admins can point at one place.
+export function listedAdminIaSections(user) {
+  const sections = visibleAdminIaSections(user);
+  return user?.admin
+    ? sections
+    : sections.filter((section) => section.id === MODERATION_SECTION);
 }
 
 export function findAdminIaSection(id, user = { admin: true }) {

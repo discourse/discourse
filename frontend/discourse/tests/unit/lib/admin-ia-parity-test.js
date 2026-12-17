@@ -1,5 +1,9 @@
 import { module, test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import {
+  findAdminIaSection,
+  visibleAdminIaSections,
+} from "discourse/admin/lib/admin-ia-registry";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 
 // Links today's sidebar adds at runtime, outside ADMIN_NAV_MAP.
@@ -69,6 +73,22 @@ module("Unit | Lib | admin IA parity", function () {
 
     assert.deepEqual(
       missing.map((link) => link.name),
+      []
+    );
+  });
+
+  test("Moderation lists everything moderators can use", function (assert) {
+    const moderator = { admin: false, moderator: true };
+    const listed = findAdminIaSection("moderation", moderator).items.map(
+      (item) => item.canonicalItem ?? item.id
+    );
+    const usable = visibleAdminIaSections(moderator)
+      .flatMap((section) => section.items)
+      .filter((item) => !item.shortcut)
+      .map((item) => item.id);
+
+    assert.deepEqual(
+      usable.filter((id) => !listed.includes(id)),
       []
     );
   });

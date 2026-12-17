@@ -76,10 +76,14 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
-  test("moderators get the same navigation, trimmed to what they can use", function (assert) {
-    const router = { currentRoute: null };
+  test("moderators get pinned links and Moderation's features directly", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "insights", name: "Insights", icon: "eye" },
+      tabs: [{ id: "overview", route: "adminReports.index", moderator: true }],
+    });
     const [pinned, features] = newNavigationSections({
-      router,
+      router: { currentRoute: null },
       moderator: true,
     });
 
@@ -88,19 +92,20 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       [
         ["admin_ia_dashboard", "admin.dashboard"],
         ["admin_review", "review"],
-        ["admin_ia_reports", "adminReports.index"],
+        ["admin_ia_users", "adminFeatures.item"],
+        ["admin_ia_whats_new", "admin.whatsNew"],
       ]
     );
     assert.deepEqual(
-      features.links.map((l) => l.name),
+      features.links.map((l) => l.routeModels),
       [
-        "admin_ia_all_features",
-        "admin_ia_section_your-site",
-        "admin_ia_section_people",
-        "admin_ia_section_login-and-security",
-        "admin_ia_section_moderation",
-        "admin_ia_section_analytics",
-      ]
+        ["moderation", "watched-words"],
+        ["moderation", "logs-and-screening"],
+        ["people", "groups"],
+        ["analytics", "reports"],
+        ["analytics", "insights"],
+      ],
+      "shortcuts open the feature's home; pinned ones aren't repeated"
     );
   });
 

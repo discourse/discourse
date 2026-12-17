@@ -7961,8 +7961,9 @@ en:
           recent_changes: "Recent changes"
           review: "Review"
           account: "Manage account"
-          logs: "Logs & screening"
           reports: "Reports"
+          users: "Users"
+          whats_new: "What's new"
           all_features: "All features"
         features:
           title: "All features"
@@ -7975,6 +7976,10 @@ en:
           moderator: "Moderators"
           moderator_title: "Moderators can use this too"
           lives_in: "Lives in %{section}"
+        moderation:
+          note: "Moderators see the first group, and nothing outside this section."
+          moderators: "Moderators can use"
+          admins: "Admins only"
         tab:
           manage: "Manage %{name}"
           not_allowed: "You don't have access to this page."
@@ -8197,9 +8202,6 @@ en:
             security:
               name: "Security"
               description: "Passwords, two-factor, sessions, CORS and other protections."
-            logs_and_screening:
-              name: "Logs & screening"
-              description: "Staff action logs, and emails, IPs and URLs you've screened out."
             review:
               name: "Review"
               description: "One queue for flagged posts, new users and anything waiting on approval."
@@ -8209,6 +8211,9 @@ en:
             watched_words:
               name: "Watched words"
               description: "Block, censor, flag or replace words automatically."
+            logs_and_screening:
+              name: "Logs & screening"
+              description: "Staff action logs, and emails, IPs and URLs you've screened out."
             trust_levels:
               name: "Trust levels"
               description: "Give members more abilities as they take part."
@@ -8415,17 +8420,6 @@ en:
             security:
               settings:
                 name: "Settings"
-            logs_and_screening:
-              staff_actions:
-                name: "Staff actions"
-              screened_emails:
-                name: "Screened emails"
-              screened_ips:
-                name: "Screened IPs"
-              screened_urls:
-                name: "Screened URLs"
-              search_logs:
-                name: "Search logs"
             review:
               queue:
                 name: "Queue"
@@ -8453,6 +8447,17 @@ en:
                 name: "Tag"
               silence:
                 name: "Silence"
+            logs_and_screening:
+              staff_actions:
+                name: "Staff actions"
+              screened_emails:
+                name: "Screened emails"
+              screened_ips:
+                name: "Screened IPs"
+              screened_urls:
+                name: "Screened URLs"
+              search_logs:
+                name: "Search logs"
             trust_levels:
               settings:
                 name: "Settings"

@@ -140,8 +140,7 @@ describe "Admin new navigation" do
 
     it "finds the pages they can use through the trimmed navigation" do
       visit "/admin"
-      find(section_link("people")).click
-      find(".admin-feature-card[data-feature-id='users'] .admin-feature-card__link").click
+      find(".sidebar-section-link[data-link-name='admin_ia_users']").click
 
       expect(page).to have_current_path("/admin/features/people/users/all-users")
       expect(page).to have_css(".admin-feature-tab__page-embed .users-list.active")

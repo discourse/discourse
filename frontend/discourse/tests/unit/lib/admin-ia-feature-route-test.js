@@ -40,7 +40,7 @@ module("Unit | Lib | admin IA feature route", function () {
   test("today's page of an embedded tab opens the tab", function (assert) {
     for (const section of adminIaSections()) {
       for (const item of section.items) {
-        for (const tab of item.tabs) {
+        for (const tab of item.tabs ?? []) {
           if (
             item.shortcut ||
             !tab.route ||
@@ -122,7 +122,7 @@ module("Unit | Lib | admin IA feature route", function () {
   test("every detail page belongs to a registry tab", function (assert) {
     const tabs = adminIaSections().flatMap((section) =>
       section.items.flatMap((item) =>
-        item.tabs.map((tab) => `${item.id}/${tab.id}`)
+        (item.tabs ?? []).map((tab) => `${item.id}/${tab.id}`)
       )
     );
     for (const page of FEATURE_DETAIL_PAGES) {

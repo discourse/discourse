@@ -540,40 +540,6 @@ export const ADMIN_IA_SECTIONS = [
           },
         ],
       },
-      {
-        id: "logs-and-screening",
-        icon: "user-shield",
-        currentHref: "/admin/logs/staff_action_logs",
-        tabs: [
-          {
-            id: "staff-actions",
-            route: "adminLogs.staffActionLogs",
-            covers: ["adminLogs"],
-            moderator: true,
-          },
-          {
-            id: "screened-emails",
-            route: "adminLogs.screenedEmails",
-            moderator: true,
-          },
-          {
-            id: "screened-ips",
-            route: "adminLogs.screenedIpAddresses",
-            moderator: true,
-          },
-          {
-            id: "screened-urls",
-            route: "adminLogs.screenedUrls",
-            moderator: true,
-          },
-          {
-            id: "search-logs",
-            route: "adminSearchLogs",
-            moderator: true,
-          },
-        ],
-        moderator: true,
-      },
     ],
   },
   {
@@ -666,6 +632,40 @@ export const ADMIN_IA_SECTIONS = [
             id: "silence",
             route: "adminWatchedWords.action",
             routeModels: ["silence"],
+            moderator: true,
+          },
+        ],
+        moderator: true,
+      },
+      {
+        id: "logs-and-screening",
+        icon: "user-shield",
+        currentHref: "/admin/logs/staff_action_logs",
+        tabs: [
+          {
+            id: "staff-actions",
+            route: "adminLogs.staffActionLogs",
+            covers: ["adminLogs"],
+            moderator: true,
+          },
+          {
+            id: "screened-emails",
+            route: "adminLogs.screenedEmails",
+            moderator: true,
+          },
+          {
+            id: "screened-ips",
+            route: "adminLogs.screenedIpAddresses",
+            moderator: true,
+          },
+          {
+            id: "screened-urls",
+            route: "adminLogs.screenedUrls",
+            moderator: true,
+          },
+          {
+            id: "search-logs",
+            route: "adminSearchLogs",
             moderator: true,
           },
         ],

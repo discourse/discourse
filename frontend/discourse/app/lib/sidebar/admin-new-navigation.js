@@ -1,3 +1,8 @@
+import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
+import {
+  MODERATION_SECTION,
+  moderatorShortcuts,
+} from "discourse/lib/admin-ia-moderation";
 import {
   adminIaNavSections,
   unplacedFeatureLinks,
@@ -23,23 +28,87 @@ const PINNED = [
   ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
 ];
 
-// Moderators have no Home: /admin stays their dashboard.
-const MODERATOR_PINNED = {
-  admin_ia_dashboard: "admin.dashboard",
-  admin_review: "review",
-  admin_ia_reports: "adminReports.index",
-};
+// Moderators have no Home: /admin stays their dashboard. Their pinned links
+// mirror today's moderator sidebar; `item` is the feature each one opens.
+const MODERATOR_PINNED = [
+  {
+    name: "admin_ia_dashboard",
+    route: "admin.dashboard",
+    key: "dashboard",
+    icon: "gauge-high",
+    item: "dashboard",
+  },
+  {
+    name: "admin_review",
+    route: "review",
+    key: "review",
+    icon: "flag",
+    item: "review",
+  },
+  {
+    name: "admin_ia_users",
+    route: "adminFeatures.item",
+    routeModels: ["people", "users"],
+    key: "users",
+    icon: "users",
+    item: "users",
+  },
+  {
+    name: "admin_ia_whats_new",
+    route: "admin.whatsNew",
+    key: "whats_new",
+    icon: "gift",
+    item: "updates",
+  },
+];
 
 // The fixed links at the top of the sidebar, outside any section.
 export function pinnedLinks({ moderator = false } = {}) {
-  return PINNED.filter(([name]) => !moderator || MODERATOR_PINNED[name]).map(
-    ([name, route, key, icon]) => ({
+  if (moderator) {
+    return MODERATOR_PINNED.map(({ name, route, routeModels, key, icon }) => ({
       name,
-      route: moderator ? MODERATOR_PINNED[name] : route,
+      route,
+      routeModels,
       text: i18n(`admin.new_navigation.sidebar.${key}`),
       icon,
-    })
-  );
+    }));
+  }
+  return PINNED.map(([name, route, key, icon]) => ({
+    name,
+    route,
+    text: i18n(`admin.new_navigation.sidebar.${key}`),
+    icon,
+  }));
+}
+
+// What moderators get under Features. Moderation is their only section, so
+// it shows its features directly: its own, then the shortcuts to features
+// that live elsewhere (opening their home), minus what's already pinned.
+export function moderatorFeatureLinks() {
+  const sections = adminIaNavSections()
+    .filter((section) => section.moderator)
+    .map((section) => ({
+      id: section.id,
+      items: (section.moderatorItems ?? []).map((item) => ({
+        ...item,
+        moderator: true,
+      })),
+    }));
+  const moderation = sections.find((s) => s.id === MODERATION_SECTION);
+  const pinned = new Set(MODERATOR_PINNED.map((link) => link.item));
+
+  return [
+    ...(moderation?.items ?? []).map((item) => ({ section: moderation, item })),
+    ...moderatorShortcuts(sections),
+  ]
+    .filter(({ item }) => !pinned.has(item.id))
+    .map(({ section, item }) => ({
+      name: `admin_ia_feature_${item.id}`,
+      route: "adminFeatures.item",
+      routeModels: [section.id, item.id],
+      text: localizeAdminIaItem(item).name,
+      icon: item.icon,
+    }));
 }
 
 function routeNames(routeInfo) {
@@ -159,22 +228,10 @@ export function newNavigationSections({
         ...unplacedFeatureLinks(),
         ...extraLinks,
       ];
-  const sections = adminIaNavSections().filter(
-    (section) => !moderator || section.moderator
-  );
-
-  return [
-    {
-      name: "root",
-      hideSectionHeader: true,
-      links: pinnedLinks({ moderator }),
-    },
-    ...(favorites && !moderator ? [favoritesSection(favorites)] : []),
-    {
-      name: "features",
-      text: i18n("admin.new_navigation.sidebar.features"),
-      collapsedByDefault: false,
-      links: [
+  const sections = adminIaNavSections();
+  const featureLinks = moderator
+    ? moderatorFeatureLinks()
+    : [
         {
           name: "admin_ia_all_features",
           route: "adminFeatures.index",
@@ -190,7 +247,20 @@ export function newNavigationSections({
           currentWhen: () =>
             activeSectionId(router.currentRoute) === section.id,
         })),
-      ],
+      ];
+
+  return [
+    {
+      name: "root",
+      hideSectionHeader: true,
+      links: pinnedLinks({ moderator }),
+    },
+    ...(favorites && !moderator ? [favoritesSection(favorites)] : []),
+    {
+      name: "features",
+      text: i18n("admin.new_navigation.sidebar.features"),
+      collapsedByDefault: false,
+      links: featureLinks,
     },
     ...(otherLinks.length
       ? [
