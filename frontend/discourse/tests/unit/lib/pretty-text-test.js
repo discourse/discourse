@@ -2069,6 +2069,42 @@ var bar = 'bar';
         '<p><a href="https://example.com/books">book</a> end <img '
       )
     );
+
+    const overlappingEmojiEngine = build(
+      deepMerge(rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(I love :heart:)(?=\\W|$)": {
+            regexp: "I love :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(love :heart:)(?=\\W|$)": {
+            regexp: "love :heart:",
+            replacement: ":smile:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:heart:)(?=\\W|$)": {
+            regexp: ":heart:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:wave:)(?=\\W|$)": {
+            regexp: ":wave:",
+            replacement: "hello",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const phrases = Array(51).fill("I love :heart:").join(" ");
+    const leadingWave = overlappingEmojiEngine.cook(`:wave: ${phrases}`);
+    assert.true(leadingWave.startsWith("<p>hello <img "));
+    assert.strictEqual(leadingWave.match(/title=":star:"/g)?.length, 51);
+
+    const trailingWave = overlappingEmojiEngine.cook(`${phrases} :wave:`);
+    assert.true(trailingWave.endsWith(" hello</p>"));
+    assert.strictEqual(trailingWave.match(/title=":star:"/g)?.length, 51);
   });
 
   test("watched words replace with bad regex", function (assert) {
