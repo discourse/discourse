@@ -55,6 +55,37 @@ RSpec.describe UserApiKeysController do
       expect(response.parsed_body["state"]).to eq("generic_error")
     end
 
+    it "rejects a crafted private key without invoking OpenSSL::PKey::RSA.new" do
+      parameters =
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::Integer.new((2**15_000) - 159),
+            OpenSSL::ASN1::Integer.new(3),
+            OpenSSL::ASN1::Integer.new(2),
+          ],
+        )
+      algorithm =
+        OpenSSL::ASN1::Sequence.new([OpenSSL::ASN1::ObjectId.new("1.2.840.10040.4.1"), parameters])
+      der =
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::Integer.new(0),
+            algorithm,
+            OpenSSL::ASN1::OctetString.new(OpenSSL::ASN1::Integer.new((2**8_200) - 3).to_der),
+          ],
+        ).to_der
+      crafted_pem = "-----BEGIN PRIVATE KEY-----\n#{[der].pack("m")}-----END PRIVATE KEY-----\n"
+      request_params = args.merge(public_key: crafted_pem)
+
+      allow(OpenSSL::PKey::RSA).to receive(:new).and_call_original
+
+      get "/user-api-key/new.json", params: request_params
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["state"]).to eq("generic_error")
+      expect(OpenSSL::PKey::RSA).not_to have_received(:new)
+    end
+
     describe "as a normal user" do
       fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
 
@@ -84,6 +115,20 @@ RSpec.describe UserApiKeysController do
         expect(response.status).to eq(200)
         expect(response.parsed_body["state"]).to eq("ready")
         expect(response.parsed_body["application_name"]).to eq(client.application_name)
+      end
+
+      it "authorizes an existing registered client whose stored public key has a leading newline" do
+        Fabricate(
+          :user_api_key_client,
+          client_id: args[:client_id],
+          application_name: "Stored app",
+          public_key: "\n#{public_key}",
+        )
+
+        get "/user-api-key/new.json", params: args.except(:public_key)
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["state"]).to eq("ready")
       end
 
       it "rejects invalid padding parameter" do
