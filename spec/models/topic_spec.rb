@@ -785,6 +785,52 @@ RSpec.describe Topic do
       expect(Topic.similar_to("'bad quotes'", "'bad quotes'")).to eq([])
     end
 
+    it "rejects titles exceeding search term length or operand limits" do
+      at_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS).map { |index| "w#{index}" }.join(" ")
+      over_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "w#{index}" }.join(" ")
+      at_length_limit = "a" * Search::MAX_SEARCH_TERM_LENGTH
+      over_length_limit = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
+
+      expect { Topic.similar_to(at_word_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(at_length_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(over_word_limit, "") }.to raise_error(Discourse::InvalidParameters)
+      expect { Topic.similar_to(over_length_limit, "") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { Topic.similar_to("a" * 301 + "'" * 199, "'" * 100 + "b" * 100) }.not_to raise_error
+    end
+
+    it "keeps the combined title and body ranking query within MAX_SEARCH_TERM_WORDS" do
+      title = (1..30).map { |index| "titlew#{index}" }.join(" ")
+      raw = (1..25).map { |index| "bodyw#{index}" }.join(" ")
+
+      queries = track_sql_queries { Topic.similar_to(title, raw) }
+      rank_sql = queries.find { |sql| sql.include?("ts_rank(") }
+      expect(rank_sql).to be_present
+
+      tsquery_expr = rank_sql[/ts_rank\(search_data,\s*(.+?)\)\s+DESC/m, 1]
+      expect(tsquery_expr).to be_present
+      operands = (DB.query_single("SELECT numnode(#{tsquery_expr})").first.to_i + 1) / 2
+      expect(operands).to be <= Search::MAX_SEARCH_TERM_WORDS
+    end
+
+    it "accepts in-budget titles and bodies that expand past 500 characters after unaccenting" do
+      SiteSetting.search_ignore_accents = true
+      german_title = ("straße " * 11) + ("a" * 413)
+
+      expect { Topic.similar_to(german_title, "\u2026" * 170) }.not_to raise_error
+      expect { Search.execute(german_title) }.not_to raise_error
+    end
+
+    it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
+      queries =
+        track_sql_queries do
+          Topic.similar_to("discourse sso login", "I need help configuring SSO login on my forum")
+        end
+
+      expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+    end
+
     context "with plugin similar_topic_candidate_ids modifier" do
       it "uses plugin-provided candidate ids preserving order and respecting limit" do
         t1 = Fabricate(:topic)
