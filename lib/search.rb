@@ -952,17 +952,30 @@ class Search
     modifier = positive ? "" : "NOT"
 
     if match.include?("+")
-      tags = resolve_tag_synonyms(match.split("+"))
+      tag_groups = resolve_all_tag_groups(match.split("+"))
+      return positive ? posts.none : posts if tag_groups.nil?
+
+      matched_tag_ids = []
+      matched_group_indices = []
+      tag_groups.each_with_index do |group_ids, group_index|
+        group_ids.each do |tag_id|
+          matched_tag_ids << tag_id
+          matched_group_indices << group_index
+        end
+      end
 
       posts.where(
         "topics.id #{modifier} IN (
         SELECT tt.topic_id
-        FROM topic_tags tt, (#{visible_tags.to_sql}) tags
-        WHERE tt.tag_id = tags.id
+        FROM topic_tags tt
+        JOIN unnest(ARRAY[?]::int[], ARRAY[?]::int[]) AS matched(tag_id, group_index)
+          ON matched.tag_id = tt.tag_id
         GROUP BY tt.topic_id
-        HAVING to_tsvector(#{default_ts_config}, #{Search.wrap_unaccent("array_to_string(array_agg(lower(tags.name)), ' ')")}) @@ to_tsquery(#{default_ts_config}, ?)
+        HAVING COUNT(DISTINCT matched.group_index) = ?
       )",
-        Search.unaccent(tags.join("&")),
+        matched_tag_ids,
+        matched_group_indices,
+        tag_groups.length,
       )
     else
       tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms(match.split(","), @guardian)
@@ -982,17 +995,48 @@ class Search
     @visible_tags ||= DiscourseTagging.visible_tags(@guardian)
   end
 
-  def resolve_tag_synonyms(tag_names)
-    synonym_map =
-      visible_tags
-        .where_name(tag_names)
-        .where.not(target_tag_id: nil)
-        .includes(:target_tag)
-        .to_h { |synonym| [synonym.name.downcase, synonym.target_tag.name.downcase] }
+  def resolve_all_tag_groups(raw_names)
+    requested_names = raw_names.reject(&:blank?).uniq
+    return if requested_names.empty?
 
-    return tag_names if synonym_map.empty?
+    name_sql = Search.wrap_unaccent("lower(tags.name)")
+    normalized_names =
+      if SiteSetting.search_ignore_accents
+        DB.query_single(
+          "SELECT unaccent(lower(name)) FROM unnest(ARRAY[:names]::text[]) AS name",
+          names: requested_names,
+        ).uniq
+      else
+        requested_names
+      end
 
-    tag_names.map { |name| synonym_map[name] || name }
+    rows =
+      visible_tags.where("#{name_sql} IN (?)", normalized_names).pluck(
+        :id,
+        Arel.sql(name_sql),
+        :target_tag_id,
+      )
+    return if rows.empty?
+
+    has_synonyms = rows.any? { |_, _, target_tag_id| target_tag_id.present? }
+    allowed_ids =
+      if has_synonyms
+        canonical_ids = rows.map { |id, _, target_tag_id| target_tag_id || id }.uniq
+        visible_tags.where(id: canonical_ids).pluck(:id).to_set
+      else
+        rows.map(&:first).to_set
+      end
+
+    ids_by_name = Hash.new { |hash, key| hash[key] = [] }
+    rows.each do |id, normalized_name, target_tag_id|
+      canonical_id = target_tag_id || id
+      ids_by_name[normalized_name] << canonical_id if allowed_ids.include?(canonical_id)
+    end
+
+    groups = normalized_names.map { |name| ids_by_name[name].uniq.sort }
+    return nil if groups.any?(&:empty?)
+
+    groups.uniq
   end
 
   def process_advanced_search!(term)
@@ -1082,9 +1126,16 @@ class Search
       if Search.facets.exclude?(@results.type_filter)
         raise Discourse::InvalidAccess.new("invalid type filter")
       end
+      validate_search_term! if @results.type_filter != "user"
+      if can_search_users? &&
+           (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
+        validate_search_term!(ts_config: "simple")
+      end
       # calling protected methods
       send("#{@results.type_filter}_search")
     else
+      validate_search_term!
+      validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
       if @term.present? && !@search_context
         user_search
         category_search
@@ -1164,8 +1215,12 @@ class Search
       .each { |category| @results.add(category) }
   end
 
+  def can_search_users?
+    !(SiteSetting.hide_user_profiles_from_public && !@guardian.user)
+  end
+
   def user_search
-    return if SiteSetting.hide_user_profiles_from_public && !@guardian.user
+    return unless can_search_users?
 
     # Exclude B weight from search which is the weight `User#name` is indexed with in `SearchIndexer.update_users_index`
     query = ts_query("simple", weight_filter: SiteSetting.enable_names ? nil : "AC")
@@ -1473,13 +1528,7 @@ class Search
 
   def ts_rank_cd(weight_filter:, prefix_match: true)
     # Cover-density ranking becomes expensive when many terms repeat in a post.
-    if @term.present? &&
-         (
-           @term.length > MAX_SEARCH_TERM_LENGTH ||
-             @term.scan(/[[:alnum:]]+/).length > MAX_SEARCH_TERM_WORDS
-         )
-      raise Discourse::InvalidParameters.new(:term)
-    end
+    validate_search_term!
 
     <<~SQL
       TS_RANK_CD(
@@ -1489,6 +1538,30 @@ class Search
         #{SiteSetting.search_ranking_normalization}|32
       )
       SQL
+  end
+
+  def validate_search_term!(ts_config: nil)
+    return if @term.blank?
+
+    config_key = ts_config || Search.ts_config
+    cache_key = [config_key, @term]
+    @validated_ts_configs ||= Set.new
+    return if @validated_ts_configs.include?(cache_key)
+
+    Search.validate_tsquery_term!(
+      unaccented_term,
+      param: :term,
+      ts_config: ts_config,
+      unaccented: true,
+    )
+    @validated_ts_configs << cache_key
+  end
+
+  def unaccented_term
+    return @term if @term.blank?
+
+    @unaccented_term_cache ||= {}
+    @unaccented_term_cache[@term] ||= Search.unaccent(Search.ensure_bounded_tsquery!(@term))
   end
 
   def categories_ignored(posts)
@@ -1505,16 +1578,31 @@ class Search
     self.class.default_ts_config
   end
 
-  def self.ts_query(term:, ts_config: nil, joiner: nil, weight_filter: nil, prefix_match: true)
+  def self.ts_query(
+    term:,
+    ts_config: nil,
+    joiner: nil,
+    weight_filter: nil,
+    prefix_match: true,
+    unaccented: false
+  )
     to_tsquery(
       ts_config: ts_config,
-      term: set_tsquery_weight_filter(term, weight_filter, prefix_match: prefix_match),
+      term:
+        set_tsquery_weight_filter(
+          term,
+          weight_filter,
+          prefix_match: prefix_match,
+          unaccented: unaccented,
+        ),
+      unaccented: true,
     )
   end
 
-  def self.to_tsquery(ts_config: nil, term:, joiner: nil)
+  def self.to_tsquery(ts_config: nil, term:, joiner: nil, unaccented: false)
     ts_config = ActiveRecord::Base.connection.quote(ts_config) if ts_config
-    escaped_term = "'#{escape_string(unaccent(term))}'"
+    normalized = unaccented ? term.to_s : unaccent(term).to_s
+    escaped_term = "'#{escape_string(normalized.gsub("?", " "))}'"
     tsquery = "TO_TSQUERY(#{ts_config || default_ts_config}, #{escaped_term})"
     # PG 14 and up default to using the followed by operator
     # this restores the old behavior
@@ -1523,9 +1611,86 @@ class Search
     tsquery
   end
 
-  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true)
-    "'#{escape_string(term)}':#{prefix_match ? "*" : ""}#{weight_filter}"
+  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true, unaccented: false)
+    term = unaccent(ensure_bounded_tsquery!(term)) unless unaccented
+    "'#{escape_string(term.to_s.gsub("?", " "))}':#{prefix_match ? "*" : ""}#{weight_filter}"
   end
+
+  def self.bound_tsquery_term(term)
+    term.to_s.gsub("?", " ")[0, MAX_SEARCH_TERM_LENGTH]
+  end
+
+  def self.ensure_bounded_tsquery!(term, param: :term)
+    raise Discourse::InvalidParameters.new(param) if term.to_s.length > MAX_SEARCH_TERM_LENGTH
+
+    term
+  end
+
+  def self.validate_tsquery_term!(term, param: :term, ts_config: nil, unaccented: false)
+    return if term.blank?
+
+    ensure_bounded_tsquery!(term, param:) unless unaccented
+    operand_count =
+      ts_query_operand_count(ts_query(term: term, ts_config: ts_config, unaccented: unaccented))
+    raise Discourse::InvalidParameters.new(param) if operand_count > MAX_SEARCH_TERM_WORDS
+  end
+
+  def self.validate_plainto_tsquery!(term, param: :term)
+    return if term.blank?
+
+    ensure_bounded_tsquery!(term, param:)
+    sql =
+      ActiveRecord::Base.sanitize_sql_array(
+        ["SELECT NUMNODE(PLAINTO_TSQUERY(:ts_config, :term))", { ts_config:, term: }],
+      )
+    nodes = ActiveRecord::Base.connection.select_value(sql).to_i
+    raise Discourse::InvalidParameters.new(param) if (nodes + 1) / 2 > MAX_SEARCH_TERM_WORDS
+  end
+
+  def self.validate_raw_tsquery!(ts_query, param: :term)
+    ensure_bounded_tsquery!(ts_query, param:)
+    sql =
+      ActiveRecord::Base.sanitize_sql_array(
+        [
+          "SELECT NUMNODE(q), (SELECT COUNT(*) FROM regexp_matches(q::text, '''([^'']|'''')*''', 'g')) FROM to_tsquery(:ts_config, :ts_query) AS q",
+          { ts_config:, ts_query: },
+        ],
+      )
+    nodes, operands = ActiveRecord::Base.connection.select_rows(sql).first.map(&:to_i)
+    if operands > MAX_SEARCH_TERM_WORDS || nodes > MAX_SEARCH_TERM_WORDS * 4
+      raise Discourse::InvalidParameters.new(param)
+    end
+
+    ts_query
+  end
+
+  def self.append_bounded_tsquery_term(base_tsquery:, term:, weight_filter:, joiner: nil)
+    bounded = bound_tsquery_term(unaccent(bound_tsquery_term(term)))
+    candidate =
+      "#{base_tsquery} & #{set_tsquery_weight_filter(bounded, weight_filter, unaccented: true)}"
+    combined_operands =
+      ts_query_operand_count(to_tsquery(term: candidate, joiner: joiner, unaccented: true))
+    return candidate if combined_operands <= MAX_SEARCH_TERM_WORDS
+
+    words = bounded.split
+    remaining = words.length - (combined_operands - MAX_SEARCH_TERM_WORDS)
+    return base_tsquery if remaining <= 0
+
+    trimmed =
+      "#{base_tsquery} & #{set_tsquery_weight_filter(words.first(remaining).join(" "), weight_filter, unaccented: true)}"
+    if ts_query_operand_count(to_tsquery(term: trimmed, joiner: joiner, unaccented: true)) <=
+         MAX_SEARCH_TERM_WORDS
+      trimmed
+    else
+      base_tsquery
+    end
+  end
+
+  def self.ts_query_operand_count(tsquery)
+    nodes = ActiveRecord::Base.connection.select_value("SELECT NUMNODE(#{tsquery})").to_i
+    (nodes + 1) / 2
+  end
+  private_class_method :ts_query_operand_count
 
   def self.escape_string(term)
     PG::Connection.escape_string(term).gsub('\\', '\\\\\\')
@@ -1536,10 +1701,11 @@ class Search
     @ts_query_cache[
       "#{ts_config || default_ts_config} #{@term} #{weight_filter} #{prefix_match}"
     ] ||= Search.ts_query(
-      term: @term,
+      term: unaccented_term,
       ts_config: ts_config,
       weight_filter: weight_filter,
       prefix_match: prefix_match,
+      unaccented: true,
     )
   end
 
@@ -1659,7 +1825,12 @@ class Search
 
   def posts_scope(default_scope = Post.all)
     if SiteSetting.use_pg_headlines_for_excerpt
-      search_term = @term.present? ? Search.escape_string(@term) : nil
+      search_term =
+        if @term.present?
+          bounded_term = Search.bound_tsquery_term(@term)
+          Search.validate_plainto_tsquery!(bounded_term, param: :term)
+          Search.escape_string(bounded_term)
+        end
       ts_config = default_ts_config
 
       default_scope

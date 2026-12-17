@@ -139,6 +139,14 @@ RSpec.describe BookmarkQuery do
           [named_bookmark.id],
         )
       end
+
+      it "handles characters that unaccent to question marks when search_ignore_accents is enabled" do
+        SiteSetting.search_ignore_accents = true
+
+        ["hello\u00BFworld", "hello\u2047world"].each do |term|
+          expect { bookmark_query(search_term: term).list_all }.not_to raise_error
+        end
+      end
     end
 
     context "with whispered posts" do
