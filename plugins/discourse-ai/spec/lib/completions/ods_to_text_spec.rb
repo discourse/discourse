@@ -115,7 +115,7 @@ RSpec.describe DiscourseAi::Completions::OdsToText do
   end
 
   it "caps repeated space counts to the extracted text budget" do
-    with_zipped_document("ods", "content.xml" => ods_content(<<~XML)) do |path|
+    with_ods("content.xml" => ods_content(<<~XML)) do |path|
           <table:table table:name="Spaces">
             <table:table-row>
               <table:table-cell><text:p>A<text:s text:c="2147483647"/>B</text:p></table:table-cell>

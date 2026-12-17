@@ -106,7 +106,7 @@ RSpec.describe DiscourseAi::Completions::OdtToText do
   end
 
   it "caps repeated space counts to the extracted text budget" do
-    with_zipped_document("odt", "content.xml" => odt_content(<<~XML)) do |path|
+    with_odt("content.xml" => odt_content(<<~XML)) do |path|
           <text:p>A<text:s text:c="2147483647"/>B</text:p>
         XML
       expect(described_class.convert(path)).to start_with("A")
