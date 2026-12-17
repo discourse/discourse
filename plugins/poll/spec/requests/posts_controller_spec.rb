@@ -34,6 +34,31 @@ RSpec.describe PostsController do
       expect(response.status).to eq(422)
     end
 
+    it "canonicalizes padded and nonbreaking-space poll bodies before NewPostManager handlers run" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      sign_in(user)
+
+      cooked_lengths = []
+      allow(PrettyText).to receive(:cook).and_wrap_original do |original, raw, *args, **kwargs|
+        cooked_lengths << raw.to_s.length
+        original.call(raw, *args, **kwargs)
+      end
+
+      padded_raw =
+        "[poll]\n* only one\n* only one\n[/poll]\n" + ("\n" * 50_000) + ("\u0000" * 50_000)
+      post "/posts.json", params: { title: "Padded poll topic title", raw: padded_raw }
+
+      expect(response.status).to eq(422)
+      expect(cooked_lengths).not_to be_empty
+      expect(cooked_lengths.max).to be <= SiteSetting.max_post_length
+
+      nbsp_poll = "[poll type=multiple min=1 max=3]\n* one\n* two\n*\u00A0three\n[/poll]"
+      post "/posts.json", params: { title: "NBSP poll topic title", raw: nbsp_poll }
+
+      expect(response.status).to eq(200)
+      expect(Poll.last.poll_options.count).to eq(3)
+    end
+
     it "creates a poll when skip_validations allows an oversized body" do
       topic = Fabricate(:topic)
       poll_raw = "[poll]\n* a\n* b\n[/poll]\n" + ("x" * SiteSetting.max_post_length)
