@@ -778,12 +778,12 @@ zh_TW:
             base:
               too_many_sidebar_urls: "最多允許 %{limit} 筆記錄，但收到 %{count} 筆。"
         api_key:
-          base:
-            at_least_one_granular_scope: "至少必須選擇一項"
-            read_only_scope: "必須是全域讀取範圍"
           attributes:
             expires_at:
               in_the_past: "必須是未來的時間。"
+          base:
+            at_least_one_granular_scope: "至少必須選擇一項"
+            read_only_scope: "必須是全域讀取範圍"
       <<: *errors
   uncategorized_category_name: "未分類"
   general_category_name: "常規"
@@ -813,8 +813,6 @@ zh_TW:
     invalid_date: "日期格式無效，請使用 YYYY-MM-DD"
   category:
     topic_prefix: "關于“%{category}”分類"
-    replace_paragraph: "（將第一段替換為新分類的簡要說明。此指導將顯示在分類選擇區域中，因此請盡量將其保持在 200 個字符以內。）"
-    post_template: "%{replace_paragraph}\n\n請使用以下段落提供更完整的說明，或訂定分類指南或規則：\n\n- 為什麼大家應該使用此分類？它的用途是什麼？\n\n- 它與我們現有的其他分類究竟有何不同？\n\n- 此分類中的主題通常應包含哪些內容？\n\n- 我們需要這個分類嗎？能否與其他分類或子分類合併？"
     errors:
       not_found: "找不到分類！"
       self_lockout: "你即將變更分類權限，且這項變更會移除你自己的存取權。確定要繼續嗎？"
@@ -2605,7 +2603,6 @@ zh_TW:
     show_preview_for_form_templates: "啟用表單範本功能的預覽"
     lazy_load_categories_groups: "只為這些群組的使用者延遲載入分類資訊。可提升具有大量分類之網站的效能。"
     enable_auto_grid_images: "在編輯器中上傳 3 張以上圖片時，自動使用 [grid] 標籤包住圖片。"
-    enable_new_checkbox_style: "啟用重新設計的 FormKit 核取方塊樣式。"
     enable_composer_redesign: "啟用重新設計的編輯器。"
     prioritize_recently_used_tags: "建立或編輯主題並新增標籤時，在論壇最熱門標籤之前，先於清單頂端顯示成員最近在自己主題中使用的標籤。"
     experimental_impersonation_time_limit_minutes: "模擬身分工作階段自動結束前的持續時間。"
@@ -2650,11 +2647,8 @@ zh_TW:
     nested_replies_max_depth: "串接回覆的最大視覺巢狀深度。超過此深度的貼文會顯示「繼續此討論串」連結。"
     nested_replies_stats_maintenance_enabled: "即使停用巢狀回覆，仍維護巢狀回覆統計資料。"
     nested_replies_cap_nesting_depth: "將回覆巢狀深度限制在最大視覺深度。啟用後，對最深層級的回覆會重新指定為同層項目，而非子項目。"
-    enable_new_defaults_for_trust_level_3_requirements: "我們已更新信任等級 3 的預設要求，使其更適合大型活躍社群的成員。如果您先前已覆寫這些設定，此即將推出的變更不會產生影響。"
-    floating_dismiss_topics_on_mobile: "在行動版主題清單上顯示浮動的「解除……」按鈕，以方便存取並釋放主題清單頂端空間"
     rename_faq_to_guidelines: "此變更會將 FAQ 頁面重新命名為「準則」。FAQ 頁面仍可透過 /faq 存取。{{setting:faq_url}} 設定的運作方式維持不變。"
     enable_simplified_category_creation: "啟用選項較少、介面更簡潔的簡化分類建立流程。"
-    reporting_improvements: "改善 Discourse 管理員報告的導覽、設計與可用性。"
     modernize_foundation_theme: "此變更會調整 Discourse 中 Foundation 佈景主題的設計。"
     enable_horizon_high_context_topic_cards: "在 Horizon 佈景主題中顯示資訊更豐富的主題卡片，包括主題摘錄、標籤及外掛程式擴充資訊。"
     granular_anonymous_and_logged_in_groups_permissions: "讓依群組設定的網站設定權限將「everyone」視為「所有已登入使用者」，並啟用新的「anonymous_users」與「logged_in_users」虛擬群組，讓管理員能明確指定匿名訪客及已驗證使用者。"
@@ -4034,6 +4028,7 @@ zh_TW:
     reached_limit:
       other: "提醒您：我們每天最多寄送 %{count} 封電子郵件。請前往網站查看可能被暫緩寄送的郵件。"
     in_reply_to: "回復給"
+    header_instructions_closed: "此主題已關閉."
     reply_by_email: "[訪問主題](%{base_url}%{url})或者回復此電子郵件以進行回復。"
     reply_by_email_pm: "[訪問消息](%{base_url}%{url})或者回復此電子郵件以回復 %{participants}。"
     reply_by_email_button_only: "[造訪主題](%{base_url}%{url})"
@@ -5152,13 +5147,6 @@ zh_TW:
                 label: "注冊"
               invite_only:
                 label: "僅限邀請"
-          must_approve_users:
-            description: "是否要批準成員帳號？"
-            choices:
-              "no":
-                label: "否，新成員可以立即加入"
-              "yes":
-                label: "是，新成員必須經過版主批準"
   search_logs:
     graph_title: "搜尋計數"
   onebox:

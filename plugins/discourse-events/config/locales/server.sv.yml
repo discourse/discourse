@@ -94,7 +94,6 @@ sv:
     sidebar_show_upcoming_events: "Visa länken till kommande evenemang under ”Mer” i sidopanelen."
     calendar_first_day_of_week: "Ange veckans första dag i kalendern. Alternativen är lördag, söndag och måndag."
     calendar_upcoming_events_default_category: "Kategori för nya evenemang som skapas från kalendern med kommande evenemang. Om fältet är tomt eller medlemmen inte kan skapa ämnen i kategorin används {{setting:default_composer_category}}."
-    enable_events_category_type_setup: "Aktiverar alternativet Evenemang som kategorityp när en kategori skapas."
     enable_improved_event_reminders: "Låter medlemmar välja om evenemangspåminnelser ska skickas som privatmeddelanden, aviseringar eller inte alls."
     livestream_allowed_hosts: "Värdnamn som tillåts för livesändningar av evenemang."
     livestream_allowed_hosts_invalid: "De här posterna är inte värdnamn: %{hosts}. Ange bara värdnamnet (till exempel zoom.us), så tillåts alla webbadresser på domänen och dess underdomäner."

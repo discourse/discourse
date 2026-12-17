@@ -178,7 +178,8 @@ export function loggedInUser() {
 }
 
 export function fakeTime(timeString, timezone = null, advanceTime = false) {
-  let now = moment.tz(timeString, timezone);
+  // Without a zone, read the time in the browser zone like `moment()` does
+  const now = timezone ? moment.tz(timeString, timezone) : moment(timeString);
   return sinon.useFakeTimers({
     now: now.valueOf(),
     shouldAdvanceTime: advanceTime,

@@ -3085,15 +3085,7 @@ bg:
           edit_wiki: "Редактиране на Wiki"
           edit_post: "Редактиране на публикацията"
         displays:
-          inline:
-            title: "Покажи съобщение с включени допълнения и заличавания. "
-            button: "HTML"
-          side_by_side:
-            title: "Покажи разликите side-by-side "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Покажи разликите на неподправения източник side-by-side "
-            button: "Необработен"
+          raw: "Необработен"
       raw_email:
         displays:
           raw:
@@ -3155,8 +3147,6 @@ bg:
       delete_error: "Възникна грешка по време на изтриването на категорията. "
       no_description: "Моля, добавете описание за тази категория. "
       latest_topics: "Последни теми"
-      description_expand: "Покажи повече"
-      description_collapse: "Покажи по-малко"
       already_used: "Този цвят вече е използван за друга категория. "
       color_palette: "Цветова палитра"
       security: "Сигурност"
@@ -3913,8 +3903,6 @@ bg:
           title: "Емотикони"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Преглед на съдържанието на имейлите, изпратени до неактивните потребители"
             templates:
               title: "Шаблони"
         email_logs:
@@ -4081,6 +4069,9 @@ bg:
         revoke: "Анулирай"
         show_details: Подробности
         description: Описание
+        ip:
+          site: "Сайт по подразбиране"
+          default_label: "Сайт по подразбиране:"
         save: Запази
         expires: Изтича
         expired: Изтекъл срок
@@ -4322,6 +4313,7 @@ bg:
             text: "CSS"
           footer:
             text: "Футър"
+          email: "Имейл"
           embedded_scss:
             text: "ембеднато CSS"
           all_filter: "Всички"
@@ -4384,12 +4376,14 @@ bg:
         user: "Потребител"
         test_email_address: "имейл адрес за тест "
         sent_test: "изпратено!"
-        preview_digest_desc: "Преглед на съдържанието на имейлите, изпратени до неактивните потребители."
+        preview_types:
+          digest: "Общо"
+        preview_default_theme: "Сайт по подразбиране"
+        preview_subject: "Предмет"
         refresh: "Опресни"
         format: "Формат"
         html: "html"
         text: "текст"
-        no_result: "Не са намерени резултати за резюмиране."
         incoming_emails:
           from_address: "От"
           to_addresses: "До"
@@ -4449,6 +4443,8 @@ bg:
           modal_title: "Детайли"
           no_previous: "Няма предишна стойност. "
           deleted: "Няма нова стойност. Записът беше изтрит. "
+          api_key_allowed_ips_default: "Сайт по подразбиране"
+          api_key_allowed_ips_none: "Без"
           actions:
             delete_user: "изтрий потребител "
             change_trust_level: "променете нивото на доверие "
@@ -4586,6 +4582,13 @@ bg:
               key: "тип"
         preview_modal:
           title: "Преглед на шаблон"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Описание"
+            choice: "Опция"
+          preview: "Преглед"
         field_placeholders:
           validations: "въведете валидациите тук"
           label: "Въведете етикета тук"

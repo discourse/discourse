@@ -140,9 +140,19 @@ describe UserNotifications do
         end
       end
 
-      it "sends an email even if the user has disabled chat emails" do
+      it "does not send an email if the user has disabled chat emails" do
         user.user_option.update!(chat_email_frequency: UserOption.chat_email_frequencies[:never])
-        chat_summary_email
+        no_chat_summary_email
+      end
+
+      it "lets the user unsubscribe" do
+        email = chat_summary_email
+        key = UnsubscribeKey.find_by!(user:, unsubscribe_key_type: "chat_summary").key
+        url = "#{Discourse.base_url}/email/unsubscribe/#{key}"
+
+        expect(email.header["List-Unsubscribe"].to_s).to eq("<#{url}>")
+        expect(email.html_part.body.to_s.scan(url).size).to eq(1)
+        expect(email.text_part.body.to_s.scan(url).size).to eq(1)
       end
 
       it "does not send an email if user can't chat" do

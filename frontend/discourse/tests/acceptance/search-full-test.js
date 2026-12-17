@@ -2,6 +2,8 @@ import {
   click,
   currentURL,
   fillIn,
+  settled,
+  triggerEvent,
   visit,
   waitUntil,
 } from "@ember/test-helpers";
@@ -539,6 +541,27 @@ acceptance("Search - Full Page", function (needs) {
         "none after:2016-10-05",
         'has updated search term to "none after:2016-10-05"'
       );
+  });
+
+  test("clearing the post date through advanced search UI removes it from the search term", async function (assert) {
+    await visit("/search?expanded=true&q=none");
+
+    await selectDate(".date-picker#search-post-date", "2016-10-05");
+    await settled();
+
+    assert
+      .dom(".search-query")
+      .hasValue("none before:2016-10-05", "the date is applied");
+
+    await fillIn(".date-picker#search-post-date", "");
+    await triggerEvent(".date-picker#search-post-date", "change");
+
+    assert
+      .dom(".search-query")
+      .hasValue("none", "the date is removed from the search term");
+    assert
+      .dom(".date-picker#search-post-date")
+      .hasValue("", "the date input is cleared");
   });
 
   test("update min post count through advanced search UI", async function (assert) {

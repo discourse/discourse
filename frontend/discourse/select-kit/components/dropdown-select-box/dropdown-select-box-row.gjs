@@ -18,6 +18,9 @@ export default class DropdownSelectBoxRow extends SelectKitRowComponent {
 
     <div class="texts">
       <span class="name">{{trustHTML this.label}}</span>
+      {{#if this.item.suffix}}
+        <span class="suffix">{{this.item.suffix}}</span>
+      {{/if}}
       {{#if this.description}}
         <span class="desc">{{trustHTML this.description}}</span>
       {{/if}}

@@ -784,11 +784,11 @@ hu:
             linkable_type:
               invalid: "nem érvényes"
         api_key:
-          base:
-            at_least_one_granular_scope: "legalább egyet ki kell választani"
           attributes:
             expires_at:
               in_the_past: "a jövőben kell lennie."
+          base:
+            at_least_one_granular_scope: "legalább egyet ki kell választani"
       <<: *errors
   uncategorized_category_name: "Nincs kategorizálva"
   general_category_name: "Általános"
@@ -818,8 +818,6 @@ hu:
     invalid_date: "A dátum érvénytelen formátumú, használja az ÉÉÉÉ-HH-NN formátumot."
   category:
     topic_prefix: "A(z) %{category} kategóriáról"
-    replace_paragraph: "(Cseréld le ezt az első bekezdést az új kategória rövid leírására. Ez az útmutató a kategória kiválasztási területén jelenik meg, ezért próbálj 200 karakter alatt maradni.)"
-    post_template: "%{replace_paragraph}\n\nA következő bekezdések hosszabb leírást adnak, vagy a kategóriákra vonatkozó irányelvek vagy szabályok meghatározására szolgálnak:\n\n- Miért érdemes ezt a kategóriát használni? Mire való?\n\n- Pontosan miben különbözik ez a kategória a már meglévő kategóriáktól?\n\n- Általában mit kell tartalmaznia ennek a kategóriának a témáinak?\n\n- Szükségünk van erre a kategóriára? Összevonható-e egy másik kategóriával vagy alkategóriával?\n"
     errors:
       not_found: "A kategória nem található."
       self_lockout: "Olyan módon módosítja a kategóriaengedélyeket, amely eltávolítja a saját hozzáférését. Biztosan folytatja?"
@@ -2449,9 +2447,7 @@ hu:
     default_composition_mode: "Állítsd be a közösséged szövegszerkesztőjének alapértelmezett módját. A Rich Text mód modernebb, ismerősebb írási élményt nyújt a legtöbb felhasználó számára, míg a Markdown mód a technikaibb közönség számára lehet alkalmasabb. A tagok a szövegszerkesztő eszköztárán található kapcsolóval válthatnak a módok között."
     reviewable_ui_refresh: "Csoportok, amelyek használhatják a kísérleti új felhasználói felületet a felülvizsgálati sorban."
     content_localization_use_default_locale_when_unsupported: "A webhely alapértelmezett területi beállításainak megfelelően lokalizált tartalmat jelenítsen meg azoknak a felhasználóknak, akiknek az előnyben részesített nyelve nem szerepel a „tartalom lokalizációjában támogatott területek” listában."
-    floating_dismiss_topics_on_mobile: "Megjelenít egy lebegő „Elvetés...” gombot mobilon a témalistához a könnyebb hozzáférés és a témalista tetején lévő hely felszabadítása érdekében."
     enable_simplified_category_creation: "Leegyszerűsített kategória-létrehozási folyamatot tesz lehetővé kevesebb opcióval és letisztultabb felülettel."
-    reporting_improvements: "Navigációs, megjelenésbeli és használhatósági fejlesztések a Discourse adminisztrátori jelentéseihez."
     modernize_foundation_theme: "Ez a módosítás dizájnbeli változtatásokat vezet be a Discourse Foundation témájába."
     errors:
       invalid_css_color: "Érvénytelen szín. Adjon meg egy színnevet vagy hexaértéket."
@@ -4668,13 +4664,6 @@ hu:
                 label: "Regisztráció"
               invite_only:
                 label: "Meghívóval"
-          must_approve_users:
-            description: "Szeretné jóváhagyni a tagok fiókjait?"
-            choices:
-              "no":
-                label: "Nem, az új tagok azonnal csatlakozhatnak"
-              "yes":
-                label: "Igen, az új tagokat a moderátoroknak jóvá kell hagyniuk."
   search_logs:
     graph_title: "Keresés száma"
   onebox:

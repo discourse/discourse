@@ -40,6 +40,10 @@ module DiscourseAi
             }
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT.strip
               Use view_image whenever image contents are relevant. Do not infer image contents from filenames, alt text, or surrounding prose. Ask focused follow-up visual questions when the first analysis is insufficient.

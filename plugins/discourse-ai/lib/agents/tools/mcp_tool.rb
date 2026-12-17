@@ -33,10 +33,35 @@ module DiscourseAi
           end
         end
 
+        # For inputs that a parameter list can't express, such as objects. Leaves
+        # out MCP confirmation fields, which agent approval replaces.
+        def self.mcp_json_schema(without: [])
+          schema = mcp_tool.input_schema.deep_dup
+          without = without.map(&:to_s)
+          schema["properties"] = schema.fetch("properties").except(*without)
+          schema["required"] = schema.fetch("required", []) - without
+          schema
+        end
+
         private
 
         def mcp_operation
           self.class.mcp_tool.implementation
+        end
+
+        # The MCP server checks arguments against the schema before a tool runs,
+        # but model calls reach the tool unchecked.
+        def mcp_arguments
+          arguments = parameters.to_h.deep_stringify_keys
+          schema = self.class.signature.fetch(:json_schema)
+          errors = JSONSchemer.schema(schema).validate(arguments).first(5)
+          if errors.any?
+            # the schema library's own text names missing keys and expected types
+            problems = errors.map { |error| error["error"] }.uniq.join("; ")
+            raise DiscourseMcp::ToolError,
+                  I18n.t("discourse_ai.ai_bot.mcp_tool.invalid_arguments", problems:)
+          end
+          arguments
         end
       end
     end

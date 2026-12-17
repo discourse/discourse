@@ -106,7 +106,6 @@ module Jobs
         DiscourseAi::AiModeration::ReviewQueue.filter(
           Reviewable.list_for(admin, preload: false),
           "uncertain",
-          user: admin,
         ).where("ai_reviewable_suggestions.id <= ?", args[:through])
       else
         Reviewable

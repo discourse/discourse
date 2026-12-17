@@ -96,7 +96,6 @@ pt_BR:
     sidebar_show_upcoming_events: "Mostre o link dos próximos eventos na barra lateral, em \"Mais\"."
     calendar_first_day_of_week: "Escolher o primeiro dia da semana do calendário. As opções são sábado, domingo ou segunda-feira."
     calendar_upcoming_events_default_category: "Categoria para novos eventos criados a partir do calendário de próximos eventos. Se estiver vazia ou se o membro não puder criar tópicos nesta categoria, será usada {{setting:default_composer_category}}."
-    enable_events_category_type_setup: "Ativar a opção de tipo de categoria Eventos durante a configuração de criação de categoria."
     enable_improved_event_reminders: "Permite que os membros escolham se os lembretes de eventos serão enviados como mensagens pessoais, notificações ou não serão enviados."
     livestream_allowed_hosts: "Hosts que podem ser usados como transmissão ao vivo de um evento."
     livestream_allowed_hosts_invalid: "Estas entradas não são hosts: %{hosts}. Digite apenas o host (por exemplo, zoom.us), o que permite todas as URLs nele e em seus subdomínios."

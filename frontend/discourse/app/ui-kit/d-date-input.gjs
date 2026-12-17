@@ -95,12 +95,7 @@ export default class DDateInput extends Component {
 
       promise.then((picker) => {
         this._picker = picker;
-
-        if (this._picker && this.date) {
-          const parsedDate =
-            this.date instanceof moment ? this.date : moment(this.date);
-          this._picker.setDate(parsedDate, true);
-        }
+        this._picker?.setDate(this._parsedDate(), true);
       });
     });
   }
@@ -108,18 +103,9 @@ export default class DDateInput extends Component {
   didUpdateAttrs() {
     super.didUpdateAttrs(...arguments);
 
-    if (this._picker && this.date) {
-      const parsedDate =
-        this.date instanceof moment ? this.date : moment(this.date);
-      this._picker.setDate(parsedDate, true);
-    }
-
     if (this._picker) {
+      this._picker.setDate(this._parsedDate(), true);
       this._picker.setMinDate(this.relativeDate);
-    }
-
-    if (this._picker && !this.date) {
-      this._picker.setDate(null);
     }
   }
 
@@ -212,6 +198,16 @@ export default class DDateInput extends Component {
       this._picker.destroy();
       this._picker = null;
     }
+  }
+
+  _parsedDate() {
+    const { date } = this;
+
+    if (!date) {
+      return null;
+    }
+
+    return date instanceof moment ? date : moment(date);
   }
 
   _opts() {

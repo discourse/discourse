@@ -326,4 +326,128 @@ RSpec.describe NestedReplies::TreeLoader do
       )
     end
   end
+
+  describe "#batch_preload_tree" do
+    it "preloads surviving reparented replies with a single hydration pass" do
+      SiteSetting.nested_replies_cap_nesting_depth = false
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      withdrawn = create_child(root)
+      surviving = create_child(withdrawn, like_count: 10)
+      direct_child = create_child(root, like_count: 1)
+      grandchild = create_child(surviving)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      allow(loader).to receive(:load_posts_for_tree).and_call_original
+
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3)
+
+      expect(loader).to have_received(:load_posts_for_tree).once
+
+      children = tree[:children_map][root.post_number]
+
+      expect(children.map(&:id)).to eq([surviving.id, direct_child.id])
+      expect(children.first.reply_to_post_number).to eq(root.post_number)
+      expect(tree[:children_map][surviving.post_number].map(&:id)).to eq([grandchild.id])
+      expect(tree[:children_map]).not_to have_key(withdrawn.post_number)
+
+      expect(tree[:all_posts].map(&:id)).to contain_exactly(
+        root.id,
+        surviving.id,
+        direct_child.id,
+        grandchild.id,
+      )
+    end
+
+    it "preserves withdrawn-reply reparenting when flattening at the depth cap" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      boundary = create_child(depth_1)
+      withdrawn = create_child(boundary)
+      surviving = create_child(withdrawn, like_count: 10)
+      deeper = create_child(surviving, like_count: 5)
+      direct_child = create_child(boundary, like_count: 1)
+
+      withdrawn.update_columns(deleted_at: Time.current, deleted_by_id: user.id)
+      withdrawn.upsert_custom_fields(PostDestroyer::IMMEDIATELY_WITHDRAWN => true)
+
+      loader = described_class.new(topic: topic, guardian: Guardian.new)
+
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3)
+      lazy_loaded = loader.flat_descendants_scope(boundary.post_number, sort: "top").map(&:id)
+
+      expected_ids = [surviving.id, deeper.id, direct_child.id]
+
+      expect(tree[:children_map][boundary.post_number].map(&:id)).to eq(expected_ids)
+      expect(lazy_loaded).to eq(expected_ids)
+      expect(tree[:children_map]).not_to have_key(surviving.post_number)
+      expect(tree[:all_posts].map(&:id)).not_to include(withdrawn.id)
+    end
+
+    it "flattens capped boundary descendants and hydrates tree posts in one query" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      depth_2 = create_child(depth_1)
+      depth_3_low = create_child(depth_2, like_count: 1)
+      depth_4_high = create_child(depth_3_low, like_count: 10)
+      depth_5_mid = create_child(depth_4_high, like_count: 5)
+      depth_6_tiny = create_child(depth_5_mid, like_count: 0)
+
+      loader = described_class.new(topic: topic, guardian: user.guardian)
+
+      tree = nil
+      queries =
+        track_sql_queries do
+          tree = loader.batch_preload_tree([root], "top", max_depth: 3, starting_depth: 0)
+        end
+
+      expect(queries.grep(/\ASELECT "posts"\.\* FROM "posts"/).size).to eq(1)
+
+      expect(tree[:children_map][root.post_number].map(&:id)).to eq([depth_1.id])
+      expect(tree[:children_map][depth_1.post_number].map(&:id)).to eq([depth_2.id])
+      expect(tree[:children_map][depth_2.post_number].map(&:id)).to eq(
+        [depth_4_high.id, depth_5_mid.id, depth_3_low.id],
+      )
+      expect(tree[:children_map]).not_to have_key(depth_3_low.post_number)
+      expect(tree[:all_posts].map(&:id)).to include(
+        root.id,
+        depth_1.id,
+        depth_2.id,
+        depth_4_high.id,
+        depth_5_mid.id,
+        depth_3_low.id,
+      )
+      expect(tree[:all_posts].map(&:id)).not_to include(depth_6_tiny.id)
+    end
+
+    it "flattens through hidden direct replies at the cap, like loading children there does" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      depth_2 = create_child(depth_1)
+      whisper = create_child(depth_2)
+      visible_below_whisper = create_child(whisper)
+      whisper.update_columns(post_type: Post.types[:whisper])
+
+      loader = described_class.new(topic: topic, guardian: user.guardian)
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3, starting_depth: 0)
+      lazy_loaded = loader.flat_descendants_scope(depth_2.post_number, sort: "top").map(&:id)
+
+      expect(tree[:children_map][depth_2.post_number].map(&:id)).to eq([visible_below_whisper.id])
+      expect(lazy_loaded).to eq([visible_below_whisper.id])
+    end
+  end
 end

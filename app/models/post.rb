@@ -908,9 +908,7 @@ class Post < ActiveRecord::Base
   end
 
   def unsubscribe_url(user)
-    key_value = UnsubscribeKey.create_key_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
-
-    "#{Discourse.base_url}/email/unsubscribe/#{key_value}"
+    UnsubscribeKey.create_url_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
   end
 
   def self.url(slug, topic_id, post_number, opts = nil)
