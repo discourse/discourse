@@ -5474,6 +5474,9 @@ HTML
         { pattern: "a x|a", expected_b: 8_000 },
         { pattern: "a(?: x)?", expected_b: 8_000 },
         { pattern: "a x|a(?= x)", expected_b: 8_000 },
+        { pattern: "a x|a(?= x{1})", expected_b: 8_000 },
+        { pattern: "a x|a(?= x+)", expected_b: 8_000 },
+        { pattern: "a x|a|z$", expected_b: 8_000 },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
         Fabricate(
@@ -5497,6 +5500,56 @@ HTML
         expect(large_elapsed).to be < (small_elapsed * 7 + 0.05),
         "#{entry[:pattern]} scaled superlinearly (#{small_elapsed}s -> #{large_elapsed}s)"
       end
+    end
+
+    it "cooks greedy regexp spans with word boundaries across many censored ranges in roughly linear time" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "x")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'a.*z\b|a',
+        replacement: "b",
+        case_sensitive: true,
+      )
+
+      PrettyText.cook("warm up the v8 context")
+      small_raw = "#{"aaaax" * 2_400}z :smile:"
+      large_raw = "#{"aaaax" * 9_600}z :smile:"
+
+      small_elapsed = 3.times.map { Benchmark.realtime { PrettyText.cook(small_raw) } }.sort[1]
+      large_cooked = nil
+      large_elapsed =
+        3.times.map { Benchmark.realtime { large_cooked = PrettyText.cook(large_raw) } }.sort[1]
+
+      expect(large_cooked.count(WordWatcher::REPLACEMENT_LETTER)).to eq(9_600)
+      expect(large_cooked.count("b")).to eq(38_400)
+      expect(large_cooked).to include('title=":smile:"')
+      expect(large_elapsed).to be < 1
+      expect(large_elapsed).to be < (small_elapsed * 7 + 0.05)
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|go\b',
+        replacement: "OK",
+        case_sensitive: true,
+      )
+      PrettyText.cook("warm up the v8 context")
+
+      small_red = "#{"red go " * 2_000}green :heart:"
+      large_red = "#{"red go " * 8_000}green :heart:"
+      small_red_elapsed = 3.times.map { Benchmark.realtime { PrettyText.cook(small_red) } }.sort[1]
+      large_red_cooked = nil
+      large_red_elapsed =
+        3.times.map { Benchmark.realtime { large_red_cooked = PrettyText.cook(large_red) } }.sort[1]
+
+      expect(large_red_cooked.scan("OK").size).to eq(8_000)
+      expect(large_red_cooked).to include('title=":heart:"')
+      expect(large_red_elapsed).to be < 1
+      expect(large_red_elapsed).to be < (small_red_elapsed * 7 + 0.05)
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do

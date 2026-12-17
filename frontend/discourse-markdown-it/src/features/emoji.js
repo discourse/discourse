@@ -448,6 +448,8 @@ function findCensoredRangesWithDenyList(
   return mappedRanges;
 }
 
+const MAX_FINITE_LOOKAHEAD_LEN = 1024;
+
 function pushCapturedMatch(match, out) {
   const captured = match[1];
   if (captured !== undefined) {
@@ -457,6 +459,196 @@ function pushCapturedMatch(match, out) {
       end: matchIndex + captured.length,
     });
   }
+}
+
+function skipCharClass(source, startIdx) {
+  let i = startIdx + 1;
+  while (i < source.length && source[i] !== "]") {
+    i += source[i] === "\\" ? 2 : 1;
+  }
+  return i < source.length ? i + 1 : source.length;
+}
+
+function measureLookaheadSequence(source, startIdx) {
+  let i = startIdx;
+  let branchAdvance = 0;
+  let branchMaxReach = 0;
+  let maxAdvance = 0;
+  let maxReach = 0;
+
+  while (i < source.length && source[i] !== ")") {
+    const ch = source[i];
+    if (ch === "|") {
+      if (branchAdvance > maxAdvance) {
+        maxAdvance = branchAdvance;
+      }
+      if (branchMaxReach > maxReach) {
+        maxReach = branchMaxReach;
+      }
+      branchAdvance = 0;
+      branchMaxReach = 0;
+      i++;
+      continue;
+    }
+
+    let atomAdvance = 0;
+    let atomReach = 0;
+
+    if (ch === "\\") {
+      const esc = source[i + 1];
+      if (!esc) {
+        return null;
+      }
+      if (esc === "b" || esc === "B") {
+        atomAdvance = 0;
+        atomReach = 1;
+      } else if (
+        (esc >= "0" && esc <= "9") ||
+        esc === "k" ||
+        esc === "p" ||
+        esc === "P" ||
+        esc === "x" ||
+        esc === "u" ||
+        esc === "c"
+      ) {
+        return null;
+      } else {
+        atomAdvance = 1;
+        atomReach = 1;
+      }
+      i += 2;
+    } else if (ch === "[") {
+      i = skipCharClass(source, i);
+      atomAdvance = 1;
+      atomReach = 1;
+    } else if (ch === "$") {
+      return null;
+    } else if (ch === "^") {
+      i++;
+    } else if (ch === "(") {
+      if (source[i + 1] === "?") {
+        const kind = source[i + 2];
+        if (kind === "=" || kind === "!") {
+          const sub = measureLookaheadSequence(source, i + 3);
+          if (!sub) {
+            return null;
+          }
+          atomAdvance = 0;
+          atomReach = sub.maxReach;
+          i = sub.endIdx;
+        } else if (kind === ":") {
+          const sub = measureLookaheadSequence(source, i + 3);
+          if (!sub) {
+            return null;
+          }
+          atomAdvance = sub.maxAdvance;
+          atomReach = sub.maxReach;
+          i = sub.endIdx;
+        } else if (
+          kind === "<" &&
+          source[i + 3] !== "=" &&
+          source[i + 3] !== "!"
+        ) {
+          const close = source.indexOf(">", i + 3);
+          if (close === -1) {
+            return null;
+          }
+          const sub = measureLookaheadSequence(source, close + 1);
+          if (!sub) {
+            return null;
+          }
+          atomAdvance = sub.maxAdvance;
+          atomReach = sub.maxReach;
+          i = sub.endIdx;
+        } else {
+          return null;
+        }
+      } else {
+        const sub = measureLookaheadSequence(source, i + 1);
+        if (!sub) {
+          return null;
+        }
+        atomAdvance = sub.maxAdvance;
+        atomReach = sub.maxReach;
+        i = sub.endIdx;
+      }
+    } else if (ch === "*" || ch === "+" || ch === "?") {
+      return null;
+    } else {
+      atomAdvance = 1;
+      atomReach = 1;
+      i++;
+    }
+
+    const q = source[i];
+    if (q === "*" || q === "+") {
+      return null;
+    } else if (q === "?") {
+      i++;
+      if (source[i] === "?") {
+        i++;
+      }
+    } else if (q === "{") {
+      let j = i + 1;
+      let minDigits = "";
+      while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+        minDigits += source[j++];
+      }
+      if (minDigits.length > 0 && (source[j] === "}" || source[j] === ",")) {
+        let maxCount;
+        if (source[j] === "}") {
+          maxCount = Number(minDigits);
+          j++;
+        } else {
+          j++;
+          let maxDigits = "";
+          while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+            maxDigits += source[j++];
+          }
+          if (source[j] !== "}" || maxDigits.length === 0) {
+            return null;
+          }
+          maxCount = Number(maxDigits);
+          j++;
+        }
+        if (source[j] === "?") {
+          j++;
+        }
+        i = j;
+        if (maxCount === 0) {
+          atomAdvance = 0;
+          atomReach = 0;
+        } else {
+          atomReach = atomAdvance * (maxCount - 1) + atomReach;
+          atomAdvance *= maxCount;
+        }
+      }
+    }
+
+    if (branchAdvance + atomReach > branchMaxReach) {
+      branchMaxReach = branchAdvance + atomReach;
+    }
+    branchAdvance += atomAdvance;
+    if (
+      branchMaxReach > MAX_FINITE_LOOKAHEAD_LEN ||
+      branchAdvance > MAX_FINITE_LOOKAHEAD_LEN
+    ) {
+      return null;
+    }
+  }
+
+  if (i >= source.length || source[i] !== ")") {
+    return null;
+  }
+
+  if (branchAdvance > maxAdvance) {
+    maxAdvance = branchAdvance;
+  }
+  if (branchMaxReach > maxReach) {
+    maxReach = branchMaxReach;
+  }
+
+  return { endIdx: i + 1, maxAdvance, maxReach };
 }
 
 function analyzeRightContext(source) {
@@ -485,21 +677,15 @@ function analyzeRightContext(source) {
     }
 
     if (ch === "[") {
-      i++;
-      while (i < source.length && source[i] !== "]") {
-        if (source[i] === "\\") {
-          i += 2;
-        } else {
-          i++;
-        }
-      }
-      i++;
+      i = skipCharClass(source, i);
       continue;
     }
 
     if (ch === "$") {
       hasRightContext = true;
-      maxLookaheadLen = Infinity;
+      if (maxLookaheadLen < 1) {
+        maxLookaheadLen = 1;
+      }
       i++;
       continue;
     }
@@ -518,66 +704,15 @@ function analyzeRightContext(source) {
         }
       } else if (kind === "=" || kind === "!") {
         hasRightContext = true;
-        i += 3;
-        let len = 0;
-        let unbounded = false;
-        while (i < source.length && source[i] !== ")") {
-          const inner = source[i];
-          if (inner === "\\") {
-            const esc = source[i + 1];
-            if (
-              !esc ||
-              (esc >= "0" && esc <= "9") ||
-              esc === "k" ||
-              esc === "p" ||
-              esc === "P" ||
-              esc === "x" ||
-              esc === "u" ||
-              esc === "c"
-            ) {
-              unbounded = true;
-              break;
-            }
-            len++;
-            i += 2;
-            continue;
-          }
-          if (inner === "[") {
-            i++;
-            while (i < source.length && source[i] !== "]") {
-              if (source[i] === "\\") {
-                i += 2;
-              } else {
-                i++;
-              }
-            }
-            len++;
-            i++;
-            continue;
-          }
-          if (
-            inner === "*" ||
-            inner === "+" ||
-            inner === "?" ||
-            inner === "{" ||
-            inner === "(" ||
-            inner === "|" ||
-            inner === "$"
-          ) {
-            unbounded = true;
-            break;
-          }
-          len++;
-          i++;
-        }
-        if (unbounded || i >= source.length) {
+        const measured = measureLookaheadSequence(source, i + 3);
+        if (!measured) {
           maxLookaheadLen = Infinity;
           break;
         }
-        if (len > maxLookaheadLen) {
-          maxLookaheadLen = len;
+        if (measured.maxReach > maxLookaheadLen) {
+          maxLookaheadLen = measured.maxReach;
         }
-        i++;
+        i = measured.endIdx;
         continue;
       }
     }
@@ -588,16 +723,103 @@ function analyzeRightContext(source) {
   return { hasRightContext, maxLookaheadLen };
 }
 
-function getBoundedStickyRegex(regex, rem, cache) {
+function splitTopLevelAlternation(source, flags) {
+  if (source.length < 3 || source[0] !== "(" || source[1] === "?") {
+    return null;
+  }
+
+  let depth = 0;
+  let innerEnd = -1;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      i++;
+    } else if (ch === "[") {
+      i = skipCharClass(source, i) - 1;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) {
+        innerEnd = i;
+        break;
+      }
+    }
+  }
+
+  if (innerEnd !== source.length - 1) {
+    return null;
+  }
+
+  const inner = source.slice(1, -1);
+  const parts = [];
+  let partStart = 0;
+  depth = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === "\\") {
+      const next = inner[i + 1];
+      if (next >= "1" && next <= "9") {
+        return null;
+      }
+      i++;
+    } else if (ch === "[") {
+      i = skipCharClass(inner, i) - 1;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+    } else if (ch === "|" && depth === 0) {
+      parts.push(inner.slice(partStart, i));
+      partStart = i + 1;
+    }
+  }
+
+  if (parts.length === 0) {
+    return null;
+  }
+  parts.push(inner.slice(partStart));
+
+  const stickyFlags = `${flags.replace("g", "")}y`;
+  return parts.map((part) => {
+    const wrapped = `(${part})`;
+    return {
+      sticky: new RegExp(wrapped, stickyFlags),
+      context: analyzeRightContext(wrapped),
+    };
+  });
+}
+
+function getBoundedRegex(regex, rem, sticky, cache) {
   let bounded = cache.get(rem);
   if (!bounded) {
+    const baseFlags = regex.flags.replace("g", "").replace("y", "");
     bounded = new RegExp(
       `(?:${regex.source})(?=[\\s\\S]{${rem}})`,
-      `${regex.flags.replace("g", "")}y`
+      `${baseFlags}${sticky ? "y" : "g"}`
     );
     cache.set(rem, bounded);
   }
   return bounded;
+}
+
+function matchBoundedStickyAtStart(
+  regex,
+  rightContext,
+  str,
+  fullStart,
+  gapEnd,
+  cache
+) {
+  const checkEnd =
+    rightContext.maxLookaheadLen < Infinity
+      ? Math.min(str.length, gapEnd + rightContext.maxLookaheadLen)
+      : str.length;
+  const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
+  const rem = checkStr.length - gapEnd;
+  const bounded = getBoundedRegex(regex, rem, true, cache);
+  bounded.lastIndex = fullStart;
+  return bounded.exec(checkStr);
 }
 
 function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
@@ -617,6 +839,33 @@ function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
   }
 }
 
+function scanFiniteContextGap(
+  regex,
+  str,
+  gapStart,
+  gapEnd,
+  maxLookaheadLen,
+  boundedGlobalCache,
+  out
+) {
+  const checkEnd = Math.min(str.length, gapEnd + maxLookaheadLen);
+  const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
+  const rem = checkStr.length - gapEnd;
+  const boundedGlobal = getBoundedRegex(regex, rem, false, boundedGlobalCache);
+  boundedGlobal.lastIndex = gapStart;
+  let match = boundedGlobal.exec(checkStr);
+  while (match) {
+    pushCapturedMatch(match, out);
+    if (match[0].length === 0) {
+      boundedGlobal.lastIndex = match.index + 1;
+      if (boundedGlobal.lastIndex > gapEnd) {
+        break;
+      }
+    }
+    match = boundedGlobal.exec(checkStr);
+  }
+}
+
 function findReplacerMatches(
   regex,
   str,
@@ -628,6 +877,7 @@ function findReplacerMatches(
   regex.lastIndex = 0;
   let cIdx = 0;
   let boundedCache = null;
+  let branchBoundedCaches = null;
   let match = regex.exec(str);
   while (match) {
     const captured = match[1];
@@ -646,7 +896,7 @@ function findReplacerMatches(
           cIdx < censoredRanges.length &&
           censoredRanges[cIdx].start < fullEnd
         ) {
-          if (unicode || !rightContext.hasRightContext) {
+          if (unicode || rightContext.maxLookaheadLen < Infinity) {
             let lastOverlap = cIdx;
             while (
               lastOverlap + 1 < censoredRanges.length &&
@@ -656,10 +906,26 @@ function findReplacerMatches(
             }
 
             let searchPos = fullStart;
+            const finiteRightContext = !unicode && rightContext.hasRightContext;
+            if (finiteRightContext) {
+              boundedCache ??= new Map();
+            }
             for (let r = cIdx; r <= lastOverlap; r++) {
               const gapEnd = censoredRanges[r].start;
               if (searchPos < gapEnd) {
-                scanUncensoredGap(regex, str, searchPos, gapEnd, out);
+                if (finiteRightContext) {
+                  scanFiniteContextGap(
+                    regex,
+                    str,
+                    searchPos,
+                    gapEnd,
+                    rightContext.maxLookaheadLen,
+                    boundedCache,
+                    out
+                  );
+                } else {
+                  scanUncensoredGap(regex, str, searchPos, gapEnd, out);
+                }
               }
               searchPos = censoredRanges[r].end;
             }
@@ -667,17 +933,58 @@ function findReplacerMatches(
             cIdx = lastOverlap + 1;
           } else if (fullStart < censoredRanges[cIdx].start) {
             const gapEnd = censoredRanges[cIdx].start;
-            const checkEnd =
-              rightContext.maxLookaheadLen < Infinity
-                ? Math.min(str.length, gapEnd + rightContext.maxLookaheadLen)
-                : str.length;
-            const checkStr =
-              checkEnd < str.length ? str.slice(0, checkEnd) : str;
-            const rem = checkStr.length - gapEnd;
-            boundedCache ??= new Map();
-            const bounded = getBoundedStickyRegex(regex, rem, boundedCache);
-            bounded.lastIndex = fullStart;
-            const shorter = bounded.exec(checkStr);
+            let shorter = null;
+            if (rightContext.stickyBranches) {
+              let gapSlice = null;
+              for (const branch of rightContext.stickyBranches) {
+                if (!branch.context.hasRightContext) {
+                  gapSlice ??= str.slice(0, gapEnd);
+                  branch.sticky.lastIndex = fullStart;
+                  const bMatch = branch.sticky.exec(gapSlice);
+                  if (bMatch) {
+                    shorter = bMatch;
+                    break;
+                  }
+                } else {
+                  branch.sticky.lastIndex = fullStart;
+                  const bMatch = branch.sticky.exec(str);
+                  if (bMatch) {
+                    if (bMatch.index + bMatch[0].length <= gapEnd) {
+                      shorter = bMatch;
+                      break;
+                    }
+                    branchBoundedCaches ??= new Map();
+                    let branchCache = branchBoundedCaches.get(branch);
+                    if (!branchCache) {
+                      branchCache = new Map();
+                      branchBoundedCaches.set(branch, branchCache);
+                    }
+                    const sub = matchBoundedStickyAtStart(
+                      branch.sticky,
+                      branch.context,
+                      str,
+                      fullStart,
+                      gapEnd,
+                      branchCache
+                    );
+                    if (sub) {
+                      shorter = sub;
+                      break;
+                    }
+                  }
+                }
+              }
+            } else {
+              boundedCache ??= new Map();
+              shorter = matchBoundedStickyAtStart(
+                regex,
+                rightContext,
+                str,
+                fullStart,
+                gapEnd,
+                boundedCache
+              );
+            }
             if (shorter) {
               pushCapturedMatch(shorter, out);
               regex.lastIndex = fullStart + Math.max(shorter[0].length, 1);
@@ -963,14 +1270,23 @@ export function setup(helper) {
     const flags = unicode ? "gu" : "g";
     const replacers = md.options.discourse.watchedWordsReplace
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
-          ([regexpString, options]) => ({
-            regex: new RegExp(regexpString, flags),
-            replacement: options.replacement ?? "",
-            unicode,
-            rightContext: unicode
+          ([regexpString, options]) => {
+            const rightContext = unicode
               ? { hasRightContext: false, maxLookaheadLen: 0 }
-              : analyzeRightContext(regexpString),
-          })
+              : analyzeRightContext(regexpString);
+            if (!unicode && rightContext.maxLookaheadLen === Infinity) {
+              rightContext.stickyBranches = splitTopLevelAlternation(
+                regexpString,
+                flags
+              );
+            }
+            return {
+              regex: new RegExp(regexpString, flags),
+              replacement: options.replacement ?? "",
+              unicode,
+              rightContext,
+            };
+          }
         )
       : [];
     const watchedWordReplacers = replacers.length > 0 ? replacers : null;
