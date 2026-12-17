@@ -118,4 +118,18 @@ export default class AdminWatchedWordsController extends Controller {
       },
     });
   }
+<<<<<<< refs/backport/target
+=======
+
+  @bind
+  async _onUploadMessage(message) {
+    if (message.words_updated > 0) {
+      await this.updateAllWords();
+    }
+
+    if (message.errors?.length) {
+      popupAjaxError({ responseJSON: { errors: message.errors } });
+    }
+  }
+>>>>>>> refs/backport/source
 }

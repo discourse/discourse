@@ -6,7 +6,19 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+<<<<<<< refs/backport/target
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+=======
+import { cloneJSON } from "discourse/lib/object";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
+import {
+  acceptance,
+  publishToMessageBus,
+} from "discourse/tests/helpers/qunit-helpers";
+>>>>>>> refs/backport/source
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Watched Words", function (needs) {
@@ -160,6 +172,24 @@ acceptance("Admin - Watched Words", function (needs) {
     await click(".show-words-checkbox");
 
     assert.dom(".watched-word").doesNotExist();
+  });
+
+  test("displays CSV upload validation errors from message bus", async function (assert) {
+    await visit("/admin/customize/watched_words/action/replace");
+
+    await publishToMessageBus("/watched_words/upload", {
+      words_updated: 0,
+      errors: [
+        "astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)",
+      ],
+    });
+
+    assert
+      .dom(".dialog-body")
+      .containsText(
+        "astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)",
+        "displays the rejected row validation error in the dialog"
+      );
   });
 });
 
