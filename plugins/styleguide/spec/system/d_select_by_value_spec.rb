@@ -69,6 +69,11 @@ describe "UiKit | DSelect page object by value" do
         %i[message empty],
         %i[has_message? empty],
         %i[has_no_message? empty],
+        [:group_headers],
+        %i[has_group_headers? Fruit],
+        [:has_no_group_headers?],
+        %i[has_divider_before? draft],
+        [:has_no_dividers?],
       ].each do |name, *args|
         expect { other.public_send(name, *args) }.to raise_error(
           Capybara::ExpectationNotMet,
@@ -324,6 +329,41 @@ describe "UiKit | DSelect page object by value" do
     expect(form.field("mountain")).to have_value("etna")
     form.field("mountains").select("Zugspitze")
     expect(form.field("mountains")).to have_value("mont-blanc,zugspitze")
+
+    visit "/styleguide/molecules/select?group=content"
+    divided = select_at("sg-dividers-on")
+    divided.open
+    expect(divided).to have_dividers_before("elbrus", "fuji", "hermon")
+    expect(divided).to have_no_dividers_before("elbrus")
+    expect(divided).to have_divider_before("fuji")
+    expect(divided).to have_divider_after("kazbek")
+    expect(divided).to have_no_divider_before("mont-blanc")
+    expect(divided).to have_no_divider_after("mont-blanc")
+    expect(divided).to have_no_group_headers
+    expect(divided.group_headers).to eq([])
+    using_wait_time(0) do
+      expect(divided.has_divider_before?("matterhorn")).to eq(false)
+      expect(divided.has_no_divider_after?("etna")).to eq(false)
+      expect(divided.has_divider_before?("no-such-row")).to eq(false)
+      expect(divided.has_no_divider_before?("no-such-row")).to eq(false)
+      expect(divided.has_no_dividers?).to eq(false)
+      expect(divided.has_dividers_before?("fuji", "elbrus", "hermon")).to eq(false)
+    end
+    divided.close
+    flat = select_at("sg-dividers-off")
+    flat.open
+    expect(flat).to have_no_dividers
+    flat.close
+    grouped = select_at("sg-grouped")
+    grouped.open
+    headers = ["Aa Latin", "Жж Cyrillic", "山 Chinese, Japanese and Korean", "ع א Right-to-left"]
+    expect(grouped).to have_group_headers(*headers)
+    expect(grouped.group_headers.first).to eq(headers.first)
+    using_wait_time(0) do
+      expect(grouped.has_group_headers?(*headers.reverse)).to eq(false)
+      expect(grouped.has_no_group_headers?).to eq(false)
+    end
+    grouped.close
   end
 
   it "works on mobile", mobile: true do

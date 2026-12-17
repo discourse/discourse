@@ -1409,9 +1409,11 @@ acceptance("Blog themes", function (needs) {
       );
 
     await dSelect(startFrom).open();
-    assert
-      .dom(".d-select__group-header")
-      .exists({ count: 2 }, "included themes and saved drafts are grouped");
+    assert.strictEqual(
+      dSelect(startFrom).groupHeaders().length,
+      2,
+      "included themes and saved drafts are grouped"
+    );
 
     await dSelect(startFrom).select("discourse-blog");
     assert.strictEqual(

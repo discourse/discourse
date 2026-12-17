@@ -9,13 +9,6 @@ import { enableVirtualization } from "discourse/ui-kit/-internals/windowing/virt
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 
-/** The text of every group heading in the open list, in order. */
-function headings() {
-  return [...document.querySelectorAll(".d-select__group-header")].map(
-    (header) => header.textContent.trim()
-  );
-}
-
 /** Scrolls the open list to its end, so the windowed list draws its last rows. */
 async function scrollToEnd() {
   const list = [
@@ -132,7 +125,7 @@ module(
       const select = dSelect();
       await select.open();
 
-      assert.deepEqual(headings().slice(0, 2), [
+      assert.deepEqual(dSelect().groupHeaders().slice(0, 2), [
         "Your device's time zone",
         "Europe",
       ]);
@@ -147,7 +140,7 @@ module(
 
       await select.search("spain");
       assert.deepEqual(
-        headings(),
+        dSelect().groupHeaders(),
         ["Europe", "Africa", "Americas", "Atlantic Ocean"],
         "the device's region, then the others by name"
       );
@@ -162,7 +155,7 @@ module(
 
       await select.search("spain");
       assert.deepEqual(
-        headings(),
+        dSelect().groupHeaders(),
         ["Africa", "Americas", "Atlantic Ocean", "Europe"],
         "neither the device's zone nor its region comes first"
       );
@@ -170,7 +163,11 @@ module(
       await select.search("lisbon");
 
       assert.dSelect().hasOptions(["Europe/Lisbon"]);
-      assert.deepEqual(headings(), ["Europe"], "it can still be found");
+      assert.deepEqual(
+        dSelect().groupHeaders(),
+        ["Europe"],
+        "it can still be found"
+      );
     });
 
     test("time zones: lists UTC last, under its own heading", async function (assert) {
@@ -180,7 +177,7 @@ module(
       await scrollToEnd();
 
       assert.strictEqual(select.options().at(-1).value, "UTC");
-      assert.strictEqual(headings().at(-1), "UTC");
+      assert.strictEqual(dSelect().groupHeaders().at(-1), "UTC");
       assert
         .dom(select.optionElement("UTC"))
         .includesText("Coordinated Universal Time", "UTC is named in full");
@@ -196,7 +193,7 @@ module(
 
       assert.dSelect().hasOptions(["Europe/Lisbon"]);
       assert.deepEqual(
-        headings(),
+        dSelect().groupHeaders(),
         ["Europe"],
         "no shortcut to the zone already held"
       );
@@ -380,7 +377,7 @@ module(
         "a chip names its zone"
       );
       assert.strictEqual(
-        headings()[0],
+        dSelect().groupHeaders()[0],
         i18n("timezone_input.device"),
         "the device's zone stays first once picked, so the open list doesn't move"
       );

@@ -166,15 +166,12 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
       await showWithMcpTools(this);
       await dSelect(".ai-agent-tools-modal__mobile-groups").open();
 
-      assert.deepEqual(
-        [...document.querySelectorAll(".d-select__group-header")].map(
-          (header) => header.textContent.trim()
-        ),
-        [
+      assert
+        .dSelect(".ai-agent-tools-modal__mobile-groups")
+        .hasGroupHeaders([
           i18n("discourse_ai.ai_agent.mcp_servers"),
           i18n("discourse_ai.ai_agent.tools_modal.groups"),
-        ]
-      );
+        ]);
     });
 
     test("the narrow group picker lists groups without headers when there are no MCP servers", async function (assert) {
@@ -185,8 +182,10 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
       await settled();
       await dSelect(".ai-agent-tools-modal__mobile-groups").open();
 
-      assert.dom(".d-select__group-header").doesNotExist();
-      assert.dom(".d-select__divider").doesNotExist();
+      assert
+        .dSelect(".ai-agent-tools-modal__mobile-groups")
+        .hasNoGroupHeaders()
+        .hasNoDividers();
       assert.true(
         dSelect(".ai-agent-tools-modal__mobile-groups").options().length > 0
       );

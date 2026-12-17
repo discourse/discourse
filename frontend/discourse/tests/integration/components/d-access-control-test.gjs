@@ -813,15 +813,15 @@ module("Integration | Component | DAccessControl", function (hooks) {
       "names the select after the row's grantee"
     );
 
-    await expandPermissionMenu();
+    const menu = await expandPermissionMenu();
 
-    assert.deepEqual(
-      findAll("[role='option'], .d-select__divider").map((row) =>
-        row.classList.contains("d-select__divider") ? "|" : row.dataset.value
-      ),
-      ["view", "edit", "|", "remove"],
-      "Remove follows the permissions, after a divider"
-    );
+    assert
+      .dSelect(menu)
+      .hasOptions(["view", "edit", "remove"])
+      .hasDividersBefore(
+        ["remove"],
+        "Remove follows the permissions, after a divider"
+      );
   });
 
   test("announces the grantee it removes", async function (assert) {

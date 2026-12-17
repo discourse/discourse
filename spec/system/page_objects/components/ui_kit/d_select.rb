@@ -255,6 +255,16 @@ module PageObjects
           root["data-name"]
         end
 
+        # The text each group header of the open list shows, in order. A read, like `options`.
+        def group_headers
+          require_open
+          all(
+            "#{linked_panel_selector} .d-select__group-header",
+            minimum: 0,
+            wait: 0,
+          ).map { |header| header.text.gsub(/\s+/, " ").strip }
+        end
+
         # The text the open list shows for the `kind` message, or nil when it shows none. A read,
         # like `options`.
         def message(kind)
@@ -483,6 +493,57 @@ module PageObjects
 
         def has_no_none_option?
           kind_match?("none", nil, negative: true)
+        end
+
+        # Whether a divider sits right before the listed row for `value`. A row that isn't listed
+        # fails this and its twin, so a check can't pass on the wrong value.
+        def has_divider_before?(value)
+          divider_match?(value, :before, true)
+        end
+
+        def has_no_divider_before?(value)
+          divider_match?(value, :before, false)
+        end
+
+        # Whether a divider sits right after the listed row for `value`.
+        def has_divider_after?(value)
+          divider_match?(value, :after, true)
+        end
+
+        def has_no_divider_after?(value)
+          divider_match?(value, :after, false)
+        end
+
+        # Whether the dividers sit right before exactly these rows, in order, walking a windowed
+        # list.
+        def has_dividers_before?(*values)
+          require_open
+          page.has_css?(root_selector) { rows_after_dividers == values.flatten.map(&:to_s) }
+        end
+
+        def has_no_dividers_before?(*values)
+          require_open
+          page.has_css?(root_selector) { rows_after_dividers != values.flatten.map(&:to_s) }
+        end
+
+        # Whether the open list draws no divider, walking a windowed list.
+        def has_no_dividers?
+          require_open
+          page.has_css?(root_selector) { divided_values.none?(&:nil?) }
+        end
+
+        # Whether the open list's group headers show these texts, in order, walking a windowed
+        # list.
+        def has_group_headers?(*texts)
+          require_open
+          page.has_css?(root_selector) { walked_group_headers == texts.flatten.map(&:to_s) }
+        end
+
+        # Whether the open list has no group headers at all, walking a windowed list. Unlike
+        # `has_no_options?`, it takes no texts.
+        def has_no_group_headers?
+          require_open
+          page.has_css?(root_selector) { walked_group_headers.empty? }
         end
 
         # Whether the open list shows the `kind` message, with exactly `text` when given.
@@ -728,35 +789,58 @@ module PageObjects
         # Every listed row, walking a windowed list from top to bottom: slower than `options`,
         # which reads only the mounted rows.
         def walk_options
+          walk_rows
+            .select { |row| row["type"] == "option" }
+            .map { |row| Option.new(**row.except("type").transform_keys(&:to_sym)) }
+        end
+
+        # Every row of the open list in order, walking a windowed list from top to bottom: each
+        # option as `READ_ROW_JS` reads it, and each divider and group header, by its `type`.
+        def walk_rows
           require_open
           panel = find(linked_panel_selector)
           # Walks every window in the browser: a round trip per window is too slow for long lists.
-          rows = page.evaluate_async_script(<<~JS, panel)
+          page.evaluate_async_script(<<~JS, panel)
             const [panel, done] = arguments;
             const viewport = panel.querySelector(".d-virtual-list");
             const readRow = #{READ_ROW_JS};
+            const shownText = (element) => {
+              const copy = element.cloneNode(true);
+              copy.querySelectorAll("[hidden]").forEach((part) => part.remove());
+              return (copy.textContent ?? "").replace(/\\s+/g, " ").trim();
+            };
+            const readItem = (item) => {
+              if (item.classList.contains("d-select__divider")) {
+                return { type: "divider" };
+              }
+              if (item.classList.contains("d-select__group-header")) {
+                return { type: "header", text: shownText(item) };
+              }
+              return { type: "option", ...readRow(item) };
+            };
+            const ITEMS = '[role="option"][data-value], .d-select__divider, .d-select__group-header';
             const rows = new Map();
             const finish = () => done([...rows].sort(([a], [b]) => a - b).map(([, row]) => row));
             // Returns how far to scroll so the last row of the run that starts in view comes to
             // the top, which skips no row. The list also keeps the held row mounted wherever it
             // scrolls, so a mounted row past a gap in the indexes is not part of that run.
             const collect = () => {
-              const options = [...panel.querySelectorAll('[role="option"][data-value]')].sort(
+              const items = [...panel.querySelectorAll(ITEMS)].sort(
                 (a, b) => a.dataset.index - b.dataset.index
               );
-              for (const option of options) {
-                rows.set(Number(option.dataset.index), readRow(option));
+              for (const item of items) {
+                rows.set(Number(item.dataset.index), readItem(item));
               }
               const bottom = viewport?.getBoundingClientRect().bottom ?? Infinity;
-              let at = options.findLastIndex((option) => option.getBoundingClientRect().top < bottom);
+              let at = items.findLastIndex((item) => item.getBoundingClientRect().top < bottom);
               while (
                 at >= 0 &&
-                at + 1 < options.length &&
-                Number(options[at + 1].dataset.index) === Number(options[at].dataset.index) + 1
+                at + 1 < items.length &&
+                Number(items[at + 1].dataset.index) === Number(items[at].dataset.index) + 1
               ) {
                 at++;
               }
-              const last = options[at];
+              const last = items[at];
               const offset = last
                 ? last.getBoundingClientRect().top - viewport?.getBoundingClientRect().top
                 : 0;
@@ -781,7 +865,33 @@ module PageObjects
               }
             })();
           JS
-          rows.map { |row| Option.new(**row.transform_keys(&:to_sym)) }
+        end
+
+        # The open list's option values in order, with nil for each divider, walking a windowed
+        # list. A divider only sits between two options, so its neighbours are the rows around it.
+        def divided_values
+          walk_rows
+            .reject { |row| row["type"] == "header" }
+            .map { |row| row["type"] == "divider" ? nil : row["value"] }
+        end
+
+        def divider_match?(value, side, expected)
+          require_open
+          page.has_css?(root_selector) do
+            values = divided_values
+            index = values.index(value.to_s)
+            neighbour = side == :before ? index.to_i - 1 : index.to_i + 1
+            found = neighbour >= 0 && neighbour < values.size && values[neighbour].nil?
+            !index.nil? && found == expected
+          end
+        end
+
+        def rows_after_dividers
+          divided_values.each_cons(2).filter_map { |previous, row| row if previous.nil? && row }
+        end
+
+        def walked_group_headers
+          walk_rows.select { |row| row["type"] == "header" }.map { |row| row["text"] }
         end
 
         # Persistent lists have no trigger to open.

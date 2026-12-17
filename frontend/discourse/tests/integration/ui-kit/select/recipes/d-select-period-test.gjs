@@ -157,22 +157,18 @@ module(
       );
       await dSelect().open();
 
-      assert.deepEqual(
-        [
-          ...document.querySelectorAll("[role='option'], .d-select__divider"),
-        ].map((element) => element.dataset.value ?? "divider"),
-        [
+      assert
+        .dSelect()
+        .hasOptions([
           "all",
-          "divider",
           "yearly",
           "quarterly",
           "monthly",
           "weekly",
           "daily",
-          "divider",
           "custom",
-        ]
-      );
+        ])
+        .hasDividersBefore(["yearly", "custom"]);
     });
 
     test("period: lists only the periods it is given", async function (assert) {

@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, findAll, render, settled } from "@ember/test-helpers";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
@@ -47,12 +47,6 @@ function fullPalette(id, name, { selected = "e8e6d3" } = {}) {
 function swatchColors(element) {
   return [...element.querySelectorAll(".d-select-color-palette__swatch")].map(
     (swatch) => getComputedStyle(swatch).backgroundColor
-  );
-}
-
-function headings() {
-  return findAll(".d-select__group-header").map((header) =>
-    header.textContent.trim()
   );
 }
 
@@ -192,7 +186,11 @@ module(
         palettes.value = next;
         await settled();
 
-        assert.deepEqual(headings(), expected, `${name}: headings`);
+        assert.deepEqual(
+          dSelect().groupHeaders(),
+          expected,
+          `${name}: headings`
+        );
         assert.dSelect().hasOptions(options, `${name}: options`);
       }
     });

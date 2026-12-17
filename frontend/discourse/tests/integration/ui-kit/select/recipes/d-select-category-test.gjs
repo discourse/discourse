@@ -1437,7 +1437,7 @@ module(
           ["category-descendants-1001", "category-descendants-1002"],
           "both footers are group footers"
         );
-        assert.dom(".d-select__divider").doesNotExist("no dividers");
+        assert.dSelect(select()).hasNoDividers("no dividers");
       });
 
       test("a footer comes before the rest of its family, at every level", async function (assert) {

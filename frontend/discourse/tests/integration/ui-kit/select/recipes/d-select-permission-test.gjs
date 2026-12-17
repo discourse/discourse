@@ -12,13 +12,6 @@ const PERMISSIONS = [
   { id: "edit", name: "Editor", description: "Can edit content" },
 ];
 
-/** The listed rows in order: option values, with `|` for each divider. */
-function listedRows() {
-  return findAll("[role='option'], .d-select__divider").map((row) =>
-    row.classList.contains("d-select__divider") ? "|" : row.dataset.value
-  );
-}
-
 /** The texts an element's `aria-describedby` points at, in order. */
 function descriptions(element) {
   return (element.getAttribute("aria-describedby") ?? "")
@@ -44,9 +37,12 @@ module(
 
       await select.open();
 
-      assert.deepEqual(listedRows(), ["view", "edit"]);
-      assert.dSelect(select).hasOptionDescription("view", "Can view content");
-      assert.dSelect(select).hasSelectedOption("edit");
+      assert
+        .dSelect(select)
+        .hasOptions(["view", "edit"])
+        .hasNoDividers()
+        .hasOptionDescription("view", "Can view content")
+        .hasSelectedOption("edit");
     });
 
     test("emits the picked permission's id", async function (assert) {
@@ -73,7 +69,10 @@ module(
       );
       await dSelect().open();
 
-      assert.deepEqual(listedRows(), ["view", "edit"], "no Remove without it");
+      assert
+        .dSelect()
+        .hasOptions(["view", "edit"], "no Remove without it")
+        .hasNoDividers();
     });
 
     test("Remove runs @onRemove instead of picking, and closes the list", async function (assert) {
@@ -95,7 +94,10 @@ module(
       const select = dSelect();
       await select.open();
 
-      assert.deepEqual(listedRows(), ["view", "edit", "|", "remove"]);
+      assert
+        .dSelect(select)
+        .hasOptions(["view", "edit", "remove"])
+        .hasDividersBefore(["remove"]);
       assert
         .dom(select.optionElement("remove"))
         .includesText(i18n("access_control.manage.access_permission_remove"));

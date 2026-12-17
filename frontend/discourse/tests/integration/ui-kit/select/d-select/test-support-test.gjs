@@ -1478,16 +1478,18 @@ module(
         results = captured(assert, () => {
           assert.dSelect().hasOptions(mounted.map((row) => row.value));
           assert.dSelect().hasOptionLabels(mounted.map((row) => row.label));
+          assert.dSelect().hasGroupHeaders([]);
+          assert.dSelect().hasNoGroupHeaders();
+          assert.dSelect().hasDividersBefore([]);
+          assert.dSelect().hasNoDividers();
+          assert.dSelect().hasNoDividerAfter(1);
         });
         assert.deepEqual(
           results.map((result) => [
             result.result,
             result.message.includes("windowed"),
           ]),
-          [
-            [false, true],
-            [false, true],
-          ],
+          Array(7).fill([false, true]),
           "the mounted rows are not the whole list"
         );
 
@@ -1968,6 +1970,104 @@ module(
         assert.throws(
           () => dSelect(".limit .d-select").message("nope"),
           /unknown message kind nope/
+        );
+      });
+
+      test("checks and reads group headers and dividers", async function (assert) {
+        const groupHeader = (key) => `Section ${key}`;
+        const divided = [
+          { id: 1, name: "Apple" },
+          selectOption({ id: 2, name: "Beet" }, { divider: "before" }),
+          { id: 3, name: "Cherry pie" },
+          selectOption({ id: 4, name: "Date" }, { divider: "after" }),
+          { id: 5, name: "Elderberry" },
+        ];
+
+        await render(
+          <template>
+            <div class="divided"><DSelect @options={{divided}} /></div>
+            <div class="grouped"><DSelect
+                @groupBy="section"
+                @groupHeader={{groupHeader}}
+                @options={{SECTIONED}}
+              /></div>
+            <div class="shelved"><DSelect
+                @groupBy="section"
+                @groupHeader={{groupHeader}}
+                @options={{SECTIONED}}
+              >
+                <:groupHeader as |header|>Shelf: {{header.label}}</:groupHeader>
+              </DSelect></div>
+          </template>
+        );
+
+        const list = dSelect(".divided .d-select");
+        await list.open();
+        assert
+          .dSelect(list)
+          .hasDividerBefore(2)
+          .hasDividerAfter(1)
+          .hasDividerAfter(4)
+          .hasDividerBefore(5)
+          .hasNoDividerBefore(1)
+          .hasNoDividerBefore(3)
+          .hasNoDividerAfter(2)
+          .hasNoDividerAfter(5)
+          .hasDividersBefore([2, 5])
+          .hasNoGroupHeaders();
+        assert.deepEqual(list.groupHeaders(), [], "a list with no groups");
+        const divider = captured(assert, () => {
+          assert.dSelect(list).hasDividerBefore(3);
+          assert.dSelect(list).hasDividerAfter(5);
+          assert.dSelect(list).hasNoDividerBefore(2);
+          assert.dSelect(list).hasNoDividerAfter(4);
+          assert.dSelect(list).hasDividerBefore(9);
+          assert.dSelect(list).hasNoDividerAfter(9);
+          assert.dSelect(list).hasDividersBefore([2]);
+          assert.dSelect(list).hasDividersBefore([2, 4]);
+          assert.dSelect(list).hasNoDividers();
+          assert.dSelect(list).hasGroupHeaders(["Section fruit"]);
+        });
+        await list.close();
+
+        const grouped = dSelect(".grouped .d-select");
+        await grouped.open();
+        assert.deepEqual(grouped.groupHeaders(), [
+          "Section fruit",
+          "Section root",
+        ]);
+        assert
+          .dSelect(grouped)
+          .hasGroupHeaders(["Section fruit", "Section root"])
+          .hasNoDividers();
+        const header = captured(assert, () => {
+          assert.dSelect(grouped).hasNoGroupHeaders();
+          assert
+            .dSelect(grouped)
+            .hasGroupHeaders(["Section root", "Section fruit"]);
+        });
+        await grouped.close();
+
+        const shelved = dSelect(".shelved .d-select");
+        await shelved.open();
+        assert.deepEqual(
+          shelved.groupHeaders(),
+          ["Shelf: Section fruit", "Shelf: Section root"],
+          "a header block's text, not the hidden label"
+        );
+        await shelved.close();
+
+        const closed = captured(assert, () => {
+          assert.dSelect(shelved).hasNoGroupHeaders();
+          assert.dSelect(shelved).hasNoDividers();
+          assert.dSelect(shelved).hasNoDividerBefore(1);
+        });
+        assert.throws(() => shelved.groupHeaders(), /closed/);
+
+        assert.deepEqual(
+          [...divider, ...header, ...closed].map((result) => result.result),
+          Array(15).fill(false),
+          "each wrong expectation fails"
         );
       });
 

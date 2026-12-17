@@ -277,9 +277,10 @@ acceptance(
       await visit("/u/charlie/preferences/profile");
       await dSelect(TIMEZONE_FIELD).open();
 
-      assert
-        .dom(".d-select__group-header")
-        .exists("the zones are listed by region");
+      assert.true(
+        dSelect(TIMEZONE_FIELD).groupHeaders().length > 0,
+        "the zones are listed by region"
+      );
       assert
         .dom(".d-select__panel")
         .doesNotIncludeText(i18n("timezone_input.device"));
