@@ -108,6 +108,7 @@ class PostRevisor
   attr_reader :category_changed, :post_revision, :opts, :editor
 
   def initialize(post, topic = post.topic)
+    @opts = {}
     @post = post
     @topic = topic
 
