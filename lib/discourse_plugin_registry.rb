@@ -161,6 +161,7 @@ class DiscoursePluginRegistry
   define_filtered_register :custom_filter_mappings
 
   define_filtered_register :acl_target_classes
+  define_filtered_register :acl_parent_providers
 
   define_filtered_register :svg_icon_sources
 

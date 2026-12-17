@@ -257,6 +257,12 @@ RSpec.describe AccessControlList do
       expect(described_class.where(target: Fabricate(:category)).flattened_list).to eq([])
     end
 
+    it "skips ACL entries for a target whose model does not implement ACLs" do
+      acl = Fabricate(:access_control_list_with_users, target: Fabricate(:topic), users: [user])
+
+      expect(described_class.matching_user(user).where(id: acl.id).flattened_list).to be_empty
+    end
+
     it "does not error if one of the groups is deleted" do
       group.destroy!
       expect { described_class.where(target: target).flattened_list }.not_to raise_error

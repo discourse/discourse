@@ -12,6 +12,11 @@ class Category < ActiveRecord::Base
   include AnonCacheInvalidator
   include HasDestroyedWebHook
   include Localizable
+  include AclTarget
+
+  # Ordered from least to most privileged; each permission also grants every
+  # permission before it.
+  ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)
 
   SLUG_REF_SEPARATOR = ":"
   DEFAULT_TEXT_COLORS = %w[FFFFFF 000000]
@@ -232,8 +237,8 @@ class Category < ActiveRecord::Base
   POST_CREATION_PERMISSIONS = %i[create_post full]
 
   scope :topic_create_allowed,
-        ->(guardian) do
-          scoped = scoped_to_permissions(guardian, TOPIC_CREATION_PERMISSIONS)
+        ->(guardian, managers: true) do
+          scoped = scoped_to_permissions(guardian, TOPIC_CREATION_PERMISSIONS, managers:)
 
           if !SiteSetting.allow_uncategorized_topics && !guardian.is_staff?
             scoped = scoped.where.not(id: SiteSetting.uncategorized_category_id)
@@ -243,7 +248,9 @@ class Category < ActiveRecord::Base
         end
 
   scope :post_create_allowed,
-        ->(guardian) { scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS) }
+        ->(guardian, managers: true) do
+          scoped_to_permissions(guardian, POST_CREATION_PERMISSIONS, managers:)
+        end
 
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
@@ -507,7 +514,7 @@ class Category < ActiveRecord::Base
     parent_category_id.nil?
   end
 
-  def self.scoped_to_permissions(guardian, permission_types)
+  def self.scoped_to_permissions(guardian, permission_types, managers: true)
     if guardian.try(:is_admin?)
       all
     elsif !guardian || guardian.anonymous?
@@ -518,6 +525,16 @@ class Category < ActiveRecord::Base
       end
     else
       permissions = permission_types.map { |p| CategoryGroup.permission_types[p] }
+      # Scoped managers participate in the categories they manage like staff do,
+      # without needing a category group. Only creation scopes are widened, and
+      # callers guarding boundary-crossing actions can opt out with managers: false.
+      managed_ids =
+        if managers &&
+             (permission_types & (TOPIC_CREATION_PERMISSIONS | POST_CREATION_PERMISSIONS)).any?
+          guardian.category_private_space_manage_ids
+        else
+          []
+        end
       where(
         "(:staged AND LENGTH(COALESCE(email_in, '')) > 0 AND email_in_allow_strangers)
           OR (NOT categories.read_restricted
@@ -529,12 +546,14 @@ class Category < ActiveRecord::Base
                    AND (group_id = :everyone
                         OR group_id = :logged_in_users
                         OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
-             )",
+             )
+          OR categories.id IN (:managed_ids)",
         staged: guardian.is_staged?,
         permissions: permissions,
         user_id: guardian.user.id,
         everyone: Group::AUTO_GROUPS[:everyone],
         logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
+        managed_ids: managed_ids.presence || [-1],
       )
     end
   end
@@ -1248,6 +1267,32 @@ class Category < ActiveRecord::Base
 
   def moderating_group_ids
     category_moderation_groups.pluck(:group_id)
+  end
+
+  # Category ACLs are owned exclusively by the system user.
+  def self.exclusive_acl_owner_user_ids
+    [Discourse::SYSTEM_USER_ID]
+  end
+
+  def self.mandatory_acl
+    return [] if !SiteSetting.enable_category_moderation_acl
+
+    [
+      {
+        type: :group,
+        id: Group::AUTO_GROUPS[:admins],
+        permission: ACL_PERMISSIONS.manage_private_spaces,
+      },
+    ]
+  end
+
+  # Automatic groups other than the staff ones are too broad to moderate a
+  # category (trust_level_0 alone is every user), so only staff groups and
+  # custom groups can receive a grant.
+  def self.banned_acl
+    (Group::AUTO_GROUPS.keys - Group::STAFF_GROUPS)
+      .product([ACL_PERMISSIONS.moderate, ACL_PERMISSIONS.manage_private_spaces])
+      .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
   end
 
   def self.find_by_slug_path(slug_path)

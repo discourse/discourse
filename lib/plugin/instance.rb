@@ -458,7 +458,9 @@ class Plugin::Instance
   #     end
   #   end
   def register_site_categories_callback(&block)
-    Site.add_categories_callbacks(enabled: method(:enabled?), &block)
+    reloadable_patch do |plugin|
+      Site.add_categories_callbacks(enabled: plugin.method(:enabled?), &block)
+    end
   end
 
   # Add a category parameter that includes both controller param permission

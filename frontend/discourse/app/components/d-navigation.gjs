@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
+import CreatePrivateSubcategoryButton from "discourse/components/create-private-subcategory-button";
 import CreateTopicButton from "discourse/components/create-topic-button";
 import MobileTabBarViews from "discourse/components/mobile-tab-bar/views";
 import NavigationBar from "discourse/components/navigation-bar";
@@ -158,7 +159,7 @@ export default class DNavigation extends Component {
   }
 
   get showCategoryEdit() {
-    return this.args.category?.can_edit;
+    return this.args.category?.canOpenEditor;
   }
 
   get showTagEdit() {
@@ -449,6 +450,10 @@ export default class DNavigation extends Component {
             @title="tagging.edit"
           />
         {{/if}}
+      {{/if}}
+
+      {{#if @category}}
+        <CreatePrivateSubcategoryButton @category={{@category}} />
       {{/if}}
 
       {{#if this.showTagInfoButton}}

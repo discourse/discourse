@@ -591,9 +591,11 @@ class Reviewable < ActiveRecord::Base
     Post.unscoped { Topic.unscoped { PostAction.unscoped { yield } } }
   end
 
-  def self.viewable_by(user, order: nil, preload: true)
+  def self.viewable_by(user, order: nil, preload: true, guardian: nil)
     return none if user.blank?
-    return none if !user.staff? && !user.category_group_moderator?
+    guardian ||= user.guardian
+    acl_category_ids = guardian.category_acl_moderation_ids
+    return none if !user.staff? && !user.category_group_moderator? && acl_category_ids.empty?
 
     result = self.order(order || "reviewables.score desc, reviewables.created_at desc")
 
@@ -632,24 +634,24 @@ class Reviewable < ActiveRecord::Base
     group_ids =
       SiteSetting.enable_category_group_moderation? ? user.group_users.pluck(:group_id) : []
 
-    result = result.where(<<~SQL, moderator: user.moderator?, group_ids: group_ids)
-      (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
-        SELECT 1
-        FROM category_moderation_groups
-        WHERE category_moderation_groups.category_id = reviewables.category_id
-          AND category_moderation_groups.group_id IN (:group_ids)
-      )
-    SQL
+    result = result.where(<<~SQL, moderator: user.moderator?, group_ids:, acl_category_ids:)
+        (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
+          SELECT 1
+          FROM category_moderation_groups
+          WHERE category_moderation_groups.category_id = reviewables.category_id
+            AND category_moderation_groups.group_id IN (:group_ids)
+        ) OR reviewables.category_id IN (:acl_category_ids)
+      SQL
 
     result =
       result.where(
         "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
-        user.guardian.allowed_category_ids,
+        guardian.allowed_category_ids,
       )
 
-    result = exclude_private_messages_hidden_from(result, user)
+    result = exclude_private_messages_hidden_from(result, guardian)
     visible_target =
-      user.guardian.reviewable_post_scope.where("posts.id = reviewable_target.id").select(1)
+      guardian.reviewable_post_scope.where("posts.id = reviewable_target.id").select(1)
 
     result.where(<<~SQL)
       NOT EXISTS (
@@ -661,12 +663,11 @@ class Reviewable < ActiveRecord::Base
     SQL
   end
 
-  def self.exclude_private_messages_hidden_from(result, user)
+  def self.exclude_private_messages_hidden_from(result, guardian)
     visible_private_message =
-      user
-        .guardian
-        .private_message_topic_scope(Topic.unscoped.where("topics.id = private_message.id"))
-        .select(1)
+      guardian.private_message_topic_scope(
+        Topic.unscoped.where("topics.id = private_message.id"),
+      ).select(1)
 
     result.where(<<~SQL, private_message: Archetype.private_message)
         NOT EXISTS (

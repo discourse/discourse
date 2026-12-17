@@ -27,6 +27,7 @@ class CategorySerializer < SiteCategorySerializer
              :auto_close_hours,
              :auto_close_based_on_last_post,
              :group_permissions,
+             :acl,
              :position,
              :email_in,
              :email_in_allow_strangers,
@@ -48,13 +49,26 @@ class CategorySerializer < SiteCategorySerializer
              :emoji,
              :icon,
              :category_type_settings,
-             :available_category_types
+             :available_category_types,
+             :restricted_child_access_groups
 
   has_one :category_setting, serializer: CategorySettingSerializer, embed: :objects
   has_many :category_localizations, serializer: CategoryLocalizationSerializer, embed: :objects
 
   def include_moderating_group_ids?
     SiteSetting.enable_category_group_moderation?
+  end
+
+  # Only the groups the viewer may pick for a delegated restricted child; names
+  # and ids of groups they cannot see are never exposed.
+  def include_restricted_child_access_groups?
+    options[:include_restricted_child_access_groups] && include_can_manage_private_space?
+  end
+
+  def restricted_child_access_groups
+    Categories::RestrictedChildAccessGroups
+      .for(scope, object)
+      .map { |group| { id: group.id, name: group.name } }
   end
 
   def include_category_setting?
@@ -101,20 +115,42 @@ class CategorySerializer < SiteCategorySerializer
     scope && scope.can_edit?(object)
   end
 
+  # Admin editor readback only; callers opt in with `include_acl: true`, and may
+  # narrow it to a single category with `acl_category_id`.
+  def include_acl?
+    return false if !@options[:include_acl]
+    return false if @options[:acl_category_id] && @options[:acl_category_id] != object.id
+
+    !!scope&.is_admin? && SiteSetting.enable_category_moderation_acl
+  end
+
+  def acl
+    AccessControlList
+      .where(target: object)
+      .flattened_list
+      .reject { |entry| entry[:permission] == Acl::Permissions::OWNER }
+  end
+
+  # Scoped managers get the group permission editor and nothing else of the
+  # editor payload.
+  def can_manage_category_settings?
+    scope&.can_manage_category_settings?(object)
+  end
+
   def include_simple_description?
     can_edit_category?
   end
 
   def include_group_permissions?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def include_available_groups?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def include_permission_groups?
-    can_edit_category?
+    can_edit_category? || can_manage_category_settings?
   end
 
   def permission_groups
@@ -134,7 +170,9 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   def available_groups
-    Group.order(:name).pluck(:name) - group_permissions.map { |g| g[:group_name] }
+    groups = Group.order(:name)
+    groups = groups.visible_groups(scope.user, "groups.name ASC") if !can_edit_category?
+    groups.pluck(:name) - group_permissions.map { |g| g[:group_name] }
   end
 
   def can_delete

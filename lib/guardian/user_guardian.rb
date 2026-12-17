@@ -339,17 +339,12 @@ module UserGuardian
 
   def can_see_review_queue?
     return true if is_staff?
-    return false if !category_group_moderation_allowed? || !@user.category_group_moderator?
+    return true if can_see_legacy_category_group_review_queue?
 
-    Reviewable
-      .joins(
-        "INNER JOIN category_moderation_groups ON category_moderation_groups.category_id = reviewables.category_id",
-      )
-      .where(
-        category_id: allowed_category_ids,
-        "category_moderation_groups.group_id": @user.group_users.pluck(:group_id),
-      )
-      .exists?
+    acl_ids = category_acl_moderation_ids
+    return false if acl_ids.empty?
+
+    Reviewable.viewable_by(user, preload: false).where(category_id: acl_ids).exists?
   end
 
   def can_see_summary_stats?(target_user)
@@ -424,6 +419,20 @@ module UserGuardian
   end
 
   private
+
+  def can_see_legacy_category_group_review_queue?
+    return false if !category_group_moderation_allowed? || !@user.category_group_moderator?
+
+    Reviewable
+      .joins(
+        "INNER JOIN category_moderation_groups ON category_moderation_groups.category_id = reviewables.category_id",
+      )
+      .where(
+        category_id: allowed_category_ids,
+        "category_moderation_groups.group_id": @user.group_users.pluck(:group_id),
+      )
+      .exists?
+  end
 
   def profile_reporting_available?(target)
     UpcomingChanges.enabled_for_user?(:flaggable_user_profiles, user) && !user&.anonymous? &&

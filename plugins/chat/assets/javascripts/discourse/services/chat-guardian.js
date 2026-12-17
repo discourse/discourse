@@ -8,6 +8,16 @@ export default class ChatGuardian extends Service {
     return this.canUseChat() && this.currentUser.staff;
   }
 
+  // Scoped managers may edit ordinary metadata and delete; everything else
+  // stays behind canEditChatChannel.
+  canManageCategoryChannel(channel) {
+    return (
+      this.canUseChat() &&
+      !!channel?.isCategoryChannel &&
+      (this.currentUser.staff || channel.canManageCategoryChannel)
+    );
+  }
+
   canArchiveChannel(channel) {
     return (
       this.canEditChatChannel() &&

@@ -103,7 +103,7 @@ module Chat
     end
 
     def include_auto_join_users?
-      object.category_channel? && scope.can_edit_chat_channel?(object)
+      object.category_channel? && scope.is_staff?
     end
 
     def include_current_user_membership?
@@ -149,6 +149,7 @@ module Chat
       data[:can_moderate] = scope.can_moderate_chat?(object.chatable)
       data[:can_delete_self] = scope.can_delete_own_chats?(object.chatable)
       data[:can_delete_others] = scope.can_delete_other_chats?(object.chatable)
+      data[:can_manage_category_channel] = scope.can_manage_category_channel?(object)
       data[:can_remove_members] = scope.can_remove_members?(object)
       data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(
         object,

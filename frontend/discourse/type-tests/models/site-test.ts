@@ -233,6 +233,8 @@ interface ExpectedSiteFields {
   upcoming_changes_with_css: string[];
   permanent_upcoming_change_names?: string[];
   access_control?: {
+    acl_inheritance: string[];
+    acl_propagation: string[];
     mandatory_acl: Record<string, ExpectedAclEntry[]>;
     banned_acl: Record<string, ExpectedAclEntry[]>;
   };

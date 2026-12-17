@@ -791,6 +791,100 @@ RSpec.describe UserGuardian do
 
       expect(guardian.can_see_review_queue?).to eq(false)
     end
+
+    context "with category ACL moderation grants" do
+      fab!(:hidden_group, :group)
+      fab!(:parent) { Fabricate(:private_category, group: hidden_group) }
+      fab!(:child) { Fabricate(:private_category, group: hidden_group, parent_category: parent) }
+
+      before do
+        SiteSetting.enable_category_moderation_acl = true
+        SiteSetting.enable_category_group_moderation = false
+      end
+
+      def grant(target, permission = "moderate", cascade: false)
+        AccessControlList::Apply.call(
+          guardian: admin.guardian,
+          params: {
+            acl_target_type: "Category",
+            acl_target_id: target.id,
+            acl_entries: [{ type: :user, id: user.id, permission:, apply_to_children: cascade }],
+            source: "core",
+            initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+          },
+        )
+      end
+
+      def reviewable_in(category, **attrs)
+        post = Fabricate(:post, topic: Fabricate(:topic, category:))
+        Fabricate(
+          :reviewable_flagged_post,
+          target: post,
+          topic: post.topic,
+          category:,
+          reviewable_by_moderator: false,
+          **attrs,
+        )
+      end
+
+      def can_see?
+        User.find(user.id).guardian.can_see_review_queue?
+      end
+
+      it "is true for an item in a reachable private child with an inherited grant" do
+        CategoryGroup.create!(
+          category: parent,
+          group: Fabricate(:group).tap { |g| g.add(user) },
+          permission_type: CategoryGroup.permission_types[:readonly],
+        )
+        grant(parent, cascade: true)
+        reviewable_in(child)
+
+        expect(can_see?).to eq(true)
+      end
+
+      it "is false without any granted category items" do
+        grant(parent)
+        reviewable_in(Fabricate(:category))
+
+        expect(can_see?).to eq(false)
+      end
+
+      it "is false when the granted scope has no items" do
+        grant(parent)
+
+        expect(can_see?).to eq(false)
+      end
+
+      it "is false when an ancestor is not reachable" do
+        grant(child)
+        reviewable_in(child)
+
+        expect(can_see?).to eq(false)
+      end
+
+      it "is false when the feature is off" do
+        grant(parent)
+        reviewable_in(parent)
+        SiteSetting.enable_category_moderation_acl = false
+
+        expect(can_see?).to eq(false)
+      end
+
+      it "does not query reviewables when the ACL scope is empty" do
+        Reviewable.expects(:viewable_by).never
+
+        expect(can_see?).to eq(false)
+      end
+
+      it "still applies ordinary visibility restrictions to the item" do
+        grant(parent)
+        item = reviewable_in(parent)
+        item.target.update_columns(post_type: Post.types[:whisper])
+
+        expect(can_see?).to eq(false)
+      end
+    end
   end
 
   describe "can_upload_profile_header" do

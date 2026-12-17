@@ -62,10 +62,47 @@ class Jobs::NotifyReviewable < ::Jobs::Base
 
         @contacted += users.pluck(:id)
       end
+
+      notify_category_acl_moderators(reviewable)
     end
   end
 
   protected
+
+  # Counts only. Candidates come from the explicit moderation grants on the
+  # category and its ancestors, but each one must still pass the live
+  # reachability and visibility checks before being contacted.
+  def notify_category_acl_moderators(reviewable)
+    return if !SiteSetting.enable_category_moderation_acl || reviewable.category_id.blank?
+
+    grants =
+      AccessControlList.where(
+        target_type: "Category",
+        target_id: Category.with_ancestors(reviewable.category_id).select(:id),
+        permission: Acl::CategoryReach::GRANTED_PERMISSIONS,
+      )
+    user_ids, group_ids = grants.pluck(:allowed_user_ids, :allowed_group_ids).transpose
+    candidates =
+      User
+        .real
+        .where(id: user_ids.to_a.flatten.uniq)
+        .or(
+          User.real.where(
+            id: GroupUser.where(group_id: group_ids.to_a.flatten.uniq).select(:user_id),
+          ),
+        )
+
+    candidates
+      .where.not(id: @contacted.to_a)
+      .find_each do |user|
+        guardian = user.guardian
+        next if !guardian.category_acl_moderation_ids.include?(reviewable.category_id)
+        next if !Reviewable.viewable_by(user, preload: false, guardian:).exists?(id: reviewable.id)
+
+        notify_user(user, nil)
+        @contacted << user.id
+      end
+  end
 
   def notify_users(users, updates)
     users.find_each { |user| notify_user(user, updates) }

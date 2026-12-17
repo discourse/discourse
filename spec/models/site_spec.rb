@@ -163,6 +163,50 @@ RSpec.describe Site do
       expect(site.categories.map { |c| c[:can_edit] }).to contain_exactly(true, true)
     end
 
+    describe "can_manage_private_space" do
+      fab!(:manager, :user)
+      fab!(:other_user, :user)
+      fab!(:admin)
+      fab!(:managed) { Fabricate(:category, name: "Managed space") }
+      fab!(:unmanaged) { Fabricate(:category, name: "Unmanaged space") }
+
+      before do
+        SiteSetting.enable_category_moderation_acl = true
+        AccessControlList::Apply.call(
+          guardian: admin.guardian,
+          params: {
+            acl_target_type: "Category",
+            acl_target_id: managed.id,
+            acl_entries: [
+              {
+                type: :user,
+                id: manager.id,
+                permission: Category::ACL_PERMISSIONS.manage_private_spaces,
+                apply_to_children: false,
+              },
+            ],
+            source: "core",
+            initial_owner_user_id: Discourse::SYSTEM_USER_ID,
+          },
+        )
+      end
+
+      def flags_for(user)
+        payload = Site.json_for(Guardian.new(user))
+        JSON.parse(payload)["categories"].to_h { |c| [c["id"], c["can_manage_private_space"]] }
+      end
+
+      it "is set per viewer without leaking through the shared cache" do
+        expect(flags_for(manager)[managed.id]).to eq(true)
+        expect(flags_for(manager)[unmanaged.id]).to be_nil
+
+        expect(flags_for(other_user)[managed.id]).to be_nil
+        expect(flags_for(nil)[managed.id]).to be_nil
+
+        expect(flags_for(manager)[managed.id]).to eq(true)
+      end
+    end
+
     describe "site_all_categories_cache_query modifier" do
       fab!(:cool_category) { Fabricate(:category, name: "Cool category") }
       fab!(:boring_category) { Fabricate(:category, name: "Boring category") }

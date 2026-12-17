@@ -117,6 +117,8 @@ Board.with_any_acl_permissions(guardian, %w[view edit manage])
 
 These scopes include targets owned directly by the current user, even when `owner` is not listed explicitly.
 
+Guardian permission checks and these scopes include inherited grants for child models with a [parent provider](inheritance.md). `permission_acl` on the target or user reads stored grants. When rendering many targets whose ACLs need point checks, call `guardian.preload_inherited_acl_permissions(TargetClass, ids)` before checking each target with the same Guardian instance.
+
 Prefer these scopes for model index queries when they compose better with other filters. Use Guardian target-id helpers when the caller needs ids for more custom query construction.
 
 Build domain-specific Guardian methods around those helpers:

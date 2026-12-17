@@ -1000,6 +1000,18 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "acl_inheritance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "acl_propagation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "mandatory_acl": {
           "type": "object",
           "additionalProperties": true
@@ -1010,6 +1022,8 @@
         }
       },
       "required": [
+        "acl_inheritance",
+        "acl_propagation",
         "mandatory_acl",
         "banned_acl"
       ]

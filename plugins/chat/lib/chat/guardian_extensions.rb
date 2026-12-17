@@ -72,12 +72,28 @@ module Chat
       @hidden_tag_names ||= DiscourseTagging.hidden_tag_names(self)
     end
 
-    def can_create_chat_channel?
-      is_staff?
+    # Staff keep global authority. A scoped manager of a private space may
+    # also create and delete the channels of that category, but never DMs.
+    def can_create_chat_channel?(category = nil)
+      is_staff? || can_manage_category_private_space?(category)
     end
 
-    def can_delete_chat_channel?
-      is_staff?
+    # UI hint for the category page entry point. It mirrors the controller and
+    # service create policies and is only offered to delegated (non-staff) actors.
+    # Managing a category is enough; no separate posting permission is required.
+    def can_create_delegated_chat_channel?(category)
+      return false if is_staff?
+
+      SiteSetting.chat_enabled && can_chat? && SiteSetting.enable_public_channels &&
+        can_create_chat_channel?(category)
+    end
+
+    def can_delete_chat_channel?(channel = nil)
+      is_staff? || can_manage_category_channel?(channel)
+    end
+
+    def can_manage_category_channel?(channel)
+      !!channel&.category_channel? && can_manage_category_private_space?(channel.chatable)
     end
 
     # Channel status intentionally has no bearing on whether the channel
@@ -86,7 +102,7 @@ module Chat
       if channel.direct_message_channel?
         is_staff? || channel.chatable.user_can_access?(@user)
       elsif channel.category_channel?
-        is_staff?
+        is_staff? || can_manage_category_channel?(channel)
       end
     end
 
@@ -105,15 +121,21 @@ module Chat
     end
 
     def can_create_channel_message?(chat_channel)
-      valid_statuses = is_staff? ? %w[open closed] : ["open"]
+      valid_statuses = can_use_closed_channel?(chat_channel) ? %w[open closed] : ["open"]
       valid_statuses.include?(chat_channel.status)
     end
 
     # This is intentionally identical to can_create_channel_message, we
     # may want to have different conditions here in future.
     def can_modify_channel_message?(chat_channel)
-      return chat_channel.open? || chat_channel.closed? if is_staff?
+      return chat_channel.open? || chat_channel.closed? if can_use_closed_channel?(chat_channel)
       chat_channel.open?
+    end
+
+    # Staff, and scoped managers within their own category channels, keep
+    # participating while a channel is closed. Read-only and archived stay frozen.
+    def can_use_closed_channel?(chat_channel)
+      is_staff? || can_manage_category_channel?(chat_channel)
     end
 
     def can_change_channel_status?(chat_channel, target_status)
@@ -189,6 +211,16 @@ module Chat
           chat_channel.chatable,
           post_allowed_category_ids: post_allowed_category_ids,
         )
+    end
+
+    # Joining without the participation scoped managers get from managing the
+    # category. Guards actions that cross the channel boundary, like inviting.
+    def can_natively_join_chat_channel?(chat_channel)
+      return false if anonymous? || !can_chat?
+      return can_join_chat_channel?(chat_channel) if !chat_channel.category_channel?
+
+      can_preview_chat_channel?(chat_channel) &&
+        can_natively_post_in_category?(chat_channel.chatable)
     end
 
     def can_post_in_chatable?(chatable, post_allowed_category_ids: nil)

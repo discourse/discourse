@@ -44,8 +44,9 @@ export default class DiscoveryNavigation extends Component {
 
     if (
       value &&
-      this.siteSettings.hide_disabled_create_topic_button &&
-      this.args.createTopicDisabled
+      this.args.createTopicDisabled &&
+      (this.siteSettings.hide_disabled_create_topic_button ||
+        this.args.category?.read_restricted)
     ) {
       value = false;
     }
