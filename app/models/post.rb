@@ -70,6 +70,7 @@ class Post < ActiveRecord::Base
   has_many :post_hotlinked_media, dependent: :destroy, class_name: "PostHotlinkedMedia"
   has_many :reviewables, as: :target, dependent: :destroy
 
+  before_validation :reject_oversized_raw
   validates_with PostValidator, unless: :skip_validation
   validates :edit_reason, length: { maximum: 1000 }
 
@@ -1293,13 +1294,11 @@ class Post < ActiveRecord::Base
     throw :abort
   end
 
-  def run_validations!
-    if PostValidator.raw_exceeds_max_length?(self)
-      PostValidator.new.validate(self)
-      return errors.empty?
-    end
+  def reject_oversized_raw
+    return unless PostValidator.raw_exceeds_max_length?(self)
 
-    super
+    PostValidator.new.validate(self)
+    throw :abort
   end
 
 >>>>>>> refs/backport/source
