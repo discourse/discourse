@@ -20,6 +20,7 @@ import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature
 import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
@@ -68,6 +69,8 @@ const watchedWords = (actionKey) => <template>
 const embedding = (page) => <template>
   <AdminFeatureEmbedding @page={{page}} />
 </template>;
+
+const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
 const WATCHED_WORD_ACTIONS = [
   "block",
@@ -165,6 +168,18 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureSearchLogs,
     embedsPage: true,
   },
+  ...Object.fromEntries(
+    [
+      "capabilities",
+      "access",
+      "oauth-clients",
+      "authorizations",
+      "activity",
+    ].map((tab) => [
+      `mcp-server/${tab}`,
+      { component: mcp(tab), embedsPage: true },
+    ])
+  ),
   "moderation/flags": { component: FlagsSwitch, embedsPage: true },
   "themes-and-components/components": {
     component: Components,
