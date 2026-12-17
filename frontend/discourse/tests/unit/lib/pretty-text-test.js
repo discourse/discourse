@@ -3261,6 +3261,56 @@ var bar = 'bar';
     assert.true(cookedWordBoundary.startsWith("<p>■■■ news <img "));
     assert.true(cookedWordBoundary.endsWith(" go■■■■■</p>"));
     assert.false(cookedWordBoundary.includes('title=":star:"'));
+
+    const sameStartAndLengthEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          {
+            "(green|blue sky|ticket|New York City|red)": {
+              case_sensitive: false,
+            },
+          },
+        ],
+        watchedWordsReplace: {
+          "(go sky green|go)": {
+            word: "go sky green|go",
+            replacement: "blue",
+            case_sensitive: true,
+          },
+          "(.{1,64} for NY City ticket|NY)": {
+            word: ".{1,64} for NY City ticket|NY",
+            replacement: "New York",
+            case_sensitive: true,
+          },
+          "(red .* green|news :heart:)": {
+            word: "red .* green|news :heart:",
+            replacement: ":star:",
+            case_sensitive: true,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      sameStartAndLengthEngine
+        .cook("go sky green :heart:")
+        .startsWith("<p>■■■■■■■■ ■■■■■ <img ")
+    );
+    assert.true(
+      sameStartAndLengthEngine
+        .cook(
+          "We have a few early morning trains leaving for NY City ticket :heart:"
+        )
+        .startsWith(
+          "<p>We have a few early morning trains leaving for ■■■■■■■■■■■■■ ■■■■■■ <img "
+        )
+    );
+    const cookedManyStars = sameStartAndLengthEngine.cook(
+      `${"red news :heart: ".repeat(100)}green`
+    );
+    assert.strictEqual(cookedManyStars.match(/title=":star:"/g)?.length, 100);
+    assert.false(cookedManyStars.includes('title=":heart:"'));
   });
 
   test("watched words replace with bad regex", function (assert) {
