@@ -128,7 +128,7 @@ class FileHelper
 =======
         max_body_bytes: max_file_size + 1,
         read_timeout: read_timeout,
-        total_timeout: total_timeout || 1.hour,
+        total_timeout: total_timeout,
 >>>>>>> refs/backport/source
       )
 

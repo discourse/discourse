@@ -321,8 +321,7 @@ class UploadsController < ApplicationController
     site_setting_name: nil,
     pasted:,
     is_api:,
-    retain_hours:,
-    download_timeout: nil
+    retain_hours:
   )
     if file.nil?
       if url.present? && is_api
@@ -337,7 +336,6 @@ class UploadsController < ApplicationController
               follow_redirect: true,
               max_file_size: maximum_upload_size,
               tmp_file_name: "discourse-upload-#{type}",
-              total_timeout: download_timeout,
             )
           rescue StandardError
             nil
