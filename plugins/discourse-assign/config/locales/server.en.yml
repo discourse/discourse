@@ -76,6 +76,9 @@ en:
 
       If you're interested, click the link below:
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Don’t email me when I am assigned a topic or post"
   pending_assigns_reminder:
     title: "You have %{pending_assignments} pending assignments"
     body: |

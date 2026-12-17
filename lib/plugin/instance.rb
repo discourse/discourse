@@ -1466,11 +1466,16 @@ class Plugin::Instance
     StaticController::CUSTOM_PAGES[page] = blk ? { topic_id: blk } : options
   end
 
+  def register_email_unsubscribe_option(type, user_option)
+    register_email_unsubscriber(type, EmailControllerHelper::UserOptionUnsubscriber)
+    DiscoursePluginRegistry.register_email_unsubscribe_option({ type => user_option }, self)
+  end
+
   # Let plugin define custom unsubscribe keys,
   # set custom instance variables on the `EmailController#unsubscribe` action,
   # and describe what unsubscribing for that key does.
   #
-  # The method receives a class that inherits from `Email::BaseEmailUnsubscriber`.
+  # The method receives a class that inherits from `EmailControllerHelper::BaseEmailUnsubscriber`.
   # Take a look at it to know how to implement your child class.
   #
   # In conjunction with this, you'll have to:
