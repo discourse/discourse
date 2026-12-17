@@ -8,6 +8,8 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
+import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
+import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
@@ -75,6 +77,14 @@ const ADMIN_IA_FORMS = {
   "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
   "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
   "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
+  "email-settings/advanced-test": {
+    component: AdminEmailAdvancedTest,
+    embedsPage: true,
+  },
+  "email-settings/server": {
+    component: AdminEmailServerSettings,
+    embedsPage: true,
+  },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
