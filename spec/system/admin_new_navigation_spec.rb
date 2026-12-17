@@ -50,4 +50,11 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-home__group", text: "Branding › Fonts")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
+
+  it "lists every setting by its new home in All settings" do
+    visit "/admin/all-settings"
+
+    expect(page).to have_css(".admin-all-settings [data-setting='logo']")
+    expect(page).to have_css(".admin-all-settings", text: "Appearance › Branding › Logo")
+  end
 end

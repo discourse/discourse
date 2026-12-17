@@ -2128,8 +2128,8 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             name: "Settings",
-            route: "adminSiteSettingsCategory",
-            routeModels: ["all_results"],
+            route: "adminAllSettings",
+            covers: ["adminSiteSettingsCategory", "adminSiteSettings"],
           },
         ],
       },

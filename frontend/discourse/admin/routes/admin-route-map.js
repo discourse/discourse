@@ -455,6 +455,10 @@ export default function () {
 
     this.route("adminHome", { path: "/home", resetNamespace: true });
     this.route("adminHistory", { path: "/history", resetNamespace: true });
+    this.route("adminAllSettings", {
+      path: "/all-settings",
+      resetNamespace: true,
+    });
     this.route("adminRecentChanges", {
       path: "/recent-changes",
       resetNamespace: true,

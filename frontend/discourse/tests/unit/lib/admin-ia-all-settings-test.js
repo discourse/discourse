@@ -1,0 +1,45 @@
+import { module, test } from "qunit";
+import { groupAllSettings } from "discourse/admin/lib/admin-ia-all-settings";
+
+const setting = (name, value = "", def = "") => ({
+  setting: name,
+  value,
+  default: def,
+});
+const titles = (result) =>
+  result.groups.map((g) => [g.name, g.siteSettings.map((s) => s.setting)]);
+
+const settings = [
+  setting("logo_small"),
+  setting("logo"),
+  setting("digest_logo"),
+  setting("title_prettify", "true", "true"),
+  setting("allow_uppercase_posts", "true", "false"),
+  setting("not_in_the_ia"),
+];
+
+module("Unit | Lib | admin IA all settings", function () {
+  test("groups settings by their home, in IA order, homeless last", function (assert) {
+    assert.deepEqual(titles(groupAllSettings(settings)), [
+      ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+      ["Talk together › Discussion › Posting", ["allow_uppercase_posts"]],
+      ["No other home", ["not_in_the_ia"]],
+    ]);
+  });
+
+  test("hides unchanged legacy settings unless the Legacy level is picked", function (assert) {
+    assert.strictEqual(groupAllSettings(settings).hiddenLegacy, 1);
+    assert.deepEqual(titles(groupAllSettings(settings, "legacy")), [
+      [
+        "Talk together › Discussion › Posting",
+        ["title_prettify", "allow_uppercase_posts"],
+      ],
+    ]);
+  });
+
+  test("filters by level", function (assert) {
+    assert.deepEqual(titles(groupAllSettings(settings, "common")), [
+      ["Appearance › Branding › Logo", ["logo_small", "logo"]],
+    ]);
+  });
+});

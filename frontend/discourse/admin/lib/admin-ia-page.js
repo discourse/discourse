@@ -1,6 +1,7 @@
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 
 const PAGES = {
+  adminAllSettings: "All settings",
   adminHome: "Home",
   adminHistory: "History",
   adminRecentChanges: "Recent changes",
