@@ -137,3 +137,29 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-site-settings-filter-controls__input").hasValue("logo");
   });
 });
+
+acceptance("Admin - new navigation (spike) - moderator", function (needs) {
+  needs.user({ admin: false, moderator: true });
+  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+
+  test("moderators keep today's sidebar and can't open the new pages", async function (assert) {
+    await visit("/admin/features");
+
+    assert.strictEqual(currentURL(), "/admin");
+    assert
+      .dom(".sidebar-section[data-section-name='admin-features']")
+      .doesNotExist();
+    assert.dom(".sidebar-section-link[data-link-name='admin_users']").exists();
+  });
+});
+
+acceptance("Admin - new navigation (spike) - change off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: false });
+
+  test("the new pages go to the dashboard", async function (assert) {
+    await visit("/admin/home");
+
+    assert.strictEqual(currentURL(), "/admin");
+  });
+});

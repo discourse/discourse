@@ -70,6 +70,7 @@ RSpec.describe Admin::AdminController do
       /admin/home
       /admin/history
       /admin/recent-changes
+      /admin/all-settings
       /admin/features/appearance/branding/logo
     ]
 
