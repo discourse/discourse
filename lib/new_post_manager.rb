@@ -124,7 +124,10 @@ class NewPostManager
   def self.contains_embedded_media?(args)
     return true if args[:image_sizes].present?
 
-    Post.new(raw: args[:raw], topic_id: args[:topic_id]).embedded_media_count.positive?
+    Post
+      .new(raw: PostCreator.canonicalize_raw(args[:raw]), topic_id: args[:topic_id])
+      .embedded_media_count
+      .positive?
   end
 
   def self.post_needs_approval_in_its_category?(manager)
@@ -150,7 +153,7 @@ class NewPostManager
     return if reason == :skip
 
     validator = PostValidator.new
-    post = Post.new(raw: manager.args[:raw])
+    post = Post.new(raw: PostCreator.canonicalize_raw(manager.args[:raw]))
     post.user = manager.user
     validator.validate(post)
 
@@ -231,6 +234,12 @@ class NewPostManager
   end
 
   def perform
+    @args = @args.merge(raw: PostCreator.canonicalize_raw(@args[:raw])) if @args[:raw].is_a?(String)
+
+    if (rejection = oversized_raw_result)
+      return rejection
+    end
+
     if !self.class.exempt_user?(@user) &&
          matches = WordWatcher.new("#{@args[:title]} #{@args[:raw]}").should_block?.presence
       result = NewPostResult.new(:created_post, false)
@@ -266,7 +275,8 @@ class NewPostManager
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
     result = NewPostResult.new(:enqueued)
-    payload = { raw: @args[:raw], tags: @args[:tags] }
+    canonical_raw = @args[:raw].nil? ? nil : PostCreator.canonicalize_raw(@args[:raw])
+    payload = { raw: canonical_raw, tags: @args[:tags] }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
       payload[a] = @args[a].to_i if @args[a]
     end
@@ -335,6 +345,42 @@ class NewPostManager
       @user.flag_linked_posts_as_spam if creator.spam?
     end
 
+    result
+  end
+
+  private
+
+  def build_validation_post(raw: PostCreator.canonicalize_raw(@args[:raw]))
+    effective_user = @args[:acting_user] || @user
+    post =
+      Post.new(
+        raw: raw,
+        topic_id: @args[:topic_id],
+        user: @user,
+        acting_user: effective_user,
+        skip_validation: @args[:skip_validations],
+        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
+      )
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = effective_user
+    end
+    post
+  end
+
+  def oversized_raw_result
+    return if @args[:skip_validations]
+
+    raw = @args[:raw].to_s
+    return if raw.length <= SiteSetting.max_post_length
+
+    probe_post = build_validation_post(raw: raw)
+    return if !PostValidator.raw_exceeds_max_length?(probe_post)
+
+    max_length = PostValidator.max_post_length_for(probe_post)
+    message = I18n.t("errors.messages.too_long_validation", count: max_length, length: raw.length)
+    probe_post.errors.add(:raw, message)
+    result = NewPostResult.new(:created_post, false)
+    result.check_errors_from(probe_post)
     result
   end
 end
