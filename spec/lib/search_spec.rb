@@ -597,6 +597,16 @@ RSpec.describe Search do
     expect { Search.execute(allowed) }.not_to raise_error
   end
 
+  it "avoids extra NUMNODE queries for ordinary ASCII searches" do
+    SiteSetting.use_pg_headlines_for_excerpt = true
+
+    queries = track_sql_queries { Search.execute("discourse sso login") }
+    expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+
+    short_punctuated_queries = track_sql_queries { Search.execute("rails-7.1/upgrade") }
+    expect(short_punctuated_queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+  end
+
   it "counts the operands of search text after unaccenting" do
     SiteSetting.search_ignore_accents = true
     term = (0...100).map { |index| (97 + index / 26).chr + (97 + index % 26).chr }.join("\u02D0")

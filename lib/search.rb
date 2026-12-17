@@ -1595,12 +1595,19 @@ class Search
     term
   end
 
+  SIMPLE_ASCII_WORDS_REGEX = /\A[A-Za-z0-9\s]+\z/
+  SIMPLE_RAW_TSQUERY_REGEX = /\A[A-Za-z0-9]+(?:\s*\|\s*[A-Za-z0-9]+)*\z/
+
   def self.validate_tsquery_term!(term, param: :term, ts_config: nil, unaccented: false)
     return if term.blank?
 
     ensure_bounded_tsquery!(term, param:) unless unaccented
+    normalized = unaccented ? term : unaccent(term)
+    upper_bound = max_ascii_tsquery_operands(normalized)
+    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
+
     operand_count =
-      ts_query_operand_count(ts_query(term: term, ts_config: ts_config, unaccented: unaccented))
+      ts_query_operand_count(ts_query(term: normalized, ts_config: ts_config, unaccented: true))
     raise Discourse::InvalidParameters.new(param) if operand_count > MAX_SEARCH_TERM_WORDS
   end
 
@@ -1608,6 +1615,9 @@ class Search
     return if term.blank?
 
     ensure_bounded_tsquery!(term, param:)
+    upper_bound = max_ascii_tsquery_operands(term)
+    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
+
     sql =
       ActiveRecord::Base.sanitize_sql_array(
         ["SELECT NUMNODE(PLAINTO_TSQUERY(:ts_config, :term))", { ts_config:, term: }],
@@ -1618,6 +1628,11 @@ class Search
 
   def self.validate_raw_tsquery!(ts_query, param: :term)
     ensure_bounded_tsquery!(ts_query, param:)
+    if ts_query.ascii_only? && SIMPLE_RAW_TSQUERY_REGEX.match?(ts_query) &&
+         ts_query.count("|") + 1 <= MAX_SEARCH_TERM_WORDS
+      return ts_query
+    end
+
     sql =
       ActiveRecord::Base.sanitize_sql_array(
         [
@@ -1633,10 +1648,25 @@ class Search
     ts_query
   end
 
-  def self.append_bounded_tsquery_term(base_tsquery:, term:, weight_filter:, joiner: nil)
+  def self.append_bounded_tsquery_term(
+    base_tsquery:,
+    term:,
+    weight_filter:,
+    joiner: nil,
+    base_term: nil
+  )
     bounded = bound_tsquery_term(unaccent(bound_tsquery_term(term)))
     candidate =
       "#{base_tsquery} & #{set_tsquery_weight_filter(bounded, weight_filter, unaccented: true)}"
+
+    if base_term
+      base_bound = max_ascii_tsquery_operands(base_term)
+      term_bound = max_ascii_tsquery_operands(bounded)
+      if base_bound && term_bound && base_bound + term_bound <= MAX_SEARCH_TERM_WORDS
+        return candidate
+      end
+    end
+
     combined_operands =
       ts_query_operand_count(to_tsquery(term: candidate, joiner: joiner, unaccented: true))
     return candidate if combined_operands <= MAX_SEARCH_TERM_WORDS
@@ -1654,6 +1684,15 @@ class Search
       base_tsquery
     end
   end
+
+  def self.max_ascii_tsquery_operands(term)
+    str = term.to_s
+    return 0 if str.empty?
+    return nil if !str.ascii_only?
+
+    SIMPLE_ASCII_WORDS_REGEX.match?(str) ? str.split.size : str.length
+  end
+  private_class_method :max_ascii_tsquery_operands
 
   def self.ts_query_operand_count(tsquery)
     nodes = ActiveRecord::Base.connection.select_value("SELECT NUMNODE(#{tsquery})").to_i

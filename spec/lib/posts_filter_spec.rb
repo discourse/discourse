@@ -462,6 +462,9 @@ RSpec.describe PostsFilter do
       ).join(",")
     expect { filtered_post_ids("keywords:#{negated_at_limit}") }.not_to raise_error
     expect { filtered_post_ids("topic_keywords:#{negated_at_limit}") }.not_to raise_error
+
+    queries = track_sql_queries { filtered_post_ids("keywords:alpha,beta") }
+    expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
   end
 
   it "tracks invalid filter fragments" do

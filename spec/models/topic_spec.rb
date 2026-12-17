@@ -822,6 +822,15 @@ RSpec.describe Topic do
       expect { Search.execute(german_title) }.not_to raise_error
     end
 
+    it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
+      queries =
+        track_sql_queries do
+          Topic.similar_to("discourse sso login", "I need help configuring SSO login on my forum")
+        end
+
+      expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+    end
+
     context "with plugin similar_topic_candidate_ids modifier" do
       it "uses plugin-provided candidate ids preserving order and respecting limit" do
         t1 = Fabricate(:topic)
