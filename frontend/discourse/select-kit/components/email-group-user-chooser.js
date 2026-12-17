@@ -39,6 +39,7 @@ export default class EmailGroupUserChooser extends UserChooserComponent {
         const reconstructed = {};
         if (item.username) {
           reconstructed.id = item.username;
+          reconstructed.userId = item.id;
           if (item.username.includes("@")) {
             reconstructed.isEmail = true;
           } else {
