@@ -919,7 +919,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
       end
 
-      expect(response.parsed_body["success"]).to eq("OK")
+      expect(response.parsed_body.dig("user", "username")).to eq(user.username)
       expect(logged_params["login_code"]).to eq("[FILTERED]")
     end
 
@@ -2198,7 +2198,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    "0" => "",
@@ -2225,7 +2225,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    field_key => "Staff",
@@ -2241,7 +2241,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    field_key => "Sales",
@@ -2259,7 +2259,7 @@ RSpec.describe SessionController do
             post "/session/login-code/verify.json",
                  params: {
                    email: "newuser@example.com",
-                   code:,
+                   login_code: code,
                    username: "chosen-name",
                    user_fields: {
                      field_key => "Staff",
@@ -2286,7 +2286,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    multiselect_field.id.to_s => %w[Axe Juice Sword],
@@ -2304,7 +2304,11 @@ RSpec.describe SessionController do
         before { SiteSetting.full_name_requirement = "required_at_signup" }
 
         it "asks for the name without consuming the code, then creates the user with it" do
-          post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "newuser@example.com",
+                 login_code: code,
+               }
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["name_required"]).to eq(true)
@@ -2315,7 +2319,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  name: "Jane Doe",
                }
 
@@ -2326,7 +2330,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "Jane Doe",
                }
@@ -2340,7 +2344,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "a" * 256,
                }
@@ -2355,7 +2359,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  name: "   ",
                }
@@ -2372,7 +2376,7 @@ RSpec.describe SessionController do
       let!(:user_second_factor) { Fabricate(:user_second_factor_totp, user: user) }
 
       it "requires a second factor without consuming the code" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["second_factor_required"]).to eq(true)
@@ -2382,13 +2386,13 @@ RSpec.describe SessionController do
       end
 
       it "logs in with a valid TOTP token" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
         expect(session[:current_user_id]).to be_nil
 
         post "/session/login-code/verify.json",
              params: {
                email: user.email,
-               code:,
+               login_code: code,
                second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -2401,7 +2405,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: user.email,
-               code:,
+               login_code: code,
                second_factor_token: "0000",
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -4074,7 +4078,12 @@ RSpec.describe SessionController do
           expect(response).to redirect_to("/login")
 
           code = EmailLoginCode.generate!(email: user.email).code
-          post "/session/login-code/verify.json", params: { email: user.email, code: }, xhr: true
+          post "/session/login-code/verify.json",
+               params: {
+                 email: user.email,
+                 login_code: code,
+               },
+               xhr: true
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["success"]).to eq("OK")
@@ -5678,7 +5687,7 @@ RSpec.describe SessionController do
     it "exchanges the code for a reset page and changes the password there" do
       code = request_password_reset_code
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(200)
       reset_url = response.parsed_body["redirect_url"]
@@ -5708,17 +5717,17 @@ RSpec.describe SessionController do
            }
       login_code = Jobs::SendEmailLoginCode.jobs.last["args"].first["code"]
 
-      post "/session/password-reset-code/verify.json", params: { code: login_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: reset_code }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: reset_code }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
       expect(user.user_auth_tokens).to be_empty
 
-      post "/session/password-reset-code/verify.json", params: { code: reset_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: reset_code }
       expect(response.parsed_body["redirect_url"]).to start_with("/u/password-reset/")
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: login_code }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: }
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
       expect(user.user_auth_tokens.count).to eq(1)
@@ -5727,7 +5736,7 @@ RSpec.describe SessionController do
     it "requires the existing second factor before changing the password" do
       second_factor = Fabricate(:user_second_factor_totp, user:)
       code = request_password_reset_code
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       reset_url = response.parsed_body["redirect_url"]
 
       get reset_url
@@ -5755,7 +5764,7 @@ RSpec.describe SessionController do
       expect do
         post "/session/password-reset-code/verify.json",
              params: {
-               code:,
+               login_code: code,
                login_code_id: login_code.id,
                user_id: user.id,
              }
@@ -5772,10 +5781,10 @@ RSpec.describe SessionController do
       previous_code = request_password_reset_code
       code = request_password_reset_code
 
-      post "/session/password-reset-code/verify.json", params: { code: previous_code }
+      post "/session/password-reset-code/verify.json", params: { login_code: previous_code }
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       expect(response.parsed_body["redirect_url"]).to be_present
     end
 
@@ -5788,17 +5797,17 @@ RSpec.describe SessionController do
       post "/session/forgot_password.json", params: { login: user.email }
       expect(response.status).to eq(422)
 
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
       expect(response.status).to eq(200)
       expect(response.parsed_body["redirect_url"]).to be_present
     end
 
     it "allows the code to be redeemed only once" do
       code = request_password_reset_code
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect do
-        post "/session/password-reset-code/verify.json", params: { code: }
+        post "/session/password-reset-code/verify.json", params: { login_code: code }
       end.not_to change(EmailToken, :count)
 
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -5807,7 +5816,7 @@ RSpec.describe SessionController do
     it "clears an earlier reset request when the next account is unknown" do
       code = request_password_reset_code
       post "/session/forgot_password.json", params: { login: "unknown@example.com" }
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5815,7 +5824,7 @@ RSpec.describe SessionController do
 
     it "returns 404 when email codes are disabled" do
       SiteSetting.enable_local_logins_via_code = false
-      post "/session/password-reset-code/verify.json", params: { code: "123456" }
+      post "/session/password-reset-code/verify.json", params: { login_code: "123456" }
 
       expect(response.status).to eq(404)
     end
@@ -5823,7 +5832,7 @@ RSpec.describe SessionController do
     it "blocks verification when local logins are disabled" do
       code = request_password_reset_code
       SiteSetting.enable_local_logins = false
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(403)
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5832,7 +5841,7 @@ RSpec.describe SessionController do
     it "blocks nonstaff when staff writes only mode is enabled after requesting a code" do
       code = request_password_reset_code
       Discourse.enable_readonly_mode(Discourse::STAFF_WRITES_ONLY_MODE_KEY)
-      post "/session/password-reset-code/verify.json", params: { code: }
+      post "/session/password-reset-code/verify.json", params: { login_code: code }
 
       expect(response.status).to eq(503)
       expect(user.email_tokens.where(scope: EmailToken.scopes[:password_reset])).to be_empty
@@ -5841,8 +5850,8 @@ RSpec.describe SessionController do
     it "rate limits verification attempts" do
       RateLimiter.enable
 
-      6.times { post "/session/password-reset-code/verify.json", params: { code: "123456" } }
-      post "/session/password-reset-code/verify.json", params: { code: "123456" }
+      6.times { post "/session/password-reset-code/verify.json", params: { login_code: "123456" } }
+      post "/session/password-reset-code/verify.json", params: { login_code: "123456" }
 
       expect(response.status).to eq(429)
     end
