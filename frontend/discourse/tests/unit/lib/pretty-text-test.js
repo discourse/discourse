@@ -3483,6 +3483,42 @@ var bar = 'bar';
       ],
       ["(?=(cat))", ":star:", "a cat", `<p>a ${"\u25a0".repeat(3)}</p>`],
       ["(?<=(cat))", ":star:", "a cat", `<p>a ${"\u25a0".repeat(3)}</p>`],
+      [
+        "(?=c(a?)at)",
+        "X",
+        "a cat tail :heart:",
+        `<p>a ${"\u25a0".repeat(3)} tail <img `,
+      ],
+      [
+        "(?=c()at)",
+        "X",
+        "a cat tail :heart:",
+        `<p>a ${"\u25a0".repeat(3)} tail <img `,
+      ],
+      [
+        "(?=()cat)",
+        "X",
+        "a cat tail :heart:",
+        `<p>a X${"\u25a0".repeat(3)} tail <img `,
+      ],
+      [
+        "(?<=cat)()",
+        "X",
+        "a cat tail :heart:",
+        `<p>a ${"\u25a0".repeat(3)}X tail <img `,
+      ],
+      [
+        "(?<=(dog) cat)",
+        "X",
+        "a dog cat tail :heart:",
+        `<p>a X ${"\u25a0".repeat(3)} tail <img `,
+      ],
+      [
+        "(?<=(dog) cat )",
+        "X",
+        "a dog cat tail :heart:",
+        `<p>a X ${"\u25a0".repeat(3)} tail <img `,
+      ],
     ]) {
       const censoredCaptureEngine = build(
         deepMerge({}, rawOpts, {

@@ -5819,6 +5819,30 @@ HTML
           large: "#{"a  x " * 12_000}z end :smile:",
           expected_b: 12_000,
         },
+        {
+          pattern: "^a.*x z|(?=a +c)a.*b|a",
+          small: "#{"a " * 4_800}x z :smile:",
+          large: "#{"a " * 19_200}x z :smile:",
+          expected_b: 19_200,
+        },
+        {
+          pattern: "^a.*x z|a| (?:x.*z)?(?= +end)",
+          small: "#{"a x " * 3_000}z end :smile:",
+          large: "#{"a x " * 12_000}z end :smile:",
+          expected_b: 12_000,
+        },
+        {
+          pattern: "^a.*x z|a|y.*z(?= +end)",
+          small: "#{"a y z x " * 3_000}z end :smile:",
+          large: "#{"a y z x " * 12_000}z end :smile:",
+          expected_b: 2,
+        },
+        {
+          pattern: "^a.*x z|a|(?<foo$bar>y.*z(?= +end))",
+          small: "#{"a y z x " * 3_000}z end :smile:",
+          large: "#{"a y z x " * 12_000}z end :smile:",
+          expected_b: 2,
+        },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
         Fabricate(
