@@ -11,8 +11,9 @@ BACKUP_ROUTE_FORMAT = /.+\.(sql\.gz|tar\.gz|tgz)/i unless defined?(BACKUP_ROUTE_
 
 Discourse::Application.routes.draw do
   # Admin app pages that share a path with a JSON endpoint, or that moderators
-  # reach too: serve the app only for HTML requests.
-  html_only = ->(request) { request.format.html? }
+  # reach too: serve the app only for HTML requests by staff. A route's own
+  # constraint replaces the admin namespace's StaffConstraint, so repeat it.
+  staff_html = ->(request) { request.format.html? && StaffConstraint.new.matches?(request) }
 
   def patch(*)
   end # Disable PATCH requests
@@ -172,10 +173,10 @@ Discourse::Application.routes.draw do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
-      get "history" => "admin#index", :constraints => AdminConstraint.new
-      get "all-settings" => "admin#index", :constraints => AdminConstraint.new
-      get "recent-changes" => "admin#index", :constraints => AdminConstraint.new
-      get "features" => "staff#index", :constraints => html_only
+      get "history" => "staff#index", :constraints => staff_html
+      get "all-settings" => "staff#index", :constraints => staff_html
+      get "recent-changes" => "staff#index", :constraints => staff_html
+      get "features" => "staff#index", :constraints => staff_html
       get "features/explore" => "features#explore", :constraints => AdminConstraint.new
       get "features/history" => "features#history", :constraints => AdminConstraint.new
       post "features/history" => "features#record_visit", :constraints => AdminConstraint.new
@@ -184,9 +185,9 @@ Discourse::Application.routes.draw do
       post "features/favorites" => "features#add_favorite", :constraints => AdminConstraint.new
       put "features/favorites" => "features#reorder_favorites", :constraints => AdminConstraint.new
       delete "features/favorites" => "features#remove_favorite", :constraints => AdminConstraint.new
-      get "features/:section_id" => "staff#index", :constraints => html_only
-      get "features/:section_id/:item_id" => "staff#index", :constraints => html_only
-      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => html_only
+      get "features/:section_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"
@@ -444,7 +445,7 @@ Discourse::Application.routes.draw do
 
       get "version_check" => "versions#show"
 
-      get "dashboard" => "staff#index", :constraints => ->(request) { request.format.html? }
+      get "dashboard" => "staff#index", :constraints => staff_html
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new

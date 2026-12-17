@@ -267,4 +267,10 @@ acceptance("Admin - new navigation for moderators", function (needs) {
 
     assert.strictEqual(currentURL(), "/admin/features");
   });
+
+  test("admin-only pages send moderators to the dashboard", async function (assert) {
+    await visit("/admin/history");
+
+    assert.strictEqual(currentURL(), "/admin");
+  });
 });

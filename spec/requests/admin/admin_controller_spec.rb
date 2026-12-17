@@ -72,10 +72,16 @@ RSpec.describe Admin::AdminController do
       response.status
     end
 
-    it "serves admin-only pages to admins and not to moderators" do
+    it "serves admin-only pages to all staff, leaving the redirect to the app" do
       %w[/admin/history /admin/recent-changes /admin/all-settings].each do |path|
         expect(status_for(admin, path)).to eq(200), path
-        expect(status_for(moderator, path)).to eq(404), path
+        expect(status_for(moderator, path)).to eq(200), path
+      end
+    end
+
+    it "doesn't serve the new pages to non-staff" do
+      %w[/admin/history /admin/features/people/users /admin/dashboard].each do |path|
+        expect(status_for(Fabricate(:user), path)).to eq(404), path
       end
     end
 
