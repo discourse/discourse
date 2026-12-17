@@ -126,15 +126,15 @@ module DiscourseAi
           )
         end
 
-        discovery =
-          DiscourseAi::Mcp::OAuthDiscovery.discover!(server, challenge_header: e.challenge_header)
-        server.store_oauth_discovery!(discovery) if server.persisted?
+        issuer =
+          server.oauth_issuer.presence ||
+            DiscourseAi::Mcp::OAuthDiscovery.discover!(
+              server,
+              challenge_header: e.challenge_header,
+            ).issuer
 
         raise AuthorizationRequiredError,
-              I18n.t(
-                "discourse_ai.mcp_servers.errors.oauth_authorization_required",
-                issuer: discovery.issuer,
-              )
+              I18n.t("discourse_ai.mcp_servers.errors.oauth_authorization_required", issuer: issuer)
       rescue AuthorizationRequiredError
         raise
       rescue Net::ReadTimeout, Net::OpenTimeout
