@@ -53,6 +53,9 @@ RSpec.describe Admin::WatchedWordsController do
         expect(watched_words["compiled_regular_expressions"]["block"].first).to eq(
           WordWatcher.serialized_regexps_for_action(:block).first.deep_stringify_keys,
         )
+        expect(watched_words["message_bus_last_id"]).to eq(
+          MessageBus.last_id("/watched_words/upload"),
+        )
       end
     end
   end
@@ -202,6 +205,55 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
+
+      it "rejects moving an existing over-budget word into a JS action" do
+        existing =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "*a*a*a*a*a*b")
+
+        post "/admin/customize/watched_words.json",
+             params: {
+               action_key: "replace",
+               words: [existing.word],
+               replacement: "fudge",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(a_string_including("too many wildcards"))
+        expect(existing.reload.action).to eq(WatchedWord.actions[:block])
+      end
+
+      it "serializes bounded wildcards for JS actions to match PrettyText.cook" do
+        replace_word =
+          Fabricate(
+            :watched_word,
+            action: WatchedWord.actions[:replace],
+            word: "alpha*omega",
+            replacement: "fixed",
+          )
+        block_word =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "beta*gamma")
+
+        get "/admin/customize/watched_words.json"
+
+        expect(response.status).to eq(200)
+        words = response.parsed_body["words"]
+        serialized_replace = words.find { |entry| entry["id"] == replace_word.id }
+        serialized_block = words.find { |entry| entry["id"] == block_word.id }
+
+        replace_regex = Regexp.new(serialized_replace["regexp"])
+        block_regex = Regexp.new(serialized_block["regexp"])
+
+        within_bound = "alpha#{"x" * WordWatcher::MAX_INNER_WILDCARD_LENGTH}omega"
+        beyond_bound = "alpha#{"x" * (WordWatcher::MAX_INNER_WILDCARD_LENGTH + 1)}omega"
+
+        expect(replace_regex.match?(within_bound)).to eq(true)
+        expect(PrettyText.cook(within_bound)).to eq("<p>fixed</p>")
+
+        expect(replace_regex.match?(beyond_bound)).to eq(false)
+        expect(PrettyText.cook(beyond_bound)).to eq("<p>#{beyond_bound}</p>")
+
+        expect(block_regex.match?("beta#{"x" * 40}gamma")).to eq(true)
+      end
     end
   end
 
@@ -348,6 +400,57 @@ RSpec.describe Admin::WatchedWordsController do
 
         expect(response.status).to eq(200)
         expect(WatchedWord.pluck(:word)).to include("Café")
+      end
+
+      it "publishes validation errors for rejected rows while importing valid rows" do
+        csv = "validword,good,false\nastra*one*two*three,bad,false\n"
+
+        messages =
+          MessageBus.track_publish("/watched_words/upload") do
+            post "/admin/customize/watched_words/upload.json",
+                 params: {
+                   action_key: "replace",
+                   file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
+                 }
+          end
+
+        expect(response.status).to eq(200)
+        expect(WatchedWord.pluck(:word)).to eq(["validword"])
+        expect(messages.size).to eq(1)
+        expect(messages.first.data["words_updated"]).to eq(1)
+        expect(messages.first.data["errors"]).to include(
+          a_string_including("astra*one*two*three", "too many wildcards"),
+        )
+      end
+
+      it "reports success without errors when importing up to MAX_WORDS_PER_ACTION" do
+        stub_const(WatchedWord, "MAX_WORDS_PER_ACTION", 2) do
+          Fabricate(
+            :watched_word,
+            word: "existing",
+            replacement: "one",
+            action: WatchedWord.actions[:replace],
+          )
+
+          csv = "secondword,two,false\n"
+
+          messages =
+            MessageBus.track_publish("/watched_words/upload") do
+              post "/admin/customize/watched_words/upload.json",
+                   params: {
+                     action_key: "replace",
+                     file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
+                   }
+            end
+
+          expect(response.status).to eq(200)
+          expect(
+            WatchedWord.where(action: WatchedWord.actions[:replace]).pluck(:word),
+          ).to contain_exactly("existing", "secondword")
+          expect(messages.size).to eq(1)
+          expect(messages.first.data["words_updated"]).to eq(1)
+          expect(messages.first.data["errors"]).to be_nil
+        end
       end
     end
   end
