@@ -232,6 +232,7 @@ export function setup(helper) {
         md.inline.parse(content, state.md, state.env, tokens);
 
         let url = tagInfo.attrs["_default"];
+        let referenceDerived = false;
 
         if (!url) {
           // try to find the actual url in the tokens
@@ -246,6 +247,9 @@ export function setup(helper) {
                 }
               }
               if (url) {
+                referenceDerived = Boolean(
+                  token.meta?.label || token.meta?.referenceDerived
+                );
                 break;
               }
             }
@@ -286,6 +290,9 @@ export function setup(helper) {
           ];
           token.content = "";
           token.nesting = 1;
+          if (referenceDerived) {
+            token.meta = { referenceDerived: true };
+          }
         }
 
         for (let i = 0; i < tokens.length; i++) {
