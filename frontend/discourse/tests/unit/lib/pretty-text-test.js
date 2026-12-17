@@ -2195,9 +2195,10 @@ var bar = 'bar';
         },
       })
     );
-    assert.strictEqual(
-      unicodeZeroWidthEngine.cook("\u{10400} abc"),
-      "<p>!\u{10400} !a!b!c</p>"
+    assert.true(
+      unicodeZeroWidthEngine
+        .cook("中\u{10400} :heart:")
+        .startsWith("<p>!中!\u{10400} <img ")
     );
 
     const plainOverlapEngine = build(

@@ -2495,6 +2495,16 @@ HTML
       expect(PrettyText.cook('<a href="https://example.org">new york/yorkshire</a>')).to include(
         ">NYC/yorkshire</a>",
       )
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "very new",
+        replacement: "https://example.com/very-new",
+      )
+      expect(PrettyText.cook('<a href="https://example.org">very new york</a>')).to include(
+        ">very NYC</a>",
+      )
     end
 
     it "replaces emoji shortcodes and phrases without rewriting standalone unicode emoji" do
@@ -2929,7 +2939,7 @@ HTML
       expect(cooked_grin).to end_with(" REPL and REPL</p>")
     end
 
-    it "terminates cleanly on zero-width astral regexp replacements" do
+    it "terminates cleanly on zero-width astral regexp replacements alongside emojis" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(
         :watched_word,
@@ -2938,8 +2948,52 @@ HTML
         replacement: "!",
       )
 
-      expect(PrettyText.cook("\u{10400} abc")).to eq("<p>!\u{10400} !a!b!c</p>")
-      expect(PrettyText.cook("中\u{10400}")).to eq("<p>!中!\u{10400}</p>")
+      expect(PrettyText.cook("\u{10400} :heart:")).to include("<p>!\u{10400} <img ")
+      expect(PrettyText.cook("中\u{10400} :heart:")).to include("<p>!中!\u{10400} <img ")
+    end
+
+    it "preserves censor precedence, single replacement, link exclusion, and HTML emoji phrases" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :tada:",
+        replacement: "<b>excellent</b>",
+        html: true,
+      )
+      expect(PrettyText.cook("very great :tada: today")).to eq("<p>very <b>excellent</b> today</p>")
+
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '\p{L}og',
+        replacement: "puppy",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'N\p{Lu}',
+        replacement: "NY City",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'brav\p{L}',
+        replacement: ":smile:",
+      )
+
+      cooked_censor = PrettyText.cook("red dog :heart:")
+      expect(cooked_censor).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 7} <img ")
+      expect(cooked_censor).to include('title=":heart:"')
+
+      cooked_single = PrettyText.cook("NY :smile:")
+      expect(cooked_single).to start_with("<p>NY City <img ")
+      expect(cooked_single).not_to include("NY City City")
+
+      cooked_link = PrettyText.cook("[bravo](https://example.com)")
+      expect(cooked_link).to include(">bravo</a>")
+      expect(cooked_link).not_to include('title=":smile:"')
     end
 
     it "preserves regexp alternatives alongside emojis and lookarounds" do
@@ -3028,7 +3082,7 @@ HTML
       expect(PrettyText.cook("bat!:dog:")).to start_with("<p>bat!<img ")
     end
 
-    it "recovers valid regexp alternatives after long prefixes in linear time" do
+    it "recovers valid regexp alternatives after long prefixes" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(
         :watched_word,

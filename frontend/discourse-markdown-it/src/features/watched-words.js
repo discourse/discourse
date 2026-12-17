@@ -214,6 +214,17 @@ export function setup(helper) {
 
             let token;
             for (let ln = 0; ln < matches.length; ln++) {
+              let linkUrl = null;
+              if (matches[ln].link) {
+                if (htmlLinkLevel > 0) {
+                  continue;
+                }
+                linkUrl = state.md.normalizeLink(matches[ln].replacement);
+                if (!state.md.validateLink(linkUrl)) {
+                  continue;
+                }
+              }
+
               if (matches[ln].index < lastPos) {
                 continue;
               }
@@ -226,34 +237,26 @@ export function setup(helper) {
               }
 
               if (matches[ln].link) {
-                const url = state.md.normalizeLink(matches[ln].replacement);
-                if (htmlLinkLevel === 0 && state.md.validateLink(url)) {
-                  token = new state.Token("link_open", "a", 1);
-                  token.attrs = [["href", url]];
-                  if (opts.discourse.previewing) {
-                    token.attrs.push(["data-word", ""]);
-                  }
-                  token.level = level++;
-                  token.markup = "linkify";
-                  token.info = "auto";
-                  nodes.push(token);
-
-                  token = new state.Token("text", "", 0);
-                  token.content = matches[ln].text;
-                  token.level = level;
-                  nodes.push(token);
-
-                  token = new state.Token("link_close", "a", -1);
-                  token.level = --level;
-                  token.markup = "linkify";
-                  token.info = "auto";
-                  nodes.push(token);
-                } else {
-                  token = new state.Token("text", "", 0);
-                  token.content = matches[ln].text;
-                  token.level = level;
-                  nodes.push(token);
+                token = new state.Token("link_open", "a", 1);
+                token.attrs = [["href", linkUrl]];
+                if (opts.discourse.previewing) {
+                  token.attrs.push(["data-word", ""]);
                 }
+                token.level = level++;
+                token.markup = "linkify";
+                token.info = "auto";
+                nodes.push(token);
+
+                token = new state.Token("text", "", 0);
+                token.content = matches[ln].text;
+                token.level = level;
+                nodes.push(token);
+
+                token = new state.Token("link_close", "a", -1);
+                token.level = --level;
+                token.markup = "linkify";
+                token.info = "auto";
+                nodes.push(token);
               } else {
                 let tokenType = matches[ln].html ? "html_inline" : "text";
                 token = new state.Token(tokenType, "", 0);
