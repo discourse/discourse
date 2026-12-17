@@ -578,12 +578,12 @@ module("Integration | Component | SiteSetting", function (hooks) {
 
     await dSelect(control).selectCreate("mp3");
 
-    const buttons = ".d-select__footer .file-types-list__buttons";
-    const labelId = document
-      .querySelector(buttons)
+    const buttons = dSelect(control).footerElement();
+    const labelId = buttons
+      .querySelector(".file-types-list__buttons")
       ?.getAttribute("aria-labelledby");
     assert
-      .dom(buttons)
+      .dom(".file-types-list__buttons", buttons)
       .hasAttribute("role", "group", "the add-types buttons form a group");
     assert
       .dom(labelId ? `#${labelId}` : ".no-label")
@@ -592,7 +592,11 @@ module("Integration | Component | SiteSetting", function (hooks) {
         "named by the label drawn before them"
       );
 
-    await click(".d-select__footer .file-types-list__button.document");
+    await click(
+      dSelect(control)
+        .footerElement()
+        .querySelector(".file-types-list__button.document")
+    );
     assert
       .dSelect(control)
       .hasName(
@@ -660,12 +664,15 @@ module("Integration | Component | SiteSetting", function (hooks) {
     });
 
     const control = ".form-kit__field .file-types-list .d-select";
-    const images = ".d-select__footer .file-types-list__button.image";
-    const videos = ".d-select__footer .file-types-list__button.video";
     await dSelect(control).open();
+    // The footer draws its buttons again after each change, so look them up each time.
+    const button = (type) =>
+      dSelect(control)
+        .footerElement()
+        .querySelector(`.file-types-list__button.${type}`);
 
     assert
-      .dom(images)
+      .dom(button("image"))
       .isDisabled("every image type is allowed already")
       .hasAttribute(
         "title",
@@ -675,7 +682,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
         "and the title says so"
       );
     assert
-      .dom(videos)
+      .dom(button("video"))
       .isEnabled("some video types are missing")
       .hasAttribute(
         "title",
@@ -688,7 +695,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     await dSelect(control).select("png");
 
     assert
-      .dom(images)
+      .dom(button("image"))
       .isEnabled("removing an image type offers it again")
       .hasAttribute(
         "title",

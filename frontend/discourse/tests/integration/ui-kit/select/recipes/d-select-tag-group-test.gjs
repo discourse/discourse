@@ -156,8 +156,8 @@ module(
 
         assert.dSelect(select).hasOptionName("Kind", "the panel is open");
         assert
-          .dom(".d-select__footer")
-          .doesNotExist("no empty footer region below the list");
+          .dSelect(select)
+          .hasNoFooter("no empty footer region below the list");
       });
 
       test("held names that search does not return still show by name", async function (assert) {

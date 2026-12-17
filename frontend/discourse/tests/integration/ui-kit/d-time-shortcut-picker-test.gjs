@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
 import { i18n } from "discourse-i18n";
 
@@ -126,16 +127,14 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
     );
     await click("#tap_tile_custom");
 
-    const middle = (selector) => {
-      const rect = document
-        .querySelector(`.custom-relative-wrap ${selector}`)
-        .getBoundingClientRect();
+    const unit = dSelect(".custom-relative-wrap .d-select");
+    const middle = (element) => {
+      const rect = element.getBoundingClientRect();
       return rect.top + rect.height / 2;
     };
 
     assert.true(
-      // eslint-disable-next-line no-restricted-syntax -- measures the parts against each other
-      Math.abs(middle(".d-select__caret") - middle(".d-select__value")) < 1,
+      Math.abs(middle(unit.caretElement()) - middle(unit.labelElement())) < 1,
       "the caret and the unit label share a vertical centre"
     );
   });

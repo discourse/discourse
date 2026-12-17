@@ -341,7 +341,7 @@ module(
       await settledAfterFrame();
 
       const trigger = find(".d-select[data-trigger]").getBoundingClientRect();
-      const panel = find(".d-select__content").getBoundingClientRect();
+      const panel = dSelect().panelElement().getBoundingClientRect();
       assert.true(
         panel.width > trigger.width * 2,
         `the list (${panel.width}px) is wider than the field (${trigger.width}px)`

@@ -47,7 +47,7 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
     const rendered = this.renderSelect();
     await waitFor(SELECT);
     const opened = dSelect(SELECT).open();
-    await waitFor(".d-select__skeleton");
+    await dSelect(SELECT).waitForLoadingList();
 
     assert
       .dSelect(SELECT)

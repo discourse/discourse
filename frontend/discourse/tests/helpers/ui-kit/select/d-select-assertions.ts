@@ -167,6 +167,12 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the open list shows a footer. */
+  hasFooter(message?: string): this {
+    this.#panelPart(this.#dom.footer, true, "footer", message);
+    return this;
+  }
+
   /** Checks the open list's group headers, in order, by the text each one shows. */
   hasGroupHeaders(texts: readonly string[], message?: string): this {
     this.#withEveryOption(() => {
@@ -210,20 +216,12 @@ export class DSelectAssertions {
       });
       return this;
     }
-    const root = this.#dom.root;
-    const input = root.querySelector<HTMLInputElement>(".d-select__input");
+    const label = this.#dom.labelElement ?? this.#dom.root;
     const description = this.#message(`has label ${text}`, message);
-    // A typeahead shows a `:selection` block's label beside its input until it is focused.
-    if (input && !root.querySelector(".d-select__presentation")) {
-      this.context.dom(input).hasValue(text, description);
+    if (label instanceof HTMLInputElement) {
+      this.context.dom(label).hasValue(text, description);
     } else {
-      this.context
-        .dom(
-          root.querySelector(
-            ".d-select__value, .d-select__presentation, .d-select__placeholder"
-          ) ?? root
-        )
-        .hasText(text, description);
+      this.context.dom(label).hasText(text, description);
     }
     return this;
   }
@@ -233,6 +231,18 @@ export class DSelectAssertions {
     this.context
       .dom(this.#dom.listbox)
       .exists(this.#message("has a listbox", message));
+    return this;
+  }
+
+  /** Checks the open list shows a header. */
+  hasListHeader(message?: string): this {
+    this.#panelPart(this.#dom.listHeader, true, "list header", message);
+    return this;
+  }
+
+  /** Checks the open list shows placeholder rows in place of the results while they load. */
+  hasLoadingList(message?: string): this {
+    this.#panelPart(this.#dom.loadingList, true, "loading list", message);
     return this;
   }
 
@@ -376,6 +386,12 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the open list shows no footer. */
+  hasNoFooter(message?: string): this {
+    this.#panelPart(this.#dom.footer, false, "footer", message);
+    return this;
+  }
+
   /** Checks the open list has no group headers. */
   hasNoGroupHeaders(message?: string): this {
     this.#withEveryOption(() => {
@@ -407,6 +423,18 @@ export class DSelectAssertions {
     this.context
       .dom(this.#dom.listbox)
       .doesNotExist(this.#message("has no listbox", message));
+    return this;
+  }
+
+  /** Checks the open list shows no header. */
+  hasNoListHeader(message?: string): this {
+    this.#panelPart(this.#dom.listHeader, false, "list header", message);
+    return this;
+  }
+
+  /** Checks the open list shows its results, or a message, rather than placeholder rows. */
+  hasNoLoadingList(message?: string): this {
+    this.#panelPart(this.#dom.loadingList, false, "loading list", message);
     return this;
   }
 
@@ -478,6 +506,15 @@ export class DSelectAssertions {
   /** Checks the open panel lists no row with this label. */
   hasNoOptionName(name: string, message?: string): this {
     this.#noOption("name", name, message);
+    return this;
+  }
+
+  /** Checks no update is running. Fails on a list, which shows no pending update. */
+  hasNoPendingUpdate(message?: string): this {
+    this.context.false(
+      this.#dom.updatePending,
+      this.#message("has no pending update", message)
+    );
     return this;
   }
 
@@ -583,6 +620,18 @@ export class DSelectAssertions {
         this.#message("has options in order", message)
       );
     }, message);
+    return this;
+  }
+
+  /**
+   * Checks an update is running, which the trigger shows with a spinner in place of its caret.
+   * Fails on a list, which shows no pending update.
+   */
+  hasPendingUpdate(message?: string): this {
+    this.context.true(
+      this.#dom.updatePending,
+      this.#message("has a pending update", message)
+    );
     return this;
   }
 
@@ -854,6 +903,23 @@ export class DSelectAssertions {
           message
         ),
       });
+    }, message);
+  }
+
+  /** Checks an open select shows a part, or doesn't. */
+  #panelPart(
+    part: Element | null,
+    shown: boolean,
+    name: string,
+    message?: string
+  ): void {
+    this.#withPanel(() => {
+      const dom = this.context.dom(part);
+      if (shown) {
+        dom.exists(this.#message(`has a ${name}`, message));
+      } else {
+        dom.doesNotExist(this.#message(`has no ${name}`, message));
+      }
     }, message);
   }
 

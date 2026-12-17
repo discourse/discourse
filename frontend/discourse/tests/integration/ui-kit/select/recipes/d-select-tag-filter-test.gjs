@@ -78,9 +78,7 @@ module(
         await dSelect().open();
 
         assert.dSelect().hasOptionName("zeta", "the panel is open");
-        assert
-          .dom(".d-select__footer")
-          .doesNotExist("no empty footer region below the list");
+        assert.dSelect().hasNoFooter("no empty footer region below the list");
       });
 
       test("the option block receives each row's resolved option", async function (assert) {
@@ -113,9 +111,7 @@ module(
         assert
           .dSelect()
           .hasMessage("moreResults", i18n("tagging.filter_to_narrow_tags"));
-        assert
-          .dom(".d-select__footer")
-          .doesNotExist("the hint is the engine's, not a footer");
+        assert.dSelect().hasNoFooter("the hint is the engine's, not a footer");
       });
 
       test("suppressFooter: a single filter keeps its caller's footer", async function (assert) {
@@ -130,14 +126,16 @@ module(
         );
         await dSelect().open();
 
-        assert.dom(".d-select__footer .custom-footer").exists();
+        assert.dom(".custom-footer", dSelect().footerElement()).exists();
       });
 
       test("searchIcon: a single filter shows the search icon in its panel", async function (assert) {
         await render(<template><DSelectTagFilter /></template>);
         await dSelect().open();
 
-        assert.dom(".d-select__panel .d-icon-magnifying-glass").exists();
+        assert
+          .dom(".d-icon-magnifying-glass", dSelect().panelElement())
+          .exists();
       });
 
       test("@showCounts shows each tag's topic count, which is hidden by default", async function (assert) {
@@ -175,7 +173,7 @@ module(
         dSelect().search("u", { settle: false });
         await rerender();
         assert.dSelect().hasOptions([], "no top tag stays listed");
-        assert.dom(".d-select__skeleton").exists();
+        assert.dSelect().hasLoadingList();
 
         await settled();
         assert.dSelect().hasOptionLabels(["bug", "ui"]);
@@ -305,17 +303,18 @@ module(
           </template>
         );
 
-        const color = (selector) => getComputedStyle(find(selector)).color;
-        // eslint-disable-next-line no-restricted-syntax -- checks the parts' own colours
-        for (const part of [".d-select__placeholder", ".d-select__caret"]) {
+        const color = (element) => getComputedStyle(element).color;
+        const classic = dSelect(find(".list-controls > .d-select"));
+        const modern = dSelect(".uc-modernize-foundation-theme .d-select");
+        const parts = {
+          placeholder: (select) => select.labelElement(),
+          caret: (select) => select.caretElement(),
+        };
+        for (const [part, read] of Object.entries(parts)) {
+          assert.strictEqual(color(read(classic)), color(find(".high")), part);
           assert.strictEqual(
-            color(`.list-controls > .d-select ${part}`),
-            color(".high"),
-            part
-          );
-          assert.strictEqual(
-            color(`.uc-modernize-foundation-theme .d-select ${part}`),
-            color(".plain"),
+            color(read(modern)),
+            color(find(".plain")),
             `${part}, modernized`
           );
         }
@@ -1029,8 +1028,10 @@ module(
         await dSelect().open();
 
         assert.dSelect().isMultiple();
-        assert.dSelect().hasOptionName("alpha", "the panel is open");
-        assert.dom(".d-select__footer").doesNotExist();
+        assert
+          .dSelect()
+          .hasOptionName("alpha", "the panel is open")
+          .hasNoFooter();
       });
 
       test("it is named for what it filters, with tags, then more tags, as its empty text", async function (assert) {

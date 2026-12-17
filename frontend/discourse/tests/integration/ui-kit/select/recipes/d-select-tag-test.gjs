@@ -1285,9 +1285,7 @@ module(
         await dSelect().open();
 
         assert.dSelect().hasOptionName("row", "the panel is open");
-        assert
-          .dom(".d-select__footer")
-          .doesNotExist("no empty footer region below the list");
+        assert.dSelect().hasNoFooter("no empty footer region below the list");
       });
     });
 
@@ -1820,7 +1818,7 @@ module(
         );
         const pasted = dSelect().paste("fresh|other");
         try {
-          await waitUntil(() => find(".d-select__pending-icon"));
+          await dSelect().waitForPendingUpdate();
           exclude.value = ["fresh"];
         } finally {
           answer();
@@ -1852,7 +1850,7 @@ module(
         );
         const pasted = dSelect().paste("ui|perf");
         try {
-          await waitUntil(() => find(".d-select__pending-icon"));
+          await dSelect().waitForPendingUpdate();
           state.value = false;
         } finally {
           answer();

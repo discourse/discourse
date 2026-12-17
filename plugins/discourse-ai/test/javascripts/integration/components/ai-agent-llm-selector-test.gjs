@@ -527,13 +527,14 @@ module(
         .dom(".agent-llm-selector__llm-dropdown .d-icon-globe")
         .exists("marks the model select");
 
-      await dSelect(".agent-llm-selector__agent-dropdown").open();
+      const agentMenu = dSelect(".agent-llm-selector__agent-dropdown");
+      await agentMenu.open();
       assert
-        .dom(".d-select__list-header")
+        .dom(agentMenu.listHeaderElement())
         .hasNoText("shows no heading above the agents");
       assert
-        .dom(".d-select__footer")
-        .doesNotExist("leaves the settings link to the conversations page");
+        .dSelect(agentMenu)
+        .hasNoFooter("leaves the settings link to the conversations page");
     });
 
     test("conversations page menus open with a heading", async function (assert) {
@@ -544,18 +545,20 @@ module(
         .dom(".agent-llm-selector .d-icon-robot")
         .doesNotExist("leaves the agent select without an icon");
 
-      await dSelect(".agent-llm-selector__agent-dropdown").open();
+      const agentMenu = dSelect(".agent-llm-selector__agent-dropdown");
+      await agentMenu.open();
       assert
-        .dom(".d-select__list-header")
+        .dom(agentMenu.listHeaderElement())
         .hasText(i18n("discourse_ai.ai_bot.agent_menu_heading"));
       assert
-        .dom(".d-select__footer")
-        .doesNotExist("shows non-admins no settings link");
-      await dSelect(".agent-llm-selector__agent-dropdown").close();
+        .dSelect(agentMenu)
+        .hasNoFooter("shows non-admins no settings link");
+      await agentMenu.close();
 
-      await dSelect(".agent-llm-selector__llm-dropdown").open();
+      const modelMenu = dSelect(".agent-llm-selector__llm-dropdown");
+      await modelMenu.open();
       assert
-        .dom(".d-select__list-header")
+        .dom(modelMenu.listHeaderElement())
         .hasText(i18n("discourse_ai.ai_bot.model_menu_heading"));
     });
 
@@ -564,16 +567,18 @@ module(
       this.showMenuHeadings = true;
       await renderSelector(this);
 
-      await dSelect(".agent-llm-selector__agent-dropdown").open();
+      const agentMenu = dSelect(".agent-llm-selector__agent-dropdown");
+      await agentMenu.open();
       assert
-        .dom(".d-select__footer a")
+        .dom("a", agentMenu.footerElement())
         .hasText(i18n("discourse_ai.ai_agent.manage_agents"))
         .hasAttribute("href", "/admin/plugins/discourse-ai/ai-agents");
-      await dSelect(".agent-llm-selector__agent-dropdown").close();
+      await agentMenu.close();
 
-      await dSelect(".agent-llm-selector__llm-dropdown").open();
+      const modelMenu = dSelect(".agent-llm-selector__llm-dropdown");
+      await modelMenu.open();
       assert
-        .dom(".d-select__footer a")
+        .dom("a", modelMenu.footerElement())
         .hasText(i18n("discourse_ai.ai_bot.manage_language_models"))
         .hasAttribute("href", "/admin/plugins/discourse-ai/ai-models");
     });

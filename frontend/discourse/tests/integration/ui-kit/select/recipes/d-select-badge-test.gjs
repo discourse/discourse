@@ -268,9 +268,7 @@ module(
 
       for (const id of [1, 2]) {
         const descriptionStart = select
-          .optionElement(id)
-          // eslint-disable-next-line no-restricted-syntax -- measures where the description starts
-          .querySelector(".d-select__option-description")
+          .optionDescriptionElement(id)
           .getBoundingClientRect().left;
 
         assert.true(

@@ -1458,8 +1458,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     await dSelect(control).open();
     assert.dSelect(control).hasOption("b", "offers the choices");
     assert
-      .dom(".d-select__footer")
-      .doesNotExist("a list without footer content draws no footer");
+      .dSelect(control)
+      .hasNoFooter("a list without footer content draws no footer");
 
     await dSelect(control).selectCreate("custom");
     assert.dom(".value-probe").hasAttribute("data-value", "a|custom");

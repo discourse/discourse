@@ -80,6 +80,11 @@ describe "UiKit | DSelect page object by value" do
         [:has_no_group_headers?],
         %i[has_divider_before? draft],
         [:has_no_dividers?],
+        [:has_no_footer?],
+        [:has_no_list_header?],
+        [:has_no_loading_list?],
+        [:footer_element],
+        [:panel_element],
       ].each do |name, *args|
         expect { other.public_send(name, *args) }.to raise_error(
           Capybara::ExpectationNotMet,
@@ -122,6 +127,7 @@ describe "UiKit | DSelect page object by value" do
       expect(default_select.has_no_label?("Published")).to eq(false)
     end
     expect(default_select).to have_name("Published")
+    expect(default_select.label_element.value).to eq("Published")
     expect(default_select.value).to eq("published")
     expect(default_select.name).to eq("Published")
     inner.select_by_name("Archived")
@@ -339,6 +345,26 @@ describe "UiKit | DSelect page object by value" do
     expect(elements).to have_value("N")
 
     visit "/styleguide/molecules/select?group=data"
+    later = select_at("sg-async-update")
+    expect(later).to have_no_pending_update
+    later.select("suggest")
+    expect(later).to have_pending_update
+    using_wait_time(0) { expect(later.has_no_pending_update?).to eq(false) }
+    expect(later).to have_no_pending_update
+    using_wait_time(0) { expect(later.has_pending_update?).to eq(false) }
+    expect(later).to have_value("matterhorn")
+    paged = select_at("sg-paged")
+    paged.open
+    expect(paged).to have_loading_list
+    expect(paged).to have_no_loading_list
+    paged.scroll_listbox_to_bottom
+    # Rows paging in below the loaded ones are placeholders too, but not the loading list.
+    expect(page).to have_css(
+      ".d-select__panel[data-select-id='#{paged.root["data-select-id"]}'] " \
+        "[role='listbox']:not(.--loading) .d-select__skeleton",
+    )
+    using_wait_time(0) { expect(paged.has_loading_list?).to eq(false) }
+    paged.close
     min_chars = select_at("sg-min-chars")
     min_chars.open
     expect(min_chars).to have_message(:min_chars, I18n.t("js.d_select.min_chars", count: 3))
@@ -396,6 +422,12 @@ describe "UiKit | DSelect page object by value" do
     expect(icons).to have_option_icon("public", "globe")
     expect(icons.option("public").icon).to eq("globe")
     expect(icons.option_icon_element("public")[:class]).to include("d-icon-globe")
+    expect(icons.option_description_element("public")).to have_text(
+      I18n.t("js.styleguide.sections.select.topic_visibility.public_description"),
+    )
+    expect(icons.panel_element).to have_text(
+      I18n.t("js.styleguide.sections.select.topic_visibility.private"),
+    )
     using_wait_time(0) do
       expect(icons.has_option_icon?("public", "lock")).to eq(false)
       expect(icons.has_no_option_icon?("public")).to eq(false)
@@ -403,6 +435,7 @@ describe "UiKit | DSelect page object by value" do
     end
     icons.close
     expect(select_at("sg-chip-icons")).to have_no_icon
+    expect { select_at("sg-chip-icons").label_element }.to raise_error(ArgumentError, /chips/)
 
     visit "/styleguide/molecules/select?group=appearance"
     caret = select_at("sg-caret")
@@ -410,6 +443,7 @@ describe "UiKit | DSelect page object by value" do
     expect(caret).to have_caret("caret-down")
     expect(caret.caret_element[:class]).to include("d-icon-caret-down")
     expect(caret).to have_no_icon
+    expect(caret.label_element.text).to eq(caret.placeholder)
     fixed = select_at("sg-icon")
     expect(fixed).to have_icon("globe")
     expect(fixed.icon_element[:class]).to include("d-icon-globe")
@@ -421,13 +455,35 @@ describe "UiKit | DSelect page object by value" do
     end
 
     visit "/styleguide/molecules/select?group=list"
+    loading = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-loading']")
+    expect(loading).to have_loading_list
+    using_wait_time(0) { expect(loading.has_no_loading_list?).to eq(false) }
+    expect(loading).to have_no_loading_list
+    using_wait_time(0) { expect(loading.has_loading_list?).to eq(false) }
+    framed = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-header-footer']")
+    expect(framed).to have_list_header
+    expect(framed).to have_footer
+    expect(framed.list_header_element).to have_text(
+      I18n.t("js.styleguide.sections.select.list_suggested"),
+    )
+    expect(framed.footer_element).to have_text(
+      I18n.t("js.styleguide.sections.select.list_remaining", count: 3),
+    )
     single_list = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-single']")
     many_list =
       PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-hide-selected']")
     expect(single_list).to be_single
     expect(many_list).to be_multiple
     expect(single_list).to have_no_caret
+    expect(single_list).to have_no_footer
+    expect(single_list).to have_no_list_header
+    expect(single_list.panel_element).to eq(single_list.root)
+    expect { single_list.has_pending_update? }.to raise_error(ArgumentError, /list/)
     using_wait_time(0) do
+      expect(framed.has_no_footer?).to eq(false)
+      expect(framed.has_no_list_header?).to eq(false)
+      expect(single_list.has_footer?).to eq(false)
+      expect(single_list.has_list_header?).to eq(false)
       expect(single_list.multiple?).to eq(false)
       expect(many_list.single?).to eq(false)
       expect(single_list.has_caret?).to eq(false)

@@ -905,7 +905,7 @@ module(
 
           assert.strictEqual(requests.at(-1).get("page"), "2");
           assert.strictEqual(select().option(9929).setSize, 30);
-          assert.dom(".d-select__footer").doesNotExist("no count or link");
+          assert.dSelect(select()).hasNoFooter("no count or link");
         } finally {
           disableVirtualization();
         }

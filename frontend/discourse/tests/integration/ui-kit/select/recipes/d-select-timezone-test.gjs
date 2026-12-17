@@ -11,9 +11,10 @@ import { i18n } from "discourse-i18n";
 
 /** Scrolls the open list to its end, so the windowed list draws its last rows. */
 async function scrollToEnd() {
-  const list = [
-    ...document.querySelectorAll(".d-select__panel, .d-select__panel *"),
-  ].find((element) => element.scrollHeight > element.clientHeight + 1);
+  const panel = dSelect().panelElement();
+  const list = [panel, ...panel.querySelectorAll("*")].find(
+    (element) => element.scrollHeight > element.clientHeight + 1
+  );
   list.scrollTop = list.scrollHeight;
   await triggerEvent(list, "scroll");
 }

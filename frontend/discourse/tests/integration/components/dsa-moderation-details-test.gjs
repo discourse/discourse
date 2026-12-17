@@ -197,11 +197,11 @@ module("Integration | Component | DsaModerationDetails", function (hooks) {
         await render(
           <template><DsaModerationDetails @options={{options}} /></template>
         );
-        await dSelect(`${CATEGORY} .d-select`).open();
+        const select = dSelect(`${CATEGORY} .d-select`);
+        await select.open();
 
-        const link = ".d-select__footer a";
         assert
-          .dom(link)
+          .dom("a", select.footerElement())
           .hasText(i18n("dsa_statements.category_definitions"))
           .hasAttribute(
             "href",

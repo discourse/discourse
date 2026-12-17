@@ -373,12 +373,51 @@ export default class DSelectDOM {
     );
   }
 
+  /**
+   * The element that shows the held label: a typeahead's input, or the trigger's value or
+   * placeholder. A `:selection` block's label shows beside a typeahead's input until it is focused.
+   */
+  get labelElement(): Element | null {
+    const input = this.root.querySelector(".d-select__input");
+    if (input && !this.root.querySelector(".d-select__presentation")) {
+      return input;
+    }
+    return this.root.querySelector(
+      ".d-select__value, .d-select__presentation, .d-select__placeholder"
+    );
+  }
+
+  /** Whether an update is running, which the trigger shows. A list shows none, so it throws. */
+  get updatePending(): boolean {
+    if (this.isList) {
+      throw new Error(
+        `DSelect ${this.description} is a list, which shows no pending update`
+      );
+    }
+    return this.root.getAttribute("aria-busy") === "true";
+  }
+
   /** The count shown for the chips the select hides, such as `+2`, or `null` when it hides none. */
   get moreChips(): string | null {
     const count =
       this.root.querySelector(".d-select__chips-more") ??
       this.panel?.querySelector(".d-select__chips-more");
     return count ? DSelectDOM.#text(count) : null;
+  }
+
+  /** The open list's footer, or `null`. */
+  get footer(): Element | null {
+    return this.panel?.querySelector(".d-select__footer") ?? null;
+  }
+
+  /** The open list's header, or `null`. */
+  get listHeader(): Element | null {
+    return this.panel?.querySelector(".d-select__list-header") ?? null;
+  }
+
+  /** The list of placeholder rows that stands in for the results while they load, or `null`. */
+  get loadingList(): Element | null {
+    return this.panel?.querySelector(".d-select__listbox.--loading") ?? null;
   }
 
   /** Returns only options belonging to this select, excluding section headings. */
@@ -454,7 +493,7 @@ export default class DSelectDOM {
   /** The text each group header of the open list shows, in order. Requires an open select. */
   groupHeaders(): string[] {
     return Array.from(
-      this.#openPanel().querySelectorAll(".d-select__group-header")
+      this.openPanel().querySelectorAll(".d-select__group-header")
     ).map((header) => DSelectDOM.#shownText(header));
   }
 
@@ -468,13 +507,29 @@ export default class DSelectDOM {
         `DSelect ${this.description}: unknown message kind ${String(kind)}`
       );
     }
-    const element = this.#openPanel().querySelector(MESSAGES[kind]);
+    const element = this.openPanel().querySelector(MESSAGES[kind]);
     if (!element) {
       return null;
     }
     return DSelectDOM.#text(
       element.querySelector(".d-select__error-message") ?? element
     );
+  }
+
+  /** The open panel, or for a list the list itself. Fails on a closed select. */
+  openPanel(): HTMLElement {
+    const panel = this.panel;
+    if (!panel) {
+      throw new Error(
+        `DSelect ${this.description} is closed; open it before reading its options`
+      );
+    }
+    return panel;
+  }
+
+  /** A listed row's description, or `null` when it has none. */
+  optionDescription(row: Element): Element | null {
+    return row.querySelector(".d-select__option-description");
   }
 
   /** The icon or glyph a listed row draws before its label, or `null` when it draws none. */
@@ -484,7 +539,7 @@ export default class DSelectDOM {
 
   /** The listed row for `value`. Requires an open select, and fails when no row has it. */
   optionElement(value: unknown): HTMLElement {
-    const row = this.options(this.#openPanel()).find(
+    const row = this.options(this.openPanel()).find(
       (option) => option.dataset.value === String(value)
     );
     if (!row) {
@@ -502,7 +557,7 @@ export default class DSelectDOM {
    * @throws When the select is closed, since a closed select lists nothing.
    */
   readOptions(): DSelectOptionRead[] {
-    return this.options(this.#openPanel()).map((row) => {
+    return this.options(this.openPanel()).map((row) => {
       const position = row.getAttribute("aria-posinset");
       const setSize = row.getAttribute("aria-setsize");
       const description = row.querySelector(".d-select__option-description");
@@ -539,15 +594,5 @@ export default class DSelectDOM {
       default:
         return DSelectDOM.#held(this.root, ".d-select__chip");
     }
-  }
-
-  #openPanel(): HTMLElement {
-    const panel = this.panel;
-    if (!panel) {
-      throw new Error(
-        `DSelect ${this.description} is closed; open it before reading its options`
-      );
-    }
-    return panel;
   }
 }

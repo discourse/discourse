@@ -365,6 +365,16 @@ module PageObjects
           page.has_no_css?(root_selector) { label == text.to_s }
         end
 
+        # The element that shows the held label, for checks on its own markup or position: a
+        # typeahead's input, or the trigger's value or placeholder. Raises on a multi-select,
+        # which holds chips instead. Waits for it, like `find`.
+        def label_element
+          refuse_label_on_multiple
+          page.document.synchronize do
+            label_node || raise(Capybara::ElementNotFound, "DSelect #{@root} shows no label")
+          end
+        end
+
         def has_placeholder?(text)
           page.has_css?(root_selector) { placeholder == text.to_s }
         end
@@ -449,6 +459,18 @@ module PageObjects
 
         def single?
           page.has_css?(multiple_selector(false))
+        end
+
+        # Waits for an update to run, which the trigger shows with a spinner in place of its
+        # caret. Raises on a list, which shows no pending update.
+        def has_pending_update?
+          refuse_pending_on_list
+          page.has_css?("#{root_selector}[aria-busy='true']")
+        end
+
+        def has_no_pending_update?
+          refuse_pending_on_list
+          page.has_no_css?("#{root_selector}[aria-busy='true']")
         end
 
         # Whether a held value's chip is locked: marked locked, with no remove control a user can
@@ -735,6 +757,12 @@ module PageObjects
           option_element(value).find(".d-select__option-icon, .d-select__glyph")
         end
 
+        # A listed row's description, for checks on its own markup or position. Waits for it, like
+        # `find`.
+        def option_description_element(value)
+          option_element(value).find(".d-select__option-description")
+        end
+
         # The held chip for `value`, as an element, for checks on the chip's own markup. Waits
         # for it, like `find`. Use `have_no_chip` for absence.
         def chip_element(value)
@@ -781,6 +809,12 @@ module PageObjects
           find(in_panel("[role='listbox']"))
         end
 
+        # The open panel, for checks on the list as a whole, such as its size or its scrolling. On
+        # a list, the list itself.
+        def panel_element
+          find(in_open_panel(""))
+        end
+
         # Presence predicates for THIS instance's overlay. Asserting on a bare `[role='listbox']`
         # is both over-broad (any open panel satisfies it) and flaky in the negative direction,
         # since a document-wide `have_no_css` has to wait out every candidate.
@@ -799,6 +833,43 @@ module PageObjects
 
         def has_no_search_field?
           page.has_no_css?(search_field_selector)
+        end
+
+        # Waits for the open list's footer. Its content is the call site's own, so check it through
+        # `footer_element`.
+        def has_footer?
+          page.has_css?(in_open_panel(".d-select__footer"))
+        end
+
+        def has_no_footer?
+          page.has_no_css?(in_open_panel(".d-select__footer"))
+        end
+
+        def footer_element
+          find(in_open_panel(".d-select__footer"))
+        end
+
+        # Waits for the open list's header. Its content is the call site's own, so check it
+        # through `list_header_element`.
+        def has_list_header?
+          page.has_css?(in_open_panel(".d-select__list-header"))
+        end
+
+        def has_no_list_header?
+          page.has_no_css?(in_open_panel(".d-select__list-header"))
+        end
+
+        def list_header_element
+          find(in_open_panel(".d-select__list-header"))
+        end
+
+        # Waits for the placeholder rows that stand in for the results while they load.
+        def has_loading_list?
+          page.has_css?(in_open_panel(".d-select__listbox.--loading"))
+        end
+
+        def has_no_loading_list?
+          page.has_no_css?(in_open_panel(".d-select__listbox.--loading"))
         end
 
         # The listbox is windowed by `DVirtualList`: only a slice of rows is mounted, so
@@ -1029,18 +1100,29 @@ module PageObjects
 
         # The held label: the text a typeahead's input or the trigger shows.
         def label
+          node = label_node
+          return node.value.to_s if node&.tag_name == "input"
+
+          (node || root).text.strip
+        end
+
+        def label_node
           input = root.first(".d-select__input", minimum: 0, wait: 0)
           # A typeahead shows a `:selection` block's label beside its input until it is focused.
           presented = root.first(".d-select__presentation", minimum: 0, wait: 0)
-          return input.value.to_s if input && !presented
+          return input if input && !presented
 
-          shown =
-            root.first(
-              ".d-select__value, .d-select__presentation, .d-select__placeholder",
-              minimum: 0,
-              wait: 0,
-            )
-          (shown || root).text.strip
+          root.first(
+            ".d-select__value, .d-select__presentation, .d-select__placeholder",
+            minimum: 0,
+            wait: 0,
+          )
+        end
+
+        def refuse_pending_on_list
+          return unless list?
+
+          raise ArgumentError, "a list shows no pending update"
         end
 
         def refuse_label_on_multiple
@@ -1220,6 +1302,11 @@ module PageObjects
 
         # Row reads and checks need an open select, like the QUnit ones, so a check never
         # opens one and a negative check can't pass on a closed one.
+        def in_open_panel(selector)
+          require_open
+          "#{linked_panel_selector} #{selector}".strip
+        end
+
         def require_open
           return if page.has_css?(linked_panel_selector)
 

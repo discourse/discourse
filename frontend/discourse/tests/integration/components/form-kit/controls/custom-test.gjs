@@ -150,9 +150,11 @@ module(
         "multiple values stay comma joined"
       );
       assert.form().field("fruits").hasValue("1,2");
-      assert
-        .dom(".d-select__panel")
-        .doesNotExist("FormKit selection closes the panel");
+      for (const name of ["fruit", "fruits"]) {
+        assert
+          .dSelect(`.form-kit__field[data-name='${name}'] .d-select`)
+          .isClosed(`FormKit selection closes the ${name} list`);
+      }
     });
   }
 );

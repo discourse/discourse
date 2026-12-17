@@ -23,11 +23,14 @@ function getOptions() {
 }
 
 function tomorrowRowParts() {
-  const row = dSelect(".future-date-input .d-select").optionElement("tomorrow");
+  const select = dSelect(".future-date-input .d-select");
+  // A row with a description is named by its label part alone.
+  const label = select
+    .optionElement("tomorrow")
+    .getAttribute("aria-labelledby");
   return [
-    row.querySelector(".d-select__option-content > *").getBoundingClientRect(),
-    // eslint-disable-next-line no-restricted-syntax -- measures where the description sits
-    row.querySelector(".d-select__option-description").getBoundingClientRect(),
+    document.getElementById(label).getBoundingClientRect(),
+    select.optionDescriptionElement("tomorrow").getBoundingClientRect(),
   ];
 }
 
