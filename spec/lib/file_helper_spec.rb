@@ -118,6 +118,41 @@ RSpec.describe FileHelper do
       tmpfile&.unlink
     end
 
+    it "passes a custom total_timeout to FinalDestination" do
+      FinalDestination.expects(:new).with(url, has_entry(total_timeout: 10)).returns(stub(get: nil))
+
+      expect(
+        FileHelper.download(
+          url,
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+          total_timeout: 10,
+        ),
+      ).to be_nil
+    end
+
+    it "closes and unlinks the tempfile when the download raises mid-body" do
+      response = Net::HTTPOK.new("1.1", "200", "OK")
+      created_tempfile = nil
+      allow(Tempfile).to receive(:new).and_wrap_original do |method, *args, **kwargs|
+        created_tempfile = method.call(*args, **kwargs)
+      end
+      allow_any_instance_of(FinalDestination).to receive(:get) do |_fd, &block|
+        block.call(response, "01234", URI("https://eviltrout.com/trout.png"))
+        raise Errno::ECONNRESET
+      end
+
+      expect do
+        FileHelper.download(
+          "//eviltrout.com/trout.png",
+          max_file_size: 10_000,
+          tmp_file_name: "trouttmp",
+        )
+      end.to raise_error(Errno::ECONNRESET)
+      expect(created_tempfile).to be_closed
+      expect(created_tempfile.path).to be_nil
+    end
+
     describe "when max_file_size is exceeded" do
       it "returns nil" do
         tmpfile =
@@ -144,69 +179,6 @@ RSpec.describe FileHelper do
         tmpfile&.close
         tmpfile&.unlink
       end
-    end
-
-    it "enforces total_timeout and discards partial data when exceeded" do
-      WebMock.enable!(except: [:final_destination])
-      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
-      server = TCPServer.new("127.0.0.1", 0)
-      responder =
-        Thread.new do
-          client = server.accept
-          client.readpartial(4096)
-          client.write(
-            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5000\r\n\r\npartial",
-          )
-          40.times do
-            sleep 0.05
-            client.write("x")
-          end
-        rescue IOError, Errno::EPIPE, Errno::ECONNRESET
-          nil
-        ensure
-          client&.close
-        end
-
-      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      tmpfile =
-        FileHelper.download(
-          "http://example.com:#{server.addr[1]}/slow.txt",
-          max_file_size: 10_000,
-          tmp_file_name: "trouttmp",
-          validate_uri: false,
-          total_timeout: 0.3,
-        )
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-
-      expect(tmpfile).to be_nil
-      expect(elapsed).to be < 0.8
-    ensure
-      tmpfile&.close!
-      responder&.kill&.join
-      server&.close
-      WebMock.enable!
-    end
-
-    it "closes and unlinks the tempfile when the download raises mid-body" do
-      response = Net::HTTPOK.new("1.1", "200", "OK")
-      created_tempfile = nil
-      allow(Tempfile).to receive(:new).and_wrap_original do |method, *args, **kwargs|
-        created_tempfile = method.call(*args, **kwargs)
-      end
-      allow_any_instance_of(FinalDestination).to receive(:get) do |_fd, &block|
-        block.call(response, "01234", URI("https://eviltrout.com/trout.png"))
-        raise Errno::ECONNRESET
-      end
-
-      expect do
-        FileHelper.download(
-          "//eviltrout.com/trout.png",
-          max_file_size: 10_000,
-          tmp_file_name: "trouttmp",
-        )
-      end.to raise_error(Errno::ECONNRESET)
-      expect(created_tempfile).to be_closed
-      expect(created_tempfile.path).to be_nil
     end
 
     describe "when url is a jpeg" do

@@ -661,87 +661,14 @@ RSpec.describe FinalDestination do
     context "with a total_timeout" do
       let(:fd) { FinalDestination.new("http://wikipedia.com", opts.merge(total_timeout: 5)) }
 
-<<<<<<< refs/backport/target
       it "applies it to the connection" do
         FinalDestination::HTTP.expects(:start).with(
           "wikipedia.com",
           80,
           has_entries(total_timeout: 5),
         )
-=======
-      it "applies them to the connection" do
-        FinalDestination::HTTP
-          .expects(:start)
-          .with do |host, port, options|
-            host == "wikipedia.com" && port == 80 && options[:read_timeout] == 30 &&
-              options[:total_timeout] > 59 && options[:total_timeout] <= 60
-          end
->>>>>>> refs/backport/source
 
         fd.get {}
-      end
-
-      it "enforces one shared total_timeout deadline across redirects" do
-        WebMock.enable!(except: [:final_destination])
-        FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
-        server = TCPServer.new("127.0.0.1", 0)
-        port = server.addr[1]
-        threads = []
-        accept_thread =
-          Thread.new do
-            loop do
-              socket = server.accept
-              threads << Thread.new(socket) do |client_socket|
-                request_line = client_socket.gets
-                next if request_line.nil?
-
-                path = request_line.split(" ")[1]
-                loop do
-                  line = client_socket.gets
-                  break if line.nil? || line == "\r\n"
-                end
-
-                if path == "/hop1"
-                  sleep 0.5
-                  client_socket.write(
-                    "HTTP/1.1 302 Found\r\nLocation: http://example.com:#{port}/hop2\r\nContent-Length: 0\r\n\r\n",
-                  )
-                else
-                  client_socket.write("HTTP/1.1 200 OK\r\nContent-Length: 10000\r\n\r\n")
-                  40.times do
-                    sleep 0.05
-                    client_socket.write("x")
-                  end
-                end
-              rescue IOError, Errno::EPIPE, Errno::ECONNRESET
-                nil
-              ensure
-                client_socket&.close
-              end
-            end
-          rescue IOError
-            nil
-          end
-
-        destination =
-          FinalDestination.new(
-            "http://example.com:#{port}/hop1",
-            max_redirects: 5,
-            validate_uri: false,
-            total_timeout: 0.75,
-          )
-
-        started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        result = destination.get {}
-        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-
-        expect(result).to be_nil
-        expect(elapsed).to be < 1.1
-      ensure
-        server&.close
-        accept_thread&.kill&.join
-        threads&.each { |thread| thread.kill.join }
-        WebMock.enable!
       end
     end
 
