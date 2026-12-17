@@ -81,7 +81,8 @@ triggers full selection. New initializers, connectors and route maps still
 trigger full selection. Recorded JavaScript keeps function-level selection
 alongside the browser dependencies.
 
-CI runs QUnit separately for each plugin. The path filter budget applies
+CI shares one Rails server and build across selected plugins. Each plugin
+runs its own Ember Exam command with a separate path filter. The budget applies
 per invocation. When a plugin exceeds that budget, its test directory
 replaces its file list. Other plugins keep their selected paths.
 
