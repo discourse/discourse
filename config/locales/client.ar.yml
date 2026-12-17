@@ -5751,15 +5751,8 @@ ar:
           edit_post: "تعديل المنشور"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "إظهار النتيجة المعروضة مع وضع الإضافات والإزالات في سطر واحد"
-            button: "HTML"
-          side_by_side:
-            title: "إظهار الفروقات في النتيجة المعروضة جنبًا إلي جنب"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "إظهار الفروقات في المصدر الأولي جنبًا إلي جنب"
-            button: "النسخة الأولية"
+          content: "المحتوى"
+          raw: "النسخة الأولية"
       raw_email:
         displays:
           raw:
@@ -5895,8 +5888,6 @@ ar:
         icon_required: "تحديد أيقونة."
         groups_required: "يرجى تحديد مجموعة واحدة على الأقل لوضع نمط الموافقة هذا."
       name: "اسم الفئة"
-      description_mode:
-        simple: "الوضع البسيط"
       icon_search_placeholder: "البحث…"
       description: "الوصف"
       logo: "صورة شعار الفئة"
@@ -9985,10 +9976,15 @@ ar:
               description: "بالنسبة إلى حقول الإدخال، يمكنك تحديد نوع الإدخال المتوقَّع (نص|بريد إلكتروني|تاريخ|رقم|عنوانurl|هاتف|لون)"
         preview_modal:
           title: "معاينة القالب"
-        localizations:
-          title: "الترجمات"
-          unknown_source_language: "غير معروف"
-          remove: "إزالة الترجمة"
+        tabs:
+          template: "قالب"
+          translations: "الترجمات"
+        translations:
+          kinds:
+            description: "الوصف"
+            choice: "الخيار"
+          save: "احفظ الترجمة"
+          preview: "معاينة"
         field_placeholders:
           validations: "أدخل قيم التحقق هنا"
           id: "أدخل المعرِّف هنا"

@@ -3503,15 +3503,7 @@ da:
           edit_post: "Ret Indlæg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis det renderede output med tilføjelser og ændringer indlejret"
-            button: "HTML"
-          side_by_side:
-            title: "Vis de renderede output-diffs ved siden af hinanden"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis forskellen på den rå kildekode side om side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3593,8 +3585,6 @@ da:
       save_error: Der opstod en fejl da kategorien skulle gemmes.
       validations:
         icon_required: "Vælg et ikon."
-      description_mode:
-        simple: "Enkel tilstand"
       icon_search_placeholder: "Søg…"
       description: "Beskrivelse"
       style: "Stil"
@@ -5948,9 +5938,15 @@ da:
             type:
               key: "type"
               type: "streng"
-        localizations:
-          title: "Oversættelser"
-          unknown_source_language: "Ukendt"
+        tabs:
+          template: "Skabelon"
+          translations: "Oversættelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+            choice: "Mulighed"
+          save: "Gem oversættelse"
+          preview: "Forhåndsvisning"
         field_placeholders:
           id: "indtast-id-her"
           choices:

@@ -3894,15 +3894,7 @@ pt:
           edit_post: "Editar Publicação"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostrar o resultado renderizado com adições e remoções em linha."
-            button: "HTML"
-          side_by_side:
-            title: "Mostrar as diferenças do resultado renderizado lado a lado"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostrar as diferenças da fonte original lado a lado"
-            button: "Original"
+          raw: "Original"
       raw_email:
         displays:
           raw:
@@ -3983,8 +3975,6 @@ pt:
       save_error: Ocorreu um erro ao guardar a categoria.
       validations:
         icon_required: "Selecione um ícone."
-      description_mode:
-        simple: "Modo Simples"
       icon_search_placeholder: "Pesquisar…"
       description: "Descrição"
       style: "Estilo"
@@ -5812,9 +5802,14 @@ pt:
               key: "máximo"
             type:
               key: "tipo"
-        localizations:
-          title: "Traduções"
-          unknown_source_language: "Desconhecido"
+        tabs:
+          template: "Modelo"
+          translations: "Traduções"
+        translations:
+          kinds:
+            description: "Descrição"
+          save: "Guarda a tradução"
+          preview: "Pré-visualização"
       impersonate:
         title: "Personificar"
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."

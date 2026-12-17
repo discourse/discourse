@@ -638,6 +638,9 @@ zh_TW:
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "讀取私人內容"
         search:
           search_private:
             name: "搜尋私人內容"

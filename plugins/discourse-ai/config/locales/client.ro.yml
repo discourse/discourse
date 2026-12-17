@@ -57,6 +57,7 @@ ro:
     discourse_ai:
       review_assessment:
         outcome_spam: "Spam"
+        outcome_inappropriate: "Necorespunzător"
       review_bulk:
         refresh: "Reîmprospătează"
         columns:

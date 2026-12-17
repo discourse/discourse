@@ -4644,15 +4644,8 @@ zh_TW:
           edit_post: "編輯貼文"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "以單一網頁模式檢視，並標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side:
-            title: "以並排網頁模式檢視，分開標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "顯示原始碼左右比對"
-            button: "原始"
+          content: "內容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -4792,8 +4785,6 @@ zh_TW:
         icon_required: "選擇圖示."
         groups_required: "請為此核准模式選擇至少一個群組。"
       name: "分類名稱"
-      description_mode:
-        simple: "簡單模式"
       icon_search_placeholder: "搜尋…"
       description: "描述"
       logo: "分類標誌圖片"
@@ -8681,9 +8672,16 @@ zh_TW:
               description: "對於輸入字段，您可以指定預期的輸入類型（文本 | 電子郵件 | 日期 | 數字 | 網址 | 電話 | 顏色）"
         preview_modal:
           title: "預覽範本"
-        localizations:
-          title: "翻譯"
-          unknown_source_language: "未知"
+        tabs:
+          template: "範本"
+          translations: "翻譯"
+        translations:
+          kinds:
+            label: "標籤"
+            description: "描述"
+            choice: "選項"
+          save: "儲存翻譯"
+          preview: "預覽"
         field_placeholders:
           validations: "在此輸入驗證"
           id: "在此輸入ID"

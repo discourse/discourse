@@ -32,7 +32,6 @@ it:
         edit: Modifica
         activate: Attiva
         preview: Anteprima
-        customize: Personalizza
         customized_theme_name: "%{name} (personalizzato)"
         import: Importa
         export: Esporta
@@ -48,7 +47,7 @@ it:
           body: corpo
           author: autore
           tags: etichette
-        settings_button: Impostazioni
+        settings: Impostazioni
       review:
         create: Crea link
         copy: Copia
@@ -72,7 +71,11 @@ it:
       pages: Pagine
       preview: Anteprima
       article_settings:
+        kind: Tipo
         kind_page: Pagina
+        tab_general: Generale
+        tab_seo: SEO
+      path: URL
       author: Autore
       unpublish: Annulla pubblicazione
       appearance_link: Aspetto

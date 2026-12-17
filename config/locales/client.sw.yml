@@ -1986,14 +1986,7 @@ sw:
           edit_wiki: "Hariri Wiki"
           edit_post: "Hariri Chapisho"
         displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "Onyesha utofauti wa matokeo moja pembeni ya nyingine"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Onyesha utofauti wa kianzisho moja pembeni ya nyingine"
-            button: "Asili"
+          raw: "Asili"
       raw_email:
         displays:
           raw:
@@ -2026,8 +2019,6 @@ sw:
       create_long: "Tengeneza kategoria mpya"
       creation_error: Tatizo limetokea wakati wa kutengeneza kategoria.
       save_error: Hitilafu imetokea wakati wa kuhifadhi kategoria.
-      description_mode:
-        simple: "Hali-tumizi rahisi"
       description: "Maelezo"
       background_color: "Rangi"
       color_validations:
@@ -3397,8 +3388,10 @@ sw:
               key: "muhimu"
             type:
               key: "aina"
-        localizations:
-          unknown_source_language: "Haijulikani"
+        translations:
+          kinds:
+            description: "Maelezo"
+          preview: "Kihakiki"
       impersonate:
         title: "Iga Utambulisho"
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."

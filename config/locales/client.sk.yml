@@ -4398,15 +4398,8 @@ sk:
           edit_post: "Upraviť príspevok"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Zobraz výstup vrátane pridaného a zmazaného v riadku"
-            button: "HTML"
-          side_by_side:
-            title: "Zobraziť rozdiely v generovanom výstupe vedľa seba"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Zobraziť rozdiely v pôvodnom zdroji vedľa seba"
-            button: "Raw"
+          content: "Obsah"
+          raw: "Raw"
       raw_email:
         displays:
           raw:
@@ -4499,8 +4492,6 @@ sk:
       save_error: Nastala chyba počas ukladania kategórie
       validations:
         icon_required: "Vyberte ikonu."
-      description_mode:
-        simple: "Jednoduchý režim"
       icon_search_placeholder: "Hľadať…"
       description: "Popis"
       logo_description: "Odporúčaný pomer strán 1:1 s minimálnou veľkosťou 200px. Ak zostane prázdny, nezobrazí sa žiadny obrázok."
@@ -7761,9 +7752,15 @@ sk:
               description: "Pre vstupné polia môžete určiť typ vstupu, ktorý sa má očakávať (text|email|dátum|číslo|url|tel|farba)"
         preview_modal:
           title: "Šablóna náhľadu"
-        localizations:
-          title: "Preklady"
-          unknown_source_language: "Neznáma"
+        tabs:
+          template: "Šablóna"
+          translations: "Preklady"
+        translations:
+          kinds:
+            description: "Popis"
+            choice: "Možnosť"
+          save: "Uložiť preklad"
+          preview: "Náhľad"
         field_placeholders:
           validations: "tu zadajte overenia"
           id: "tu-zadajte-dentifikátor"

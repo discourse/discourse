@@ -2397,13 +2397,6 @@ lv:
           last: "Pēdējā versija"
           edit_wiki: "Rediģēt wiki"
           edit_post: "Rediģēt ierakstu"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Parādīt izejas koda atšķirības"
       raw_email:
         displays:
           text_part:
@@ -2435,8 +2428,6 @@ lv:
       save_error: Saglabājot šo sadaļu, notika kļūda.
       validations:
         icon_required: "Izvēlieties ikonu."
-      description_mode:
-        simple: "Vienkāršs režīms"
       description: "Apraksts"
       background_color: "Krāsa"
       styles:
@@ -3787,8 +3778,10 @@ lv:
               key: "maksimums"
             type:
               key: "tips"
-        localizations:
-          unknown_source_language: "Nezināms"
+        translations:
+          kinds:
+            description: "Apraksts"
+          preview: "Priekšskatījums"
       impersonate:
         title: "Izlikties (impersonate)"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished.\nIzmanto šo rīku lai izkliktos (impersonate) par lietotāju priekš kļūdu (bugs) meklēšanas. Vajadzēs izlogoties pēc sesijas beigām."

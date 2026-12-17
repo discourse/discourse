@@ -4514,15 +4514,8 @@ el:
           edit_post: "Επεξεργασία Ανάρτησης"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Δείξε το φορμαρισμένο κείμενο με τις αλλαγές και προσθηκες ενσωματωμένες σε αυτό"
-            button: "HTML"
-          side_by_side:
-            title: "Δείξε τις αλλαγές στο φορμαρισμένο κείμενο δίπλα-δίπλα"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Δείξε τις αλλαγές στο αρχικό κείμενο δίπλα-δίπλα"
-            button: "Ακατέργαστο"
+          content: "Περιεχόμενο"
+          raw: "Ακατέργαστο"
       raw_email:
         displays:
           raw:
@@ -4634,8 +4627,6 @@ el:
         emoji_required: "Επιλέξτε ένα emoji."
         icon_required: "Επιλέξτε ένα εικονίδιο."
       name: "Όνομα κατηγορίας"
-      description_mode:
-        simple: "Απλή λειτουργία"
       icon_search_placeholder: "Αναζήτησε…"
       description: "Περιγραφή"
       logo: "Εικόνα λογότυπου κατηγορίας"
@@ -7916,9 +7907,15 @@ el:
               key: "τύπος"
         preview_modal:
           title: "Προεπισκόπηση Προτύπου"
-        localizations:
-          title: "Μεταφράσεις"
-          unknown_source_language: "Άγνωστο"
+        tabs:
+          template: "Πρότυπο"
+          translations: "Μεταφράσεις"
+        translations:
+          kinds:
+            description: "Περιγραφή"
+            choice: "Επιλογή"
+          save: "Αποθήκευση μετάφρασης"
+          preview: "Προεπισκόπηση"
         field_placeholders:
           none_label: "Επιλέξτε ένα στοιχείο"
           choices:

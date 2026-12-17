@@ -325,6 +325,7 @@ uk:
         custom_instructions: "Користувацькі інструкції"
         outcome_not_spam: "Не спам"
         outcome_spam: "Спам"
+        outcome_inappropriate: "Недоречно"
       review_bulk:
         title: "Пропозиції ШІ"
         apply:
