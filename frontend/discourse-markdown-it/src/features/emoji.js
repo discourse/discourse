@@ -448,17 +448,44 @@ function findCensoredRangesWithDenyList(
   return mappedRanges;
 }
 
-function findReplacerMatches(regex, str, unicode) {
+function findReplacerMatches(regex, str, unicode, censoredRanges) {
   const out = [];
   regex.lastIndex = 0;
+  let cIdx = 0;
   let match = regex.exec(str);
   while (match) {
     const captured = match[1];
     if (captured !== undefined) {
-      const matchIndex = match.index + match[0].indexOf(captured);
+      const fullStart = match.index;
+      const fullEnd = fullStart + match[0].length;
+
+      if (censoredRanges) {
+        while (
+          cIdx < censoredRanges.length &&
+          censoredRanges[cIdx].end <= fullStart
+        ) {
+          cIdx++;
+        }
+        if (
+          cIdx < censoredRanges.length &&
+          censoredRanges[cIdx].start < fullEnd
+        ) {
+          let lastOverlap = cIdx;
+          while (
+            lastOverlap + 1 < censoredRanges.length &&
+            censoredRanges[lastOverlap + 1].start < fullEnd
+          ) {
+            lastOverlap++;
+          }
+          regex.lastIndex = censoredRanges[lastOverlap].end;
+          cIdx = lastOverlap + 1;
+          match = regex.exec(str);
+          continue;
+        }
+      }
+
+      const matchIndex = fullStart + match[0].indexOf(captured);
       out.push({
-        fullStart: match.index,
-        fullEnd: match.index + match[0].length,
         start: matchIndex,
         end: matchIndex + captured.length,
       });
@@ -507,7 +534,12 @@ function applyEmoji(
     let anyReplaced = false;
 
     for (const { regex, replacement, unicode } of watchedWordReplacers) {
-      const matches = findReplacerMatches(regex, content, unicode);
+      const matches = findReplacerMatches(
+        regex,
+        content,
+        unicode,
+        censoredRanges
+      );
       if (matches.length === 0) {
         continue;
       }
@@ -515,33 +547,14 @@ function applyEmoji(
       const parts = [];
       const nextCensoredRanges = censoredRanges ? [] : null;
       let lastPos = 0;
-      let checkIdx = 0;
       let cIdx = 0;
       let delta = 0;
-      for (const {
-        fullStart,
-        fullEnd,
-        start: matchIndex,
-        end: matchEnd,
-      } of matches) {
+      for (const { start: matchIndex, end: matchEnd } of matches) {
         if (matchIndex < lastPos) {
           continue;
         }
 
         if (censoredRanges) {
-          while (
-            checkIdx < censoredRanges.length &&
-            censoredRanges[checkIdx].end <= fullStart
-          ) {
-            checkIdx++;
-          }
-          if (
-            checkIdx < censoredRanges.length &&
-            censoredRanges[checkIdx].start < fullEnd
-          ) {
-            continue;
-          }
-
           while (
             cIdx < censoredRanges.length &&
             censoredRanges[cIdx].end <= matchIndex
