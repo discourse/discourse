@@ -1976,6 +1976,43 @@ var bar = 'bar';
       opts,
       '<p>test <a href="https://discourse.org">fun</a> funny</p>'
     );
+
+    const adjacentOpts = {
+      siteSettings: { enable_emoji_shortcuts: true },
+      watchedWordsReplace: {
+        "(?:\\W|^)(:wave:)(?=\\W|$)": {
+          regexp: ":wave:",
+          replacement: "waving",
+          case_sensitive: true,
+        },
+        "(?:\\W|^)(bye :\\()(?=\\W|$)": {
+          regexp: "bye :\\(",
+          replacement: "goodbye",
+          case_sensitive: false,
+        },
+      },
+      watchedWordsLink: {
+        "(?:\\W|^)(film\\S*)(?=\\W|$)": {
+          regexp: "film\\S*",
+          replacement: "https://example.com/films",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    assert.cookedOptions(
+      ":WAVE:",
+      adjacentOpts,
+      `<p><img src="/images/emoji/twitter/wave.png?v=${v}" title=":wave:" class="emoji only-emoji" alt=":wave:" loading="lazy" width="20" height="20"></p>`
+    );
+
+    assert.cookedOptions("bye :(", adjacentOpts, "<p>goodbye</p>");
+
+    assert.cookedOptions(
+      "films!:heart:",
+      adjacentOpts,
+      `<p><a href="https://example.com/films">films!</a><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {
