@@ -3870,6 +3870,25 @@ HTML
       cooked_literal_square = PrettyText.cook("red#{WordWatcher::REPLACEMENT_LETTER}green :heart:")
       expect(cooked_literal_square).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 9} <img ")
       expect(cooked_literal_square).not_to include("FLAG")
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green")
+      [
+        '(green)|(red)|(pink)|(blue)|(white)|(gray)|(black)|(?:tan)|([ ]?)\9(?=green +end)',
+        '(green)|(red)|(pink)|(blue)|(white)|(gray)|(black)|(tan)|([ ]?)\10(?=green +end)',
+      ].each do |pattern|
+        WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: pattern,
+          replacement: ":star:",
+          case_sensitive: true,
+        )
+        cooked_capture_boundary = PrettyText.cook("green end :heart:")
+        expect(cooked_capture_boundary).to include('title=":star:"')
+        expect(cooked_capture_boundary).to include("#{WordWatcher::REPLACEMENT_LETTER * 5} end ")
+      end
     end
 
     it "preserves positive lookahead emoji replacements between censored ranges" do
@@ -5797,6 +5816,12 @@ HTML
           small: "#{"ax" * 5_900}z end :smile:",
           large: "#{"ax" * 23_600}z end :smile:",
           expected_b: 23_600,
+        },
+        {
+          pattern: "^a.*x z|a|x.*z(?= +end)",
+          small: "#{"a x " * 3_000}z end :smile:",
+          large: "#{"a x " * 12_000}z end :smile:",
+          expected_b: 12_000,
         },
       ].each do |entry|
         WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all

@@ -3394,6 +3394,50 @@ var bar = 'bar';
         `<p>babbbbbbbbbbaOK ${"\u25a0"} <img `
       )
     );
+
+    for (const [pattern, input, expectedPrefix] of [
+      ["(?=(cat))", "a cat", "<p>a dog"],
+      ["(?<=(cat))", "a cat", "<p>a dog"],
+      ["go (go)", "go go", "<p>go dog"],
+    ]) {
+      const replaceEngine = build(
+        deepMerge({}, rawOpts, {
+          siteSettings: { watched_words_regular_expressions: true },
+          watchedWordsReplace: {
+            [pattern]: {
+              word: pattern,
+              replacement: "dog",
+              case_sensitive: true,
+            },
+          },
+        })
+      );
+      assert.strictEqual(replaceEngine.cook(input), `${expectedPrefix}</p>`);
+      assert.true(
+        replaceEngine
+          .cook(`${input} :heart:`)
+          .startsWith(`${expectedPrefix} <img `)
+      );
+
+      const linkEngine = build(
+        deepMerge({}, rawOpts, {
+          siteSettings: { watched_words_regular_expressions: true },
+          watchedWordsLink: {
+            [pattern]: {
+              word: pattern,
+              replacement: "https://example.com",
+              case_sensitive: true,
+            },
+          },
+        })
+      );
+      const expectedLinkText = pattern === "go (go)" ? "go" : "cat";
+      const expectedLinkPrefix = pattern === "go (go)" ? "<p>go " : "<p>a ";
+      assert.strictEqual(
+        linkEngine.cook(input),
+        `${expectedLinkPrefix}<a href="https://example.com">${expectedLinkText}</a></p>`
+      );
+    }
   });
 
   test("watched words replace with bad regex", function (assert) {
