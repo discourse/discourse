@@ -32,6 +32,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .exists();
   });
 
+  test("pinned links can be customized", async function (assert) {
+    await visit("/admin");
+    await click(
+      ".sidebar-section[data-section-name='admin-root'] .sidebar-section-header-button"
+    );
+    await click("#sidebar-admin-pinned-form__input--admin_ia_dashboard");
+    await click("#sidebar-admin-pinned-form__input--admin_ia_backups");
+    await click(".sidebar__edit-navigation-menu__save-button");
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_dashboard']")
+      .doesNotExist();
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_backups']")
+      .exists();
+  });
+
   test("section page lists that section's features", async function (assert) {
     await visit("/admin");
     await click(

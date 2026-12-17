@@ -7965,6 +7965,18 @@ en:
           logs: "Logs & screening"
           reports: "Reports"
           all_features: "All features"
+          users: "Users"
+          groups: "Groups"
+          all_settings: "All settings"
+          themes: "Themes"
+          plugins: "Plugins"
+          backups: "Backups"
+          customize_pinned: "Customize pinned links"
+        pinned_modal:
+          title: "Pinned links"
+          subtitle: "and Pinned stays empty until you pick some again"
+          filter_placeholder: "Filter links"
+          no_links: "No links match."
         features:
           title: "All features"
           breadcrumb: "Features"

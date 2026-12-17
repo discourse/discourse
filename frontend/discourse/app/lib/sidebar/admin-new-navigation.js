@@ -3,7 +3,8 @@ import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
 
-function pinnedLinks() {
+// Links an admin can pin; the first ones are pinned until they customize.
+export function pinnableLinks() {
   return [
     {
       name: "admin_ia_home",
@@ -53,7 +54,58 @@ function pinnedLinks() {
       text: i18n("admin.new_navigation.sidebar.reports"),
       icon: "chart-bar",
     },
+    {
+      name: "admin_ia_users",
+      route: "adminUsers",
+      text: i18n("admin.new_navigation.sidebar.users"),
+      icon: "users",
+    },
+    {
+      name: "admin_ia_groups",
+      route: "adminGroups",
+      text: i18n("admin.new_navigation.sidebar.groups"),
+      icon: "user-group",
+    },
+    {
+      name: "admin_ia_all_settings",
+      route: "adminAllSettings",
+      text: i18n("admin.new_navigation.sidebar.all_settings"),
+      icon: "gear",
+    },
+    {
+      name: "admin_ia_themes",
+      route: "adminConfig.customize.themes",
+      text: i18n("admin.new_navigation.sidebar.themes"),
+      icon: "paintbrush",
+    },
+    {
+      name: "admin_ia_plugins",
+      route: "adminPlugins.index",
+      text: i18n("admin.new_navigation.sidebar.plugins"),
+      icon: "puzzle-piece",
+    },
+    {
+      name: "admin_ia_backups",
+      route: "admin.backups",
+      text: i18n("admin.new_navigation.sidebar.backups"),
+      icon: "box-archive",
+    },
   ];
+}
+
+export const DEFAULT_PINNED = [
+  "admin_ia_home",
+  "admin_ia_dashboard",
+  "admin_ia_history",
+  "admin_ia_recent_changes",
+  "admin_review",
+  "admin_ia_account",
+  "admin_ia_logs",
+  "admin_ia_reports",
+];
+
+export function pinnedLinks(names = DEFAULT_PINNED) {
+  return pinnableLinks().filter((link) => names.includes(link.name));
 }
 
 function routeNames(routeInfo) {
@@ -91,6 +143,7 @@ export function unplacedPluginLinks(pluginLinks) {
 
 export function newNavigationSections({
   router,
+  pinned,
   favorites = [],
   pluginLinks = [],
   extraLinks = [],
@@ -102,7 +155,14 @@ export function newNavigationSections({
       name: "root",
       text: i18n("admin.new_navigation.sidebar.pinned"),
       collapsedByDefault: false,
-      links: pinnedLinks(),
+      headerActions: [
+        {
+          id: "customize_pinned",
+          icon: "pencil",
+          label: "admin.new_navigation.sidebar.customize_pinned",
+        },
+      ],
+      links: pinnedLinks(pinned),
     },
     ...(favorites.length
       ? [
