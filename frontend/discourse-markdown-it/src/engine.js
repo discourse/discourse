@@ -28,6 +28,7 @@ export default function makeEngine(
   setupHoister(engine);
   setupImageAndPlayableMediaRenderer(engine);
   setupAttachments(engine);
+  setupLimitReferenceExpansion(engine);
   setupLiteralizeUploadLabels(engine);
   setupBlockBBCode(engine);
   setupInlineBBCode(engine);
@@ -46,6 +47,8 @@ export default function makeEngine(
       engine.use(callback);
     }
   }
+
+  trackBbcodeUrlReferenceProvenance(engine);
 
   // top level markdown it notifier
   options.markdownIt = true;
@@ -442,6 +445,160 @@ function literalizeUploadLabels(state) {
 
 function setupLiteralizeUploadLabels(engine) {
   engine.core.ruler.push("literalize_upload_labels", literalizeUploadLabels);
+}
+
+const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
+
+function referenceAttributeLength(token) {
+  let length = 0;
+  if (token.attrs) {
+    for (const [, value] of token.attrs) {
+      length += value?.length ?? 0;
+    }
+  }
+  return length;
+}
+
+function textToken(state, content) {
+  const token = new state.Token("text", "", 0);
+  token.content = content;
+  return token;
+}
+
+function isReferenceExpandedToken(token) {
+  return Boolean(token.meta?.label || token.meta?.referenceDerived);
+}
+
+function firstUrlSourceIsReference(tokens) {
+  for (const token of tokens) {
+    if (token.type === "link_open") {
+      if (token.attrGet("href")) {
+        return isReferenceExpandedToken(token);
+      }
+    } else if (token.type === "text") {
+      return false;
+    }
+  }
+  return false;
+}
+
+function trackBbcodeUrlReferenceProvenance(engine) {
+  const urlRuleInfo = engine.inline.bbcode?.ruler.getRuleForTag("url");
+  if (!urlRuleInfo?.rule?.replace) {
+    return;
+  }
+
+  const originalInlineParse = engine.inline.parse.bind(engine.inline);
+  let captureUrlTokens = null;
+
+  engine.inline.parse = function (src, md, env, outTokens) {
+    const capture = captureUrlTokens;
+    captureUrlTokens = null;
+    originalInlineParse(src, md, env, outTokens);
+    if (capture) {
+      capture(outTokens);
+    }
+  };
+
+  const originalReplace = urlRuleInfo.rule.replace;
+  urlRuleInfo.rule = {
+    ...urlRuleInfo.rule,
+    replace(state, tagInfo, content) {
+      if (tagInfo.attrs["_default"] || !state.env?.references) {
+        return originalReplace.call(this, state, tagInfo, content);
+      }
+
+      const startLength = state.tokens.length;
+      const previousCapture = captureUrlTokens;
+      let inheritedReference = false;
+
+      captureUrlTokens = (tokens) => {
+        inheritedReference = firstUrlSourceIsReference(tokens);
+      };
+
+      let result;
+      try {
+        result = originalReplace.call(this, state, tagInfo, content);
+      } finally {
+        captureUrlTokens = previousCapture;
+      }
+
+      if (result && inheritedReference) {
+        for (let i = startLength; i < state.tokens.length; i++) {
+          if (state.tokens[i].type === "link_open") {
+            state.tokens[i].meta = {
+              ...(state.tokens[i].meta || {}),
+              referenceDerived: true,
+            };
+            break;
+          }
+        }
+      }
+
+      return result;
+    },
+  };
+}
+
+function findMatchingLinkClose(tokens, openIndex) {
+  let depth = 1;
+  for (let i = openIndex + 1; i < tokens.length; i++) {
+    if (tokens[i].type === "link_open") {
+      depth++;
+    } else if (tokens[i].type === "link_close") {
+      depth--;
+      if (depth === 0) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function limitReferenceExpansionInTokens(tokens, state, budgetState) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+
+    if (
+      (token.type === "link_open" || token.type === "image") &&
+      isReferenceExpandedToken(token)
+    ) {
+      const cost = referenceAttributeLength(token);
+      if (cost > budgetState.remaining) {
+        if (token.type === "image") {
+          tokens[i] = textToken(state, `![${token.content ?? ""}]`);
+        } else {
+          const closeIndex = findMatchingLinkClose(tokens, i);
+          tokens[i] = textToken(state, "[");
+          if (closeIndex !== -1) {
+            tokens[closeIndex] = textToken(state, "]");
+          }
+        }
+        continue;
+      }
+      budgetState.remaining -= cost;
+    }
+
+    if (token.children) {
+      limitReferenceExpansionInTokens(token.children, state, budgetState);
+    }
+  }
+}
+
+function limitReferenceExpansion(state) {
+  if (!state.env?.references) {
+    return;
+  }
+
+  const budgetState = {
+    remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
+  };
+
+  limitReferenceExpansionInTokens(state.tokens, state, budgetState);
+}
+
+function setupLimitReferenceExpansion(engine) {
+  engine.core.ruler.push("limit_reference_expansion", limitReferenceExpansion);
 }
 
 // TODO we may just use a proper ruler from markdown it... this is a basic proxy
