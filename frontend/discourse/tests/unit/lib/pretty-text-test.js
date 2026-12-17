@@ -2559,6 +2559,49 @@ var bar = 'bar';
     const cookedCatSlash = suffixBesideEmojiEngine.cook("bobcat/:CAT:");
     assert.true(cookedCatSlash.startsWith("<p>animal/<img "));
     assert.true(cookedCatSlash.includes('title=":cat:"'));
+
+    const cookedDoubleCat = suffixBesideEmojiEngine.cook("bobcat!:CAT::CAT:");
+    assert.true(cookedDoubleCat.startsWith("<p>animal!<img "));
+    assert.strictEqual(cookedDoubleCat.match(/title=":cat:"/g)?.length, 2);
+
+    const lookbehindFallbackEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "(cat!:dog|(?<!red )cat!)": {
+            word: "cat!:dog|(?<!red )cat!",
+            replacement: "pet!",
+            case_sensitive: false,
+          },
+          "(fox!:dog|(?<=red )fox!)": {
+            word: "fox!:dog|(?<=red )fox!",
+            replacement: "vixen!",
+            case_sensitive: false,
+          },
+          "(X+ news :heart|news :heart: :smile:)": {
+            word: "X+ news :heart|news :heart: :smile:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      lookbehindFallbackEngine
+        .cook("red cat!:DOG:")
+        .startsWith("<p>red cat!<img ")
+    );
+    assert.true(
+      lookbehindFallbackEngine
+        .cook("red fox!:DOG:")
+        .startsWith("<p>red vixen!<img ")
+    );
+    const cookedLongRun = lookbehindFallbackEngine.cook(
+      `${"x".repeat(40)} news :heart: :smile:`
+    );
+    assert.strictEqual(cookedLongRun.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(cookedLongRun.includes("news"));
   });
 
   test("watched words replace with bad regex", function (assert) {
