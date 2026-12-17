@@ -893,6 +893,7 @@ class Topic < ActiveRecord::Base
         tsquery =
           Search.append_bounded_tsquery_term(
             base_tsquery: tsquery,
+            base_term: unaccented_title,
             term: prepared_data,
             weight_filter: "B",
             joiner: "|",
