@@ -210,7 +210,8 @@ de:
     ai_translation_enabled: "KI-Übersetzungsfunktion aktivieren"
     ai_reviewable_action_suggestions_enabled: "Aktionsvorschläge für ausstehende Elemente der Warteschlange zur Überprüfung generieren."
     ai_reviewable_action_decision_model: "Das Modell erhält ausstehende Elemente, einschließlich gemeldeter privater Inhalte. Bei Antworten kann es auch öffentliche Auszüge aus demselben Thema erhalten. KI-Audit-Protokolle können diese Auszüge speichern. Leer lassen, um die Funktion zu deaktivieren."
-    ai_reviewable_action_min_confidence: "Bei 0,90 erfordert jedes Urteil eine Konfidenz von 90 %. Eine Strafe muss unabhängig davon dasselbe Minimum erreichen."
+    ai_reviewable_detection_min_confidence: "Wie sicher sich die KI sein muss, dass das gemeldete Problem vorliegt oder nicht vorliegt. Beispielsweise bedeutet 0,85 eine Sicherheit von 85 %."
+    ai_reviewable_action_min_confidence: "Wie sicher sich die KI bei einer bestimmten Moderationsaktion sein muss, bevor sie diese empfiehlt."
     ai_reviewable_action_custom_instructions: "Für zukünftige Prüfungen. Beispiel: Mitglieder fügen oft übersetzte Entwürfe ein. Schnelles Tippen allein ist kein Spam."
     ai_dsa_classification_decision_model: "Wähle das Modell aus, das bei der DSA-Klassifizierung zum Vorschlagen von Community-Regeln und Kategorien verwendet wird. Leer lassen, um Vorschläge zu deaktivieren."
     ai_translation_locale_detector_decision_model: "Entscheidungsmodell, das die Sprache von Inhalten erkennt, bevor sie übersetzt werden. Inhalte in einer Sprache, die es nicht sicher bestimmen kann, überlässt es dem Agenten für die Spracherkennung. Leer lassen, um alle Sprachen mit dem Agenten zu erkennen."
@@ -450,10 +451,14 @@ de:
         edit_tag: "Schlagwort aktualisieren"
         find_category: "Kategorien finden"
         get_category: "Kategorie-Einstellungen abrufen"
+        get_setup_guide: "Einrichtungsleitfaden für die Website abrufen"
         get_source_version: "Quellversion abrufen"
+        read_source: "Quelle lesen"
+        search_source: "Quelle durchsuchen"
         list_authoring_guides: "Leitfäden zum Verfassen auflisten"
         read_authoring_guide: "Leitfaden zum Verfassen lesen"
         list_categories: "Kategorien auflisten"
+        get_topic_view_stats: "Themenaufrufstatistiken abrufen"
         list_tags: "Schlagwörter auflisten"
         set_category_permissions: "Kategorieberechtigungen festlegen"
       presets:
@@ -1031,6 +1036,10 @@ de:
           max_invocations:
             name: "Maximale Aufrufe"
             description: "Maximale Anzahl, wie oft dieses Tool während eines Agent-Durchgangs ausgeführt werden kann; leer lassen für unbegrenzt"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Privat lesen"
+            description: "Beziehe die Aufrufzahlen für Themen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         search:
           search_private:
             name: "Privat suchen"
@@ -1124,6 +1133,7 @@ de:
         google: "Google-Suche"
         read: "Thema lesen"
         read_post: "Beitrag lesen"
+        discourse_get_topic_view_stats: "Themenaufrufstatistiken abrufen"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen werden durchsucht"
@@ -1131,7 +1141,10 @@ de:
         read_site_setting: "Website-Einstellungen lesen"
         list_upcoming_changes: "Bevorstehende Änderungen auflisten"
         list_mcp_activity: "Deine KI-Agent-Aktivität auflisten"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website abrufen"
         discourse_source_version: "Quellversion abrufen"
+        discourse_read_source: "Quellcode lesen"
+        discourse_search_source: "Quellcode durchsuchen"
         discourse_list_authoring_guides: "Autorenleitfäden auflisten"
         discourse_read_authoring_guide: "Autorenleitfaden lesen"
         change_site_setting: "Website-Einstellungen ändern"
@@ -1206,6 +1219,7 @@ de:
         google: "Bei Google nach einer Anfrage suchen"
         read: "Öffentliches Thema im Forum lesen"
         read_post: "Einen bestimmten Beitrag im Forum lesen"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für ein Thema abrufen"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen durchsuchen"
@@ -1213,7 +1227,10 @@ de:
         read_site_setting: "Den aktuellen Wert einer Website-Einstellung lesen"
         list_upcoming_changes: "Verfügbare bevorstehende Änderungen und ihren Rollout-Status auflisten"
         list_mcp_activity: "Die über MCP verbundenen KI-Agenten und ihre letzten Aktionen auflisten"
+        discourse_get_setup_guide: "Die Anleitung zur Einrichtung dieser Website mit ihren aktuellen Einstellungen abrufen"
         discourse_source_version: "Discourse-Version und Git-Revision dieser Website melden"
+        discourse_read_source: "Eine Quelldatei im Discourse-Checkout dieser Website lesen"
+        discourse_search_source: "Text in den Discourse-Quelldateien dieser Website finden"
         discourse_list_authoring_guides: "Die Autorenfähigkeiten und Entwicklerleitfäden der Website auflisten"
         discourse_read_authoring_guide: "Eine Autorenfähigkeit oder einen Entwicklerleitfaden lesen"
         change_site_setting: "Den Wert einer Website-Einstellung ändern"
@@ -1270,6 +1287,7 @@ de:
         mark_as_solved: "Markieren des Beitrags %{post_id} als gelöst (gelöst: %{solved})"
         read: "Wird gelesen: <a href='%{url}'>%{title}</a>"
         read_post: "Beitrag wird gelesen: <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für das Thema %{topic_id} abgerufen"
         time: "Die Uhrzeit in %{timezone} ist %{time}"
         summarize: "<a href='%{url}'>%{title}</a> zusammengefasst"
         set_topic_summary: "Kurze Zusammenfassung des letzten Themas festlegen"
@@ -1314,7 +1332,10 @@ de:
           one: "%{count} Ziel gefunden"
           other: "%{count} Ziele gefunden"
         read_site_setting: "Website-Einstellung %{setting_name} lesen"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website gelesen"
         discourse_source_version: "Discourse-Version der Website überprüft"
+        discourse_read_source: "Quelldatei %{path} gelesen"
+        discourse_search_source: "Quellcode nach „%{query}“ durchsucht"
         discourse_list_authoring_guides: "Autorenleitfäden aufgelistet"
         discourse_read_authoring_guide: "Autorenleitfaden %{path} gelesen"
         list_upcoming_changes: "Bevorstehende Änderungen werden aufgelistet"
@@ -1569,9 +1590,15 @@ de:
       list_mcp_activity:
         errors:
           not_allowed: "Nur Administratoren können die Aktivität von KI-Agenten einsehen."
+      get_setup_guide:
+        errors:
+          not_allowed: "Nur Administratoren können die Einrichtungsanleitung der Website lesen."
       get_source_version:
         errors:
           not_allowed: "Nur Administratoren können die Quellcode-Version der Website überprüfen."
+      source:
+        errors:
+          not_allowed: "Nur Administratoren können den Quellcode der Website lesen."
       authoring_guides:
         errors:
           not_allowed: "Nur Administratoren können die Autorenleitfäden der Website lesen."

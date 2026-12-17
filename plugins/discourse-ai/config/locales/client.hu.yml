@@ -46,6 +46,7 @@ hu:
     discourse_ai:
       review_assessment:
         outcome_spam: "Kéretlen tartalom"
+        outcome_inappropriate: "Nem ideillő"
       review_bulk:
         refresh: "Újratöltés"
         columns:

@@ -42,6 +42,7 @@ hr:
     discourse_ai:
       review_assessment:
         outcome_spam: "Nepoželjno"
+        outcome_inappropriate: "Neprikladno"
       review_bulk:
         refresh: "Osvježi"
         columns:

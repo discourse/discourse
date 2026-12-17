@@ -212,7 +212,6 @@ pl_PL:
     ai_translation_enabled: "Włącz funkcję tłumaczenia AI"
     ai_reviewable_action_suggestions_enabled: "Generuj sugestie działań dla oczekujących na sprawdzenie elementów w kolejce."
     ai_reviewable_action_decision_model: "Model otrzymuje elementy oczekujące, w tym oznaczone treści prywatne. W przypadku odpowiedzi może również otrzymywać publiczne fragmenty z tego samego tematu. Dzienniki audytu AI mogą przechowywać te fragmenty. Pozostaw puste, aby wyłączyć."
-    ai_reviewable_action_min_confidence: "Przy współczynniku 0,90, każdy werdykt wymaga 90% pewności. Kara musi niezależnie spełniać to samo minimum."
     ai_reviewable_action_custom_instructions: "Do przyszłych skanów. Przykład: użytkownicy często wklejają przetłumaczone wersje robocze. Samo szybkie pisanie nie jest spamem."
     ai_dsa_classification_decision_model: "Wybierz model używany do sugerowania reguł i kategorii społeczności podczas klasyfikacji DSA. Pozostaw puste, aby wyłączyć sugestie."
     ai_translation_locale_detector_decision_model: "Model decyzyjny, który wykrywa język treści przed jej przetłumaczeniem. Treści w języku, którego nie można poprawnie przetłumaczyć, są pozostawiane agentowi wykrywającemu ustawienia regionalne. Pozostaw puste pole, aby wykryć wszystkie języki za pomocą agenta."
@@ -454,7 +453,14 @@ pl_PL:
         edit_tag: "Zaktualizuj tag"
         find_category: "Znajdź kategorie"
         get_category: "Pobierz ustawienia kategorii"
+        get_setup_guide: "Pobierz przewodnik po konfiguracji witryny"
+        get_source_version: "Pobierz wersję źródłową"
+        read_source: "Przeczytaj źródło"
+        search_source: "Wyszukaj źródło"
+        list_authoring_guides: "Wymień poradniki tworzenia"
+        read_authoring_guide: "Przeczytaj przewodnik tworzenia"
         list_categories: "Wymień kategorie"
+        get_topic_view_stats: "Uzyskaj statystyki wyświetleń tematu"
         list_tags: "Wymień tagi"
         set_category_permissions: "Ustaw uprawnienia kategorii"
       presets:
@@ -1038,6 +1044,10 @@ pl_PL:
           max_invocations:
             name: "Maksymalna liczba wywołań"
             description: "Maksymalna liczba uruchomień tego narzędzia podczas jednej tury agenta; pozostaw puste pole, aby nie było limitu"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij liczbę wyświetleń tematów widocznych dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         search:
           search_private:
             name: "Wyszukaj prywatnie"
@@ -1131,6 +1141,7 @@ pl_PL:
         google: "Szukaj w Google"
         read: "Przeczytaj temat"
         read_post: "Przeczytaj wpis"
+        discourse_get_topic_view_stats: "Uzyskaj statystyki wyświetleń tematu"
         setting_context: "Wyszukaj kontekst ustawienia witryny"
         schema: "Wyszukaj schemat bazy danych"
         search_settings: "Wyszukiwanie ustawień witryny"
@@ -1138,6 +1149,12 @@ pl_PL:
         read_site_setting: "Odczytaj ustawienia witryny"
         list_upcoming_changes: "Wyświetl nadchodzące zmiany"
         list_mcp_activity: "Wyświetl aktywność swojego agenta AI"
+        discourse_get_setup_guide: "Pobierz przewodnik po konfiguracji witryny"
+        discourse_source_version: "Pobierz wersję źródłową"
+        discourse_read_source: "Przeczytaj źródło"
+        discourse_search_source: "Wyszukaj źródło"
+        discourse_list_authoring_guides: "Wymień poradniki tworzenia"
+        discourse_read_authoring_guide: "Przeczytaj przewodnik tworzenia"
         change_site_setting: "Zmień ustawienia witryny"
         generate_appearance_change: "Budowanie palet"
         save_appearance_change: "Zapisz zmianę wyglądu"
@@ -1210,6 +1227,7 @@ pl_PL:
         google: "Wyszukaj zapytanie w Google"
         read: "Przeczytaj temat publiczny na forum"
         read_post: "Przeczytaj jeden konkretny wpis na forum"
+        discourse_get_topic_view_stats: "Uzyskaj dzienną liczbę wyświetleń dla danego tematu"
         setting_context: "Wyszukaj kontekst ustawienia witryny"
         schema: "Wyszukaj schemat bazy danych"
         search_settings: "Wyszukaj ustawienia witryny"
@@ -1217,6 +1235,12 @@ pl_PL:
         read_site_setting: "Odczytaj aktualną wartość ustawienia witryny"
         list_upcoming_changes: "Wyświetl listę dostępnych nadchodzących zmian i stan ich wdrożenia"
         list_mcp_activity: "Wypisz agentów AI, z którymi nawiązałeś połączenie przez MCP, i wypisz, co ostatnio zrobili"
+        discourse_get_setup_guide: "Pobierz przewodnik dotyczący konfiguracji tej witryny z jej aktualnymi ustawieniami"
+        discourse_source_version: "Zgłoś wersję Discourse i rewizję Git tej witryny"
+        discourse_read_source: "Przeczytaj plik źródłowy w sekcji Discourse tej witryny"
+        discourse_search_source: "Znajdź tekst w plikach źródłowych Discourse tej witryny"
+        discourse_list_authoring_guides: "Wymień umiejętności tworzenia witryny i przewodniki dla programistów"
+        discourse_read_authoring_guide: "Przeczytaj poradnik dla autorów lub przewodnik dla programistów"
         change_site_setting: "Zmień wartość ustawienia witryny"
         generate_appearance_change: "Twórz czytelne palety i wybieraj czcionki z kolorów marki lub strony internetowej"
         save_appearance_change: "Zapisz palety lub nowy motyw bez ich aktywacji"
@@ -1273,6 +1297,7 @@ pl_PL:
         mark_as_solved: "Oznaczanie wpisu %{post_id} jako rozwiązany (rozwiązany: %{solved})"
         read: "Czytanie: <a href='%{url}'>%{title}</a>"
         read_post: "Czytanie wpisu: <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Otrzymano dzienną liczbę wyświetleń dla tematu %{topic_id}"
         time: "Czas w %{timezone} wynosi %{time}"
         summarize: "Podsumowano <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Ustaw ostateczne krótkie podsumowanie tematu"
@@ -1339,6 +1364,12 @@ pl_PL:
           many: "Znaleziono %{count} miejsc docelowych"
           other: "Znaleziono %{count} miejsc docelowych"
         read_site_setting: "Ustawienia witryny do odczytania %{setting_name}"
+        discourse_get_setup_guide: "Przeczytaj przewodnik konfiguracji witryny"
+        discourse_source_version: "Sprawdzono wersję Discourse witryny"
+        discourse_read_source: "Przeczytaj plik źródłowy %{path}"
+        discourse_search_source: "Przeszukano źródło pod kątem '%{query}'"
+        discourse_list_authoring_guides: "Wymieniono poradniki tworzenia"
+        discourse_read_authoring_guide: "Przeczytaj przewodnik tworzenia %{path}"
         list_upcoming_changes: "Lista nadchodzących zmian"
         list_mcp_activity:
           one: "Wyświetlanie aktywności agenta AI z ostatniego dnia"
@@ -1597,6 +1628,18 @@ pl_PL:
       list_mcp_activity:
         errors:
           not_allowed: "Tylko administratorzy mogą przeglądać aktywność agentów AI."
+      get_setup_guide:
+        errors:
+          not_allowed: "Tylko administratorzy mogą zapoznać się z przewodnikiem konfiguracji witryny."
+      get_source_version:
+        errors:
+          not_allowed: "Tylko administratorzy mogą sprawdzić wersję źródłową witryny."
+      source:
+        errors:
+          not_allowed: "Tylko administratorzy mogą odczytać kod źródłowy witryny."
+      authoring_guides:
+        errors:
+          not_allowed: "Tylko administratorzy mogą czytać przewodniki tworzenia witryny."
       list_upcoming_changes:
         errors:
           not_allowed: "Tylko administratorzy mogą przeglądać nadchodzące zmiany."

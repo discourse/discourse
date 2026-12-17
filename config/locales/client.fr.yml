@@ -5196,15 +5196,15 @@ fr:
           edit_post: "Modifier le message"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "Afficher le rendu avec les ajouts et les retraits en ligne"
-            button: "HTML"
-          side_by_side:
-            title: "Afficher les différences de rendu côte-à-côte"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Afficher les différences de la source côte-à-côte"
-            button: "Brut"
+          content: "Contenu"
+          layout: "Mise en page"
+          current_layout: "Mise en page : %{layout}"
+          rendered: "Enrichi"
+          raw: "Brut"
+          unified: "Unifié"
+          split: "Côte à côte"
+          before: "Avant"
+          after: "Après"
       raw_email:
         displays:
           raw:
@@ -5350,15 +5350,14 @@ fr:
       name: "Nom de la catégorie"
       name_and_style: "Nom et style de la catégorie"
       description_mode:
-        topic: "Mode sujet"
-        simple: "Mode simple"
-        topic_help: "Utiliser un sujet « À propos » dédié comme description de la catégorie. Idéal pour les descriptions plus longues qui pourraient donner lieu à une discussion et bénéficier des autres fonctionnalités des sujets."
-        simple_help: "Rédiger la description de la catégorie directement dans ces paramètres. Idéal pour les descriptions courtes qui ne nécessitent pas de sujet dédié."
-        topic_after_create: "Après la création de cette catégorie, vous serez redirigé vers le sujet « À propos » pour rédiger votre description."
-        topic_after_save: "Un sujet « À propos » sera créé lorsque vous enregistrerez cette catégorie."
+        topic: "Sujet « À propos »"
+        simple: "Description courte"
+        topic_help: "Le premier paragraphe de votre sujet « À propos » sert de description courte de la catégorie. Utilisez le reste pour les lignes directrices détaillées, les images ou d'autres fonctionnalités des sujets."
+        topic_after_create: "Après la création de la catégorie, un nouveau sujet épinglé « À propos de cette catégorie » s'ouvre pour que vous puissiez le modifier. Le premier paragraphe devient la description courte de la catégorie. Utilisez le reste pour les lignes directrices détaillées, les images ou d'autres fonctionnalités des sujets."
+        topic_after_save: "Lorsque vous enregistrez la catégorie, Discourse crée un sujet épinglé « À propos de cette catégorie » que vous pouvez modifier. Le premier paragraphe devient la description courte de la catégorie. Utilisez le reste pour les lignes directrices détaillées, les images ou d'autres fonctionnalités des sujets."
         edit_topic: "Modifier le sujet « À propos »"
         editor_label: "Description de la catégorie"
-        placeholder: "Rédigez une brève description de votre catégorie et les éventuelles lignes directrices concernant son utilisation. La description apparaîtra dans la zone de sélection des catégories."
+        placeholder: "Rédigez une brève description de votre catégorie…"
       choose_style: "Choisir le style de la catégorie (style actuel : %{style})"
       choose_style_with_icon: "Choisir le style de la catégorie (actuellement l'icône « %{name} »)"
       choose_style_with_emoji: "Choisir le style de la catégorie (actuellement l'emoji « %{name} »)"
@@ -5396,6 +5395,7 @@ fr:
       view_all_topics: "Afficher les sujets (%{number})"
       already_used: "Cette couleur est déjà utilisée par une autre catégorie"
       color_palette: "Palette de couleurs"
+      text_color_palette: "Palette de couleurs du texte"
       security: "Sécurité"
       security_add_group: "Ajouter un groupe"
       permissions:
@@ -9684,6 +9684,10 @@ fr:
       form_templates:
         nav_title: "Modèles"
         title: "Modèles de formulaires"
+        back: "Retour aux modèles de formulaire"
+        translation_removal_confirm:
+          one: "Cette modification supprime %{count} traduction (%{languages}). Les traductions des champs supprimés, des choix supprimés et des choix renommés ne peuvent pas être conservées. Enregistrer quand même ?"
+          other: "Cette modification supprime %{count} traductions (%{languages}). Les traductions des champs supprimés, des choix supprimés et des choix renommés ne peuvent pas être conservées. Enregistrer quand même ?"
         help: "Créez une structure de modèle de formulaire qui peut être utilisée pour créer de nouveaux sujets."
         new_template: "Nouveau modèle"
         list_table:
@@ -9754,20 +9758,33 @@ fr:
               description: "Pour les champs de saisie, vous pouvez spécifier le type de saisie qui doit être attendu (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Aperçu du modèle"
-        localizations:
-          title: "Traductions"
-          description: "Traduisez le texte que les utilisateurs voient lorsqu'ils remplissent ce formulaire. La structure du formulaire et la publication qui en résulte utilisent toujours le modèle source."
-          source_language: "Langue source"
-          source_language_description: "Sélectionnez la langue du modèle de formulaire ci-dessus avant d'ajouter des traductions."
-          unknown_source_language: "Inconnu"
+        tabs:
+          template: "Modèle"
+          translations: "Traductions"
+        translations:
+          description: "Traduisez le texte que les utilisateurs voient lorsqu'ils remplissent ce formulaire. Toutes les catégories qui utilisent ce formulaire affichent les traductions."
+          source_language: "Langue d'origine"
           language: "Langue de traduction"
-          translation_text: "Texte traduit (JSON)"
-          instructions: "Les nouvelles traductions reprennent le texte du modèle source. Remplacez les valeurs de texte par vos traductions, mais ne modifiez pas les identifiants des champs ni les clés des choix. Supprimez les entrées que vous souhaitez laisser dans la langue source."
-          add: "Ajouter une traduction"
-          remove: "Supprimer la traduction"
-          invalid_language: "Choisissez une langue de traduction différente de la langue source."
-          duplicate_language: "Cette langue possède déjà une traduction."
-          invalid_translations: "Saisissez un objet JSON contenant les identifiants des champs et des textes traduits non vides. Utilisez « Supprimer la traduction » pour supprimer une traduction existante."
+          choose_language: "Sélectionner une langue"
+          locale_progress: "%{language} (%{translated} sur %{total} traduits)"
+          locale_needs_review:
+            one: "%{language} (%{count} traduction à examiner)"
+            other: "%{language} (%{count} traductions à examiner)"
+          hint: "Laissez une traduction vide pour afficher le texte d'origine."
+          name_section: "Nom du formulaire"
+          kinds:
+            label: "Libellé"
+            description: "Description"
+            placeholder: "Espace réservé"
+            none_label: "Texte lorsque rien n'est sélectionné"
+            choice: "Option"
+          original_changed: "L'original a été modifié après cette traduction. L'original précédent était « %{previous} ». Mettez à jour la traduction ou conservez-la."
+          keep: "Conserver la traduction"
+          save: "Enregistrer la traduction"
+          saved: "Traduction enregistrée"
+          preview: "Aperçu"
+          delete: "Supprimer la traduction"
+          delete_confirm: "Voulez-vous vraiment supprimer la traduction %{language} de ce formulaire ?"
         field_placeholders:
           validations: "saisissez les validations ici"
           id: "saisissez l'ID ici"

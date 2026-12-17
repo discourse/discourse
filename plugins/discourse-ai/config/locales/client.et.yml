@@ -40,6 +40,7 @@ et:
     discourse_ai:
       review_assessment:
         outcome_spam: "Spämm"
+        outcome_inappropriate: "Ebasobiv"
       review_bulk:
         refresh: "Värskenda"
         columns:

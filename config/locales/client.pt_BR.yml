@@ -5196,15 +5196,15 @@ pt_BR:
           edit_post: "Editar postagem"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "Exibir a saída renderizada com adições e remoções em linha"
-            button: "HTML"
-          side_by_side:
-            title: "Exibir diferenças de saídas renderizadas lado a lado"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Exibir diferenças de fontes não processadas lado a lado"
-            button: "Não processado"
+          content: "Conteúdo"
+          layout: "Layout"
+          current_layout: "Layout: %{layout}"
+          rendered: "Formatado"
+          raw: "Não processado"
+          unified: "Unificado"
+          split: "Lado a lado"
+          before: "Antes"
+          after: "Depois"
       raw_email:
         displays:
           raw:
@@ -5350,15 +5350,14 @@ pt_BR:
       name: "Nome da categoria"
       name_and_style: "Nome e estilo da categoria"
       description_mode:
-        topic: "Modo de tópico"
-        simple: "Modo simples"
-        topic_help: "Usar um tópico Sobre dedicado como descrição da categoria. Ideal para descrições mais longas, em que você pode querer discussões e outros recursos de tópico."
-        simple_help: "Escrever a descrição da categoria diretamente nestas configurações. Ideal para descrições curtas que não precisam de um tópico dedicado."
-        topic_after_create: "Depois de criar esta categoria, você será direcionado(a) ao tópico Sobre para escrever sua descrição."
-        topic_after_save: "Um tópico Sobre será criado quando você salvar esta categoria."
+        topic: "Sobre o tópico"
+        simple: "Descrição curta"
+        topic_help: "O primeiro parágrafo do seu tópico Sobre serve como a descrição curta da categoria. Use o restante para diretrizes detalhadas, imagens ou outros recursos de tópico."
+        topic_after_create: "Depois que você criar a categoria, um novo tópico fixado \"Sobre esta categoria\" será aberto para você editar. O primeiro parágrafo se torna a descrição curta da categoria. Use o restante para diretrizes detalhadas, imagens ou outros recursos de tópico."
+        topic_after_save: "Quando você salvar a categoria, o Discourse criará um tópico fixado \"Sobre esta categoria\" para você editar. O primeiro parágrafo se torna a descrição curta da categoria. Use o restante para diretrizes detalhadas, imagens ou outros recursos de tópico."
         edit_topic: "Editar tópico Sobre"
         editor_label: "Descrição da categoria"
-        placeholder: "Escreva uma breve descrição da sua categoria e as diretrizes de uso. A descrição será exibida na área de seleção de categorias."
+        placeholder: "Escreva uma breve descrição da sua categoria…"
       choose_style: "Escolher estilo da categoria (estilo atual: %{style})"
       choose_style_with_icon: "Escolher estilo da categoria (atualmente o ícone \"%{name}\")"
       choose_style_with_emoji: "Escolher estilo da categoria (atualmente o emoji \"%{name}\")"
@@ -5396,6 +5395,7 @@ pt_BR:
       view_all_topics: "Visualizar todos os tópicos (%{number})"
       already_used: "Esta cor já foi usada para outra categoria"
       color_palette: "Paleta de cores"
+      text_color_palette: "Paleta de cores do texto"
       security: "Segurança"
       security_add_group: "Adicionar a um grupo"
       permissions:
@@ -9684,6 +9684,10 @@ pt_BR:
       form_templates:
         nav_title: "Modelos"
         title: "Modelos de formulário"
+        back: "Voltar aos modelos de formulário"
+        translation_removal_confirm:
+          one: "Esta alteração remove %{count} tradução (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
+          other: "Esta alteração remove %{count} traduções (%{languages}). Não é possível manter as traduções de campos removidos, opções removidas e opções renomeadas. Salvar mesmo assim?"
         help: "Crie uma estrutura de modelo de formulário que pode ser usada para criar novos tópicos."
         new_template: "Novo modelo"
         list_table:
@@ -9754,20 +9758,33 @@ pt_BR:
               description: "Para os campos de entrada, você pode especificar o tipo de entrada que deve ser esperada (texto|e-mail|data|númbero|url|tel|cor)"
         preview_modal:
           title: "Pré-visualizar o Modelo"
-        localizations:
-          title: "Traduções"
-          description: "Traduza o texto que as pessoas veem ao preencher este formulário. A estrutura do formulário e a postagem resultante continuam usando o modelo original."
-          source_language: "Idioma de origem"
-          source_language_description: "Selecione o idioma do modelo de formulário acima antes de adicionar traduções."
-          unknown_source_language: "Desconhecido"
+        tabs:
+          template: "Modelo"
+          translations: "Traduções"
+        translations:
+          description: "Traduza o texto que as pessoas veem ao preencher este formulário. Todas as categorias que usam este formulário exibem as traduções."
+          source_language: "Idioma original"
           language: "Idioma da tradução"
-          translation_text: "Texto traduzido (JSON)"
-          instructions: "Novas traduções começam com o texto do modelo de origem. Substitua os valores de texto pelas suas traduções, mas mantenha os IDs dos campos e as chaves das opções inalterados. Remova as entradas que você deseja deixar no idioma de origem."
-          add: "Adicionar tradução"
-          remove: "Remover tradução"
-          invalid_language: "Escolha um idioma de tradução diferente do idioma de origem."
-          duplicate_language: "Este idioma já tem uma tradução."
-          invalid_translations: "Digite um objeto JSON com IDs de campos e texto traduzido não vazio. Use \"Remover tradução\" para excluir uma tradução existente."
+          choose_language: "Selecione um idioma"
+          locale_progress: "%{language} (%{translated} de %{total} traduzidos)"
+          locale_needs_review:
+            one: "%{language} (%{count} tradução precisa ser revisada)"
+            other: "%{language} (%{count} traduções precisam ser revisadas)"
+          hint: "Deixe uma tradução em branco para exibir o texto original."
+          name_section: "Nome do formulário"
+          kinds:
+            label: "Rótulo"
+            description: "Descrição"
+            placeholder: "Espaço reservado"
+            none_label: "Texto quando nada está selecionado"
+            choice: "Opção"
+          original_changed: "O original foi alterado depois desta tradução. O original anterior era “%{previous}”. Atualize a tradução ou mantenha-a."
+          keep: "Manter tradução"
+          save: "Salvar tradução"
+          saved: "Tradução salva"
+          preview: "Pré-visualizar"
+          delete: "Excluir tradução"
+          delete_confirm: "Excluir a tradução em %{language} deste formulário?"
         field_placeholders:
           validations: "insira validações aqui"
           id: "inserir a id aqui"

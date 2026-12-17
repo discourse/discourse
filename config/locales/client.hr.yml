@@ -4287,15 +4287,8 @@ hr:
           edit_post: "Izmjeni objavu"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Prikaži izvedeni ispis s dodavanjima i oduzimanjima u liniji."
-            button: "HTML"
-          side_by_side:
-            title: "Prikaži izračunate odlazne podatke s razlikama nasuprot."
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Prikaži razlike u sirovom izvoru jednu nasuprot druge."
-            button: "Sirovo"
+          content: "Sadržaj"
+          raw: "Sirovo"
       raw_email:
         displays:
           raw:
@@ -4391,8 +4384,6 @@ hr:
       save_error: Dogodila se greška pri spremanju kategorije.
       validations:
         icon_required: "Odaberi ikonu."
-      description_mode:
-        simple: "Jednostavni način rada"
       icon_search_placeholder: "Traži…"
       description: "Opis"
       logo_description: "Preporučeni omjer slike 1:1 s minimalnom veličinom od 200 px. Ako je ostavljeno prazno, slika neće biti prikazana."
@@ -7114,9 +7105,14 @@ hr:
               key: "maksimum"
             type:
               key: "tip"
-        localizations:
-          title: "Prijevodi"
-          unknown_source_language: "Nepoznato"
+        tabs:
+          template: "Predložak"
+          translations: "Prijevodi"
+        translations:
+          kinds:
+            description: "Opis"
+          save: "Spremite prijevod"
+          preview: "Pregled"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."

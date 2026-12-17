@@ -4340,15 +4340,8 @@ hu:
           edit_post: "Bejegyzés szerkesztése"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Az előállított kimenet soron belüli megjelenítése kiegészítésekkel és eltávolításokkal"
-            button: "HTML"
-          side_by_side:
-            title: "Az előállított kimenet különbségének egymás melletti megjelenítése"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "A nyers forráskülönbségek egymás melletti megjelenítése"
-            button: "Nyers"
+          content: "Tartalom"
+          raw: "Nyers"
       raw_email:
         displays:
           raw:
@@ -4462,8 +4455,6 @@ hu:
         emoji_required: "Válassz egy emojit."
         icon_required: "Válasszon ikont."
       name: "Kategória neve"
-      description_mode:
-        simple: "Egyszerű mód"
       icon_search_placeholder: "Keresés…"
       description: "Leírás"
       logo: "Kategória logója"
@@ -7840,9 +7831,14 @@ hu:
               description: "A beviteli mezők esetében megadhatja a várható bevitel típusát (szöveg|email|dátum|szám|url|tel|szín)."
         preview_modal:
           title: "Sablon megtekintése"
-        localizations:
-          title: "Fordítások"
-          unknown_source_language: "Ismeretlen"
+        tabs:
+          template: "Sablon"
+          translations: "Fordítások"
+        translations:
+          kinds:
+            description: "Leírás"
+          save: "Fordítás mentése"
+          preview: "Előnézet"
         field_placeholders:
           validations: "ide írja az ellenőrzéseket"
           id: "itt adja meg az azonosítót"
