@@ -188,6 +188,27 @@ RSpec.describe PostVoting::CommentsController do
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
 
+      it "rejects an over-limit comment without running approval or cooking" do
+        SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
+        oversized =
+          "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
+            ("a" * SiteSetting.post_voting_comment_max_raw_length)
+
+        allow(NewPostManager).to receive(:post_needs_approval?).and_call_original
+        allow(PrettyText).to receive(:cook).and_call_original
+
+        expect do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
+        end.not_to change { PostVotingComment.count }
+
+        expect(NewPostManager).not_to have_received(:post_needs_approval?)
+        expect(PrettyText).not_to have_received(:cook)
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"].first).to start_with(
+          "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
+        )
+      end
+
       it "refuses a comment when the member is outside the allowed groups" do
         held_user = Fabricate(:user, trust_level: TrustLevel[0])
         SiteSetting.approve_unless_allowed_groups = [
@@ -358,7 +379,81 @@ RSpec.describe PostVoting::CommentsController do
       expect(body["cooked"]).to eq("<p>this is some new raw</p>")
     end
 
+<<<<<<< refs/backport/target
     it "should allow users to update their own comment and publishes a MessageBus message" do
+=======
+    it "rejects an over-limit comment update without cooking" do
+      sign_in(comment.user)
+      oversized = "a" * (SiteSetting.post_voting_comment_max_raw_length + 10)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      put "/post_voting/comments.json", params: { comment_id: comment.id, raw: oversized }
+
+      expect(response.status).to eq(403)
+      expect(response.parsed_body["errors"].first).to start_with(
+        "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "returns 403 when the author is silenced" do
+      UserSilencer.silence(comment.user, Discourse.system_user)
+      sign_in(comment.user)
+
+      put "/post_voting/comments.json",
+          params: {
+            comment_id: comment.id,
+            raw: "this is some new raw",
+          }
+
+      expect(response.status).to eq(403)
+      expect(comment.reload.raw).not_to eq("this is some new raw")
+    end
+
+    it "returns 403 when the author edits a comment on a closed topic" do
+      topic.update!(closed: true)
+      sign_in(comment.user)
+
+      put "/post_voting/comments.json",
+          params: {
+            comment_id: comment.id,
+            raw: "this is some new raw",
+          }
+
+      expect(response.status).to eq(403)
+      expect(comment.reload.raw).not_to eq("this is some new raw")
+    end
+
+    it "returns 403 when the author edits a comment on an archived topic" do
+      topic.update!(archived: true)
+      sign_in(comment.user)
+
+      put "/post_voting/comments.json",
+          params: {
+            comment_id: comment.id,
+            raw: "this is some new raw",
+          }
+
+      expect(response.status).to eq(403)
+      expect(comment.reload.raw).not_to eq("this is some new raw")
+    end
+
+    it "still allows staff to edit a comment on a closed topic" do
+      topic.update!(closed: true)
+      sign_in(admin)
+
+      put "/post_voting/comments.json",
+          params: {
+            comment_id: comment.id,
+            raw: "this is some new raw",
+          }
+
+      expect(response.status).to eq(200)
+      expect(comment.reload.raw).to eq("this is some new raw")
+    end
+
+    it "updates the user's own comment and publishes the change" do
+>>>>>>> refs/backport/source
       sign_in(comment.user)
 
       message =
