@@ -318,6 +318,44 @@ describe "MCP transport" do
     )
   end
 
+  it "defers discourse_upload_file in the authenticated user's defer bucket" do
+    McpPrimitive.create!(kind: "tool", identifier: "discourse_upload_file", enabled: true)
+    authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
+    upload_token = McpOauthAccessToken.issue!(authorization:)
+    upload_headers =
+      headers.merge(
+        "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
+        "HTTP_MCP_NAME" => "discourse_upload_file",
+      )
+    upload_payload =
+      payload.deep_merge(
+        params: {
+          name: "discourse_upload_file",
+          arguments: {
+            upload_type: "composer",
+            url: "https://example.com/logo.png",
+          },
+        },
+      )
+
+    Scheduler::Defer.pause
+    Scheduler::Defer.async = true
+    50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: admin.id) {} }
+
+    post "/mcp",
+         params: upload_payload.to_json,
+         headers: upload_headers,
+         env: {
+           "rack.hijack" => -> { StringIO.new },
+         }
+    expect(response.status).to eq(503)
+  ensure
+    Scheduler::Defer.stop!
+    Scheduler::Defer.async = false
+    Scheduler::Defer.resume
+    Scheduler::Defer.do_all_work
+  end
+
   it "rejects a token revoked while a tool call waits to run" do
     defer_current_user_tool
     io = StringIO.new

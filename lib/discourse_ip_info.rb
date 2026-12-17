@@ -65,6 +65,7 @@ class DiscourseIpInfo
         validate_uri: false,
         follow_redirect: true,
         extra_headers:,
+        total_timeout: 1.hour,
       )
 
     filename = File.basename(gz_file.path)
