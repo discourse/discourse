@@ -3800,6 +3800,21 @@ RSpec.describe TopicsController do
         )
       end
 
+      it "preloads the flat stream for a reader who prefers flat replies" do
+        user.user_option.update!(prefer_flat_replies: true)
+        sign_in(user)
+
+        get nested_topic.relative_url
+
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).not_to have_key("nested_topic_#{nested_topic.id}")
+          data = JSON.parse(preloaded["topic_#{nested_topic.id}"])
+          expect(data["is_nested_view"]).to eq(true)
+          expect(data.dig("post_stream", "stream")).to include(child_reply.id)
+        end
+      end
+
       it "preloads nested_topic_ instead of flat topic_ on HTML application loads and keeps meta tags" do
         reader = Fabricate(:user)
         sign_in(reader)
