@@ -1,5 +1,10 @@
 import { setupTest } from "ember-qunit";
-import { censor, censorFn } from "pretty-text/censored-words";
+import {
+  applyCensoredRanges,
+  censor,
+  censorFn,
+  censorRangesFn,
+} from "pretty-text/censored-words";
 import { module, test } from "qunit";
 
 const WORD = (word, options = { case_sensitive: false }) => ({
@@ -62,5 +67,27 @@ module("Unit | Pretty Text | Censored Words", function (hooks) {
 
   test("censor censors the text in one call", function (assert) {
     assert.strictEqual(censor("a bad word", [WORD("bad")], "x"), "a xxx word");
+  });
+
+  test("censorRangesFn preserves adjacent boundaries and spans containing mask characters", function (assert) {
+    const adjacentRanges = censorRangesFn([
+      { "(red[ ])": { case_sensitive: false } },
+      { "(green)": { case_sensitive: false } },
+    ]);
+    assert.deepEqual(adjacentRanges("red green end"), [
+      { start: 0, end: 4 },
+      { start: 4, end: 9 },
+    ]);
+
+    const literalSquareRanges = censorRangesFn([
+      { "(red.green)": { case_sensitive: false } },
+    ]);
+    assert.deepEqual(literalSquareRanges("red\u25a0green"), [
+      { start: 0, end: 9 },
+    ]);
+    assert.strictEqual(
+      applyCensoredRanges("red\u25a0green", [{ start: 0, end: 9 }], "\u25a0"),
+      "\u25a0".repeat(9)
+    );
   });
 });

@@ -1,29 +1,6 @@
-import { censorFn } from "pretty-text/censored-words";
+import { applyCensoredRanges, censorFn } from "pretty-text/censored-words";
 
 export const CENSOR_CHAR = String.fromCharCode(9632);
-
-function applyCensoredRanges(content, ranges) {
-  if (!ranges || ranges.length === 0) {
-    return content;
-  }
-
-  const parts = [];
-  let lastPos = 0;
-
-  for (const { start, end } of ranges) {
-    if (start > lastPos) {
-      parts.push(content.slice(lastPos, start));
-    }
-    if (end > lastPos) {
-      const clampedStart = Math.max(start, lastPos);
-      parts.push(CENSOR_CHAR.repeat(end - clampedStart));
-      lastPos = end;
-    }
-  }
-
-  parts.push(content.slice(lastPos));
-  return parts.join("");
-}
 
 function recurse(tokens, apply) {
   for (const token of tokens) {
@@ -49,7 +26,11 @@ function censorTree(state, censor) {
     if (token.content) {
       let content = censor(token.content);
       if (token._censoredRanges) {
-        content = applyCensoredRanges(content, token._censoredRanges);
+        content = applyCensoredRanges(
+          content,
+          token._censoredRanges,
+          CENSOR_CHAR
+        );
         delete token._censoredRanges;
       }
       token.content = content;
