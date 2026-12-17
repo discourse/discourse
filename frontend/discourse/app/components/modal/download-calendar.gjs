@@ -86,6 +86,12 @@ export default class DownloadCalendar extends Component {
                   {{i18n "download_calendar.save_outlook"}}
                 </radio.Title>
               </radioGroup.Radio>
+              <radioGroup.Radio @value="office365" as |radio|>
+                <radio.Title>
+                  {{dIcon "fab-microsoft"}}
+                  {{i18n "download_calendar.save_office365"}}
+                </radio.Title>
+              </radioGroup.Radio>
               <radioGroup.Radio @value="apple" as |radio|>
                 <radio.Title>
                   {{dIcon "fab-apple"}}

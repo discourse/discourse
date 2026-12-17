@@ -37,7 +37,7 @@ acceptance(
       assert.form().field("calendar").hasValue("ics");
       assert
         .dom('[data-name="calendar"] input[type="radio"]')
-        .exists({ count: 4 });
+        .exists({ count: 5 });
       assert.form().field("remember").exists();
     });
   }

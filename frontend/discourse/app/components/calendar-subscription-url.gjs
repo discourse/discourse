@@ -17,7 +17,11 @@ export default class CalendarSubscriptionUrl extends Component {
   }
 
   get outlookCalendarUrl() {
-    return `https://outlook.live.com/owa?path=/calendar/action/compose&rru=addsubscription&url=${encodeURIComponent(this.args.url)}&name=${encodeURIComponent(this.args.label)}`;
+    return this.#outlookSubscriptionUrl("outlook.live.com");
+  }
+
+  get office365CalendarUrl() {
+    return this.#outlookSubscriptionUrl("outlook.office.com");
   }
 
   @action
@@ -26,6 +30,10 @@ export default class CalendarSubscriptionUrl extends Component {
     await clipboardCopy(this.args.url);
     this.copied = true;
     setTimeout(() => (this.copied = false), 2000);
+  }
+
+  #outlookSubscriptionUrl(host) {
+    return `https://${host}/owa?path=/calendar/action/compose&rru=addsubscription&url=${encodeURIComponent(this.args.url)}&name=${encodeURIComponent(this.args.label)}`;
   }
 
   <template>
@@ -67,6 +75,15 @@ export default class CalendarSubscriptionUrl extends Component {
         >
           {{dIcon "fab-microsoft"}}
           {{i18n "user.calendar_subscriptions.add_to_outlook"}}
+        </a>
+        <a
+          class="btn btn-flat btn-small"
+          href={{this.office365CalendarUrl}}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {{dIcon "fab-microsoft"}}
+          {{i18n "user.calendar_subscriptions.add_to_office365"}}
         </a>
         <a class="btn btn-flat btn-small" href={{this.webcalUrl}}>
           {{dIcon "fab-apple"}}
