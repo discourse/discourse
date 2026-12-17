@@ -1,7 +1,7 @@
-import { tracked } from "@glimmer/tracking";
 import { fillIn, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -36,10 +36,7 @@ module("Integration | Component | AdminFeatureGroups", function (hooks) {
         total_rows_groups: 0,
       });
     });
-    const params = new (class {
-      @tracked values = { filter: "mods", type: "custom" };
-      change = (changes) => (this.values = { ...this.values, ...changes });
-    })();
+    const params = new TabQueryParams({ filter: "mods", type: "custom" });
 
     await render(
       <template>

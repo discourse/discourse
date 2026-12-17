@@ -11,14 +11,21 @@ export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
   @tracked filter = null;
+  @tracked filters = null;
   @tracked list = null;
   @tracked type = null;
 
-  queryParams = ["filter", "list", "type"];
+  queryParams = ["filter", "filters", "list", "type"];
 
   get tabQueryParams() {
-    const { filter, list, type } = this;
-    return { ...this.router.currentRoute?.queryParams, filter, list, type };
+    const { filter, filters, list, type } = this;
+    return {
+      ...this.router.currentRoute?.queryParams,
+      filter,
+      filters,
+      list,
+      type,
+    };
   }
 
   @action

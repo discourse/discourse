@@ -44,7 +44,11 @@ const allowedIf = (permissions, Page) => <template>
 </template>;
 
 const watchedWords = (actionKey) => <template>
-  <AdminFeatureWatchedWords @actionKey={{actionKey}} />
+  <AdminFeatureWatchedWords
+    @actionKey={{actionKey}}
+    @onChangeQueryParams={{@onChangeQueryParams}}
+    @queryParams={{@queryParams}}
+  />
 </template>;
 
 const WATCHED_WORD_ACTIONS = [

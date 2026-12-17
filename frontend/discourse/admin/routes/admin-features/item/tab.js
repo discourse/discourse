@@ -7,6 +7,7 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
 
   queryParams = {
     filter: { replace: true },
+    filters: { replace: true },
     type: { replace: true },
   };
 

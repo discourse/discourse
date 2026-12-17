@@ -1,20 +1,9 @@
-import { tracked } from "@glimmer/tracking";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
+import { TabQueryParams } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-
-// Stands in for the tab's query params.
-class QueryParams {
-  @tracked values;
-
-  change = (changes) => (this.values = { ...this.values, ...changes });
-
-  constructor(values = {}) {
-    this.values = values;
-  }
-}
 
 module("Integration | Component | AdminFeatureUsers", function (hooks) {
   setupRenderingTest(hooks);
@@ -28,7 +17,7 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
         ]);
       })
     );
-    const params = new QueryParams();
+    const params = new TabQueryParams();
 
     await render(
       <template>
@@ -53,7 +42,7 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
       assert.step(`${filter} ${order} ${asc}`);
       return response([]);
     });
-    const params = new QueryParams({
+    const params = new TabQueryParams({
       list: "staff",
       filter: "sam",
       order: "username",
@@ -76,7 +65,7 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
       );
       return response({});
     });
-    const params = new QueryParams({ list: "new" });
+    const params = new TabQueryParams({ list: "new" });
 
     await render(
       <template><AdminFeatureUsers @queryParams={{params.values}} /></template>

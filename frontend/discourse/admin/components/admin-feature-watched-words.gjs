@@ -12,7 +12,8 @@ import DTextField from "discourse/ui-kit/d-text-field";
 
 // Spike: each Moderation › Watched words tab is one action of today's
 // watched words page (the same AdminWatchedWordsAction and state); the tabs
-// replace the page's action list.
+// replace the page's action list. The search filter lives in the tab's
+// query params.
 export default class AdminFeatureWatchedWords extends Component {
   @tracked loaded = false;
 
@@ -20,6 +21,7 @@ export default class AdminFeatureWatchedWords extends Component {
 
   constructor() {
     super(...arguments);
+    this.state.filter = this.args.queryParams?.filter ?? "";
     this.state.subscribe();
     this.load();
   }
@@ -41,6 +43,12 @@ export default class AdminFeatureWatchedWords extends Component {
   @action
   clearFilter() {
     this.state.filter = "";
+    this.filterChanged("");
+  }
+
+  @action
+  filterChanged(filter) {
+    this.args.onChangeQueryParams?.({ filter: filter || null });
   }
 
   <template>
@@ -50,6 +58,7 @@ export default class AdminFeatureWatchedWords extends Component {
           <div class="inline-form">
             <DTextField
               class="no-blur"
+              @onChange={{this.filterChanged}}
               @placeholderKey="admin.watched_words.search"
               @value={{this.state.filter}}
             />

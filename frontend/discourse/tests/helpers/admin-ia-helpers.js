@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import {
   addAdminFeature,
   resetAdminFeatures,
@@ -39,4 +40,16 @@ export function setupPluginFeatures(hooks) {
     addAdminFeature(translationShortcut());
   });
   hooks.afterEach(() => resetAdminFeatures());
+}
+
+// Stands in for a feature tab's query params in component tests: pass
+// `values` as @queryParams and `change` as @onChangeQueryParams.
+export class TabQueryParams {
+  @tracked values;
+
+  change = (changes) => (this.values = { ...this.values, ...changes });
+
+  constructor(values = {}) {
+    this.values = values;
+  }
 }
