@@ -4,22 +4,24 @@
   --d-button-border-radius: 6.25rem;
 }
 
+body {
+  --d-button-default-bg-color: var(--primary-100);
+  --d-button-default-bg-color--hover: var(--primary-100);
+}
+
 .discourse-no-touch .topic-body .actions .fade-out {
   transition: none;
 }
 
 .discourse-no-touch .btn-default.sidebar-new-topic-button,
-.discourse-no-touch .btn-default:where(:not(.d-name-style-input__trigger)),
+.discourse-no-touch .btn-default,
 .discourse-no-touch .select-kit .select-kit-header.btn-default {
-  background: var(--primary-100);
-
   .d-icon {
     color: var(--accent-color);
   }
 
   &:focus-visible,
   &:hover {
-    background: var(--primary-100);
     color: var(--primary);
     box-shadow: 0 0 0 4px var(--button-box-shadow);
 
@@ -61,8 +63,7 @@
     }
   }
 
-  &:active,
-  .discourse-no-touch .d-combo-button.--has-menu &:enabled:hover {
+  &:active {
     background: light-dark(
       oklch(from var(--accent-color) 40% c h),
       oklch(from var(--accent-color) 50% c h)
@@ -98,7 +99,11 @@
 
 .d-combo-button {
   &.--has-menu {
-    .btn {
+    .btn-default {
+      --d-button-default-bg-color--hover: var(--primary-200);
+    }
+
+    .btn-primary {
       &:hover,
       &:focus-visible {
         background: light-dark(
@@ -107,11 +112,6 @@
         );
       }
     }
-  }
-
-  // Keep the focused half's ring above the adjoining button.
-  button:focus-visible {
-    z-index: 1;
   }
 }
 
