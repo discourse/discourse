@@ -20,6 +20,11 @@ import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import EmailLogsBounced from "discourse/admin/components/email-logs/bounced";
+import EmailLogsReceived from "discourse/admin/components/email-logs/received";
+import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
+import EmailLogsSent from "discourse/admin/components/email-logs/sent";
+import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
@@ -65,6 +70,11 @@ const ADMIN_IA_FORMS = {
   },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "discussion/posting": { component: AdminHeatPresets },
+  "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
+  "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
+  "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
+  "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
+  "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
