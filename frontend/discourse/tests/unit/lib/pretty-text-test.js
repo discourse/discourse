@@ -3334,6 +3334,32 @@ var bar = 'bar';
             replacement: ":sunny:",
             case_sensitive: true,
           },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      multiCensorLookaheadEngine.cook("red go sky amber green :heart:"),
+      multiCensorLookaheadEngine.cook("RED go sky amber green :heart:")
+    );
+    assert.true(
+      multiCensorLookaheadEngine
+        .cook("top news :heart: green")
+        .includes('title=":star:"')
+    );
+    const cookedTopNeg = multiCensorLookaheadEngine.cook(
+      `top ${"note :smile: ".repeat(28)}green`
+    );
+    assert.strictEqual(cookedTopNeg.match(/title=":sunny:"/g)?.length, 27);
+    assert.strictEqual(cookedTopNeg.match(/title=":smile:"/g)?.length, 1);
+
+    const namedBackrefEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [{ "(green)": { case_sensitive: false } }],
+        watchedWordsReplace: {
           "((?<price>USD) \\k<price>|(?<unit>kg) \\k<price>(?=bag+))": {
             word: "(?<price>USD) \\k<price>|(?<unit>kg) \\k<price>(?=bag+)",
             replacement: "DOLLARS",
@@ -3350,27 +3376,35 @@ var bar = 'bar';
     );
 
     assert.strictEqual(
-      multiCensorLookaheadEngine.cook("ordinary text"),
+      namedBackrefEngine.cook("ordinary text"),
       "<p>ordinary text</p>"
     );
-    assert.strictEqual(
-      multiCensorLookaheadEngine.cook("red go sky amber green :heart:"),
-      multiCensorLookaheadEngine.cook("RED go sky amber green :heart:")
-    );
-    assert.true(
-      multiCensorLookaheadEngine
-        .cook("top news :heart: green")
-        .includes('title=":star:"')
-    );
-    const cookedNamedBackref =
-      multiCensorLookaheadEngine.cook("news :heart: green");
+    const cookedNamedBackref = namedBackrefEngine.cook("news :heart: green");
     assert.true(cookedNamedBackref.includes('title=":star:"'));
     assert.false(cookedNamedBackref.includes('title=":heart:"'));
-    const cookedTopNeg = multiCensorLookaheadEngine.cook(
-      `top ${"note :smile: ".repeat(28)}green`
+
+    const boundaryZeroWidthEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [{ "(green)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(news .*green|(?=green +end))": {
+            word: "news .*green|(?=green +end)",
+            replacement: ":star:",
+            case_sensitive: true,
+          },
+        },
+      })
     );
-    assert.strictEqual(cookedTopNeg.match(/title=":sunny:"/g)?.length, 27);
-    assert.strictEqual(cookedTopNeg.match(/title=":smile:"/g)?.length, 1);
+
+    const cookedBoundaryZeroWidth = boundaryZeroWidthEngine.cook(
+      "news :heart: green end"
+    );
+    assert.true(cookedBoundaryZeroWidth.includes('title=":heart:"'));
+    assert.true(cookedBoundaryZeroWidth.includes('title=":star:"'));
+    assert.true(cookedBoundaryZeroWidth.includes(`${"\u25a0".repeat(5)} end`));
   });
 
   test("watched words replace with bad regex", function (assert) {
