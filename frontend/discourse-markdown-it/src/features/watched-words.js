@@ -11,24 +11,27 @@ function isLinkClose(str) {
 function findAllMatches(text, matchers) {
   const matches = [];
 
-  for (const { word, pattern, replacement, link, html } of matchers) {
+  for (const { pattern, replacement, link, html } of matchers) {
     if (matches.length >= MAX_MATCHES) {
       break;
     }
 
-    if (word.test(text)) {
-      for (const match of text.matchAll(pattern)) {
-        matches.push({
-          index: match.index + match[0].indexOf(match[1]),
-          text: match[1],
-          replacement,
-          link,
-          html,
-        });
+    for (const match of text.matchAll(pattern)) {
+      const span = match.indices?.[1];
+      if (match[1] === undefined || !span) {
+        continue;
+      }
 
-        if (matches.length >= MAX_MATCHES) {
-          break;
-        }
+      matches.push({
+        index: span[0],
+        text: match[1],
+        replacement,
+        link,
+        html,
+      });
+
+      if (matches.length >= MAX_MATCHES) {
+        break;
       }
     }
   }
@@ -55,12 +58,11 @@ export function setup(helper) {
       Object.entries(md.options.discourse.watchedWordsReplace).forEach(
         ([regexpString, options]) => {
           matchers.push({
-            word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
             pattern: new RegExp(
               regexpString,
-              options.case_sensitive ? "gu" : "gui"
+              options.case_sensitive ? "gud" : "guid"
             ),
-            replacement: options.replacement,
+            replacement: options.replacement ?? "",
             link: false,
             html: options.html,
           });
@@ -72,10 +74,9 @@ export function setup(helper) {
       Object.entries(md.options.discourse.watchedWordsLink).forEach(
         ([regexpString, options]) => {
           matchers.push({
-            word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
             pattern: new RegExp(
               regexpString,
-              options.case_sensitive ? "gu" : "gui"
+              options.case_sensitive ? "gud" : "guid"
             ),
             replacement: options.replacement,
             link: true,
@@ -98,6 +99,7 @@ export function setup(helper) {
 
         let tokens = state.tokens[j].children;
 
+        let markdownLinkLevel = 0;
         let htmlLinkLevel = 0;
 
         // We scan once to mark tokens that must be skipped because they are
@@ -151,6 +153,8 @@ export function setup(helper) {
           }
         }
 
+        let replacements = null;
+
         // We scan from the end, to keep position when new tags added.
         // Use reversed logic in links start/end match
         for (let i = tokens.length - 1; i >= 0; i--) {
@@ -158,13 +162,18 @@ export function setup(helper) {
 
           // Skip content of markdown links
           if (currentToken.type === "link_close") {
-            i--;
-            while (
-              tokens[i].level !== currentToken.level &&
-              tokens[i].type !== "link_open"
-            ) {
-              i--;
+            markdownLinkLevel++;
+            continue;
+          }
+
+          if (currentToken.type === "link_open") {
+            if (markdownLinkLevel > 0) {
+              markdownLinkLevel--;
             }
+            continue;
+          }
+
+          if (markdownLinkLevel > 0) {
             continue;
           }
 
@@ -195,6 +204,10 @@ export function setup(helper) {
               cache.set(text, matches);
             }
 
+            if (matches.length === 0) {
+              continue;
+            }
+
             // Now split string to nodes
             const nodes = [];
             let level = currentToken.level;
@@ -202,6 +215,17 @@ export function setup(helper) {
 
             let token;
             for (let ln = 0; ln < matches.length; ln++) {
+              let linkUrl = null;
+              if (matches[ln].link) {
+                if (htmlLinkLevel > 0) {
+                  continue;
+                }
+                linkUrl = state.md.normalizeLink(matches[ln].replacement);
+                if (!state.md.validateLink(linkUrl)) {
+                  continue;
+                }
+              }
+
               if (matches[ln].index < lastPos) {
                 continue;
               }
@@ -214,29 +238,26 @@ export function setup(helper) {
               }
 
               if (matches[ln].link) {
-                const url = state.md.normalizeLink(matches[ln].replacement);
-                if (htmlLinkLevel === 0 && state.md.validateLink(url)) {
-                  token = new state.Token("link_open", "a", 1);
-                  token.attrs = [["href", url]];
-                  if (opts.discourse.previewing) {
-                    token.attrs.push(["data-word", ""]);
-                  }
-                  token.level = level++;
-                  token.markup = "linkify";
-                  token.info = "auto";
-                  nodes.push(token);
-
-                  token = new state.Token("text", "", 0);
-                  token.content = matches[ln].text;
-                  token.level = level;
-                  nodes.push(token);
-
-                  token = new state.Token("link_close", "a", -1);
-                  token.level = --level;
-                  token.markup = "linkify";
-                  token.info = "auto";
-                  nodes.push(token);
+                token = new state.Token("link_open", "a", 1);
+                token.attrs = [["href", linkUrl]];
+                if (opts.discourse.previewing) {
+                  token.attrs.push(["data-word", ""]);
                 }
+                token.level = level++;
+                token.markup = "linkify";
+                token.info = "auto";
+                nodes.push(token);
+
+                token = new state.Token("text", "", 0);
+                token.content = matches[ln].text;
+                token.level = level;
+                nodes.push(token);
+
+                token = new state.Token("link_close", "a", -1);
+                token.level = --level;
+                token.markup = "linkify";
+                token.info = "auto";
+                nodes.push(token);
               } else {
                 let tokenType = matches[ln].html ? "html_inline" : "text";
                 token = new state.Token(tokenType, "", 0);
@@ -255,13 +276,17 @@ export function setup(helper) {
               nodes.push(token);
             }
 
-            // replace current node
-            state.tokens[j].children = tokens = md.utils.arrayReplaceAt(
-              tokens,
-              i,
-              nodes
-            );
+            replacements ||= new Map();
+            replacements.set(i, nodes);
           }
+        }
+
+        if (replacements) {
+          state.tokens[j].children =
+            md.options.discourse.helpers.applyReplacements(
+              tokens,
+              replacements
+            );
         }
       }
     });
