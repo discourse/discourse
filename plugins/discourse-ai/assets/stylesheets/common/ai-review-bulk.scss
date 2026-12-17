@@ -1,3 +1,48 @@
+@use "lib/viewport";
+
+.ai-review-assessment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-down-1);
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.1em var(--space-2);
+    border-radius: var(--d-border-radius);
+    font-weight: 600;
+    background: var(--primary-low);
+    color: var(--primary-high);
+  }
+
+  &.--not-spam &__badge {
+    background: var(--success-low);
+    color: var(--success-hover);
+  }
+
+  &.--spam &__badge {
+    background: var(--danger-low);
+    color: var(--danger-hover);
+  }
+
+  &.--other &__badge {
+    background: var(--tertiary-low);
+    color: var(--tertiary-hover);
+  }
+
+  &.--uncertain &__badge {
+    background: var(--highlight-low);
+    color: var(--primary);
+  }
+
+  &__meta {
+    color: var(--primary-high);
+  }
+}
+
 .ai-review-bulk {
   &__header {
     display: flex;
@@ -8,8 +53,11 @@
     margin-bottom: var(--space-3);
   }
 
-  &__description {
-    margin: 0;
+  &__selection {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-2);
     color: var(--primary-high);
   }
 
@@ -28,13 +76,45 @@
     }
   }
 
-  &__select {
-    width: 1%;
+  @include viewport.from(md) {
+    &__select {
+      width: 1%;
+    }
+
+    &__item {
+      max-width: 0;
+      width: 40%;
+    }
   }
 
-  &__item {
-    max-width: 0;
-    width: 45%;
+  @include viewport.until(md) {
+    &__table {
+      display: block;
+    }
+
+    .d-table__body {
+      display: block;
+    }
+
+    &__row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+    }
+
+    .d-table__cell {
+      min-width: 0;
+      border: 0;
+    }
+
+    &__item,
+    &__action {
+      grid-column: span 2;
+    }
+
+    &__status {
+      justify-self: end;
+    }
   }
 
   &__title,
@@ -46,13 +126,12 @@
 
   &__type {
     margin-right: var(--space-1);
-    color: var(--primary-medium);
+    color: var(--primary-high);
   }
 
   &__excerpt,
-  &__confidence,
   &__status {
-    color: var(--primary-medium);
+    color: var(--primary-high);
   }
 
   &__action-label {
@@ -64,14 +143,12 @@
     }
   }
 
-  &__created,
-  &__action {
+  &__created {
     white-space: nowrap;
   }
 
   &__row {
-    &.--handled,
-    &.--blocked td:not(.ai-review-bulk__status) {
+    &.--handled {
       opacity: 0.6;
     }
 
@@ -87,4 +164,8 @@
   &__empty .d-icon {
     margin-right: var(--space-1);
   }
+}
+
+.ai-review-bulk-confirm .--destructive {
+  color: var(--danger);
 }

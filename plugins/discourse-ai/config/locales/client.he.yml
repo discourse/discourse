@@ -198,15 +198,24 @@ he:
               description: "לאפשר תיוג של פוסטים שנוצרו על ידי משתמש המערכת."
     discourse_ai:
       title: "בינה מלאכותית"
+      review_assessment:
+        custom_instructions: "הנחיות מותאמות אישית"
+        outcome_not_spam: "לא ספאם"
+        outcome_spam: "ספאם"
+        outcome_inappropriate: "לא ראוי"
       review_bulk:
         refresh: "רענון"
         columns:
           user: "משתמש"
-          reason: "מסומן בתור"
+          reason: "סיבה"
           created: "נוצר"
           status: "מצב"
       dsa_classification:
         suggest: "הצעה עם בינה מלאכותית"
+      review_scan:
+        pagination:
+          previous: "הקודם"
+          next: "הבא"
       copied: "הועתק"
       ai_decoded_transcript:
         tool: "כלי"
@@ -316,6 +325,7 @@ he:
           translator: "תרגום"
           post_illustrator: "איור פוסטים"
         review_queue:
+          ai_reviewable_action_custom_instructions: "הנחיות מותאמות אישית"
           setting_groups:
             settings: "הגדרות"
         image_caption:
@@ -680,13 +690,13 @@ he:
         overwrite: "לדרוס"
         no_tools: "לא יצרת כלים עדיין"
         name: "שם"
-        name_help: "השם יופיע בממשק המשתמש של Discourse והוא המזהה הקצר שבו יש להשתמש כדי למצוא את הכלי בהגדרות שונות, הוא צריך להיות ייחודי (חובה)"
         new: "כלי חדש"
         tool_name: "שם הכלי"
         description: "תיאור"
         description_help: "תיאור ברור של מטרת הכלי למודל השפה"
         summary: "תקציר"
-        summary_help: "סיכום מטרת הכלים להצגה למשתמשי קצה"
+        select_credential: "בחירה"
+        done: "סיום"
         script: "סקריפט"
         parameters: "משתנים"
         save: "שמירה"
@@ -694,11 +704,8 @@ he:
         add_parameter: "הוספת משתנה"
         remove_parameter: "הסרה"
         parameter_required: "נדרש"
-        parameter_enum: "מונה"
         parameter_name: "שם משתנה"
         parameter_description: "תיאור משתנה"
-        enum_value: "ערך מונה"
-        add_enum_value: "הוספת ערך מונה"
         credential_not_set: "(לא מוגדר)"
         edit: "עריכה"
         test: "נסיון"
@@ -706,7 +713,6 @@ he:
         saved: "הכלי נשמר"
         confirm_delete: "למחוק את הכלי הזה?"
         test_modal:
-          title: "כלי בדיקת בינה מלאכותית"
           run: "הרצת בדיקה"
           result: "תוצאת הבדיקה"
       secrets:
@@ -749,6 +755,18 @@ he:
           tag_name: "שם תגית"
         views:
           list: "רשימה"
+        activity:
+          views: "צפיות"
+          posts: "פרסומים"
+          topics: "נושאים"
+          negative: "שלילי"
+          neutral: "נייטרלי"
+          positive: "חיובי"
+          top_topics: "נושאים מובילים"
+          participant_posts:
+            one: "פוסט"
+            two: "שני פוסטים"
+            other: "שני פוסטים"
         hierarchy:
           topics_count:
             one: "נושא"

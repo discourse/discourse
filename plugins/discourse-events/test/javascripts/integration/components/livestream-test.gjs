@@ -1,11 +1,12 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { click, find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import Livestream from "discourse/plugins/discourse-events/discourse/components/discourse-post-event/livestream";
 import OneboxEmbed from "discourse/plugins/discourse-events/discourse/components/discourse-post-event/onebox-embed";
+import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
 const ZOOM_URL = "https://us06web.zoom.us/j/123456789?pwd=secret";
 const ZOOM_ENTRY_SELECTOR = ".discourse-calendar-livestream-zoom-entry";
@@ -48,6 +49,42 @@ module(
       await render(<template><Livestream @event={{this.event}} /></template>);
 
       assert.dom(".event-livestream").doesNotExist();
+    });
+
+    test("keeps the playing embed when an event update carries the same onebox", async function (assert) {
+      const payload = {
+        id: 1,
+        livestream: true,
+        location: "https://www.youtube.com/live/abc123",
+        livestream_url: "https://www.youtube.com/live/abc123",
+        livestream_onebox: '<iframe class="stream-player"></iframe>',
+      };
+      const event = DiscoursePostEventEvent.create(payload);
+
+      await render(<template><Livestream @event={{event}} /></template>);
+      const player = find(".stream-player");
+
+      event.updateFromEvent(DiscoursePostEventEvent.create(payload));
+      await settled();
+
+      assert.strictEqual(
+        find(".stream-player"),
+        player,
+        "the embed is not rendered again"
+      );
+
+      event.updateFromEvent(
+        DiscoursePostEventEvent.create({
+          ...payload,
+          livestream_onebox:
+            '<iframe class="stream-player" src="about:blank"></iframe>',
+        })
+      );
+      await settled();
+
+      assert
+        .dom(".stream-player")
+        .hasAttribute("src", "about:blank", "a changed onebox is rendered");
     });
 
     test("renders nothing when the livestream has no URL", async function (assert) {

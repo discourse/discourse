@@ -1619,6 +1619,13 @@ sw:
         one: "%{count} jibu"
         other: "%{count} majibu"
       collapse: "Kunja"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Imebandikwa"
+        replies_count:
+          one: "%{count} jibu"
+          other: "%{count} majibu"
       no_replies: "Bado hakuna majibu."
       pinned_reply: "Imebandikwa"
     share_target:
@@ -1979,14 +1986,7 @@ sw:
           edit_wiki: "Hariri Wiki"
           edit_post: "Hariri Chapisho"
         displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "Onyesha utofauti wa matokeo moja pembeni ya nyingine"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Onyesha utofauti wa kianzisho moja pembeni ya nyingine"
-            button: "Asili"
+          raw: "Asili"
       raw_email:
         displays:
           raw:
@@ -2494,7 +2494,6 @@ sw:
         category: "Kikundi"
         user: "Mtumiaji"
         group: "Kikundi"
-        topic: "Mada"
         admin_page: "Kiongozi"
         admin_theme: "Mandhari"
         active: "Amilifu"
@@ -2681,8 +2680,6 @@ sw:
           title: "Mandhari"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya"
             templates:
               title: "Violezo"
         email_logs:
@@ -3132,6 +3129,7 @@ sw:
             text: "Baada ya Kichwa"
           footer:
             text: "Kijachini"
+          email: "Barua Pepe"
           embedded_scss:
             text: "CSS Iliyoambatanishwa"
           all_filter: "Vyote"
@@ -3197,14 +3195,15 @@ sw:
         user: "Mtumiaji"
         test_email_address: "barua pepe ya kujaribisha"
         sent_test: "imetumwa!"
-        preview_digest_desc: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya."
+        preview_types:
+          digest: "Muhtasari"
+        preview_subject: "Hoja"
         refresh: "Rudisha Tena"
         send_digest_label: "Tuma majibu haya kwa:"
         send_digest: "Tuma"
         format: "umbizo"
         html: "html"
         text: "neno"
-        no_result: "Hakuna majibu yaliyopatikana kwa ajili ya jarida."
         incoming_emails:
           from_address: "Kutoka"
           to_addresses: "Kwenda"
@@ -3268,6 +3267,7 @@ sw:
           modal_title: "Taarifa"
           no_previous: "Hakuna namba ya zamani."
           deleted: "Hakuna namba mpya. Rekodi imefutwa."
+          api_key_allowed_ips_none: "Hakuna"
           actions:
             delete_user: "futa mtumiaji"
             change_trust_level: "badili kiwango cha uaminifu"
@@ -3388,6 +3388,10 @@ sw:
               key: "muhimu"
             type:
               key: "aina"
+        translations:
+          kinds:
+            description: "Maelezo"
+          preview: "Kihakiki"
       impersonate:
         title: "Iga Utambulisho"
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."

@@ -38,12 +38,20 @@ hy:
             canned_reply:
               label: "Պատասխանել"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Սպամ"
+        outcome_inappropriate: "Անհամապատասխան"
       review_bulk:
         refresh: "Թարմացնել"
         columns:
           user: "Օգտատեր"
+          reason: "Պատճառ"
           created: "Ստեղծված"
           status: "Ստատուս"
+      review_scan:
+        pagination:
+          previous: "Նախորդը"
+          next: "Հաջորդը"
       copied: "Պատճենված է"
       ai_decoded_transcript:
         type: "Տիպ"
@@ -234,6 +242,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"
@@ -272,6 +282,15 @@ hy:
           primary: "Հիմնական"
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
+        activity:
+          views: "Դիտում"
+          posts: "Գրառումներ"
+          topics: "Թեմաներ"
+          neutral: "Նեյտրալ"
+          top_topics: "Թոփ թեմաները"
+          participant_posts:
+            one: "%{count} գրառում"
+            other: "%{count} գրառում"
         hierarchy:
           topics_count:
             one: "%{count} թեմա"

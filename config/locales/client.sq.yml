@@ -3067,6 +3067,13 @@ sq:
         one: "%{count} përgjigje"
         other: "%{count} përgjigje"
       collapse: "Zvogëloni"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "E përzgjedhur"
+        replies_count:
+          one: "%{count} përgjigje"
+          other: "%{count} përgjigje"
       no_replies: "Nuk ka ende përgjigje."
       ignored_post_placeholder: "[injoruar]"
       pinned_reply: "E përzgjedhur"
@@ -3502,15 +3509,6 @@ sq:
           previous: "Revizioni i shkuar"
           next: "Revizioni i ardhshëm"
           last: "Revizioni i fundit"
-        displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
       raw_email:
         displays:
           text_part:
@@ -3552,8 +3550,6 @@ sq:
       delete_error: "Pati një gabim gjatë fshirjes së kategorisë."
       no_description: "Shto një përshkrim për këtë kategori."
       latest_topics: "Temat e fundit"
-      description_expand: "Shfaq më shumë"
-      description_collapse: "Shfaq më pak"
       already_used: "Kjo ngjyrë është përdorur nga një kategori tjetër"
       security: "Siguria"
       permissions:
@@ -4029,7 +4025,6 @@ sq:
         category: "Kategori"
         user: "User"
         group: "Grupi"
-        topic: "Topic"
         admin_page: "Admin"
         admin_theme: "Tema"
         active: "Aktiv"
@@ -4386,6 +4381,9 @@ sq:
         revoke: "Revoko"
         show_details: Detaje
         description: Përshkrimi
+        ip:
+          site: "Parazgjedhja e faqes"
+          default_label: "Parazgjedhja e faqes:"
         save: Ruaj
         expires: Skadon
         expired: Skaduar
@@ -4614,6 +4612,7 @@ sq:
             text: "CSS"
           footer:
             text: "Fundi i faqes"
+          email: "Email"
           embedded_scss:
             text: "CSS e ngjitur"
           all_filter: "Të Gjithë"
@@ -4674,6 +4673,10 @@ sq:
         user: "User"
         test_email_address: "email address to test"
         sent_test: "u dërgua!"
+        preview_types:
+          digest: "Përmbledhja"
+        preview_default_theme: "Parazgjedhja e faqes"
+        preview_subject: "Subjekti"
         refresh: "Rifresko"
         format: "Formati"
         html: "html"
@@ -4734,6 +4737,8 @@ sq:
           modal_title: "Detaje"
           no_previous: "Nuk ka vlerë të kaluar."
           deleted: "Nuk ka vlerë të re. E dhëna u fshi."
+          api_key_allowed_ips_default: "Parazgjedhja e faqes"
+          api_key_allowed_ips_none: "Asnjë"
           actions:
             delete_user: "fshi anëtarin"
             change_trust_level: "ndrysho nivelin e besimit"
@@ -4827,6 +4832,10 @@ sq:
               key: "i nevojshëm"
             type:
               key: "lloji"
+        translations:
+          kinds:
+            description: "Përshkrimi"
+          preview: "Parashikimi"
       impersonate:
         title: "Personifiko"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."

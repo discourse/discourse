@@ -3189,6 +3189,16 @@ fa_IR:
         one: "%{count} پاسخ"
         other: "%{count} پاسخ"
       collapse: "جمع کردن"
+      minimap:
+        thread_position: "%{current} از %{total}"
+        thread_position_more: "%{current} از %{total}+"
+        pinned: "سنجاق شده"
+        replies_count:
+          one: "%{count} پاسخ"
+          other: "%{count} پاسخ"
+        likes_count:
+          one: "%{count} پسندیده"
+          other: "%{count} پسندیده"
       no_replies: "بدون پاسخ"
       deleted_post_placeholder: "[حذف شده]"
       ignored_post_placeholder: "[صرف نظر شده]"
@@ -3814,15 +3824,7 @@ fa_IR:
           edit_post: "ویرایش نوشته"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "نمایش خروجی رندر با اضافات و از بین بردن درون خطی"
-            button: "HTML"
-          side_by_side:
-            title: "تفاوت‌های خروجی رندر شده را در کنار هم نمایش بده"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "تفاوت‌های سورس خام را در کنار هم نمایش بده"
-            button: "متن"
+          raw: "متن"
       raw_email:
         displays:
           raw:
@@ -3931,8 +3933,6 @@ fa_IR:
       no_description: "لطفا برای این دسته بندی توضیحاتی اضافه نمایید."
       change_in_category_topic: "ویرایش توضیحات"
       latest_topics: "آخرین موضوعات"
-      description_expand: "نمایش بیشتر"
-      description_collapse: "نمایش کمتر"
       already_used: "این رنگ توسط یک دسته بندی دیگر گزیده شده است"
       security: "امنیت"
       security_add_group: "افزودن گروه"
@@ -4834,6 +4834,7 @@ fa_IR:
       scopes:
         admin: "مدیر کل"
       actions:
+        upload_file: "بارگذاری پرونده"
         create_topic: "موضوع جدید"
         log_out: "خروج"
         reply_to_topic: "پاسخ به مبحث"
@@ -4846,7 +4847,6 @@ fa_IR:
         tag: "برچسب"
         user: "کاربر"
         group: "گروه"
-        topic: "موضوع"
         admin_page: "مدیر کل"
         admin_theme: "قالب"
         admin_report: "گزارش"
@@ -5140,9 +5140,6 @@ fa_IR:
           header_description: "متن‌هایی را که در Discourse استفاده می شود سفارشی کنید تا با صدا و لحن انجمن شما مطابقت داشته باشد"
         email:
           sub_pages:
-            preview_summary:
-              title: "پیش‌نمایش خلاصه"
-              header_description: "پیش نمایش محتوای خلاصه ایمیل های ارسال شده به کاربران غیر فعال"
             advanced_test:
               title: "تست پیشرفته"
               header_description: "ببینید Discourse چگونه ایمیل های دریافتی را پردازش می کند"
@@ -5184,7 +5181,6 @@ fa_IR:
           title: "افزونه‌های نصب شده"
         api_keys:
           title: "کلیدهای API"
-          header_description: "کلیدهای API به شما این امکان را می دهد که به طور ایمن Discourse را با سیستم‌های خارجی ادغام کنید و اقدامات را خودکار کنید. مدیران می‌توانند کلیدهایی با دامنه‌های خاص برای کنترل دسترسی به منابع و داده‌های حساس ایجاد کنند. دامنه‌ها عملکرد را محدود می‌کنند و امنیت افزایش یافته را تضمین می‌کنند."
           keywords: "توکن | دامنه"
         webhooks:
           title: "webhook ها"
@@ -5419,7 +5415,6 @@ fa_IR:
         no_custom_groups: "ایجاد گروه سفارشی"
       api_keys:
         title: "کلیدهای API"
-        description: "کلیدهای API به شما این امکان را می دهد که به طور ایمن Discourse را با سیستم‌های خارجی ادغام کنید و اقدامات را خودکار کنید. مدیران می‌توانند کلیدهایی با دامنه‌های خاص برای کنترل دسترسی به منابع و داده‌های حساس ایجاد کنند. دامنه‌ها عملکرد را محدود می‌کنند و امنیت افزایش یافته را تضمین می‌کنند."
         add: "افزودن کلید API"
         edit: "ویرایش"
         save: "ذخیره"
@@ -5459,6 +5454,9 @@ fa_IR:
         single_user: "تک کاربره"
         user_placeholder: نام کاربری را وارد کنید
         description_placeholder: این کلید برای چه مواردی استفاده خواهد شد؟
+        ip:
+          site: "پیش‌فرض سایت"
+          default_label: "پیش‌فرض سایت:"
         save: ذخیره
         revoked: ابطال شد
         expires: انقضاء
@@ -5469,12 +5467,8 @@ fa_IR:
           never: هرگز
           until: "تا %{date}"
         delete: حذف دائمی
-        not_shown_again: این کلید دیگر نمایش داده نمی شود. قبل از ادامه، حتما رونوشت بردارید.
         continue: ادامه
         scopes:
-          description: |
-            هنگام استفاده از دامنه ها، می توانید یک کلید API را به مجموعه خاصی از نقاط پایانی محدود کنید.
-            همچنین می توانید مشخص کنید که کدام پارامترها مجاز خواهند بود. برای جدا کردن مقادیر چندگانه از کاما استفاده کنید.
           title: دامنه‌ها
           one_or_more: حداقل یک دامنه باید انتخاب شود.
           granular: دانه‌دانه
@@ -6145,6 +6139,7 @@ fa_IR:
             text: "بعد از سربرگ"
           footer:
             text: "پاورقی"
+          email: "ایمیل"
           embedded_scss:
             text: "کد CSS جاسازی شده"
           embedded_header:
@@ -6271,7 +6266,6 @@ fa_IR:
         settings: "تنظیمات"
         templates: "قالب‌ها"
         templates_title: "قالب‌های ایمیل"
-        preview_digest: "پیش‌نمایش خلاصه"
         advanced_test:
           title: "تست پیشرفته"
           desc: "ببینید که Discourse چگونه ایمیل‌های دریافت شده را پردازش می‌کند. برای اینکه بتوانید ایمیل را به درستی پردازش کنید، لطفاً کل پیام اصلی ایمیل را زیر قرار دهید."
@@ -6297,7 +6291,10 @@ fa_IR:
         send_test: "ارسال ایمیل آزمایشی"
         sent_test: "فرستاده شد!"
         delivery_method: "روش تحویل"
-        preview_digest_desc: "پیش نمایش محتوای خلاصه ایمیل های ارسال شده به کاربران غیر فعال."
+        preview_types:
+          digest: "خلاصه"
+        preview_default_theme: "پیش‌فرض سایت"
+        preview_subject: "موضوع"
         refresh: "تازه‌سازی"
         send_digest_label: "ارسال نتیجه به:"
         send_digest: "ارسال"
@@ -6307,7 +6304,6 @@ fa_IR:
         text: "متن"
         html_preview: "پیش نمایش محتوای ایمیل"
         last_seen_user: "آخرین حضور کاربر:"
-        no_result: "نتیجه‌ای برای خلاصه پیدا نشد."
         reply_key: "کلید پاسخ"
         post_link_with_smtp: "جزئیات پست و SMTP"
         skipped_reason: "دلیل رد شدن"
@@ -6387,6 +6383,8 @@ fa_IR:
           modal_title: "جزئیات"
           no_previous: "هیچ مقدار قبلی وجود ندارد."
           deleted: "بدون مقدار جدید. رکورد حذف شد."
+          api_key_allowed_ips_default: "پیش‌فرض سایت"
+          api_key_allowed_ips_none: "هیچ‌کدام"
           actions:
             permanently_delete_post_revisions: "ویرایش‌های پست را به طور دائم حذف کنید"
             delete_user: "حذف کاربر"
@@ -6646,6 +6644,13 @@ fa_IR:
               description: "برای فیلدهای ورودی، می توانید نوع ورودی مورد انتظار را مشخص کنید (متن|ایمیل|تاریخ|عدد|url|تلفن|رنگ)"
         preview_modal:
           title: "پیش نمایش قالب"
+        tabs:
+          template: "قالب"
+          translations: "ترجمه‌ها"
+        translations:
+          kinds:
+            description: "توضیح"
+          preview: "پیش‌نمایش"
         field_placeholders:
           id: "شناسه را اینجا وارد کنید"
           label: "برچسب را در اینجا وارد کنید"

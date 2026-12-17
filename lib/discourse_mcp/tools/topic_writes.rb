@@ -287,12 +287,9 @@ module DiscourseMcp
 
           if changes.present?
             category_changed = changes.key?("category_id")
+            revisor = PostRevisor.new(topic.first_post, topic)
             success =
-              PostRevisor.new(topic.first_post, topic).revise!(
-                request_context.user,
-                changes.symbolize_keys,
-                validate_post: false,
-              )
+              revisor.revise!(request_context.user, changes.symbolize_keys, validate_post: false)
             if !success
               raise ToolError,
                     TopicCategoryChangeValidator.safe_revision_errors(
@@ -301,6 +298,7 @@ module DiscourseMcp
                       category_changed:,
                     ).join(", ")
             end
+            updated_fields.delete("tags") if category_changed && !revisor.topic_tags_changed?
           end
         end
 
@@ -340,7 +338,8 @@ module DiscourseMcp
         changes.delete("title") if changes["title"] == topic.title
         current_category_id = topic.shared_draft&.category_id || topic.category_id
         changes.delete("category_id") if changes["category_id"].to_i == current_category_id.to_i
-        if changes.key?("tags") && PostRevisor.tag_change_noop?(topic, changes["tags"])
+        moving = changes.key?("category_id") && !topic.shared_draft
+        if changes.key?("tags") && !moving && PostRevisor.tag_change_noop?(topic, changes["tags"])
           changes.delete("tags")
         end
         changes.delete("featured_link") if changes["featured_link"] == topic.featured_link

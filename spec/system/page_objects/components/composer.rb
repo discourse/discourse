@@ -434,6 +434,10 @@ module PageObjects
         find(".form-template-field[data-field-type='#{field}']")
       end
 
+      def form_template_control(id)
+        find(".form-template-field [name='#{id}']")
+      end
+
       def move_cursor_after(text)
         execute_script(<<~JS, text)
           const text = arguments[0];

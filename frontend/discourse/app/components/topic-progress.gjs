@@ -236,7 +236,7 @@ export default class TopicProgress extends Component {
         </nav>
       {{/if}}
 
-      <PluginOutlet @connectorTagName="div" @name="after-topic-progress" />
+      <PluginOutlet @name="after-topic-progress" />
     </div>
   </template>
 }

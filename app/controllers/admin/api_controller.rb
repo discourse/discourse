@@ -4,6 +4,14 @@ class Admin::ApiController < Admin::AdminController
   # Note: in the REST API, ApiKeys are referred to simply as "key"
   # If we used "api_key", then our user provider would try to use the value for authentication
 
+  class InvalidAllowedIps < StandardError
+  end
+  private_constant :InvalidAllowedIps
+
+  rescue_from InvalidAllowedIps do |e|
+    render_json_error(e.message, type: :invalid_parameters, status: 400)
+  end
+
   INDEX_LIMIT = 50
   SORTABLE_COLUMNS = %w[created_at last_used_at].freeze
   ORDER_CLAUSES = {
@@ -16,8 +24,10 @@ class Admin::ApiController < Admin::AdminController
     ["last_used_at", true] =>
       "(revoked_at IS NOT NULL) ASC, last_used_at ASC NULLS FIRST, revoked_at DESC NULLS FIRST, id ASC",
   }.freeze
-  KEY_FILTERS = %i[username created_by_id created_from created_through].freeze
-  private_constant :KEY_FILTERS
+  AUDIT_FILTERS = %i[created_by_id created_from created_through].freeze
+  KEY_FILTERS = %i[username uses_default created_by_id created_from created_through].freeze
+  MAX_ERROR_ENTRY_LENGTH = 64
+  private_constant :AUDIT_FILTERS, :KEY_FILTERS, :MAX_ERROR_ENTRY_LENGTH
 
   def index
     offset = (params[:offset] || 0).to_i
@@ -30,12 +40,21 @@ class Admin::ApiController < Admin::AdminController
     filters = normalized_key_filters(params)
     audit = audit_conditions(filters)
     keys = ApiKey.where(hidden: false)
+    keys = keys.using_default_ips if filters[:uses_default]
     if username = filters[:username]
       keys = keys.where(user_id: User.where(username_lower: User.normalize_username(username)))
     end
     keys = keys.where(audit) if audit
 
-    total = keys.count
+    metadata = {}
+    if filters.keys == [:uses_default]
+      counts = ApiKey.default_ip_key_counts
+      metadata[:total_keys_using_default] = counts[:total]
+      total = counts[:visible]
+    else
+      total = keys.count
+    end
+
     page =
       keys
         .includes(:user, :created_by)
@@ -44,6 +63,7 @@ class Admin::ApiController < Admin::AdminController
         .limit(limit)
 
     render_json_dump(
+      **metadata,
       keys: serialize_data(page, BasicApiKeySerializer),
       offset: offset,
       limit: limit,
@@ -88,15 +108,25 @@ class Admin::ApiController < Admin::AdminController
           end
         end
 
-    render json: { scopes: scopes }
+    render json: {
+             scopes: scopes,
+             default_allowed_ips: ApiKey.formatted_default_allowed_ips,
+             default_allowed_ips_invalid: ApiKey.default_allowed_ips_invalid?,
+           }
   end
 
   def update
-    api_key = ApiKey.find(params[:id])
-    ApiKey.transaction do
-      api_key.update!(update_params)
-      log_api_key(api_key, UserHistory.actions[:api_key_update], changes: api_key.saved_changes)
-    end
+    attrs = update_params
+    api_key =
+      ApiKey.transaction do
+        key = ApiKey.lock.find(params[:id])
+        if key.update(attrs)
+          log_api_key(key, UserHistory.actions[:api_key_update], changes: loggable_changes(key))
+        end
+        key
+      end
+    return render_json_error(api_key) if api_key.errors.any?
+
     render_serialized(api_key, ApiKeySerializer, root: "key")
   end
 
@@ -122,7 +152,7 @@ class Admin::ApiController < Admin::AdminController
             confirm_key_creation!(key)
           end
           key.save!
-          log_api_key(key, UserHistory.actions[:api_key_create], changes: key.saved_changes)
+          log_api_key(key, UserHistory.actions[:api_key_create], changes: loggable_changes(key))
         end
         key
       end
@@ -189,14 +219,17 @@ class Admin::ApiController < Admin::AdminController
       value = parameters[name]
       next if value.nil?
       value = value.to_s if name == :created_by_id && value.is_a?(Integer)
-      raise Discourse::InvalidParameters.new(name) if !value.is_a?(String)
+      value = value.to_s if name == :uses_default && [true, false].include?(value)
+      raise Discourse::InvalidParameters.new(name) unless value.is_a?(String)
       value = value.strip
-      filters[name] = value if value.present?
+      next if value.empty? || (name == :uses_default && value == "false")
+      raise Discourse::InvalidParameters.new(name) if name == :uses_default && value != "true"
+      filters[name] = value
     end
   end
 
   def audit_conditions(filters)
-    return if filters.except(:username).empty?
+    return if filters.slice(*AUDIT_FILTERS).empty?
 
     creator = filters[:created_by_id].to_s
     unless creator.match?(/\A-\d{1,10}\z/) && (-2_147_483_648..-1).cover?(creator.to_i)
@@ -253,6 +286,8 @@ class Admin::ApiController < Admin::AdminController
           description: key.description,
           scope_mode: key.scope_mode,
           expires_at: key.expires_at&.utc&.iso8601(6),
+          allowed_ips: Array(key.allowed_ips).map { |ip| ApiKey.format_ip(ip) },
+          allowed_ips_include_default: key.allowed_ips_include_default,
           scopes:
             key.api_key_scopes.map do |scope|
               scope.attributes.slice("resource", "action", "allowed_parameters")
@@ -293,6 +328,8 @@ class Admin::ApiController < Admin::AdminController
 
   def confirmed_key(intent)
     key = ApiKey.new(created_by: current_user, **intent.slice(:description, :scope_mode))
+    key.allowed_ips = intent.fetch(:allowed_ips)
+    key.allowed_ips_include_default = intent.fetch(:allowed_ips_include_default)
     key.user_id = intent.fetch(:user_id)
     key.expires_at = Time.iso8601(intent[:expires_at]) if intent[:expires_at]
     key.api_key_scopes = intent.fetch(:scopes).map { |scope| ApiKeyScope.new(scope) }
@@ -306,10 +343,53 @@ class Admin::ApiController < Admin::AdminController
   end
 
   def update_params
-    editable_fields = [:description]
-    permitted_params = params.permit(key: [*editable_fields])[:key]
+    permitted_params = params.permit(key: [:description])[:key]
     raise Discourse::InvalidParameters unless permitted_params
+
+    permitted_params.merge!(parse_allowed_ips) if params[:key].key?(:allowed_ips)
+
     permitted_params
+  end
+
+  # Only an explicit [] should block every address; reject accidental blanks.
+  def parse_allowed_ips
+    raw = params.dig(:key, :allowed_ips)
+    if raw.is_a?(String)
+      entries = raw.split(/[\s,|]+/).reject(&:empty?)
+      raise InvalidAllowedIps, I18n.t("admin.api.errors.blank_allowed_ip") if entries.empty?
+    elsif raw.is_a?(Array) && raw.all?(String)
+      entries = raw.map(&:strip)
+      raise InvalidAllowedIps, I18n.t("admin.api.errors.blank_allowed_ip") if entries.any?(&:empty?)
+    else
+      raise InvalidAllowedIps, I18n.t("admin.api.errors.invalid_allowed_ips")
+    end
+
+    defaults, ips = entries.partition { |entry| entry.casecmp?(ApiKey::DEFAULT_ALLOWED_IPS_TOKEN) }
+    addresses = ips.map { |ip| IpListSettingValidator.parse(ip) || raise_invalid_allowed_ip!(ip) }
+    { allowed_ips: addresses.uniq, allowed_ips_include_default: defaults.any? }
+  end
+
+  def raise_invalid_allowed_ip!(entry)
+    safe_entry = entry.gsub(/[\p{Cc}\p{Cf}]+/, " ").strip.truncate(MAX_ERROR_ENTRY_LENGTH)
+    raise InvalidAllowedIps, I18n.t("admin.api.errors.invalid_allowed_ips") if safe_entry.empty?
+
+    raise InvalidAllowedIps, I18n.t("admin.api.errors.invalid_allowed_ip", entry: safe_entry)
+  end
+
+  # Logs the ACL as admins write it (entries plus the "default" token)
+  # rather than raw columns, where IPAddr#inspect would end up in the log.
+  def loggable_changes(api_key)
+    changes = api_key.saved_changes.dup
+    if changes.delete("allowed_ips_include_default") || changes.key?("allowed_ips")
+      previous =
+        ApiKey.format_acl(
+          api_key.allowed_ips_before_last_save,
+          api_key.allowed_ips_include_default_before_last_save,
+          invalid: "invalid",
+        )
+      changes["allowed_ips"] = [previous.join(", "), api_key.allowed_ips_acl.join(", ")]
+    end
+    changes
   end
 
   def log_api_key(*args)

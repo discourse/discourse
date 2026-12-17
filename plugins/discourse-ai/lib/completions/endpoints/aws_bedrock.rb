@@ -103,7 +103,7 @@ module DiscourseAi
               )
             end
 
-          Net::HTTP::Post
+          FinalDestination::HTTP::Post
             .new(model_uri)
             .tap do |r|
               r.body = payload

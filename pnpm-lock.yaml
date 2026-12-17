@@ -317,9 +317,6 @@ importers:
       discourse:
         specifier: workspace:0.0.0
         version: link:../discourse
-      ember-cli-htmlbars:
-        specifier: ^7.0.1
-        version: 7.0.1(@babel/core@7.29.7(supports-color@10.2.2))(ember-source@7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2))(supports-color@10.2.2)
       ember-source:
         specifier: ~7.3.0
         version: 7.3.0(@glimmer/component@2.2.1(supports-color@10.2.2))(supports-color@10.2.2)

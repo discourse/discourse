@@ -8,7 +8,7 @@ class Topic
       term.present? && term.to_s.length >= SiteSetting.min_search_term_length
     end
 
-    def with_keyword_search_timeout
+    def self.with_statement_timeout
       results = nil
 
       ActiveRecord::Base.transaction(requires_new: true) do
@@ -25,6 +25,10 @@ class Topic
       end
 
       results
+    end
+
+    def with_keyword_search_timeout(&)
+      KeywordSearch.with_statement_timeout(&)
     end
   end
 end

@@ -4,6 +4,35 @@ module Boards
   module Publisher
     CHANNEL_PREFIX = "/boards"
 
+    def self.publish_board_updates_after_commit(board_ids)
+      DB.after_commit do
+        permissions = Board::ACL_PERMISSIONS
+        audiences =
+          Board
+            .open
+            .where(id: board_ids.to_a)
+            .acl_audiences_by_target_id(
+              permissions: [permissions.view, permissions.edit, permissions.manage],
+            )
+
+        audiences.each do |board_id, audience|
+          publish_to_audience!(
+            board_id,
+            { type: "board_updated", client_id: nil },
+            audience[:group_ids],
+            audience[:user_ids],
+          )
+        rescue StandardError => error
+          Discourse.warn_exception(error, message: "Boards: failed to publish board #{board_id}")
+        end
+      rescue StandardError => error
+        Discourse.warn_exception(
+          error,
+          message: "Boards: failed to load audiences for board updates",
+        )
+      end
+    end
+
     def self.publish_card_created!(board, card_payload, client_id:)
       publish_card_event!(board, "card_created", card_payload, client_id:)
     end
@@ -81,6 +110,11 @@ module Boards
 
       group_ids = board.permission_acl.group_ids_with_any_permission(%w[view edit manage])
       user_ids = board.permission_acl.user_ids_with_any_permission(%w[view edit manage])
+      publish_to_audience!(board.id, data, group_ids, user_ids)
+    end
+    private_class_method :publish!
+
+    def self.publish_to_audience!(board_id, data, group_ids, user_ids)
       opts = {}
       # Anonymous viewers belong to no group, so a board readable by anonymous
       # users must broadcast to everyone rather than being group-restricted.
@@ -89,8 +123,8 @@ module Boards
         opts[:user_ids] = user_ids if user_ids.present?
       end
 
-      MessageBus.publish("#{CHANNEL_PREFIX}/#{board.id}", data, opts)
+      MessageBus.publish("#{CHANNEL_PREFIX}/#{board_id}", data, opts)
     end
-    private_class_method :publish!
+    private_class_method :publish_to_audience!
   end
 end

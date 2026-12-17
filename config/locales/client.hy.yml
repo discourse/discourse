@@ -2677,6 +2677,13 @@ hy:
         one: "%{count} պատասխան"
         other: "%{count} պատասխան"
       collapse: "Կրճատել"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Ամրակցված"
+        replies_count:
+          one: "%{count} պատասխան"
+          other: "%{count} պատասխան"
       no_replies: "Պատասխաններ դեռևս չկան:"
       deleted_post_placeholder: "[ջնջված է]"
       ignored_post_placeholder: "[անտեսված]"
@@ -3159,15 +3166,7 @@ hy:
           edit_post: "Խմբագրել Գրառումը"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Ցուցադրել ստացված արդյունքը` հավելումներն ու հեռացումները մեկ տեղում"
-            button: "HTML"
-          side_by_side:
-            title: "Ցուցադրել ստացված արդյունքի տարբերությունները կողք կողքի "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Ցուցադրել սկբնաղբյուրի տարբերությունները կողք կողքի"
-            button: "Չֆորմատավորված"
+          raw: "Չֆորմատավորված"
       raw_email:
         displays:
           raw:
@@ -3238,8 +3237,6 @@ hy:
       delete_error: "Այս կատեգորիան ջնջելիս սխալ է տեղի ունեցել:"
       no_description: "Խնդրում ենք այս կատեգորիայի համար ավելացնել նկարագրություն:"
       latest_topics: "Վերջին թեմաները"
-      description_expand: "Ցույց տալ ավելին"
-      description_collapse: "Ցույց տալ ավելի քիչ"
       already_used: "Այս գույնը օգտագործվել է մեկ այլ կատեգորիայի կողմից"
       security: "Անվտանգություն"
       permissions:
@@ -3865,7 +3862,6 @@ hy:
         category: "Կատեգորիա"
         user: "Օգտատեր"
         group: "Խմբավորել"
-        topic: "Թեմա"
         admin_page: "Ադմին"
         admin_theme: "Թեմա"
         active: "Ակտիվ"
@@ -4303,6 +4299,9 @@ hy:
         impersonate_all_users: Ներկայանալ որպես օգտատեր
         user_placeholder: Մուտքագրեք օգտանունը
         description_placeholder: 'Ինչի՞ համար է օգտագործվելու այս բանալին:'
+        ip:
+          site: "Լռելյայն գունային սխեման"
+          default_label: "Լռելյայն գունային սխեման:"
         save: Պահպանել
         revoked: Հետկանչված
         expires: Ժամկետը լրանում է
@@ -4312,7 +4311,6 @@ hy:
           title: Ժամկետը լրանում է
           never: Երբեք
           until: "Մինչև %{date}"
-        not_shown_again: 'Այս բանալին՝ էլ երբեք չի ցուցադրվի: Համոզվեք, որ պատճենահանել եք՝ նախքան շարունակելը:'
         continue: Շարունակել
         scopes:
           action: Գործողություն
@@ -4693,6 +4691,7 @@ hy:
             text: "Վերնամասից Հետո"
           footer:
             text: "Հատակ"
+          email: "Էլ. հասցե"
           embedded_scss:
             text: "Զետեղված CSS"
           all_filter: "Բոլորը"
@@ -4779,7 +4778,10 @@ hy:
         user: "Օգտատեր"
         test_email_address: "փորձարկման էլ. հասցեն"
         sent_test: "ուղարկված է!"
-        preview_digest_desc: "Նախադիտել ոչ ակտիվ օգտատերերին ուղարկված ամփոփիչ էլ. նամակների բովանդակությունը:"
+        preview_types:
+          digest: "Ամփոփումը"
+        preview_default_theme: "Լռելյայն գունային սխեման"
+        preview_subject: "Թեմա"
         refresh: "Թարմացնել"
         send_digest_label: "Ուղարկել այս արդյունքը դեպի՝ "
         send_digest: "Ուղարկել"
@@ -4787,7 +4789,6 @@ hy:
         html: "html"
         text: "տեքստ"
         html_preview: "Էլփոստի Բովանդակության Նախադիտում"
-        no_result: "Ամփոփման համար արդյուքներ չեն գտնվել:"
         incoming_emails:
           from_address: "Ում կողմից"
           to_addresses: "Ում"
@@ -4854,6 +4855,8 @@ hy:
           modal_title: "Մանրամասներ"
           no_previous: "Նախորդ արժեք չկա:"
           deleted: "Նոր արժեք չկա: Գրառումը ջնջվել է:"
+          api_key_allowed_ips_default: "Լռելյայն գունային սխեման"
+          api_key_allowed_ips_none: "Ոչ մի"
           actions:
             delete_user: "ջնջել օգտատիրոջը"
             change_trust_level: "փոխել վստահության մակարդակը"
@@ -5020,6 +5023,12 @@ hy:
               type: "ամբողջ թիվ"
             type:
               key: "տիպը"
+        tabs:
+          translations: "Թարգմանություններ"
+        translations:
+          kinds:
+            description: "Նկարագրություն"
+          preview: "Նախադիտում"
       impersonate:
         title: "Մուտք գործել ինչպես օգտատերը"
         help: "Օգտագործեք այս գործիքը՝ վրիպազերծման նպատակով օգտատիրոջ հաշիվը նմանակելու համար: Դուք պետք է ավարտելուց հետո դուրս գրվեք:"

@@ -18,6 +18,7 @@ export function categoryStyleErrors(data) {
   const style = categoryStyleType(data.style_type);
   if (["emoji", "icon"].includes(style) && !data[style]) {
     errors.push({
+      field: style,
       title: i18n(`category.styles.${style}`),
       message: i18n(`category.validations.${style}_required`),
     });
@@ -25,7 +26,11 @@ export function categoryStyleErrors(data) {
 
   const message = categoryColorError(data.color);
   if (message) {
-    errors.push({ title: i18n("category.background_color"), message });
+    errors.push({
+      field: "color",
+      title: i18n("category.background_color"),
+      message,
+    });
   }
   return errors;
 }

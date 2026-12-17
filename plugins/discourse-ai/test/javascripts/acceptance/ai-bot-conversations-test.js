@@ -1,4 +1,4 @@
-import { fillIn, triggerEvent, visit } from "@ember/test-helpers";
+import { fillIn, settled, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import User from "discourse/models/user";
 import {
@@ -64,10 +64,26 @@ acceptance("AI Bot - Conversations IME handling", function (needs) {
     await fillIn(INPUT, "これはテスト入力として十分長い文章です");
   }
 
-  test("Enter submits the message", async function (assert) {
+  test("Enter submits the message and cancels the keydown", async function (assert) {
     await prepareDraft();
 
-    await triggerEvent(INPUT, "keydown", { key: "Enter" });
+    const event = new KeyboardEvent("keydown", {
+      key: "Enter",
+      keyCode: 13,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.querySelector(INPUT).dispatchEvent(event);
+    await settled();
+
+    assert.true(event.defaultPrevented, "keydown default prevented");
+    assert.strictEqual(conversationRequests, 1, "submitted once");
+  });
+
+  test("Enter submits from beforeinput when keydown leaves it", async function (assert) {
+    await prepareDraft();
+
+    await triggerEvent(INPUT, "keydown", { key: "Enter", keyCode: 229 });
     await triggerEvent(INPUT, "beforeinput", { inputType: "insertLineBreak" });
 
     assert.strictEqual(conversationRequests, 1, "submitted once");
@@ -78,7 +94,6 @@ acceptance("AI Bot - Conversations IME handling", function (needs) {
     await prepareDraft();
 
     await triggerEvent(INPUT, "keydown", { key: "Enter" });
-    await triggerEvent(INPUT, "beforeinput", { inputType: "insertLineBreak" });
 
     assert.strictEqual(conversationRequests, 1, "submitted once");
   });
@@ -95,7 +110,7 @@ acceptance("AI Bot - Conversations IME handling", function (needs) {
   test("IME-confirming Enter does not submit", async function (assert) {
     await prepareDraft();
 
-    await triggerEvent(INPUT, "keydown", { key: "Enter" });
+    await triggerEvent(INPUT, "keydown", { key: "Enter", keyCode: 229 });
     await triggerEvent(INPUT, "beforeinput", {
       inputType: "insertCompositionText",
     });

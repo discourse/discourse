@@ -1034,12 +1034,12 @@ zh_CN:
             base:
               too_many_sidebar_urls: "允许的最大记录数为 %{limit}。但已获取的记录数为 %{count}。"
         api_key:
-          base:
-            at_least_one_granular_scope: "必须至少选择一个"
-            read_only_scope: "必须是全局读取范围"
           attributes:
             expires_at:
               in_the_past: "必须是未来的时间。"
+          base:
+            at_least_one_granular_scope: "必须至少选择一个"
+            read_only_scope: "必须是全局读取范围"
       <<: *errors
   uncategorized_category_name: "未分类"
   general_category_name: "常规"
@@ -1069,8 +1069,6 @@ zh_CN:
     invalid_date: "日期格式无效，请使用 YYYY-MM-DD"
   category:
     topic_prefix: "关于“%{category}”类别"
-    replace_paragraph: "（将第一段替换为新类别的简要说明。此指导将显示在类别选择区域中，因此请尽量将其保持在 200 个字符以内。）"
-    post_template: "%{replace_paragraph}\n\n使用以下段落提供详细描述或者建立类别准则或规则：\n\n- 为什么应使用此类别？它用来做什么？\n\n- 此类别和我们已经有的类别究竟有什么不同？\n\n- 此类别中的话题一般包含什么？\n\n- 我们需要此类别吗？我们可以将其与其他类别或子类别合并吗？"
     errors:
       not_found: "找不到类别！"
       self_lockout: "您即将更改类别权限，这将移除您自己的访问权限。确定要继续吗？"
@@ -2901,7 +2899,6 @@ zh_CN:
     show_preview_for_form_templates: "启用表单模板预览功能"
     lazy_load_categories_groups: "只为这些群组的用户延迟加载类别信息。这可以提升有许多类别的网站的性能。"
     enable_auto_grid_images: "在编辑器中上传 3 张或更多图片后，自动将图片包装在 [grid] 标记中。"
-    enable_new_checkbox_style: "为 FormKit 复选框启用重新设计的复选框样式。"
     enable_composer_redesign: "启用重新设计的编辑器。"
     enable_new_reordering_controls: "在列表设置、管理列表、用户目录列和侧边栏链接上使用共享的重新排序控件，使每个控件都具有相同的拖动手柄、移动菜单和键盘支持。"
     enable_main_outlet_grid_layout_change: "将编辑器放置在主布局网格内，以便主题可以将其定位在网格列中，并使用更窄的侧边栏。"
@@ -2952,12 +2949,9 @@ zh_CN:
     nested_replies_backfill_batch_size: "每个嵌套回复数据回填的最大主题数量。 设置为 0 以禁用自动反补填充。明确的统计准备仍然每批处理至少一个主题。"
     nested_replies_stats_maintenance_enabled: "即使嵌套回复已禁用，也应保留嵌套回复统计信息。"
     nested_replies_cap_nesting_depth: "将回复嵌套层级限制在最大视觉深度。启用此功能后，最深层的回复将被重新设置为同级回复，而不是子回复。"
-    enable_new_defaults_for_trust_level_3_requirements: "我们更新了 TL3 的默认要求，使其对大型活跃社区的成员更加合理。如果您之前覆盖了这些设置，即将进行的更改将不会产生任何影响。"
-    floating_dismiss_topics_on_mobile: "在移动设备上为话题列表显示一个浮动式 'Dismiss...' 按钮，以方便用户访问，并腾出话题列表顶部的空间"
     rename_faq_to_guidelines: "此次更改将“常见问题解答”页面重命名为“准则”。“常见问题解答”页面仍可通过 /faq 访问。{{setting:faq_url}} 设置与以前一样有效。"
     enable_category_hashtag_cards: "如果用户有权查看某个类别，则当鼠标悬停在类别标签上时，显示一个浮动类别卡片。"
     enable_simplified_category_creation: "使用更少的选项和更简洁的界面简化类别创建流程。"
-    reporting_improvements: "改进了 Discourse 管理员报告的导航、设计和实用性。"
     modernize_foundation_theme: "此次更改对 Discourse 中的 Foundation 主题引入了设计修改。"
     enable_horizon_high_context_topic_cards: "在 Horizon 主题中显示更丰富的话题卡片，包括话题摘要、标签和插件扩展信息。"
     granular_anonymous_and_logged_in_groups_permissions: "设置基于群组的站点设置权限会将 'everyone' 视为 'all logged-in users'，并启用新的 'anonymous_users' 和 'logged_in_users' 伪群组，以便管理员能够明确针对匿名访客和经过身份验证的用户。"
@@ -4442,6 +4436,7 @@ zh_CN:
     reached_limit:
       other: "注意：我们每天最多发送 %{count} 封电子邮件。检查网站以查看可能被阻止的电子邮件。PS：您很受欢迎！"
     in_reply_to: "回复给"
+    header_instructions_closed: "此话题已被关闭."
     reply_by_email: "[访问话题](%{base_url}%{url})或者回复此电子邮件以进行回复。"
     reply_by_email_pm: "[访问消息](%{base_url}%{url})或者回复此电子邮件以回复 %{participants}。"
     reply_by_email_button_only: "[访问话题](%{base_url}%{url})"
@@ -5635,13 +5630,6 @@ zh_CN:
                 label: "注册"
               invite_only:
                 label: "仅限邀请"
-          must_approve_users:
-            description: "是否要批准成员帐户？"
-            choices:
-              "no":
-                label: "否，新成员可以立即加入"
-              "yes":
-                label: "是，新成员必须经过版主批准"
   search_logs:
     graph_title: "搜索计数"
   onebox:

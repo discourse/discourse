@@ -70,7 +70,7 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
@@ -178,7 +178,8 @@ export function loggedInUser() {
 }
 
 export function fakeTime(timeString, timezone = null, advanceTime = false) {
-  let now = moment.tz(timeString, timezone);
+  // Without a zone, read the time in the browser zone like `moment()` does
+  const now = timezone ? moment.tz(timeString, timezone) : moment(timeString);
   return sinon.useFakeTimers({
     now: now.valueOf(),
     shouldAdvanceTime: advanceTime,
@@ -235,7 +236,7 @@ export function testCleanup(app) {
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();
-  resetExtraClasses();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();

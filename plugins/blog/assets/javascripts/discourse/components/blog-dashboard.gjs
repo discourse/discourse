@@ -540,14 +540,18 @@ export default class BlogDashboard extends Component {
                         {{#if topic.source_url}}
                           <DButton
                             class="btn-default btn-small blog-dashboard__edit-private"
+                            @ariaLabel="blog.editor_table.edit"
                             @href={{topic.source_url}}
-                            @label="blog.editor_table.edit"
+                            @icon="pencil"
+                            @title="blog.editor_table.edit"
                           />
                         {{else}}
                           <DButton
                             class="btn-default btn-small blog-dashboard__edit-private"
                             @action={{fn this.editPrivately topic}}
-                            @label="blog.editor_table.edit"
+                            @ariaLabel="blog.editor_table.edit"
+                            @icon="pencil"
+                            @title="blog.editor_table.edit"
                           />
                         {{/if}}
                         <DMenu

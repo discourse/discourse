@@ -27,10 +27,41 @@ fr:
         run_sql: "Requête SQL exécutée"
         submit_query: "Requête générée %{name} envoyée"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Génération et test d'un brouillon de requête"
+      create_summary: "Enregistrer cette requête Data Explorer ?"
+      not_allowed: "Seuls les administrateurs peuvent créer des requêtes Data Explorer."
+      invalid_request: "La demande de requête est vide ou trop longue. Veuillez fournir une description plus courte."
+      invalid_draft: "Cette référence de brouillon de requête est invalide, indisponible ou expirée. Veuillez générer un nouveau brouillon."
+      incomplete_draft: "Il manque le nom ou le SQL du brouillon de requête généré. Veuillez générer un nouveau brouillon."
+      requester_not_admin: "L'administrateur qui a demandé cette requête n'a plus d'accès administrateur. Veuillez demander un nouveau brouillon depuis un compte administrateur."
+      approval_required: "L'enregistrement de cette requête nécessite une approbation humaine."
+      draft_used: "Ce brouillon de requête a déjà été utilisé ou est en cours d'enregistrement. Veuillez générer un nouveau brouillon."
+      generation_failed: "La requête n'a pas pu être générée. Réessayez ou précisez votre demande."
+      creation_failed: "La requête n'a pas pu être enregistrée. Aucune requête n'a été créée."
+      unavailable_prompt: "La création de requêtes Data Explorer n'est pas disponible dans cette conversation. Raison : %{reason} Lorsqu'un administrateur vous demande de créer une requête Data Explorer, indiquez-lui cette raison. Ne vous contentez pas de dire qu'il vous manque un outil ou de le renvoyer vers Data Explorer sans expliquer pourquoi."
+      availability:
+        available: "La création de requêtes Data Explorer est disponible. L'enregistrement nécessite une approbation explicite."
+        restricted: "La création de requêtes Data Explorer n'est pas disponible sur ce site."
+        disabled: "Data Explorer ou Discourse AI est désactivé. Un administrateur doit activer les extensions requises avant de pouvoir créer des requêtes."
+        generation_disabled: "La génération de requêtes par l'IA est désactivée. Un administrateur doit l'activer avant de pouvoir créer des requêtes via le chat."
+        unconfigured: "Le modèle d'IA de génération de requêtes de Data Explorer n'est pas configuré ou n'est pas utilisable."
+    mcp:
+      query_failed: "La requête n'a pas pu être exécutée : %{message}"
+      query_not_found: "Requête introuvable"
+      groups_not_found: "Un ou plusieurs groupes n'existent pas."
+      no_changes: "Indiquez au moins un champ de la requête à mettre à jour."
+      invalid_fields: "Les champs de la requête ne peuvent pas contenir de caractères nuls. Le nom et le SQL ne doivent pas être vides."
     ai:
       error_agent_not_configured: "L'agent d'IA n'est pas configuré. Vérifiez les paramètres des fonctionnalités d'IA."
       error_no_sql_returned: "L'IA n'a pas renvoyé de requête SQL valide. Réessayez ou rédigez la requête manuellement."
     errors:
+      query_execution_failed: "Impossible d'exécuter la requête."
+      tags_contain_comma: "ne peuvent pas contenir de virgules"
+      tags_exceed_count: "sont limitées à %{max} par requête, sans compter les étiquettes automatiques"
+      tags_exceed_length: "sont limitées à %{max} caractères chacune"
+      tags_include_custom_tag: "ne peuvent pas inclure l'étiquette custom, qui est réservée aux requêtes créées par les utilisateurs"
+      tags_include_default_tag: "ne peuvent pas inclure l'étiquette default, qui est réservée aux requêtes système"
       tool_not_allowed: "Vous ne pouvez pas utiliser cet outil."
     discourse_workflows:
       sql_action:
@@ -75,3 +106,8 @@ fr:
 
           Rapport créé le %{created_at} (%{timezone})
       upload_appendix: "Annexe : [%{filename}|pièce jointe](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Voir et exécuter des requêtes Data Explorer"
+        mcp_data_explorer_write: "Créer, modifier et supprimer des requêtes Data Explorer"

@@ -153,7 +153,7 @@ class UserProfile < ActiveRecord::Base
     else
       user.user_profile.upload_profile_background(upload)
     end
-  rescue Net::ReadTimeout, OpenURI::HTTPError
+  rescue Net::ReadTimeout, FinalDestination::HTTPError
     # skip saving, we are not connected to the net
   ensure
     tempfile.close! if tempfile && tempfile.respond_to?(:close!)

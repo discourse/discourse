@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -21,6 +22,12 @@ const SCOPE_ICONS = {
   granular: "bullseye",
 };
 
+const IP_ACCESS_ICONS = {
+  blocked: "ban",
+  any: "globe",
+  restricted: "shield-halved",
+};
+
 export default class ApiKeyItem extends Component {
   @service router;
 
@@ -32,6 +39,13 @@ export default class ApiKeyItem extends Component {
     return i18n(`admin.api.scopes.${this.args.apiKey.scope_mode}`);
   }
 
+  get ipAccessLabel() {
+    const access = this.args.apiKey.ip_access;
+    if (Object.hasOwn(IP_ACCESS_ICONS, access)) {
+      return i18n(`admin.api_keys.ip_access.${access}`);
+    }
+  }
+
   @action
   onRegisterApi(api) {
     this.dMenu = api;
@@ -39,11 +53,23 @@ export default class ApiKeyItem extends Component {
 
   @action
   async revokeKey(key) {
+    const indexRoute = "adminApiKeys.index";
+
     try {
       await key.revoke();
       await this.dMenu.close();
+
+      if (
+        !this.isDestroying &&
+        this.router.currentRouteName === indexRoute &&
+        this.args.filters?.uses_default
+      ) {
+        await this.router.refresh(indexRoute);
+      }
     } catch (error) {
-      popupAjaxError(error);
+      if (error?.name !== "TransitionAborted") {
+        popupAjaxError(error);
+      }
     }
   }
 
@@ -68,6 +94,15 @@ export default class ApiKeyItem extends Component {
   <template>
     <tr class="d-table__row">
       <td class="d-table__cell --overview key">
+        {{#if @apiKey.shortDescription}}
+          <LinkTo
+            class="d-table__overview-name key-description"
+            @model={{@apiKey.id}}
+            @route="adminApiKeys.show"
+          >
+            {{@apiKey.shortDescription}}
+          </LinkTo>
+        {{/if}}
         <div class="d-table__value-wrapper">
           {{@apiKey.truncatedKey}}
           {{#if @apiKey.revoked_at}}
@@ -87,12 +122,6 @@ export default class ApiKeyItem extends Component {
           {{/if}}
         </div>
       </td>
-      <td class="d-table__cell --detail key-description">
-        <div class="d-table__mobile-label">{{i18n
-            "admin.api.description"
-          }}</div>
-        {{@apiKey.shortDescription}}
-      </td>
       <td class="d-table__cell --detail key-user">
         <div class="d-table__mobile-label">{{i18n "admin.api.user"}}</div>
         {{#if @apiKey.user}}
@@ -103,6 +132,33 @@ export default class ApiKeyItem extends Component {
           {{i18n "admin.api.all_users"}}
         {{/if}}
       </td>
+      <td class="d-table__cell --detail key-scope">
+        <div class="d-table__mobile-label">{{i18n "admin.api.scope"}}</div>
+        <div class="d-table__value-wrapper">
+          {{dIcon this.scopeIcon}}
+          {{this.scopeName}}
+        </div>
+      </td>
+      <td class="d-table__cell --detail key-ip-access">
+        <div class="d-table__mobile-label">{{i18n
+            "admin.api_keys.ip_access.title"
+          }}</div>
+        {{#if this.ipAccessLabel}}
+          {{#if (eq @apiKey.ip_access "blocked")}}
+            <div class="status-label --critical">
+              <div class="status-label-indicator"></div>
+              <div class="status-label-text">
+                {{this.ipAccessLabel}}
+              </div>
+            </div>
+          {{else}}
+            <div class="d-table__value-wrapper">
+              {{dIcon (get IP_ACCESS_ICONS @apiKey.ip_access)}}
+              {{this.ipAccessLabel}}
+            </div>
+          {{/if}}
+        {{/if}}
+      </td>
       <td class="d-table__cell --detail key-created">
         <div class="d-table__mobile-label">{{i18n "admin.api.created"}}</div>
         <div class="d-table__value-wrapper">
@@ -110,13 +166,6 @@ export default class ApiKeyItem extends Component {
             {{dAvatar @apiKey.createdBy imageSize="small"}}
           </LinkTo>
           {{dFormatDate @apiKey.created_at}}
-        </div>
-      </td>
-      <td class="d-table__cell --detail key-scope">
-        <div class="d-table__mobile-label">{{i18n "admin.api.scope"}}</div>
-        <div class="d-table__value-wrapper">
-          {{dIcon this.scopeIcon}}
-          {{this.scopeName}}
         </div>
       </td>
       <td class="d-table__cell --detail key-last-used">

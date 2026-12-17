@@ -25,36 +25,20 @@ describe "Admin Dashboard Redesign | Reports section" do
     sign_in(current_user)
   end
 
-  it "shows drag controls only once more than one report is enabled" do
-    SiteSetting.enable_new_reordering_controls = false
+  it "shows reorder handles only once more than one report is enabled" do
     AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
     page.visit("/admin")
     dashboard.open_manage_reports_via_cog
     expect(modal).to have_open
-    expect(modal).to have_no_drag_controls
+    expect(modal).to have_no_reorderable_handles
 
     modal.toggle("core_report:admin_logins")
-    expect(modal).to have_drag_controls
+    expect(modal).to have_reorderable_handles
   end
 
-  it "disables the reorder arrows at the ends of the enabled list on mobile", mobile: true do
-    SiteSetting.enable_new_reordering_controls = false
-    AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
-    AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
-
-    page.visit("/admin")
-    dashboard.open_manage_reports_via_cog
-    expect(modal).to have_open
-
-    expect(modal).to have_disabled_move_up("core_report:signups")
-    expect(modal).to have_enabled_move_down("core_report:signups")
-    expect(modal).to have_enabled_move_up("core_report:topics")
-    expect(modal).to have_disabled_move_down("core_report:topics")
-  end
-
-  # TODO (ui-kit-reorderable-list-cleanup) fold these over the examples above
-  # once the change ships and the arrow buttons are gone.
+  # TODO (ui-kit-reorderable-list-cleanup) drop the context once the setting is
+  # removed.
   context "when enable_new_reordering_controls is enabled" do
     before { SiteSetting.enable_new_reordering_controls = true }
 
@@ -191,25 +175,6 @@ describe "Admin Dashboard Redesign | Reports section" do
     expect(dashboard).to have_card_size("core_report:signups", rows: 3, cols: 2)
     expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 2)
     expect(dashboard).to have_card_size("core_report:admin_logins", rows: 1, cols: 1)
-  end
-
-  it "keeps report sizes when admins reorder reports on mobile", mobile: true do
-    SiteSetting.enable_new_reordering_controls = false
-    Fabricate(:tall_admin_dashboard_report, position: 0)
-    Fabricate(:admin_dashboard_report, identifier: "topics", position: 1)
-
-    page.visit("/admin")
-    dashboard.open_manage_reports_via_cog
-    expect(modal).to have_open
-    modal.move_up("core_report:topics")
-    expect(modal).to have_enabled_rows_in_order(%w[core_report:topics core_report:signups])
-    modal.apply
-    expect(modal).to have_closed
-
-    page.refresh
-    expect(dashboard).to have_cards_in_order(%w[core_report:topics core_report:signups])
-    expect(dashboard).to have_card_size("core_report:signups", rows: 3, cols: 2)
-    expect(dashboard).to have_card_size("core_report:topics", rows: 1, cols: 1)
   end
 
   it "hides the Add Report tile when the cap is reached" do

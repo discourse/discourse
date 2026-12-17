@@ -22,7 +22,6 @@ lv:
         themes: Dizaini
         edit: Labot
         preview: Priekšskatījums
-        customize: Pielāgot
         import: Importēt
         export: Eksportēt
         active: Aktīvs
@@ -34,7 +33,7 @@ lv:
           title: virsraksts
           body: saturs
           tags: birkas
-        settings_button: Iestatījumi
+        settings: Iestatījumi
       review:
         copy: Kopēt
         open: Atvērt
@@ -51,3 +50,8 @@ lv:
       all: Visi
       drafts: Melnraksti
       preview: Priekšskatījums
+      article_settings:
+        kind: Tips
+        tab_general: Vispārīgi
+        tab_seo: SEO
+      path: URL

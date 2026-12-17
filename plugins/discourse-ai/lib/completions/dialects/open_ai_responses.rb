@@ -16,14 +16,19 @@ module DiscourseAi
         end
 
         def max_prompt_tokens
-          buffer = (opts[:reserved_output_tokens] || opts[:max_tokens] || 2500) + 50
+          output_tokens = opts[:reserved_output_tokens] || opts[:max_tokens] || 2500
+          input_limit = llm_model.max_prompt_tokens - output_tokens
+          # Short responses do not increase these models' independent input ceiling.
+          if llm_model.name.match?(/\Agpt-6(?:\.2-sol|\.3-astra|-luna)(?:-\d{4}-\d{2}-\d{2})?\z/)
+            input_limit = [input_limit, 922_000].min
+          end
 
           if tools.present?
             @function_size ||= llm_model.tokenizer_class.size(tools.to_json.to_s)
-            buffer += @function_size
+            input_limit -= @function_size
           end
 
-          llm_model.max_prompt_tokens - buffer
+          input_limit - 50
         end
 
         def translate

@@ -144,7 +144,6 @@ export default <template>
               </li>
             {{/if}}
             <PluginOutlet
-              @connectorTagName="li"
               @name="after-user-summary-badges"
               @outletArgs={{lazyHash
                 model=@controller.model
@@ -293,7 +292,6 @@ export default <template>
             </li>
           {{/if}}
           <PluginOutlet
-            @connectorTagName="li"
             @name="user-summary-stat"
             @outletArgs={{lazyHash
               model=@controller.model

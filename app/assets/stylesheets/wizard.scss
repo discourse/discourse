@@ -208,14 +208,6 @@ body.wizard {
     align-items: center;
   }
 
-  &__step-contents {
-    min-height: 37em;
-
-    @include viewport.until(sm) {
-      min-height: 30em;
-    }
-  }
-
   &__step-text {
     display: inline;
 
@@ -281,6 +273,7 @@ body.wizard {
     display: flex;
     justify-content: space-around;
     align-items: center;
+    margin-top: 2rem;
 
     @include viewport.until(sm) {
       flex-direction: column;
