@@ -2767,6 +2767,7 @@ HTML
     end
   end
 
+<<<<<<< refs/backport/target
   describe "reference expansion budget" do
     let(:title) { "x" * 15_900 }
 
@@ -2804,6 +2805,8 @@ HTML
     end
   end
 
+=======
+>>>>>>> refs/backport/source
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")

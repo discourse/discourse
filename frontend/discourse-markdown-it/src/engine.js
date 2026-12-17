@@ -27,7 +27,6 @@ export default function makeEngine(
   setupHoister(engine);
   setupImageAndPlayableMediaRenderer(engine);
   setupAttachments(engine);
-  setupLimitReferenceExpansion(engine);
   setupLiteralizeUploadLabels(engine);
   setupBlockBBCode(engine);
   setupInlineBBCode(engine);
@@ -46,8 +45,6 @@ export default function makeEngine(
       engine.use(callback);
     }
   }
-
-  trackBbcodeUrlReferenceProvenance(engine);
 
   // top level markdown it notifier
   options.markdownIt = true;
@@ -445,6 +442,7 @@ function setupLiteralizeUploadLabels(engine) {
   engine.core.ruler.push("literalize_upload_labels", literalizeUploadLabels);
 }
 
+<<<<<<< refs/backport/target
 const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
 const RAW_REFERENCES = Symbol("rawReferences");
 
@@ -679,6 +677,8 @@ function setupLimitReferenceExpansion(engine) {
   engine.core.ruler.push("limit_reference_expansion", limitReferenceExpansion);
 }
 
+=======
+>>>>>>> refs/backport/source
 // TODO we may just use a proper ruler from markdown it... this is a basic proxy
 class Ruler {
   constructor() {
