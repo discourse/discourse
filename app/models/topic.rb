@@ -193,7 +193,9 @@ class Topic < ActiveRecord::Base
             quality_title: {
               unless: :private_message?,
             },
-            max_emojis: true,
+            max_emojis: {
+              unless: :title_over_max_length?,
+            },
             unique_among: {
               unless:
                 Proc.new { |t| SiteSetting.duplicate_topic_titles.allowed? || t.private_message? },
@@ -2353,6 +2355,10 @@ class Topic < ActiveRecord::Base
 
   def apply_per_day_rate_limit_for(key, method_name)
     RateLimiter.new(user, "#{key}-per-day", SiteSetting.get(method_name), 1.day.to_i)
+  end
+
+  def title_over_max_length?
+    title.to_s.length > SiteSetting.max_topic_title_length
   end
 end
 
