@@ -892,6 +892,24 @@ RSpec.describe PostCreator do
     end
   end
 
+  describe "oversized body" do
+    fab!(:topic) { Fabricate(:topic, user: user) }
+
+    it "skips host spam cooking when the canonical body exceeds max_post_length" do
+      new_user = Fabricate(:user, trust_level: TrustLevel[0])
+      oversized = "https://example.com " + ("a" * SiteSetting.max_post_length)
+      oversized_creator = PostCreator.new(new_user, raw: oversized, topic_id: topic.id)
+
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(oversized_creator.valid?).to eq(false)
+      expect(oversized_creator.errors.full_messages.first).to include(
+        "Body is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+  end
+
   # more integration testing ... maximise our testing
   describe "existing topic" do
     fab!(:topic) { Fabricate(:topic, user: user, title: "topic title with 25 chars") }
