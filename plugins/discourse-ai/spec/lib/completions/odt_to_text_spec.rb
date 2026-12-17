@@ -114,8 +114,7 @@ RSpec.describe DiscourseAi::Completions::OdtToText do
   end
 
   it "extracts content when wrapped in a root directory" do
-    with_zipped_document(
-      "odt",
+    with_odt(
       "__MACOSX/._content.xml" => "metadata",
       "archive/content.xml" => odt_content("<text:p>Wrapped text</text:p>"),
     ) { |path| expect(described_class.convert(path)).to eq("Wrapped text") }
