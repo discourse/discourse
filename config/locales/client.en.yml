@@ -10433,6 +10433,10 @@ en:
           locale_needs_review:
             one: "%{language} (%{count} translation needs review)"
             other: "%{language} (%{count} translations need review)"
+          progress: "%{translated} of %{total} translated"
+          needs_review:
+            one: "%{count} translation needs review"
+            other: "%{count} translations need review"
           hint: "Leave a translation blank to show the original text."
           name_section: "Form name"
           kinds:
