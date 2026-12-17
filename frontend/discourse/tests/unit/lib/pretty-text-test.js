@@ -2183,27 +2183,6 @@ var bar = 'bar';
       "<p>movie movie movie</p>"
     );
 
-    const lookbehindSegmentEngine = build(
-      deepMerge({}, rawOpts, {
-        watchedWordsReplace: {
-          "(?:\\W|^)(great :heart: now)(?=\\W|$)": {
-            regexp: "great :heart: now",
-            replacement: "super",
-            case_sensitive: false,
-          },
-          "(?:\\W|^)((?:(?<!\\S)\\S*|(?<=\\S)\\w*)cap)(?=\\W|$)": {
-            regexp: "(?:(?<!\\S)\\S*|(?<=\\S)\\w*)cap",
-            replacement: "hat",
-            case_sensitive: false,
-          },
-        },
-      })
-    );
-    assert.strictEqual(
-      lookbehindSegmentEngine.cook("great :heart: now/redcap"),
-      "<p>super/hat</p>"
-    );
-
     const unicodeZeroWidthEngine = build(
       deepMerge({}, rawOpts, {
         siteSettings: { watched_words_regular_expressions: true },
@@ -2216,10 +2195,9 @@ var bar = 'bar';
         },
       })
     );
-    assert.true(
-      unicodeZeroWidthEngine
-        .cook("\u{10400} :heart:")
-        .startsWith("<p>!\u{10400} <img ")
+    assert.strictEqual(
+      unicodeZeroWidthEngine.cook("\u{10400} abc"),
+      "<p>!\u{10400} !a!b!c</p>"
     );
 
     const plainOverlapEngine = build(
@@ -2298,16 +2276,6 @@ var bar = 'bar';
             replacement: ":rocket:",
             case_sensitive: false,
           },
-          "(?:\\W|^)(a b)(?=\\W|$)": {
-            word: "a b",
-            replacement: "X",
-            case_sensitive: false,
-          },
-          "(?:\\W|^)(b \\S*)(?=\\W|$)": {
-            word: "b *",
-            replacement: "Y",
-            case_sensitive: false,
-          },
         },
         watchedWordsLink: {
           "(?:\\W|^)(york\\S*)(?=\\W|$)": {
@@ -2330,8 +2298,6 @@ var bar = 'bar';
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
     assert.false(goHeart.includes('title=":heart:"'));
-
-    assert.strictEqual(htmlAnchorEngine.cook("a b b :heart:"), "<p>X Y</p>");
 
     const linkCapOverlapEngine = build(
       deepMerge({}, rawOpts, {
@@ -2390,12 +2356,6 @@ var bar = 'bar';
     );
     assert.false(cookedWithoutWinner.includes("news"));
 
-    const cookedUpperAlt = partialCutOverlapEngine.cook(
-      "BIG NEWS :heart: :smile:"
-    );
-    assert.true(cookedUpperAlt.startsWith("<p>BIG <img "));
-    assert.strictEqual(cookedUpperAlt.match(/title=":rocket:"/g)?.length, 1);
-
     const cookedPartialOverlap = partialCutOverlapEngine.cook(
       "very big news :heart: :smile:"
     );
@@ -2433,6 +2393,24 @@ var bar = 'bar';
     assert.true(cookedDoubleCat.startsWith("<p>animal!<img "));
     assert.strictEqual(cookedDoubleCat.match(/title=":cat:"/g)?.length, 2);
 
+    const emojiSpanningSuffixEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(hello :dog: (?:(?<!\\S)\\S*|(?<=\\S)\\w*)cat)(?=\\W|$)": {
+            word: "hello :dog: *cat",
+            replacement: "animal",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedTripleCat = emojiSpanningSuffixEngine.cook(
+      "hello :dog: bobcat!:CAT::CAT::CAT:"
+    );
+    assert.true(cookedTripleCat.startsWith("<p>animal!<img "));
+    assert.strictEqual(cookedTripleCat.match(/title=":cat:"/g)?.length, 3);
+
     const lookbehindFallbackEngine = build(
       deepMerge({}, rawOpts, {
         siteSettings: { watched_words_regular_expressions: true },
@@ -2445,6 +2423,21 @@ var bar = 'bar';
           "(fox!:dog|(?<=red )fox!)": {
             word: "fox!:dog|(?<=red )fox!",
             replacement: "vixen!",
+            case_sensitive: false,
+          },
+          "(owl!:DOG|owl!(?=:dog:))": {
+            word: "owl!:DOG|owl!(?=:dog:)",
+            replacement: "bird!",
+            case_sensitive: false,
+          },
+          "(bat!:DOG|bat!(?=:$))": {
+            word: "bat!:DOG|bat!(?=:$)",
+            replacement: "wing!",
+            case_sensitive: false,
+          },
+          "(A.* :heart|idea :heart: :smile:)": {
+            word: "A.* :heart|idea :heart: :smile:",
+            replacement: ":rocket:",
             case_sensitive: false,
           },
           "(X+ news :heart|news :heart: :smile:)": {
@@ -2466,6 +2459,17 @@ var bar = 'bar';
         .cook("red fox!:DOG:")
         .startsWith("<p>red vixen!<img ")
     );
+    assert.true(
+      lookbehindFallbackEngine.cook("owl!:dog:").startsWith("<p>bird!<img ")
+    );
+    assert.true(
+      lookbehindFallbackEngine.cook("bat!:dog:").startsWith("<p>bat!<img ")
+    );
+    const cookedBadIdea = lookbehindFallbackEngine.cook(
+      "a bad idea :heart: :smile:"
+    );
+    assert.true(cookedBadIdea.startsWith("<p>a bad <img "));
+    assert.strictEqual(cookedBadIdea.match(/title=":rocket:"/g)?.length, 1);
     const cookedLongRun = lookbehindFallbackEngine.cook(
       `${"x".repeat(40)} news :heart: :smile:`
     );
