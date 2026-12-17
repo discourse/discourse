@@ -1,17 +1,9 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import applySpoiler from "discourse/plugins/spoiler-alert/lib/apply-spoiler";
+import { decorateSpoilers } from "discourse/plugins/spoiler-alert/lib/apply-spoiler";
 import richEditorExtension from "../lib/rich-editor-extension.js";
 
-function spoil(element) {
-  element.querySelectorAll(".spoiler").forEach((spoiler) => {
-    spoiler.classList.remove("spoiler");
-    spoiler.classList.add("spoiled");
-    applySpoiler(spoiler);
-  });
-}
-
 export function initializeSpoiler(api) {
-  api.decorateCookedElement(spoil, { id: "spoiler-alert" });
+  api.decorateCookedElement(decorateSpoilers, { id: "spoiler-alert" });
 
   api.addComposerToolbarPopupMenuOption({
     icon: "wand-magic",

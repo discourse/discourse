@@ -1,6 +1,7 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { getOwner } from "@ember/owner";
@@ -502,42 +503,58 @@ export default class SiteSettingComponent extends Component {
   async update() {
     const dirtySettings = this.dirtySettings;
 
-    if (dirtySettings.length === 0) {
+    if (dirtySettings.length === 0 || this.disableControls) {
       return;
     }
 
-    for (const setting of dirtySettings) {
-      if (!setting.requiresConfirmation) {
-        continue;
-      }
-
-      const confirm =
-        await this.siteSettingChangeTracker.confirmChanges(setting);
-
-      if (!confirm) {
-        return;
-      }
+    if (!this.siteSettingChangeTracker.validateSettings(dirtySettings)) {
+      return;
     }
 
-    for (const setting of dirtySettings) {
-      if (setting.affectsExistingUsers) {
-        await this.siteSettingChangeTracker.configureBackfill(setting);
-      }
-    }
+    const values = new Map(
+      dirtySettings.map((setting) => [setting, setting.pendingValue])
+    );
 
-    await this.save(dirtySettings);
+    dirtySettings.forEach((setting) => (setting.isSaving = true));
+
+    try {
+      for (const setting of dirtySettings.filter(
+        (item) => item.requiresConfirmation
+      )) {
+        const confirm = await this.siteSettingChangeTracker.confirmChanges(
+          setting,
+          values.get(setting),
+          { isCancelled: () => isDestroying(this) }
+        );
+
+        if (!confirm) {
+          return;
+        }
+      }
+
+      for (const setting of dirtySettings) {
+        if (setting.affectsExistingUsers) {
+          await this.siteSettingChangeTracker.configureBackfill(
+            setting,
+            values.get(setting)
+          );
+        }
+      }
+
+      await this.save(dirtySettings, values);
+    } finally {
+      dirtySettings.forEach((setting) => (setting.isSaving = false));
+    }
   }
 
   @action
-  async save(settings = [this.setting]) {
-    settings.forEach((setting) => (setting.isSaving = true));
-
+  async save(settings, values) {
     try {
-      await this._save(settings);
+      await this._save(settings, values);
 
       const refreshParams = {};
       settings.forEach((setting) => {
-        setting.commit();
+        setting.commit(values.get(setting));
 
         if (setting.requiresReload) {
           refreshParams[setting.setting] = setting.value;
@@ -567,8 +584,6 @@ export default class SiteSettingComponent extends Component {
           (setting) => (setting.validationMessage = i18n("generic_error"))
         );
       }
-    } finally {
-      settings.forEach((setting) => (setting.isSaving = false));
     }
   }
 
@@ -586,6 +601,10 @@ export default class SiteSettingComponent extends Component {
     }
 
     this.buffered.set("value", wireValue);
+
+    if (this.setting.validationMessage) {
+      this.siteSettingChangeTracker.validateSettings([this.setting]);
+    }
 
     if (isSettingValueTrue(wireValue)) {
       this.adminSiteSettingStore.reveal(this.setting.setting);
@@ -662,18 +681,18 @@ export default class SiteSettingComponent extends Component {
     }
   }
 
-  _save(settings) {
+  _save(settings, values) {
     if (settings.length === 1) {
-      const setting = settings[0].buffered;
-      return SiteSetting.update(setting.get("setting"), setting.get("value"), {
-        updateExistingUsers: settings[0].updateExistingUsers,
+      const [setting] = settings;
+      return SiteSetting.update(setting.setting, values.get(setting), {
+        updateExistingUsers: setting.updateExistingUsers,
       });
     }
 
     const params = {};
     settings.forEach((setting) => {
-      params[setting.buffered.get("setting")] = {
-        value: setting.buffered.get("value"),
+      params[setting.setting] = {
+        value: values.get(setting),
         backfill: !!setting.updateExistingUsers,
       };
     });

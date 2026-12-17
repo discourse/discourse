@@ -270,8 +270,17 @@ Discourse::Application.routes.draw do
         collection do
           get "server-settings" => "email#server_settings"
           post "test"
-          get "preview-digest" => "email#preview_digest"
-          post "send-digest" => "email#send_digest"
+          get "preview" => "email#preview"
+          get "preview-digest" => "email#preview",
+              :constraints => ->(request) { request.format.json? },
+              :as => nil,
+              :defaults => {
+                email_type: "digest",
+              }
+          get "preview-digest" => "email#preview_redirect"
+          get "preview-types" => "email#preview_types"
+          post "send-preview" => "email#send_preview"
+          post "send-digest" => "email#send_preview", :defaults => { email_type: "digest" }
           get "smtp_should_reject"
           post "handle_mail"
           get "advanced-test"
@@ -349,6 +358,11 @@ Discourse::Application.routes.draw do
       scope "/customize", constraints: AdminConstraint.new do
         resources :form_templates, constraints: AdminConstraint.new, path: "/form-templates" do
           collection { get "preview" => "form_templates#preview" }
+          member do
+            get "translations" => "form_template_translations#show"
+            put "translations/:locale" => "form_template_translations#update"
+            delete "translations/:locale" => "form_template_translations#destroy"
+          end
         end
 
         get "themes/:id/:target/:field_name/edit" => "themes#index"

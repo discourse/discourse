@@ -114,7 +114,8 @@ export default class KeyboardShortcutsHelp extends Component {
           filter_sidebar: buildShortcut("application.filter_sidebar", {
             keys1: [META, "/"],
           }),
-          ...(this.currentUser && this.siteSettings.enable_command_center
+          ...(this.siteSettings.enable_command_center &&
+          (this.currentUser || !this.siteSettings.login_required)
             ? {
                 command_center: buildShortcut("application.command_center", {
                   keys1: [META, "k"],

@@ -84,4 +84,58 @@ module("Unit | Model | staff-action-log", function (hooks) {
       "should return true when details includes a newline character"
     );
   });
+
+  test("formats empty IP lists on creation without rewriting the description", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const model = store.createRecord("staff-action-log", {
+      action_name: "api_key_create",
+      new_value: "allowed_ips: , description: default key",
+    });
+
+    assert.strictEqual(
+      model.formattedDetails,
+      "<b>New:</b>  Allowed IPs: None, description: default key<br/>",
+      "only the empty IP field is localized"
+    );
+  });
+
+  test("localizes default tokens and escapes API key updates", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const model = store.createRecord("staff-action-log", {
+      action_name: "api_key_update",
+      previous_value:
+        "allowed_ips: 2001:db8::/32, default, description: uses default",
+      new_value: "allowed_ips: default, description: <script>alert(1)</script>",
+    });
+
+    assert.strictEqual(
+      model.formattedDetails,
+      "<b>New:</b>  Allowed IPs: Site default, description: &lt;script&gt;alert(1)&lt;/script&gt;<br/>" +
+        "<b>Previous:</b>  Allowed IPs: 2001:db8::/32, Site default, description: uses default<br/>",
+      "preserves CIDRs and description text without emitting raw HTML"
+    );
+  });
+
+  test("does not rewrite allowed_ips text inside descriptions or unrelated actions", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const descriptionOnly = store.createRecord("staff-action-log", {
+      action_name: "api_key_update",
+      new_value: "description: mentions allowed_ips: default",
+    });
+    const otherAction = store.createRecord("staff-action-log", {
+      action_name: "change_site_setting",
+      new_value: "allowed_ips: ",
+    });
+
+    assert.true(
+      descriptionOnly.formattedDetails.includes(
+        "<b>New:</b>  description: mentions allowed_ips: default"
+      ),
+      "does not rewrite allowed_ips when it is part of another field"
+    );
+    assert.true(
+      otherAction.formattedDetails.includes("<b>New:</b>  allowed_ips: "),
+      "does not alter non-API-key actions"
+    );
+  });
 });

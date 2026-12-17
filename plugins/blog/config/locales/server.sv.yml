@@ -59,11 +59,12 @@ sv:
     footer: Skrivet i Discourse. Öppet för samtal.
     from_the_blog: Notiser från gemenskapen
     tagged: Publicerat under %{tag}
+    tags: taggar
     author: Författare
     author_separator: ", "
     last_author_separator: " och "
     search: Sök
-    search_placeholder: Sök bland artiklarnas rubriker och sammanfattningar
+    search_placeholder: "Sök…"
     featured: Utvald
     reading_time:
       one: "%{count} min läsning"
@@ -77,9 +78,9 @@ sv:
     newer: Nyare artiklar
     older: Äldre artiklar
     all_articles: Alla artiklar
+    blog: Blogg
     updated: Uppdaterad %{date}
     view_topic: Visa i gemenskapen
-    discussion: Samtalet
     open_discussion: Öppna i gemenskapen
     discussion_closed: Den här diskussionen är stängd för nya svar. Du kan fortfarande läsa inläggen nedan.
     discussion_description: Har du en tanke eller fråga? Delta i diskussionen nedan med ditt forumkonto.

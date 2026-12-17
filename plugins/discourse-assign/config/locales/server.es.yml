@@ -22,6 +22,7 @@ es:
     remind_assigns_frequency: "Frecuencia para recordar a los usuarios sobre los temas asignados."
     pending_assign_reminder_threshold: "Número de asignaciones pendientes que activa una notificación de recordatorio."
     max_assigned_topics: "Número máximo de temas que se pueden asignar a un usuario."
+    assign_allowed_on_groups: "Los usuarios de estos grupos pueden asignar temas. Se pueden especificar grupos adicionales con permiso de asignación en los ajustes de la categoría."
     enable_assign_status: "Añade un campo de estado personalizable a cada asignación."
     assign_statuses: "Lista de estados disponibles para cada asignación. El primer estado es el que se aplica por defecto a cada nueva asignación."
     ignore_solved_topics_in_assigned_reminder: "Evita que los recordatorios de asignaciones incluyan temas resueltos. Solo es relevante cuando se utiliza el plugin de solución de Discourse."
@@ -41,9 +42,12 @@ es:
         nobody: "Filtrar temas que no están asignados a nadie"
         anyone: "Filtrar temas asignados a cualquier persona"
     already_claimed: "Ese tema ya ha sido reclamado."
+    no_assignee: "No se ha seleccionado ningún asignado."
     already_assigned: "El tema ya está asignado a @%{username}"
     too_many_assigns: "@%{username} ya ha alcanzado el número máximo de temas asignados (%{max})."
     too_many_assigns_for_topic: "Se ha alcanzado el límite de %{limit} asignaciones por tema."
+    assignment_note_too_long: "La nota de asignación debe tener %{note_max} caracteres o menos."
+    forbidden_assigner_not_allowed: "Solo puedes asignar temas en las categorías permitidas para tus grupos."
     forbidden_assign_to: "No se puede asignar a @%{username} porque no pertenecen a los grupos permitidos para asignaciones."
     forbidden_assignee_not_pm_participant: "@%{username} no puede ser asignado porque no tiene acceso a este MP. Puedes concederle acceso a @%{username} invitándole a este MP."
     forbidden_assignee_cant_see_topic: "@%{username} no puede ser asignado porque no tiene acceso a este tema."
@@ -61,9 +65,15 @@ es:
       weekly: "semanalmente"
       monthly: "mensualmente"
       quarterly: "trimestralmente"
+    discourse_workflows:
+      assign_topic:
+        error: "Error al asignar: %{reason}"
+      check_assignment:
+        unknown_target_type: "Tipo de destino de asignación desconocido: %{target_type}"
   assign_mailer:
     title: "Asignar correo"
     subject_template: "¡[%{email_prefix}] %{assignee_name} te ha asignado a «%{topic_title}»!"
+    subject_template_improved: "%{email_prefix}: ¡%{assignee_name} te ha asignado a «%{topic_title}»!"
     text_body_template: |
       Hola, %{assignee_name} **te ha asignado** a una discusión
       > **%{topic_title}**

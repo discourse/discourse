@@ -59,11 +59,12 @@ uk:
     footer: Написано мовою дискурсу. Відкрито для обговорення.
     from_the_blog: Нотатки від спільноти
     tagged: Розміщено в розділі %{tag}
+    tags: теґи
     author: Автор
     author_separator: ", "
     last_author_separator: " та "
     search: Пошук
-    search_placeholder: Пошук заголовків та уривків статей
+    search_placeholder: "Пошук…"
     featured: Рекомендовані
     reading_time:
       one: "%{count} хв читання"
@@ -81,9 +82,9 @@ uk:
     newer: Новіші статті
     older: Старіші статті
     all_articles: Усі статті
+    blog: Блог
     updated: Оновлено %{date}
     view_topic: Переглянути у спільноті
-    discussion: Розмова
     open_discussion: Відкрито в спільноті
     discussion_closed: Ця розмова закрита для нових відповідей. Ви все ще можете прочитати обговорення нижче.
     discussion_description: Маєте думку чи запитання? Приєднуйтесь до обговорення нижче, використовуючи свій обліковий запис спільноти.

@@ -992,8 +992,10 @@ class Group < ActiveRecord::Base
     !automatic || AUTO_GROUP_IDS.key?(id)
   end
 
-  def listed_users
-    hides_bot_members? ? human_users : users
+  def listed_users(guardian)
+    scope = hides_bot_members? ? human_users : users
+    return scope if guardian.is_staff? || guardian.can_edit_group?(self)
+    scope.where(active: true)
   end
 
   def recalculate_user_count
@@ -1015,7 +1017,7 @@ class Group < ActiveRecord::Base
   end
 
   def staff?
-    STAFF_GROUPS.include?(name.to_sym)
+    STAFF_GROUPS.any? { |group| AUTO_GROUPS[group] == id }
   end
 
   def self.member_of(groups, user)

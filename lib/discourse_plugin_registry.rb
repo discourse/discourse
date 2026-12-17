@@ -122,6 +122,7 @@ class DiscoursePluginRegistry
   define_filtered_register :notification_consolidation_plans
 
   define_filtered_register :email_unsubscribers
+  define_filtered_register :email_unsubscribe_options
 
   define_filtered_register :user_destroyer_on_content_deletion_callbacks
 
@@ -214,7 +215,7 @@ class DiscoursePluginRegistry
     Archetype.register(name, options)
   end
 
-  JS_REGEX = /\.js$|\.js\.erb$|\.js\.es6\z/
+  JS_REGEX = /\.js$|\.js\.erb$/
 
   def self.register_asset(asset, opts = nil, plugin_directory_name = nil)
     if asset =~ JS_REGEX

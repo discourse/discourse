@@ -121,3 +121,8 @@ pt:
     ai_staff_action_logger:
       updated: "atualizado"
       removed: "removido"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visualizações"
+          posts: "Mensagens"

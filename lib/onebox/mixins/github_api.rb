@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
-require "open-uri"
 require_relative "../github_access"
 
 module Onebox
   module Mixins
     module GithubApi
-      class GithubRateLimited < OpenURI::HTTPError
+      class GithubRateLimited < FinalDestination::HTTPError
         def initialize(message = "GitHub API rate limit backoff is active")
-          super(message, nil)
+          super(message)
         end
       end
 
@@ -35,7 +34,7 @@ module Onebox
       rescue ::Discourse::GithubApi::RateLimited
         raise GithubRateLimited
       rescue ::Discourse::GithubApi::Error => e
-        raise OpenURI::HTTPError.new(e.message, nil)
+        raise FinalDestination::HTTPError.new(e.message)
       end
     end
   end

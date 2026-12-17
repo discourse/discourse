@@ -2720,7 +2720,6 @@ zh_TW:
       resend_countdown: "重新傳送代碼（%{count} 秒）"
       code_resent: "我們已傳送新的代碼。"
       use_different_email: "使用其他電子郵件地址"
-      use_password_instead: "改用密碼登入"
       email_me_code: "以電子郵件寄送一次性登入代碼給我"
       signup_title: "建立你的帳戶"
       user_fields_title: "即將完成"
@@ -3904,6 +3903,17 @@ zh_TW:
       focused_path: "已聚焦的回覆路徑"
       return_to_branch: "返回 %{username} 的分支"
       all_replies: "所有回覆"
+      minimap:
+        aria_value_op: "原始貼文"
+        op: "原發文者"
+        bottom: "End"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "已置頂"
+        replies_count:
+          other: "%{count} 則回覆"
+        likes_count:
+          other: "%{count} 個讚"
       category_settings:
         default_nested_view: "將巢狀檢視設為此分類主題的預設檢視"
         convert_existing: "轉換現有主題"
@@ -4634,15 +4644,8 @@ zh_TW:
           edit_post: "編輯貼文"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "以單一網頁模式檢視，並標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side:
-            title: "以並排網頁模式檢視，分開標示增加與刪減的內容"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "顯示原始碼左右比對"
-            button: "原始"
+          content: "內容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -4813,9 +4816,6 @@ zh_TW:
       change_in_category_topic: "編輯描述"
       latest_topics: "最新主題"
       view_all_topics: "檢視所有主題 (%{number})"
-      description_updated: "說明已更新"
-      description_expand: "顯示更多"
-      description_collapse: "顯示更少"
       already_used: "此顏色已經用於其它分類"
       color_palette: "色彩調色盤"
       security: "安全性"
@@ -5938,6 +5938,8 @@ zh_TW:
       scopes:
         admin: "管理員"
       actions:
+        insert_link: "插入連結"
+        upload_file: "上傳檔案"
         create_topic: "新話題"
         edit_category: "編輯分類"
         toggle_bulk_select: "切換大量選取"
@@ -5953,12 +5955,10 @@ zh_TW:
         tracking_muted: "靜音"
         close_topic: "關閉主題"
       subtitles:
-        discovery: "探索"
         category: "分類"
         tag: "標簽"
         user: "使用者"
         group: "群組"
-        topic: "主題"
         command: "指令"
         admin_page: "管理員"
         admin_theme: "主題"
@@ -6555,9 +6555,6 @@ zh_TW:
             server_settings:
               title: "伺服器設定"
               header_description: "設定寄送給成員的電子郵件"
-            preview_summary:
-              title: "預覽摘要"
-              header_description: "預覽發送給不活躍使用者的摘要郵件內容。"
             advanced_test:
               title: "進階測試"
               header_description: "瞭解 Discourse 如何處理收到的電子郵件"
@@ -6609,7 +6606,6 @@ zh_TW:
           header_description: "外掛程式可為社群增添額外功能。預先安裝及自訂的外掛程式都會列在下方。"
         api_keys:
           title: "API 密鑰"
-          header_description: "API 金鑰功能可讓您安全地將 Discourse 與外部系統整合，並自動執行動作。管理員可以建立具有特定範圍的金鑰，以控制對資源和敏感資料的存取權限。範圍限制功能，確保增強安全性。"
           keywords: "令牌|範圍"
         webhooks:
           title: "Webhooks"
@@ -7222,7 +7218,6 @@ zh_TW:
         no_custom_groups: "建立一個新的自訂群組"
       api_keys:
         title: "API 密鑰"
-        description: "API 金鑰功能可讓您安全地將 Discourse 與外部系統整合，並自動執行動作。管理員可以建立具有特定範圍的金鑰，以控制對資源和敏感資料的存取權限。範圍限制功能，確保增強安全性。"
         add: "新增 API 金鑰"
         edit: "編輯"
         save: "保存"
@@ -7235,6 +7230,9 @@ zh_TW:
         revoked: "已撤銷"
         delete: 永久刪除
         no_api_keys: "您還沒有任何 API 密鑰。"
+        ip_access:
+          any: "任何"
+          restricted: "受限制"
       api:
         generate_master: "產生主 API 金鑰"
         none: "目前沒有啟用中的 API 金鑰。"
@@ -7263,6 +7261,9 @@ zh_TW:
         single_user: "單一使用者"
         user_placeholder: 輸入使用者名稱
         description_placeholder: 這個密鑰將用於什麼？
+        ip:
+          site: "網站預設值"
+          default_label: "網站預設值:"
         save: 儲存
         revoked: 已撤銷
         expires: 過期時間
@@ -7273,12 +7274,8 @@ zh_TW:
           never: 永不
           until: "直到%{date}"
         delete: 永久刪除
-        not_shown_again: 此按鍵將不會再顯示。繼續之前，請務必複製一份。
         continue: 繼續
         scopes:
-          description: |
-            使用範圍時，您可以將 API 金鑰限制在特定一組端點。
-            您也可以定義允許哪些參數。使用逗號分隔多個值。
           title: 範圍
           one_or_more: 至少必須選取一個範圍。
           granular: 精細
@@ -8083,6 +8080,7 @@ zh_TW:
           footer:
             text: "頁尾"
             title: "在頁面底部渲染的基本 HTML"
+          email: "電子信箱"
           embedded_scss:
             text: "嵌入的 CSS"
             title: "當 Discourse 評論嵌入到其他網站時要包含 CSS"
@@ -8251,7 +8249,6 @@ zh_TW:
         settings: "設定"
         templates: "範本"
         templates_title: "電子郵件範本"
-        preview_digest: "預覽摘要"
         advanced_test:
           title: "進階測試"
           desc: "瀏覽 Discourse 如何處理收到的 email。為了能正確的處理 email，請在下方貼上完整的 email 內容。"
@@ -8277,7 +8274,10 @@ zh_TW:
         send_test: "發送測試電子郵件"
         sent_test: "已送出!"
         delivery_method: "傳送方式"
-        preview_digest_desc: "預覽發送給不活躍使用者的摘要郵件內容。"
+        preview_types:
+          digest: "摘要"
+        preview_default_theme: "網站預設值"
+        preview_subject: "主旨"
         refresh: "重新整理"
         send_digest_label: "發送結果至："
         send_digest: "發送"
@@ -8287,7 +8287,6 @@ zh_TW:
         text: "純文字"
         html_preview: "電子郵件內容預覽"
         last_seen_user: "使用者上次看到時間："
-        no_result: "沒有找到摘要信息。"
         reply_key: "回覆鍵"
         post_link_with_smtp: "郵寄和 SMTP 詳細信息"
         skipped_reason: "跳過原因"
@@ -8370,6 +8369,8 @@ zh_TW:
           no_previous: "無舊設定值。"
           deleted: "無新設定值，記錄已刪除。"
           filter_date_time: "篩選日期與時間"
+          api_key_allowed_ips_default: "網站預設值"
+          api_key_allowed_ips_none: "無"
           actions:
             permanently_delete_post_revisions: "永久刪除貼文修訂"
             delete_user: "刪除使用者"
@@ -8671,6 +8672,16 @@ zh_TW:
               description: "對於輸入字段，您可以指定預期的輸入類型（文本 | 電子郵件 | 日期 | 數字 | 網址 | 電話 | 顏色）"
         preview_modal:
           title: "預覽範本"
+        tabs:
+          template: "範本"
+          translations: "翻譯"
+        translations:
+          kinds:
+            label: "標籤"
+            description: "描述"
+            choice: "選項"
+          save: "儲存翻譯"
+          preview: "預覽"
         field_placeholders:
           validations: "在此輸入驗證"
           id: "在此輸入ID"
@@ -9269,6 +9280,8 @@ zh_TW:
           modal_no: "不，僅對以後應用變更"
         simple_list:
           add_item: "新增項目…"
+        ip_address_list:
+          remove_entry: "移除 %{entry}"
         json_schema:
           edit: 啟動編輯器
           modal_title: "編輯 %{name}"

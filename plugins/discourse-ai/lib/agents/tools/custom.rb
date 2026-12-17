@@ -61,33 +61,29 @@ module DiscourseAi
           @has_custom_system_message
         end
 
+        def self.system_message_for(context)
+          return if !has_custom_system_message?
+
+          message =
+            AiTool
+              .find_by(id: tool_id)
+              &.runner({}, llm: nil, bot_user: nil, context:)
+              &.custom_system_message
+          message if message.is_a?(String)
+        end
+
         def self.inject_prompt(prompt:, context:, agent:)
-          needs_context = has_custom_context?
-          needs_system_message = has_custom_system_message?
-          return unless needs_context || needs_system_message
+          return if !has_custom_context?
 
-          ai_tool = AiTool.find_by(id: tool_id)
-          return unless ai_tool
+          custom_context =
+            AiTool
+              .find_by(id: tool_id)
+              &.runner({}, llm: nil, bot_user: nil, context:)
+              &.custom_context
+          return if custom_context.blank?
 
-          runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: context)
-
-          if needs_context
-            custom_context = runner.custom_context
-            if custom_context.present?
-              last_message = prompt.messages.last
-              last_message[:content] = "#{custom_context}\n\n#{last_message[:content]}"
-            end
-          end
-
-          if needs_system_message
-            system_msg = runner.custom_system_message
-            if system_msg.is_a?(String) && system_msg.present?
-              system_message = prompt.messages.first
-              if system_message && system_message[:type] == :system
-                system_message[:content] = "#{system_message[:content]}\n#{system_msg}"
-              end
-            end
-          end
+          last_message = prompt.messages.last
+          last_message[:content] = "#{custom_context}\n\n#{last_message[:content]}"
         end
 
         def initialize(*args, **kwargs)

@@ -27,17 +27,29 @@ module EmailHelper
     raw "<a href='#{Discourse.base_url_no_prefix}#{url}' style='color: ##{@anchor_color}'>#{title}</a>"
   end
 
-  def email_html_template(preview: nil)
+  def email_html_template(preview: nil, theme_email_header: "", theme_email_footer: "")
     email_preview = preview.present? ? PrettyText.cook(preview) : ""
+    template = EmailStyle.new.html
+    email_content = capture { yield }
 
-    EmailStyle
-      .new
-      .html
-      .sub("%{email_content}") { capture { yield } }
-      .gsub("%{email_preview}") { email_preview }
-      .gsub("%{html_lang}", html_lang)
-      .gsub("%{dark_mode_meta_tags}", dark_mode_meta_tags)
-      .gsub("%{dark_mode_styles}", dark_mode_styles)
+    if template.exclude?("%{theme_email_header}") && template.exclude?("%{theme_email_footer}")
+      email_content = "#{theme_email_header}#{email_content}#{theme_email_footer}".html_safe
+    end
+
+    slots = {
+      "%{email_content}" => email_content,
+      "%{theme_email_header}" => theme_email_header,
+      "%{theme_email_footer}" => theme_email_footer,
+      "%{email_preview}" => email_preview,
+      "%{html_lang}" => html_lang,
+      "%{dark_mode_meta_tags}" => dark_mode_meta_tags,
+      "%{dark_mode_styles}" => dark_mode_styles,
+    }
+    # Expand the body only once, without interpreting placeholders in inserted content.
+    template
+      .gsub(/%\{\w+\}/) do |slot|
+        slot == "%{email_content}" ? slots.delete(slot) { slot } : slots.fetch(slot, slot)
+      end
       .html_safe
   end
 

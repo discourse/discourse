@@ -19,26 +19,22 @@ describe "Wizard" do
   end
 
   describe "Setup step" do
-    it "lets user configure site settings including member access" do
+    it "lets user configure who can see and join the site" do
       wizard_page.go_to_step("setup")
       expect(SiteSetting.login_required).to eq(false)
       expect(SiteSetting.invite_only).to eq(false)
-      expect(SiteSetting.must_approve_users).to eq(false)
 
       expect(wizard_page.privacy_step).to have_selected_choice("login-required", "public")
       expect(wizard_page.privacy_step).to have_selected_choice("invite-only", "sign_up")
-      expect(wizard_page.privacy_step).to have_selected_choice("must-approve-users", "no")
 
       wizard_page.fill_field("text", "title", "My Test Site")
       wizard_page.privacy_step.select_access_option("login-required", "private")
       wizard_page.privacy_step.select_access_option("invite-only", "invite_only")
-      wizard_page.privacy_step.select_access_option("must-approve-users", "yes")
 
       wizard_page.click_jump_in
 
       expect(SiteSetting.login_required).to eq(true)
       expect(SiteSetting.invite_only).to eq(true)
-      expect(SiteSetting.must_approve_users).to eq(true)
     end
 
     it "redirects to homepage when completed" do

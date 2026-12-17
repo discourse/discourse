@@ -191,6 +191,17 @@ after_initialize do
     Chat::InlineOneboxHandler.handle(url, route)
   end
 
+  register_modifier(:onebox_previews) do |previews, urls, guardian, block|
+    next previews if !Chat::MessageOneboxes.viewer_permissions? || !guardian.can_chat?
+
+    links = urls.uniq.map { |url| { url:, block: } }
+    previews.merge(Chat::MessageOneboxes.lookup(links, guardian).index_by { |onebox| onebox[:url] })
+  end
+
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
+  end
+
   register_upload_in_use do |upload|
     Chat::Message.where(
       "message LIKE ? OR message LIKE ?",
@@ -634,7 +645,8 @@ after_initialize do
     triggerables %i[recurring topic_tags_changed post_created_edited]
 
     script do |context, fields, automation|
-      sender = User.find_by(username: fields.dig("sender", "value")) || Discourse.system_user
+      sender = utils.resolve_actor(fields["sender"])
+      next unless sender
       channel = Chat::Channel.find_by(id: fields.dig("chat_channel_id", "value"))
       placeholders = { channel_name: channel.title(sender) }.merge(context["placeholders"] || {})
 
@@ -673,7 +685,7 @@ after_initialize do
     fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
   end
 
-  register_email_unsubscriber("chat_summary", EmailControllerHelper::ChatSummaryUnsubscriber)
+  register_email_unsubscribe_option("chat_summary", :chat_email_frequency)
 
   register_stat("chat_messages", expose_via_api: true) { Chat::Statistics.about_messages }
   register_stat("chat_users", expose_via_api: true) { Chat::Statistics.about_users }

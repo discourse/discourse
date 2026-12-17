@@ -57,23 +57,12 @@
           }
         }
 
-        .btn-default {
+        .btn-default:not(.dismiss-read) {
           border: 0;
           margin-right: 0;
 
           .d-icon {
             font-size: var(--font-up-1);
-          }
-        }
-
-        .fk-d-button-tooltip {
-          margin-right: 0;
-          margin-left: var(
-            --space-1
-          ); // pure visual correction for horizontal alignment
-
-          &:has(#create-topic) {
-            order: 1;
           }
         }
       }

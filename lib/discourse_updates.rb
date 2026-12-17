@@ -175,14 +175,10 @@ module DiscourseUpdates
     end
 
     def new_features_response_json
-      response =
-        Excon.new(new_features_full_endpoint_url).request(
-          expects: [200],
-          method: :Get,
-          connect_timeout: 5,
-          write_timeout: 5,
-          read_timeout: 5,
-        )
+      response = FinalDestination::HTTP.get_response(URI(new_features_full_endpoint_url))
+      unless response.code.to_i == 200
+        raise FinalDestination::HTTPError.new("HTTP #{response.code}", status: response.code.to_i)
+      end
       response.body
     end
 

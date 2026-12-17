@@ -18,6 +18,7 @@ import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dElement from "discourse/ui-kit/helpers/d-element";
 
 export default class DiscoveryNavigation extends Component {
   @service categoryTypeChooser;
@@ -131,15 +132,21 @@ export default class DiscoveryNavigation extends Component {
           {{#if @category.description}}
             <div class="category-heading__content">
               {{dCategoryBadge @category class="category-heading__badge"}}
-              <p class="category-heading__description">
-                {{trustHTML @category.description}}
-              </p>
+              {{#let
+                (dElement
+                  (if (eq @category.description_mode "simple") "div" "p")
+                )
+                as |Description|
+              }}
+                <Description class="category-heading__description">
+                  {{trustHTML @category.description}}
+                </Description>
+              {{/let}}
             </div>
           {{/if}}
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="category-heading"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -186,7 +193,6 @@ export default class DiscoveryNavigation extends Component {
 
       {{#if @category}}
         <PluginOutlet
-          @connectorTagName="div"
           @name="category-navigation"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -194,7 +200,6 @@ export default class DiscoveryNavigation extends Component {
 
       {{#if @tag}}
         <PluginOutlet
-          @connectorTagName="div"
           @name="tag-navigation"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />

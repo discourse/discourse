@@ -13,13 +13,20 @@ module PageObjects
         self
       end
 
+      def visit_edit(template)
+        page.visit("/admin/customize/form-templates/#{template.id}")
+        self
+      end
+
       # Form Template Index
       def has_form_template_table?
         page.has_selector?("table.form-templates__table")
       end
 
-      def click_view_form_template
-        find(".form-templates__table tr:first-child .btn-view-template").click
+      def click_view_form_template(name: nil)
+        find(".form-templates__table tbody tr", text: name, match: :first).find(
+          ".btn-view-template",
+        ).click
       end
 
       def click_toggle_preview
@@ -110,6 +117,11 @@ module PageObjects
 
       def has_preview_button_with_state?(disabled:)
         find_button("Preview", disabled:)
+      end
+
+      def click_translate_tab
+        find(".form-templates__tab-translations a").click
+        self
       end
     end
   end

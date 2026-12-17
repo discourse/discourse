@@ -274,9 +274,21 @@ class Plugin::Instance
   end
 
   # Applies to all sites in a multisite environment. Ignores plugin.enabled?
-  def add_report(name, exclude_from_dashboard: false, admin_only_related_items: false, &block)
+  def add_report(
+    name,
+    exclude_from_dashboard: false,
+    admin_only: false,
+    admin_only_related_items: false,
+    &block
+  )
     reloadable_patch do |plugin|
-      Report.add_report(name, exclude_from_dashboard:, admin_only_related_items:, &block)
+      Report.add_report(
+        name,
+        exclude_from_dashboard:,
+        admin_only:,
+        admin_only_related_items:,
+        &block
+      )
     end
   end
 
@@ -784,11 +796,11 @@ class Plugin::Instance
   def notify_after_initialize
     initializers.each do |callback|
       callback.call(self)
-    rescue ActiveRecord::StatementInvalid => e
-      # When running `db:migrate` for the first time on a new database,
-      # plugin initializers might try to use models.
+    rescue ActiveRecord::StatementInvalid, RuntimeError => e
+      # While migrations are pending (e.g. during `db:migrate`), plugin
+      # initializers might use models whose tables or enum columns don't exist yet.
       # Tolerate it.
-      raise e unless e.message.try(:include?, "PG::UndefinedTable")
+      raise e unless pending_migration_error?(e)
     end
   end
 
@@ -896,6 +908,18 @@ class Plugin::Instance
     asset_filters << blk
   end
 
+  # Initializers run on matching requests even when the plugin is disabled.
+  def load_assets_when_disabled(&condition)
+    @load_assets_when_disabled = condition
+  end
+
+  def assets_enabled?(request)
+    return true if enabled?
+    return false unless request && @load_assets_when_disabled && configurable?
+
+    @load_assets_when_disabled.call(request)
+  end
+
   # @option opts [String] :name
   # @option opts [String] :nativeName
   # @option opts [String] :fallbackLocale
@@ -921,16 +945,13 @@ class Plugin::Instance
 
   def register_asset(file, opts = nil)
     raise <<~ERROR if file.end_with?(".hbs", ".handlebars")
-        [#{name}] Handlebars templates can no longer be included via `register_asset`.
-        Any hbs files under `assets/javascripts` will be automatically compiled and included."
+        [#{name}] Handlebars templates are not supported. Use `.gjs` files under `assets/javascripts`.
       ERROR
 
-    if file.start_with?("javascripts/") && file.end_with?(".js", ".js.es6", ".ts", ".gts")
-      raise <<~ERROR
+    raise <<~ERROR if file.start_with?("javascripts/") && file.end_with?(".js", ".ts", ".gts")
         [#{name}] Javascript files under `assets/javascripts` are automatically included in JS bundles.
         Manual register_asset calls should be removed. (attempted to add #{file})
       ERROR
-    end
 
     if opts && opts == :vendored_core_pretty_text
       full_path = DiscoursePluginRegistry.core_asset_for_name(file)
@@ -1447,11 +1468,16 @@ class Plugin::Instance
     StaticController::CUSTOM_PAGES[page] = blk ? { topic_id: blk } : options
   end
 
+  def register_email_unsubscribe_option(type, user_option)
+    register_email_unsubscriber(type, EmailControllerHelper::UserOptionUnsubscriber)
+    DiscoursePluginRegistry.register_email_unsubscribe_option({ type => user_option }, self)
+  end
+
   # Let plugin define custom unsubscribe keys,
   # set custom instance variables on the `EmailController#unsubscribe` action,
   # and describe what unsubscribing for that key does.
   #
-  # The method receives a class that inherits from `Email::BaseEmailUnsubscriber`.
+  # The method receives a class that inherits from `EmailControllerHelper::BaseEmailUnsubscriber`.
   # Take a look at it to know how to implement your child class.
   #
   # In conjunction with this, you'll have to:
@@ -2057,5 +2083,14 @@ class Plugin::Instance
       use_new_show_route: true,
       auto_generated: true,
     }
+  end
+
+  def pending_migration_error?(error)
+    if error.is_a?(ActiveRecord::StatementInvalid)
+      error.message.to_s.include?("PG::UndefinedTable")
+    else
+      # Raised by Rails when an enum's column has not been added yet
+      error.message.to_s.start_with?("Undeclared attribute type for enum")
+    end
   end
 end

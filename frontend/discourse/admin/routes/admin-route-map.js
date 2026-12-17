@@ -36,7 +36,8 @@ export default function () {
       function () {
         this.route("settings", { path: "/" });
         this.route("serverSettings", { path: "/server-settings" });
-        this.route("previewDigest", { path: "/preview-digest" });
+        this.route("previewDigest", { path: "/preview" });
+        this.route("previewDigestLegacy", { path: "/preview-digest" });
         this.route("advancedTest", { path: "/advanced-test" });
         this.route(
           "adminEmailTemplates",
@@ -103,6 +104,7 @@ export default function () {
           function () {
             this.route("new");
             this.route("edit", { path: "/:id" });
+            this.route("translations", { path: "/:id/translations" });
           }
         );
         this.route(

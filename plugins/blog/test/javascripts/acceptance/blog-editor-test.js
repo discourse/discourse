@@ -160,10 +160,14 @@ acceptance("Blog editor", function (needs) {
       );
     assert
       .dom('[data-topic-id="124"] .blog-dashboard__edit-private')
-      .hasText("Edit", "live articles are edited through their working copy");
+      .hasAria(
+        "label",
+        "Edit",
+        "live articles are edited through their working copy"
+      );
     assert
       .dom('[data-topic-id="123"] .blog-dashboard__edit-private')
-      .hasText("Edit", "drafts use the same edit action");
+      .hasAria("label", "Edit", "drafts use the same edit action");
     await click('[data-topic-id="124"] .blog-dashboard__more-actions');
     assert
       .dom(".blog-dashboard__discussion")
@@ -300,7 +304,11 @@ acceptance("Blog editor", function (needs) {
     await visit("/blog-editor");
     assert
       .dom('[data-topic-id="124"] .blog-dashboard__edit-private')
-      .hasText("Edit", "creating a working copy uses the same edit action");
+      .hasAria(
+        "label",
+        "Edit",
+        "creating a working copy uses the same edit action"
+      );
     await click('[data-topic-id="124"] .blog-dashboard__edit-private');
     assert.verifySteps(["prepare"], "a working copy is created on demand");
     assert.strictEqual(

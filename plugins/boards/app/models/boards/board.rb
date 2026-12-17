@@ -189,6 +189,10 @@ module Boards
       category_ids.present? || tag_ids.present?
     end
 
+    def lock_for_card_changes!
+      lock!("FOR NO KEY UPDATE")
+    end
+
     def topic_matches?(topic)
       return false unless has_constraints?
 

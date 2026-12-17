@@ -52,6 +52,14 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadPost do
       expect(build_tool.invoke).to include(status: "ok", post_id: post.id, username: nil)
     end
 
+    it "keeps direct admin post access when secured categories are suppressed" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+      expect(build_tool(read_private: true, user: Fabricate(:admin)).invoke[:content]).to eq(
+        post.raw,
+      )
+    end
+
     it "treats a live reply in a deleted topic as not found for an admin" do
       admin = Fabricate(:admin)
       topic.trash!(admin)

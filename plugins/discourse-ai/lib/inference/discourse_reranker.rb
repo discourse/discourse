@@ -8,15 +8,14 @@ module DiscourseAi
 
         headers["X-API-KEY"] = api_key if api_key.present?
 
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
         response =
-          conn.post(
-            endpoint,
-            { model: model, content: content, candidates: candidates }.to_json,
-            headers,
+          FinalDestination::HTTP.post(
+            URI(endpoint),
+            JSON.generate({ model: model, content: content, candidates: candidates }),
+            headers.merge({ "Content-Type" => "application/json" }),
           )
 
-        raise Net::HTTPBadResponse unless response.status == 200
+        raise Net::HTTPBadResponse unless response.code.to_i == 200
 
         JSON.parse(response.body, symbolize_names: true)
       end

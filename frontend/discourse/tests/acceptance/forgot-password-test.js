@@ -98,8 +98,12 @@ acceptance(
     test("requesting password reset", async function (assert) {
       await visit("/");
       await click("header .login-button");
+      await fillIn("#login-account-name", "someuser");
       await click("#forgot-password-link");
 
+      assert
+        .dom("#username-or-email")
+        .hasValue("", "omits the username when an email is required");
       assert
         .dom(".forgot-password-reset")
         .isDisabled("disables the button until the field is filled");
@@ -132,8 +136,11 @@ acceptance("Forgot password - email codes", function (needs) {
   test("verifies a reset code and lets the user change the account", async function (assert) {
     await visit("/");
     await click("header .login-button");
+    await fillIn("#login-account-name", "someuser");
     await click("#forgot-password-link");
-    await fillIn("#username-or-email", "someuser");
+    assert
+      .dom("#username-or-email")
+      .hasValue("someuser", "prefills the username when allowed");
     await click(".forgot-password-reset");
 
     assert.dom(".d-otp-input").exists("the modal requests a verification code");

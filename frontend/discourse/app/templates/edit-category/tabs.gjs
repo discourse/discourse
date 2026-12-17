@@ -65,11 +65,6 @@ export default class Tabs extends Component {
     <div
       class="edit-category-page {{if @controller.expandedMenu 'expanded-menu'}}"
     >
-      <EditCategoryTabsHorizontal
-        class="edit-category-page-header"
-        @controller={{@controller}}
-      />
-
       <Form
         @data={{@controller.formData}}
         @onDirtyCheck={{@controller.isLeavingForm}}
@@ -79,6 +74,11 @@ export default class Tabs extends Component {
         @validate={{@controller.validateForm}}
         as |form transientData|
       >
+        <EditCategoryTabsHorizontal
+          class="edit-category-page-header"
+          @controller={{@controller}}
+        />
+
         <form.Section
           class="edit-category-tab edit-category-tab-{{@controller.selectedTab}}"
         >

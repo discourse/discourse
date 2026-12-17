@@ -104,13 +104,12 @@ module PrettyText
 
     Discourse.plugins.each do |plugin|
       Dir
-        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.{js,js.es6}")
+        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.js")
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
+            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").delete_suffix(
+              ".js",
             )
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end

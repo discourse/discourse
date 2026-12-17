@@ -8,7 +8,8 @@ class BasicApiKeySerializer < ApplicationSerializer
              :created_at,
              :last_used_at,
              :revoked_at,
-             :expires_at
+             :expires_at,
+             :ip_access
 
   has_one :user, serializer: BasicUserSerializer, embed: :objects
   has_one :created_by, serializer: BasicUserSerializer, embed: :objects

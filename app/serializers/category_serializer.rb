@@ -18,6 +18,7 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   attributes :locale,
+             :simple_description,
              :read_restricted,
              :available_groups,
              :permission_groups,
@@ -134,6 +135,10 @@ class CategorySerializer < SiteCategorySerializer
   # editor payload.
   def can_manage_category_settings?
     scope&.can_manage_category_settings?(object)
+  end
+
+  def include_simple_description?
+    can_edit_category?
   end
 
   def include_group_permissions?

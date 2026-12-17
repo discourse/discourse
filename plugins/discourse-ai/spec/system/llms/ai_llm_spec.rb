@@ -16,7 +16,12 @@ RSpec.describe "Managing LLM configurations" do
   it "correctly sets defaults" do
     visit "/admin/plugins/discourse-ai/ai-models/new?type=llm"
 
-    find("[data-template-id='anthropic-claude-opus-5'] button").click()
+    within("[data-template-id='anthropic-claude-opus-5-5']") do
+      expect(page).to have_content(
+        I18n.t("js.discourse_ai.llms.model_description.anthropic-claude-opus-5-5"),
+      )
+      find("button").click
+    end
 
     secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
     secret_selector.expand
@@ -32,15 +37,26 @@ RSpec.describe "Managing LLM configurations" do
     expect(llm.api_key).to eq("abcd")
 
     preset = DiscourseAi::Completions::Llm.presets.find { |p| p[:id] == "anthropic" }
-    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5" }
+    model_preset = preset[:models].find { |m| m[:name] == "claude-opus-5-5" }
 
-    expect(llm.name).to eq("claude-opus-5")
+    expect(llm.name).to eq("claude-opus-5-5")
     expect(llm.url).to eq(preset[:endpoint])
     expect(llm.tokenizer).to eq(preset[:tokenizer].to_s)
     expect(llm.max_prompt_tokens.to_i).to eq(model_preset[:tokens])
     expect(llm.provider).to eq("anthropic")
     expect(llm.display_name).to eq(model_preset[:display_name])
-    expect(llm.provider_params["prompt_caching"]).to eq("tool_results")
+    expect(llm.provider_params).to include(
+      "prompt_caching" => "tool_results",
+      "enable_reasoning" => true,
+      "adaptive_thinking" => true,
+    )
+  end
+
+  it "falls back to manual configuration for a retired model template" do
+    visit "/admin/plugins/discourse-ai/ai-llms/new?llmTemplate=open_router-retired-model"
+
+    expect(form.field("name")).to have_value("")
+    expect(form.field("display_name")).to have_value("")
   end
 
   it "manually configures an LLM" do

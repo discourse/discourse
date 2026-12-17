@@ -32,7 +32,7 @@ const LoginPageCta = <template>
         {{/if}}
       {{/if}}
     </div>
-    <PluginOutlet @connectorTagName="div" @name="login-after-modal-footer" />
+    <PluginOutlet @name="login-after-modal-footer" />
   </div>
 </template>;
 

@@ -533,8 +533,6 @@ The field yields a single field object. The control component determined by `@ty
 
 `field.Control` is the control component determined by `@type`. You can pass control-specific attributes directly to it (e.g., `@height`, `@lang`, `placeholder`).
 
-> :information_source: `field.Control` is the supported API. Older yielded names such as `field.Input` are deprecated.
-
 ### field
 
 The yielded `field` object provides access to the field's data and helpers:
@@ -683,6 +681,7 @@ Common control arguments:
 - `@usedColors`: array of already-used colors
 - `@collapseSwatches`: collapse swatches into a menu
 - `@collapseSwatchesLabel`: label for the collapsed swatches button
+- `@hideEditPresets`: hide the admin link to category color settings for fixed palettes
 - `@allowNamedColors`: allow named colors instead of only hex values
 - `@fallbackValue`: value to restore on blur when left blank
 

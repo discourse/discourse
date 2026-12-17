@@ -45,7 +45,6 @@ export default class TopicCategory extends Component {
 
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="topic-category"
           @outletArgs={{lazyHash topic=@topic category=@topic.category}}
         />

@@ -33,7 +33,7 @@ describe "Command Center async stability" do
     sign_in(user)
     visit("/latest")
 
-    cdp.with_paused_request(%r{/search/query}) do |search_request|
+    cdp.with_paused_request(%r{/search/query\?.*term=elena\b}) do |search_request|
       command_center.open_with_shortcut
       expect(command_center).to be_open
 
@@ -56,30 +56,32 @@ describe "Command Center async stability" do
     sign_in(user)
     visit("/latest")
 
-    cdp.with_paused_request(%r{/u/search/users}) do |users_request|
-      command_center.open_with_shortcut
-      expect(command_center).to be_open
+    cdp.with_pending_requests(%r{/search/query}) do
+      cdp.with_paused_request(%r{/u/search/users\?.*term=helena\b}) do |users_request|
+        command_center.open_with_shortcut
+        expect(command_center).to be_open
 
-      command_center.append_query("helena")
-      users_request.wait
+        command_center.append_query("helena")
+        users_request.wait
 
-      expect(command_center).to have_item("category:#{helena_support_category.id}")
-      expect(command_center).to have_item("category:#{helena_guides_category.id}")
-      initial_category_ids = command_center.item_ids.select { |id| id.start_with?("category:") }
-      first_category_id = initial_category_ids.first
-      second_category_id = initial_category_ids.second
-      category_top_before = command_center.item_top(first_category_id)
+        expect(command_center).to have_item("category:#{helena_support_category.id}")
+        expect(command_center).to have_item("category:#{helena_guides_category.id}")
+        initial_category_ids = command_center.item_ids.select { |id| id.start_with?("category:") }
+        first_category_id = initial_category_ids.first
+        second_category_id = initial_category_ids.second
+        category_top_before = command_center.item_top(first_category_id)
 
-      command_center.press_arrow_down
-      expect(command_center).to have_selected_item(second_category_id)
+        command_center.press_arrow_down
+        expect(command_center).to have_selected_item(second_category_id)
 
-      users_request.resume
+        users_request.resume
 
-      expect(command_center).to have_item("user:helena")
-      ordered_groups = command_center.group_keys
-      expect(ordered_groups.index("categories")).to be < ordered_groups.index("users")
-      expect(command_center.item_top(first_category_id)).to eq(category_top_before)
-      expect(command_center).to have_selected_item(second_category_id)
+        expect(command_center).to have_item("user:helena")
+        ordered_groups = command_center.group_keys
+        expect(ordered_groups.index("categories")).to be < ordered_groups.index("users")
+        expect(command_center.item_top(first_category_id)).to eq(category_top_before)
+        expect(command_center).to have_selected_item(second_category_id)
+      end
     end
   end
 
@@ -101,7 +103,7 @@ describe "Command Center async stability" do
     command_center.fill_query("ele")
     expect(command_center).to have_item("user:elena")
 
-    cdp.with_paused_request(%r{/u/search/users}) do |follow_up_request|
+    cdp.with_paused_request(%r{/u/search/users\?.*term=elen\b}) do |follow_up_request|
       command_center.append_query("n")
       follow_up_request.wait
 

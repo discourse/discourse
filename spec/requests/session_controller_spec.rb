@@ -3935,6 +3935,26 @@ RSpec.describe SessionController do
           user.reload
         end
 
+        it "returns the signed provider redirect after an email code login" do
+          SiteSetting.enable_local_logins_via_code = true
+          get "/session/sso_provider",
+              params: Rack::Utils.parse_query(@sso.payload("secretForOverRainbow"))
+          expect(response).to redirect_to("/login")
+
+          code = EmailLoginCode.generate!(email: user.email).code
+          post "/session/login-code/verify.json", params: { email: user.email, code: }, xhr: true
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq("OK")
+          redirect_url = response.parsed_body["redirect_url"]
+          expect(redirect_url).to start_with("#{@sso.return_sso_url}?sso=")
+          expect(redirect_url).to eq(response.cookies["sso_destination_url"])
+          sso = DiscourseConnectProvider.parse(URI(redirect_url).query)
+          expect(sso.external_id).to eq(user.id.to_s)
+          expect(sso.no_2fa_methods).to eq(true)
+          expect(sso.confirmed_2fa).to be_nil
+        end
+
         it "redirects the user back to the SSO return url and indicates in the payload that they do not have 2fa methods" do
           sign_in(user)
           get "/session/sso_provider",
@@ -4832,6 +4852,12 @@ RSpec.describe SessionController do
   end
 
   describe "#destroy" do
+    def account_created_data
+      get "/u/account-created"
+      preloaded = Nokogiri.HTML5(response.body).at_css("script#data-preloaded").text
+      JSON.parse(JSON.parse(preloaded)["accountCreated"])
+    end
+
     it "removes the session variable and the auth token cookies" do
       user = sign_in(Fabricate(:user))
       delete "/session/#{user.username}.json"
@@ -4839,6 +4865,32 @@ RSpec.describe SessionController do
       expect(response.status).to eq(302)
       expect(session[:current_user_id]).to be_blank
       expect(response.cookies["_t"]).to be_blank
+    end
+
+    it "clears the cookie session so the next visitor of the browser cannot read the previous user's account" do
+      user = create_user
+      previous_session_cookie = cookies["_forum_session"]
+      expect(previous_session_cookie).to be_present
+
+      expect(account_created_data["email"]).to eq(user.email)
+
+      delete "/session/#{user.username}.json"
+      expect(response.status).to eq(302)
+      expect(cookies["_forum_session"]).not_to eq(previous_session_cookie)
+
+      expect(account_created_data.keys).not_to include("username", "email")
+      expect(response.body).not_to include(user.email)
+
+      put "/u/update-activation-email",
+          params: {
+            email: "new-owner@example.com",
+          },
+          headers: {
+            "Accept" => "application/json",
+          },
+          xhr: true
+      expect(response.status).to eq(403)
+      expect(user.reload.email).not_to eq("new-owner@example.com")
     end
 
     it "returns the redirect URL in the body for XHR requests" do

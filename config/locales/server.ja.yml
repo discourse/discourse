@@ -731,11 +731,11 @@ ja:
             linkable_type:
               invalid: "は有効ではありあません"
         api_key:
-          base:
-            at_least_one_granular_scope: "1 つ以上選択する必要があります"
           attributes:
             expires_at:
               in_the_past: "は未来である必要があります。"
+          base:
+            at_least_one_granular_scope: "1 つ以上選択する必要があります"
       <<: *errors
   uncategorized_category_name: "未分類"
   general_category_name: "一般"
@@ -765,8 +765,6 @@ ja:
     invalid_date: "日付のフォーマットが無効です。YYYY-MM-DD を使用してください"
   category:
     topic_prefix: "%{category} カテゴリについて"
-    replace_paragraph: "(この最初の段落を、新しいカテゴリの簡単な説明に置き換えてください。このガイダンスはカテゴリ選択エリアに表示されるため、200 文字未満で記述してください。)"
-    post_template: "%{replace_paragraph}\n\nより長い説明またはカテゴリのガイドラインやルールを記述するには次の段落を使用してください。\n\n- メンバーはなぜこのカテゴリを使用する必要がありますか？何のために使用されますか？\n\n- これと、ほかの既存のカテゴリでは何が異なりますか？\n\n- このカテゴリには、一般的にどのようなトピックが含まれますか？\n\n- このカテゴリが必要ですか？ほかのカテゴリとマージしたり、サブカテゴリ化することはできませんか？\n"
     errors:
       not_found: "カテゴリが見つかりません！"
       self_lockout: "カテゴリの権限を変更すると、自身のアクセスが失われます。続行してもよろしいですか？"
@@ -2351,7 +2349,6 @@ ja:
     default_composition_mode: "コミュニティーの作成ツールのデフォルトモードを設定する。リッチテキストモードでは、よりモダンでほとんどのユーザーが使い慣れた書き心地を得られます。Markdown モードはより技術的な知識を持つユーザーに適しています。メンバーは作成ツールのツールバーにあるトグルでモードを切り替えられます。"
     reviewable_ui_refresh: "レビューキューで実験的な新しい UI を使用できるグループ。"
     content_localization_use_default_locale_when_unsupported: "優先言語が 'content localization supported locales' に含まれていないユーザーに、サイトのデフォルトのロケールでローカライズされたコンテンツを配信する。"
-    floating_dismiss_topics_on_mobile: "モバイル版では、アクセスの簡易性とトピックリストの上部のスペースを空けるために「閉じる...」フローティングボタンを表示する"
     enable_simplified_category_creation: "より少ないオプションとクリーンなインターフェースによって、シンプルなカテゴリ作成フローを実現します。"
     errors:
       invalid_css_color: "無効な色です。色名または 16 進数値を入力してください。"
@@ -4551,13 +4548,6 @@ ja:
                 label: "登録"
               invite_only:
                 label: "招待のみ"
-          must_approve_users:
-            description: "メンバーアカウントを承認しますか？"
-            choices:
-              "no":
-                label: "いいえ。新しいメンバーはすぐに参加できます"
-              "yes":
-                label: "はい。新しいメンバーはモデレーターの承認が必要です"
   search_logs:
     graph_title: "検索数"
   onebox:
