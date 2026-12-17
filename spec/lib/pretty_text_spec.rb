@@ -2770,6 +2770,25 @@ HTML
       expect(PrettyText.cook("foo red:smile:wood :heart:")).to start_with("<p>bar redwood <img ")
     end
 
+    it "evaluates censorship after successive denied emoji removals" do
+      SiteSetting.emoji_deny_list = "heart|smile"
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo",
+        replacement: "bar",
+      )
+
+      cooked_merged = PrettyText.cook("foo red:sm:heart:ile:wood :star:")
+      expect(cooked_merged).to start_with("<p>bar redwood <img ")
+      expect(cooked_merged).to include('title=":star:"')
+
+      cooked_separated = PrettyText.cook("foo :sm:heart:ile: red :star:")
+      expect(cooked_separated).to start_with("<p>bar  #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked_separated).to include('title=":star:"')
+    end
+
     it "preserves word boundaries and Unicode wildcard counts alongside emojis" do
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "cat", replacement: "X")
       Fabricate(
@@ -3323,6 +3342,64 @@ HTML
       expect(cooked_html).to start_with(
         "<p><b>label</b> #{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
       )
+    end
+
+    it "preserves emoji phrase replacements with optional punctuation beside censored words" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '(?:\W{3} )?news :heart:',
+        replacement: ":star:",
+      )
+
+      cooked_prefix = PrettyText.cook("secret news :heart:")
+      expect(cooked_prefix).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} <img ")
+      expect(cooked_prefix).to include('title=":star:"')
+      expect(cooked_prefix).not_to include('title=":heart:"')
+
+      expect(PrettyText.cook("public news :heart:")).to include('title=":star:"')
+    end
+
+    it "preserves emoji phrase replacements with trailing optional punctuation beside censored words" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'news :heart:(?: \W{3})?',
+        replacement: ":star:",
+      )
+
+      cooked_suffix = PrettyText.cook("news :heart: secret")
+      expect(cooked_suffix).to include('title=":star:"')
+      expect(cooked_suffix).to include("> #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+      expect(cooked_suffix).not_to include('title=":heart:"')
+
+      cooked_punct = PrettyText.cook("news :heart: !!!")
+      expect(cooked_punct).to include('title=":star:"')
+      expect(cooked_punct).not_to include("!!!")
+
+      cooked_multi = PrettyText.cook("news :heart: secret and news :heart: public")
+      expect(cooked_multi.scan('title=":star:"').length).to eq(2)
+      expect(cooked_multi).to include("#{WordWatcher::REPLACEMENT_LETTER * 6} and ")
+    end
+
+    it "preserves explicit alternative emoji phrase replacements beside censored words" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'news :heart: \W{3}|news :heart:',
+        replacement: ":star:",
+      )
+
+      cooked_alt = PrettyText.cook("news :heart: secret")
+      expect(cooked_alt).to include('title=":star:"')
+      expect(cooked_alt).to include("> #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+      expect(cooked_alt).not_to include('title=":heart:"')
     end
 
     it "preserves regexp alternatives alongside emojis and lookarounds" do
