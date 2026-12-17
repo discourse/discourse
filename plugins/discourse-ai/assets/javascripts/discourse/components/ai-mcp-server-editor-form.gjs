@@ -7,7 +7,11 @@ import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
+<<<<<<< refs/backport/target
 import { and, eq, not } from "discourse/truth-helpers";
+=======
+import DiscourseURL from "discourse/lib/url";
+>>>>>>> refs/backport/source
 import { i18n } from "discourse-i18n";
 import AiSecretSelector from "./ai-secret-selector";
 
@@ -288,7 +292,8 @@ export default class AiMcpServerEditorForm extends Component {
 
     try {
       await this.persist(data, { transition: false, toast: false });
-      window.location.assign(this.args.model.oauthStartPath);
+      const response = await this.args.model.startOAuth();
+      DiscourseURL.redirectAbsolute(response.authorization_url);
     } catch (e) {
       this.handleError(e);
       this.isConnecting = false;
