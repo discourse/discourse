@@ -966,6 +966,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Read the group headers              | `groupHeaders()`                                                                                   |
 | Wait for a message                  | `waitForMessage(kind)`                                                                             |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` |
+| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                      |
 
 | Check                    | `assert.dSelect()`                                                                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -973,13 +974,16 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
 | Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
 | Single or multiple       | `isSingle`, `isMultiple`                                                                                                                |
+| The trigger              | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        |
 | The clear button         | `hasClear`, `hasNoClear`                                                                                                                |
 | The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
+| The hidden chip count    | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  |
 | The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    |
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
+| A row's icon             | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
 | The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
 | Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
@@ -995,6 +999,12 @@ the name it carries, which leaves out what a custom row adds around it.
 Each check returns the checker, so checks on one select can chain:
 `assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
 a longer chain takes more lines than separate checks.
+
+An icon is checked by its name, such as `globe`. The trigger's icon is the select's own `@icon`, or
+else the held option's icon or glyph. A glyph counts by the icon inside it, and an image glyph has
+no name. `option(value)` also reads a row's `icon`, and the icon that marks a held row as
+`selectedIcon`. `hasCaret` without an icon only looks for the caret. The hidden chip count is
+checked as it reads, such as `+2`.
 
 The label of the none row and the text of the create row are optional. Without them, the check
 only looks for the row. A locked value's chip is marked locked, and its remove control can't be
@@ -1031,12 +1041,15 @@ one of those elements to `assert.dom()`. `root` is the select's outer element. `
 element with the combobox role, for checks on what assistive technology reaches, such as its ARIA
 attributes or focus. `searchField` is the field a search types into, for its value or for raw
 input events. On a typeahead the two are the same input; on a button select or a list they are
-not. `optionElement` is one listed row, and `chipElement` one held chip. Each fails when its
-element is missing.
+not. `optionElement` is one listed row, and `chipElement` one held chip. The icon reads return the
+caret, the trigger's icon or one row's icon, for a check on its turn, size or image. Each fails
+when its element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the label, the placeholder, the messages, group headers, dividers and
-the search field. Reach the part through the helpers instead. A test that measures one of these
-parts, such as where a description sits, can turn the rule off for that line and say why.
+rows, descriptions, chips, the trigger with its caret, icon and caption, the label, the
+placeholder, the hidden chip count, the messages, group headers, dividers and the search field.
+Reach the part through the helpers instead, and measure it through an element read. A test with
+no read for the part it needs, such as one that reads the stylesheets, can turn the rule off for
+that line and say why.

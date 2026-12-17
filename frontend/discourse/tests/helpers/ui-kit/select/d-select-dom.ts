@@ -43,6 +43,10 @@ export interface DSelectOptionRead {
   disabled: boolean;
   /** Whether keyboard navigation is on this row. */
   active: boolean;
+  /** The icon the row draws before its label, or `null`. A glyph counts by the icon inside it. */
+  icon: string | null;
+  /** The icon that marks the row when it is held, or `null` when rows show a checkbox or nothing. */
+  selectedIcon: string | null;
   /** Whether the row is a held value that can't be removed. */
   locked: boolean;
   /** The row's `aria-posinset`, or `null` when it has none. */
@@ -98,6 +102,22 @@ export default class DSelectDOM {
         description
       );
     return new DSelectDOM({ root: element, description });
+  }
+
+  /**
+   * The name of an icon, or of the first icon inside a glyph, read from its `d-icon-<name>` class.
+   *
+   * @param element - An icon, a glyph that holds one, or `null`.
+   * @returns The icon's name, or `null` for an image or for no element.
+   */
+  static iconName(element: Element | null): string | null {
+    const icon = element?.matches(".d-icon")
+      ? element
+      : element?.querySelector(".d-icon");
+    const name = Array.from(icon?.classList ?? []).find((className) =>
+      className.startsWith("d-icon-")
+    );
+    return name ? name.slice("d-icon-".length) : null;
   }
 
   /**
@@ -326,6 +346,41 @@ export default class DSelectDOM {
     return this.filter?.value ?? "";
   }
 
+  /** The caption the trigger shows before the held value, or `null` when it shows none. */
+  get caption(): string | null {
+    const caption = this.root.querySelector(".d-select__caption");
+    return caption ? DSelectDOM.#text(caption) : null;
+  }
+
+  /** The trigger's caret, or `null` when it shows none, such as while a value loads. */
+  get caret(): Element | null {
+    return this.root.querySelector(".d-select__caret");
+  }
+
+  /**
+   * The icon the trigger shows before its label: the select's own icon, or else the held option's
+   * icon or glyph. Chips draw their own icons, which don't count.
+   */
+  get icon(): Element | null {
+    return (
+      this.root.querySelector(".d-select__leading-icon") ??
+      Array.from(
+        this.root.querySelectorAll(
+          ".d-select__selection-icon, .d-select__glyph"
+        )
+      ).find((icon) => !icon.closest(".d-select__chip")) ??
+      null
+    );
+  }
+
+  /** The count shown for the chips the select hides, such as `+2`, or `null` when it hides none. */
+  get moreChips(): string | null {
+    const count =
+      this.root.querySelector(".d-select__chips-more") ??
+      this.panel?.querySelector(".d-select__chips-more");
+    return count ? DSelectDOM.#text(count) : null;
+  }
+
   /** Returns only options belonging to this select, excluding section headings. */
   options(panel: HTMLElement): HTMLElement[] {
     return Array.from(
@@ -422,6 +477,11 @@ export default class DSelectDOM {
     );
   }
 
+  /** The icon or glyph a listed row draws before its label, or `null` when it draws none. */
+  optionIcon(row: Element): Element | null {
+    return row.querySelector(".d-select__option-icon, .d-select__glyph");
+  }
+
   /** The listed row for `value`. Requires an open select, and fails when no row has it. */
   optionElement(value: unknown): HTMLElement {
     const row = this.options(this.#openPanel()).find(
@@ -455,6 +515,10 @@ export default class DSelectDOM {
         selected: row.getAttribute("aria-selected") === "true",
         disabled: row.getAttribute("aria-disabled") === "true",
         active: row.classList.contains("--active"),
+        icon: DSelectDOM.iconName(this.optionIcon(row)),
+        selectedIcon: DSelectDOM.iconName(
+          row.querySelector("svg.d-select__option-selected-icon")
+        ),
         locked: row.classList.contains("--locked"),
         position: position == null ? null : Number(position),
         setSize: setSize == null ? null : Number(setSize),
