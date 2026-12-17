@@ -1546,16 +1546,16 @@ module(
       await click("[role='combobox']");
       assert.deepEqual(names(), ["Apple", "Banana"]);
 
-      dSelect().search("b", { settle: false });
+      // These searches don't settle: the skeleton shows only while an answer is pending.
+      const typed = dSelect().search("b", { settle: false });
       assert.true(Boolean(answers.b), "the query is asked at once");
-      await rerender();
+      await typed;
       assert.deepEqual(names(), [], "the earlier rows are gone");
       assert
         .dom(".d-select__skeleton")
         .exists("the skeleton shows in the keystroke's render");
 
-      dSelect().search("bi", { settle: false });
-      await rerender();
+      await dSelect().search("bi", { settle: false });
       assert.deepEqual(
         names(),
         [],
@@ -1790,12 +1790,13 @@ module(
       latest("").resolve(ITEMS);
       await opening;
 
-      dSelect().search("a", { settle: false });
+      // These searches don't settle: each load answers only when the test resolves it.
+      await dSelect().search("a", { settle: false });
       await waitUntil(() => latest("a"));
       latest("a").resolve([ITEMS[0]]);
       await rerender();
       announce.resetHistory();
-      dSelect().search("ab", { settle: false });
+      await dSelect().search("ab", { settle: false });
       await waitUntil(() => latest("ab"));
       try {
         await new Promise((resolve) => setTimeout(resolve, 100));

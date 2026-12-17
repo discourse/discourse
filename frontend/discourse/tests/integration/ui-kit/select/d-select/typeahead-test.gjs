@@ -9,7 +9,6 @@ import {
   findAll,
   focus,
   render,
-  rerender,
   settled,
   setupOnerror,
   triggerEvent,
@@ -1791,10 +1790,9 @@ module(
           <template><DSelect @minChars={{4}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
-        await rerender();
-        dSelect().search("ab", { settle: false });
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("ab");
 
         assert.deepEqual(hints(), ["Keep typing 2 more characters…"]);
       });
@@ -1804,10 +1802,9 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
-        await rerender();
-        dSelect().search("app", { settle: false });
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("app");
 
         assert.deepEqual(hints(), [], "the query reached the minimum");
 
@@ -1815,8 +1812,8 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
-        await rerender();
+        // Don't settle: the panel must close while the hint is still waiting to be spoken.
+        await dSelect().search("a", { settle: false });
         assert.dom(".d-select__min-chars").exists("the hint is showing");
         await dSelect(".d-select").close();
 

@@ -1036,10 +1036,12 @@ a row, and fail for a row that isn't listed. `hasDividersBefore` names the row b
 in order, so it also says there are no others. Group headers are checked and read by the text they
 show, which a `:groupHeader` block can change.
 
-`search` and `paste` wait for the select to settle. To check what it shows before it answers,
-pass `{ settle: false }`: the text goes into a search field that is already there, and `paste`
-returns its event at once. `defaultPrevented` on that event says whether the select took the
-paste.
+`search` and `paste` wait for the select to settle. To check what it shows before it answers, pass
+`{ settle: false }`: the text goes into a search field that is already there, and the promise
+resolves once the select has rendered, without waiting for its timers or requests. The text goes in
+before the call returns, so a check made before awaiting sees what the select did at once. `paste`
+resolves with its event, and `defaultPrevented` on it says whether the select took the paste. Say at
+the call why the test must not settle.
 
 A windowed list mounts only the rows in view. Lists render every row in tests unless a test turns
 windowing on. On a windowed list, a check that needs every row (an absence, the whole list, a

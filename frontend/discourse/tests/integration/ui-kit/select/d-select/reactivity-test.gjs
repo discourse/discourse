@@ -1113,7 +1113,8 @@ module(
           timeout: 3000,
           timeoutMessage: "the context change never re-queried",
         });
-        dSelect().search("1", { settle: false });
+        // These searches don't settle: the context's reload waits until the test answers it.
+        await dSelect().search("1", { settle: false });
         await beforeFeedback();
 
         assert.false(
@@ -1125,7 +1126,7 @@ module(
           ?.click();
         assert.true(onChange.notCalled, "nor can one be clicked");
 
-        dSelect().search("", { settle: false });
+        await dSelect().search("", { settle: false });
         await beforeFeedback();
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
@@ -1133,7 +1134,7 @@ module(
         );
 
         await answerPending();
-        dSelect().search("2", { settle: false });
+        await dSelect().search("2", { settle: false });
         await beforeFeedback();
         assert.deepEqual(
           optionLabels(),

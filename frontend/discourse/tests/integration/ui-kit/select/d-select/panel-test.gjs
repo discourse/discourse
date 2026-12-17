@@ -864,7 +864,8 @@ module(
       await click("[role='combobox']");
       const before = find(PANEL).offsetHeight;
 
-      dSelect().search("g", { settle: false });
+      // Don't settle: the panel is measured while skeleton rows stand in for the results.
+      await dSelect().search("g", { settle: false });
       await waitUntil(() => find(".d-select__skeleton"), { timeout: 1000 });
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => requestAnimationFrame(resolve));

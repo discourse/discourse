@@ -1289,19 +1289,26 @@ module(
         assert.dSelect(select).hasOptions([2]);
       });
 
-      test("search without settling types at once and returns nothing to wait for", async function (assert) {
-        await render(<template><DSelect @options={{ITEMS}} /></template>);
+      test("search without settling types at once and waits only for the render", async function (assert) {
+        const announce = sinon.spy(
+          this.owner.lookup("service:a11y"),
+          "announce"
+        );
+        const hintSpoken = () =>
+          announce.calledWithMatch(sinon.match(/Keep typing/));
+        await render(
+          <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
+        );
         const select = dSelect();
 
-        assert.strictEqual(
-          select.search("ban", { settle: false }),
-          undefined,
-          "nothing to await"
-        );
-        assert.strictEqual(select.query(), "ban", "the text is in the field");
+        const typed = select.search("b", { settle: false });
+        assert.strictEqual(select.query(), "b", "the text is in the field");
+        await typed;
+        assert.dSelect(select).hasMessage("minChars", undefined, "it rendered");
+        assert.false(hintSpoken(), "the hint's timer hasn't run");
 
         await settled();
-        assert.dSelect(select).isOpen().hasOptions([2]);
+        assert.true(hintSpoken(), "settling runs it");
       });
 
       test("paste hands its text to the select's parser and settles", async function (assert) {
@@ -1355,10 +1362,12 @@ module(
         );
       });
 
-      test("paste without settling returns the event before the parser answers", async function (assert) {
+      test("paste without settling pastes at once and waits only for the render", async function (assert) {
         const onChange = sinon.spy();
         let answer;
-        const parsePaste = () => new Promise((resolve) => (answer = resolve));
+        const parsePaste = sinon.spy(
+          () => new Promise((resolve) => (answer = resolve))
+        );
         await render(
           <template>
             <DSelect
@@ -1371,9 +1380,15 @@ module(
         );
         const select = dSelect();
 
-        const event = select.paste("Apple", { settle: false });
-        assert.true(event.defaultPrevented, "the event comes back at once");
-        assert.true(onChange.notCalled, "nothing is added yet");
+        const pasting = select.paste("Apple", { settle: false });
+        assert.true(parsePaste.calledOnce, "the parser is asked at once");
+        const event = await pasting;
+        assert.true(event.defaultPrevented, "the select took the paste");
+        assert.dSelect(select).hasPendingUpdate("it rendered");
+        assert.true(
+          onChange.notCalled,
+          "nothing is added before the parser answers"
+        );
 
         answer([ITEMS[0]]);
         await settled();

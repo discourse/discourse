@@ -9,7 +9,6 @@ import {
   findAll,
   focus,
   render,
-  rerender,
   settled,
   triggerKeyEvent,
 } from "@ember/test-helpers";
@@ -2625,9 +2624,9 @@ module(
       await fillIn("[role='combobox']", "bl");
       this.announce.resetHistory();
 
+      // Don't settle between queries: the report for "b" must still be waiting when "bi" is typed.
       for (const query of ["b", "bi"]) {
-        dSelect().search(query, { settle: false });
-        await rerender();
+        await dSelect().search(query, { settle: false });
       }
       assert
         .dom("[role='option'].--active")
