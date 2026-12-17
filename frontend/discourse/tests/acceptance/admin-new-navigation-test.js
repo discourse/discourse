@@ -133,6 +133,19 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.verifySteps(["new sam", "staff undefined"]);
   });
 
+  test("email log filters in the tab URL are applied", async function (assert) {
+    pretender.get("/admin/email-logs/sent.json", (request) => {
+      assert.step(request.queryParams.address);
+      return response([]);
+    });
+
+    await visit(
+      "/admin/features/advanced/email-logs/sent?address=sam%40example.com"
+    );
+
+    assert.verifySteps(["sam@example.com"]);
+  });
+
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
     await visit("/admin");
 
