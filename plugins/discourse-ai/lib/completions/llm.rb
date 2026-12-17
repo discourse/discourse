@@ -666,8 +666,8 @@ module DiscourseAi
             tempfile.flush
             SandboxedDocumentExtractor.extract_pdf_pages(
               tempfile.path,
-              timeout: 10,
-              cpu_seconds: 10,
+              timeout: 30,
+              cpu_seconds: 30,
               max_output_bytes: 10 * 1024 * 1024,
             )
           end

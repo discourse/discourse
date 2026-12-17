@@ -123,7 +123,7 @@ module DiscourseAi
       end
 
       def allowed_href?(href)
-        return true if href.start_with?("/", "#", "?")
+        return true if href.start_with?("/", "#", "?") && !href.start_with?("//")
 
         scheme = href[/\A([a-z][a-z0-9+.-]*):/i, 1]
         return false if scheme.nil?
