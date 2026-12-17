@@ -510,6 +510,22 @@ module(
       );
     });
 
+    test("the pointer's row wins when the browser places the caret on the next line", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_LEVEL_DOC);
+      const { view } = editor;
+      const nested = find(".ProseMirror > ul > li > ul > li");
+      const sibling = findAll(".ProseMirror > ul > li")[1];
+      sinon
+        .stub(view, "posAtCoords")
+        .returns({ pos: view.posAtDOM(sibling, 0) });
+      await dragOnto(view, sibling, nested, { after: true });
+      assert.strictEqual(
+        editor.value,
+        "* Parent\n  * Nested\n  * Sibling",
+        "dropping just inside the nested item keeps that depth"
+      );
+    });
+
     test("a list item cannot be dropped into its own descendants", async function (assert) {
       const [editor] = await setupRichEditor(assert, NESTED_LEVEL_DOC);
       const { view } = editor;

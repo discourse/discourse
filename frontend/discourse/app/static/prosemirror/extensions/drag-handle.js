@@ -610,6 +610,14 @@ class DragHandleView {
       if ($pos.depth !== 0) {
         const target = this.#resolveBlockAt($pos);
         if (target) {
+          // A caret hit test may snap to the next line even while the
+          // pointer is still inside the bottom edge of a nested item.
+          if (this.#dragTarget) {
+            const bounds = target.dom.getBoundingClientRect();
+            if (event.clientY < bounds.top || event.clientY > bounds.bottom) {
+              return this.#nearestBlockAt(event.clientX, event.clientY);
+            }
+          }
           return target;
         }
       }
