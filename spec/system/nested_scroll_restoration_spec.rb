@@ -78,21 +78,18 @@ RSpec.describe "Nested view scroll restoration" do
     nested_view.scroll_to_post(target_post)
     saved_position = nested_view.current_scroll_position
 
-    nested_view.with_root_pagination_paused(topic) do |pagination|
-      nested_view.reload_with_pending_pagination
-      pagination.wait
-      expect(nested_view).to have_root_post_count(20)
+    centered_post_number =
+      nested_view.reload_with_paused_pagination(topic) do
+        expect(nested_view).to have_root_post_count(20)
+        restored_position = nested_view.current_scroll_position
+        after_user_scroll_position = nested_view.user_scroll_by(distance: -1000)
+        expect(restored_position).to be < saved_position
+        expect(after_user_scroll_position).to be < restored_position - 500
+        nested_view.centered_root_post_number
+      end
 
-      restored_position = nested_view.current_scroll_position
-      after_user_scroll_position = nested_view.user_scroll_by(distance: -1000)
-      centered_post_number = nested_view.centered_root_post_number
-      pagination.resume
-
-      expect(restored_position).to be < saved_position
-      expect(after_user_scroll_position).to be < restored_position - 500
-      expect(nested_view).to have_root_post_count(40)
-      expect(nested_view.scroll_position_after_restore_window).to be < saved_position
-      expect(nested_view.centered_root_post_number).to eq(centered_post_number)
-    end
+    expect(nested_view).to have_root_post_count(40)
+    expect(nested_view.scroll_position_after_restore_window).to be < saved_position
+    expect(nested_view.centered_root_post_number).to eq(centered_post_number)
   end
 end
