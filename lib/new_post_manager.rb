@@ -351,7 +351,7 @@ class NewPostManager
     post =
       Post.new(
         raw: raw,
-        topic_id: @args[:topic_id].presence&.to_i,
+        topic_id: @args[:topic_id],
         user: @user,
         acting_user: effective_user,
         skip_validation: @args[:skip_validations],
