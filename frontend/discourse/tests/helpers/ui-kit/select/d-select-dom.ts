@@ -13,6 +13,20 @@ export type DSelectTarget =
   | HTMLElement
   | { root(): HTMLElement; readonly description: string };
 
+/** The element that shows each message the open list can show, by kind. */
+const MESSAGES = {
+  empty: ".d-select__empty",
+  error: ".d-select__error",
+  limit: ".d-select__limit",
+  loading: ".d-select__loading-status",
+  minChars: ".d-select__min-chars",
+  moreResults: ".d-select__narrow",
+  typeHint: ".d-select__type-hint",
+} as const;
+
+/** A message the open list can show: the empty result, a limit, a hint, an error or loading. */
+export type DSelectMessageKind = keyof typeof MESSAGES;
+
 /** What a test reads from one listed row. */
 export interface DSelectOptionRead {
   /** The row's `data-value`: the option's value as a string, `""` for the none row. */
@@ -357,6 +371,25 @@ export default class DSelectDOM {
       ),
       locked: DSelectDOM.isLocked(chip),
     }));
+  }
+
+  /**
+   * The text the open list shows for a message, or `null` when it shows none. An error's text
+   * leaves out its retry button. Requires an open select.
+   */
+  message(kind: DSelectMessageKind): string | null {
+    if (!Object.hasOwn(MESSAGES, kind)) {
+      throw new Error(
+        `DSelect ${this.description}: unknown message kind ${String(kind)}`
+      );
+    }
+    const element = this.#openPanel().querySelector(MESSAGES[kind]);
+    if (!element) {
+      return null;
+    }
+    return DSelectDOM.#text(
+      element.querySelector(".d-select__error-message") ?? element
+    );
   }
 
   /** The listed row for `value`. Requires an open select, and fails when no row has it. */

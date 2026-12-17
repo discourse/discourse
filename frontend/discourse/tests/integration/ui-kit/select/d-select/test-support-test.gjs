@@ -1859,7 +1859,7 @@ module(
           .hasOptionLabels(["Fruit: Apple", "Fruit: Beet"])
           .hasOptionDescription(1, "Crisp")
           .hasNoOptionDescription(2)
-          .hasNoEmptyMessage();
+          .hasNoMessage("empty");
         const listed = captured(assert, () => {
           assert
             .dSelect(select)
@@ -1870,15 +1870,15 @@ module(
           assert.dSelect(select).hasOptionDescription(3, "Crisp");
           assert.dSelect(select).hasNoOptionDescription(1);
           assert.dSelect(select).hasNoOptionDescription(3);
-          assert.dSelect(select).hasEmptyMessage("Nothing grows here");
+          assert.dSelect(select).hasMessage("empty", "Nothing grows here");
         });
 
         await select.search("zzz");
-        assert.dSelect(select).hasEmptyMessage("Nothing grows here");
+        assert.dSelect(select).hasMessage("empty", "Nothing grows here");
         const empty = captured(assert, () => {
-          assert.dSelect(select).hasEmptyMessage("Nothing here");
-          assert.dSelect(select).hasEmptyMessage("Nothing grows");
-          assert.dSelect(select).hasNoEmptyMessage();
+          assert.dSelect(select).hasMessage("empty", "Nothing here");
+          assert.dSelect(select).hasMessage("empty", "Nothing grows");
+          assert.dSelect(select).hasNoMessage("empty");
         });
 
         assert.deepEqual(
@@ -1886,6 +1886,120 @@ module(
           Array(11).fill(false),
           "each wrong expectation fails"
         );
+      });
+
+      test("checks and reads each message the open list shows", async function (assert) {
+        const many = () => ({ options: ITEMS, total: 30 });
+        const failing = () => Promise.reject(new Error("load failed"));
+
+        await render(
+          <template>
+            <div class="min-chars"><DSelect
+                @minChars={{3}}
+                @options={{ITEMS}}
+                @texts={{hash minChars="Keep typing"}}
+              /></div>
+            <div class="limit"><DSelect
+                @maximum={{2}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @texts={{hash maximum="Full"}}
+                @value={{array 1 2}}
+              /></div>
+            <div class="type-hint"><DSelect
+                @allowCreate={{true}}
+                @createOption={{createTyped}}
+                @options={{ITEMS}}
+                @texts={{hash typeHint="Or add one"}}
+              /></div>
+            <div class="more-results"><DSelect
+                @debounce={{false}}
+                @load={{many}}
+                @maxLoaded={{3}}
+                @texts={{hash maxLoaded="Narrow it"}}
+              /></div>
+            <div class="error"><DSelect
+                @debounce={{false}}
+                @load={{failing}}
+                @texts={{hash loadError="Broken"}}
+              /></div>
+          </template>
+        );
+
+        for (const [host, kind, text] of [
+          ["min-chars", "minChars", "Keep typing"],
+          ["limit", "limit", "Full"],
+          ["type-hint", "typeHint", "Or add one"],
+          ["more-results", "moreResults", "Narrow it"],
+          ["error", "error", "Broken"],
+        ]) {
+          const select = dSelect(`.${host} .d-select`);
+          await select.open();
+
+          assert.strictEqual(select.message(kind), text, `${kind}: read`);
+          assert.strictEqual(
+            select.message("empty"),
+            null,
+            `${kind}: no other`
+          );
+          assert.dSelect(select).hasMessage(kind).hasMessage(kind, text);
+          const results = captured(assert, () => {
+            assert.dSelect(select).hasMessage(kind, "Something else");
+            assert.dSelect(select).hasNoMessage(kind);
+            assert.dSelect(select).hasMessage("empty");
+          });
+          assert.deepEqual(
+            results.map((result) => result.result),
+            [false, false, false],
+            `${kind}: each wrong expectation fails`
+          );
+
+          await select.close();
+          const closed = captured(assert, () =>
+            assert.dSelect(select).hasNoMessage(kind)
+          );
+          assert.false(closed[0].result, `${kind}: a closed select fails`);
+          assert.throws(
+            () => select.message(kind),
+            /closed/,
+            `${kind}: a closed select can't be read`
+          );
+        }
+        assert.throws(
+          () => dSelect(".limit .d-select").message("nope"),
+          /unknown message kind nope/
+        );
+      });
+
+      test("waitForMessage waits for a message that shows while a load is pending", async function (assert) {
+        let release;
+        const answer = new Promise((resolve) => (release = resolve));
+        const slow = () => answer;
+
+        await render(
+          <template>
+            <DSelect
+              @debounce={{false}}
+              @load={{slow}}
+              @loadingStatus={{true}}
+              @texts={{hash loadingLabel="Fetching"}}
+            />
+          </template>
+        );
+        const select = dSelect();
+        const waiting = select.waitForMessage("loading");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        assert
+          .dSelect(select)
+          .isClosed("the wait starts before the list opens");
+        const opening = select.open();
+
+        await waiting;
+        assert.dSelect(select).hasMessage("loading", "Fetching");
+
+        release(ITEMS);
+        await opening;
+        assert.dSelect(select).hasNoMessage("loading");
       });
     });
 

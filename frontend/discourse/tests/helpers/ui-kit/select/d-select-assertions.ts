@@ -1,5 +1,6 @@
 import QUnit from "qunit";
 import DSelectDOM, {
+  type DSelectMessageKind,
   type DSelectTarget,
 } from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
@@ -115,15 +116,6 @@ export class DSelectAssertions {
   }
 
   /** Checks the text the open panel shows when no option matches. */
-  hasEmptyMessage(text: string, message?: string): this {
-    this.#withPanel((panel) => {
-      this.context
-        .dom(panel.querySelector(".d-select__empty"))
-        .hasText(text, this.#message(`has empty message ${text}`, message));
-    }, message);
-    return this;
-  }
-
   /**
    * Checks the held label: the text a typeahead's input or the trigger shows. Fails on a
    * multi-select, which holds chips.
@@ -172,6 +164,23 @@ export class DSelectAssertions {
       this.#lockedValues.includes(String(value)),
       this.#message(`has locked value ${String(value)}`, message)
     );
+    return this;
+  }
+
+  /** Checks the open list shows the `kind` message, with exactly `text` when given. */
+  hasMessage(kind: DSelectMessageKind, text?: string, message?: string): this {
+    this.#withPanel(() => {
+      const shown = this.#dom.message(kind);
+      this.context.pushResult({
+        result: shown != null && (text == null || shown === text),
+        actual: shown,
+        expected: text ?? `a ${kind} message`,
+        message: this.#message(
+          `has ${kind} message${text == null ? "" : ` ${text}`}`,
+          message
+        ),
+      });
+    }, message);
     return this;
   }
 
@@ -226,15 +235,6 @@ export class DSelectAssertions {
   }
 
   /** Checks the open panel doesn't say that no option matches. */
-  hasNoEmptyMessage(message?: string): this {
-    this.#withPanel((panel) => {
-      this.context
-        .dom(panel.querySelector(".d-select__empty"))
-        .doesNotExist(this.#message("has no empty message", message));
-    }, message);
-    return this;
-  }
-
   /** Checks no listbox shows: the select is closed, or its panel has no rows to pick. */
   hasNoListbox(message?: string): this {
     this.context
@@ -249,6 +249,20 @@ export class DSelectAssertions {
       this.#lockedValues.includes(String(value)),
       this.#message(`has no locked value ${String(value)}`, message)
     );
+    return this;
+  }
+
+  /** Checks the open list shows no `kind` message. */
+  hasNoMessage(kind: DSelectMessageKind, message?: string): this {
+    this.#withPanel(() => {
+      const shown = this.#dom.message(kind);
+      this.context.pushResult({
+        result: shown == null,
+        actual: shown,
+        expected: null,
+        message: this.#message(`has no ${kind} message`, message),
+      });
+    }, message);
     return this;
   }
 

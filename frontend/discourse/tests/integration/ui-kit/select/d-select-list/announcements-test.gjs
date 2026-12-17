@@ -153,7 +153,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       await focus(input());
 
-      assert.dSelect(".d-select.--list").hasNoEmptyMessage();
+      assert.dSelect(".d-select.--list").hasNoMessage("empty");
       assert.strictEqual(this.announce.callCount, 0, "nothing is spoken");
 
       await type("zzz");

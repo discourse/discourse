@@ -962,6 +962,8 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | Read the held value and name        | `value()`, `name()`                                                                                |
 | Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     |
 | Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            |
+| Read a message                      | `message(kind)`                                                                                    |
+| Wait for a message                  | `waitForMessage(kind)`                                                                             |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` |
 
 | Check                    | `assert.dSelect()`                                                                                                                      |
@@ -978,7 +980,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
 | The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
-| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                                            |
+| Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
 form. A check that states a whole value, such as the held value, the label or the whole list, has
@@ -1000,6 +1002,12 @@ Actions open the select when they need its list, so `select` and `remove` work o
 search field is in its list first. Checks and reads of the rows need an open select and fail on a
 closed one, so open it first. A negative check can't pass because the list is closed.
 
+The open list shows a message for an empty result, a limit, a hint, an error or a load. Its kind
+is one of `empty`, `limit`, `minChars`, `typeHint`, `moreResults`, `error` and `loading`. The text
+is optional in `hasMessage`, and an error's text leaves out its retry button. A message that shows
+while a load is pending can't be checked after the select settles, because settling waits for the
+load. `waitForMessage` waits for it instead.
+
 `search` and `paste` wait for the select to settle. To check what it shows before it answers,
 pass `{ settle: false }`: the text goes into a search field that is already there, and `paste`
 returns its event at once. `defaultPrevented` on that event says whether the select took the
@@ -1020,6 +1028,6 @@ element is missing.
 Reads return what is on the page now, without waiting, so check through the assertions.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the label, the placeholder, the empty message and the search field.
+rows, descriptions, chips, the label, the placeholder, the messages and the search field.
 Reach the part through the helpers instead. A test that measures one of these parts, such as where
 a description sits, can turn the rule off for that line and say why.
