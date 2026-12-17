@@ -85,15 +85,8 @@ module DiscourseAi
         rlimits = { cpu_seconds:, file_size_bytes: 0, open_files: DEFAULT_OPEN_FILES }
         rlimits[:memory_bytes] = memory_bytes if !RUBY_PLATFORM.include?("darwin")
 
-        env = {
-          "PATH" => ENV["PATH"].to_s,
-          "HOME" => "/tmp",
-          "TMPDIR" => "/tmp",
-          "MALLOC_ARENA_MAX" => "2",
-        }
-        if format == "html"
-          env["DISCOURSE_ALLOWED_HREF_SCHEMES"] = SiteSetting.allowed_href_schemes.to_s
-        end
+        extra_args =
+          format == "html" ? ["--allowed-href-schemes", SiteSetting.allowed_href_schemes.to_s] : []
 
         Discourse::SafeExec.capture(
           RbConfig.ruby,
@@ -102,10 +95,16 @@ module DiscourseAi
           SCRIPT_PATH,
           format,
           path,
+          *extra_args,
           read: read_paths,
           execute: execute_paths,
           timeout:,
-          env:,
+          env: {
+            "PATH" => ENV["PATH"].to_s,
+            "HOME" => "/tmp",
+            "TMPDIR" => "/tmp",
+            "MALLOC_ARENA_MAX" => "2",
+          },
           unsetenv_others: true,
           rlimits:,
           seccomp_deny_network: true,
