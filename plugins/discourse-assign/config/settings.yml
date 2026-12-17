@@ -40,6 +40,7 @@ discourse_assign:
     default: "/u/{username}/activity/assigned"
     admin_tab: assign/settings
   assign_mailer:
+    client: true
     default: "never"
     enum: "AssignMailerSiteSettings"
     admin_tab: assign/settings

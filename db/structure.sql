@@ -14081,7 +14081,8 @@ CREATE TABLE public.user_options (
     chat_channel_list_filter_starred integer DEFAULT 0 NOT NULL,
     chat_channel_list_filter_dms integer DEFAULT 0 NOT NULL,
     event_reminder_preference integer DEFAULT 0 NOT NULL,
-    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    email_level_when_assigned integer
 );
 
 
@@ -27508,10 +27509,13 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261217162113'),
 ('20261217024906'),
 ('20261217024903'),
 ('20261216225114'),
+('20261216155718'),
 ('20261216114454'),
+('20261215211536'),
 ('20261215163826'),
 ('20261215055845'),
 ('20261215015105'),

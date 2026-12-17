@@ -56,7 +56,7 @@ after_initialize do
     end
   end
 
-  %i[current_user user admin_detailed_user].each do |serializer|
+  %i[current_user user].each do |serializer|
     add_to_serializer(serializer, :is_rewind_active) do
       DiscourseRewind.rewind_period? && object.created_at <= 1.month.ago
     end

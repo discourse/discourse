@@ -1205,6 +1205,12 @@ describe PostRevisor do
         expect(category.description).to be_blank
       end
 
+      it "can sync the category description without revising the post" do
+        post.update_column(:cooked, "<p>#{new_description}</p>")
+        post_revisor.update_category_description
+        expect(category.reload.description).to eq(new_description)
+      end
+
       context "with one paragraph description" do
         before do
           post_revisor.revise!(post.user, raw: new_description)

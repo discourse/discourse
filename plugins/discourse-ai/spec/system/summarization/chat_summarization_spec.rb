@@ -5,6 +5,9 @@ RSpec.describe "Summarize a chat channel" do
   fab!(:other_user, :user)
   fab!(:group)
   fab!(:channel, :chat_channel)
+  fab!(:earliest_message) do
+    Fabricate(:chat_message, chat_channel: channel, user: other_user, created_at: 2.days.ago)
+  end
   fab!(:old_message) do
     Fabricate(:chat_message, chat_channel: channel, user: other_user, message: "Old discussion")
   end
@@ -155,7 +158,7 @@ RSpec.describe "Summarize a chat channel" do
 
       chat.visit_channel(other_channel)
       expect(page).to have_no_css(".chat-channel-summary-panel")
-      expect(page).to have_no_css(".c-navbar__ai-summary-btn.active")
+      expect(page).to have_no_css(".c-navbar__ai-summary-btn")
 
       chat.visit_channel(channel)
       expect(page).to have_no_css(".chat-channel-summary-panel")

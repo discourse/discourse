@@ -45,6 +45,7 @@ bg:
       title: "ИИ"
       review_assessment:
         outcome_spam: "Спам"
+        outcome_inappropriate: "Неприлично"
       review_bulk:
         refresh: "Обнови"
         columns:

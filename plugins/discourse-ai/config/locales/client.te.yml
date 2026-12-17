@@ -42,6 +42,7 @@ te:
     discourse_ai:
       review_assessment:
         outcome_spam: "స్పామ్"
+        outcome_inappropriate: "అసమంజసమైనది"
       review_bulk:
         refresh: "రిఫ్రెష్ చేయండి"
         columns:

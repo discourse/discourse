@@ -28,7 +28,6 @@ gl:
         theme_name: Nome do tema
         edit: Editar
         preview: Visualizar
-        customize: Personalizar
         import: Importar
         export: Exportar
         active: Activo
@@ -43,7 +42,7 @@ gl:
           body: mensaxe
           author: autor
           tags: etiquetas
-        settings_button: Configuración
+        settings: Configuración
       review:
         copy: Copiar
         open: Abrir
@@ -62,6 +61,11 @@ gl:
       all: Todas
       drafts: Borradores
       preview: Visualizar
+      article_settings:
+        kind: Tipo
+        tab_general: Xeral
+        tab_seo: SEO
+      path: URL
       author: Autor
       unpublish: Despublicar
       appearance_link: Aparencia

@@ -167,6 +167,7 @@ fi:
         custom_instructions: "Mukautetut ohjeet"
         outcome_not_spam: "Ei roskapostia"
         outcome_spam: "Roskaposti"
+        outcome_inappropriate: "Sopimaton"
       review_bulk:
         refresh: "Päivitä"
         columns:

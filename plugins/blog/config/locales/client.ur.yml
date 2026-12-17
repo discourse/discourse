@@ -32,7 +32,6 @@ ur:
         edit: ترمیم کریں
         activate: متحرک
         preview: جھلک دیکھیں
-        customize: مرضی کے مطابق بنائیں
         import: درآمد
         export: برآمد
         active: فعال
@@ -47,7 +46,7 @@ ur:
           body: متن
           author: مصنف
           tags: ٹیگز
-        settings_button: سیٹِنگ
+        settings: سیٹِنگ
       review:
         label: عنوان
         create: رابطہ بنائیں
@@ -72,7 +71,11 @@ ur:
       pages: صفحات
       preview: جھلک دیکھیں
       article_settings:
+        kind: قِسم
         kind_page: صفحه
+        tab_general: عام
+        tab_seo: SEO
+      path: URL
       author: مصنف
       unpublish: اشاعت نہ کریں
       appearance_link: ظاہری شکل

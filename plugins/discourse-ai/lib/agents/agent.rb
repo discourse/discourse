@@ -138,7 +138,9 @@ module DiscourseAi
             Tools::SearchUploadedDocuments,
             Tools::Read,
             Tools::ReadPost,
+            Tools::GetPostReplies,
             Tools::GetTopicViewStats,
+            Tools::ListLatestPosts,
             Tools::FlagPost,
             Tools::CloseTopic,
             Tools::SuspendUser,
@@ -479,6 +481,9 @@ module DiscourseAi
         tools = context.tool_discovery.active_tools
         return if tools == context.runtime_tools
 
+        (tools - Array(context.runtime_tools)).each do |tool|
+          prompt.append_system_instructions(tool.system_message_for(context))
+        end
         context.runtime_tools = tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         prompt.tools = tools.map(&:signature)
@@ -491,6 +496,8 @@ module DiscourseAi
 
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        # site context can be what the model needs to decide which tool to load
+        context_tools = available_tools
         context.tool_discovery =
           if context.allow_tool_discovery && context.server_owned_tools && @ai_agent
             selected_tool_count =
@@ -507,7 +514,7 @@ module DiscourseAi
 
         prompt_insts = <<~TEXT.strip
           #{system_insts}
-          #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{available_tools.map { |tool| tool.system_message_for(context) }.compact_blank.join("\n")}
           #{unavailable_feature_messages(context).join("\n")}
           TEXT
 
@@ -542,7 +549,7 @@ module DiscourseAi
         prompt.max_pixels = self.class.vision_max_pixels if self.class.vision_enabled
         prompt.tools = available_tools.map(&:signature) if available_tools
         prompt.native_tools = native_tools if native_tools.present?
-        available_tools.each do |tool|
+        context_tools.each do |tool|
           tool.inject_prompt(prompt: prompt, context: context, agent: self)
         end
         prompt

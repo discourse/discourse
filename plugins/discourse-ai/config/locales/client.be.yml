@@ -39,6 +39,7 @@ be:
     discourse_ai:
       review_assessment:
         outcome_spam: "Спам"
+        outcome_inappropriate: "неадпаведныя"
       review_bulk:
         refresh: "Абнавіць"
         columns:

@@ -1,16 +1,16 @@
 import { setOwner } from "@ember/owner";
 import getURL from "discourse/lib/get-url";
 import CommonCommunitySection from "discourse/lib/sidebar/common/community-section/section";
-import { ADMIN_PANEL, USER_NAV_PANEL } from "discourse/lib/sidebar/panels";
+import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
 import {
   getCustomCategoryLockIcon,
   getCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
 import PMTagSectionLink from "discourse/lib/sidebar/user/tags-section/pm-tag-section-link";
-import { getUserNavLinksForUser } from "discourse/lib/sidebar/user-nav-sidebar";
 import { defaultHomepage } from "discourse/lib/utilities";
 import NavItem, { ExtraNavItem } from "discourse/models/nav-item";
+import { collectUserItems } from "discourse/static/command-center/providers/user-navigation";
 import {
   buildTagUrl,
   sanitizeCommandUrl,
@@ -441,7 +441,7 @@ function collectSidebarSectionItems(context) {
 
   const panels = sidebarState?.panels || [];
   for (const panel of panels) {
-    if (panel.key === ADMIN_PANEL || panel.key === USER_NAV_PANEL) {
+    if (panel.key === ADMIN_PANEL) {
       continue;
     }
 
@@ -657,24 +657,7 @@ export const navigationProvider = {
 
     collectCoreDiscoveryItems(context).forEach(addUniqueNav);
     collectSidebarSectionItems(context).forEach(addUniqueNav);
-
-    if (context.currentUser) {
-      for (const link of getUserNavLinksForUser(
-        context.owner,
-        context.currentUser
-      )) {
-        addUniqueNav({
-          id: link.id,
-          label: link.label,
-          subtitle: link.sectionTitle || i18n("command_center.groups.user"),
-          icon: link.icon || "user",
-          url: link.url,
-          group: "user",
-          modes: ["default"],
-          keywords: link.keywords,
-        });
-      }
-    }
+    collectUserItems(context).forEach(addUniqueNav);
 
     return [
       ...navItems,

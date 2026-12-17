@@ -27,7 +27,6 @@ de:
         go_to_editor: Zum Editor
         view_blog: Blog ansehen
         open_blog: Blog öffnen
-        safe_mode: Ohne benutzerdefinierten Code öffnen
         blog_title: Blog-Name
         tagline: Untertitel
         accent: Akzentfarbe
@@ -157,7 +156,6 @@ de:
         theme_actions: Theme-Aktionen
         local_edits_badge: Lokale Änderungen
         preset_description: Im Blog enthalten
-        customize: Anpassen
         customized_theme_name: "%{name} (benutzerdefiniert)"
         new_theme_name: Neues Blog-Theme
         start_from: Starten mit
@@ -219,7 +217,6 @@ de:
         last_published: "Zuletzt veröffentlicht am %{date}"
         unpublished_notice: Die öffentliche Diskussion bleibt geöffnet
         preview: Vorschau
-        preview_scheduled: Vorschau der geplanten Version
         share_for_review: Vorschau-Link erstellen
         share_for_review_hint: Privates Feedback zum Entwurf einholen
         publish_changes: Änderungen veröffentlichen
@@ -262,9 +259,7 @@ de:
         show_diff: Diff anzeigen
         hide_diff: Diff ausblenden
         diff_error: Die Änderung ist zu umfangreich, um sie als Diff anzuzeigen. Verwende stattdessen die Vorschau.
-        settings: Artikeleinstellungen
-        page_settings: Seiteneinstellungen
-        settings_button: Einstellungen
+        settings: Einstellungen
         feedback:
           none: Noch kein privates Feedback
           show: Feedback anzeigen
@@ -362,16 +357,16 @@ de:
       load_more: Mehr laden
       unpublish_confirm: Diesen Artikel aus dem Blog entfernen? Das Thema und seine Antworten bleiben in der Community öffentlich. Vorhandene Kopien in Feeds und Suchmaschinen können nicht zurückgerufen werden.
       article_settings:
+        kind: Typ
         kind_article: Artikel
         kind_page: Seite
-        search: Suchmaschinen
-        options: Verfasser und Optionen
+        tab_general: Allgemein
+        tab_seo: SEO
+        tab_authors: Verfasser
         discard_confirm: Deine nicht gespeicherten Änderungen verwerfen?
       blog_field: Blog
       blog_field_hint: Bis zur ersten Veröffentlichung kann ein Artikel in einen anderen Blog verschoben werden.
-      path: Artikelpfad
-      path_hint: Wird bis zur Veröffentlichung an den Titel angepasst.
-      path_hint_dated: Wird bis zur Veröffentlichung an Titel und Datum angepasst.
+      path: URL
       excerpt: Auszug
       excerpt_hint: Eine kurze Einführung für Artikelkarten und Suchvorschauen.
       cover: Titelbild
@@ -386,8 +381,6 @@ de:
       meta_description_hint: Die Zusammenfassung, die Suchmaschinen und Link-Vorschauen anzeigen.
       canonical_url: Kanonische URL
       canonical_url_hint: Die ursprüngliche URL, falls dieser Artikel zuerst an anderer Stelle veröffentlicht wurde.
-      date: Veröffentlichungsdatum
-      date_hint: Leer lassen, um den Zeitpunkt der ersten Veröffentlichung zu verwenden. Datumsangaben beziehen sich auf die UTC-Zeitzone.
       featured: Auf der Startseite hervorheben
       save: Einstellungen speichern
       unpublish: Veröffentlichung aufheben

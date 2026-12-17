@@ -166,72 +166,89 @@ module NestedReplies
 
     def batch_preload_tree(starting_posts, sort, max_depth:, starting_depth: 0)
       sort = effective_sort(sort)
-      tree_data =
-        if sort == "hot"
-          batch_preload_hot_tree(starting_posts, max_depth: max_depth)
-        else
-          batch_preload_sorted_tree(starting_posts, sort, max_depth: max_depth)
-        end
-
-      flatten_capped_boundary(tree_data, starting_posts, sort, starting_depth: starting_depth)
+      if sort == "hot"
+        tree_data = batch_preload_hot_tree(starting_posts, max_depth: max_depth)
+        flatten_capped_boundary(tree_data, starting_posts, sort, starting_depth: starting_depth)
+      else
+        batch_preload_sorted_tree(
+          starting_posts,
+          sort,
+          max_depth: max_depth,
+          starting_depth: starting_depth,
+        )
+      end
     end
 
-    def batch_preload_sorted_tree(starting_posts, sort, max_depth:)
-      all_posts = starting_posts.dup
-      children_map = {}
-
-      current_level = starting_posts
-      max_depth.times do |depth|
-        break if current_level.empty?
-
-        parent_numbers = current_level.map(&:post_number)
-        last_level = (depth + 1 >= max_depth) || (depth + 1 >= configured_max_depth)
-
-        order_expr = NestedReplies::Sort.sql_order_expression(sort)
-        child_ids =
-          DB.query_single(
-            <<~SQL,
-              SELECT ranked.id FROM (
-                SELECT posts.id,
-                       posts.reply_to_post_number,
-                       ROW_NUMBER() OVER (
-                         PARTITION BY posts.reply_to_post_number
-                         ORDER BY #{order_expr}
-                       ) AS rn
-                FROM posts
-                WHERE posts.topic_id = :topic_id
-                  AND posts.reply_to_post_number IN (:parent_numbers)
-                  AND posts.post_type IN (:post_types)
-                  AND posts.post_number > 1
-              ) ranked
-              WHERE rn <= :limit
-              ORDER BY ranked.reply_to_post_number, ranked.rn
-            SQL
-            topic_id: topic.id,
-            parent_numbers: parent_numbers,
-            limit: PRELOAD_CHILDREN_PER_PARENT,
-            post_types: visible_post_types,
-          )
-
-        break if child_ids.empty?
-
-        all_children = load_posts_for_tree(topic.posts.with_deleted.where(id: child_ids)).to_a
-        child_positions = child_ids.each_with_index.to_h
-
-        next_level = []
-        all_children
-          .group_by(&:reply_to_post_number)
-          .each do |parent_number, child_posts|
-            sorted = child_posts.sort_by { |child| child_positions.fetch(child.id) }
-            children_map[parent_number] = sorted
-            all_posts.concat(sorted)
-            next_level.concat(sorted) unless last_level
-          end
-
-        current_level = next_level
+    def batch_preload_sorted_tree(starting_posts, sort, max_depth:, starting_depth: 0)
+      effective_max_depth = [max_depth, configured_max_depth].min
+      if starting_posts.empty? || effective_max_depth <= 0
+        return { children_map: {}, all_posts: starting_posts.dup }
       end
 
-      { children_map: children_map, all_posts: all_posts }
+      # Levels below the cap are replaced by flat descendants, so never fetch them directly.
+      boundary_depth = capped_boundary_depth(starting_depth)
+      flatten_at_boundary = boundary_depth && boundary_depth < effective_max_depth
+      direct_levels = flatten_at_boundary ? boundary_depth : effective_max_depth
+
+      ids_by_parent = {}
+      parent_numbers = starting_posts.map(&:post_number).uniq
+
+      direct_levels.times do
+        break if parent_numbers.empty?
+
+        rows_by_parent = sorted_child_rows_by_parent(parent_numbers, sort)
+        break if rows_by_parent.empty?
+
+        parent_numbers = []
+        rows_by_parent.each do |parent_number, child_rows|
+          ids_by_parent[parent_number] = child_rows.map(&:id)
+          parent_numbers.concat(child_rows.map(&:post_number))
+        end
+        # A reply_to_post_number cycle would otherwise revisit parents.
+        parent_numbers = parent_numbers.uniq.reject { |number| ids_by_parent.key?(number) }
+      end
+
+      if flatten_at_boundary && parent_numbers.present?
+        flat_descendant_rows_by_parent(
+          parent_numbers,
+          sort: sort,
+          limit: PRELOAD_CHILDREN_PER_PARENT,
+        ).each { |parent_number, rows| ids_by_parent[parent_number] = rows.map(&:id) }
+      end
+
+      posts_by_id = hydrate_tree_posts(ids_by_parent.values.flatten, known_posts: starting_posts)
+      children_map =
+        ids_by_parent.transform_values { |child_ids| child_ids.filter_map { |id| posts_by_id[id] } }
+
+      { children_map: children_map, all_posts: reachable_tree_posts(starting_posts, children_map) }
+    end
+
+    def sorted_child_rows_by_parent(parent_numbers, sort)
+      DB.query(
+        <<~SQL,
+            SELECT ranked.id, ranked.post_number, ranked.reply_to_post_number FROM (
+              SELECT posts.id,
+                     posts.post_number,
+                     posts.reply_to_post_number,
+                     ROW_NUMBER() OVER (
+                       PARTITION BY posts.reply_to_post_number
+                       ORDER BY #{NestedReplies::Sort.sql_order_expression(sort)}
+                     ) AS rn
+              FROM posts
+              #{NestedReplies::Sort.sql_join_clause(sort)}
+              WHERE posts.topic_id = :topic_id
+                AND posts.reply_to_post_number IN (:parent_numbers)
+                AND posts.post_type IN (:post_types)
+                AND posts.post_number > 1
+            ) ranked
+            WHERE rn <= :limit
+            ORDER BY ranked.reply_to_post_number, ranked.rn
+          SQL
+        topic_id: topic.id,
+        parent_numbers: parent_numbers,
+        limit: PRELOAD_CHILDREN_PER_PARENT,
+        post_types: visible_post_types,
+      ).group_by(&:reply_to_post_number)
     end
 
     def batch_preload_hot_tree(starting_posts, max_depth:)
@@ -321,12 +338,7 @@ module NestedReplies
       end
 
       selected_ids = selected_rows_by_parent.values.flatten.map(&:id).uniq
-      posts_by_id =
-        if selected_ids.empty?
-          {}
-        else
-          load_posts_for_tree(topic.posts.with_deleted.where(id: selected_ids)).to_a.index_by(&:id)
-        end
+      posts_by_id = hydrate_tree_posts(selected_ids)
 
       selected_rows_by_parent.each do |selected_parent_post_number, rows|
         children_map[selected_parent_post_number] = rows.filter_map { |row| posts_by_id[row.id] }
@@ -437,7 +449,7 @@ module NestedReplies
         parent_numbers = child_ancestors.map(&:reply_to_post_number).uniq
 
         order_expr = NestedReplies::Sort.sql_order_expression(sort)
-        hot_join = sort == "hot" ? NestedReplies::Sort.hot_score_join_sql : ""
+        join_sql = NestedReplies::Sort.sql_join_clause(sort)
 
         visibility_conditions = +"posts.post_type IN (:post_types) AND posts.post_number > 1"
         sql_params = {
@@ -455,7 +467,7 @@ module NestedReplies
                        ORDER BY #{order_expr}
                      ) AS rn
               FROM posts
-              #{hot_join}
+              #{join_sql}
               WHERE posts.topic_id = :topic_id
                 AND posts.reply_to_post_number IN (:parent_numbers)
                 AND #{visibility_conditions}
@@ -505,30 +517,38 @@ module NestedReplies
     end
 
     def flat_descendant_post_numbers_by_parent(parent_post_numbers, sort:, offset: 0, limit:)
+      flat_descendant_rows_by_parent(
+        parent_post_numbers,
+        sort: sort,
+        offset: offset,
+        limit: limit,
+      ).transform_values { |parent_rows| parent_rows.map(&:post_number) }
+    end
+
+    def flat_descendant_rows_by_parent(parent_post_numbers, sort:, offset: 0, limit:)
       return {} if parent_post_numbers.empty?
 
       sort = effective_sort(sort)
       order_expr = NestedReplies::Sort.sql_order_expression(sort, posts_table: "posts")
-      hot_join = sort == "hot" ? NestedReplies::Sort.hot_score_join_sql : ""
+      join_sql = NestedReplies::Sort.sql_join_clause(sort, posts_table: "posts")
 
       rows =
         DB.query(
           <<~SQL,
             WITH RECURSIVE descendants AS (
-              SELECT parents.post_number AS root_post_number,
+              SELECT children.reply_to_post_number AS root_post_number,
+                     children.id,
                      children.post_number,
                      1 AS depth
-              FROM posts parents
-              JOIN posts children
-                ON children.topic_id = parents.topic_id
-               AND children.reply_to_post_number = parents.post_number
-              WHERE parents.topic_id = :topic_id
-                AND parents.post_number IN (:parent_post_numbers)
+              FROM posts children
+              WHERE children.topic_id = :topic_id
+                AND children.reply_to_post_number IN (:parent_post_numbers)
                 AND children.post_number > 1
 
               UNION ALL
 
               SELECT descendants.root_post_number,
+                     children.id,
                      children.post_number,
                      descendants.depth + 1
               FROM descendants
@@ -539,6 +559,7 @@ module NestedReplies
                 AND descendants.depth < :max_cte_depth
             ), ranked AS (
               SELECT descendants.root_post_number,
+                     posts.id,
                      posts.post_number,
                      ROW_NUMBER() OVER (
                        PARTITION BY descendants.root_post_number
@@ -546,12 +567,11 @@ module NestedReplies
                      ) AS row_number
               FROM descendants
               JOIN posts
-                ON posts.topic_id = :topic_id
-               AND posts.post_number = descendants.post_number
-              #{hot_join}
+                ON posts.id = descendants.id
+              #{join_sql}
               WHERE posts.post_type IN (:post_types)
             )
-            SELECT root_post_number, post_number
+            SELECT root_post_number, id, post_number
             FROM ranked
             WHERE row_number > :offset
               AND row_number <= :offset + :limit
@@ -565,9 +585,7 @@ module NestedReplies
           max_cte_depth: 500,
         )
 
-      rows
-        .group_by(&:root_post_number)
-        .transform_values { |parent_rows| parent_rows.map(&:post_number) }
+      rows.group_by(&:root_post_number)
     end
 
     def configured_max_depth
@@ -575,10 +593,8 @@ module NestedReplies
     end
 
     def flatten_capped_boundary(tree_data, starting_posts, sort, starting_depth:)
-      return tree_data unless SiteSetting.nested_replies_cap_nesting_depth
-
-      boundary_depth = configured_max_depth - starting_depth - 1
-      return tree_data if boundary_depth.negative?
+      boundary_depth = capped_boundary_depth(starting_depth)
+      return tree_data if boundary_depth.nil?
 
       boundary_parents = starting_posts
       boundary_depth.times do
@@ -586,31 +602,52 @@ module NestedReplies
           boundary_parents.flat_map { |post| tree_data[:children_map].fetch(post.post_number, []) }
         return tree_data if boundary_parents.empty?
       end
+      # Only branches the hot budget preloaded get flattened. Unlike the sorted path, a missing
+      # children_map entry here can mean "over budget", not just "no visible direct replies".
       # Non-destructive: at boundary_depth 0 this is still the caller's own array.
       boundary_parents =
         boundary_parents.select { |post| tree_data[:children_map].key?(post.post_number) }
       return tree_data if boundary_parents.empty?
 
-      descendant_numbers_by_parent =
-        flat_descendant_post_numbers_by_parent(
+      descendant_rows_by_parent =
+        flat_descendant_rows_by_parent(
           boundary_parents.map(&:post_number),
           sort: sort,
           limit: PRELOAD_CHILDREN_PER_PARENT,
         )
-      descendant_numbers = descendant_numbers_by_parent.values.flatten
-      descendants_by_number =
-        load_posts_for_tree(
-          topic.posts.with_deleted.where(post_number: descendant_numbers),
-        ).index_by(&:post_number)
+      posts_by_id =
+        hydrate_tree_posts(
+          descendant_rows_by_parent.values.flatten.map(&:id),
+          known_posts: tree_data[:all_posts],
+        )
 
       boundary_parents.each do |parent|
-        tree_data[:children_map][parent.post_number] = descendant_numbers_by_parent
+        tree_data[:children_map][parent.post_number] = descendant_rows_by_parent
           .fetch(parent.post_number, [])
-          .filter_map { |post_number| descendants_by_number[post_number] }
+          .filter_map { |row| posts_by_id[row.id] }
       end
 
       tree_data[:all_posts] = reachable_tree_posts(starting_posts, tree_data[:children_map])
       tree_data
+    end
+
+    # Depth (relative to the starting posts) whose children are replaced by flat descendants.
+    def capped_boundary_depth(starting_depth)
+      return unless SiteSetting.nested_replies_cap_nesting_depth
+
+      depth = configured_max_depth - starting_depth - 1
+      depth if depth >= 0
+    end
+
+    def hydrate_tree_posts(post_ids, known_posts: [])
+      posts_by_id = known_posts.index_by(&:id)
+      missing_ids = post_ids.uniq.reject { |id| posts_by_id.key?(id) }
+      if missing_ids.present?
+        load_posts_for_tree(topic.posts.with_deleted.where(id: missing_ids)).each do |post|
+          posts_by_id[post.id] = post
+        end
+      end
+      posts_by_id
     end
 
     def reachable_tree_posts(starting_posts, children_map)

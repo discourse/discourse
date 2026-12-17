@@ -39,6 +39,7 @@ sq:
     discourse_ai:
       review_assessment:
         outcome_spam: "Spam"
+        outcome_inappropriate: "I papërshtatshëm"
       review_bulk:
         refresh: "Rifresko"
         columns:

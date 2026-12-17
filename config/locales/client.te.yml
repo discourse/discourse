@@ -3395,15 +3395,7 @@ te:
           edit_post: "పోస్ట్‌ని సవరించండి"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "ఇన్‌లైన్‌లో చేర్పులు మరియు తీసివేతలతో రెండర్ చేయబడిన అవుట్‌పుట్‌ను చూపండి"
-            button: "HTML"
-          side_by_side:
-            title: "రెండర్ చేయబడిన అవుట్‌పుట్ తేడాలను పక్కపక్కనే చూపండి"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "ముడి మూలాల తేడాలను పక్కపక్కనే చూపండి"
-            button: "ముడి"
+          raw: "ముడి"
       raw_email:
         displays:
           raw:
@@ -5813,8 +5805,14 @@ te:
               description: "ఇన్‌పుట్ ఫీల్డ్‌ల కోసం, మీరు ఆశించాల్సిన ఇన్‌పుట్ రకాన్ని పేర్కొనవచ్చు (టెక్స్ట్|ఇమెయిల్|తేదీ|సంఖ్య|url|టెల్|రంగు)"
         preview_modal:
           title: "ప్రివ్యూ టెంప్లేట్"
-        localizations:
-          title: "అనువాదాలు"
+        tabs:
+          template: "టెంప్లేట్"
+          translations: "అనువాదాలు"
+        translations:
+          kinds:
+            description: "వివరణ"
+            choice: "ఎంపిక"
+          preview: "ప్రివ్యూ"
         field_placeholders:
           validations: "ధృవీకరణలను ఇక్కడ నమోదు చేయండి"
           id: "id ఇక్కడ నమోదు చేయండి"

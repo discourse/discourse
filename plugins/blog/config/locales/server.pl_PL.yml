@@ -81,6 +81,7 @@ pl_PL:
     pagination: Strony z artykułami
     newer: Nowsze artykuły
     older: Starsze artykuły
+    more_articles: Więcej artykułów
     all_articles: Wszystkie artykuły
     blog: Blog
     updated: Zaktualizowano %{date}

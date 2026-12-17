@@ -200,7 +200,7 @@ export default {
     withPluginApi(initializeWithApi);
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-solved",
         route: "userActivity.solved",
         label: "solved.title",

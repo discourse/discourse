@@ -2247,15 +2247,7 @@ et:
           edit_wiki: "Muuda vikit"
           edit_post: "Muuda postitust"
         displays:
-          inline:
-            title: "Näita renderdatud väljundit koos lisamiste ja eemaldamistega tekstisiseselt"
-            button: "HTML"
-          side_by_side:
-            title: "Näita renderdatud väljundi erinevusi kõrvuti"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Näita töötlemata lähteandmete erinevusi kõrvuti"
-            button: "Töötlemata"
+          raw: "Töötlemata"
       raw_email:
         displays:
           raw:
@@ -3755,8 +3747,10 @@ et:
               key: "maksimum"
             type:
               key: "tüüp"
-        localizations:
-          unknown_source_language: "Teadmata"
+        translations:
+          kinds:
+            description: "Kirjeldus"
+          preview: "Eelvaade"
       impersonate:
         title: "Kehasta"
         help: "Kasuta seda töövahendit kasutajakonto ülevõtmiseks silumise eesmärgil. Tühistamiseks pead välja logima."

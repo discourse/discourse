@@ -27,7 +27,6 @@ es:
         go_to_editor: Ir al editor
         view_blog: Ver blog
         open_blog: Abrir blog
-        safe_mode: Abrir sin código personalizado
         blog_title: Nombre del blog
         tagline: Eslogan
         accent: Color de acento
@@ -157,7 +156,6 @@ es:
         theme_actions: Acciones del tema
         local_edits_badge: Ediciones locales
         preset_description: Incluido con el blog
-        customize: Personalizar
         customized_theme_name: "%{name} (personalizado)"
         new_theme_name: Nuevo tema del blog
         start_from: Partir de
@@ -219,7 +217,6 @@ es:
         last_published: "Última publicación: %{date}"
         unpublished_notice: La discusión pública sigue abierta
         preview: Vista previa
-        preview_scheduled: Vista previa de la versión programada
         share_for_review: Crear enlace de vista previa
         share_for_review_hint: Recopilar comentarios privados sobre el borrador
         publish_changes: Publicar cambios
@@ -262,9 +259,7 @@ es:
         show_diff: Mostrar diferencias
         hide_diff: Ocultar diferencias
         diff_error: El cambio es demasiado grande para mostrar las diferencias. Usa la vista previa.
-        settings: Ajustes del artículo
-        page_settings: Ajustes de la página
-        settings_button: Ajustes
+        settings: Ajustes
         feedback:
           none: Aún no hay comentarios privados
           show: Mostrar comentarios
@@ -362,16 +357,16 @@ es:
       load_more: Cargar más
       unpublish_confirm: '¿Eliminar este artículo del blog? El tema y sus respuestas seguirán siendo públicos en la comunidad. Las copias existentes en feeds y motores de búsqueda no se pueden retirar.'
       article_settings:
+        kind: Tipo
         kind_article: Artículo
         kind_page: Página
-        search: Motores de búsqueda
-        options: Autores y opciones
+        tab_general: General
+        tab_seo: SEO
+        tab_authors: Autores
         discard_confirm: '¿Descartar los cambios sin guardar?'
       blog_field: Blog
       blog_field_hint: Hasta que se publique por primera vez, un artículo se puede mover a otro blog.
-      path: Ruta del artículo
-      path_hint: La ruta se actualiza según el título hasta que publiques.
-      path_hint_dated: La ruta se actualiza según el título y la fecha hasta que publiques.
+      path: URL
       excerpt: Extracto
       excerpt_hint: Una breve introducción para las tarjetas de artículos y las vistas previas de búsqueda.
       cover: Imagen destacada
@@ -386,8 +381,6 @@ es:
       meta_description_hint: El resumen que muestran los motores de búsqueda y las vistas previas de enlaces.
       canonical_url: URL canónica
       canonical_url_hint: La URL original, si este artículo se publicó primero en otro sitio.
-      date: Fecha de publicación
-      date_hint: Deja en blanco para usar la fecha de la primera publicación. Las fechas se interpretan en la zona horaria UTC.
       featured: Destacar en la página de inicio
       save: Guardar ajustes
       unpublish: Despublicar

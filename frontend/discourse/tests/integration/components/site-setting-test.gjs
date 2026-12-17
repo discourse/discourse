@@ -386,7 +386,29 @@ module("Integration | Component | SiteSetting", function (hooks) {
       .hasClass("is-selected", "the stored category is highlighted");
   });
 
-  test("an unset category setting offers a none option", async function (assert) {
+  test("a category setting can be cleared from the dropdown", async function (assert) {
+    const body = captureSave("default_composer_category");
+
+    await renderSetting({
+      setting: "default_composer_category",
+      value: String(Site.current().categories[0].id),
+      default: "",
+      type: "category",
+    });
+
+    const chooser = selectKit(".category-chooser");
+    await chooser.expand();
+    await chooser.selectRowByName(i18n("admin.site_settings.no_category"));
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.default_composer_category,
+      "",
+      "choosing no category saves an empty value"
+    );
+  });
+
+  test("an unset category setting shows no category", async function (assert) {
     await renderSetting({
       setting: "shared_drafts_category",
       value: "",
@@ -397,8 +419,8 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert
       .dom(".category-chooser .selected-name")
       .hasText(
-        i18n("category.none"),
-        "an unset category setting offers a none option rather than uncategorized"
+        i18n("admin.site_settings.no_category"),
+        "the empty header uses the no category label"
       );
   });
 

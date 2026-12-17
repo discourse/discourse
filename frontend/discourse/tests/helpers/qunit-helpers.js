@@ -82,7 +82,6 @@ import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-ret
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
-import { clearAdditionalUserNavSidebarLinks } from "discourse/lib/sidebar/user-nav-sidebar";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -298,7 +297,6 @@ export function testCleanup(app) {
   resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
   resetAdminFeatures();
-  clearAdditionalUserNavSidebarLinks();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
