@@ -1991,6 +1991,38 @@ var bar = 'bar';
       singlePassOpts,
       '<p><a href="https://example.com">BRAVO</a></p>'
     );
+    assert.cookedOptions(
+      "[DISCOURSE :smile:](https://example.com)",
+      singlePassOpts,
+      `<p><a href="https://example.com">DISCOURSE <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></a></p>`
+    );
+
+    const blankAndEmojiOpts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(astrafiller)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "astrafiller",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(:smile:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: ":smile:",
+            replacement: ":heart:",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "Before astrafiller after",
+      blankAndEmojiOpts,
+      "<p>Before  after</p>"
+    );
+    assert.cookedOptions(
+      ":smile:",
+      blankAndEmojiOpts,
+      `<p><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji only-emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
   });
 
   test("watched words replace every match in a token-dense paragraph", function (assert) {
