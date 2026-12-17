@@ -4,8 +4,10 @@ import {
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import {
   addAdminFeature,
+  addAdminFeatureTab,
   resetAdminFeatures,
 } from "discourse/lib/admin-ia-plugin-features";
 import {
@@ -47,6 +49,52 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.deepEqual(unplacedPluginLinks([{ routeModels: ["poll"] }]), []);
     assert.false(
       newNavigationSections({ router: {} }).some((s) => s.name === "other")
+    );
+  });
+
+  test("a plugin feature can follow an item and name its toggle", function (assert) {
+    addAdminFeature({
+      ...polls("writing"),
+      after: "composer",
+      item: { ...polls().item, toggleSetting: "poll_enabled" },
+    });
+
+    const writing = visibleAdminIaSections({ admin: true }).find(
+      (s) => s.id === "writing"
+    );
+    const ids = writing.items.map((i) => i.id);
+    assert.strictEqual(ids[ids.indexOf("composer") + 1], "polls");
+    assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
+  });
+
+  test("a plugin tab joins an existing item", function (assert) {
+    addAdminFeatureTab({
+      section: "writing",
+      item: "composer",
+      after: "formatting",
+      tab: {
+        id: "spoilers",
+        name: "Spoilers",
+        toggleSetting: "spoiler_enabled",
+        settings: { common: ["spoiler_enabled"], advanced: ["x"] },
+        route: "adminPlugins.show.spoilers",
+      },
+    });
+
+    const item = findAdminIaItem("writing", "composer");
+    const tab = item.tabs[1];
+    assert.strictEqual(tab.id, "spoilers");
+    assert.deepEqual(tabSettings(item, tab), {
+      common: ["spoiler_enabled"],
+      advanced: ["x"],
+    });
+    assert.strictEqual(
+      toggleSettingFor("composer", "spoilers"),
+      "spoiler_enabled"
+    );
+    assert.strictEqual(
+      activeSectionId({ name: "adminPlugins.show.spoilers" }),
+      "writing"
     );
   });
 

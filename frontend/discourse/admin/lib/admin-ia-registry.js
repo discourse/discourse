@@ -6,19 +6,43 @@ import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
-import { pluginFeatureItems } from "discourse/lib/admin-ia-plugin-features";
+import {
+  insertAfter,
+  pluginFeatures,
+  pluginFeatureTabs,
+  settingLevels,
+} from "discourse/lib/admin-ia-plugin-features";
 
 const sectionName = (id) =>
   localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
 
+function withPluginTabs(item) {
+  const extra = pluginFeatureTabs(item.id);
+  if (!extra.length) {
+    return item;
+  }
+
+  const tabs = [...item.tabs];
+  extra.forEach(({ after, tab }) => insertAfter(tabs, after, tab));
+  return {
+    ...item,
+    tabs,
+    moderator: item.moderator || extra.some(({ tab }) => tab.moderator),
+  };
+}
+
 export function adminIaSections() {
-  return ADMIN_IA_SECTIONS.map((section) => ({
-    ...localizeAdminIaSection(section),
-    items: [
-      ...section.items.map((item) => localizeAdminIaItem(item, sectionName)),
-      ...pluginFeatureItems(section.id),
-    ],
-  }));
+  return ADMIN_IA_SECTIONS.map((section) => {
+    const items = section.items.map((item) => withPluginTabs(item));
+    pluginFeatures(section.id).forEach(({ after, item }) =>
+      insertAfter(items, after, item)
+    );
+
+    return {
+      ...localizeAdminIaSection(section),
+      items: items.map((item) => localizeAdminIaItem(item, sectionName)),
+    };
+  });
 }
 
 // What a staff member can use: admins see everything; moderators see only the
@@ -53,10 +77,10 @@ export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
   );
 }
 
-// Site settings for a tab, by level. Plugin tabs list theirs as common.
+// Site settings for a tab, by level.
 export function tabSettings(item, tab) {
   if (tab.settings) {
-    return { common: tab.settings };
+    return settingLevels(tab.settings);
   }
   return ADMIN_IA_SETTINGS[`${item.id}/${tab.id}`] ?? {};
 }
