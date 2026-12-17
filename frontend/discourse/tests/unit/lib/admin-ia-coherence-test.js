@@ -24,7 +24,6 @@ const NOT_IN_PLACE_YET = [
   "dashboard/traffic",
   "email-settings/appearance",
   "localization/site-texts",
-  "reports/reports",
 ];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);

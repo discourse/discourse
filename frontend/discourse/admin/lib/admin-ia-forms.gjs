@@ -37,6 +37,7 @@ import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-w
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
+import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
@@ -211,6 +212,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeaturePlugins,
     embedsPage: true,
   },
+  "reports/reports": { component: AdminReports, embedsPage: true },
   "problem-checks/settings": {
     component: AdminFeatureProblemChecks,
     embedsPage: true,

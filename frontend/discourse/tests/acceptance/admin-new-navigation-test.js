@@ -242,9 +242,25 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("a feature whose first tab is a page elsewhere opens that page", async function (assert) {
-    await visit("/admin/features/analytics/reports");
+    await visit("/admin/features/analytics/dashboard");
 
-    assert.strictEqual(currentURL(), "/admin/reports");
+    assert.strictEqual(currentURL(), "/admin/dashboard");
+  });
+
+  test("today's reports list opens in the Reports tab", async function (assert) {
+    pretender.get("/admin/reports", () =>
+      response({ reports: [{ type: "signups", title: "Signups" }] })
+    );
+
+    await visit("/admin/reports");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/reports/reports"
+    );
+    assert
+      .dom(".admin-feature-item .admin-reports-list")
+      .includesText("Signups");
   });
 
   test("a section with one feature opens it", async function (assert) {
