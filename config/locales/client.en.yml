@@ -8001,6 +8001,20 @@ en:
           turn_on: "Turn on %{name}"
           turn_off: "Turn off %{name}"
           search_all_settings: 'Search all settings for "%{term}"'
+        explore:
+          setup_wizard:
+            title: "Finish setting up your site"
+            description: "A few steps in the setup wizard are still open."
+          review_backlog:
+            title:
+              one: "%{count} item waiting for review"
+              other: "%{count} items waiting for review"
+            description: "Flags, queued posts and new users that need a decision."
+          searches_without_results:
+            title: "Searches with no results this week"
+          feature_off:
+            title: "Try %{name}"
+            description: "Popular on other communities, and off here."
         history:
           title: "History"
           description: "Admin pages you opened in the last 30 days. Only you can see this."

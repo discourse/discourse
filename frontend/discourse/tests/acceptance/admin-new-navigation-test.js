@@ -13,6 +13,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     server.get("/admin/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
+    server.get("/admin/features/explore.json", () =>
+      helper.response({ suggestions: [] })
+    );
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {

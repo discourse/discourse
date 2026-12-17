@@ -173,6 +173,7 @@ Discourse::Application.routes.draw do
       get "all-settings" => "admin#index", :constraints => AdminConstraint.new
       get "recent-changes" => "admin#index", :constraints => AdminConstraint.new
       get "features" => "admin#index", :constraints => AdminConstraint.new
+      get "features/explore" => "features#explore", :constraints => AdminConstraint.new
       get "features/:section_id" => "admin#index", :constraints => AdminConstraint.new
       get "features/:section_id/:item_id" => "admin#index", :constraints => AdminConstraint.new
       get "features/:section_id/:item_id/:tab_id" => "admin#index",

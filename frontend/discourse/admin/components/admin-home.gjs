@@ -1,14 +1,16 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminHomeActions from "discourse/admin/components/admin-home-actions";
 import AdminSearch from "discourse/admin/components/admin-search";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { recentPages } from "discourse/lib/admin-features-pages";
+import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
-// Spike: suggestions until Explore has real signals: new features the admin
-// hasn't opened yet.
+// Spike: new features the admin hasn't opened yet.
 export function exploreSuggestions(visitedUrls, limit = 3) {
   return ADMIN_IA_SECTIONS.flatMap((section) =>
     section.items
@@ -29,6 +31,13 @@ export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service currentUser;
 
+  @tracked suggestions = [];
+
+  constructor() {
+    super(...arguments);
+    this.loadSuggestions();
+  }
+
   get greeting() {
     const hour = new Date().getHours();
     const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -46,7 +55,19 @@ export default class AdminHome extends Component {
 
   get explore() {
     const visited = new Set(this.adminFeaturesHistory.visits.map((v) => v.url));
-    return exploreSuggestions(visited);
+    return [
+      ...explorePages(this.suggestions),
+      ...exploreSuggestions(visited),
+    ].slice(0, 4);
+  }
+
+  async loadSuggestions() {
+    try {
+      const result = await ajax("/admin/features/explore.json");
+      this.suggestions = result.suggestions;
+    } catch {
+      // Explore still shows new features without the suggestions.
+    }
   }
 
   <template>
@@ -61,20 +82,25 @@ export default class AdminHome extends Component {
       {{#each
         (array
           (hash
+            id="favorites"
             title=(i18n "admin.new_navigation.home.favorites")
             pages=this.adminFeaturesFavorites.pages
           )
           (hash
-            title=(i18n "admin.new_navigation.home.recent") pages=this.recent
+            id="recent"
+            title=(i18n "admin.new_navigation.home.recent")
+            pages=this.recent
           )
           (hash
-            title=(i18n "admin.new_navigation.home.explore") pages=this.explore
+            id="explore"
+            title=(i18n "admin.new_navigation.home.explore")
+            pages=this.explore
           )
         )
         as |group|
       }}
         {{#if group.pages.length}}
-          <section class="admin-home__group">
+          <section class="admin-home__group" data-group={{group.id}}>
             <h2 class="admin-home__group-title">{{group.title}}</h2>
             <div class="admin-home__tiles">
               {{#each group.pages as |page|}}
