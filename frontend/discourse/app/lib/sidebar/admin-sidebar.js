@@ -585,10 +585,13 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   }
 
   get searchable() {
-    const currentUser = getOwnerWithFallback(this).lookup(
-      "service:current-user"
+    const owner = getOwnerWithFallback(this);
+    const currentUser = owner.lookup("service:current-user");
+    // With the new navigation, admin search lives in the command center.
+    return (
+      currentUser.admin &&
+      !owner.lookup("service:site-settings").admin_new_navigation
     );
-    return currentUser.admin;
   }
 
   get filterable() {
@@ -600,8 +603,9 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
 
   get onSearchClick() {
     const owner = getOwnerWithFallback(this);
-    if (owner.lookup("service:site-settings")?.enable_command_center) {
-      owner.lookup("service:command-center").open({ scope: "admin" });
+    const commandCenter = owner.lookup("service:command-center");
+    if (commandCenter.enabled) {
+      commandCenter.open({ scope: "admin" });
       return;
     }
 

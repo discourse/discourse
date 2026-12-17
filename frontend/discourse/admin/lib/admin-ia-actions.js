@@ -1,5 +1,7 @@
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import getURL from "discourse/lib/get-url";
+import { i18n } from "discourse-i18n";
 
 const VERB = /^(turn on|turn off|enable|disable)\s+/;
 
@@ -19,7 +21,7 @@ function toggleableFeatures() {
   return toggleables;
 }
 
-// Spike: actions for the Home command box. "chat" offers to turn Chat on or
+// Spike: admin actions for the command center. "chat" offers to turn Chat on or
 // off (whichever it isn't); "turn off chat" only offers that. `isOn(setting)`
 // is undefined for settings the site doesn't have.
 export function homeActions(filter, isOn, limit = 3) {
@@ -51,4 +53,38 @@ export function homeActions(filter, isOn, limit = 3) {
     })),
     { type: "search", term: filter.trim() },
   ];
+}
+
+// Command center items for `homeActions`, given the admin-feature-toggles
+// service: toggles switch in place, the search opens All settings.
+export function actionItems(filter, toggles) {
+  const isOn = (setting) =>
+    toggles.has(setting) ? toggles.isOn(setting) : undefined;
+
+  return homeActions(filter, isOn).map((action) =>
+    action.type === "toggle"
+      ? {
+          id: `admin-feature-toggle:${action.setting}`,
+          label: i18n(
+            `admin.new_navigation.actions.${action.on ? "turn_on" : "turn_off"}`,
+            { name: action.name }
+          ),
+          icon: action.on ? "toggle-on" : "toggle-off",
+          group: "admin",
+          modes: ["default", "admin", "commands"],
+          perform: () => toggles.toggle(action.setting),
+        }
+      : {
+          id: `admin-all-settings:${action.term}`,
+          label: i18n("admin.new_navigation.actions.search_all_settings", {
+            term: action.term,
+          }),
+          icon: "gear",
+          group: "search",
+          modes: ["default", "admin"],
+          url: getURL(
+            `/admin/all-settings?filter=${encodeURIComponent(action.term)}`
+          ),
+        }
+  );
 }

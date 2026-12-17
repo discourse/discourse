@@ -1,13 +1,13 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import AdminHomeActions from "discourse/admin/components/admin-home-actions";
-import AdminSearch from "discourse/admin/components/admin-search";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { ajax } from "discourse/lib/ajax";
+import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // Spike: new features the admin hasn't opened yet.
@@ -30,6 +30,7 @@ export function exploreSuggestions(visitedUrls, limit = 3) {
 export default class AdminHome extends Component {
   @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
+  @service commandCenter;
   @service currentUser;
 
   @tracked suggestions = [];
@@ -62,6 +63,11 @@ export default class AdminHome extends Component {
     ].slice(0, 4);
   }
 
+  @action
+  openSearch() {
+    this.commandCenter.open({ scope: "admin" });
+  }
+
   async loadSuggestions() {
     try {
       const result = await ajax("/admin/features/explore.json");
@@ -74,11 +80,12 @@ export default class AdminHome extends Component {
   <template>
     <div class="admin-home">
       <h1 class="admin-home__greeting">{{this.greeting}}</h1>
-      <div class="admin-home__search">
-        <AdminSearch as |filter|>
-          <AdminHomeActions @filter={{filter}} />
-        </AdminSearch>
-      </div>
+      <DButton
+        class="admin-home__search"
+        @action={{this.openSearch}}
+        @icon="magnifying-glass"
+        @label="admin.new_navigation.home.search"
+      />
 
       {{#each
         (array

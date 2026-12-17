@@ -224,6 +224,16 @@
     text-align: center;
   }
 
+  &__search {
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0.75em 1em;
+    background: var(--secondary);
+    border: 1px solid var(--primary-low-mid);
+    border-radius: var(--d-input-border-radius);
+    color: var(--primary-medium);
+  }
+
   &__group-title {
     font-size: var(--font-up-1);
     margin: 0 0 0.75em;
@@ -233,18 +243,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
     gap: 1em;
-  }
-}
-
-.admin-home-actions {
-  list-style: none;
-  margin: 0.5em 0;
-  padding: 0;
-  border-bottom: 1px solid var(--primary-low);
-
-  &__button {
-    width: 100%;
-    justify-content: flex-start;
   }
 }
 

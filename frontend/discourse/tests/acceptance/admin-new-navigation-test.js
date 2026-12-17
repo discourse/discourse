@@ -8,8 +8,20 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
-  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+  needs.settings({
+    admin_new_navigation: true,
+    enable_command_center: false,
+    navigation_menu: "sidebar",
+  });
   needs.pretender((server, helper) => {
+    server.get("/admin/search/all.json", () =>
+      helper.response({
+        settings: [],
+        themes_and_components: [],
+        reports: [],
+        upcoming_changes: [],
+      })
+    );
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
@@ -183,14 +195,18 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert
       .dom(".admin-home__greeting")
       .includesText(user.name || user.username);
-    assert.dom(".admin-home .admin-search__input-container").exists();
     assert.dom(".admin-home").includesText("Branding › Logo");
   });
 
-  test("Home search offers actions that lead to All settings", async function (assert) {
+  test("admin search is the command center, not the sidebar", async function (assert) {
     await visit("/admin");
-    await fillIn(".admin-home .admin-search__input-field", "logo");
-    await click("[data-action-type='search'] a");
+    assert.dom(".sidebar-search").doesNotExist();
+
+    await click(".admin-home__search");
+    assert.dom(".command-center-modal").exists("on with the change");
+
+    await fillIn(".command-center__input", "logo");
+    await click("[data-command-id='admin-all-settings:logo']");
 
     assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
     assert.dom(".admin-site-settings-filter-controls__input").hasValue("logo");

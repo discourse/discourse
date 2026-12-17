@@ -13,6 +13,18 @@ export default class CommandCenter extends Service {
   #opening = false;
   #runtimePromise = null;
 
+  // Spike: the `admin_new_navigation` upcoming change moves admin search into
+  // the command center, so it's on for the staff who get the new navigation.
+  get enabled() {
+    const turnedOn =
+      this.siteSettings.enable_command_center ||
+      (this.siteSettings.admin_new_navigation && this.currentUser?.staff);
+
+    return Boolean(
+      turnedOn && (this.currentUser || !this.siteSettings.login_required)
+    );
+  }
+
   get isOpen() {
     return (
       Boolean(this.#modalComponent) &&
@@ -36,11 +48,7 @@ export default class CommandCenter extends Service {
   }
 
   async open({ scope = null, initialQuery = "" } = {}) {
-    if (
-      !this.siteSettings.enable_command_center ||
-      (!this.currentUser && this.siteSettings.login_required) ||
-      this.#opening
-    ) {
+    if (!this.enabled || this.#opening) {
       return null;
     }
 

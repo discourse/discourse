@@ -89,6 +89,17 @@ export function pluginToggleSetting(itemId, tabId) {
   return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
 }
 
+// Every setting plugins named to switch a feature or tab on and off.
+export function pluginToggleSettings() {
+  const { features, tabs } = registered();
+  return [
+    ...features.flatMap(({ item }) => [item, ...item.tabs]),
+    ...tabs.map(({ tab }) => tab),
+  ]
+    .map((entry) => entry.toggleSetting)
+    .filter(Boolean);
+}
+
 // Places `{ after, entry }`s into `list` after the entry with id `after`,
 // following chains (b after a, a after core) whatever the order they come in;
 // the rest go at the end.

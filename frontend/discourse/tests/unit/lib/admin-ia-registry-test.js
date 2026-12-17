@@ -5,7 +5,10 @@ import {
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import {
+  allToggleSettings,
+  toggleSettingFor,
+} from "discourse/admin/lib/admin-ia-toggles";
 import {
   addAdminFeature,
   addAdminFeatureTab,
@@ -131,6 +134,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       toggleSettingFor("login-providers", "apple"),
       "apple_enabled"
     );
+    assert.true(allToggleSettings().includes("apple_enabled"), "loaded too");
+    assert.true(allToggleSettings().includes("enable_badges"));
 
     PreloadStore.remove("adminFeatures");
   });

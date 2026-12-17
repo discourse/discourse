@@ -7998,6 +7998,8 @@ en:
           favorites: "Favorites"
           recent: "Recent"
           explore: "Explore"
+          search: "Search admin or run an action…"
+        actions:
           turn_on: "Turn on %{name}"
           turn_off: "Turn off %{name}"
           search_all_settings: 'Search all settings for "%{term}"'

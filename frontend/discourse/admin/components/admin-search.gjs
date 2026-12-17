@@ -170,7 +170,6 @@ export default class AdminSearch extends Component {
         {{this.noResultsDescription}}
       </p>
     {{/if}}
-    {{yield this.filter}}
     <div
       class="admin-search__results {{if this.searchResults '--has-results'}}"
     >

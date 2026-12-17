@@ -12,6 +12,7 @@ import {
 } from "discourse/static/command-center/fuzzy-match";
 import { actionsProvider } from "discourse/static/command-center/providers/actions-provider";
 import {
+  adminFeatureActionsProvider,
   adminNavProvider,
   adminProvider,
   cachedAdminCatalogProvider,
@@ -831,6 +832,7 @@ export async function getAsyncItems({
   };
   const activeMode = effectiveScope || "default";
   const providers = [
+    adminFeatureActionsProvider,
     adminProvider,
     entitySearchProvider,
     fullTextSearchProvider,

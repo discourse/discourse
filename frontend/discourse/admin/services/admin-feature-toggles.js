@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { ADMIN_IA_TOGGLES } from "discourse/admin/lib/admin-ia-toggles";
+import { allToggleSettings } from "discourse/admin/lib/admin-ia-toggles";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -16,7 +16,7 @@ export default class AdminFeatureToggles extends Service {
 
   load() {
     this.#loading ??= ajax("/admin/config/site_settings.json", {
-      data: { filter_names: Object.values(ADMIN_IA_TOGGLES) },
+      data: { filter_names: allToggleSettings() },
     })
       .then((result) => {
         this.values = Object.fromEntries(
