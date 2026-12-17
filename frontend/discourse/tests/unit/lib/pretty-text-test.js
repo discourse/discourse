@@ -3159,6 +3159,63 @@ var bar = 'bar';
     assert.strictEqual(cookedEmojiOverlap.match(/title=":heart:"/g)?.length, 1);
     assert.strictEqual(cookedEmojiOverlap.match(/title=":star:"/g)?.length, 1);
     assert.false(cookedEmojiOverlap.includes("go"));
+
+    const gapWildcardEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:[^\\p{L}\\p{N}]|^)(red|bluecat|green)(?=[^\\p{L}\\p{N}]|$)": {
+              case_sensitive: false,
+            },
+          },
+        ],
+        watchedWordsReplace: {
+          "((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{N}_]*)cat)(?=[^\\p{L}\\p{N}]|$)":
+            {
+              word: "*cat",
+              replacement: "green",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    const cookedGapWildcard = gapWildcardEngine.cook(
+      "red/bobcat/bluecat :heart:"
+    );
+    assert.true(cookedGapWildcard.startsWith("<p>■■■/■■■■■/■■■■■■■ <img "));
+    assert.true(cookedGapWildcard.includes('title=":heart:"'));
+
+    const gapRegexpEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(red|green|blue sky)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(red .* green|go)": {
+            word: "red .* green|go",
+            replacement: "blue",
+            case_sensitive: false,
+          },
+          "(red .* green|news :heart:|endtag\\s*$)": {
+            word: "red .* green|news :heart:|endtag\\s*$",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedGapRegexp = gapRegexpEngine.cook("red go sky green :heart:");
+    assert.true(cookedGapRegexp.startsWith("<p>■■■ ■■■■■■■■ ■■■■■ <img "));
+
+    const cookedGapEmoji = gapRegexpEngine.cook("red news :heart: green");
+    assert.true(cookedGapEmoji.startsWith("<p>■■■ <img "));
+    assert.true(cookedGapEmoji.includes('title=":star:"'));
+    assert.true(cookedGapEmoji.endsWith(" ■■■■■</p>"));
+
+    const cookedGapAnchor = gapRegexpEngine.cook("red endtag green :heart:");
+    assert.true(cookedGapAnchor.startsWith("<p>■■■ endtag ■■■■■ <img "));
+    assert.false(cookedGapAnchor.includes('title=":star:"'));
   });
 
   test("watched words replace with bad regex", function (assert) {
