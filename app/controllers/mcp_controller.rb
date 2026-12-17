@@ -38,6 +38,40 @@ class McpController < ApplicationController
     end
 
     payload = JSON.parse(raw_payload)
+<<<<<<< refs/backport/target
+=======
+    if deferred_tool_call?(payload, request_context)
+      hijack(user_id: request_context.user_id) { render_mcp_response(payload) }
+    else
+      render_mcp_response(payload, request_context:)
+    end
+  rescue RateLimiter::LimitExceeded => error
+    render_rate_limit_error(error, request_context)
+  rescue JSON::ParserError
+    render json: jsonrpc_error(nil, -32_700, "Parse error"), status: :bad_request
+  rescue DiscourseMcp::AuthenticationError => error
+    render_authentication_error(error)
+  end
+
+  def method_not_allowed
+    head :method_not_allowed, allow: "POST"
+  end
+
+  private
+
+  def deferred_tool_call?(payload, request_context)
+    return false unless payload.is_a?(Hash) && payload["method"] == "tools/call"
+    params = payload["params"]
+    return false unless params.is_a?(Hash) && params["name"].is_a?(String)
+
+    primitive = DiscourseMcp.registry.find(:tool, params["name"])
+    primitive&.deferred? &&
+      DiscourseMcp::Catalog.new(request_context:).find(:tool, primitive.identifier).present?
+  end
+
+  def render_mcp_response(payload, request_context: nil)
+    request_context ||= DiscourseMcp::Authenticator.new(request).authenticate!
+>>>>>>> refs/backport/source
     mcp_response =
       DiscourseMcp::Server.new(request: request, request_context: request_context).call(payload)
     mcp_response.headers.each { |name, value| response.set_header(name, value) }

@@ -18,8 +18,8 @@ RSpec.describe Hijack do
       set_response!(ActionDispatch::Response.new)
     end
 
-    def hijack_test(&blk)
-      hijack(&blk)
+    def hijack_test(**opts, &blk)
+      hijack(**opts, &blk)
     end
   end
 
@@ -232,6 +232,29 @@ RSpec.describe Hijack do
     tester.hijack_test {}
 
     expect(tester.response.status).to eq(503)
+  end
+
+  it "schedules under an explicit user_id bucket when provided" do
+    Scheduler::Defer.pause
+    Scheduler::Defer.async = true
+    50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
+
+    tester.hijack_test(user_id: 42) { render plain: "isolated" }
+
+    expect(tester.response.status).to eq(418)
+    Scheduler::Defer.do_all_work
+    expect(tester.io.string).to start_with("HTTP/1.1 200")
+    expect(tester.io.string).to include("isolated")
+
+    50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: 42) {} }
+    full_tester = Hijack::Tester.new
+    full_tester.hijack_test(user_id: 42) { render plain: "rejected" }
+    expect(full_tester.response.status).to eq(503)
+  ensure
+    Scheduler::Defer.stop!
+    Scheduler::Defer.async = false
+    Scheduler::Defer.resume
+    Scheduler::Defer.do_all_work
   end
 
   context "when there is a current user" do
