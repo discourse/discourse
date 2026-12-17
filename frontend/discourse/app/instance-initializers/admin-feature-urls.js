@@ -54,5 +54,14 @@ export default {
       "location:none",
       withFeatureUrls(NoneLocation, toFeatureUrl)
     );
+
+    // The location formats a hard-loaded URL before routes can be recognized,
+    // so spell today's URL under the tab once the first transition is done.
+    const onFirstRoute = () => {
+      router.off("routeDidChange", onFirstRoute);
+      // eslint-disable-next-line ember/no-private-routing-service -- only the location can rewrite the address bar
+      owner.lookup("router:main").location.replaceURL?.(router.currentURL);
+    };
+    router.on("routeDidChange", onFirstRoute);
   },
 };

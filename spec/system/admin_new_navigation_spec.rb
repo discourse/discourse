@@ -45,6 +45,24 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
   end
 
+  it "opens a user from the Users tab under the tab's URL, and back" do
+    user = Fabricate(:user)
+    users_tab = "/admin/features/people/users/all-users"
+
+    visit "#{users_tab}?list=new"
+    find(".directory-table__row[data-user-id='#{user.id}'] .admin-users-list__username").click
+
+    expect(page).to have_current_path("#{users_tab}/#{user.id}/#{user.username}")
+    expect(page).to have_css(".display-row.username")
+    expect(page).to have_css("#{section_link("people")}.active")
+
+    page.go_back
+    expect(page).to have_current_path("#{users_tab}?list=new")
+
+    visit "/admin/users/#{user.id}/#{user.username}"
+    expect(page).to have_current_path("#{users_tab}/#{user.id}/#{user.username}")
+  end
+
   it "opens today's page for tabs it doesn't embed, keeping its section active" do
     visit "/admin/features/people/users"
     find(".admin-feature-item__tab[data-tab-id='user-fields'] a").click
