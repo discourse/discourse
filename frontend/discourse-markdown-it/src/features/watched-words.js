@@ -1,5 +1,9 @@
 const MAX_MATCHES = 100;
 
+export function compileWatchedWordRegexp(regexpString, options) {
+  return new RegExp(regexpString, options.case_sensitive ? "gu" : "gui");
+}
+
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -56,10 +60,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: false,
             html: options.html,
@@ -73,10 +74,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: true,
           });
@@ -97,6 +95,7 @@ export function setup(helper) {
         }
 
         let tokens = state.tokens[j].children;
+        const replacements = new Map();
 
         let htmlLinkLevel = 0;
 
@@ -195,6 +194,10 @@ export function setup(helper) {
               cache.set(text, matches);
             }
 
+            if (matches.length === 0) {
+              continue;
+            }
+
             // Now split string to nodes
             const nodes = [];
             let level = currentToken.level;
@@ -255,14 +258,12 @@ export function setup(helper) {
               nodes.push(token);
             }
 
-            // replace current node
-            state.tokens[j].children = tokens = md.utils.arrayReplaceAt(
-              tokens,
-              i,
-              nodes
-            );
+            replacements.set(i, nodes);
           }
         }
+
+        state.tokens[j].children =
+          md.options.discourse.helpers.applyReplacements(tokens, replacements);
       }
     });
   });
