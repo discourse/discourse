@@ -392,8 +392,9 @@ so they match the published page apart from its custom JavaScript.
 3. For an existing public article, the public discussion topic shows a banner
    with **Edit privately**, which creates a private working copy and links to it.
    The existing public discussion and its replies keep their IDs.
-4. **Article settings** (path, excerpt, cover image, meta description, canonical
-   URL, date, featured) are edited inline in the panel. **Save settings** stages metadata
+4. **Settings** open from the panel in three tabs: General (article or page, URL,
+   excerpt, cover image, featured), SEO (meta description, canonical URL) and
+   Authors (author, co-authors; articles only). **Save settings** stages metadata
    without changing the live article.
 5. **Publish** (or **Publish correction** once live) requires confirmation and
    freezes the current draft and settings as a revision, approves it, and copies
@@ -408,8 +409,7 @@ so they match the published page apart from its custom JavaScript.
    panel offers only **Options → Unpublish**.
 7. The panel menu holds the rarer paths: **Schedule…** freezes the draft as it is
    now and releases it at a local date/time; later edits do not change that
-   scheduled release unless it is cancelled and rescheduled. The article's optional
-   backdated publication date is separate from its scheduled release time.
+   scheduled release unless it is cancelled and rescheduled.
    **Submit for approval** is also available to publishers who want a second
    sign-off.
 8. **Unpublish** withdraws the blog page and cancels scheduling but leaves the

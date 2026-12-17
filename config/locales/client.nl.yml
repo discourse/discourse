@@ -4498,15 +4498,8 @@ nl:
           edit_post: "Bericht bewerken"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "De gerenderde uitvoer met toevoegingen en verwijderingen inline weergeven"
-            button: "HTML"
-          side_by_side:
-            title: "De verschillen in gerenderde uitvoer naast elkaar weergeven"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "De bronverschillen naast elkaar weergeven"
-            button: "Onbewerkt"
+          content: "Content"
+          raw: "Onbewerkt"
       raw_email:
         displays:
           raw:
@@ -4628,8 +4621,6 @@ nl:
         icon_required: "Selecteer een pictogram."
         groups_required: "Selecteer minstens één groep voor deze goedkeuringsmodus."
       name: "Categorienaam"
-      description_mode:
-        simple: "Simpele modus"
       icon_search_placeholder: "Zoeken…"
       description: "Beschrijving"
       logo: "Logoafbeelding categorie"
@@ -8057,9 +8048,15 @@ nl:
               description: "Voor invoervelden kun je het type invoer bepalen dat wordt verwacht (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Voorbeeld weergeven"
-        localizations:
-          title: "Vertalingen"
-          unknown_source_language: "Onbekend"
+        tabs:
+          template: "Sjabloon"
+          translations: "Vertalingen"
+        translations:
+          kinds:
+            description: "Beschrijving"
+            choice: "Optie"
+          save: "Vertaling opslaan"
+          preview: "Voorbeeld"
         field_placeholders:
           validations: "voer hier validaties in"
           id: "voer-hier--de-ID-in"

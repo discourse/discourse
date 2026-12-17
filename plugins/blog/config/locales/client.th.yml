@@ -22,7 +22,6 @@ th:
         theme_name: ชื่อธีม
         edit: แก้ไข
         preview: แสดงตัวอย่าง
-        customize: การปรับแต่ง
         export: ส่งออก
         active: ใช้งานอยู่
   js:
@@ -34,7 +33,7 @@ th:
         change:
           title: ชื่อเรื่อง
           tags: ป้าย
-        settings_button: การตั้งค่า
+        settings: การตั้งค่า
       review:
         copy: คัดลอก
         open: เปิด
@@ -51,4 +50,9 @@ th:
       all: ทั้งหมด
       drafts: แบบร่าง
       preview: แสดงตัวอย่าง
+      article_settings:
+        kind: ชนิด
+        tab_general: ทั่วไป
+        tab_seo: SEO
+      path: URL
       unpublish: ไม่เผยแพร่

@@ -140,17 +140,23 @@ export default class AiConceptsActivityMap extends Component {
           ring,
         };
       }),
-      links: layout.links.map((link) => {
-        const a = positions.get(link.a);
-        const b = positions.get(link.b);
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.15;
-        return {
-          ...link,
-          d: `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`,
-          active: selected && (link.a === selected || link.b === selected),
-        };
-      }),
+      // Neighbour links still shape the layout, but are only drawn for the
+      // selected concept.
+      links: layout.links
+        .filter(
+          (link) => selected && (link.a === selected || link.b === selected)
+        )
+        .map((link) => {
+          const a = positions.get(link.a);
+          const b = positions.get(link.b);
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.15;
+          return {
+            ...link,
+            d: `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`,
+            active: true,
+          };
+        }),
     };
   }
 

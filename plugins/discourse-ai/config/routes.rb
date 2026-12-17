@@ -222,7 +222,7 @@ Discourse::Application.routes.draw do
               controller: "discourse_ai/admin/ai_mcp_servers"
     post "/ai-mcp-servers/test", to: "discourse_ai/admin/ai_mcp_servers#test"
     post "/ai-mcp-servers/:id/test", to: "discourse_ai/admin/ai_mcp_servers#test"
-    get "/ai-mcp-servers/:id/oauth/start", to: "discourse_ai/admin/ai_mcp_servers#oauth_start"
+    post "/ai-mcp-servers/:id/oauth/start", to: "discourse_ai/admin/ai_mcp_servers#oauth_start"
     get "/ai-mcp-servers/oauth/callback", to: "discourse_ai/admin/ai_mcp_servers#oauth_callback"
     delete "/ai-mcp-servers/:id/oauth/disconnect",
            to: "discourse_ai/admin/ai_mcp_servers#oauth_disconnect"

@@ -4378,15 +4378,8 @@ ug:
           edit_post: "يازما تەھرىر"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "قوشۇمچە ۋە ئۆچۈرۈش سىزىقى بار قىلىپ ھاسىللانغان بەتنى كۆرسىتىدۇ"
-            button: "HTML"
-          side_by_side:
-            title: "ھاسىللىغان چىقىرىش پەرقىنى يانمۇيان كۆرسىتىدۇ"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "ئەسلى كود پەرقىنى يانمۇيان كۆرسىتىدۇ"
-            button: "ئەسلى"
+          content: "مەزمۇن"
+          raw: "ئەسلى"
       raw_email:
         displays:
           raw:
@@ -4491,8 +4484,6 @@ ug:
       validations:
         icon_required: "سىنبەلگە تاللىنىدۇ."
       name: "سەھىپە ئىسمى"
-      description_mode:
-        simple: "ئاددىي ھالەت"
       icon_search_placeholder: "ئىزدە…"
       description: "چۈشەندۈرۈش"
       logo: "سەھىپە تۇغ سۈرىتى"
@@ -7751,9 +7742,14 @@ ug:
               description: "كىرگۈزۈش بۆلىكىدە سىز كۈتكەن كىرگۈزۈش تىپىنى بەلگىلىيەلەيسىز (تېكىست|ئېخەت|چېسلا|سان|تور ئادرېس| تېلېفون|رەڭ)"
         preview_modal:
           title: "قېلىپنى ئالدىن كۆزەت"
-        localizations:
-          title: "تەرجىمە"
-          unknown_source_language: "يوچۇن"
+        tabs:
+          template: "قېلىپ"
+          translations: "تەرجىمە"
+        translations:
+          kinds:
+            description: "چۈشەندۈرۈش"
+          save: "تەرجىمە ساقلا"
+          preview: "ئالدىن كۆزەت"
         field_placeholders:
           validations: "بۇ يەرگە دەلىللەش كىرگۈزۈلىدۇ"
           id: "كىملىك كىرگۈزۈلىدۇ"

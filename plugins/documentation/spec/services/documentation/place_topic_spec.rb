@@ -81,7 +81,7 @@ RSpec.describe Documentation::PlaceTopic do
       let(:params) { { category_id: category.id, new_section: destination.title } }
 
       before do
-        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/t/other/1")
+        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/about")
       end
 
       it "explains that the section is full" do
@@ -120,7 +120,7 @@ RSpec.describe Documentation::PlaceTopic do
 
     context "when the requested section has reached its link limit" do
       before do
-        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/t/other/1")
+        Fabricate(:documentation_sidebar_link, sidebar_section: destination, href: "/about")
       end
 
       it "leaves the topic out of the full section" do

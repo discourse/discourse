@@ -26,7 +26,6 @@ te:
         theme_name: థీమ్ పేరు
         edit: సవరించండి
         preview: ప్రివ్యూ
-        customize: కస్టమైజ్
         export: ఎగుమతి
         active: క్రియాశీల
   js:
@@ -40,7 +39,7 @@ te:
           body: బాడీ
           author: రచయిత
           tags: ట్యాగులు
-        settings_button: అమరికలు
+        settings: అమరికలు
       review:
         copy: నకలు
         status:
@@ -59,6 +58,11 @@ te:
       all: అన్నీ
       drafts: చిత్తుప్రతులు
       preview: ప్రివ్యూ
+      article_settings:
+        kind: రకం
+        tab_general: సాధారణ
+        tab_seo: యస్ ఈ ఓ
+      path: URL
       author: రచయిత
       unpublish: ప్రచురణ తీసివేయండి
       appearance_link: స్వరూపం

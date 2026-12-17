@@ -243,6 +243,7 @@ tr_TR:
         custom_instructions: "Özel talimatlar"
         outcome_not_spam: "İstenmeyen içerik değil"
         outcome_spam: "İstenmeyen İçerik"
+        outcome_inappropriate: "Uygunsuz"
       review_bulk:
         refresh: "Yenile"
         columns:

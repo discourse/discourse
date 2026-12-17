@@ -6,6 +6,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DComboButton from "discourse/ui-kit/d-combo-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DShortcut from "discourse/ui-kit/d-shortcut";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -485,15 +486,20 @@ export default class LiveCallControls extends Component {
 
   <template>
     {{#unless this.isStageListener}}
-      <div class="live-call-controls__combo live-call-controls__mic-combo">
+      <DComboButton
+        class="live-call-controls__combo live-call-controls__mic-combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
         <DShortcut
           @keys={{unless this.liveWebrtc.pttEnabled "mod+d"}}
           as |shortcut|
         >
-          <DButton
+          <combo.Button
             aria-keyshortcuts={{shortcut.aria}}
             class={{dConcatClass
-              "btn-default live-call-controls__combo-main"
+              "live-call-controls__combo-main"
               (if this.liveWebrtc.audioEnabled "" "--off")
             }}
             @action={{this.toggleMute}}
@@ -516,81 +522,80 @@ export default class LiveCallControls extends Component {
                 {{dIcon "discourse-sparkles"}}
               </span>
             {{/if}}
-          </DButton>
+          </combo.Button>
         </DShortcut>
-        <DMenu
+        <combo.Menu
+          class="live-call-controls__combo-caret"
           @ariaLabel={{i18n "live.room.audio_options"}}
           @icon="angle-down"
           @identifier="live-audio-menu"
           @onShow={{this.loadAudioDevices}}
           @placement="top-end"
           @title={{i18n "live.room.audio_options"}}
-          @triggerClass="btn-default live-call-controls__combo-caret"
+          as |audioMenu|
         >
-          <:content as |audioMenu|>
-            <DDropdownMenu as |dropdown|>
+          <DDropdownMenu as |dropdown|>
+            <dropdown.item>
+              <DButton
+                class="btn-transparent live-call-menu__device-row"
+                @action={{this.openInputDeviceMenu}}
+                @forwardEvent={{true}}
+                @icon="microphone"
+                @label="live.voice_settings.input_audio"
+                @suffixIcon="angle-right"
+              >
+                {{#if this.currentInputDeviceName}}
+                  <span class="live-call-menu__current-device">
+                    {{this.currentInputDeviceName}}
+                  </span>
+                {{/if}}
+              </DButton>
+            </dropdown.item>
+            {{#if this.audioOutputSupported}}
               <dropdown.item>
                 <DButton
                   class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openInputDeviceMenu}}
+                  @action={{this.openOutputDeviceMenu}}
                   @forwardEvent={{true}}
-                  @icon="microphone"
-                  @label="live.voice_settings.input_audio"
+                  @icon="volume-high"
+                  @label="live.voice_settings.output_audio"
                   @suffixIcon="angle-right"
                 >
-                  {{#if this.currentInputDeviceName}}
+                  {{#if this.currentOutputDeviceName}}
                     <span class="live-call-menu__current-device">
-                      {{this.currentInputDeviceName}}
+                      {{this.currentOutputDeviceName}}
                     </span>
                   {{/if}}
                 </DButton>
               </dropdown.item>
-              {{#if this.audioOutputSupported}}
-                <dropdown.item>
-                  <DButton
-                    class="btn-transparent live-call-menu__device-row"
-                    @action={{this.openOutputDeviceMenu}}
-                    @forwardEvent={{true}}
-                    @icon="volume-high"
-                    @label="live.voice_settings.output_audio"
-                    @suffixIcon="angle-right"
-                  >
-                    {{#if this.currentOutputDeviceName}}
-                      <span class="live-call-menu__current-device">
-                        {{this.currentOutputDeviceName}}
-                      </span>
-                    {{/if}}
-                  </DButton>
-                </dropdown.item>
-              {{/if}}
-              <dropdown.divider />
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row live-call-menu__noise-suppression"
-                  @action={{this.openNoiseSuppressionMenu}}
-                  @disabled={{this.noiseSuppressionStarting}}
-                  @forwardEvent={{true}}
-                  @icon="discourse-sparkles"
-                  @label="live.voice_settings.noise_suppression"
-                  @suffixIcon="angle-right"
-                >
-                  <span class="live-call-menu__current-device">
-                    {{this.currentNoiseSuppressionModeName}}
-                  </span>
-                </DButton>
-              </dropdown.item>
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent"
-                  @action={{fn this.openVoiceSettings audioMenu.close}}
-                  @icon="sliders"
-                  @label="live.voice_settings.audio_settings"
-                />
-              </dropdown.item>
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-      </div>
+            {{/if}}
+            <dropdown.divider />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent live-call-menu__device-row live-call-menu__noise-suppression"
+                @action={{this.openNoiseSuppressionMenu}}
+                @disabled={{this.noiseSuppressionStarting}}
+                @forwardEvent={{true}}
+                @icon="discourse-sparkles"
+                @label="live.voice_settings.noise_suppression"
+                @suffixIcon="angle-right"
+              >
+                <span class="live-call-menu__current-device">
+                  {{this.currentNoiseSuppressionModeName}}
+                </span>
+              </DButton>
+            </dropdown.item>
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openVoiceSettings audioMenu.close}}
+                @icon="sliders"
+                @label="live.voice_settings.audio_settings"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
     {{/unless}}
     {{#if this.isStageListener}}
       <DMenu
@@ -659,74 +664,69 @@ export default class LiveCallControls extends Component {
         @title="live.stage.step_down"
       />
     {{/if}}
-    {{! Capture buttons are plain <button>s on purpose: DButton defers its
-    action via next(), which lands outside the click event dispatch — Firefox
-    only allows getDisplayMedia during the actual dispatch, so a deferred call
-    throws NotAllowedError. }}
     {{#if this.videoAllowed}}
-      <div class="live-call-controls__combo">
+      <DComboButton
+        class="live-call-controls__combo"
+        @btnTypeClass="btn-default"
+        @hasMenu={{true}}
+        as |combo|
+      >
         <DShortcut
           @keys={{if this.cameraShortcutEnabled "mod+e"}}
           as |shortcut|
         >
-          <button
+          <combo.Button
             aria-keyshortcuts={{shortcut.aria}}
-            aria-label={{this.cameraTitle}}
             class={{dConcatClass
-              "btn btn-icon no-text btn-default live-call-controls__combo-main"
+              "live-call-controls__combo-main"
               (if this.cameraActive "--active")
             }}
-            disabled={{this.cameraDisabled}}
-            title={{this.cameraTitleFor shortcut.label}}
-            type="button"
-            {{on "click" this.toggleCamera}}
-          >
-            {{dIcon (if this.cameraActive "video" "video-slash")}}
-            {{! Zero-width space: matches DButton so an icon-only button keeps
-            full button height and aligns with its DButton siblings. }}
-            <span aria-hidden="true">&#8203;</span>
-          </button>
+            @action={{this.toggleCamera}}
+            @disabled={{this.cameraDisabled}}
+            @icon={{if this.cameraActive "video" "video-slash"}}
+            @translatedAriaLabel={{this.cameraTitle}}
+            @translatedTitle={{this.cameraTitleFor shortcut.label}}
+          />
         </DShortcut>
-        <DMenu
+        <combo.Menu
+          class="live-call-controls__combo-caret"
           @ariaLabel={{i18n "live.room.video_options"}}
           @icon="angle-down"
           @identifier="live-video-menu"
           @onShow={{this.loadVideoDevices}}
           @placement="top-end"
           @title={{i18n "live.room.video_options"}}
-          @triggerClass="btn-default live-call-controls__combo-caret"
+          as |videoMenu|
         >
-          <:content as |videoMenu|>
-            <DDropdownMenu as |dropdown|>
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent live-call-menu__device-row"
-                  @action={{this.openCameraMenu}}
-                  @forwardEvent={{true}}
-                  @icon="video"
-                  @label="live.video_settings.camera"
-                  @suffixIcon="angle-right"
-                >
-                  {{#if this.currentVideoDeviceName}}
-                    <span class="live-call-menu__current-device">
-                      {{this.currentVideoDeviceName}}
-                    </span>
-                  {{/if}}
-                </DButton>
-              </dropdown.item>
-              <dropdown.divider />
-              <dropdown.item>
-                <DButton
-                  class="btn-transparent"
-                  @action={{fn this.openVideoSettings videoMenu.close}}
-                  @icon="sliders"
-                  @label="live.video_settings.title"
-                />
-              </dropdown.item>
-            </DDropdownMenu>
-          </:content>
-        </DMenu>
-      </div>
+          <DDropdownMenu as |dropdown|>
+            <dropdown.item>
+              <DButton
+                class="btn-transparent live-call-menu__device-row"
+                @action={{this.openCameraMenu}}
+                @forwardEvent={{true}}
+                @icon="video"
+                @label="live.video_settings.camera"
+                @suffixIcon="angle-right"
+              >
+                {{#if this.currentVideoDeviceName}}
+                  <span class="live-call-menu__current-device">
+                    {{this.currentVideoDeviceName}}
+                  </span>
+                {{/if}}
+              </DButton>
+            </dropdown.item>
+            <dropdown.divider />
+            <dropdown.item>
+              <DButton
+                class="btn-transparent"
+                @action={{fn this.openVideoSettings videoMenu.close}}
+                @icon="sliders"
+                @label="live.video_settings.title"
+              />
+            </dropdown.item>
+          </DDropdownMenu>
+        </combo.Menu>
+      </DComboButton>
     {{/if}}
     <DButton
       class={{dConcatClass
@@ -750,6 +750,10 @@ export default class LiveCallControls extends Component {
       />
     {{/if}}
     {{#if this.showScreenShare}}
+      {{! A plain <button> on purpose: DButton defers its action via next(),
+      which lands outside the click event dispatch — Firefox only allows
+      getDisplayMedia during the actual dispatch, so a deferred call throws
+      NotAllowedError. }}
       <button
         aria-label={{this.screenShareTitle}}
         class={{dConcatClass

@@ -323,6 +323,7 @@ sv:
         custom_instructions: "Anpassade instruktioner"
         outcome_not_spam: "Ej skräppost"
         outcome_spam: "Skräppost"
+        outcome_inappropriate: "Olämpligt"
       review_bulk:
         title: "AI-förslag"
         apply:

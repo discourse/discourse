@@ -4675,15 +4675,8 @@ he:
           edit_post: "עריכת פוסט"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "הצג את הפלט עם תוספות והסרות בתוכו"
-            button: "HTML"
-          side_by_side:
-            title: "הצג את הפרשי הפלט אחד ליד השני"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "הצגת הבדלי המקור הגולמיים זה לצד זה"
-            button: "גולמי"
+          content: "תוכן"
+          raw: "גולמי"
       raw_email:
         displays:
           raw:
@@ -4793,8 +4786,6 @@ he:
       validations:
         icon_required: "נא לבחור סמל."
       name: "שם קטגוריה"
-      description_mode:
-        simple: "מצב פשוט"
       icon_search_placeholder: "חיפוש…"
       description: "תיאור"
       logo: "תמונת לוגו לקטגוריה"
@@ -8257,9 +8248,15 @@ he:
               description: "לשדות קלט, אפשר לציין את סוג הקלט הצפוי (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "תצוגה מקדימה של תבנית"
-        localizations:
-          title: "תרגומים"
-          unknown_source_language: "לא ידוע"
+        tabs:
+          template: "תבנית"
+          translations: "תרגומים"
+        translations:
+          kinds:
+            description: "תיאור"
+            choice: "אפשרות"
+          save: "שמירת תרגום"
+          preview: "תצוגה מקדימה"
         field_placeholders:
           validations: "נא למלא כאן אמצעי וידוא"
           id: "למלא-מזהה-כאן"

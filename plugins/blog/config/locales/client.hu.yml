@@ -33,7 +33,6 @@ hu:
         edit: Szerkesztés
         activate: Aktiválás
         preview: Előnézet
-        customize: Személyre szabás
         import: Importálás
         export: Exportálás
         active: Aktív
@@ -48,7 +47,7 @@ hu:
           body: törzs
           author: szerző
           tags: címkék
-        settings_button: Beállítások
+        settings: Beállítások
       review:
         create: Hivatkozás létrehozása
         copy: Másolás
@@ -72,7 +71,11 @@ hu:
       pages: Oldalak
       preview: Előnézet
       article_settings:
+        kind: Típus
         kind_page: Oldal
+        tab_general: Általános
+        tab_seo: SEO
+      path: Webcím
       author: Szerző
       unpublish: Közzététel visszavonása
       appearance_link: Megjelenés

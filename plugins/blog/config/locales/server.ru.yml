@@ -81,6 +81,7 @@ ru:
     pagination: Страницы статей
     newer: Более новые статьи
     older: Более ранние статьи
+    more_articles: Другие статьи
     all_articles: Все статьи
     blog: Блог
     updated: 'Обновлено: %{date}'

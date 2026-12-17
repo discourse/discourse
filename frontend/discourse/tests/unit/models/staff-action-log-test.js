@@ -5,6 +5,22 @@ import { module, test } from "qunit";
 module("Unit | Model | staff-action-log", function (hooks) {
   setupTest(hooks);
 
+  test("shows multiline values and keeps embedded markup as text", function (assert) {
+    const model = getOwner(this)
+      .lookup("service:store")
+      .createRecord("staff-action-log", {
+        action_name: "change_site_setting",
+        new_value: "one\n<b>two</b>",
+        previous_value: false,
+      });
+
+    assert.strictEqual(
+      model.formattedDetails,
+      "<b>New:</b><br/>one<br/>&lt;b&gt;two&lt;/b&gt;<br/><b>Previous:</b>  false<br/>",
+      "only generated line breaks become markup and false stays visible"
+    );
+  });
+
   test("shows the scheduled duration and expiry alongside the reason", function (assert) {
     const model = getOwner(this)
       .lookup("service:store")

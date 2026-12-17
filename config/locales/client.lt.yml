@@ -5586,15 +5586,8 @@ lt:
           edit_post: "Redaguoti Įrašą"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> %{total}"
         displays:
-          inline:
-            title: "Rodyti suteiktas paslaugas su priedais ir panaikinimais"
-            button: "HTML"
-          side_by_side:
-            title: "Rodyti suteiktas paslaugas su tarpusavio skirtumais"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Rodyti pirminį šaltinį su tarpusavio skirtumais"
-            button: "Neapdorotas"
+          content: "Turinys"
+          raw: "Neapdorotas"
       raw_email:
         displays:
           raw:
@@ -5734,8 +5727,6 @@ lt:
         icon_required: "Pasirinkite ikoną."
         groups_required: "Pasirinkite bent vieną grupę šiam patvirtinimo režimui."
       name: "Kategorijos pavadinimas"
-      description_mode:
-        simple: "Paprastas režimas"
       icon_search_placeholder: "Paieška…"
       description: "Aprašymas"
       logo: "Kategorijos logotipo paveikslėlis"
@@ -9458,9 +9449,16 @@ lt:
               key: "maksimalus"
             type:
               key: "tipas"
-        localizations:
-          title: "Vertimai"
-          unknown_source_language: "Nežinoma"
+        tabs:
+          template: "Šablonas"
+          translations: "Vertimai"
+        translations:
+          kinds:
+            label: "Pavadinimas"
+            description: "Aprašymas"
+            choice: "Pasirinkimas"
+          save: "Išsaugoti vertimą"
+          preview: "Peržiūrėti"
       impersonate:
         title: "apsimesti kitu vartotoju"
         help: "Naudok šį įrankį, kad pavaizduotum kito vartotojo paskyrą dėl klaidų paieškos ir sistemos atstatymo. Kai tik baigsi procedūrą, turėsi atsijungti."

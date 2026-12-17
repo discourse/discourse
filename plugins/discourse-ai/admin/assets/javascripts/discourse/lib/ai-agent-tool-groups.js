@@ -8,7 +8,9 @@ const TOOL_GROUPS = {
     "MarkAsSolved",
     "Read",
     "ReadPost",
+    "GetPostReplies",
     "GetTopicViewStats",
+    "ListLatestPosts",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",
@@ -74,7 +76,17 @@ const TOOL_GROUPS = {
     "ThemeAppHandoff",
   ],
   users: ["Assign", "GrantBadge", "ListUsers"],
-  data: ["DbSchema", "DataTableQuery", "DataTableSchema", "DataTableWrite"],
+  data: [
+    "DbSchema",
+    "DataTableQuery",
+    "DataTableSchema",
+    "DataTableWrite",
+    "GetQuery",
+    "RunQuery",
+    "CreateQuery",
+    "UpdateQuery",
+    "DeleteQuery",
+  ],
   workflows: ["CreateWorkflow", "GenerateWorkflow"],
 };
 

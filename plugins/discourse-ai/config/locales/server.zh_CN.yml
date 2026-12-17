@@ -930,6 +930,9 @@ zh_CN:
           max_invocations:
             name: "最大调用次数"
             description: "此工具在一次代理回合中可运行的最大次数；留空则无限制。"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "阅读私信"
         search:
           search_private:
             name: "搜索不公开话题"
