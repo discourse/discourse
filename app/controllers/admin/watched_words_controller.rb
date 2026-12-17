@@ -76,6 +76,7 @@ class Admin::WatchedWordsController < Admin::StaffController
     Scheduler::Defer.later("Upload watched words") do
       begin
         words_updated = 0
+        errors = []
 
         rows.each do |row|
           if !has_replacement || row[1].present?
@@ -89,11 +90,18 @@ class Admin::WatchedWordsController < Admin::StaffController
             if watched_word.valid?
               words_updated += 1
               StaffActionLogger.new(current_user).log_watched_words_creation(watched_word)
+            else
+              errors << "#{row[0]}: #{watched_word.errors.full_messages.join(", ")}"
             end
           end
         end
 
-        data = { result: "ok", words_updated: words_updated }
+        data =
+          if errors.present?
+            failed_json.merge(errors: errors, words_updated: words_updated)
+          else
+            { result: "ok", words_updated: words_updated }
+          end
       rescue => e
         data = failed_json.merge(errors: [e.message], words_updated: words_updated)
       end
