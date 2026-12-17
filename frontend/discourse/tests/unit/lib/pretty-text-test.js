@@ -2111,6 +2111,46 @@ var bar = 'bar';
       adjacentOpts,
       `<p><a href="https://example.com/films">films!</a><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
     );
+
+    const perSegmentBudgetOpts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(colour)(?=\\W|$)": {
+          regexp: "colour",
+          replacement: "color",
+          case_sensitive: false,
+        },
+        "(?:\\W|^)(finale)(?=\\W|$)": {
+          regexp: "finale",
+          replacement: "end",
+          case_sensitive: false,
+        },
+      },
+      watchedWordsLink: {
+        "(?:\\W|^)(book)(?=\\W|$)": {
+          regexp: "book",
+          replacement: "https://example.com/books",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const perSegmentEngine = build(deepMerge(rawOpts, perSegmentBudgetOpts));
+    const manyBooks = perSegmentEngine.cook(
+      `${Array(60).fill("book").join(" ")} :heart: ${Array(60).fill("book").join(" ")}`
+    );
+    assert.strictEqual(
+      manyBooks.match(/href="https:\/\/example\.com\/books"/g)?.length,
+      120
+    );
+
+    const denseFollow = perSegmentEngine.cook(
+      `book finale :heart: ${Array(100).fill("colour").join(" ")}`
+    );
+    assert.true(
+      denseFollow.startsWith(
+        '<p><a href="https://example.com/books">book</a> end <img '
+      )
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {
