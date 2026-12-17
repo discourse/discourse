@@ -18,28 +18,14 @@ RSpec.describe Boards::ColumnTopicChanges do
     topic.tags = [tag]
   end
 
-  describe "#apply!" do
-    it "adds the destination category's mandatory parent when the submitted tags are unchanged" do
-      board.update!(tag_ids: [parent.id])
-      changes = described_class.new(topic:, column:, guardian: admin.guardian)
-
-      expect(changes.matches_board?).to be(true)
-      changes.apply!
-
-      expect(topic.reload.category).to eq(destination)
-      expect(topic.tags).to contain_exactly(tag, parent)
-    end
-
-    it "rejects a filtered column tag even when the topic keeps an allowed tag" do
-      column.update!(tag: Fabricate(:tag))
+  describe "#tag_ids" do
+    it "includes a mandatory parent in the proposed category without editing the topic" do
       original_category = topic.category
       changes = described_class.new(topic:, column:, guardian: admin.guardian)
 
-      expect { changes.apply! }.to raise_error(
-        Discourse::InvalidParameters,
-        I18n.t("boards.errors.column_tags_not_applied"),
-      )
-
+      expect(changes.category_id).to eq(destination.id)
+      expect(changes.tag_names).to eq([tag.name])
+      expect(changes.tag_ids).to contain_exactly(tag.id, parent.id)
       expect(topic.reload.category).to eq(original_category)
       expect(topic.tags).to contain_exactly(tag)
     end

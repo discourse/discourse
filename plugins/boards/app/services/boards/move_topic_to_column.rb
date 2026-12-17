@@ -65,8 +65,8 @@ module Boards
       ColumnTopicChanges.new(topic:, column:, guardian:)
     end
 
-    def topic_matches_constraints(changes:)
-      changes.matches_board?
+    def topic_matches_constraints(board:, changes:)
+      board.matches_constraints?(changes)
     end
 
     def apply_topic_mutations(topic:, column:, guardian:, changes:)

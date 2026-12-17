@@ -127,6 +127,40 @@ RSpec.describe Boards::TopicMutator do
         expect(topic.reload.category_id).to eq(target_category.id)
       end
 
+      it "adds the mandatory parent when moving a topic with unchanged tags" do
+        SiteSetting.tagging_enabled = true
+        tag = Fabricate(:tag)
+        parent = Fabricate(:tag)
+        group = Fabricate(:tag_group, parent_tag_id: parent.id, tags: [tag])
+        target_category.update!(allowed_tag_groups: [group.name], allow_global_tags: false)
+        topic.tags = [tag]
+        board.update!(tag_ids: [parent.id])
+        column = Fabricate(:boards_column, board:, move_to_category: target_category)
+
+        described_class.apply!(topic:, column:, guardian: admin.guardian)
+
+        expect(topic.reload.category).to eq(target_category)
+        expect(topic.tags).to contain_exactly(tag, parent)
+      end
+
+      it "rejects a filtered column tag even when the topic keeps an allowed tag" do
+        SiteSetting.tagging_enabled = true
+        tag = Fabricate(:tag)
+        group = Fabricate(:tag_group, tags: [tag])
+        target_category.update!(allowed_tag_groups: [group.name], allow_global_tags: false)
+        topic.tags = [tag]
+        column =
+          Fabricate(:boards_column, board:, move_to_category: target_category, tag: Fabricate(:tag))
+
+        expect { described_class.apply!(topic:, column:, guardian: admin.guardian) }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("boards.errors.column_tags_not_applied"),
+        )
+
+        expect(topic.reload.category).to eq(category)
+        expect(topic.tags).to contain_exactly(tag)
+      end
+
       it "raises NotFound for a missing category" do
         doomed_category = Fabricate(:category)
         column =
@@ -202,38 +236,16 @@ RSpec.describe Boards::TopicMutator do
     end
 
     context "with move_to_assigned" do
-      it "preserves the note and status when restoring an assignment on reopen" do
+      it "leaves an active assignment alone when the board writer cannot edit the topic" do
         skip("requires discourse-assign") unless defined?(Assignment)
         SiteSetting.assign_enabled = true
-        SiteSetting.enable_assign_status = true
-        SiteSetting.reassign_on_open = true
-        topic.update!(closed: true)
-        column =
-          Fabricate(
-            :boards_column,
-            board:,
-            move_to_category: target_category,
-            move_to_status: "open",
-            move_to_assigned: admin.username,
-          )
-        assignment =
-          Fabricate(
-            :topic_assignment,
-            topic:,
-            assigned_to: admin,
-            active: false,
-            note: "Review the follow-up",
-            status: "In Progress",
-          )
+        assignment = Fabricate(:topic_assignment, topic:, assigned_to: admin)
+        column = Fabricate(:boards_column, board:, move_to_assigned: admin.username)
+        writer = Fabricate(:user)
 
-        described_class.apply!(topic:, column:, guardian: admin.guardian)
+        described_class.apply!(topic:, column:, guardian: writer.guardian)
 
-        expect(topic.reload).to have_attributes(category: target_category, closed: false)
-        expect(assignment.reload).to have_attributes(
-          active: true,
-          note: "Review the follow-up",
-          status: "In Progress",
-        )
+        expect(topic.reload.assignment).to eq(assignment)
       end
 
       it "clears inactive topic and reply assignments before reopening" do

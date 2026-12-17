@@ -264,6 +264,56 @@ class ::Assigner
     { success: true }
   end
 
+  def assigned_to?(assignee)
+    assignee.present? && @target.reload_assignment&.active? && no_assignee_change?(assignee)
+  end
+
+  # Reuse a saved assignment without replacing its note or status.
+  def assign_or_reactivate(assignee)
+    return assign(assignee) unless assignee && no_assignee_change?(assignee)
+
+    assignment = @target.assignment
+    if assignment.active?
+      reason = assignee_eligibility_failure(assignee)
+      return reason ? { success: false, reason: } : { success: true }
+    end
+
+    unless guardian.can_assign?(@target)
+      return { success: false, reason: :forbidden_assigner_not_allowed }
+    end
+
+    reason =
+      forbidden_reasons(
+        assign_to: assignee,
+        type: assignment.assigned_to_type,
+        note: assignment.note,
+        status: assignment.status,
+        allow_self_reassign: false,
+      )
+    return { success: false, reason: } if reason
+
+    assignment.reactivate!
+    { success: true }
+  end
+
+  def can_reassign_on_open?
+    return true unless SiteSetting.reassign_on_open
+
+    Assignment
+      .inactive
+      .where(topic:)
+      .includes(:target, :assigned_to)
+      .find_each
+      .all? do |assignment|
+        next true unless assignment.target
+
+        assignment.assigned_to &&
+          !Assigner.new(assignment.target, @assigned_by).assignee_eligibility_failure(
+            assignment.assigned_to,
+          )
+      end
+  end
+
   def assign(
     assign_to,
     note: nil,
@@ -409,6 +459,31 @@ class ::Assigner
     DiscourseEvent.trigger(:assigned, assignment, acting_user: @assigned_by)
 
     { success: true }
+  end
+
+  def any_assignments?
+    Assignment.exists?(topic:)
+  end
+
+  def unassign_all
+    raise Discourse::InvalidAccess unless guardian.can_assign?(topic)
+
+    Assignment.transaction do
+      # Inactive assignments would otherwise return when the topic or reply is restored.
+      assignments = Assignment.where(topic:)
+      assignments.inactive.destroy_all
+      assignments
+        .active
+        .includes(:target, :assigned_to)
+        .find_each do |assignment|
+          if assignment.target && assignment.assigned_to
+            Assigner.new(assignment.target, @assigned_by).unassign
+          else
+            assignment.destroy!
+          end
+        end
+      topic.reset_assignment
+    end
   end
 
   def unassign(silent: false, deactivate: false, reload_topic: true)

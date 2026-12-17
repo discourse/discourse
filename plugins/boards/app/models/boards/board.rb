@@ -193,12 +193,39 @@ module Boards
       lock!("FOR NO KEY UPDATE")
     end
 
-    def topic_matches?(topic)
-      return false unless has_constraints?
+    def resolve_constraint_fix(fix)
+      return nil, [] if fix.blank?
 
-      cat_match = category_ids.blank? || category_ids.include?(topic.category_id)
-      tag_match = tag_ids.blank? || (topic.tag_ids & tag_ids).any?
-      cat_match && tag_match
+      fix = fix.to_h.stringify_keys
+      value = fix["category_id"].presence
+      category_id = Integer(value.to_s, 10, exception: false) if value
+      names = Array(fix["tag_names"]).uniq
+      requested_ids = Tag.where(id: tag_ids, name: names).ids
+
+      if (value && category_ids.exclude?(category_id)) || requested_ids.size != names.size
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.topic_does_not_match_constraints"),
+              )
+      end
+
+      [category_id, requested_ids]
+    end
+
+    def matches_category?(topic)
+      category_ids.blank? || category_ids.include?(topic.category_id)
+    end
+
+    def matches_tags?(topic)
+      tag_ids.blank? || tag_ids.intersect?(topic.tag_ids)
+    end
+
+    def matches_constraints?(topic)
+      matches_category?(topic) && matches_tags?(topic)
+    end
+
+    # Unfiltered boards accept manual placements but never add topics automatically.
+    def topic_matches?(topic)
+      has_constraints? && matches_constraints?(topic)
     end
 
     def first_matching_column(topic)

@@ -50,11 +50,11 @@ module Boards
     end
 
     def fetch_categories_needed(changes:, board:)
-      changes.matches_category? ? [] : board.category_ids
+      board.matches_category?(changes) ? [] : board.category_ids
     end
 
     def fetch_tags_needed(changes:, board:, guardian:)
-      return [] if changes.matches_tags?
+      return [] if board.matches_tags?(changes)
 
       Tag.visible(guardian).where(id: board.tag_ids).order(:name).pluck(:name)
     end
