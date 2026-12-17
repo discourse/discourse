@@ -2263,6 +2263,23 @@ HTML
       expect(wildcard_emoji.scan('title=":smile:"').size).to eq(2)
       expect(wildcard_emoji).not_to include("only-emoji")
 
+      expect(PrettyText.cook("**betis**")).to include("only-emoji")
+      expect(PrettyText.cook('<a href="https://example.com">betis</a>')).to include("only-emoji")
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astrapark",
+        replacement: "garden",
+      )
+      bold_then_replace = PrettyText.cook("**:smile:**\nastrapark")
+      expect(bold_then_replace).to include("only-emoji")
+      expect(bold_then_replace).to include("garden")
+
+      link_then_replace = PrettyText.cook("[:wave:](https://example.com)\nastrapark")
+      expect(link_then_replace).to include("only-emoji")
+      expect(link_then_replace).to include("garden")
+
       SiteSetting.enable_emoji = false
       expect(PrettyText.cook("betis")).to eq("<p>:poop:</p>")
     end
@@ -2364,6 +2381,14 @@ HTML
         },
       )
       expect(mention_and_hashtag).to include("astracity <img ")
+
+      cooked_then_raw = PrettyText.cook("#astratown #astramissing astratown")
+      expect(cooked_then_raw).to include("astracity")
+      expect(cooked_then_raw).to include("#astramissing")
+
+      raw_then_cooked = PrettyText.cook("#astramissing #astratown astratown")
+      expect(raw_then_cooked).to include("astracity")
+      expect(raw_then_cooked).to include("#astramissing")
 
       disabled_cooked = PrettyText.cook("astratown :smile:", features_override: ["emoji"])
       expect(disabled_cooked).to start_with("<p>astratown <img ")
