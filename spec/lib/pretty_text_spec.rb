@@ -2777,6 +2777,86 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: "new york",
+        replacement: "NYC",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "york*",
+        replacement: "https://example.com/york",
+      )
+      expect(PrettyText.cook('<a href="https://example.org">new york/yorkshire</a>')).to include(
+        ">NYC/yorkshire</a>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "lets go",
+        replacement: ":tada:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go*",
+        replacement: ":rocket:",
+      )
+      cooked_go_heart = PrettyText.cook("lets go go go!:heart:")
+      expect(cooked_go_heart.scan('title=":tada:"').size).to eq(1)
+      expect(cooked_go_heart.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_go_heart).not_to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "a b", replacement: "X")
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "b *", replacement: "Y")
+      expect(PrettyText.cook("a b b :heart:")).to eq("<p>X Y</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "a b",
+        replacement: "https://example.com/ab",
+      )
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "b *", replacement: "Y")
+      expect(PrettyText.cook("a b b :heart:")).to eq(
+        '<p><a href="https://example.com/ab" rel="noopener nofollow ugc">a b</a> Y</p>',
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "lets go",
+        replacement: ":tada:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go *g*",
+        replacement: "REPL",
+      )
+      cooked_grin = PrettyText.cook("lets go go :grin: and go :grin:")
+      expect(cooked_grin).to include('title=":tada:"')
+      expect(cooked_grin).to end_with(" REPL and REPL</p>")
+
+      WatchedWord.destroy_all
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo :heart|:heart: :smile:",
+        replacement: "REPL",
+      )
+      expect(PrettyText.cook("foo :heart: :smile:")).to eq("<p>foo REPL</p>")
+      SiteSetting.watched_words_regular_expressions = false
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )
