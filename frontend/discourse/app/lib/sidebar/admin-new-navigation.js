@@ -3,18 +3,24 @@ import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
 // Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
 
 const PINNED_LINKS = [
+  { name: "admin_ia_home", route: "adminHome", text: "Home", icon: "house" },
   {
-    name: "admin_ia_home",
+    name: "admin_ia_dashboard",
     route: "admin.dashboard",
-    text: "Home",
-    icon: "house",
+    text: "Dashboard",
+    icon: "gauge-high",
+  },
+  {
+    name: "admin_ia_history",
+    route: "adminHistory",
+    text: "History",
+    icon: "clock-rotate-left",
   },
   {
     name: "admin_ia_recent_changes",
-    route: "adminLogs.staffActionLogs",
-    query: { filters: JSON.stringify({ action_name: "change_site_setting" }) },
+    route: "adminRecentChanges",
     text: "Recent changes",
-    icon: "clock-rotate-left",
+    icon: "list-check",
   },
   { name: "admin_review", route: "review", text: "Review", icon: "flag" },
   {
@@ -72,6 +78,7 @@ export function unplacedPluginLinks(pluginLinks) {
 
 export function newNavigationSections({
   router,
+  favorites = [],
   pluginLinks = [],
   extraLinks = [],
 }) {
@@ -84,6 +91,21 @@ export function newNavigationSections({
       collapsedByDefault: false,
       links: PINNED_LINKS,
     },
+    ...(favorites.length
+      ? [
+          {
+            name: "favorites",
+            text: "Favorites",
+            collapsedByDefault: false,
+            links: favorites.map((page) => ({
+              name: `admin_ia_favorite_${page.url}`,
+              href: page.url,
+              text: page.title,
+              icon: page.icon,
+            })),
+          },
+        ]
+      : []),
     {
       name: "features",
       text: "Features",

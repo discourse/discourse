@@ -439,15 +439,22 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       const pluginLinks = session.get("safe_mode")
         ? []
         : pluginAdminRouteLinks(router);
-      return newNavigationSections({ router, pluginLinks, extraLinks }).map(
-        (section) =>
-          defineAdminSection(
-            section,
-            this.adminSidebarStateManager,
-            router,
-            currentUser,
-            { currentUser, designWizard, router }
-          )
+      const favorites = getOwnerWithFallback(this).lookup(
+        "service:admin-features-favorites"
+      ).pages;
+      return newNavigationSections({
+        router,
+        favorites,
+        pluginLinks,
+        extraLinks,
+      }).map((section) =>
+        defineAdminSection(
+          section,
+          this.adminSidebarStateManager,
+          router,
+          currentUser,
+          { currentUser, designWizard, router }
+        )
       );
     }
 

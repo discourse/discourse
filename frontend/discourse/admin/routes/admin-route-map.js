@@ -453,6 +453,13 @@ export default function () {
       }
     );
 
+    this.route("adminHome", { path: "/home", resetNamespace: true });
+    this.route("adminHistory", { path: "/history", resetNamespace: true });
+    this.route("adminRecentChanges", {
+      path: "/recent-changes",
+      resetNamespace: true,
+    });
+
     this.route(
       "adminFeatures",
       { path: "/features", resetNamespace: true },

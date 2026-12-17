@@ -1,3 +1,4 @@
+import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -26,6 +27,9 @@ export default <template>
           @path="/admin/features/{{@model.section.id}}/{{@model.item.id}}"
         />
       </:breadcrumbs>
+      <:actions as |actions|>
+        <AdminFeatureFavorite @actions={{actions}} />
+      </:actions>
       <:tabs>
         {{#each @model.item.tabs as |tab|}}
           {{#if (opensElsewhere tab)}}

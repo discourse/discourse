@@ -78,4 +78,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
         "/admin/features/member-experience/localization/ai-translation"
       );
   });
+
+  test("starring a feature adds it to Favorites in the sidebar", async function (assert) {
+    this.owner.lookup("service:admin-features-favorites").pages = [];
+    await visit("/admin/features/appearance/branding/fonts");
+    await click(".admin-feature-favorite");
+
+    assert
+      .dom(".sidebar-section[data-section-name='admin-favorites']")
+      .includesText("Branding › Fonts");
+  });
+
+  test("Home greets the admin and suggests recent pages", async function (assert) {
+    await visit("/admin/features/appearance/branding/logo");
+    await visit("/admin/home");
+
+    assert.dom(".admin-home__greeting").includesText("Good");
+    assert.dom(".admin-home .admin-search__input-container").exists();
+    assert.dom(".admin-home").includesText("Branding › Logo");
+  });
 });

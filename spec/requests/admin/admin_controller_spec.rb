@@ -65,19 +65,24 @@ RSpec.describe Admin::AdminController do
     end
   end
 
-  describe "features pages" do
-    let(:path) { "/admin/features/appearance/branding/logo" }
+  describe "new navigation pages" do
+    paths = %w[
+      /admin/home
+      /admin/history
+      /admin/recent-changes
+      /admin/features/appearance/branding/logo
+    ]
 
-    it "serves the admin app to admins" do
-      sign_in(admin)
-      get path
-      expect(response.status).to eq(200)
-    end
+    it "are served to admins and not found for moderators" do
+      paths.each do |path|
+        sign_in(admin)
+        get path
+        expect(response.status).to eq(200), path
 
-    it "is not found for moderators" do
-      sign_in(moderator)
-      get path
-      expect(response.status).to eq(404)
+        sign_in(moderator)
+        get path
+        expect(response.status).to eq(404), path
+      end
     end
   end
 end

@@ -31,4 +31,23 @@ describe "Admin new navigation" do
     expect(page).to have_current_path("/admin/config/customize/themes")
     expect(page).to have_css("#{section_link("appearance")}.active")
   end
+
+  it "reverts a setting from Recent changes" do
+    StaffActionLogger.new(admin).log_site_setting_change("title", "Old title", "New title")
+    SiteSetting.title = "New title"
+
+    visit "/admin/recent-changes"
+    find("tr", text: "New title").find(".admin-recent-changes__revert").click
+
+    try_until_success { expect(SiteSetting.title).to eq("Old title") }
+  end
+
+  it "keeps a private history and favorites, shown on Home" do
+    visit "/admin/features/appearance/branding/fonts"
+    find(".admin-feature-favorite").click
+    visit "/admin/home"
+
+    expect(page).to have_css(".admin-home__group", text: "Branding › Fonts")
+    expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
+  end
 end

@@ -1,0 +1,115 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { service } from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import discourseDebounce from "discourse/lib/debounce";
+import DButton from "discourse/ui-kit/d-button";
+import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
+
+// Spike: recent site setting changes, from the staff action log, with Revert.
+export default class AdminRecentChanges extends Component {
+  @service toasts;
+
+  @tracked changes = [];
+  @tracked filter = "";
+  @tracked loading = true;
+
+  updateFilter = (event) => {
+    this.filter = event.target.value;
+    discourseDebounce(this, this.load, 300);
+  };
+
+  revert = async (change) => {
+    try {
+      await ajax(`/admin/site_settings/${change.subject}`, {
+        type: "PUT",
+        data: { [change.subject]: change.previous_value ?? "" },
+      });
+      this.toasts.success({
+        data: { message: `Reverted ${change.subject}` },
+      });
+      await this.load();
+    } catch (error) {
+      popupAjaxError(error);
+    }
+  };
+
+  constructor() {
+    super(...arguments);
+    this.load();
+  }
+
+  async load() {
+    this.loading = true;
+    try {
+      const result = await ajax("/admin/logs/staff_action_logs.json", {
+        data: {
+          action_name: "change_site_setting",
+          subject: this.filter || undefined,
+        },
+      });
+      this.changes = result.staff_action_logs;
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  <template>
+    <div class="admin-recent-changes">
+      <input
+        class="admin-recent-changes__filter"
+        placeholder="Filter by setting"
+        type="search"
+        value={{this.filter}}
+        {{on "input" this.updateFilter}}
+      />
+      <DConditionalLoadingSpinner @condition={{this.loading}}>
+        <table class="d-table admin-recent-changes__table">
+          <thead class="d-table__header">
+            <tr class="d-table__row">
+              <th class="d-table__header-cell">Setting</th>
+              <th class="d-table__header-cell">Change</th>
+              <th class="d-table__header-cell">By</th>
+              <th class="d-table__header-cell">When</th>
+              <th class="d-table__header-cell"></th>
+            </tr>
+          </thead>
+          <tbody class="d-table__body">
+            {{#each this.changes as |change|}}
+              <tr class="d-table__row" data-change-id={{change.id}}>
+                <td class="d-table__cell --overview">{{change.subject}}</td>
+                <td class="d-table__cell --detail admin-recent-changes__values">
+                  <del>{{change.previous_value}}</del>
+                  →
+                  <ins>{{change.new_value}}</ins>
+                </td>
+                <td
+                  class="d-table__cell --detail"
+                >{{change.acting_user.username}}</td>
+                <td class="d-table__cell --detail">{{dFormatDate
+                    change.created_at
+                    leaveAgo="true"
+                  }}</td>
+                <td class="d-table__cell --controls">
+                  <DButton
+                    class="btn-default btn-small admin-recent-changes__revert"
+                    @action={{fn this.revert change}}
+                    @translatedLabel="Revert"
+                  />
+                </td>
+              </tr>
+            {{else}}
+              <tr class="d-table__row">
+                <td class="d-table__cell" colspan="5">No setting changes found.</td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </DConditionalLoadingSpinner>
+    </div>
+  </template>
+}

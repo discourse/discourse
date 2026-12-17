@@ -1,0 +1,63 @@
+import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+
+const PAGES = {
+  adminHome: "Home",
+  adminHistory: "History",
+  adminRecentChanges: "Recent changes",
+};
+
+function params(routeInfo) {
+  let all = {};
+  for (let route = routeInfo; route; route = route.parent) {
+    all = { ...route.params, ...all };
+  }
+  return all;
+}
+
+function routeNames(routeInfo) {
+  const names = [];
+  for (let route = routeInfo; route; route = route.parent) {
+    names.push(route.name);
+  }
+  return names;
+}
+
+// Spike: a title and icon for the current admin page, for history and
+// favorites. Pages the IA doesn't know about return undefined.
+export function pageForRoute(routeInfo) {
+  if (!routeInfo) {
+    return;
+  }
+
+  if (PAGES[routeInfo.name]) {
+    return { title: PAGES[routeInfo.name], icon: "house" };
+  }
+
+  const { section_id, item_id, tab_id } = params(routeInfo);
+  const section = ADMIN_IA_SECTIONS.find((s) => s.id === section_id);
+  if (section) {
+    const item = section.items.find((i) => i.id === item_id && !i.shortcut);
+    const tab = item?.tabs.find((t) => t.id === tab_id);
+    if (!item) {
+      return { title: section.name, icon: section.icon };
+    }
+    const title =
+      tab && item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+    return { title, icon: item.icon };
+  }
+
+  for (const name of routeNames(routeInfo)) {
+    for (const s of ADMIN_IA_SECTIONS) {
+      for (const item of s.items) {
+        const tab = item.tabs?.find(
+          (t) => t.route === name || t.covers?.includes(name)
+        );
+        if (tab) {
+          const title =
+            item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+          return { title, icon: item.icon };
+        }
+      }
+    }
+  }
+}
