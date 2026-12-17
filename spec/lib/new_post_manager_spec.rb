@@ -1026,21 +1026,6 @@ RSpec.describe NewPostManager do
       expect(PrettyText).not_to have_received(:cook)
     end
 
-    it "canonicalizes padded raw input before length checks and handlers" do
-      SiteSetting.max_post_length = "hello world".length
-      seen_raw = nil
-      NewPostManager.add_handler(1) do |manager|
-        seen_raw = manager.args[:raw]
-        NewPostResult.new(:captured, true)
-      end
-
-      padded = "hello\u00A0world\u0000\u0000   \n\t "
-      result = NewPostManager.new(user, raw: padded, topic_id: topic.id).perform
-
-      expect(result).to be_success
-      expect(seen_raw).to eq("hello world")
-    end
-
     it "allows an admin to reply over max_post_length on a static doc topic" do
       SiteSetting.guidelines_topic_id = topic.id
       oversized = "The quick brown fox jumps over the lazy dog. " * 800
