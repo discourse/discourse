@@ -577,29 +577,52 @@ data: {"type":"response.reasoning_summary_part.added","sequence_number":3,"item_
     expect(parsed_body[:reasoning]).to include(effort: "none", summary: "auto")
   end
 
-  it "maps none to low for GPT-6.1 Sol, which does not support none" do
-    model.update!(name: "gpt-6.1-sol", provider_params: { reasoning_effort: "none" })
+  describe "GPT-6 reasoning" do
+    let(:prompt) { DiscourseAi::Completions::Prompt.new("Summarize the topic") }
+    let(:dialect) { DiscourseAi::Completions::Dialects::OpenAiResponses.new(prompt, model) }
 
-    parsed_body = nil
-    stub_request(:post, "https://api.openai.com/v1/responses").with(
-      body:
-        proc do |req_body|
-          parsed_body = JSON.parse(req_body, symbolize_names: true)
-          true
-        end,
-    ).to_return(status: 200, body: { output: [] }.to_json)
+    def request_body(**params)
+      body = nil
+      stub_request(:post, model.url)
+        .with { |request| body = JSON.parse(request.body, symbolize_names: true) }
+        .to_return(body: { output: [] }.to_json)
+      described_class.new(model).perform_completion!(dialect, Discourse.system_user, params)
+      body
+    end
 
-    prompt =
-      DiscourseAi::Completions::Prompt.new(
-        "You are a bot",
-        messages: [type: :user, content: "hello"],
-      )
+    it "uses low instead of disabling reasoning for Sol and Astra, including dated snapshots" do
+      %w[gpt-6.1-sol gpt-6.2-sol gpt-6.3-astra gpt-6.3-astra-2026-12-11].each do |name|
+        model.update!(name:, provider_params: { reasoning_effort: "none" })
 
-    dialect = DiscourseAi::Completions::Dialects::OpenAiResponses.new(prompt, model)
+        body = request_body(temperature: 0.7, top_p: 0.9)
 
-    endpoint.perform_completion!(dialect, Discourse.system_user)
+        expect(body).to include(model: name, reasoning: { effort: "low", summary: "auto" })
+        expect(body).not_to have_key(:temperature)
+        expect(body).not_to have_key(:top_p)
+      end
+    end
 
-    expect(parsed_body[:reasoning]).to include(effort: "low", summary: "auto")
+    it "keeps reasoning disabled when explicitly requested for Luna" do
+      model.update!(name: "gpt-6-luna")
+
+      expect(request_body(thinking_effort: "none").dig(:reasoning, :effort)).to eq("none")
+    end
+
+    it "omits sampling controls when using Luna's default reasoning" do
+      model.update!(name: "gpt-6-luna")
+
+      body = request_body(temperature: 0.7, top_p: 0.9)
+
+      expect(body[:reasoning]).to eq(summary: "auto")
+      expect(body).not_to have_key(:temperature)
+      expect(body).not_to have_key(:top_p)
+    end
+
+    it "omits unsupported pro mode on GPT-6.3 Astra" do
+      model.update!(name: "gpt-6.3-astra", provider_params: { reasoning_mode: "pro" })
+
+      expect(request_body[:reasoning]).to eq(summary: "auto")
+    end
   end
 
   it "strips temperature and top_p when reasoning_effort is set" do

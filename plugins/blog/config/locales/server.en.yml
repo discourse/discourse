@@ -75,6 +75,7 @@ en:
     pagination: Article pages
     newer: Newer articles
     older: Older articles
+    more_articles: More articles
     all_articles: All articles
     blog: Blog
     updated: Updated %{date}

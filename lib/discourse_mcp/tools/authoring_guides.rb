@@ -51,7 +51,11 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
+        ToolHelpers.text_and_structured(list!(guardian: request_context.guardian))
+      end
+
+      def self.list!(guardian:)
+        guardian.ensure_is_admin!
         skills =
           Rails
             .root
@@ -75,11 +79,7 @@ module DiscourseMcp
             .glob("docs/developer-guides/docs/*theme*/*.md")
             .sort
             .map { |file| file.relative_path_from(Rails.root).to_s }
-        ToolHelpers.text_and_structured(
-          skills: skills,
-          theme_guides: theme_guides,
-          roots: AuthoringGuideSupport::ROOTS,
-        )
+        { skills:, theme_guides:, roots: AuthoringGuideSupport::ROOTS }
       end
     end
 
@@ -88,9 +88,20 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[path],
-          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
-          start_line: SchemaDefinition.integer(minimum: 1),
-          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
+          path:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: 1000,
+              description: "Repository-relative path of a guide, as listed by the guide list",
+            ),
+          start_line:
+            SchemaDefinition.integer(minimum: 1, description: "First line to read, starting at 1"),
+          max_lines:
+            SchemaDefinition.integer(
+              minimum: 1,
+              maximum: 400,
+              description: "Number of lines to read, up to 400 (default 200)",
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -102,20 +113,31 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_admin!
-        path = AuthoringGuideSupport.read_path(arguments.fetch("path"))
-        start_line = [arguments.fetch("start_line", 1).to_i, 1].max
-        max_lines = arguments.fetch("max_lines", 200).to_i.clamp(1, 400)
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments.fetch("path"),
+            guardian: request_context.guardian,
+            start_line: arguments["start_line"],
+            max_lines: arguments["max_lines"],
+          ),
+        )
+      end
+
+      def self.read!(path, guardian:, start_line: nil, max_lines: nil)
+        guardian.ensure_is_admin!
+        path = AuthoringGuideSupport.read_path(path)
+        start_line = [(start_line || 1).to_i, 1].max
+        max_lines = (max_lines || 200).to_i.clamp(1, 400)
         lines = path.readlines
         selected = lines.drop(start_line - 1).first(max_lines)
         next_line = start_line + selected.length
-        ToolHelpers.text_and_structured(
+        {
           path: path.relative_path_from(Rails.root.realpath).to_s,
           content: selected.join,
           start_line: start_line,
           total_lines: lines.length,
           next_line: next_line <= lines.length ? next_line : nil,
-        )
+        }
       end
     end
   end

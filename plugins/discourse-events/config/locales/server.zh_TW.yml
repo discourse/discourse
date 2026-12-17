@@ -75,7 +75,6 @@ zh_TW:
     event_participation_buttons: "使用者可使用的活動參與按鈕清單。"
     sidebar_show_upcoming_events: "在側邊欄的「更多」下顯示即將舉行的活動連結。"
     calendar_first_day_of_week: "設定行事曆顯示時每週的第一天。選項為星期六、星期日或星期一。"
-    enable_events_category_type_setup: "在建立分類的設定流程中啟用「活動」分類類型選項。"
     livestream_allowed_hosts: "可作為活動直播來源的主機。"
     livestream_allowed_hosts_invalid: "以下項目不是主機：%{hosts}。請單獨輸入主機名稱（例如 zoom.us），這會允許該主機及其子網域上的所有網址。"
     livestream_zoom_enabled: "為直播主題啟用 Zoom 影片嵌入。"

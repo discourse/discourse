@@ -155,6 +155,9 @@ sk:
     emotion_surprise:
       title: "😲 Prekvapenie"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Len na pozvánky"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -635,6 +638,11 @@ sk:
       updated: "aktualizované"
       set: "nastaviť"
       removed: "odstránené"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Zobrazenia"
+          posts: "Príspevky"
     errors:
       quota_exceeded: "Prekročili ste kvótu pre tento model. Skúste to prosím znova na stránke %{relative_time}."
       no_query_specified: Parameter dopytu je povinný, prosím, zadajte ho.

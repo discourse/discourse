@@ -1,12 +1,15 @@
 import { getOwner } from "@ember/owner";
+import { waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 function stubHandle(overrides = {}) {
   return {
     setting: "title",
+    definition: { type: "string" },
     value: "old",
     pendingValue: "new",
     updateExistingUsers: false,
@@ -144,7 +147,10 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
 
   test("discard rolls every dirty setting back", function (assert) {
     const title = stubHandle();
-    const description = stubHandle({ setting: "site_description" });
+    const description = stubHandle({
+      setting: "site_description",
+      validationMessage: "stale error",
+    });
 
     this.tracker.add(title);
     this.tracker.add(description);
@@ -153,6 +159,126 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
 
     assert.true(title.rolledBack);
     assert.true(description.rolledBack);
+    assert.strictEqual(
+      description.validationMessage,
+      null,
+      "clears validation message on discard"
+    );
     assert.strictEqual(this.tracker.count, 0);
+  });
+
+  test("bulk save validates all changes before the first confirmation", async function (assert) {
+    const alert = sinon
+      .stub(this.tracker.dialog, "alert")
+      .callsFake(({ buttons }) => buttons[1].action());
+    const allowlist = stubHandle({
+      setting: "api_key_default_allowed_ips",
+      definition: { type: "list", list_type: "ip_address" },
+      pendingValue: "192.0.2.1|not-an-ip",
+    });
+    this.tracker.add(stubHandle({ requiresConfirmation: true }));
+    this.tracker.add(allowlist);
+
+    await this.tracker.save();
+
+    assert.false(alert.called, "no earlier setting triggered a confirmation");
+    assert.strictEqual(
+      allowlist.validationMessage,
+      i18n("admin.site_settings.ip_address_list.invalid_entry", {
+        entry: "not-an-ip",
+      }),
+      "flags the invalid entry"
+    );
+    assert.false(allowlist.isSaving, "does not leave the setting stuck saving");
+    assert.strictEqual(this.tracker.count, 2, "keeps both changes pending");
+  });
+
+  for (const confirm of [false, true]) {
+    test(`bulk save ${confirm ? "submits when confirmed" : "cancels when the dialog is dismissed"}`, async function (assert) {
+      let writes = 0;
+      pretender.get("/admin/api/keys.json", () =>
+        response({ total_keys_using_default: 2 })
+      );
+      pretender.put("/admin/site_settings/bulk_update.json", () => {
+        writes++;
+        return response({ success: "OK" });
+      });
+      const setting = stubHandle({
+        setting: "api_key_default_allowed_ips",
+        definition: { type: "list", list_type: "ip_address" },
+        pendingValue: "192.0.2.1",
+        requiresConfirmation: true,
+      });
+      this.tracker.add(setting);
+
+      const saving = this.tracker.save();
+      const dialog = this.tracker.dialog;
+      await waitUntil(() => dialog.show);
+      if (confirm) {
+        await dialog.buttons[0].action();
+      }
+      dialog.hide();
+      await waitUntil(() => !setting.isSaving);
+      await saving;
+
+      assert.strictEqual(
+        writes,
+        confirm ? 1 : 0,
+        "only confirmation sends the update"
+      );
+      assert.strictEqual(
+        setting.committed,
+        confirm,
+        "only confirmation commits the setting"
+      );
+      assert.strictEqual(
+        this.tracker.count,
+        confirm ? 0 : 1,
+        "a dismissed draft remains pending"
+      );
+    });
+  }
+
+  test("IP confirmation uses the full affected count or falls back without using visible rows", async function (assert) {
+    let count = 0;
+    pretender.get("/admin/api/keys.json", ({ queryParams }) => {
+      assert.deepEqual(
+        queryParams,
+        { uses_default: "true", limit: "0" },
+        "requests only the count"
+      );
+      return count === null
+        ? response(500, {})
+        : response({ total_rows_keys: 0, total_keys_using_default: count });
+    });
+    const alert = sinon
+      .stub(this.tracker.dialog, "alert")
+      .callsFake(({ buttons }) => buttons[0].action());
+    const setting = "api_key_default_allowed_ips";
+
+    assert.true(
+      await this.tracker.confirmChanges({ setting, pendingValue: "192.0.2.1" }),
+      "allows saving when no active keys use the default"
+    );
+    assert.false(alert.called, "skips confirmation for an unused default");
+
+    for (const [pendingValue, total, prompt] of [
+      ["", 1, "clear_with_count"],
+      ["0.0.0.0/0|::/0", 3, "open_with_count"],
+      ["192.0.2.1", 3, "prompt_with_count"],
+      ["192.0.2.1", undefined, "prompt"],
+      ["", null, "clear"],
+    ]) {
+      count = total;
+      await this.tracker.confirmChanges({ setting, pendingValue });
+      assert.strictEqual(
+        alert.lastCall.args[0].message,
+        i18n(
+          `admin.site_settings.requires_confirmation_messages.${setting}.${prompt}`,
+          { count }
+        ),
+        prompt
+      );
+    }
   });
 });

@@ -37,7 +37,7 @@ module FinalDestinationTCPSocketPatch
         port,
         local_host,
         local_port,
-        connect_timeout: kwargs[:open_timeout],
+        open_timeout: kwargs[:open_timeout],
         fast_fallback: true,
       )
     socket.autoclose = false # Let the TCPSocket handle closing

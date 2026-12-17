@@ -6,6 +6,7 @@ import {
   findAll,
   render,
   select,
+  settled,
   waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -1740,10 +1741,16 @@ module("Integration | Component | workflows property engine", function (hooks) {
       .dom(".workflows-property-engine__select-with-action > .btn")
       .doesNotExist();
 
+    const comboBox = find(".combo-box");
     const selector = selectKit(".combo-box");
     await selector.expand();
     await selector.selectRowByValue("8");
 
+    assert.strictEqual(
+      find(".combo-box"),
+      comboBox,
+      "keeps the picker mounted when the action button appears"
+    );
     assert
       .dom(".workflows-property-engine__select-with-action > .btn")
       .hasAttribute("title", "Open workflow")
@@ -1895,6 +1902,100 @@ module("Integration | Component | workflows property engine", function (hooks) {
       selector.header().label(),
       "Use agent default (Workflow LLM)"
     );
+  });
+
+  test("shows the saved and selected tool labels for the current server", async function (assert) {
+    const filters = [];
+    const alert = sinon.spy(this.owner.lookup("service:dialog"), "alert");
+    pretender.post(
+      "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+      (request) => {
+        const { currentNodeParameters, filter } = JSON.parse(
+          request.requestBody
+        );
+        filters.push(filter);
+
+        const serverId = currentNodeParameters.mcp_server_id;
+        if (serverId === 44) {
+          return response(500, { errors: ["Could not load tools"] });
+        }
+
+        const tools = [
+          { id: "weekly_forecast", name: "Weekly weather forecast" },
+          { id: "forecast", name: "Weather forecast" },
+          {
+            id: "lookup",
+            name: serverId === 42 ? "Look up a city" : "Look up a postcode",
+          },
+        ];
+        return response(
+          tools.filter(({ id }) => !filter || id.includes(filter))
+        );
+      }
+    );
+
+    this.configuration = { mcp_server_id: 42, tool_name: "forecast" };
+    this.nodeType = "action:mcp_tool";
+    this.nodeTypes = [{ name: this.nodeType, version: "1.0" }];
+    this.schema = {
+      tool_name: {
+        type: "string",
+        type_options: {
+          load_options_method: "tools",
+          load_options_depends_on: ["mcp_server_id"],
+        },
+        ui: { control: "combo_box" },
+        control_options: { load_selected_option: true },
+      },
+    };
+
+    const formApi = await renderEngine(this, { withFormApi: true });
+    const selector = selectKit(".combo-box");
+
+    assert.deepEqual(filters, ["forecast"], "searches for the saved tool name");
+    assert.strictEqual(
+      selector.header().label(),
+      "Weather forecast",
+      "shows the exact match's title before the dropdown opens"
+    );
+
+    await selector.expand();
+    await selector.selectRowByValue("lookup");
+
+    assert.strictEqual(
+      selector.header().label(),
+      "Look up a city",
+      "shows the selected title"
+    );
+    assert.strictEqual(
+      formApi.get("tool_name"),
+      "lookup",
+      "stores the tool name"
+    );
+    assert.deepEqual(
+      filters,
+      ["forecast", null],
+      "loads the full list on open and uses the selected row's title"
+    );
+
+    formApi.set("mcp_server_id", 43);
+    await settled();
+
+    assert.strictEqual(
+      selector.header().label(),
+      "Look up a postcode",
+      "uses the new server's title for the same tool name"
+    );
+
+    formApi.set("mcp_server_id", 44);
+    await settled();
+
+    assert.strictEqual(
+      selector.header().label(),
+      "lookup",
+      "falls back to the saved name when the lookup fails"
+    );
+    assert.false(alert.called, "a failed label lookup leaves the editor open");
   });
 
   test("renders remote multi-select options from load options", async function (assert) {

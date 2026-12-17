@@ -752,6 +752,10 @@
               "null"
             ]
           },
+          "description_mode": {
+            "type": "string",
+            "enum": ["topic", "simple"]
+          },
           "description_excerpt": {
             "type": [
               "string",
@@ -759,7 +763,7 @@
             ]
           },
           "topic_url": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "read_restricted": {
             "type": "boolean"
@@ -909,6 +913,7 @@
           "topic_count",
           "post_count",
           "position",
+          "description_mode",
           "topic_url",
           "read_restricted",
           "permission",

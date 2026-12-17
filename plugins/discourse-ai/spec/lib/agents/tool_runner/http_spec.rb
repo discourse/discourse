@@ -23,6 +23,47 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
   before { enable_current_plugin }
 
   describe "HTTP operations" do
+    it "allows image tools to receive a compressed Base64 image above the default body limit" do
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
+      image = Base64.strict_encode64("x" * 4.megabytes)
+      gzip = ActiveSupport::Gzip.compress({ image: image }.to_json)
+      server = TCPServer.new("127.0.0.1", 0)
+      SiteSetting.s3_endpoint = "http://example.com:#{server.addr[1]}"
+      SiteSetting.allowed_internal_hosts = "example.com"
+      responder =
+        Thread.new do
+          2.times do
+            client = server.accept
+            client.readpartial(4096)
+            client.write(
+              "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: #{gzip.bytesize}\r\n\r\n",
+            )
+            client.write(gzip)
+          ensure
+            client&.close
+          end
+        end
+
+      tool = create_tool(script: <<~JS)
+        function invoke() {
+          const response = http.post("http://example.com:#{server.addr[1]}/image", { body: "{}" });
+          return response.body.length;
+        }
+      JS
+      expect { tool.runner({}, llm: nil, bot_user: nil).invoke }.to raise_error(
+        FinalDestination::ResponseTooLarge,
+      )
+      tool.update_column(:is_image_generation_tool, true)
+      expect(tool.runner({}, llm: nil, bot_user: nil).invoke).to eq(
+        { image: image }.to_json.bytesize,
+      )
+    ensure
+      responder&.kill&.join
+      server&.close
+      WebMock.enable!
+    end
+
     it "can base64 encode binary HTTP responses" do
       binary_data = (0..255).map(&:chr).join
       expected_base64 = Base64.strict_encode64(binary_data)

@@ -7,7 +7,7 @@ import { i18n } from "discourse-i18n";
 
 const ApiKeysList = <template>
   <div class="container admin-api_keys">
-    {{#if (or @filters.created_by_id @filters.username)}}
+    {{#if (or @filters.created_by_id @filters.username @filters.uses_default)}}
       <div class="admin-api_keys__filter">
         {{#if @filters.created_by_id}}
           <div>{{i18n "admin.bot_roles.key_filter"}}</div>
@@ -18,6 +18,9 @@ const ApiKeysList = <template>
               username=@filters.username
             }}</div>
         {{/if}}
+        {{#if @filters.uses_default}}
+          <div>{{i18n "admin.api_keys.filtered_by_uses_default"}}</div>
+        {{/if}}
         <LinkTo
           class="btn btn-transparent btn-small"
           @query={{hash
@@ -25,6 +28,7 @@ const ApiKeysList = <template>
             created_from=null
             created_through=null
             username=null
+            uses_default=null
           }}
           @route="adminApiKeys.index"
         >
@@ -39,10 +43,11 @@ const ApiKeysList = <template>
         <thead class="d-table__header">
           <tr class="d-table__row">
             <th class="d-table__header-cell">{{i18n "admin.api.key"}}</th>
-            <th class="d-table__header-cell">{{i18n
-                "admin.api.description"
-              }}</th>
             <th class="d-table__header-cell">{{i18n "admin.api.user"}}</th>
+            <th class="d-table__header-cell">{{i18n "admin.api.scope"}}</th>
+            <th class="d-table__header-cell">{{i18n
+                "admin.api_keys.ip_access.title"
+              }}</th>
             <th
               aria-sort={{if
                 (eq @order "created_at")
@@ -67,7 +72,6 @@ const ApiKeysList = <template>
                 }}
               </button>
             </th>
-            <th class="d-table__header-cell">{{i18n "admin.api.scope"}}</th>
             <th
               aria-sort={{if
                 (eq @order "last_used_at")
@@ -114,6 +118,10 @@ const ApiKeysList = <template>
       <AdminConfigAreaEmptyList @emptyLabel="admin.bot_roles.no_created_keys" />
     {{else if @filters.username}}
       <AdminConfigAreaEmptyList @emptyLabel="admin.api_keys.no_keys_for_user" />
+    {{else if @filters.uses_default}}
+      <AdminConfigAreaEmptyList
+        @emptyLabel="admin.api_keys.no_keys_using_default"
+      />
     {{else}}
       <AdminConfigAreaEmptyList
         @ctaClass="admin-api_keys__add-api_key"

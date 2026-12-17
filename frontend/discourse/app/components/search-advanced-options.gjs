@@ -506,10 +506,11 @@ export default class SearchAdvancedOptions extends Component {
 
   @action
   onChangeWhenDate(date) {
-    if (date) {
-      this.set("searchedTerms.time.days", date.format("YYYY-MM-DD"));
-      this._updateSearchTermForPostTime();
-    }
+    this.set(
+      "searchedTerms.time.days",
+      date ? date.format("YYYY-MM-DD") : null
+    );
+    this._updateSearchTermForPostTime();
   }
 
   @action

@@ -10,7 +10,6 @@ uk:
       name: "Ідеї"
       title: "ідеї"
   site_settings:
-    enable_ideas_category_type_setup: "Вмикає опцію типу категорії «Ідеї» під час налаштування створення категорії."
     topic_voting_enabled: 'Дозволити користувачам голосувати за темами?'
     topic_voting_enable_vote_limits: 'Обмежити кількість голосів на користувача залежно від рівня довіри'
     topic_voting_tl0_vote_limit: 'Скільки активних голосів дозволено користувачам TL0?'

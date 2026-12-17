@@ -247,6 +247,79 @@ RSpec.describe Boards::Api::CardsController do
       expect(messages.first.data).to eq(reload_topic: true, client_id: "test-client")
     end
 
+    context "when the tagged column is full" do
+      fab!(:retained_topic) { Fabricate(:topic, category:, bumped_at: 2.days.ago) }
+      fab!(:retained_card) do
+        Fabricate(:boards_topic_card, board:, column: col_done, topic: retained_topic)
+      end
+
+      before do
+        SiteSetting.tagging_enabled = true
+        board.update!(category_ids: [category.id])
+        retained_topic.tags = [done_tag]
+        sign_in(admin)
+      end
+
+      it "rejects adding an older topic and rolls back its tag change" do
+        older_topic = Fabricate(:topic, category:, bumped_at: 3.days.ago)
+        history = Boards::CardHistory.where(board:)
+        history_count = history.count
+
+        messages =
+          MessageBus.track_publish("/boards/#{board.id}") do
+            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+              post "/boards/api/boards/#{board.id}/cards.json",
+                   params: {
+                     card: {
+                       column_id: col_done.id,
+                       topic_id: older_topic.id,
+                     },
+                   }
+            end
+          end
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t(
+            "invalid_params",
+            message: I18n.t("boards.errors.topic_outside_column_retention_limit"),
+          ),
+        )
+        expect(older_topic.reload.tags).to be_empty
+        expect(col_done.cards.reload).to contain_exactly(retained_card)
+        expect(history.count).to eq(history_count)
+        expect(messages).to be_empty
+      end
+
+      it "adds a newer topic, prunes the older card and refreshes the initiating browser" do
+        newer_topic = Fabricate(:topic, category:, bumped_at: 1.day.ago)
+        floater = Fabricate(:boards_card, board:, column: col_done)
+
+        messages =
+          MessageBus.track_publish("/boards/#{board.id}") do
+            stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+              post "/boards/api/boards/#{board.id}/cards.json",
+                   params: {
+                     client_id: "test-client",
+                     card: {
+                       column_id: col_done.id,
+                       topic_id: newer_topic.id,
+                     },
+                   }
+            end
+          end
+
+        expect(response.status).to eq(201)
+        expect(col_done.cards.reload).to contain_exactly(
+          floater,
+          have_attributes(id: response.parsed_body.dig("card", "id"), topic_id: newer_topic.id),
+        )
+        expect(messages).to include(
+          have_attributes(data: { type: "board_updated", client_id: nil }),
+        )
+      end
+    end
+
     it "publishes a metadata-free update for a restricted topic card" do
       private_category = Fabricate(:private_category, group: Fabricate(:group))
       private_topic = Fabricate(:topic, category: private_category)
@@ -607,6 +680,31 @@ RSpec.describe Boards::Api::CardsController do
   end
 
   describe "PUT /boards/api/boards/:board_id/cards/:id" do
+    it "keeps a floater when the promoted topic falls outside a tagged column's retention limit" do
+      SiteSetting.tagging_enabled = true
+      board.update!(category_ids: [category.id])
+      older_topic = Fabricate(:topic, category:, bumped_at: 2.days.ago)
+      newer_topic = Fabricate(:topic, category:, bumped_at: 1.day.ago)
+      newer_topic.tags = [done_tag]
+      retained_card = Fabricate(:boards_topic_card, board:, column: col_done, topic: newer_topic)
+      floater = Fabricate(:boards_card, board:, column: col_done)
+      sign_in(admin)
+
+      stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) do
+        put "/boards/api/boards/#{board.id}/cards/#{floater.id}.json",
+            params: {
+              card: {
+                topic_id: older_topic.id,
+              },
+            }
+      end
+
+      expect(response.status).to eq(400)
+      expect(older_topic.reload.tags).to be_empty
+      expect(floater.reload).to have_attributes(card_type: "floater", topic_id: nil)
+      expect(col_done.cards.reload).to contain_exactly(retained_card, floater)
+    end
+
     it "moves a floater card between columns" do
       card =
         board.cards.create!(

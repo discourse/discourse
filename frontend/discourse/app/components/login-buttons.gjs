@@ -54,6 +54,7 @@ export default class LoginButtons extends Component {
             <button
               aria-label={{b.screenReaderTitle}}
               class="btn btn-social {{b.name}}"
+              disabled={{@disabled}}
               type="button"
               {{on "click" (fn @externalLogin b)}}
             >
@@ -73,6 +74,7 @@ export default class LoginButtons extends Component {
           <button
             aria-label={{b.screenReaderTitle}}
             class="btn btn-social {{b.name}}"
+            disabled={{@disabled}}
             type="button"
             {{on "click" (fn @externalLogin b)}}
           >
@@ -89,7 +91,10 @@ export default class LoginButtons extends Component {
       {{/each}}
 
       {{#if this.showPasskeysButton}}
-        <PasskeyLoginButton @passkeyLogin={{@passkeyLogin}} />
+        <PasskeyLoginButton
+          @disabled={{@disabled}}
+          @passkeyLogin={{@passkeyLogin}}
+        />
       {{/if}}
 
       <PluginOutlet @name="after-login-buttons" />

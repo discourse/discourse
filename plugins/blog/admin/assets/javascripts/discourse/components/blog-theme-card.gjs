@@ -194,14 +194,14 @@ export default class BlogThemeCard extends Component {
                       <DButton
                         class="btn-default blog-theme-card__button customize"
                         @disabled={{true}}
-                        @translatedLabel={{i18n "blog.admin.customize"}}
+                        @translatedLabel={{i18n "blog.admin.edit"}}
                       />
                     {{else}}
                       <LinkTo
                         class="btn btn-default btn-text blog-theme-card__button customize"
                         @query={{hash from=@theme.id}}
                         @route="adminPlugins.show.discourse-blog-themes.new"
-                      >{{i18n "blog.admin.customize"}}</LinkTo>
+                      >{{i18n "blog.admin.edit"}}</LinkTo>
                     {{/if}}
                   {{else}}
                     <DButton

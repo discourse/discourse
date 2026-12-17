@@ -46,6 +46,7 @@ module DiscourseAi
                       include_subcategories,
                     ),
                   group_id: group_id,
+                  metric: metric,
                 )
                 .call
                 .merge(metric: metric)
