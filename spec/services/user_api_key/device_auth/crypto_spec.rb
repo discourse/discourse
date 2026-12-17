@@ -20,6 +20,64 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
         Discourse::InvalidParameters,
       )
     end
+
+    it "parses PKCS#1 and CRLF formatted RSA public keys" do
+      pkcs1_pem =
+        "-----BEGIN RSA PUBLIC KEY-----\r\n" \
+          "#{[OpenSSL::ASN1::Sequence.new([OpenSSL::ASN1::Integer.new(key.public_key.n), OpenSSL::ASN1::Integer.new(key.public_key.e)]).to_der].pack("m0").scan(/.{1,64}/).join("\r\n")}\r\n" \
+          "-----END RSA PUBLIC KEY-----\r\n"
+
+      expect(described_class.parse_public_key!(pkcs1_pem)).to be_a(OpenSSL::PKey::RSA)
+      expect(described_class.parse_public_key!(public_key_pem.gsub("\n", "\r\n"))).to be_a(
+        OpenSSL::PKey::RSA,
+      )
+      expect(described_class.parse_public_key!("\n#{public_key_pem}")).to be_a(OpenSSL::PKey::RSA)
+    end
+
+    it "rejects oversized keys and invalid byte encodings before invoking OpenSSL" do
+      oversized =
+        public_key_pem + ("\n" * (UserApiKey::DeviceAuth::MAX_DEVICE_PUBLIC_KEY_LENGTH + 1))
+      invalid_utf8 = public_key_pem.dup.concat("\xFF".b)
+      utf16 = public_key_pem.encode("UTF-16LE")
+      allow(OpenSSL::PKey::RSA).to receive(:new).and_call_original
+
+      expect { described_class.parse_public_key!(oversized) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { described_class.parse_public_key!(invalid_utf8) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { described_class.parse_public_key!(utf16) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect(OpenSSL::PKey::RSA).not_to have_received(:new)
+    end
+
+    it "rejects non-RSA, non-public, multi-block, and oversized-modulus keys before invoking OpenSSL" do
+      ec_public_pem = OpenSSL::PKey::EC.generate("prime256v1").public_to_pem
+      oversized_rsa_der =
+        OpenSSL::ASN1::Sequence.new(
+          [OpenSSL::ASN1::Integer.new((2**8193) + 1), OpenSSL::ASN1::Integer.new(65_537)],
+        ).to_der
+      oversized_rsa_pem =
+        "-----BEGIN RSA PUBLIC KEY-----\n#{[oversized_rsa_der].pack("m")}-----END RSA PUBLIC KEY-----\n"
+      invalid_inputs = [
+        key.to_pem,
+        key.public_key.to_der,
+        "#{public_key_pem}\n#{public_key_pem}",
+        ec_public_pem,
+        oversized_rsa_pem,
+      ]
+      allow(OpenSSL::PKey::RSA).to receive(:new).and_call_original
+
+      invalid_inputs.each do |invalid|
+        expect { described_class.parse_public_key!(invalid) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+      expect(OpenSSL::PKey::RSA).not_to have_received(:new)
+    end
   end
 
   describe ".validate_payload_size!" do
