@@ -2407,6 +2407,22 @@ HTML
       expect(cooked_both.scan("animal!").size).to eq(2)
       expect(cooked_both).to include('title=":cat:"')
       expect(cooked_both).to include('title=":dog:"')
+
+      cooked_double_cat = PrettyText.cook("bobcat!:CAT::CAT:")
+      expect(cooked_double_cat).to start_with("<p>animal!<img ")
+      expect(cooked_double_cat.scan('title=":cat:"').size).to eq(2)
+
+      cooked_slash_double_cat = PrettyText.cook("bobcat!:CAT:/:CAT:")
+      expect(cooked_slash_double_cat).to start_with("<p>animal!<img ")
+      expect(cooked_slash_double_cat.scan('title=":cat:"').size).to eq(2)
+
+      cooked_spaced_double_cat = PrettyText.cook("bobcat!:CAT: :CAT:")
+      expect(cooked_spaced_double_cat).to start_with("<p>animal!<img ")
+      expect(cooked_spaced_double_cat.scan('title=":cat:"').size).to eq(2)
+
+      cooked_many_cats = PrettyText.cook("bobcat!#{":CAT:" * 50}")
+      expect(cooked_many_cats).to start_with("<p>animal!<img ")
+      expect(cooked_many_cats.scan('title=":cat:"').size).to eq(50)
     end
 
     it "replaces leading-wildcard watched words with emoji shortcodes" do
@@ -3012,6 +3028,82 @@ HTML
       expect(cooked_repeated.scan('title=":tada:"').size).to eq(2)
       expect(cooked_repeated.scan('title=":rocket:"').size).to eq(2)
       expect(cooked_repeated).not_to include("news")
+    end
+
+    it "preserves lookbehind and boundary semantics across pre-emoji fallback" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "cat!:dog|(?<!red )cat!",
+        replacement: "pet!",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "fox!:dog|(?<=red )fox!",
+        replacement: "vixen!",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo!:hea|foo!$",
+        replacement: "REPL",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "bar!:hea|bar!(?!:)",
+        replacement: "REPL",
+      )
+
+      expect(PrettyText.cook("red cat!:DOG:")).to start_with("<p>red cat!<img ")
+      expect(PrettyText.cook("blue cat!:DOG:")).to start_with("<p>blue pet!<img ")
+      expect(PrettyText.cook("red fox!:DOG:")).to start_with("<p>red vixen!<img ")
+      expect(PrettyText.cook("blue fox!:DOG:")).to start_with("<p>blue fox!<img ")
+      expect(PrettyText.cook("foo!:dog:")).to start_with("<p>foo!<img ")
+      expect(PrettyText.cook("foo!:heart:")).to start_with("<p>foo!<img ")
+      expect(PrettyText.cook("bar!:dog:")).to start_with("<p>bar!<img ")
+      expect(PrettyText.cook("bar!:heart:")).to start_with("<p>bar!<img ")
+    end
+
+    it "recovers valid regexp alternatives after long partial emoji cut runs" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "X+ news :heart|news :heart: :smile:",
+        replacement: ":rocket:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "BIG .+ story :heart|story :heart: :smile:",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?:foo )+note :heart|note :heart: :smile:",
+        replacement: ":tada:",
+      )
+
+      [31, 32, 500].each do |count|
+        cooked = PrettyText.cook("#{"x" * count} news :heart: :smile:")
+        expect(cooked).to start_with("<p>#{"x" * count} <img ")
+        expect(cooked.scan('title=":rocket:"').size).to eq(1)
+        expect(cooked).not_to include("news")
+      end
+
+      [1007, 1500].each do |count|
+        cooked = PrettyText.cook("BIG #{"a" * count} story :heart: :smile:")
+        expect(cooked.scan('title=":star:"').size).to eq(1)
+        expect(cooked).not_to include("story")
+      end
+
+      cooked_stride = PrettyText.cook("#{"foo " * 100}note :heart: :smile:")
+      expect(cooked_stride.scan('title=":tada:"').size).to eq(1)
+      expect(cooked_stride).not_to include("note")
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
