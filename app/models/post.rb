@@ -1284,6 +1284,25 @@ class Post < ActiveRecord::Base
     User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
   end
 
+<<<<<<< refs/backport/target
+=======
+  def ensure_edit_reason_length
+    return if edit_reason.blank? || edit_reason.length <= MAX_EDIT_REASON_LENGTH
+
+    errors.add(:edit_reason, :too_long, count: MAX_EDIT_REASON_LENGTH)
+    throw :abort
+  end
+
+  def run_validations!
+    if PostValidator.raw_exceeds_max_length?(self)
+      PostValidator.new.validate(self)
+      return errors.empty?
+    end
+
+    super
+  end
+
+>>>>>>> refs/backport/source
   def access_control_post_id_for_upload
     id
   end
