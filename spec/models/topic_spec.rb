@@ -704,7 +704,20 @@ RSpec.describe Topic do
     it "escapes markdown metacharacters that can break a link title" do
       topic = Fabricate.build(:topic, title: "Party](https://evil.example) \\ oops")
 
-      expect(topic.markdown_link_title).to eq("Party\\]\\(https://evil.example\\) \\\\ oops")
+      expect(topic.markdown_link_title).to eq("Party\\](https://evil.example) \\\\ oops")
+    end
+
+    it "preserves the intended link destination when the title contains parentheses" do
+      topic =
+        Fabricate.build(:topic, title: "Party](https://evil.example) (archived event) \\ oops")
+
+      markdown = "[#{topic.markdown_link_title}](https://safe.example/topic)"
+      fragment = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+      links = fragment.css("a")
+
+      expect(links.length).to eq(1)
+      expect(links.first["href"]).to eq("https://safe.example/topic")
+      expect(links.first.text).to eq(topic.title)
     end
   end
 
