@@ -23,16 +23,36 @@ module DiscourseAi
           validate_local_oauth_urls!(server)
 
           discovery = OAuthDiscovery.discover!(server)
-          server.store_oauth_discovery!(discovery)
+          ensure_consistent_trust_target!(server: server, discovery: discovery)
 
+          dynamic_registration = nil
           if server.oauth_client_registration != "manual" && server.oauth_client_id.blank? &&
                discovery.registration_endpoint.present?
-            OAuthClientRegistration.register!(server: server, discovery: discovery)
-            server.reload
+            registration = OAuthClientRegistration.register!(server: server, discovery: discovery)
+            dynamic_registration = {
+              "client_id" => registration["client_id"],
+              "client_secret" => registration["client_secret"],
+            }.compact
           end
 
-          validate_client_registration!(server, discovery)
-          token_endpoint_client_auth_method(server, discovery)
+          client_id =
+            effective_client_id_for_flow(server: server, dynamic_registration: dynamic_registration)
+          client_secret =
+            effective_client_secret_for_flow(
+              server: server,
+              dynamic_registration: dynamic_registration,
+            )
+
+          validate_client_registration!(
+            server: server,
+            discovery: discovery,
+            dynamic_registration: dynamic_registration,
+          )
+          token_endpoint_client_auth_method(
+            server: server,
+            discovery: discovery,
+            client_secret: client_secret,
+          )
 
           state = SecureRandom.hex(32)
           code_verifier = generate_code_verifier
@@ -42,6 +62,13 @@ module DiscourseAi
               "ai_mcp_server_id" => server.id,
               "user_id" => user.id,
               "code_verifier" => code_verifier,
+              "server_url" => server.url,
+              "oauth_client_registration" => server.oauth_client_registration,
+              "oauth_client_id" => server.oauth_client_id,
+              "oauth_client_secret_ai_secret_id" => server.oauth_client_secret_ai_secret_id,
+              "oauth_last_authorized_at" => server.oauth_last_authorized_at&.iso8601(6),
+              "discovery" => discovery.to_h.stringify_keys,
+              "dynamic_registration" => dynamic_registration,
             },
             expires_in: STATE_TTL,
           )
@@ -49,6 +76,7 @@ module DiscourseAi
           build_authorization_url(
             server: server,
             discovery: discovery,
+            client_id: client_id,
             state: state,
             code_verifier: code_verifier,
           )
@@ -70,12 +98,34 @@ module DiscourseAi
                   params[:error_description].presence || params[:error].to_s.tr("_", " ")
           end
 
-          discovery = server.oauth_discovery_result || OAuthDiscovery.discover!(server)
+          discovery = OAuthDiscovery::Result.from_h(payload["discovery"])
+          if discovery.nil? || !state_matches_server?(payload: payload, server: server)
+            raise DiscourseAi::Mcp::Client::Error,
+                  I18n.t("discourse_ai.mcp_servers.errors.oauth_state_invalid")
+          end
+          ensure_consistent_trust_target!(server: server, discovery: discovery)
+
+          dynamic_registration = payload["dynamic_registration"]
+          client_id =
+            effective_client_id_for_flow(server: server, dynamic_registration: dynamic_registration)
+          client_secret =
+            effective_client_secret_for_flow(
+              server: server,
+              dynamic_registration: dynamic_registration,
+            )
+
           token_payload =
             token_request(
               server: server,
               endpoint: discovery.token_endpoint,
-              auth_method: token_endpoint_client_auth_method(server, discovery),
+              auth_method:
+                token_endpoint_client_auth_method(
+                  server: server,
+                  discovery: discovery,
+                  client_secret: client_secret,
+                ),
+              client_id: client_id,
+              client_secret: client_secret,
               params:
                 merged_oauth_params(
                   {
@@ -83,20 +133,43 @@ module DiscourseAi
                     "code" => params[:code].to_s,
                     "redirect_uri" => server.oauth_callback_url,
                     "code_verifier" => payload["code_verifier"],
-                    "client_id" => server.effective_oauth_client_id,
+                    "client_id" => client_id,
                     "resource" => discovery.resource.presence || server.url,
                   },
                   server.oauth_token_params,
                 ),
             )
 
-          store_token_response!(server, token_payload, preserve_refresh_token: false)
-          server.mark_oauth_authorized!
+          refresh_token = token_payload["refresh_token"]
+          if server.oauth_require_refresh_token && refresh_token.blank?
+            raise DiscourseAi::Mcp::Client::Error,
+                  I18n.t("discourse_ai.mcp_servers.errors.oauth_refresh_token_required")
+          end
+
+          with_oauth_mutex(server) do
+            server.reload
+            if !state_matches_server?(payload: payload, server: server)
+              raise DiscourseAi::Mcp::Client::Error,
+                    I18n.t("discourse_ai.mcp_servers.errors.oauth_state_invalid")
+            end
+            ensure_consistent_trust_target!(server: server, discovery: discovery)
+
+            server.complete_oauth_authorization!(
+              discovery: discovery,
+              access_token: token_payload["access_token"],
+              refresh_token: refresh_token,
+              token_type: token_payload["token_type"],
+              expires_in: token_payload["expires_in"],
+              granted_scopes: token_payload["scope"],
+              dynamic_registration: dynamic_registration,
+            )
+          end
+
           DiscourseAi::Mcp::ToolRegistry.invalidate!(server.id)
           AiAgent.agent_cache.flush!
           server
         rescue StandardError => e
-          server&.mark_oauth_error!(e.message)
+          server&.record_oauth_error!(e.message)
           raise OAuthError.new(e.message, server: server), cause: e
         end
 
@@ -105,10 +178,7 @@ module DiscourseAi
           previous_refreshed_at = server.oauth_last_refreshed_at
 
           # Providers may revoke the token family on reuse, so only one worker may refresh at a time.
-          DistributedMutex.synchronize(
-            "discourse-ai:mcp-oauth-refresh:#{server.id}",
-            validity: server.timeout_seconds * 6 + 15.seconds,
-          ) do
+          with_oauth_mutex(server) do
             server.reload
             if server.oauth_connected? &&
                  (
@@ -122,24 +192,39 @@ module DiscourseAi
               next server.oauth_token_store.access_token
             end
 
-            discovery = server.oauth_discovery_result || OAuthDiscovery.discover!(server)
+            discovery = server.oauth_discovery_result
+            if discovery.nil?
+              raise DiscourseAi::Mcp::Client::Error,
+                    I18n.t("discourse_ai.mcp_servers.errors.oauth_discovery_missing")
+            end
+
             refresh_token = server.oauth_token_store.refresh_token
             if refresh_token.blank?
               raise DiscourseAi::Mcp::Client::Error,
                     I18n.t("discourse_ai.mcp_servers.errors.oauth_refresh_token_missing")
             end
 
+            client_id = server.effective_oauth_client_id
+            client_secret = server.oauth_client_secret_value
+
             token_payload =
               token_request(
                 server: server,
                 endpoint: discovery.token_endpoint,
-                auth_method: token_endpoint_client_auth_method(server, discovery),
+                auth_method:
+                  token_endpoint_client_auth_method(
+                    server: server,
+                    discovery: discovery,
+                    client_secret: client_secret,
+                  ),
+                client_id: client_id,
+                client_secret: client_secret,
                 params:
                   merged_oauth_params(
                     {
                       "grant_type" => "refresh_token",
                       "refresh_token" => refresh_token,
-                      "client_id" => server.effective_oauth_client_id,
+                      "client_id" => client_id,
                       "resource" => discovery.resource.presence || server.url,
                     },
                     server.oauth_token_params,
@@ -149,35 +234,42 @@ module DiscourseAi
             store_token_response!(server, token_payload, preserve_refresh_token: true)
             token_payload["access_token"]
           rescue StandardError => e
-            server.mark_oauth_refresh_failed!(e.message)
+            unless server.oauth_status == "disconnected" &&
+                     server.oauth_token_store.refresh_token.blank?
+              server.mark_oauth_refresh_failed!(e.message)
+            end
             raise
           end
         end
 
         def disconnect!(server)
-          discovery = server.oauth_discovery_result
+          with_oauth_mutex(server) do
+            server.reload
+            discovery = server.oauth_discovery_result
 
-          if discovery&.revocation_endpoint.present?
-            revoke_token(
-              server,
-              discovery.revocation_endpoint,
-              server.oauth_token_store.access_token,
-            )
-            revoke_token(
-              server,
-              discovery.revocation_endpoint,
-              server.oauth_token_store.refresh_token,
-            )
+            if discovery&.revocation_endpoint.present?
+              revoke_token(
+                server,
+                discovery.revocation_endpoint,
+                server.oauth_token_store.access_token,
+              )
+              revoke_token(
+                server,
+                discovery.revocation_endpoint,
+                server.oauth_token_store.refresh_token,
+              )
+            end
+
+            server.clear_oauth_credentials!
           end
 
-          server.clear_oauth_credentials!
           DiscourseAi::Mcp::ToolRegistry.invalidate!(server.id)
           AiAgent.agent_cache.flush!
         end
 
         private
 
-        def build_authorization_url(server:, discovery:, state:, code_verifier:)
+        def build_authorization_url(server:, discovery:, client_id:, state:, code_verifier:)
           code_challenge =
             Base64.urlsafe_encode64(Digest::SHA256.digest(code_verifier)).tr("+/", "-_").delete("=")
 
@@ -185,7 +277,7 @@ module DiscourseAi
             merged_oauth_params(
               {
                 "response_type" => "code",
-                "client_id" => server.effective_oauth_client_id,
+                "client_id" => client_id,
                 "redirect_uri" => server.oauth_callback_url,
                 "state" => state,
                 "code_challenge" => code_challenge,
@@ -201,7 +293,7 @@ module DiscourseAi
           uri.to_s
         end
 
-        def token_request(server:, endpoint:, auth_method:, params:)
+        def token_request(server:, endpoint:, auth_method:, client_id:, client_secret:, params:)
           validate_endpoint!(endpoint)
 
           headers = { "Accept" => "application/json" }
@@ -209,12 +301,9 @@ module DiscourseAi
 
           case auth_method
           when "client_secret_basic"
-            headers["Authorization"] = basic_auth_header(
-              server.effective_oauth_client_id,
-              server.oauth_client_secret_value,
-            )
+            headers["Authorization"] = basic_auth_header(client_id, client_secret)
           when "client_secret_post"
-            request_params["client_secret"] = server.oauth_client_secret_value
+            request_params["client_secret"] = client_secret
           end
 
           uri = URI(endpoint)
@@ -368,8 +457,52 @@ module DiscourseAi
                 )
         end
 
-        def validate_client_registration!(server, discovery)
-          return if server.oauth_client_id.present?
+        def with_oauth_mutex(server, &block)
+          DistributedMutex.synchronize(
+            "discourse-ai:mcp-oauth-refresh:#{server.id}",
+            validity: server.timeout_seconds * 6 + 15.seconds,
+            &block
+          )
+        end
+
+        def ensure_consistent_trust_target!(server:, discovery:)
+          return if !server.oauth_trust_target_changed?(discovery)
+
+          raise DiscourseAi::Mcp::Client::Error,
+                I18n.t(
+                  "discourse_ai.mcp_servers.errors.oauth_authorization_server_changed",
+                  previous_issuer: oauth_issuer_label(server.oauth_discovery_result, server),
+                  discovered_issuer: oauth_issuer_label(discovery, server),
+                )
+        end
+
+        def state_matches_server?(payload:, server:)
+          server.oauth? && server.url == payload["server_url"] &&
+            server.oauth_client_registration == payload["oauth_client_registration"] &&
+            server.oauth_client_id == payload["oauth_client_id"] &&
+            server.oauth_client_secret_ai_secret_id ==
+              payload["oauth_client_secret_ai_secret_id"] &&
+            server.oauth_last_authorized_at&.iso8601(6) == payload["oauth_last_authorized_at"]
+        end
+
+        def effective_client_id_for_flow(server:, dynamic_registration:)
+          if server.oauth_client_registration == "manual"
+            server.oauth_client_id.presence
+          else
+            dynamic_registration&.dig("client_id").presence || server.effective_oauth_client_id
+          end
+        end
+
+        def effective_client_secret_for_flow(server:, dynamic_registration:)
+          if server.oauth_client_registration != "manual" && dynamic_registration.present?
+            dynamic_registration["client_secret"].presence
+          else
+            server.oauth_client_secret_value
+          end
+        end
+
+        def validate_client_registration!(server:, discovery:, dynamic_registration:)
+          return if server.oauth_client_id.present? || dynamic_registration.present?
           return if server.oauth_client_registration == "manual"
           return if discovery.registration_endpoint.present?
 
@@ -380,13 +513,11 @@ module DiscourseAi
                 )
         end
 
-        def token_endpoint_client_auth_method(server, discovery)
+        def token_endpoint_client_auth_method(server:, discovery:, client_secret:)
           methods = Array(discovery.token_endpoint_auth_methods_supported).map(&:to_s).presence
-          if methods.blank?
-            return server.oauth_client_secret_value.present? ? "client_secret_basic" : "none"
-          end
+          return client_secret.present? ? "client_secret_basic" : "none" if methods.blank?
 
-          if server.oauth_client_secret_value.present?
+          if client_secret.present?
             return "client_secret_basic" if methods.include?("client_secret_basic")
             return "client_secret_post" if methods.include?("client_secret_post")
             return "none" if methods.include?("none")

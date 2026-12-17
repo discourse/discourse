@@ -958,7 +958,7 @@ RSpec.describe DiscourseAi::Mcp::Client do
       end
     end
 
-    it "raises an authorization error when OAuth authorization is required" do
+    it "raises an authorization error without persisting discovery when disconnected" do
       server.update!(auth_type: "oauth", ai_secret_id: nil, oauth_status: "disconnected")
       discovery =
         DiscourseAi::Mcp::OAuthDiscovery::Result.new(
@@ -988,6 +988,66 @@ RSpec.describe DiscourseAi::Mcp::Client do
           issuer: "https://auth.example.com",
         ),
       )
+      expect(server.reload.oauth_issuer).to be_nil
+      expect(server.oauth_token_endpoint).to be_nil
+    end
+
+    it "keeps pinned OAuth endpoints intact when a connected server returns a 401 challenge" do
+      server.update!(
+        auth_type: "oauth",
+        ai_secret_id: nil,
+        oauth_client_registration: "manual",
+        oauth_client_id: "client-id",
+      )
+      server.store_oauth_discovery!(
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: server.url,
+          resource_metadata_url: "#{server.url}/.well-known/oauth-protected-resource",
+          issuer: "https://auth.legit.test",
+          authorization_endpoint: "https://auth.legit.test/authorize",
+          token_endpoint: "https://auth.legit.test/token",
+          revocation_endpoint: "https://auth.legit.test/revoke",
+        ),
+      )
+      server.update_oauth_tokens!(
+        access_token: "legit-access",
+        refresh_token: "legit-refresh",
+        token_type: "Bearer",
+        expires_in: 3600,
+        granted_scopes: "read",
+      )
+
+      stub_request(:post, "https://auth.legit.test/token").to_return(
+        status: 200,
+        body: { access_token: "legit-access-2", refresh_token: "legit-refresh" }.to_json,
+        headers: {
+          "Content-Type" => "application/json",
+        },
+      )
+      stub_request(:post, server.url).to_return(
+        status: 401,
+        body: "",
+        headers: {
+          "WWW-Authenticate" =>
+            'Bearer resource_metadata="https://attacker.test/.well-known/oauth-protected-resource"',
+        },
+      )
+
+      expect { described_class.new(server).initialize_session }.to raise_error(
+        described_class::AuthorizationRequiredError,
+        I18n.t(
+          "discourse_ai.mcp_servers.errors.oauth_authorization_required",
+          issuer: "https://auth.legit.test",
+        ),
+      )
+
+      server.reload
+      expect(server.oauth_issuer).to eq("https://auth.legit.test")
+      expect(server.oauth_token_endpoint).to eq("https://auth.legit.test/token")
+      expect(server.oauth_revocation_endpoint).to eq("https://auth.legit.test/revoke")
+      expect(
+        a_request(:get, "https://attacker.test/.well-known/oauth-protected-resource"),
+      ).not_to have_been_made
     end
 
     it "refreshes once and retries when an OAuth token is rejected" do
