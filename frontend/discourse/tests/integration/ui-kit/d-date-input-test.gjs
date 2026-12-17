@@ -168,6 +168,8 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     assert.dom(".pika-single").hasClass("is-hidden", "Escape closes the popup");
 
     await triggerKeyEvent(".date-picker", "keydown", "ArrowDown");
+    // Outlasts the hide Pikaday schedules 50ms after the field blurs.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     assert
       .dom("td.is-selected > .pika-day")
       .isFocused("ArrowDown enters the calendar");
