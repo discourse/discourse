@@ -1,4 +1,24 @@
+import { applyEmojiToContent, applyOnlyEmojiClassToTokens } from "./emoji.js";
+
 const MAX_MATCHES = 100;
+
+function applyOnlyEmojiPerLine(tokens) {
+  let lineStart = 0;
+  for (let i = 0; i <= tokens.length; i++) {
+    if (
+      i === tokens.length ||
+      tokens[i].type === "softbreak" ||
+      tokens[i].type === "hardbreak"
+    ) {
+      applyOnlyEmojiClassToTokens(tokens.slice(lineStart, i));
+      lineStart = i + 1;
+    }
+  }
+}
+
+function compileWatchedWordRegexp(regexpString, options) {
+  return new RegExp(regexpString, options.case_sensitive ? "gu" : "gui");
+}
 
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
@@ -56,10 +76,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: false,
             html: options.html,
@@ -73,10 +90,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: true,
           });
@@ -97,6 +111,8 @@ export function setup(helper) {
         }
 
         let tokens = state.tokens[j].children;
+        const replacements = new Map();
+        let replacedWithEmoji = false;
 
         let htmlLinkLevel = 0;
 
@@ -195,6 +211,10 @@ export function setup(helper) {
               cache.set(text, matches);
             }
 
+            if (matches.length === 0) {
+              continue;
+            }
+
             // Now split string to nodes
             const nodes = [];
             let level = currentToken.level;
@@ -237,12 +257,30 @@ export function setup(helper) {
                   token.info = "auto";
                   nodes.push(token);
                 }
-              } else {
-                let tokenType = matches[ln].html ? "html_inline" : "text";
-                token = new state.Token(tokenType, "", 0);
+              } else if (matches[ln].html) {
+                token = new state.Token("html_inline", "", 0);
                 token.content = matches[ln].replacement;
                 token.level = level;
                 nodes.push(token);
+              } else {
+                const emojiTokens = md.options.discourse.features.emoji
+                  ? applyEmojiToContent(matches[ln].replacement, state, {
+                      applyOnlyEmoji: false,
+                    })
+                  : null;
+
+                if (emojiTokens) {
+                  replacedWithEmoji = true;
+                  for (const emojiToken of emojiTokens) {
+                    emojiToken.level = level;
+                    nodes.push(emojiToken);
+                  }
+                } else {
+                  token = new state.Token("text", "", 0);
+                  token.content = matches[ln].replacement;
+                  token.level = level;
+                  nodes.push(token);
+                }
               }
 
               lastPos = matches[ln].index + matches[ln].text.length;
@@ -255,13 +293,15 @@ export function setup(helper) {
               nodes.push(token);
             }
 
-            // replace current node
-            state.tokens[j].children = tokens = md.utils.arrayReplaceAt(
-              tokens,
-              i,
-              nodes
-            );
+            replacements.set(i, nodes);
           }
+        }
+
+        state.tokens[j].children =
+          md.options.discourse.helpers.applyReplacements(tokens, replacements);
+
+        if (replacedWithEmoji) {
+          applyOnlyEmojiPerLine(state.tokens[j].children);
         }
       }
     });
