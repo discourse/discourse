@@ -17,9 +17,6 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {((filters: object) => void) | null} */
   onFiltersChange = null;
 
-  /** @type {string | null} */
-  filterActionId = null;
-
   /** @type {import("discourse/models/result-set").default | (import("@ember/object").default & { loadingMore: boolean }) | null} */
   model = null;
 
@@ -35,16 +32,33 @@ export default class StaffActionLogsState extends EmberObject {
   /** @type {moment.Moment | null} */
   endDate = null;
 
-  @computed("model")
-  get initialModelLoading() {
-    return !this.model?.content;
-  }
-
-  @computed("filters.action_name")
-  get actionFilter() {
-    return this.filters?.action_name
-      ? i18n("admin.logs.staff_actions.actions." + this.filters?.action_name)
-      : null;
+  @computed("filters.{action_name,acting_user,target_user,subject}")
+  get activeFilters() {
+    const filters = this.filters;
+    return [
+      {
+        key: "action_name",
+        label: "admin.logs.action",
+        value:
+          filters?.action_name &&
+          i18n(`admin.logs.staff_actions.actions.${filters.action_name}`),
+      },
+      {
+        key: "acting_user",
+        label: "admin.logs.staff_actions.staff_user",
+        value: filters?.acting_user,
+      },
+      {
+        key: "target_user",
+        label: "admin.logs.staff_actions.target_user",
+        value: filters?.target_user,
+      },
+      {
+        key: "subject",
+        label: "admin.logs.staff_actions.subject",
+        value: filters?.subject,
+      },
+    ].filter((filter) => filter.value);
   }
 
   /** @returns {boolean | null} */
@@ -57,6 +71,7 @@ export default class StaffActionLogsState extends EmberObject {
     scheduleOnce("afterRender", this, this._refresh);
   }
 
+  @action
   resetFilters() {
     this.setProperties({
       model: EmberObject.create({ loadingMore: true }),
@@ -104,10 +119,8 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   @action
-  clearFilter(key, event) {
-    event?.preventDefault();
-    if (key === "actionFilter") {
-      this.set("filterActionId", null);
+  clearFilter(key) {
+    if (key === "action_name") {
       this.changeFilters({
         action_name: null,
         action_id: null,
@@ -119,38 +132,17 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   @action
-  clearAllFilters(event) {
-    event?.preventDefault();
-    this.set("filterActionId", null);
-    this.resetFilters();
+  filterBy(key, value) {
+    this.changeFilters({ [key]: value });
   }
 
   @action
-  filterByAction(logItem, event) {
-    event?.preventDefault();
+  filterByAction(logItem) {
     this.changeFilters({
-      action_name: logItem.get("action_name"),
-      action_id: logItem.get("action"),
-      custom_type: logItem.get("custom_type"),
+      action_name: logItem.action_name,
+      action_id: logItem.action,
+      custom_type: logItem.custom_type,
     });
-  }
-
-  @action
-  filterByStaffUser(acting_user, event) {
-    event?.preventDefault();
-    this.changeFilters({ acting_user: acting_user.username });
-  }
-
-  @action
-  filterByTargetUser(target_user, event) {
-    event?.preventDefault();
-    this.changeFilters({ target_user: target_user.username });
-  }
-
-  @action
-  filterBySubject(subject, event) {
-    event?.preventDefault();
-    this.changeFilters({ subject });
   }
 
   @action
@@ -163,32 +155,14 @@ export default class StaffActionLogsState extends EmberObject {
   }
 
   @action
-  loadMore() {
-    if (!this.initialModelLoading) {
-      this.model.loadMore();
-    }
-  }
-
-  @action
-  showDetailsModal(model, event) {
-    event?.preventDefault();
+  showDetailsModal(model) {
     this.modal.show(StaffActionLogDetailsModal, {
       model: { staffActionLog: model },
     });
   }
 
   @action
-  showHtmlSafeContext(model) {
-    if (model.action_name === "upcoming_change_toggled") {
-      return true;
-    }
-
-    return false;
-  }
-
-  @action
-  showCustomDetailsModal(model, event) {
-    event?.preventDefault();
+  showCustomDetailsModal(model) {
     this.modal.show(AdminStaffActionLogComponent, {
       model: { staffActionLog: model },
     });

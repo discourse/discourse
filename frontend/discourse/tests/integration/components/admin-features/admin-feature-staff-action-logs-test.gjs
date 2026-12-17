@@ -27,9 +27,9 @@ module(
       });
 
       await render(<template><AdminFeatureStaffActionLogs /></template>);
-      assert.dom(".staff-logs .admin-list-item").exists();
+      assert.dom(".staff-logs [data-user-history-id]").exists();
 
-      await click(".staff-user__filter");
+      await click(".staff-user .staff-logs__filter");
       assert.dom(".staff-action-logs-filters").includesText("eviltrout");
       assert.verifySteps(["all", "eviltrout"]);
     });
@@ -59,7 +59,7 @@ module(
           />
         </template>
       );
-      await click(".staff-user__filter");
+      await click(".staff-user .staff-logs__filter");
 
       assert.verifySteps(["sam", "sam"]);
       assert.deepEqual(JSON.parse(params.values.filters), {

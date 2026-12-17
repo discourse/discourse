@@ -34,7 +34,8 @@ module DiscourseAi
       end
 
       def initialize(
-        sender_username:,
+        sender_username: nil,
+        sender_id: nil,
         model:,
         agent_id:,
         sample_size:,
@@ -43,6 +44,7 @@ module DiscourseAi
         days:,
         offset:,
         receivers: nil,
+        receiver_user_ids: nil,
         topic_id: nil,
         title: nil,
         category_ids: nil,
@@ -57,17 +59,26 @@ module DiscourseAi
         suppress_notifications: false,
         automation: nil
       )
-        @sender = User.find_by(username: sender_username)
-        receivers_without_emails = receivers&.reject { |r| r.include? "@" }
-        if receivers_without_emails.present?
-          @group_receivers = Group.where(name: receivers_without_emails)
-          receivers_without_emails -= @group_receivers.pluck(:name)
-          @receivers = User.where(username: receivers_without_emails)
-        else
-          @group_receivers = []
-          @receivers = []
-        end
-        @email_receivers = receivers&.filter { |r| r.include? "@" }
+        @sender_id = sender_id.presence&.to_i
+        @sender =
+          if @sender_id
+            User.find_by(id: @sender_id)
+          else
+            User.find_by(username: sender_username)
+          end
+
+        receiver_user_ids =
+          Array(receiver_user_ids).filter_map { |id| id.to_i if id.to_i != 0 }.uniq
+        receiver_entries = Array(receivers).map(&:to_s)
+        receivers_without_emails = receiver_entries.reject { |r| r.include?("@") }
+        @group_receivers = Group.where(name: receivers_without_emails)
+        receivers_without_emails -= @group_receivers.pluck(:name)
+        @receivers =
+          (
+            User.where(id: receiver_user_ids).to_a +
+              User.where(username: receivers_without_emails).to_a
+          ).uniq(&:id)
+        @email_receivers = receiver_entries.filter { |r| r.include?("@") }
         @title = title.presence || I18n.t("discourse_automation.scriptables.llm_report.title")
         @model = LlmModel.find_by(id: model)
         @agent = AiAgent.find(agent_id).class_instance.new
@@ -174,24 +185,28 @@ module DiscourseAi
         }
         bot.reply(report_ctx, llm_args: llm_args, &buffer_blk)
 
-        receiver_usernames = @receivers.map(&:username).join(",")
+        sender = @sender_id ? User.find_by(id: @sender_id) : @sender
+        return unless sender
+
+        receiver_ids = @receivers.map(&:id).uniq
+        receiver_ids = User.where(id: receiver_ids).pluck(:id) if receiver_ids.present?
         receiver_groupnames = @group_receivers.map(&:name).join(",")
 
         result = suppress_notifications(result) if @suppress_notifications
 
         if @topic_id
-          PostCreator.create!(@sender, raw: result, topic_id: @topic_id, skip_validations: true)
+          PostCreator.create!(sender, raw: result, topic_id: @topic_id, skip_validations: true)
           # no debug mode for topics, it is too noisy
         end
 
-        if receiver_usernames.present? || receiver_groupnames.present?
+        if receiver_ids.present? || receiver_groupnames.present?
           post =
             PostCreator.create!(
-              @sender,
+              sender,
               raw: result,
               title: title,
               archetype: Archetype.private_message,
-              target_usernames: receiver_usernames,
+              target_user_ids: receiver_ids,
               target_group_names: receiver_groupnames,
               skip_validations: true,
             )
@@ -215,7 +230,7 @@ module DiscourseAi
 
             #{input}
           RAW
-            PostCreator.create!(@sender, raw: raw, topic_id: post.topic_id, skip_validations: true)
+            PostCreator.create!(sender, raw: raw, topic_id: post.topic_id, skip_validations: true)
           end
         end
 
