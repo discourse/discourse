@@ -2694,6 +2694,79 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: "say I",
+        replacement: "X",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "I :heart: I",
+        replacement: "Y",
+      )
+      cooked_single_char_overlap = PrettyText.cook("say I :heart: I :heart: I")
+      expect(cooked_single_char_overlap).to start_with("<p>X <img ")
+      expect(cooked_single_char_overlap).to end_with(" Y</p>")
+      expect(cooked_single_char_overlap.scan('title=":heart:"').size).to eq(1)
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "film*",
+        replacement: "movie",
+      )
+      expect(PrettyText.cook("film films!:heart:")).to eq("<p>movie movie</p>")
+      expect(PrettyText.cook("films!:heart: film")).to eq("<p>movie movie</p>")
+      expect(PrettyText.cook("film films!:heart: film")).to eq("<p>movie movie movie</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: "super",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*cap",
+        replacement: "hat",
+      )
+      expect(PrettyText.cook("great :heart: now/redcap")).to eq("<p>super/hat</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: "super",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*cap",
+        replacement: "https://example.com/cap",
+      )
+      expect(PrettyText.cook("great :heart: now/redcap")).to eq(
+        '<p>super/<a href="https://example.com/cap" rel="noopener nofollow ugc">redcap</a></p>',
+      )
+
+      WatchedWord.destroy_all
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '(?=\p{L})',
+        replacement: "!",
+      )
+      expect(PrettyText.cook("\u{10400} :heart:")).to include("<p>!\u{10400} <img ")
+      expect(PrettyText.cook("中\u{10400} :heart:")).to include("<p>!中!\u{10400} <img ")
+      SiteSetting.watched_words_regular_expressions = false
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )

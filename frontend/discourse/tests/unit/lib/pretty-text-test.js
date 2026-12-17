@@ -2148,6 +2148,79 @@ var bar = 'bar';
     assert.strictEqual(textThenEmojiPair.match(/title=":wave:"/g)?.length, 1);
     assert.strictEqual(textThenEmojiPair.match(/title=":sunny:"/g)?.length, 1);
     assert.false(textThenEmojiPair.includes("soon"));
+
+    const singleCharOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(say I)(?=\\W|$)": {
+            regexp: "say I",
+            replacement: "X",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(I :heart: I)(?=\\W|$)": {
+            regexp: "I :heart: I",
+            replacement: "Y",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(film\\S*)(?=\\W|$)": {
+            regexp: "film\\S*",
+            replacement: "movie",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const singleCharOverlap = singleCharOverlapEngine.cook(
+      "say I :heart: I :heart: I"
+    );
+    assert.true(singleCharOverlap.startsWith("<p>X <img "));
+    assert.true(singleCharOverlap.endsWith(" Y</p>"));
+    assert.strictEqual(singleCharOverlap.match(/title=":heart:"/g)?.length, 1);
+
+    assert.strictEqual(
+      singleCharOverlapEngine.cook("film films!:heart: film"),
+      "<p>movie movie movie</p>"
+    );
+
+    const lookbehindSegmentEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(great :heart: now)(?=\\W|$)": {
+            regexp: "great :heart: now",
+            replacement: "super",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)((?:(?<!\\S)\\S*|(?<=\\S)\\w*)cap)(?=\\W|$)": {
+            regexp: "(?:(?<!\\S)\\S*|(?<=\\S)\\w*)cap",
+            replacement: "hat",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+    assert.strictEqual(
+      lookbehindSegmentEngine.cook("great :heart: now/redcap"),
+      "<p>super/hat</p>"
+    );
+
+    const unicodeZeroWidthEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "((?=\\p{L}))": {
+            word: "(?=\\p{L})",
+            replacement: "!",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+    assert.true(
+      unicodeZeroWidthEngine
+        .cook("\u{10400} :heart:")
+        .startsWith("<p>!\u{10400} <img ")
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {
