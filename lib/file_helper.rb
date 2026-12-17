@@ -146,10 +146,22 @@ class FileHelper
           end
         end
 
+<<<<<<< refs/backport/target
         if response.content_type.present?
           ext = MiniMime.lookup_by_content_type(response.content_type)&.extension
           ext = "jpg" if ext == "jpe"
           tmp_file_ext = "." + ext if ext.present?
+=======
+        tmp.write(chunk)
+
+        if tmp.size > max_file_size
+          unless retain_on_max_file_size_exceeded
+            tmp.close!
+            tmp = nil
+          end
+
+          throw :done
+>>>>>>> refs/backport/source
         end
 
         tmp_file_ext ||= File.extname(uri.path)
