@@ -831,4 +831,40 @@ describe Post do
     expect(post.valid?).to eq(false)
     expect(PrettyText).not_to have_received(:cook)
   end
+
+  it "honors event continuation length overhead when prefix whitespace is normalized" do
+    SiteSetting.max_post_length = 600
+    topic = Fabricate(:topic)
+    prefix = "Continued from prior event "
+    topic.custom_fields[
+      DiscourseEvents::Events::Event::CreateSuccessorTopic::CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD
+    ] = prefix
+    topic.custom_fields[
+      DiscourseEvents::Events::Event::CreateSuccessorTopic::GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD
+    ] = 100
+    topic.save_custom_fields
+
+    raw =
+      prefix.sub(" ", "\u00A0") +
+        ("The quick brown fox jumps over the lazy dog near the river bank. " * 10)[0, 620]
+    result =
+      NewPostManager.new(
+        Fabricate(:user, trust_level: TrustLevel[1]),
+        raw:,
+        topic_id: topic.id,
+      ).perform
+
+    expect(result.errors).to be_blank
+    expect(result.post).to be_persisted
+  end
+
+  it "does not query topic custom fields in raw_exceeds_max_length? for ordinary posts" do
+    topic = Fabricate(:topic)
+    probe_post = Post.new(raw: "Short ordinary reply body", topic_id: topic.id, user: user)
+
+    queries =
+      track_sql_queries { expect(PostValidator.raw_exceeds_max_length?(probe_post)).to eq(false) }
+
+    expect(queries).to be_empty
+  end
 end

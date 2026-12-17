@@ -2848,12 +2848,14 @@ HTML
       expect(cooked).to include('data-bbcode="true"')
       expect(cooked).to include("[<em>a</em>]")
 
+      exact_title = "x" * 998
       explicit =
         PrettyText.cook(
-          %([a]: /u "#{title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 200) +
-            "\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
+          %([a]: /u "#{exact_title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 100) +
+            "\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
         )
       doc = Nokogiri::HTML5.fragment(explicit)
+      expect(explicit).to include("[<em>guide</em>]")
       expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
         ["Explicit guide", "https://example.com/guide"],
       )

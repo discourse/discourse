@@ -425,6 +425,19 @@ RSpec.describe DiscoursePoll::PollsValidator do
       expect(PrettyText).not_to have_received(:cook)
     end
 
+    it "returns false on direct validation when trailing spaces push a persisted poll post over max_post_length" do
+      poll_raw = "[poll]\n* 1\n* 2\n[/poll]"
+      post.raw = poll_raw
+      post.save!
+      post.raw = "#{poll_raw}\n#{"a" * (SiteSetting.max_post_length - poll_raw.length - 1)}   "
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(post.valid?).to eq(false)
+      expect(post.errors[:raw].size).to eq(1)
+      expect(PrettyText).not_to have_received(:cook)
+      expect(Poll.where(post_id: post.id).count).to eq(1)
+    end
+
     it "extracts polls for an exempt admin static doc post exceeding max_post_length" do
       admin = Fabricate(:admin)
       SiteSetting.guidelines_topic_id = post.topic_id
