@@ -1,51 +1,48 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import { ADMIN_IA_FORMS } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-// Spike: one tab of a feature page. Common settings show up front; advanced
-// settings (and the ones a purpose-built form sets) sit behind a
-// disclosure. Legacy settings are only counted. Functionality that isn't a
-// setting (lists, editors, logs) opens the admin page that has it today.
+// Spike: one tab of a feature page is a form: a purpose-built one, or the
+// tab's common settings. "Advanced settings" links to the bare settings UI
+// (All settings, filtered to this tab). Legacy settings are only counted.
+// Functionality that isn't a setting (lists, editors, logs) opens the admin
+// page that has it today, unless the form embeds that page.
 export default class AdminFeatureTab extends Component {
-  @tracked showAdvanced = false;
+  get form() {
+    return ADMIN_IA_FORMS[this.key];
+  }
 
-  toggleAdvanced = () => {
-    this.showAdvanced = !this.showAdvanced;
-  };
+  get key() {
+    return `${this.args.item?.id}/${this.args.tab.id}`;
+  }
 
   get common() {
-    return this.args.settings.common ?? [];
+    return this.form?.embedsPage ? [] : (this.args.settings.common ?? []);
   }
 
-  get advanced() {
-    return [
-      ...(this.args.settings.advanced ?? []),
-      ...(this.args.settings.form ?? []),
-    ];
-  }
-
-  get form() {
-    return ADMIN_IA_FORMS[`${this.args.item?.id}/${this.args.tab.id}`];
+  get settingsCount() {
+    const { common, advanced, form } = this.args.settings;
+    return [common, advanced, form].flat().filter(Boolean).length;
   }
 
   get legacyCount() {
     return this.args.settings.legacy?.length ?? 0;
   }
 
-  get hasPage() {
-    return Boolean(this.args.tab.route || this.args.tab.href);
+  get advancedHref() {
+    return getURL(`/admin/all-settings?tab=${encodeURIComponent(this.key)}`);
   }
 
-  get advancedLabel() {
-    const key = this.showAdvanced ? "hide_advanced" : "show_advanced";
-    return i18n(`admin.new_navigation.tab.${key}`, {
-      count: this.advanced.length,
-    });
+  get hasPage() {
+    return (
+      !this.form?.embedsPage &&
+      Boolean(this.args.tab.route || this.args.tab.href)
+    );
   }
 
   <template>
@@ -77,24 +74,19 @@ export default class AdminFeatureTab extends Component {
       {{/if}}
 
       {{#if this.form}}
-        <this.form />
+        <this.form.component />
       {{/if}}
 
-      {{#if this.advanced.length}}
-        <section class="admin-feature-tab__advanced">
-          <DButton
-            class="btn-flat admin-feature-tab__advanced-toggle"
-            @action={{this.toggleAdvanced}}
-            @icon={{if this.showAdvanced "angle-down" "angle-right"}}
-            @translatedLabel={{this.advancedLabel}}
-          />
-          {{#if this.showAdvanced}}
-            <AdminAreaSettings
-              @names={{this.advanced}}
-              @showBreadcrumb={{false}}
-            />
-          {{/if}}
-        </section>
+      {{#if this.settingsCount}}
+        <DButton
+          class="btn-flat admin-feature-tab__advanced"
+          @href={{this.advancedHref}}
+          @icon="sliders"
+          @translatedLabel={{i18n
+            "admin.new_navigation.tab.advanced"
+            count=this.settingsCount
+          }}
+        />
       {{/if}}
 
       {{#if this.legacyCount}}

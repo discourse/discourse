@@ -44,13 +44,31 @@ function settingHomes() {
 const isOverridden = (setting) =>
   String(setting.value ?? "") !== String(setting.default ?? "");
 
+// A tab's settings (all levels) and its title, from an `item/tab` key.
+export function tabFilter(key) {
+  const [itemId, tabId] = (key ?? "").split("/");
+  for (const section of adminIaSections()) {
+    const item = section.items.find((i) => i.id === itemId && !i.shortcut);
+    const tab = item?.tabs?.find((t) => t.id === tabId);
+    if (tab) {
+      const name = [section.name, item.name, tab.name].join(" › ");
+      const names = new Set(Object.values(tabSettings(item, tab)).flat());
+      return { name, names };
+    }
+  }
+}
+
 // Groups settings for AdminFilteredSiteSettings. With "all levels", legacy
-// settings only show when they've been changed from their default.
-export function groupAllSettings(settings, level = "all") {
+// settings only show when they've been changed from their default. `names`
+// limits the result to those settings (e.g. one tab's).
+export function groupAllSettings(settings, level = "all", names = null) {
   const groups = new Map();
   let hiddenLegacy = 0;
 
   for (const setting of settings) {
+    if (names && !names.has(setting.setting)) {
+      continue;
+    }
     const home = settingHomes().get(setting.setting) ?? {
       level: "advanced",
       title: i18n("admin.new_navigation.all_settings.no_other_home"),

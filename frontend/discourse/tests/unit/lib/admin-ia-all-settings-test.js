@@ -1,5 +1,8 @@
 import { module, test } from "qunit";
-import { groupAllSettings } from "discourse/admin/lib/admin-ia-all-settings";
+import {
+  groupAllSettings,
+  tabFilter,
+} from "discourse/admin/lib/admin-ia-all-settings";
 import { i18n } from "discourse-i18n";
 
 const setting = (name, value = "", def = "") => ({
@@ -45,5 +48,15 @@ module("Unit | Lib | admin IA all settings", function () {
     assert.deepEqual(titles(groupAllSettings(settings, "common")), [
       ["Appearance › Branding › Logo", ["logo_small", "logo"]],
     ]);
+  });
+
+  test("filters to one tab's settings", function (assert) {
+    const tab = tabFilter("branding/logo");
+
+    assert.strictEqual(tab.name, "Appearance › Branding › Logo");
+    assert.deepEqual(titles(groupAllSettings(settings, "all", tab.names)), [
+      ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+    ]);
+    assert.strictEqual(tabFilter("branding/nope"), undefined);
   });
 });

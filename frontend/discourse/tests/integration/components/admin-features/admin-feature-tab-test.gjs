@@ -1,4 +1,4 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -26,7 +26,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
   });
 
-  test("shows common settings, with advanced ones behind a toggle", async function (assert) {
+  test("shows common settings and links to the rest in All settings", async function (assert) {
+    const item = { id: "branding" };
     const tab = { id: "logo", name: "Logo", hasSettings: true };
     const settings = {
       common: ["logo"],
@@ -37,26 +38,19 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     await render(
       <template>
-        <AdminFeatureTab @settings={{settings}} @tab={{tab}} />
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
       </template>
     );
 
     assert.dom("[data-setting='logo']").exists();
     assert.dom("[data-setting='logo_small']").doesNotExist();
     assert
-      .dom(".admin-feature-tab__advanced-toggle")
-      .hasText(i18n("admin.new_navigation.tab.show_advanced", { count: 2 }));
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
+      .hasAttribute("href", "/admin/all-settings?tab=branding%2Flogo");
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
-
-    await click(".admin-feature-tab__advanced-toggle");
-
-    assert.dom("[data-setting='logo_small']").exists();
-    assert.dom("[data-setting='favicon']").exists();
-    assert
-      .dom(".admin-feature-tab__advanced-toggle")
-      .hasText("Hide 2 advanced settings");
   });
 
   test("links to today's page for what isn't a setting", async function (assert) {
@@ -82,14 +76,11 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasAttribute("href", "/admin/customize/emojis");
   });
 
-  test("renders nothing extra for a tab with only common settings", async function (assert) {
-    const tab = { id: "settings", name: "Settings", hasSettings: true };
-    const settings = { common: ["title"] };
+  test("renders nothing extra for a tab without settings", async function (assert) {
+    const tab = { id: "settings", name: "Settings" };
 
     await render(
-      <template>
-        <AdminFeatureTab @settings={{settings}} @tab={{tab}} />
-      </template>
+      <template><AdminFeatureTab @settings={{hash}} @tab={{tab}} /></template>
     );
 
     assert.dom(".admin-feature-tab__page").doesNotExist();
@@ -109,5 +100,38 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom(".admin-heat-presets").exists();
+  });
+
+  test("a form that embeds today's page replaces the common settings and the page link", async function (assert) {
+    const item = { id: "about-your-site" };
+    const tab = {
+      id: "site-admin",
+      name: "Site admin",
+      hasSettings: true,
+      route: "adminConfig.siteAdmin",
+    };
+    const settings = {
+      common: ["version_checks"],
+      advanced: ["svg_icon_subset"],
+    };
+    let area;
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      area = queryParams.filter_area;
+      return response({ site_settings: [setting("global_notice")] });
+    });
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.strictEqual(area, "site_admin");
+    assert.dom("[data-setting='global_notice']").exists();
+    assert.dom("[data-setting='version_checks']").doesNotExist();
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }));
   });
 });

@@ -24,5 +24,8 @@ export default <template>
       />
     </:actions>
   </DPageHeader>
-  <AdminAllSettings @initialFilter={{@controller.filter}} />
+  <AdminAllSettings
+    @initialFilter={{@controller.filter}}
+    @tab={{@controller.tab}}
+  />
 </template>

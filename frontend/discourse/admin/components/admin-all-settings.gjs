@@ -1,11 +1,13 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminFilteredSiteSettings from "discourse/admin/components/admin-filtered-site-settings";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import {
   groupAllSettings,
   levelOptions,
+  tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
@@ -34,12 +36,31 @@ export default class AdminAllSettings extends Component {
     this.load();
   }
 
+  get tab() {
+    return tabFilter(this.args.tab);
+  }
+
+  get listKey() {
+    return `${this.level}|${this.args.tab ?? ""}`;
+  }
+
   get grouped() {
-    return groupAllSettings(this.settings, this.level);
+    return groupAllSettings(this.settings, this.level, this.tab?.names);
   }
 
   <template>
     <div class="admin-all-settings">
+      {{#if this.tab}}
+        <p class="admin-all-settings__tab">
+          {{i18n
+            "admin.new_navigation.all_settings.for_tab"
+            name=this.tab.name
+          }}
+          <LinkTo @query={{hash tab=null}} @route="adminAllSettings">
+            {{i18n "admin.new_navigation.all_settings.show_all"}}
+          </LinkTo>
+        </p>
+      {{/if}}
       <div class="admin-all-settings__levels">
         <ComboBox
           class="admin-all-settings__level"
@@ -59,8 +80,8 @@ export default class AdminAllSettings extends Component {
 
       <DConditionalLoadingSpinner @condition={{this.loading}}>
         <div class="content-body admin-detail admin-all-settings__list">
-          {{! re-create the list when the level changes, so its filter sees the new groups }}
-          {{#each (array this.level) key="@identity"}}
+          {{! re-create the list when the groups change, so its filter sees them }}
+          {{#each (array this.listKey) key="@identity"}}
             <AdminFilteredSiteSettings
               @initialFilter={{@initialFilter}}
               @onFilterChanged={{this.ignore}}

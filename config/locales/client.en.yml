@@ -7977,12 +7977,9 @@ en:
           lives_in: "Lives in %{section}"
         tab:
           manage: "Manage %{name}"
-          show_advanced:
-            one: "Show %{count} advanced setting"
-            other: "Show %{count} advanced settings"
-          hide_advanced:
-            one: "Hide %{count} advanced setting"
-            other: "Hide %{count} advanced settings"
+          advanced:
+            one: "Advanced settings (%{count})"
+            other: "Advanced settings (%{count})"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
@@ -8038,6 +8035,8 @@ en:
         all_settings:
           title: "All settings"
           description: "Every site setting, grouped by where it lives."
+          for_tab: "Showing the settings of %{name}."
+          show_all: "Show all settings"
           classic_view: "Classic view"
           no_other_home: "No other home"
           hidden_legacy:

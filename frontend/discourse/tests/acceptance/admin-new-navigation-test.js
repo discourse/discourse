@@ -100,7 +100,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".d-page-header__title").hasText("Branding");
     assert.dom(".admin-feature-item__tab").exists({ count: 3 });
     assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
-    assert.dom(".admin-feature-tab__advanced-toggle").exists();
+    assert.dom(".admin-feature-tab__advanced").exists();
 
     await click(".admin-feature-item__tab[data-tab-id='fonts'] a");
     assert.strictEqual(

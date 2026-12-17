@@ -24,6 +24,17 @@ describe "Admin new navigation" do
     try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
   end
 
+  it "shows About your site as today's About form, with the rest in All settings" do
+    visit "/admin/features/your-site/about-your-site/general"
+    expect(page).to have_css(".admin-config-area-about__general-settings-section")
+
+    find(".admin-feature-tab__advanced").click
+
+    expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
+    expect(page).to have_css("[data-setting='site_contact_group_name']")
+    expect(page).to have_no_css("[data-setting='tos_url']")
+  end
+
   it "opens today's page for features that aren't settings, keeping its section active" do
     visit "/admin/features/appearance"
     find(
