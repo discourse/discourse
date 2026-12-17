@@ -432,6 +432,28 @@ function findCensoredRangesWithDenyList(
 const MAX_FINITE_LOOKAHEAD_LEN = 1024;
 const STICKY_PREFIX_LIMIT = 64;
 
+function isHexDigit(ch) {
+  return (
+    (ch >= "0" && ch <= "9") ||
+    (ch >= "a" && ch <= "f") ||
+    (ch >= "A" && ch <= "F")
+  );
+}
+
+function isHex4(source, startIdx) {
+  return (
+    startIdx + 3 < source.length &&
+    isHexDigit(source[startIdx]) &&
+    isHexDigit(source[startIdx + 1]) &&
+    isHexDigit(source[startIdx + 2]) &&
+    isHexDigit(source[startIdx + 3])
+  );
+}
+
+function isAsciiLetter(ch) {
+  return (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
+}
+
 function pushCapturedMatch(match, out) {
   const captured = match[1];
   if (captured !== undefined) {
@@ -509,21 +531,43 @@ function measureAssertionSequence(source, startIdx, direction, atBoundary) {
       if (esc === "b" || esc === "B") {
         atomAdvance = 0;
         atomReach = 1;
+        i += 2;
+      } else if (
+        esc === "x" &&
+        isHexDigit(source[i + 2]) &&
+        isHexDigit(source[i + 3])
+      ) {
+        atomAdvance = 1;
+        atomReach = 1;
+        i += 4;
+      } else if (esc === "u" && isHex4(source, i + 2)) {
+        atomAdvance = 1;
+        atomReach = 1;
+        i += 6;
+      } else if (esc === "c" && isAsciiLetter(source[i + 2])) {
+        atomAdvance = 1;
+        atomReach = 1;
+        i += 3;
+      } else if (
+        esc === "0" &&
+        !(source[i + 2] >= "0" && source[i + 2] <= "7")
+      ) {
+        atomAdvance = 1;
+        atomReach = 1;
+        i += 2;
       } else if (
         (esc >= "0" && esc <= "9") ||
         esc === "k" ||
         esc === "p" ||
         esc === "P" ||
-        esc === "x" ||
-        esc === "u" ||
         esc === "c"
       ) {
         return null;
       } else {
         atomAdvance = 1;
         atomReach = 1;
+        i += 2;
       }
-      i += 2;
     } else if (ch === "[") {
       i = skipCharClass(source, i);
       atomAdvance = 1;
@@ -573,7 +617,12 @@ function measureAssertionSequence(source, startIdx, direction, atBoundary) {
           }
           const afterGroup = source[groupClose + 1];
           const subAtBoundary = isBehind
-            ? atBoundary && isBranchStart
+            ? atBoundary &&
+              isBranchStart &&
+              afterGroup !== "*" &&
+              afterGroup !== "+" &&
+              afterGroup !== "?" &&
+              afterGroup !== "{"
             : atBoundary && (afterGroup === ")" || afterGroup === "|");
           const sub = measureAssertionSequence(
             source,
@@ -741,6 +790,169 @@ function measureAssertionSequence(source, startIdx, direction, atBoundary) {
   return { endIdx: i + 1, maxAdvance, maxReach, hasCapture };
 }
 
+function minConsumedSequence(source, startIdx, stopAtParen) {
+  let i = startIdx;
+  let branchMin = 0;
+  let minAcrossBranches = Infinity;
+
+  while (i < source.length && (!stopAtParen || source[i] !== ")")) {
+    const ch = source[i];
+    if (ch === "|") {
+      if (branchMin < minAcrossBranches) {
+        minAcrossBranches = branchMin;
+      }
+      branchMin = 0;
+      i++;
+      continue;
+    }
+
+    let atomMin;
+    if (ch === "\\") {
+      const esc = source[i + 1];
+      if (!esc) {
+        return null;
+      }
+      if (esc === "b" || esc === "B" || (esc >= "1" && esc <= "9")) {
+        atomMin = 0;
+        i += 2;
+      } else if (esc === "k" && source[i + 2] === "<") {
+        const close = source.indexOf(">", i + 3);
+        if (close === -1) {
+          return null;
+        }
+        atomMin = 0;
+        i = close + 1;
+      } else if (
+        esc === "x" &&
+        isHexDigit(source[i + 2]) &&
+        isHexDigit(source[i + 3])
+      ) {
+        atomMin = 1;
+        i += 4;
+      } else if (esc === "u" && isHex4(source, i + 2)) {
+        atomMin = 1;
+        i += 6;
+      } else if (esc === "c" && isAsciiLetter(source[i + 2])) {
+        atomMin = 1;
+        i += 3;
+      } else {
+        atomMin = 1;
+        i += 2;
+      }
+    } else if (ch === "[") {
+      i = skipCharClass(source, i);
+      atomMin = 1;
+    } else if (ch === "^" || ch === "$") {
+      atomMin = 0;
+      i++;
+    } else if (ch === "(") {
+      if (source[i + 1] === "?") {
+        const kind = source[i + 2];
+        if (
+          kind === "=" ||
+          kind === "!" ||
+          (kind === "<" && (source[i + 3] === "=" || source[i + 3] === "!"))
+        ) {
+          const close = findMatchingParen(source, i);
+          if (close === -1) {
+            return null;
+          }
+          atomMin = 0;
+          i = close + 1;
+        } else if (kind === ":") {
+          const sub = minConsumedSequence(source, i + 3, true);
+          if (!sub) {
+            return null;
+          }
+          atomMin = sub.minLen;
+          i = sub.endIdx;
+        } else if (kind === "<") {
+          const close = source.indexOf(">", i + 3);
+          if (close === -1) {
+            return null;
+          }
+          const sub = minConsumedSequence(source, close + 1, true);
+          if (!sub) {
+            return null;
+          }
+          atomMin = sub.minLen;
+          i = sub.endIdx;
+        } else {
+          return null;
+        }
+      } else {
+        const sub = minConsumedSequence(source, i + 1, true);
+        if (!sub) {
+          return null;
+        }
+        atomMin = sub.minLen;
+        i = sub.endIdx;
+      }
+    } else if (ch === "*" || ch === "+" || ch === "?") {
+      return null;
+    } else {
+      atomMin = 1;
+      i++;
+    }
+
+    const q = source[i];
+    if (q === "*" || q === "?") {
+      atomMin = 0;
+      i++;
+      if (source[i] === "?") {
+        i++;
+      }
+    } else if (q === "+") {
+      i++;
+      if (source[i] === "?") {
+        i++;
+      }
+    } else if (q === "{") {
+      let j = i + 1;
+      let minDigits = "";
+      while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+        minDigits += source[j++];
+      }
+      if (minDigits.length > 0 && (source[j] === "}" || source[j] === ",")) {
+        if (source[j] === "}") {
+          j++;
+        } else {
+          j++;
+          while (j < source.length && source[j] >= "0" && source[j] <= "9") {
+            j++;
+          }
+          if (source[j] !== "}") {
+            return null;
+          }
+          j++;
+        }
+        if (source[j] === "?") {
+          j++;
+        }
+        atomMin *= Number(minDigits);
+        i = j;
+      }
+    }
+
+    branchMin += atomMin;
+  }
+
+  if (stopAtParen && (i >= source.length || source[i] !== ")")) {
+    return null;
+  }
+
+  if (branchMin < minAcrossBranches) {
+    minAcrossBranches = branchMin;
+  }
+
+  return { endIdx: stopAtParen ? i + 1 : i, minLen: minAcrossBranches };
+}
+
+function canMatchEmpty(source) {
+  const res = minConsumedSequence(source, 0, false);
+  return res ? res.minLen === 0 : true;
+}
+
 function analyzeRightContext(source) {
   let hasRightContext = false;
   let maxLookaheadLen = 0;
@@ -834,7 +1046,12 @@ function analyzeRightContext(source) {
     i++;
   }
 
-  return { hasRightContext, maxLookaheadLen, maxLookbehindLen };
+  return {
+    hasRightContext,
+    maxLookaheadLen,
+    maxLookbehindLen,
+    canMatchEmpty: canMatchEmpty(source),
+  };
 }
 
 function splitTopLevelAlternation(source, flags) {
@@ -1213,6 +1430,10 @@ function scanSplitBranchesGap(
       let m = current[b];
       if (m === undefined) {
         if (atGapEnd) {
+          if (!branches[b].context.canMatchEmpty) {
+            current[b] = null;
+            continue;
+          }
           m = matchBranchStickyAt(
             branches[b],
             branchStates[b],
@@ -1356,7 +1577,10 @@ function findReplacerMatches(
 
             for (let r = cIdx; r <= lastOverlap; r++) {
               const gapEnd = censoredRanges[r].start;
-              if (searchPos <= gapEnd) {
+              if (
+                searchPos < gapEnd ||
+                (searchPos === gapEnd && rightContext.canMatchEmpty)
+              ) {
                 if (useSplitBranches) {
                   scanSplitBranchesGap(
                     rightContext.branches,
@@ -1386,7 +1610,11 @@ function findReplacerMatches(
             }
             regex.lastIndex = searchPos;
             cIdx = lastOverlap + 1;
-          } else if (fullStart <= censoredRanges[cIdx].start) {
+          } else if (
+            fullStart < censoredRanges[cIdx].start ||
+            (fullStart === censoredRanges[cIdx].start &&
+              rightContext.canMatchEmpty)
+          ) {
             const gapEnd = censoredRanges[cIdx].start;
             boundedCache ??= new Map();
             const shorter = matchBoundedStickyAtStart(
@@ -1693,6 +1921,7 @@ export function setup(helper) {
                   hasRightContext: false,
                   maxLookaheadLen: 0,
                   maxLookbehindLen: 0,
+                  canMatchEmpty: true,
                 }
               : analyzeRightContext(regexpString);
             if (!unicode && rightContext.maxLookaheadLen === Infinity) {
