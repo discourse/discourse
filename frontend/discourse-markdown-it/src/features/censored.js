@@ -1,4 +1,6 @@
-import { censorFn } from "pretty-text/censored-words";
+import { applyCensoredRanges, censorFn } from "pretty-text/censored-words";
+
+export const CENSOR_CHAR = String.fromCharCode(9632);
 
 function recurse(tokens, apply) {
   for (const token of tokens) {
@@ -22,7 +24,16 @@ function censorTree(state, censor) {
 
   recurse(state.tokens, (token) => {
     if (token.content) {
-      token.content = censor(token.content);
+      let content = censor(token.content);
+      if (token._censoredRanges) {
+        content = applyCensoredRanges(
+          content,
+          token._censoredRanges,
+          CENSOR_CHAR
+        );
+        delete token._censoredRanges;
+      }
+      token.content = content;
     }
   });
 }
@@ -32,8 +43,7 @@ export function setup(helper) {
     const censoredRegexps = md.options.discourse.censoredRegexp;
 
     if (Array.isArray(censoredRegexps) && censoredRegexps.length > 0) {
-      const replacement = String.fromCharCode(9632);
-      const censor = censorFn(censoredRegexps, replacement);
+      const censor = censorFn(censoredRegexps, CENSOR_CHAR);
       md.core.ruler.push("censored", (state) => censorTree(state, censor));
     }
   });
