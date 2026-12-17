@@ -381,6 +381,27 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.pluck(:word)).to contain_exactly("héllo", "world™")
       end
+
+      it "publishes validation errors for rejected rows while importing valid rows" do
+        csv = "validword,good,false\nastra*one*two*three,bad,false\n"
+
+        messages =
+          MessageBus.track_publish("/watched_words/upload") do
+            post "/admin/customize/watched_words/upload.json",
+                 params: {
+                   action_key: "replace",
+                   file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
+                 }
+          end
+
+        expect(response.status).to eq(200)
+        expect(WatchedWord.pluck(:word)).to eq(["validword"])
+        expect(messages.size).to eq(1)
+        expect(messages.first.data["words_updated"]).to eq(1)
+        expect(messages.first.data["errors"]).to include(
+          a_string_including("astra*one*two*three", "too many wildcards"),
+        )
+      end
     end
   end
 

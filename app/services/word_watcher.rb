@@ -194,8 +194,7 @@ class WordWatcher
       regexp = word.gsub(/([.*+?^${}()|\[\]\\])/, '\\\\\1')
 
       if bounded_wildcards
-        regexp =
-          regexp.sub(/\A\\\*/) { "(?:(?<!\\S)\\S*|(?<=\\S)(?<!#{WORD_CHARS})#{WORD_CHARS}*)?" }
+        regexp = regexp.sub(/\A\\\*/) { leading_wildcard_regexp(word) }
         regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_wildcard_length(word)}}" }
       end
 
@@ -226,6 +225,22 @@ class WordWatcher
     word.to_s.sub(/\A\*/, "").sub(/\*\z/, "").count("*")
   end
   private_class_method :inner_wildcards
+
+  def self.leading_wildcard_regexp(word)
+    inner_count = inner_wildcards(word)
+    inner_choices = (inner_wildcard_length(word) + 1)**inner_count
+    max_leading_length = [
+      (MAX_WILDCARD_COMBINATIONS / inner_choices) - 1,
+      MAX_INNER_WILDCARD_LENGTH,
+    ].min
+
+    if max_leading_length > 0
+      "(?:(?<!\\S)\\S*|(?<=\\S)\\S{0,#{max_leading_length}})"
+    else
+      '(?:(?<!\S)\S*)?'
+    end
+  end
+  private_class_method :leading_wildcard_regexp
 
   def self.censor(html)
     regexps = compiled_regexps_for_action(:censor)
