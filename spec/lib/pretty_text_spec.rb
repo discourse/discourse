@@ -2586,6 +2586,61 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: "great :heart:",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":heart: :heart:",
+        replacement: ":sunny:",
+      )
+      cooked_emoji_pair = PrettyText.cook("great :heart: :heart: :heart:")
+      expect(cooked_emoji_pair.scan('title=":star:"').size).to eq(1)
+      expect(cooked_emoji_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_emoji_pair).not_to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :heart: now",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "now now",
+        replacement: ":sunny:",
+      )
+      cooked_emoji_then_text_pair = PrettyText.cook("great :heart: now now now")
+      expect(cooked_emoji_then_text_pair.scan('title=":star:"').size).to eq(1)
+      expect(cooked_emoji_then_text_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_emoji_then_text_pair).not_to include("now")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "okay soon",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "soon :wave: soon",
+        replacement: ":sunny:",
+      )
+      cooked_text_then_emoji_pair = PrettyText.cook("okay soon :wave: soon :wave: soon")
+      expect(cooked_text_then_emoji_pair).to start_with("<p>good <img ")
+      expect(cooked_text_then_emoji_pair.scan('title=":wave:"').size).to eq(1)
+      expect(cooked_text_then_emoji_pair.scan('title=":sunny:"').size).to eq(1)
+      expect(cooked_text_then_emoji_pair).not_to include("soon")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )
