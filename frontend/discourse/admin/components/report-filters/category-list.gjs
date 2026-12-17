@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import FilterComponent from "discourse/admin/components/report-filters/filter";
 import Category from "discourse/models/category";
@@ -8,9 +7,9 @@ import MultipleCategoriesSelector from "discourse/select-kit/components/multiple
 export default class CategoryList extends FilterComponent {
   @tracked selectedCategories;
 
-  init() {
-    super.init(...arguments);
-    this.selectedCategories = (this.filter?.default || [])
+  constructor() {
+    super(...arguments);
+    this.selectedCategories = (this.args.filter?.default || [])
       .map((id) => Category.findById(id))
       .filter(Boolean);
   }
@@ -23,7 +22,7 @@ export default class CategoryList extends FilterComponent {
   @action
   onClose() {
     const ids = this.selectedCategories.map((category) => category.id);
-    const current = this.filter.default || [];
+    const current = this.args.filter.default || [];
 
     // apply (and re-run the report) only once the picker closes, and only when
     // the selection actually changed, so each individual pick doesn't refetch
@@ -34,15 +33,17 @@ export default class CategoryList extends FilterComponent {
       return;
     }
 
-    this.applyFilter(this.filter.id, ids.length ? ids : undefined);
+    this.args.applyFilter(this.args.filter.id, ids.length ? ids : undefined);
   }
 
   <template>
-    <MultipleCategoriesSelector
-      @categories={{this.selectedCategories}}
-      @onChange={{this.onChange}}
-      @onClose={{this.onClose}}
-      @options={{hash disabled=this.filter.disabled none="category.all"}}
-    />
+    <div ...attributes>
+      <MultipleCategoriesSelector
+        @categories={{this.selectedCategories}}
+        @onChange={{this.onChange}}
+        @onClose={{this.onClose}}
+        @options={{hash disabled=@filter.disabled none="category.all"}}
+      />
+    </div>
   </template>
 }

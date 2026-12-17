@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
-require "faraday"
-
 module Discourse
   class GithubApi
     API_ROOT = "https://api.github.com"
     ALLOWED_HOSTS = %w[api.github.com raw.githubusercontent.com].freeze
     DEFAULT_ACCEPT = "application/vnd.github+json"
-    TIMEOUT = 5
     ETAG_MAX_BYTES = 512.kilobytes
+    MAX_REDIRECTS = 3
+    REDIRECT_STATUSES = [301, 302, 307, 308].freeze
 
     class Error < StandardError
       attr_reader :status
@@ -45,13 +44,11 @@ module Discourse
     end
 
     def get(path, accept: DEFAULT_ACCEPT, **params)
-      body = request(:get, path, params:, accept:)
-      body.present? ? ::MultiJson.load(body) : nil
+      parse(request(:get, path, params:, accept:))
     end
 
     def post(path, body = nil, accept: DEFAULT_ACCEPT)
-      response_body = request(:post, path, body:, accept:)
-      response_body.present? ? ::MultiJson.load(response_body) : nil
+      parse(request(:post, path, body:, accept:))
     end
 
     def raw_get(path, accept: DEFAULT_ACCEPT)
@@ -60,22 +57,21 @@ module Discourse
 
     private
 
+    def parse(body)
+      body.present? ? ::MultiJson.load(body) : nil
+    end
+
     def request(method, path, params: {}, body: nil, accept:, cache_etag: true)
       raise RateLimited, "GitHub rate limit backoff active" if backing_off?
 
       url = path.start_with?("http") ? path : "#{API_ROOT}#{path}"
-      host = URI.parse(url).host
-      if ALLOWED_HOSTS.exclude?(host)
-        raise ArgumentError, "Refusing to call non-GitHub host: #{host.inspect}"
-      end
-
       etag_key = (etag_cache_key(url, params, accept) if cache_etag && method == :get)
       cached = (Discourse.cache.read(etag_key) if etag_key)
 
-      response = perform(method, url, params:, body:, accept:, etag: cached&.dig(:etag))
-      backed_off = GithubRateLimit.note_response_headers(response.headers, token: @token)
+      response, backed_off =
+        perform_following_redirects(method, url, params:, body:, accept:, etag: cached&.dig(:etag))
 
-      case response.status
+      case response.code.to_i
       when 200..299
         store_etag(etag_key, response) if etag_key
         response.body
@@ -86,9 +82,32 @@ module Discourse
       when 404
         raise NotFound.new(status: 404)
       else
-        raise RateLimited.new("GitHub rate limited", status: response.status) if backed_off
-        raise Error.new(status: response.status)
+        raise RateLimited.new("GitHub rate limited", status: response.code.to_i) if backed_off
+        raise Error.new(status: response.code.to_i)
       end
+    end
+
+    def perform_following_redirects(method, url, **)
+      (MAX_REDIRECTS + 1).times do
+        ensure_allowed_url!(url)
+        response = perform(method, url, **)
+        backed_off = GithubRateLimit.note_response_headers(response.each_header.to_h, token: @token)
+        location = response["location"]
+        if backed_off || REDIRECT_STATUSES.exclude?(response.code.to_i) || location.blank?
+          return response, backed_off
+        end
+        url = URI.join(url, location).to_s
+      end
+
+      raise Error, "GitHub API redirect limit exceeded"
+    rescue URI::Error => e
+      raise Error, "Invalid GitHub API URL: #{e.message}"
+    end
+
+    def ensure_allowed_url!(url)
+      uri = URI.parse(url)
+      return if uri.scheme == "https" && ALLOWED_HOSTS.include?(uri.host&.downcase)
+      raise Error, "Refusing to call non-GitHub host: #{uri.host.inspect}"
     end
 
     def perform(method, url, params:, body:, accept:, etag:)
@@ -97,17 +116,20 @@ module Discourse
       headers["If-None-Match"] = etag if etag.present?
       headers["Content-Type"] = "application/json" if body
 
-      connection.run_request(method, url, body && ::MultiJson.dump(body), headers) do |req|
-        req.params.update(params) if params.present?
-        req.options.timeout = TIMEOUT
-        req.options.open_timeout = TIMEOUT
+      uri = URI(url)
+      uri.query = [uri.query.presence, URI.encode_www_form(params)].compact.join(
+        "&",
+      ) if params.present?
+      FinalDestination::HTTP.start(uri.hostname, uri.port, use_ssl: uri.is_a?(URI::HTTPS)) do |http|
+        http.send_request(
+          method.to_s.upcase,
+          uri.request_uri,
+          body && ::MultiJson.dump(body),
+          headers,
+        )
       end
-    rescue Faraday::Error => e
-      raise Error.new("GitHub API request failed: #{e.message}")
-    end
-
-    def connection
-      @connection ||= Faraday.new(nil) { |f| f.adapter FinalDestination::FaradayAdapter }
+    rescue FinalDestination::RequestError => e
+      raise Error.new("GitHub API request failed: #{e.class}"), cause: nil
     end
 
     def etag_cache_key(url, params, accept)
@@ -117,7 +139,7 @@ module Discourse
     end
 
     def store_etag(key, response)
-      etag = response.headers["etag"]
+      etag = response["etag"]
       return if etag.blank? || response.body.to_s.bytesize > ETAG_MAX_BYTES
 
       Discourse.cache.write(key, { etag:, body: response.body }, expires_in: 1.day)

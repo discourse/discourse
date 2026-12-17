@@ -1,13 +1,34 @@
 /* eslint-disable ember/no-classic-components, ember/require-tagless-components */
 import Component, { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { classNames } from "@ember-decorators/component";
 import { on as onEvent } from "@ember-decorators/object";
 import { Promise } from "rsvp";
 import { i18n } from "discourse-i18n";
+
+/**
+ * @typedef {Object} DateInputPicker
+ * @property {(date: import("moment").Moment | Date | string | null, preventOnSelect?: boolean) => void} setDate
+ * @property {(date: import("moment").Moment | Date | string | null | undefined) => void} setMinDate
+ * @property {() => void} hide
+ * @property {() => void} destroy
+ */
+
+// Mirrors the field order and separators Android's native date input uses,
+// which follow the browser locale rather than the site locale. Day 31 keeps
+// the order unambiguous.
+function numericDatePlaceholder() {
+  const sample = new Date(new Date().getFullYear(), 11, 31);
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(sample);
+}
 
 function isInputDateSupported() {
   const input = document.createElement("input");
@@ -19,9 +40,32 @@ function isInputDateSupported() {
 
 @classNames("d-date-input")
 export default class DDateInput extends Component {
+  @service capabilities;
+
+  /** @type {import("moment").Moment | Date | string | null | undefined} */
   date = null;
   useNativePicker = isInputDateSupported();
+
+  /** @type {DateInputPicker | null} */
   _picker = null;
+
+  @computed("_placeholder", "useNativePicker")
+  get placeholder() {
+    if (this._placeholder) {
+      return this._placeholder;
+    }
+
+    // iOS shows the chosen date in words, so a numeric pattern would mislead.
+    if (this.useNativePicker && this.capabilities.isAndroid) {
+      return numericDatePlaceholder();
+    }
+
+    return i18n("dates.placeholder");
+  }
+
+  set placeholder(value) {
+    this.set("_placeholder", value);
+  }
 
   @computed("site.mobileView")
   get inputType() {
@@ -36,7 +80,7 @@ export default class DDateInput extends Component {
     super.didInsertElement(...arguments);
 
     schedule("afterRender", () => {
-      if (!this.element || this.isDestroying || this.isDestroying) {
+      if (!this.element || this.isDestroying) {
         return;
       }
 
@@ -51,12 +95,7 @@ export default class DDateInput extends Component {
 
       promise.then((picker) => {
         this._picker = picker;
-
-        if (this._picker && this.date) {
-          const parsedDate =
-            this.date instanceof moment ? this.date : moment(this.date);
-          this._picker.setDate(parsedDate, true);
-        }
+        this._picker?.setDate(this._parsedDate(), true);
       });
     });
   }
@@ -64,24 +103,16 @@ export default class DDateInput extends Component {
   didUpdateAttrs() {
     super.didUpdateAttrs(...arguments);
 
-    if (this._picker && this.date) {
-      const parsedDate =
-        this.date instanceof moment ? this.date : moment(this.date);
-      this._picker.setDate(parsedDate, true);
+    if (this._picker) {
+      this._picker.setDate(this._parsedDate(), true);
+      this._picker.setMinDate(this.relativeDate);
     }
+  }
 
-    if (this._picker && this.relativeDate) {
-      const parsedRelativeDate =
-        this.relativeDate instanceof moment
-          ? this.relativeDate
-          : moment(this.relativeDate);
-
-      this._picker.setMinDate(parsedRelativeDate, true);
-    }
-
-    if (this._picker && !this.date) {
-      this._picker.setDate(null);
-    }
+  @action
+  onChangeDate(event) {
+    this._toggleHasValueClass(event.target.value);
+    this._handleSelection(event.target.value);
   }
 
   async _loadPikadayPicker(container) {
@@ -107,7 +138,12 @@ export default class DDateInput extends Component {
       defaultOptions.minDate = moment(this.relativeDate).toDate();
     }
 
-    return new Pikaday({ ...defaultOptions, ...this._opts() });
+    const picker = new Pikaday({ ...defaultOptions, ...this._opts() });
+    const pikadaySetMinDate = picker.setMinDate.bind(picker);
+    picker.setMinDate = (date) =>
+      pikadaySetMinDate(date ? moment(date).toDate() : null);
+
+    return picker;
   }
 
   _loadNativePicker(container) {
@@ -122,20 +158,32 @@ export default class DDateInput extends Component {
     };
     picker.setDate = (date) => {
       picker.value = date ? moment(date).format("YYYY-MM-DD") : null;
+      this._toggleHasValueClass(picker.value);
     };
     picker.setMinDate = (date) => {
-      picker.min = date;
+      const min = date ? moment(date).format("YYYY-MM-DD") : "";
+
+      // Assigning `min`, even to its current value, resets the browser's
+      // in-progress segment typing, so a year typed digit by digit would be
+      // cut short by the update each keystroke triggers.
+      if (picker.min !== min) {
+        picker.min = min;
+      }
     };
 
     if (this.date) {
       picker.setDate(this.date);
     }
 
+    if (this.relativeDate) {
+      picker.setMinDate(this.relativeDate);
+    }
+
     return Promise.resolve(picker);
   }
 
   _handleSelection(value) {
-    if (!this.element || this.isDestroying || this.isDestroyed) {
+    if (!this.element || this.isDestroying) {
       return;
     }
 
@@ -152,13 +200,14 @@ export default class DDateInput extends Component {
     }
   }
 
-  @computed("_placeholder")
-  get placeholder() {
-    return this._placeholder || i18n("dates.placeholder");
-  }
+  _parsedDate() {
+    const { date } = this;
 
-  set placeholder(value) {
-    this.set("_placeholder", value);
+    if (!date) {
+      return null;
+    }
+
+    return date instanceof moment ? date : moment(date);
   }
 
   _opts() {
@@ -178,21 +227,16 @@ export default class DDateInput extends Component {
     }
   }
 
-  @action
-  onChangeDate(event) {
-    this._toggleHasValueClass(event.target.value);
-    this._handleSelection(event.target.value);
-  }
-
   <template>
     <Input
-      @type={{this.inputType}}
       class="date-picker"
-      placeholder={{this.placeholder}}
-      @value={{readonly this.value}}
       id={{this.inputId}}
-      {{on "input" this.onChangeDate}}
+      max="9999-12-31"
+      placeholder={{this.placeholder}}
       ...attributes
+      @type={{this.inputType}}
+      @value={{readonly this.value}}
+      {{on "input" this.onChangeDate}}
     />
 
     {{#unless this.useGlobalPickerContainer}}

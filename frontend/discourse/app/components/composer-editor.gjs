@@ -1,12 +1,10 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { hash } from "@ember/helper";
 import EmberObject, { action, computed } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule, throttle } from "@ember/runloop";
+import { cancel, schedule, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { classNameBindings } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";
@@ -19,8 +17,9 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { tinyAvatar } from "discourse/lib/avatar-utils";
 import { setupComposerPosition } from "discourse/lib/composer/composer-position";
+import { decorateImageControls } from "discourse/lib/composer/image-controls";
 import { bind, debounce } from "discourse/lib/decorators";
-import prepareFormTemplateData from "discourse/lib/form-template-validation";
+import renderFormTemplate from "discourse/lib/form-template-validation";
 import {
   fetchUnseenHashtagsInContext,
   linkSeenHashtagsInContext,
@@ -32,7 +31,9 @@ import {
   linkSeenMentions,
 } from "discourse/lib/link-mentions";
 import { loadOneboxes } from "discourse/lib/load-oneboxes";
+import { sanitizeAlt } from "discourse/lib/markdown-image-builder";
 import { generateCookFunction } from "discourse/lib/text";
+import TextareaTextManipulation from "discourse/lib/textarea-text-manipulation";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import {
   authorizesOneOrMoreImageExtensions,
@@ -42,7 +43,6 @@ import UppyComposerUpload from "discourse/lib/uppy/composer-upload";
 import { formatUsername } from "discourse/lib/utilities";
 import Composer from "discourse/models/composer";
 import FormTemplateChooser from "discourse/select-kit/components/form-template-chooser";
-import { gt } from "discourse/truth-helpers";
 import { applyHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
 import DEditor from "discourse/ui-kit/d-editor";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
@@ -111,12 +111,14 @@ export default class ComposerEditor extends Component {
 
   fileUploadElementId = "file-uploader";
 
+  #formPreviewSequence = 0;
+
   init() {
     super.init(...arguments);
     this.warnedCannotSeeMentions = [];
     this.warnedGroupMentions = [];
 
-    this.uppyComposerUpload = new UppyComposerUpload(getOwner(this), {
+    this.uppyComposerUpload = new UppyComposerUpload(this, {
       composerEventPrefix: this.composerEventPrefix,
       composerModel: this.composer.model,
       uploadMarkdownResolvers,
@@ -126,13 +128,20 @@ export default class ComposerEditor extends Component {
     });
   }
 
-  get composerRedesign() {
-    return this.siteSettings.enable_composer_redesign;
+  @computed("composer.formTemplateIds")
+  get selectedFormTemplateId() {
+    const ids = this.composer.formTemplateIds || [];
+    const selectedId =
+      this._selectedFormTemplateId || this.composer.model.formTemplateId;
+    return ids.find((id) => String(id) === String(selectedId)) ?? ids[0];
   }
 
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
-    this.uppyComposerUpload.teardown();
+  set selectedFormTemplateId(value) {
+    this._selectedFormTemplateId = value;
+  }
+
+  get composerRedesign() {
+    return this.siteSettings.enable_composer_redesign;
   }
 
   get topic() {
@@ -176,35 +185,6 @@ export default class ComposerEditor extends Component {
     return this.currentUser && this.currentUser.link_posting_access !== "none";
   }
 
-  @observes("composer.focusTarget")
-  setFocus() {
-    if (this.composer.focusTarget === "editor") {
-      this.textManipulation.putCursorAtEnd();
-    }
-  }
-
-  @bind
-  lookupAvatarTemplateByPostNumber(postNumber, topicId) {
-    const topic = this.topic;
-    if (!topic || topicId !== topic.get("id")) {
-      return;
-    }
-
-    const quotedPost = topic
-      .get("postStream.posts")
-      ?.find((p) => p.post_number === postNumber);
-
-    if (!quotedPost) {
-      return;
-    }
-
-    return applyValueTransformer(
-      "composer-editor-quoted-post-avatar-template",
-      quotedPost.get("avatar_template"),
-      { post: quotedPost }
-    );
-  }
-
   @computed
   get markdownOptions() {
     return {
@@ -242,6 +222,437 @@ export default class ComposerEditor extends Component {
         this.site.hashtag_configurations["topic-composer"],
       hashtagIcons: this.site.hashtag_icons,
     };
+  }
+
+  @computed(
+    "composer.model.reply",
+    "composer.model.replyLength",
+    "composer.model.missingReplyCharacters",
+    "composer.model.minimumPostLength",
+    "composer.lastValidatedAt"
+  )
+  get validation() {
+    const postType = this.get("composer.post.post_type");
+    if (postType === this.site.get("post_types.small_action")) {
+      return;
+    }
+
+    let reason;
+    if (this.composer?.model?.missingReplyCharacters > 0) {
+      if (this.composer?.model?.replyLength < 1) {
+        reason = i18n("composer.error.post_missing");
+      } else {
+        reason = i18n("composer.error.post_length", {
+          count: this.composer?.model?.minimumPostLength,
+        });
+        const tl = this.get("currentUser.trust_level");
+        if ((tl === 0 || tl === 1) && !this._isNewTopic) {
+          reason +=
+            "<br/>" +
+            i18n("composer.error.try_like", {
+              heart: iconHTML("heart", {
+                label: i18n("likes_lowercase", { count: 1 }),
+              }),
+            });
+        }
+      }
+    }
+
+    if (reason) {
+      return EmberObject.create({
+        failed: true,
+        reason,
+        lastShownAt: this.composer?.lastValidatedAt,
+      });
+    }
+  }
+
+  @computed("composer.{creatingTopic,editingFirstPost,creatingSharedDraft}")
+  get _isNewTopic() {
+    return (
+      this.composer.model.creatingTopic ||
+      this.composer.model.editingFirstPost ||
+      this.composer.model.creatingSharedDraft
+    );
+  }
+
+  get showTranslationEditor() {
+    const post = this.get("composer.model.post");
+    if (!post?.can_localize_post) {
+      return false;
+    }
+
+    if (this.composer.model?.action === Composer.ADD_TRANSLATION) {
+      return true;
+    }
+
+    return false;
+  }
+
+  @computed(
+    "composer.formTemplateIds",
+    "composer.model.replyingToTopic",
+    "composer.model.editingPost"
+  )
+  get showFormTemplateForm() {
+    return (
+      this.composer?.formTemplateIds?.length > 0 &&
+      !this.composer?.model?.replyingToTopic &&
+      !this.composer?.model?.editingPost
+    );
+  }
+
+  @computed("composer.model")
+  get forceEditorMode() {
+    return applyValueTransformer("composer-force-editor-mode", null, {
+      model: this.composer.model,
+    });
+  }
+
+  @observes("composer.focusTarget")
+  setFocus() {
+    if (this.composer.focusTarget === "editor") {
+      this.textManipulation.putCursorAtEnd();
+    }
+  }
+
+  @bind
+  lookupAvatarTemplateByPostNumber(postNumber, topicId) {
+    const topic = this.topic;
+    if (!topic || topicId !== topic.get("id")) {
+      return;
+    }
+
+    const quotedPost = topic
+      .get("postStream.posts")
+      ?.find((p) => p.post_number === postNumber);
+
+    if (!quotedPost) {
+      return;
+    }
+
+    return applyValueTransformer(
+      "composer-editor-quoted-post-avatar-template",
+      quotedPost.get("avatar_template"),
+      { post: quotedPost }
+    );
+  }
+
+  /**
+   * Sets up the editor with the given text manipulation instance
+   *
+   * @param {TextManipulation} textManipulation The text manipulation instance
+   * @returns {(() => void)} destructor function
+   */
+  @bind
+  setupEditor(textManipulation) {
+    this.textManipulation = textManipulation;
+    this.composer.registerEditor?.(textManipulation);
+    this.uppyComposerUpload.textManipulation = textManipulation;
+
+    const input = this.element.querySelector(".d-editor-input");
+
+    input.addEventListener("scroll", this._throttledSyncEditorAndPreviewScroll);
+
+    const previewUpdate = schedule("afterRender", () => {
+      this.composer.set("allowPreview", textManipulation.allowPreview);
+    });
+
+    if (
+      // Focus on the editor unless we have a title
+      !this.get("composer.model.canEditTitle") ||
+      // Or focus is in the body (e.g. when the editor is destroyed)
+      document.activeElement.tagName === "BODY"
+    ) {
+      this.textManipulation.putCursorAtEnd();
+    }
+
+    const destroyComposerPosition = setupComposerPosition(input, {
+      swipeToCollapse: this.siteSettings.enable_composer_redesign,
+    });
+
+    return () => {
+      this.composer.unregisterEditor?.(textManipulation);
+      cancel(previewUpdate);
+      destroyComposerPosition();
+
+      input.removeEventListener(
+        "scroll",
+        this._throttledSyncEditorAndPreviewScroll
+      );
+    };
+  }
+
+  resetImageControls(buttonWrapper) {
+    const imageResize = buttonWrapper.querySelector(".scale-btn-container");
+    const imageDelete = buttonWrapper.querySelector(".delete-image-button");
+
+    const readonlyContainer = buttonWrapper.querySelector(
+      ".alt-text-readonly-container"
+    );
+    const editContainer = buttonWrapper.querySelector(
+      ".alt-text-edit-container"
+    );
+
+    imageResize.removeAttribute("hidden");
+    imageDelete.removeAttribute("hidden");
+
+    readonlyContainer.removeAttribute("hidden");
+    buttonWrapper.removeAttribute("editing");
+    editContainer.setAttribute("hidden", "true");
+  }
+
+  commitAltText(buttonWrapper) {
+    const index = parseInt(buttonWrapper.getAttribute("data-image-index"), 10);
+    const matchingPlaceholder = this.get("composer.model.reply").match(
+      IMAGE_MARKDOWN_REGEX
+    );
+    const match = matchingPlaceholder?.[index];
+
+    if (!match) {
+      this.resetImageControls(buttonWrapper);
+      return;
+    }
+
+    const input = buttonWrapper.querySelector("input.alt-text-input");
+    const replacement = match.replace(
+      IMAGE_MARKDOWN_REGEX,
+      `![${input.value}|$2$3$4]($5)`
+    );
+
+    this.appEvents.trigger(
+      `${this.composerEventPrefix}:replace-text`,
+      match,
+      replacement
+    );
+
+    this.resetImageControls(buttonWrapper);
+  }
+
+  @action
+  showMentionWarning(body) {
+    this.appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body,
+    });
+  }
+
+  @action
+  onExpandPopupMenuOptions(toolbarEvent) {
+    const selected = toolbarEvent.selected;
+    toolbarEvent.selectText(selected.start, selected.end - selected.start);
+    this.composer.storeToolbarState(toolbarEvent);
+
+    window.getSelection().removeAllRanges();
+  }
+
+  showPreview() {
+    this.composer.togglePreview();
+  }
+
+  @action
+  extraButtons(toolbar) {
+    const composerRedesign = this.siteSettings.enable_composer_redesign;
+
+    if (
+      this.composer.allowUpload &&
+      this.composer.uploadIcon &&
+      (composerRedesign || this.site.desktopView)
+    ) {
+      toolbar.addButton({
+        id: "upload",
+        group: "insertions",
+        icon: this.composer.uploadIcon,
+        title: "upload",
+        sendAction: this.showUploadModal,
+      });
+    }
+
+    toolbar.addButton({
+      id: "options",
+      group: "extras",
+      icon: composerRedesign ? "discourse-circle-plus" : "circle-plus",
+      title: "composer.options",
+      sendAction: this.onExpandPopupMenuOptions.bind(this),
+      popupMenu: {
+        options: () => this.composer.popupMenuOptions,
+        action: this.composer.onPopupMenuAction,
+      },
+    });
+  }
+
+  @action
+  replyChanged() {
+    this.appEvents.trigger("composer:reply-changed", this.composer.model);
+  }
+
+  @action
+  decoratePreviewImageControls(preview, _helper, { rawText } = {}) {
+    const openDescriptions = applyValueTransformer(
+      "composer-image-descriptions-opener",
+      null
+    );
+
+    if (!openDescriptions || this.showFormTemplateForm) {
+      decorateImageControls(preview);
+      return;
+    }
+
+    const model = this.composer.model;
+    const locale = this.composer.selectedTranslationLocale;
+    const matches = [...(rawText ?? "").matchAll(IMAGE_MARKDOWN_REGEX)];
+    const matchSources = matches.map((match) => match[5].split(/\s/, 1)[0]);
+    // Short URL resolution can remove data-orig-src before the pencil is clicked.
+    const sources = new Map(
+      [...preview.querySelectorAll("img[data-image-index][data-scale]")].map(
+        (image) => [image, image.dataset.origSrc]
+      )
+    );
+    const count = (list, src) => list.filter((item) => item === src).length;
+
+    decorateImageControls(preview, (image) => {
+      const editor = this.textManipulation;
+      const index = Number(image.dataset.imageIndex);
+      const match = matches[index];
+      const src = sources.get(image);
+      const isCurrent = () =>
+        !this.isDestroying &&
+        image.isConnected &&
+        this.composer.model === model &&
+        this.composer.selectedTranslationLocale === locale &&
+        this.textManipulation === editor &&
+        model?.reply === rawText &&
+        editor.textarea.isConnected &&
+        !editor.textarea.disabled &&
+        !editor.textarea.readOnly &&
+        editor.value === rawText;
+
+      const onSaveAlt =
+        editor instanceof TextareaTextManipulation &&
+        src &&
+        matchSources[index] === src &&
+        count(matchSources, src) === count([...sources.values()], src) &&
+        isCurrent()
+          ? (alt) => {
+              if (!isCurrent()) {
+                return false;
+              }
+
+              const escaped = sanitizeAlt(alt).replace(/`/g, "\\`");
+              const replacement = `![${escaped}|${match[2]}${match[3] || ""}${match[4]}](${match[5]})`;
+              const expected =
+                rawText.slice(0, match.index) +
+                replacement +
+                rawText.slice(match.index + match[0].length);
+              editor.replaceText(match[0], replacement, {
+                regex: IMAGE_MARKDOWN_REGEX,
+                index,
+                skipFocus: true,
+              });
+              return editor.value === expected;
+            }
+          : null;
+
+      openDescriptions({ image, alt: image.alt, onSaveAlt });
+    });
+  }
+
+  @action
+  previewUpdated(preview, helper, options) {
+    this.decoratePreviewImageControls(preview, helper, options);
+
+    this._renderMentions(preview);
+    this._renderHashtags(preview);
+    this._refreshOneboxes(preview);
+    this._expandShortUrls(preview);
+
+    this._decorateCookedElement(preview, helper);
+
+    this.composer.afterRefresh(preview);
+  }
+
+  @action
+  updateFormPreview() {
+    this.#formPreviewSequence++;
+    this._updateFormPreview();
+  }
+
+  async cachedCookAsync(text, options) {
+    this._cachedCookFunction ||= await generateCookFunction(options || {});
+    return await this._cachedCookFunction(text);
+  }
+
+  @action
+  updateSelectedFormTemplateId(formTemplateId) {
+    const id = Array.isArray(formTemplateId)
+      ? formTemplateId[0]
+      : formTemplateId;
+    this.composer.onSelectFormTemplate(null, id);
+    this.selectedFormTemplateId = id ?? [];
+  }
+
+  @action
+  showUploadModal() {
+    document.getElementById(this.fileUploadElementId).click();
+  }
+
+  #formPreviewRequest() {
+    const model = this.composer.model;
+    if (!model || this.isDestroying) {
+      return null;
+    }
+    return {
+      sequence: this.#formPreviewSequence,
+      model,
+      categoryId: model.categoryId,
+      templateId: this.selectedFormTemplateId,
+    };
+  }
+
+  #isCurrentFormPreview({ sequence, model, categoryId, templateId }) {
+    return (
+      sequence === this.#formPreviewSequence &&
+      !this.isDestroying &&
+      model === this.composer.model &&
+      categoryId === model.categoryId &&
+      templateId === this.selectedFormTemplateId
+    );
+  }
+
+  @debounce(300)
+  async _updateFormPreview() {
+    const request = this.#formPreviewRequest();
+    if (!request) {
+      return;
+    }
+    try {
+      const result = await renderFormTemplate(
+        document.querySelector("#form-template-form"),
+        this.composer.selectedFormTemplate,
+        request.templateId,
+        request.categoryId,
+        false
+      );
+      if (!result || !this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      const preview = await this.cachedCookAsync(
+        result.raw,
+        this.markdownOptions
+      );
+      if (!this.#isCurrentFormPreview(request)) {
+        return;
+      }
+      request.model.set("reply", result.raw);
+      this.preview = preview;
+    } catch (error) {
+      // the preview runs on every keystroke, so a rejected render keeps the
+      // last good preview and leaves reporting to the save
+      if (!error?.jqXHR) {
+        throw error;
+      }
+    }
   }
 
   @on("didInsertElement")
@@ -312,98 +723,6 @@ export default class ComposerEditor extends Component {
     if (this.composer.allowUpload) {
       this.uppyComposerUpload.setup(formEl);
     }
-  }
-
-  /**
-   * Sets up the editor with the given text manipulation instance
-   *
-   * @param {TextManipulation} textManipulation The text manipulation instance
-   * @returns {(() => void)} destructor function
-   */
-  @bind
-  setupEditor(textManipulation) {
-    this.textManipulation = textManipulation;
-    this.uppyComposerUpload.textManipulation = textManipulation;
-
-    const input = this.element.querySelector(".d-editor-input");
-
-    input.addEventListener("scroll", this._throttledSyncEditorAndPreviewScroll);
-
-    this.composer.set("allowPreview", this.textManipulation.allowPreview);
-
-    if (
-      // Focus on the editor unless we have a title
-      !this.get("composer.model.canEditTitle") ||
-      // Or focus is in the body (e.g. when the editor is destroyed)
-      document.activeElement.tagName === "BODY"
-    ) {
-      this.textManipulation.putCursorAtEnd();
-    }
-
-    const destroyComposerPosition = setupComposerPosition(input, {
-      swipeToCollapse: this.siteSettings.enable_composer_redesign,
-    });
-
-    return () => {
-      destroyComposerPosition();
-
-      input.removeEventListener(
-        "scroll",
-        this._throttledSyncEditorAndPreviewScroll
-      );
-    };
-  }
-
-  @computed(
-    "composer.model.reply",
-    "composer.model.replyLength",
-    "composer.model.missingReplyCharacters",
-    "composer.model.minimumPostLength",
-    "composer.lastValidatedAt"
-  )
-  get validation() {
-    const postType = this.get("composer.post.post_type");
-    if (postType === this.site.get("post_types.small_action")) {
-      return;
-    }
-
-    let reason;
-    if (this.composer?.model?.missingReplyCharacters > 0) {
-      if (this.composer?.model?.replyLength < 1) {
-        reason = i18n("composer.error.post_missing");
-      } else {
-        reason = i18n("composer.error.post_length", {
-          count: this.composer?.model?.minimumPostLength,
-        });
-        const tl = this.get("currentUser.trust_level");
-        if ((tl === 0 || tl === 1) && !this._isNewTopic) {
-          reason +=
-            "<br/>" +
-            i18n("composer.error.try_like", {
-              heart: iconHTML("heart", {
-                label: i18n("likes_lowercase", { count: 1 }),
-              }),
-            });
-        }
-      }
-    }
-
-    if (reason) {
-      return EmberObject.create({
-        failed: true,
-        reason,
-        lastShownAt: this.composer?.lastValidatedAt,
-      });
-    }
-  }
-
-  @computed("composer.{creatingTopic,editingFirstPost,creatingSharedDraft}")
-  get _isNewTopic() {
-    return (
-      this.composer.model.creatingTopic ||
-      this.composer.model.editingFirstPost ||
-      this.composer.model.creatingSharedDraft
-    );
   }
 
   @bind
@@ -483,10 +802,12 @@ export default class ComposerEditor extends Component {
     const loaded = loadOneboxes(
       preview,
       ajax,
-      this.get("composer.topic.id"),
-      this.get("composer.category.id"),
+      this.get("composer.model.topic.id"),
+      this.get("composer.model.category.id"),
       this.siteSettings.max_oneboxes_per_post,
-      refresh
+      refresh,
+      false,
+      (onebox) => onebox && this.appEvents.trigger("composer:refresh-preview")
     );
 
     if (refresh && loaded > 0) {
@@ -611,46 +932,6 @@ export default class ComposerEditor extends Component {
     return;
   }
 
-  resetImageControls(buttonWrapper) {
-    const imageResize = buttonWrapper.querySelector(".scale-btn-container");
-    const imageDelete = buttonWrapper.querySelector(".delete-image-button");
-
-    const readonlyContainer = buttonWrapper.querySelector(
-      ".alt-text-readonly-container"
-    );
-    const editContainer = buttonWrapper.querySelector(
-      ".alt-text-edit-container"
-    );
-
-    imageResize.removeAttribute("hidden");
-    imageDelete.removeAttribute("hidden");
-
-    readonlyContainer.removeAttribute("hidden");
-    buttonWrapper.removeAttribute("editing");
-    editContainer.setAttribute("hidden", "true");
-  }
-
-  commitAltText(buttonWrapper) {
-    const index = parseInt(buttonWrapper.getAttribute("data-image-index"), 10);
-    const matchingPlaceholder = this.get("composer.model.reply").match(
-      IMAGE_MARKDOWN_REGEX
-    );
-    const match = matchingPlaceholder[index];
-    const input = buttonWrapper.querySelector("input.alt-text-input");
-    const replacement = match.replace(
-      IMAGE_MARKDOWN_REGEX,
-      `![${input.value}|$2$3$4]($5)`
-    );
-
-    this.appEvents.trigger(
-      `${this.composerEventPrefix}:replace-text`,
-      match,
-      replacement
-    );
-
-    this.resetImageControls(buttonWrapper);
-  }
-
   @bind
   _handleAltTextInputKeypress(event) {
     if (!event.target.classList.contains("alt-text-input")) {
@@ -669,7 +950,10 @@ export default class ComposerEditor extends Component {
 
   @bind
   _handleAltTextEditButtonClick(event) {
-    if (!event.target.classList.contains("alt-text-edit-btn")) {
+    if (
+      event.defaultPrevented ||
+      !event.target.classList.contains("alt-text-edit-btn")
+    ) {
       return;
     }
 
@@ -729,6 +1013,11 @@ export default class ComposerEditor extends Component {
     const matchingPlaceholder = this.get("composer.model.reply").match(
       IMAGE_MARKDOWN_REGEX
     );
+
+    if (!matchingPlaceholder?.[index]) {
+      return;
+    }
+
     this.appEvents.trigger(
       `${this.composerEventPrefix}:replace-text`,
       matchingPlaceholder[index],
@@ -748,14 +1037,20 @@ export default class ComposerEditor extends Component {
       10
     );
     const reply = this.get("composer.model.reply");
-    const matches = reply.match(IMAGE_MARKDOWN_REGEX);
-    const closingIndex =
-      index + parseInt(event.target.dataset.imageCount, 10) - 1;
-
+    const matches = [...reply.matchAll(IMAGE_MARKDOWN_REGEX)];
+    const opening = matches[index];
+    const closing =
+      matches[index + Number(event.target.dataset.imageCount) - 1];
     const textArea = this.element.querySelector(".d-editor-input");
-    textArea.selectionStart = reply.indexOf(matches[index]);
-    textArea.selectionEnd =
-      reply.indexOf(matches[closingIndex]) + matches[closingIndex].length;
+
+    if (!opening || !closing || !textArea) {
+      return;
+    }
+
+    textArea.setSelectionRange(
+      opening.index,
+      closing.index + closing[0].length
+    );
 
     this.appEvents.trigger(
       `${this.composerEventPrefix}:apply-surround`,
@@ -784,19 +1079,6 @@ export default class ComposerEditor extends Component {
     );
   }
 
-  @action
-  onExpandPopupMenuOptions(toolbarEvent) {
-    const selected = toolbarEvent.selected;
-    toolbarEvent.selectText(selected.start, selected.end - selected.start);
-    this.composer.storeToolbarState(toolbarEvent);
-
-    window.getSelection().removeAllRanges();
-  }
-
-  showPreview() {
-    this.composer.togglePreview();
-  }
-
   _isInQuote(element) {
     let parent = element.parentElement;
     while (parent && !this._isPreviewRoot(parent)) {
@@ -821,133 +1103,6 @@ export default class ComposerEditor extends Component {
     return element.tagName === "ASIDE" && element.classList.contains("quote");
   }
 
-  @action
-  extraButtons(toolbar) {
-    const composerRedesign = this.siteSettings.enable_composer_redesign;
-
-    if (
-      this.composer.allowUpload &&
-      this.composer.uploadIcon &&
-      (composerRedesign || this.site.desktopView)
-    ) {
-      toolbar.addButton({
-        id: "upload",
-        group: "insertions",
-        icon: this.composer.uploadIcon,
-        title: "upload",
-        sendAction: this.showUploadModal,
-      });
-    }
-
-    toolbar.addButton({
-      id: "options",
-      group: "extras",
-      icon: composerRedesign ? "discourse-circle-plus" : "circle-plus",
-      title: "composer.options",
-      sendAction: this.onExpandPopupMenuOptions.bind(this),
-      popupMenu: {
-        options: () => this.composer.popupMenuOptions,
-        action: this.composer.onPopupMenuAction,
-      },
-    });
-  }
-
-  @action
-  replyChanged() {
-    this.appEvents.trigger("composer:reply-changed", this.composer.model);
-  }
-
-  @action
-  previewUpdated(preview, helper) {
-    this._renderMentions(preview);
-    this._renderHashtags(preview);
-    this._refreshOneboxes(preview);
-    this._expandShortUrls(preview);
-
-    this._decorateCookedElement(preview, helper);
-
-    this.composer.afterRefresh(preview);
-  }
-
-  @computed("composer.formTemplateIds")
-  get selectedFormTemplateId() {
-    if (this._selectedFormTemplateId) {
-      return this._selectedFormTemplateId;
-    }
-
-    return (
-      this.composer.model.formTemplateId || this.composer.formTemplateIds?.[0]
-    );
-  }
-
-  set selectedFormTemplateId(value) {
-    this._selectedFormTemplateId = value;
-  }
-
-  get showTranslationEditor() {
-    const post = this.get("composer.model.post");
-    if (!post?.can_localize_post) {
-      return false;
-    }
-
-    if (this.composer.model?.action === Composer.ADD_TRANSLATION) {
-      return true;
-    }
-
-    return false;
-  }
-
-  @action
-  async updateFormPreview() {
-    const formTemplateData = prepareFormTemplateData(
-      document.querySelector("#form-template-form"),
-      this.composer.selectedFormTemplate,
-      false
-    );
-
-    this.composer.model.set("reply", formTemplateData);
-
-    this.preview = await this.cachedCookAsync(
-      formTemplateData,
-      this.markdownOptions
-    );
-  }
-
-  async cachedCookAsync(text, options) {
-    this._cachedCookFunction ||= await generateCookFunction(options || {});
-    return await this._cachedCookFunction(text);
-  }
-
-  @action
-  updateSelectedFormTemplateId(formTemplateId) {
-    this.selectedFormTemplateId = formTemplateId;
-  }
-
-  @computed(
-    "composer.formTemplateIds",
-    "composer.model.replyingToTopic",
-    "composer.model.editingPost"
-  )
-  get showFormTemplateForm() {
-    return (
-      this.composer?.formTemplateIds?.length > 0 &&
-      !this.composer?.model?.replyingToTopic &&
-      !this.composer?.model?.editingPost
-    );
-  }
-
-  @computed("composer.model")
-  get forceEditorMode() {
-    return applyValueTransformer("composer-force-editor-mode", null, {
-      model: this.composer.model,
-    });
-  }
-
-  @action
-  showUploadModal() {
-    document.getElementById(this.fileUploadElementId).click();
-  }
-
   <template>
     {{#if this.showFormTemplateForm}}
       <div class="d-editor">
@@ -956,11 +1111,11 @@ export default class ComposerEditor extends Component {
 
           {{#if (gt this.composer.formTemplateIds.length 1)}}
             <FormTemplateChooser
+              class="composer-select-form-template"
               @filteredIds={{this.composer.formTemplateIds}}
-              @value={{this.selectedFormTemplateId}}
               @onChange={{this.updateSelectedFormTemplateId}}
               @options={{hash maximum=1}}
-              class="composer-select-form-template"
+              @value={{this.selectedFormTemplateId}}
             />
           {{/if}}
           <form
@@ -970,18 +1125,18 @@ export default class ComposerEditor extends Component {
             <Wrapper
               @id={{this.selectedFormTemplateId}}
               @initialValues={{this.composer.formTemplateInitialValues}}
-              @onSelectFormTemplate={{this.composer.onSelectFormTemplate}}
               @onChange={{this.updateFormPreview}}
+              @onSelectFormTemplate={{this.composer.onSelectFormTemplate}}
               @uppyComposerUpload={{this.uppyComposerUpload}}
             />
           </form>
         </div>
         {{#if this.siteSettings.show_preview_for_form_templates}}
           <DEditorPreview
-            @preview={{this.preview}}
             @forcePreview={{this.forcePreview}}
             @onPreviewUpdated={{this.previewUpdated}}
             @outletArgs={{this.outletArgs}}
+            @preview={{this.preview}}
             {{didInsert this._composerEditorInitPreview}}
             {{willDestroy this._composerEditorDestroyPreview}}
           />
@@ -989,8 +1144,9 @@ export default class ComposerEditor extends Component {
       </div>
     {{else if this.showTranslationEditor}}
       <PostTranslationEditor
-        @setupEditor={{this.setupEditor}}
+        @decoratePreviewImageControls={{this.decoratePreviewImageControls}}
         @extraButtons={{this.extraButtons}}
+        @setupEditor={{this.setupEditor}}
         @showLink={{this.showLink}}
         @uppyComposerUpload={{this.uppyComposerUpload}}
         {{didInsert this._composerEditorInitPreview}}
@@ -998,33 +1154,36 @@ export default class ComposerEditor extends Component {
       />
     {{else}}
       <DEditor
-        @value={{this.composer.model.reply}}
+        @categoryId={{this.composer.model.category.id}}
         @change={{this.replyChanged}}
-        @placeholder={{this.replyPlaceholder}}
-        @previewUpdated={{this.previewUpdated}}
-        @markdownOptions={{this.markdownOptions}}
-        @extraButtons={{this.extraButtons}}
-        @processPreview={{this.composer.isPreviewVisible}}
-        @validation={{this.validation}}
-        @loading={{this.composer.loading}}
-        @forcePreview={{this.forcePreview}}
-        @forceEditorMode={{this.forceEditorMode}}
-        @showLink={{this.showLink}}
         @composerEvents={{true}}
-        @onPopupMenuAction={{this.composer.onPopupMenuAction}}
-        @popupMenuOptions={{this.composer.popupMenuOptions}}
+        @composerImageDescriptions={{true}}
         @disabled={{this.composer.disableTextarea}}
+        @disableSubmit={{this.composer.disableSubmit}}
+        @extraButtons={{this.extraButtons}}
+        @forceEditorMode={{this.forceEditorMode}}
+        @forcePreview={{this.forcePreview}}
+        @loading={{this.composer.loading}}
+        @markdownOptions={{this.markdownOptions}}
+        @onMentionWarning={{this.showMentionWarning}}
+        @onPopupMenuAction={{this.composer.onPopupMenuAction}}
+        @onSetup={{this.setupEditor}}
         @outletArgs={{lazyHash
           composer=this.composer.model
           editorType="composer"
         }}
-        @topicId={{this.composer.model.topic.id}}
-        @categoryId={{this.composer.model.category.id}}
-        @replyingToUserId={{this.composer.replyingToUserId}}
-        @onSetup={{this.setupEditor}}
-        @disableSubmit={{this.composer.disableSubmit}}
-        @toolbarPortalTarget={{this.toolbarPortalTarget}}
+        @placeholder={{this.replyPlaceholder}}
+        @popupMenuOptions={{this.composer.popupMenuOptions}}
+        @previewUpdated={{this.previewUpdated}}
+        @processPreview={{this.composer.isPreviewVisible}}
         @renderYieldAboveContainer={{this.composerRedesign}}
+        @replyingToUserId={{this.composer.replyingToUserId}}
+        @showLink={{this.showLink}}
+        @toolbarPortalTarget={{this.toolbarPortalTarget}}
+        @topicId={{this.composer.model.topic.id}}
+        @userToolbarPreferences={{true}}
+        @validation={{this.validation}}
+        @value={{this.composer.model.reply}}
         {{didInsert this._composerEditorInitEditor}}
         {{willDestroy this._composerEditorDestroyEditor}}
         {{didInsert this._composerEditorInitPreview}}
@@ -1036,9 +1195,9 @@ export default class ComposerEditor extends Component {
 
     {{#if this.composer.allowUpload}}
       <DPickFilesButton
-        @fileInputId={{this.fileUploadElementId}}
-        @allowMultiple={{true}}
         name="file-uploader"
+        @allowMultiple={{true}}
+        @fileInputId={{this.fileUploadElementId}}
       />
     {{/if}}
   </template>

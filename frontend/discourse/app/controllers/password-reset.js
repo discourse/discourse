@@ -12,10 +12,16 @@ import { i18n } from "discourse-i18n";
 
 export default class PasswordResetController extends Controller {
   @tracked accountPassword;
+  @tracked revokeConnectedApps = true;
 
   passwordRequired = true;
+
+  /** @type {string | null} */
   errorMessage = null;
+
+  /** @type {string | null} */
   successMessage = null;
+  loginError = null;
   requiresApproval = false;
   redirected = false;
   maskPassword = true;
@@ -89,19 +95,6 @@ export default class PasswordResetController extends Controller {
     );
   }
 
-  initSelectedSecondFactorMethod() {
-    if (this.model.security_key_required) {
-      this.set(
-        "selectedSecondFactorMethod",
-        SECOND_FACTOR_METHODS.SECURITY_KEY
-      );
-    } else if (this.model.second_factor_required) {
-      this.set("selectedSecondFactorMethod", SECOND_FACTOR_METHODS.TOTP);
-    } else if (this.model.backup_enabled) {
-      this.set("selectedSecondFactorMethod", SECOND_FACTOR_METHODS.BACKUP_CODE);
-    }
-  }
-
   get passwordValidation() {
     return this.passwordValidationHelper.passwordValidation;
   }
@@ -120,6 +113,19 @@ export default class PasswordResetController extends Controller {
 
   get showPasswordValidation() {
     return this.passwordValidation.ok || this.passwordValidation.reason;
+  }
+
+  initSelectedSecondFactorMethod() {
+    if (this.model.security_key_required) {
+      this.set(
+        "selectedSecondFactorMethod",
+        SECOND_FACTOR_METHODS.SECURITY_KEY
+      );
+    } else if (this.model.second_factor_required) {
+      this.set("selectedSecondFactorMethod", SECOND_FACTOR_METHODS.TOTP);
+    } else if (this.model.backup_enabled) {
+      this.set("selectedSecondFactorMethod", SECOND_FACTOR_METHODS.BACKUP_CODE);
+    }
   }
 
   @action
@@ -152,16 +158,18 @@ export default class PasswordResetController extends Controller {
             this.securityKeyCredential || this.secondFactorToken,
           second_factor_method: this.selectedSecondFactorMethod,
           timezone: moment.tz.guess(),
+          revoke_connected_apps: this.revokeConnectedApps,
         },
       });
 
       if (result.success) {
         this.set("successMessage", result.message);
         this.set("redirectTo", result.redirect_to);
+        this.set("loginError", result.login_error);
 
         if (result.requires_approval) {
           this.set("requiresApproval", true);
-        } else {
+        } else if (!result.login_error) {
           this.set("redirected", true);
           DiscourseURL.redirectTo(result.redirect_to || "/");
         }

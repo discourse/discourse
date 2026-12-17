@@ -7,6 +7,29 @@ RSpec.describe TopicStatusUpdater do
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:admin)
 
+  it "retries a status change when an event listener fails" do
+    topic = create_topic
+    handler = proc { raise "Listener unavailable" }
+    DiscourseEvent.on(:topic_status_updated, &handler)
+
+    expect do described_class.new(topic, admin).update!("closed", true) end.to raise_error(
+      "Listener unavailable",
+    )
+    expect(topic.reload).not_to be_closed
+
+    DiscourseEvent.off(:topic_status_updated, &handler)
+    events =
+      DiscourseEvent.track_events(:topic_status_updated) do
+        described_class.new(topic, admin).update!("closed", true)
+      end
+
+    expect(events.map { |event| event[:params] }).to eq(
+      [[topic, "closed", true, { acting_user: admin }]],
+    )
+  ensure
+    DiscourseEvent.off(:topic_status_updated, &handler) if handler
+  end
+
   it "does not advance read state when a topic is automatically closed" do
     post =
       PostCreator.create(
@@ -282,6 +305,33 @@ RSpec.describe TopicStatusUpdater do
       TopicStatusUpdater.new(topic, admin).update!("visible", false)
 
       expect(TopicHotScore.find_by(topic_id: topic.id)).to be_nil
+    end
+  end
+
+  describe "relisting a topic" do
+    fab!(:first_post, :post)
+    fab!(:topic) { first_post.topic }
+    fab!(:topic_localization) { Fabricate(:topic_localization, topic: topic) }
+
+    before do
+      topic.update_columns(visible: false, excerpt: "A cached excerpt")
+      topic_localization.update_columns(excerpt: "A cached localized excerpt")
+    end
+
+    it "clears cached excerpts when the first post is hidden" do
+      first_post.update_columns(hidden: true)
+
+      described_class.new(topic, admin).update!("visible", true)
+
+      expect(topic.reload.excerpt).to be_nil
+      expect(topic_localization.reload.excerpt).to be_nil
+    end
+
+    it "keeps cached excerpts when the first post is visible" do
+      described_class.new(topic, admin).update!("visible", true)
+
+      expect(topic.reload.excerpt).to eq("A cached excerpt")
+      expect(topic_localization.reload.excerpt).to eq("A cached localized excerpt")
     end
   end
 

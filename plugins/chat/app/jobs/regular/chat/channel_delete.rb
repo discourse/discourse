@@ -49,12 +49,18 @@ module Jobs
             target_type: ::Chat::Message.polymorphic_name,
           ).delete_all
 
+          # these rows keep hotlinked uploads flagged as in use, so leaving
+          # them on trashed messages would pin the uploads forever
+          ::Chat::MessageHotlinkedMedia.where(chat_message_id: message_ids).delete_all
+
           # only the messages and the channel are Trashable, everything else gets
           # permanently destroyed
           chat_messages.update_all(
             deleted_by_id: chat_channel.deleted_by_id,
             deleted_at: Time.zone.now,
           )
+
+          ::Chat::Action::DestroyWatchedThreadNotifications.call(message_ids)
         end
       end
     end

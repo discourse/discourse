@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import icon from "discourse/ui-kit/helpers/d-icon";
@@ -28,6 +27,10 @@ export default class UploadPlaceholderNodeView extends Component {
     this.appEvents.off(this.#progressEvent, this, this.onProgress);
   }
 
+  get filename() {
+    return this.args.node.attrs.filename;
+  }
+
   onProgress(percentage) {
     this.progress = percentage;
   }
@@ -38,10 +41,6 @@ export default class UploadPlaceholderNodeView extends Component {
 
   deselectNode() {
     this.args.dom.classList.remove("ProseMirror-selectednode");
-  }
-
-  get filename() {
-    return this.args.node.attrs.filename;
   }
 
   @action
@@ -58,10 +57,10 @@ export default class UploadPlaceholderNodeView extends Component {
     <span class="upload-placeholder__filename">{{this.filename}}</span>
     <span class="upload-placeholder__progress">{{this.progress}}%</span>
     <button
-      class="upload-placeholder__cancel btn-transparent no-text"
-      title={{i18n "cancel"}}
       aria-label={{i18n "cancel"}}
+      class="upload-placeholder__cancel btn-transparent no-text"
       contenteditable="false"
+      title={{i18n "cancel"}}
       {{on "click" this.cancel}}
     >{{icon "xmark"}}</button>
   </template>

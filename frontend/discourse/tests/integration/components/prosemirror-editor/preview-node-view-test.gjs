@@ -193,6 +193,24 @@ module(
       );
     });
 
+    test("keeps a long source line inside the block", async function (assert) {
+      const [editorClass] = await setupRichEditor(assert, "");
+      await insertBlock(editorClass.view, "x".repeat(400));
+      await toggleSource(editorClass.view);
+
+      const block = document.querySelector(".composer-preview-node");
+      const source = document.querySelector(".composer-preview-node__source");
+
+      assert.true(
+        source.clientWidth <= block.clientWidth,
+        "the source face stays within the block rather than widening it"
+      );
+      assert.true(
+        block.clientWidth <= block.parentElement.clientWidth,
+        "so the block stays within the editor"
+      );
+    });
+
     test("renders again when the source changes under a shown preview", async function (assert) {
       const [editorClass] = await setupRichEditor(assert, "");
       await insertBlock(editorClass.view, "before");
@@ -202,6 +220,18 @@ module(
       await settled();
 
       assert.dom(".preview-stub").hasText("-after", "the preview catches up");
+    });
+
+    test("source without a language ignores default_code_lang", async function (assert) {
+      this.siteSettings.default_code_lang = "javascript";
+
+      const [editorClass] = await setupRichEditor(assert, "");
+      await insertBlock(editorClass.view, 'console.log("Hello, world!");');
+      await toggleSource(editorClass.view);
+
+      assert
+        .dom("pre.preview-source [class^='hljs-']")
+        .doesNotExist("the source stays plain text");
     });
   }
 );

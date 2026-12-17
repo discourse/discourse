@@ -1,6 +1,9 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import FilterSuggestions from "discourse/lib/filter-suggestions";
+import FilterSuggestions, {
+  registerFilterTypeSuggester,
+  resetFilterTypeSuggesters,
+} from "discourse/lib/filter-suggestions";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 function buildTips() {
@@ -26,6 +29,11 @@ function buildTips() {
       ],
     },
     { name: "status:", description: "Pick a status" },
+    {
+      name: "order:views",
+      description: "Sort by views",
+      prefixes: [],
+    },
     {
       name: "status:solved",
       description: "Solved topics",
@@ -81,6 +89,10 @@ function buildContext() {
 module("Unit | Utility | FilterSuggestions", function (hooks) {
   setupTest(hooks);
 
+  hooks.afterEach(function () {
+    resetFilterTypeSuggesters();
+  });
+
   test("top-level tips for empty input are priority=1 and sorted by name", async function (assert) {
     const tips = buildTips();
 
@@ -104,16 +116,6 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
       ],
       "returns only top-level tips sorted alphabetically within same priority"
     );
-  });
-
-  test("-cat finds -categories", async function (assert) {
-    const tips = buildTips();
-    const { suggestions, activeFilter } =
-      await FilterSuggestions.getSuggestions("-cat", tips, buildContext());
-    const names = suggestions.map((s) => s.name);
-
-    assert.deepEqual(names, ["-category:"], "returns only -category: for -cat");
-    assert.strictEqual(activeFilter, null, "activeFilter is not set yet");
   });
 
   test("trailing space switches back to top-level tips", async function (assert) {
@@ -151,6 +153,28 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
 
     assert.deepEqual(names, ["category:", "-category:", "=category:"]);
     assert.strictEqual(activeFilter, null, "activeFilter is not set yet");
+
+    const negated = await FilterSuggestions.getSuggestions(
+      "-cat",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      negated.suggestions.map((s) => s.name),
+      ["-category:"],
+      "-cat matches only the negated category tip"
+    );
+
+    const negatedOrder = await FilterSuggestions.getSuggestions(
+      "-order",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      negatedOrder.suggestions.map((s) => s.name),
+      [],
+      "order tips advertise no prefixes"
+    );
   });
 
   test("does not show suggestions for already matched filters", async function (assert) {
@@ -205,6 +229,17 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
       descFiltered.suggestions.length > 0,
       "filters by description substring"
     );
+
+    const placeholder = await FilterSuggestions.getSuggestions(
+      "after:descr",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      placeholder.suggestions,
+      [],
+      "date descriptions resolve to real translations"
+    );
   });
 
   test("number suggestions include defaults and filter by partial", async function (assert) {
@@ -232,18 +267,20 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     );
   });
 
-  test("filtering tips by partial name returns matching tips", async function (assert) {
-    const tips = buildTips();
+  test("number suggestions respect the minimum", async function (assert) {
+    const tips = [{ name: "max_results:", type: "number", min: 1 }];
 
     const { suggestions } = await FilterSuggestions.getSuggestions(
-      "sta",
+      "max_results:",
       tips,
       buildContext()
     );
-    const names = suggestions.map((s) => s.name);
 
-    assert.true(names.includes("status:solved"), "includes status:solved");
-    assert.true(names.includes("status:unsolved"), "includes status:unsolved");
+    assert.deepEqual(
+      suggestions.map((suggestion) => suggestion.term),
+      ["1", "5", "10", "20"],
+      "omits values below the minimum"
+    );
   });
 
   test("top-level tips are limited to 20", async function (assert) {
@@ -339,6 +376,17 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
       secondTerms.includes("cam"),
       "cam is excluded after being used"
     );
+
+    const exact = await FilterSuggestions.getSuggestions(
+      "assigned:sam",
+      tips,
+      buildContext()
+    );
+
+    assert.true(
+      exact.suggestions.map((s) => s.name).includes("assigned:sam,"),
+      "offers the delimiter continuation for an exact match"
+    );
   });
 
   test("tag_group suggestions properly quote names with special characters", async function (assert) {
@@ -383,7 +431,89 @@ module("Unit | Utility | FilterSuggestions", function (hooks) {
     assert.strictEqual(
       terms[3],
       '"It\'s a Group"',
-      "names with single quotes use double quotes and escape internal single quotes"
+      "names with single quotes use double quotes"
+    );
+  });
+
+  test("custom filter type suggesters support prefixes, delimiters, and quoting", async function (assert) {
+    registerFilterTypeSuggester(
+      "custom_tag",
+      async ({ searchTerm, previousValues }) => {
+        const items = [
+          { term: "kubernetes", description: "Kubernetes (5)" },
+          { term: "docker", description: "Docker (3)" },
+          {
+            term: "Service Mesh",
+            description: "Service Mesh (2)",
+            quote: true,
+          },
+        ];
+
+        return items.filter(
+          (item) =>
+            !previousValues.includes(item.term) &&
+            (!searchTerm ||
+              item.term.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+      }
+    );
+
+    const tips = [
+      {
+        name: "custom:",
+        description: "Custom filter",
+        type: "custom_tag",
+        priority: 1,
+        delimiters: [
+          { name: ",", description: "any" },
+          { name: "+", description: "all" },
+        ],
+        prefixes: [{ name: "-", description: "exclude" }],
+      },
+    ];
+
+    const single = await FilterSuggestions.getSuggestions(
+      "custom:ser",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      single.suggestions.map((s) => s.name),
+      ['custom:"Service Mesh"'],
+      "quotes terms when quote: true and preserves filter prefix"
+    );
+
+    const negated = await FilterSuggestions.getSuggestions(
+      "-custom:kube",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      negated.suggestions.map((s) => s.name),
+      ["-custom:kubernetes"],
+      "supports - prefix on partial matches"
+    );
+
+    const exact = await FilterSuggestions.getSuggestions(
+      "-custom:kubernetes",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      exact.suggestions.map((s) => s.name),
+      ["-custom:kubernetes", "-custom:kubernetes,", "-custom:kubernetes+"],
+      "appends delimiter continuations on exact match"
+    );
+
+    const multi = await FilterSuggestions.getSuggestions(
+      "custom:kubernetes+doc",
+      tips,
+      buildContext()
+    );
+    assert.deepEqual(
+      multi.suggestions.map((s) => s.name),
+      ["custom:kubernetes+docker"],
+      "deduplicates previous values across delimiters"
     );
   });
 });

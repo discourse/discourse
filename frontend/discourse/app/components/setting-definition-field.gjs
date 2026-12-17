@@ -30,30 +30,36 @@ export default class SettingDefinitionField extends Component {
     return this.args.format ?? this.args.definition.format ?? this.entry.format;
   }
 
+  get name() {
+    return this.args.name ?? this.args.definition.key;
+  }
+
   get validation() {
     return settingFieldValidation(this.args.definition);
   }
 
   <template>
     <@form.Field
-      @name={{@definition.key}}
-      @title={{@definition.label}}
-      @showTitle={{@showTitle}}
-      @showControlTitle={{@showControlTitle}}
       @description={{this.description}}
-      @placeholder={{@definition.placeholder}}
-      @validation={{this.validation}}
       @disabled={{@disabled}}
-      @type={{this.entry.type}}
       @format={{this.format}}
       @labelFormat={{this.entry.labelFormat}}
+      @name={{this.name}}
+      @placeholder={{@definition.placeholder}}
+      @showControlTitle={{@showControlTitle}}
+      @showOptional={{@showOptional}}
+      @showTitle={{@showTitle}}
+      @title={{@definition.label}}
+      @type={{this.entry.type}}
+      @validation={{this.validation}}
       as |field|
     >
       {{#if this.renderer}}
-        <this.renderer @field={{field}} @definition={{@definition}} />
+        <this.renderer @definition={{@definition}} @field={{field}} />
       {{else}}
         <field.Control placeholder={{field.placeholder}} />
       {{/if}}
+      {{yield field}}
     </@form.Field>
   </template>
 }

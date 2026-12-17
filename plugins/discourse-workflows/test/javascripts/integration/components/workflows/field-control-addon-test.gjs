@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -17,9 +16,9 @@ class FieldControlAddonProbe extends Component {
 
   <template>
     <DButton
+      class="btn-default field-control-addon-probe"
       @action={{this.updateValue}}
       @translatedLabel={{@field.value}}
-      class="btn-default field-control-addon-probe"
     />
   </template>
 }
@@ -65,9 +64,9 @@ module(
             as |form transientData|
           >
             <Field
-              @form={{form}}
               @configuration={{transientData}}
               @fieldName="query"
+              @form={{form}}
               @label="Query"
               @node={{hash type="action:sql"}}
               @nodeParameters={{transientData}}

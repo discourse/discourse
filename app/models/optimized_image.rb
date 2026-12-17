@@ -7,6 +7,8 @@ class OptimizedImage < ActiveRecord::Base
   # BUMP UP if optimized image algorithm changes
   VERSION = 2
   URL_REGEX = %r{(/optimized/\dX[/\.\w]*/([a-zA-Z0-9]+)[\.\w]*)}
+  MAX_PNGQUANT_SIZE = 500_000
+  MAX_CONVERT_SECONDS = 20
 
   def self.lock(upload_id, width, height)
     @hostname ||= Discourse.os_hostname
@@ -39,7 +41,7 @@ class OptimizedImage < ActiveRecord::Base
     # no extension so try to guess it
     upload.fix_image_extension if !upload.extension
 
-    if !upload.extension.match?(IM_DECODERS)
+    if !upload.extension.match?(SUPPORTED_EXTENSIONS)
       if opts[:raise_on_error]
         raise InvalidAccess
       else
@@ -62,13 +64,7 @@ class OptimizedImage < ActiveRecord::Base
 
     store = Discourse.store
 
-    # create the thumbnail otherwise
-    original_path = store.path_for(upload)
-
-    if original_path.blank?
-      # download is protected with a DistributedMutex
-      original_path = store.download(upload)
-    end
+    original_path = store.download(upload)
 
     if extension == ".svg" && upload.extension != "svg"
       if opts[:raise_on_error]
@@ -96,12 +92,9 @@ class OptimizedImage < ActiveRecord::Base
         temp_file = Tempfile.new(["discourse-thumbnail", extension])
         temp_path = temp_file.path
 
-        target_quality =
-          upload.target_image_quality(
-            original_path,
-            SiteSetting.ImageQuality.image_preview_jpg_quality,
-          )
-        opts = opts.merge(quality: target_quality) if target_quality
+        if %w[.jpg .jpeg].include?(extension.downcase)
+          opts = opts.merge(quality: SiteSetting.ImageQuality.image_preview_jpg_quality)
+        end
         opts = opts.merge(upload_id: upload.id)
 
         # special case, when "resizing" vectors we simply copy
@@ -162,13 +155,7 @@ class OptimizedImage < ActiveRecord::Base
   end
 
   def calculate_filesize
-    path =
-      if local?
-        Discourse.store.path_for(self)
-      else
-        Discourse.store.download!(self)
-      end
-    File.size(path)
+    File.size(Discourse.store.download!(self))
   end
 
   def filesize
@@ -195,11 +182,9 @@ class OptimizedImage < ActiveRecord::Base
     paths.each { |path| raise Discourse::InvalidAccess unless safe_path?(path) }
   end
 
-  IM_DECODERS = /\A(jpe?g|png|ico|gif|webp|avif|svg)\z/i
+  SUPPORTED_EXTENSIONS = /\A(jpe?g|png|gif|webp|svg)\z/i
 
-  def self.prepend_decoder!(path, ext_path = nil, opts = nil)
-    opts ||= {}
-
+  def self.image_extension(path:, ext_path:, opts:)
     # This logic is a little messy but the result of using mocks for most
     # of the image tests. The idea here is you shouldn't trust the "original"
     # path of a file to figure out its extension. However, in certain cases
@@ -212,169 +197,101 @@ class OptimizedImage < ActiveRecord::Base
       extension = File.extname(opts[:filename] || ext_path || path)[1..-1]
     end
 
-    if !extension || !extension.match?(IM_DECODERS)
+    if !extension || !extension.match?(SUPPORTED_EXTENSIONS)
       raise Discourse::InvalidAccess.new("Unsupported extension: #{extension}")
     end
-    "#{extension}:#{path}"
+    extension
   end
-
-  def self.thumbnail_or_resize
-    SiteSetting.strip_image_metadata ? "thumbnail" : "resize"
-  end
-
-  def self.resize_instructions(from, to, dimensions, opts = {})
-    ensure_safe_paths!(from, to)
-
-    # note FROM my not be named correctly
-    from = prepend_decoder!(from, to, opts)
-    to = prepend_decoder!(to, to, opts)
-
-    instructions = ["#{from}[0]"]
-
-    instructions << "-colors" << opts[:colors].to_s if opts[:colors]
-
-    instructions << "-quality" << opts[:quality].to_s if opts[:quality]
-
-    # NOTE: ORDER is important!
-    instructions.concat(
-      %W[
-        -auto-orient
-        -gravity
-        center
-        -background
-        transparent
-        -#{thumbnail_or_resize}
-        #{dimensions}^
-        -extent
-        #{dimensions}
-        -interpolate
-        catrom
-        -unsharp
-        2x0.5+0.7+0
-        -interlace
-        none
-        -profile
-        #{Rails.root.join("vendor/data/RT_sRGB.icm")}
-        #{to}
-      ],
-    )
-  end
-
-  def self.crop_instructions(from, to, dimensions, opts = {})
-    ensure_safe_paths!(from, to)
-
-    from = prepend_decoder!(from, to, opts)
-    to = prepend_decoder!(to, to, opts)
-
-    instructions = %W{
-      #{from}[0]
-      -auto-orient
-      -gravity
-      north
-      -background
-      transparent
-      -#{thumbnail_or_resize}
-      #{dimensions}^
-      -crop
-      #{dimensions}+0+0
-      -unsharp
-      2x0.5+0.7+0
-      -interlace
-      none
-      -profile
-      #{Rails.root.join("vendor/data/RT_sRGB.icm")}
-    }
-
-    instructions << "-quality" << opts[:quality].to_s if opts[:quality]
-
-    instructions << to
-  end
-
-  def self.downsize_instructions(from, to, dimensions, opts = {})
-    ensure_safe_paths!(from, to)
-
-    from = prepend_decoder!(from, to, opts)
-    to = prepend_decoder!(to, to, opts)
-
-    %W{
-      #{from}[0]
-      -auto-orient
-      -gravity
-      center
-      -background
-      transparent
-      -interlace
-      none
-      -resize
-      #{dimensions}
-      -profile
-      #{Rails.root.join("vendor/data/RT_sRGB.icm")}
-      #{to}
-    }
-  end
+  private_class_method :image_extension
 
   def self.resize(from, to, width, height, opts = {})
-    optimize(:optimized_image_resize, from, to, "#{width}x#{height}", opts)
+    quality = opts[:quality]
+    if quality.nil? && image_extension(path: to, ext_path: to, opts: opts).match?(/\Ajpe?g\z/i)
+      quality = SiteSetting.ImageQuality.image_preview_jpg_quality
+    end
+
+    thumbnail(
+      from,
+      to,
+      opts,
+      width:,
+      height:,
+      size: :both,
+      crop: :centre,
+      quality:,
+      operation: :optimized_image_resize,
+    )
   end
 
   def self.crop(from, to, width, height, opts = {})
-    optimize(:optimized_image_crop, from, to, "#{width}x#{height}", opts)
-  end
-
-  def self.downsize(from, to, dimensions, opts = {})
-    optimize(:optimized_image_downsize, from, to, dimensions, opts)
-  end
-
-  INSTRUCTION_METHODS = {
-    optimized_image_resize: :resize_instructions,
-    optimized_image_crop: :crop_instructions,
-    optimized_image_downsize: :downsize_instructions,
-  }.freeze
-  private_constant :INSTRUCTION_METHODS
-
-  def self.optimize(operation, from, to, dimensions, opts = {})
-    instructions = public_send(INSTRUCTION_METHODS.fetch(operation), from, to, dimensions, opts)
-    convert_with(instructions, from, to, opts, operation:)
-  end
-
-  MAX_PNGQUANT_SIZE = 500_000
-  MAX_CONVERT_SECONDS = 20
-
-  def self.convert_with(instructions, from, to, opts = {}, operation:)
-    ImageMagick.magick(
-      *instructions,
-      operation:,
-      read: [from],
-      write: [File.dirname(to)],
-      nice: 10,
-      timeout: MAX_CONVERT_SECONDS,
+    thumbnail(
+      from,
+      to,
+      opts,
+      width:,
+      height:,
+      crop: :all,
+      gravity: :north,
+      quality: opts[:quality],
+      operation: :optimized_image_crop,
     )
+  end
 
+  def self.downsize(from:, to:, scale: nil, width: nil, height: nil, max_pixels: nil, **opts)
+    thumbnail(
+      from,
+      to,
+      opts,
+      scale:,
+      width:,
+      height:,
+      max_pixels:,
+      size: width ? :down : :both,
+      operation: :optimized_image_downsize,
+    )
+  end
+
+  def self.thumbnail(from, to, opts, **options)
+    ensure_safe_paths!(from, to)
+    begin
+      DiscourseVips.thumbnail(
+        input_path: from,
+        output_path: to,
+        input_format: image_extension(path: from, ext_path: to, opts: opts),
+        output_format: image_extension(path: to, ext_path: to, opts: opts),
+        sharpen: true,
+        strip_metadata: SiteSetting.strip_image_metadata,
+        timeout: MAX_CONVERT_SECONDS,
+        **options,
+      )
+      optimize_image(to: to)
+    rescue => error
+      handle_optimization_error(error: error, to: to, opts: opts)
+    end
+  end
+  private_class_method :thumbnail
+
+  def self.optimize_image(to:)
     allow_pngquant = to.downcase.ends_with?(".png") && File.size(to) < MAX_PNGQUANT_SIZE
     FileHelper.optimize_image!(to, allow_pngquant: allow_pngquant)
     true
-  rescue => e
-    if opts[:raise_on_error]
-      raise e
-    else
-      error = +"Failed to optimize image:"
-
-      if e.message =~ /\A(?:convert|magick):([^`]+)/
-        error << $1
-      else
-        error << " unknown reason"
-      end
-
-      Discourse.warn(
-        error,
-        upload_id: opts[:upload_id],
-        location: to,
-        error_message: e.message,
-        instructions: instructions,
-      )
-      false
-    end
   end
+  private_class_method :optimize_image
+
+  def self.handle_optimization_error(error:, to:, opts:)
+    raise error if opts[:raise_on_error]
+
+    message = +"Failed to optimize image:"
+    if error.is_a?(DiscourseVips::Error)
+      message << " #{error.message}"
+    else
+      message << " unknown reason"
+    end
+
+    Discourse.warn(message, upload_id: opts[:upload_id], location: to, error_message: error.message)
+    false
+  end
+  private_class_method :handle_optimization_error
 end
 
 # == Schema Information

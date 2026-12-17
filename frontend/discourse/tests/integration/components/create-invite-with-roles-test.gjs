@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import CreateInviteWithRoles from "discourse/components/modal/create-invite-with-roles";
@@ -387,8 +385,8 @@ module("Integration | Component | CreateInviteWithRoles", function (hooks) {
         "create-invite-admin-mode",
         <template>
           <button
-            type="button"
             class="test-disable-submit"
+            type="button"
             {{on "click" (fn @outletArgs.setSubmitDisabled true)}}
           >disable</button>
         </template>

@@ -206,10 +206,36 @@ RSpec.describe Auth::ManagedAuthenticator do
         expect(UserAssociatedAccount.last.info["nickname"]).to eq("IAmGroot")
       end
 
-      it "will ignore name when equal to email" do
+      it "ignores the name when it equals the email address" do
         result = authenticator.after_authenticate(hash.deep_merge(info: { name: hash.info.email }))
         expect(result.email).to eq(hash.info.email)
         expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when it differs from the email address only by case" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "Awesome@Example.com" }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when the email address is supplied only as first_name" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { first_name: hash.info.email }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when it has surrounding whitespace" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "  #{hash.info.email} " }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "keeps a name that is not the email address" do
+        result = authenticator.after_authenticate(hash)
+        expect(result.name).to eq("Best Display Name")
       end
     end
 
@@ -219,40 +245,42 @@ RSpec.describe Auth::ManagedAuthenticator do
         UserAssociatedAccount.create!(user: user, provider_name: "myauth", provider_uid: "1234")
       end
 
-      it "schedules the job upon update correctly" do
-        # No image supplied, do not schedule
+      it "downloads provided images without changing the selected source" do
         expect { authenticator.after_authenticate(hash) }.not_to change {
           Jobs::DownloadAvatarFromUrl.jobs.count
         }
 
-        # Image supplied, schedule
         expect {
           authenticator.after_authenticate(
             hash.deep_merge(info: { image: "https://some.domain/image.jpg" }),
           )
         }.to change { Jobs::DownloadAvatarFromUrl.jobs.count }.by(1)
 
-        # User already has profile picture, don't schedule
-        user.user_avatar = Fabricate(:user_avatar, custom_upload: Fabricate(:upload))
-        user.save!
+        user.user_avatar.update!(custom_upload: Fabricate(:upload))
+
         expect {
           authenticator.after_authenticate(
             hash.deep_merge(info: { image: "https://some.domain/image.jpg" }),
           )
-        }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
+        }.to change { Jobs::DownloadAvatarFromUrl.jobs.count }.by(1)
+
+        expect(Jobs::DownloadAvatarFromUrl.jobs.last["args"].first["associated_account_id"]).to eq(
+          associated.id,
+        )
+        expect(user.user_avatar.reload.selected_user_associated_account_id).to be_nil
       end
 
-      it "ensures avatar is overriden when using auth_overrides_avatar" do
-        # User already has profile picture and settings dictate we must override it, schedule
+      it "selects the provider when auth_overrides_avatar is enabled" do
         SiteSetting.auth_overrides_avatar = true
+        user.user_avatar.update!(custom_upload: Fabricate(:upload))
 
-        user.user_avatar = Fabricate(:user_avatar, custom_upload: Fabricate(:upload))
-        user.save!
         expect {
           authenticator.after_authenticate(
             hash.deep_merge(info: { image: "https://some.domain/image.jpg" }),
           )
         }.to change { Jobs::DownloadAvatarFromUrl.jobs.count }.by(1)
+
+        expect(user.user_avatar.reload.selected_user_associated_account_id).to eq(associated.id)
       end
     end
 
@@ -291,34 +319,62 @@ RSpec.describe Auth::ManagedAuthenticator do
       end
     end
 
+    describe "when the matched user is suspended" do
+      fab!(:user)
+      let!(:associated) do
+        UserAssociatedAccount.create!(user: user, provider_name: "myauth", provider_uid: "1234")
+      end
+
+      before { user.update!(suspended_at: Time.zone.now, suspended_till: 1.year.from_now) }
+
+      it "does not download or select the provider avatar" do
+        SiteSetting.auth_overrides_avatar = true
+
+        expect {
+          authenticator.after_authenticate(
+            hash.deep_merge(info: { image: "https://some.domain/image.jpg" }),
+          )
+        }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
+
+        expect(user.user_avatar&.selected_user_associated_account_id).to be_nil
+      end
+
+      it "stores the provider data without importing the profile" do
+        authenticator.after_authenticate(
+          hash.deep_merge(info: { description: "New bio", location: "New location" }),
+        )
+
+        expect(associated.reload.info["description"]).to eq("New bio")
+        user.user_profile.reload
+        expect(user.user_profile.bio_raw).to be_nil
+        expect(user.user_profile.location).to be_nil
+      end
+    end
+
     describe "avatar on create" do
       fab!(:user)
       let!(:association) do
         UserAssociatedAccount.create!(provider_name: "myauth", provider_uid: "1234")
       end
 
-      it "doesn't schedule with no image" do
-        expect {
-          result =
-            authenticator.after_create_account(user, create_auth_result(extra_data: create_hash))
-        }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
-      end
+      it "does not schedule without an image" do
+        [nil, ""].each do |image|
+          association.update!(info: { image: image })
 
-      it "does not schedule if image is empty" do
-        association.info["image"] = ""
-        association.save!
-        expect {
-          authenticator.after_create_account(user, create_auth_result(extra_data: create_hash))
-        }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
+          expect {
+            authenticator.after_create_account(user, create_auth_result(extra_data: create_hash))
+          }.not_to change { Jobs::DownloadAvatarFromUrl.jobs.count }
+        end
       end
 
       it "schedules with image" do
-        association.info["image"] = "https://some.domain/image.jpg"
-        association.save!
+        association.update!(info: { image: "https://some.domain/image.jpg" })
+
         expect {
-          result =
-            authenticator.after_create_account(user, create_auth_result(extra_data: create_hash))
+          authenticator.after_create_account(user, create_auth_result(extra_data: create_hash))
         }.to change { Jobs::DownloadAvatarFromUrl.jobs.count }.by(1)
+
+        expect(user.user_avatar.reload.selected_user_associated_account_id).to eq(association.id)
       end
     end
 

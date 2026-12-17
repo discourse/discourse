@@ -9,6 +9,7 @@ RSpec.describe Chat::ListChannelMessages do
     it { is_expected.to validate_presence_of(:channel_id) }
     it { is_expected.to allow_values(1, options.max_page_size, nil).for(:page_size) }
     it { is_expected.not_to allow_values(0).for(:page_size) }
+
     it do
       is_expected.to validate_inclusion_of(:direction).in_array(
         Chat::MessagesQuery::VALID_DIRECTIONS,
@@ -143,6 +144,18 @@ RSpec.describe Chat::ListChannelMessages do
 
         it "sets target_message to last_read_message_id" do
           expect(result.metadata[:target_message]).to eq(messages.second)
+        end
+
+        context "when the last read message is a broadcasted thread reply" do
+          fab!(:broadcast_reply) do
+            Fabricate(:chat_message, chat_channel: channel, thread:, broadcasted: true)
+          end
+
+          before { channel.membership_for(user).update!(last_read_message: broadcast_reply) }
+
+          it "includes the broadcasted reply in the returned messages" do
+            expect(result.messages).to include(broadcast_reply)
+          end
         end
       end
 

@@ -1,18 +1,15 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { tagName } from "@ember-decorators/component";
 import GroupFlairVisibilityWarning from "discourse/components/group-flair-visibility-warning";
 import GroupDefaultNotificationsModal from "discourse/components/modal/group-default-notifications";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { GROUP_VISIBILITY_LEVELS } from "discourse/lib/constants";
 import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class GroupManageSaveButton extends Component {
   @service currentUser;
   @service dialog;
@@ -20,36 +17,16 @@ export default class GroupManageSaveButton extends Component {
   @service router;
   @service groupAutomaticMembersDialog;
 
-  saving = null;
-  disabled = false;
+  @tracked saved = false;
+  @tracked saving = false;
 
-  @computed("saving")
   get savingText() {
     return this.saving ? i18n("saving") : i18n("save");
   }
 
-  _wouldLoseAccess() {
-    if (this.currentUser.admin) {
-      return false;
-    }
-
-    const group = this.model;
-
-    if (
-      group.visibility_level === GROUP_VISIBILITY_LEVELS.owners ||
-      group.members_visibility_level === GROUP_VISIBILITY_LEVELS.owners
-    ) {
-      return !group.is_group_owner_display;
-    }
-
-    return false;
-  }
-
   @action
   async save(updateExistingUsers = null) {
-    if (this.beforeSave) {
-      this.beforeSave();
-    }
+    this.args.beforeSave?.();
 
     const lostAccess = this._wouldLoseAccess();
 
@@ -63,7 +40,7 @@ export default class GroupManageSaveButton extends Component {
       }
     }
 
-    const group = this.model;
+    const group = this.args.model;
 
     const accepted = await this.groupAutomaticMembersDialog.showConfirm(
       group.id,
@@ -74,7 +51,7 @@ export default class GroupManageSaveButton extends Component {
       return;
     }
 
-    this.set("saving", true);
+    this.saving = true;
 
     const opts = {};
     if (updateExistingUsers !== null) {
@@ -89,11 +66,8 @@ export default class GroupManageSaveButton extends Component {
         return;
       }
 
-      this.set("saved", true);
-
-      if (this.afterSave) {
-        this.afterSave();
-      }
+      this.saved = true;
+      this.args.afterSave?.();
     } catch (error) {
       const json = error.jqXHR?.responseJSON;
       if (error.jqXHR?.status === 422 && json?.user_count) {
@@ -102,7 +76,7 @@ export default class GroupManageSaveButton extends Component {
         popupAjaxError(error);
       }
     } finally {
-      this.set("saving", false);
+      this.saving = false;
     }
   }
 
@@ -115,16 +89,33 @@ export default class GroupManageSaveButton extends Component {
     this.save(updateExistingUsers);
   }
 
+  _wouldLoseAccess() {
+    if (this.currentUser.admin) {
+      return false;
+    }
+
+    const group = this.args.model;
+
+    if (
+      group.visibility_level === GROUP_VISIBILITY_LEVELS.owners ||
+      group.members_visibility_level === GROUP_VISIBILITY_LEVELS.owners
+    ) {
+      return !group.is_group_owner_display;
+    }
+
+    return false;
+  }
+
   <template>
     <div ...attributes>
-      <GroupFlairVisibilityWarning @model={{this.model}} />
+      <GroupFlairVisibilityWarning @model={{@model}} />
 
       <div class="control-group buttons group-manage-save-button">
         <DButton
-          @action={{this.save}}
-          @disabled={{or this.disabled this.saving}}
-          @translatedLabel={{this.savingText}}
           class="btn-primary group-manage-save"
+          @action={{this.save}}
+          @disabled={{or @disabled this.saving}}
+          @translatedLabel={{this.savingText}}
         />
         {{#if this.saved}}
           <span>{{i18n "saved"}}</span>

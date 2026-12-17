@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -19,6 +18,7 @@ import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dElement from "discourse/ui-kit/helpers/d-element";
 
 export default class DiscoveryNavigation extends Component {
   @service categoryTypeChooser;
@@ -74,6 +74,15 @@ export default class DiscoveryNavigation extends Component {
     }
   }
 
+  get headingClasses() {
+    return dConcatClass(
+      "category-heading",
+      this.args.category?.uploaded_logo?.url
+        ? "--has-logo discovery-heading"
+        : null
+    );
+  }
+
   @action
   editCategory() {
     DiscourseURL.routeTo(`/c/${Category.slugFor(this.args.category)}/edit`);
@@ -85,17 +94,10 @@ export default class DiscoveryNavigation extends Component {
   }
 
   @action
-  reorderCategories() {
-    this.modal.show(ReorderCategories);
-  }
-
-  get headingClasses() {
-    return dConcatClass(
-      "category-heading",
-      this.args.category?.uploaded_logo?.url
-        ? "--has-logo discovery-heading"
-        : null
-    );
+  reorderCategories({ enableFixedPositions = false } = {}) {
+    return this.modal.show(ReorderCategories, {
+      model: { enableFixedPositions },
+    });
   }
 
   <template>
@@ -105,10 +107,10 @@ export default class DiscoveryNavigation extends Component {
     />
 
     <AccessibleDiscoveryHeading
-      @category={{@category}}
-      @tag={{@tag}}
       @additionalTags={{@additionalTags}}
+      @category={{@category}}
       @filter={{this.filterMode}}
+      @tag={{@tag}}
     />
 
     {{#if @category}}
@@ -123,22 +125,28 @@ export default class DiscoveryNavigation extends Component {
       >
         {{#if @category.uploaded_logo.url}}
           <CategoryLogo
-            @category={{@category}}
             class="category-heading__logo"
+            @category={{@category}}
           />
           {{#if @category.description}}
             <div class="category-heading__content">
               {{dCategoryBadge @category class="category-heading__badge"}}
-              <p class="category-heading__description">
-                {{trustHTML @category.description}}
-              </p>
+              {{#let
+                (dElement
+                  (if (eq @category.description_mode "simple") "div" "p")
+                )
+                as |Description|
+              }}
+                <Description class="category-heading__description">
+                  {{trustHTML @category.description}}
+                </Description>
+              {{/let}}
             </div>
           {{/if}}
         {{/if}}
 
         <PluginOutlet
           @name="category-heading"
-          @connectorTagName="div"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
 
@@ -154,38 +162,37 @@ export default class DiscoveryNavigation extends Component {
       }}
     >
       <DNavigation
-        @category={{@category}}
-        @tag={{@tag}}
         @additionalTags={{@additionalTags}}
-        @filterMode={{this.filterMode}}
-        @noSubcategories={{@noSubcategories}}
+        @bulkSelectHelper={{@bulkSelectHelper}}
+        @canBulkSelect={{@canBulkSelect}}
         @canCreateTopic={{this.canCreateTopic}}
         @canCreateTopicOnTag={{@canCreateTopicOnTag}}
+        @category={{@category}}
+        @createCategory={{this.createCategory}}
         @createTopic={{@createTopic}}
         @createTopicDisabled={{@createTopicDisabled}}
+        @dismissRead={{@dismissRead}}
         @draftCount={{this.currentUser.draft_count}}
         @editCategory={{this.editCategory}}
-        @showCategoryAdmin={{@showCategoryAdmin}}
-        @createCategory={{this.createCategory}}
-        @reorderCategories={{this.reorderCategories}}
-        @canBulkSelect={{@canBulkSelect}}
-        @bulkSelectHelper={{@bulkSelectHelper}}
-        @skipCategoriesNavItem={{this.skipCategoriesNavItem}}
-        @toggleTagInfo={{@toggleTagInfo}}
-        @showTagInfo={{@showTagInfo}}
+        @filterMode={{this.filterMode}}
         @loadingTagInfo={{@loadingTagInfo}}
-        @tagNotification={{@tagNotification}}
         @model={{@model}}
+        @noSubcategories={{@noSubcategories}}
+        @reorderCategories={{this.reorderCategories}}
+        @resetNew={{@resetNew}}
+        @showCategoryAdmin={{@showCategoryAdmin}}
         @showDismissRead={{@showDismissRead}}
         @showResetNew={{@showResetNew}}
-        @dismissRead={{@dismissRead}}
-        @resetNew={{@resetNew}}
+        @showTagInfo={{@showTagInfo}}
+        @skipCategoriesNavItem={{this.skipCategoriesNavItem}}
+        @tag={{@tag}}
+        @tagNotification={{@tagNotification}}
+        @toggleTagInfo={{@toggleTagInfo}}
       />
 
       {{#if @category}}
         <PluginOutlet
           @name="category-navigation"
-          @connectorTagName="div"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
       {{/if}}
@@ -193,7 +200,6 @@ export default class DiscoveryNavigation extends Component {
       {{#if @tag}}
         <PluginOutlet
           @name="tag-navigation"
-          @connectorTagName="div"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
       {{/if}}

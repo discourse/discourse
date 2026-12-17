@@ -16,6 +16,16 @@ ja:
         categories:
           discourse_ai: "Discourse AI"
       dashboard:
+        sections:
+          ask_ai:
+            title: "AI に尋ねる"
+        ask_ai:
+          title: "AI に尋ねる"
+          reports:
+            retry_questions: "再試行"
+          date: "日付"
+          outcomes:
+            failed: "失敗しました"
         emotion:
           title: "感情"
         reports:
@@ -40,6 +50,9 @@ ja:
             delete_ai_embedding: "AI 埋め込みを削除"
             update_ai_spam_settings: "AI スパム設定を更新"
   js:
+    discourse_workflows:
+      nodes:
+        "action:ai_tool": "AI ツール"
     discourse_automation:
       scriptables:
         llm_report:
@@ -199,15 +212,47 @@ ja:
               description: "システムユーザーが作成した投稿のタグ付けを許可します。"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        custom_instructions: "カスタム指示"
+        outcome_not_spam: "迷惑ではない"
+        outcome_spam: "迷惑"
+      review_bulk:
+        refresh: "更新"
+        columns:
+          user: "ユーザー"
+          reason: "理由"
+          created: "作成"
+          status: "ステータス"
+      dsa_classification:
+        suggest: "AI で提案"
+      review_scan:
+        pagination:
+          previous: "変更前"
+          next: "次へ"
       ai_decoded_transcript:
         thinking: "思考中"
         tool: "ツール"
         type: "タイプ"
         error: "エラー"
         response: "応答"
+      post_image_captions:
+        image_descriptions:
+          apply: "適用"
       discourse_workflows:
         ai_agent:
           mode: "モード"
+        ai_tool:
+          tool_ref: "ツール"
+          list_item: "リスト項目"
+          add_list_item: "項目を追加"
+        mcp_tool:
+          tool_name: "ツール"
+        classify:
+          text: "テキスト"
+          upload_ids: "画像"
+          name: "名前"
+          type: "タイプ"
+          type_score: "スコア"
       ai_tool_approval:
         loading: "読み込み中..."
         tool: "操作"
@@ -217,23 +262,34 @@ ja:
         approved: "承認済み"
         rejected: "拒否"
       default_llm:
-        title: "デフォルトの LLM モデル"
+        title: "デフォルトの言語モデル"
       llm_selector:
         none: "なし"
       features:
         short_title: "機能"
         settings_save_error: "一部の設定を保存できませんでした。"
-        disabled: "(無効)"
-        groups: "グループ:"
-        llm:
-          other: "LLM:"
+        table:
+          status: "ステータス"
+          enabled: "有効"
+          feature: "機能"
+          llm: "LLM"
+          groups: "グループ"
+        who_can_use:
+          no_one: "対象者なし"
+        status:
+          "on": "オン"
+          "off": "オフ"
+        chatbot:
+          column: "チャットボット"
+          places:
+            personal_messages: "個人メッセージ"
+            chat_direct_messages: "チャットメッセージ"
+            none: "使用できません"
+        set_up: "セットアップ"
         no_llm: "LLM が選択されていません"
         no_agent: "未設定"
         no_groups: "なし"
         edit: "設定"
-        expand_list:
-          other: "(他 %{count})"
-        collapse_list: "(表示を減らす)"
         bot:
           bot: "チャットボット"
           name: "ボット"
@@ -246,13 +302,18 @@ ja:
         nav:
           enabled: "有効"
         filters:
-          all: "すべて"
           no_results: "フィルタに一致する機能は見つかりませんでした。"
           reset: "リセット"
         no_automations: "まだ自動化はありません"
+        sentiment:
+          sentiment: "センチメント"
+          emotion: "感情"
+          enabled: "有効"
+          setting_groups:
+            sentiment: "センチメント"
+            emotion: "感情"
         summarization:
           name: "要約"
-          description: "訪問者がトピックを要約できる要約ボタンを使用可能にします"
           topic_summaries: "トピックの要約"
           gists: "トピックリストの短い要約"
           setting_groups:
@@ -262,13 +323,13 @@ ja:
         search:
           name: "検索"
           description: "クエリに対して AI が生成した回答を提供することで、検索エクスペリエンスを強化します"
-          discoveries: "発見"
+          ask_ai: "AI に尋ねる"
           setting_groups:
             settings: "基本設定"
+            access_control: "アクセス制御"
         embeddings:
           name: "埋め込み"
-          description: "テキストのセマンティック表現を生成することで、関連トピックや AI 検索などの機能を強化します"
-          hyde: "HyDE"
+          related_topics: "関連トピック"
           setting_groups:
             model_settings: "モデル設定"
             related_topics: "関連トピック"
@@ -278,17 +339,12 @@ ja:
             settings: "基本設定"
         discord:
           name: "Discord 統合"
-          description: "Discord チャンネルを検索する機能を追加します"
           search: "Discord 検索"
           setting_groups:
             settings: "基本設定"
             discord_configuration: "Discord の構成"
-        inference:
-          name: "推論された概念"
+        concepts:
           description: "トピックと投稿を関心分野 / ラベルに分類します。"
-          generate_concepts: "概念の推論"
-          match_concepts: "概念の照合"
-          deduplicate_concepts: "概念の重複排除"
           setting_groups:
             settings: "基本設定"
             topic_criteria: "トピック基準"
@@ -309,6 +365,10 @@ ja:
             access_permissions: "アクセスと権限"
             enabled_features: "有効な機能"
             automation: "自動化"
+        review_queue:
+          ai_reviewable_action_custom_instructions: "カスタム指示"
+          setting_groups:
+            settings: "設定"
         image_caption:
           setting_groups:
             settings: "設定"
@@ -323,9 +383,6 @@ ja:
           schedule_topic_success:
             other: "%{count} 件の未翻訳投稿の翻訳をスケジュールしました。"
           schedule_topic_error: "翻訳をスケジュールできませんでした。もう一度お試しください。"
-          setting_groups:
-            settings: "基本設定"
-            backfill_and_limits: "バックフィルと制限"
         spam:
           name: "迷惑"
           description: "選択された LLM を使って潜在的な迷惑行為を識別し、サイトモデレーターがレビューキューで調査できるように通報します"
@@ -344,8 +401,20 @@ ja:
       translations:
         title: "翻訳"
         description: "フォーラムのすべてのコンテンツをユーザーの優先言語に自動的に翻訳します"
-        supported_locales: "サポートされている言語"
-        category_scope: "カテゴリ"
+        sections:
+          advanced: "高度"
+        settings:
+          ai_translation_category_scope:
+            label: "カテゴリ"
+          ai_translation_personal_messages:
+            label: "個人メッセージ"
+            choices:
+              none: "なし"
+              all: "すべて"
+          content_localization_language_switcher:
+            choices:
+              none: "なし"
+              all: "全員"
         model_progress:
           detail:
             retry: "再試行"
@@ -363,7 +432,7 @@ ja:
             tag:
               title: "タグ"
         admin_actions:
-          enable_translations: "自動翻訳を有効にする"
+          enabled: "有効"
         stats:
           title: "翻訳の統計"
           backfill_disabled: "バックフィルは無効です。新しい投稿のみが翻訳されます。"
@@ -394,6 +463,8 @@ ja:
         short_title: "迷惑"
         title: "迷惑処理の構成"
         select_llm: "LLM を選択してください"
+        no_llm_selected: "なし"
+        no_decision_model_selected: "なし"
         custom_instructions: "カスタム指示"
         custom_instructions_help: "AI による迷惑行為の識別を誘導しやすくする、サイト固有のカスタム指示。例: 「英語以外の投稿をより積極的にスキャンする」。"
         last_seven_days: "過去 7 日間"
@@ -488,8 +559,6 @@ ja:
         successful: "成功"
         failed: "失敗しました"
         unknown: "不明"
-        topic_id: "トピック ID"
-        post_id: "投稿 ID"
         time: "時刻"
         when: "日時"
         outcome: "結果"
@@ -505,8 +574,7 @@ ja:
         duration: "期間"
         cost: "料金"
         actions: "アクション"
-        filters:
-          title: "フィルター"
+        view_details: "詳細"
         periods:
           day: "過去 24 時間"
           week: "過去 7 日間"
@@ -523,7 +591,47 @@ ja:
           deleted_stage: "削除済み"
           save: "保存"
       ai_agent:
+        external:
+          replies: "返信:"
+          bot: "ボット"
+          access: "アクセス"
+          title_model: "モデル"
+          status: "ステータス"
+          no_groups: "なし"
+          list_status:
+            disabled: "無効"
+            active: "アクティブ"
+          setup:
+            roles:
+              title:
+                admin: "管理"
+                moderator: "モデレーター"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "ツール"
+        tool_groups:
+          content: "コンテンツ"
+          categories_tags: "カテゴリとタグ"
+          moderation: "モデレーション"
+          site_settings: "サイトの設定"
+          appearance: "外観"
+          users: "ユーザー"
+        tool_summary:
+          more: "他 %{count}"
+          fewer: "表示を減らす"
+        tools_modal:
+          configured_status: "構成済み"
+          description: "説明"
+          group: "グループ"
+          tool: "ツール"
+          selected: "選択済み (%{count})"
+          all_groups: "すべてのグループ"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "選択済み"
+          mcp_server_assigned: "割り当て完了"
+          mcp_server_unassigned: "未割り当て"
+          configure: "構成"
         tool_strategies:
           all: "すべての返信に適用"
           replies:
@@ -555,9 +663,6 @@ ja:
         save: "保存"
         enabled: "有効ですか？"
         tools: "有効なツール"
-        mcp_tools_modal:
-          select_all: "すべて選択"
-          clear_all: "すべてクリア"
         forced_tools: "強制されたツール"
         allowed_groups: "許可されたグループ"
         duplicate: "複製"
@@ -632,13 +737,13 @@ ja:
         overwrite: "上書き"
         no_tools: "ツールをまだ作成していません"
         name: "名前"
-        name_help: "名前は Discourse UI に表示され、様々な設定で検索する際に使用する短い識別子です。一意である必要があります (必須)。"
         new: "新しいツール"
         tool_name: "ツール名"
         description: "説明"
         description_help: "言語モデルに対するツールの目的の明確な説明"
         summary: "要約"
-        summary_help: "エンドユーザーに表示されるツールの目的の要約"
+        select_credential: "選択"
+        done: "完了"
         script: "スクリプト"
         parameters: "パラメーター"
         save: "保存"
@@ -646,11 +751,8 @@ ja:
         add_parameter: "パラメーターを追加"
         remove_parameter: "削除"
         parameter_required: "必須"
-        parameter_enum: "列挙型"
         parameter_name: "パラメーター名"
         parameter_description: "パラメーターの説明"
-        enum_value: "列挙型値"
-        add_enum_value: "列挙型値を追加"
         credential_not_set: "(未設定)"
         edit: "編集"
         test: "テスト"
@@ -658,7 +760,6 @@ ja:
         saved: "ツールが保存されました"
         confirm_delete: "このツールを削除してもよろしいですか？"
         test_modal:
-          title: "AI ツールのテスト"
           run: "テストを実行"
           result: "テストの結果"
       secrets:
@@ -670,6 +771,61 @@ ja:
         delete: "削除"
         embedding: "埋め込み"
         tool: "ツール"
+      concepts:
+        edit: "編集"
+        seed:
+          refresh: "更新"
+        delete: "削除"
+        columns:
+          status: "ステータス"
+          topics: "トピック"
+          posts: "投稿"
+        statuses:
+          all: "すべてのステータス"
+          active: "アクティブ"
+        form:
+          name: "名前"
+          description: "説明"
+          status: "ステータス"
+        shared_topics_count:
+          other: "%{count}トピック"
+        tagged_topics: "タグ付きトピック"
+        topic_columns:
+          topic: "トピック"
+          primary: "プライマリー"
+          relevance: "関連性の高い項目"
+        primary_badge: "プライマリー"
+        promote_to_tag:
+          tag_name: "タグ名"
+        views:
+          list: "リスト"
+        activity:
+          views: "ビュー"
+          posts: "投稿"
+          topics: "トピック"
+          negative: "ネガティブ"
+          neutral: "ニュートラル"
+          positive: "ポジティブ"
+          top_topics: "人気のトピック"
+          participant_posts:
+            other: "投稿 %{count} 件"
+        hierarchy:
+          topics_count:
+            other: "%{count}トピック"
+          columns:
+            level: "レベル"
+          tree:
+            preset_label: "表示"
+      decision_models:
+        no_preset: "なし"
+        display_name: "名前"
+        model: "モデル"
+        provider: "プロバイダー"
+        edit: "編集"
+        delete: "削除"
+        test: "テストを実行"
+        providers:
+          CDCK: "CDCK"
       mcp_servers:
         name: "名前"
         description: "説明"
@@ -687,6 +843,19 @@ ja:
         tools_modal:
           parameters: "パラメーター"
           required: "必須"
+      models:
+        new: "新しいモデル"
+        name: "名前"
+        type: "タイプ"
+        provider: "プロバイダー"
+        edit: "編集"
+        seeded_warning: "これはサイト上で事前に構成されているため、編集できません。"
+        select_type: "選択"
+        types:
+          embedding: "埋め込み"
+        filters:
+          all: "全タイプ"
+          reset: "フィルタをリセット"
       llms:
         short_title: "LLM"
         no_llms: "まだ LLM がありません"
@@ -747,10 +916,6 @@ ja:
           other: "このモデルは現在次によって使用されています: %{settings}。誤って構成されると、機能は期待どおりに動作しなくなります。 "
         model_description:
           none: "ほとんどの言語モデルで機能する一般的な設定"
-          anthropic-claude-opus-4-7: "Anthropic の最もインテリジェントなモデル"
-          anthropic-claude-sonnet-4-6: "速度とコストの最適なバランス"
-          anthropic-claude-haiku-4-5: "高速でコスト効率に優れています"
-          google-gemini-3-1-pro-preview: "Google の最もインテリジェントなモデル"
         preseeded_model_description: "%{model} を利用する事前構成済みのオープンソースモデル"
         configured:
           title: "構成済みの LLM"
@@ -882,7 +1047,6 @@ ja:
         presets: "プリセットを選択..."
         configure_manually: "手動で構成"
         edit: "編集"
-        seeded_warning: "これはサイト上で事前に構成されているため、編集できません。"
         tests:
           title: "テストを実行"
           running: "テストを実行中…"
@@ -914,28 +1078,36 @@ ja:
           open_ai: "OpenAI"
           google: "Google"
           cloudflare: "Cloudflare"
+          aws_bedrock: "AWS Bedrock"
           CDCK: "CDCK"
           fake: "カスタム"
         provider_fields:
           model_name: "モデル名"
         semantic_search: "トピック (セマンティック)"
-        semantic_search_results:
-          unavailable: "AI の結果は利用できません"
-          zero_results_expanded: "結果は見つかりませんでした。%{count} 件の AI 結果が表示されています"
         semantic_search_tooltips:
           results_explanation: "有効にすると、追加の AI 検索結果が下に追加されます。"
-          invalid_sort: "AI 結果を表示するには、検索結果を関連性で並べ替える必要があります"
-        semantic_search_unavailable_tooltip: "AI 結果を表示するには、検索結果を関連性で並べ替える必要があります"
-        ai_generated_result: "AI で見つかった検索結果"
         quick_search:
           suffix: "AI によるすべてのトピックと投稿"
       ai_artifact:
+        editor:
+          version: "バージョン"
+          default: "デフォルト"
+          option_on: "オン"
+          option_off: "オフ"
+          apply: "適用"
         expand_view_label: "表示を拡大"
         collapse_view_label: "全画面表示を終了 (ESC または「戻る」ボタン)"
         click_to_run_label: "アーティファクトを実行"
+        share: "共有"
+        create_link: "リンクを作成"
+        copied: "クリップボードにコピーしました"
+        copy_link: "リンクをコピー"
+        copy_embed: "埋め込みをコピー"
+        new_tab: "新しいタブで表示"
+        filter_all: "すべて"
+        filter_standalone: "単発"
       ai_bot:
         title: "AI ボット"
-        llm: "モデル:"
         pm_warning: "AI チャットボットのメッセージは、モデレーターによって定期的に監視されます。"
         cancel_streaming: "返信を停止する"
         try_again: "やり直す"
@@ -992,9 +1164,9 @@ ja:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "AI"
           header: "どのようなご用件ですか？"
           submit: "質問を送信"
-          disclaimer: "生成 AI は間違いを犯す可能性があります。重要な情報は確認してください。"
           placeholder: "質問する..."
           new: "新しい質問"
           min_input_length_message:
@@ -1009,10 +1181,7 @@ ja:
           scroll_to_bottom: "一番下にスクロール"
           editing_post: "投稿を編集中"
       sentiments:
-        dashboard:
-          title: "センチメント"
         sidebar:
-          overview: "センチメントの概要"
           analysis: "センチメント分析"
         sentiment_analysis:
           share_chart: "チャートへのリンクをコピー"
@@ -1029,9 +1198,8 @@ ja:
             total_count: "合計"
       summarization:
         chat:
-          title: "メッセージを要約する"
-          description: "以下から、希望する期間に送信される会話を要約するオプションを選択してください。"
-          summarize: "要約"
+          title: "AI で要約する"
+          panel_title: "要約"
           since:
             other: "過去 %{count} 時間"
         topic:
@@ -1051,21 +1219,38 @@ ja:
             compact: "コンパクト"
             expanded: "展開"
             expanded_description: "AI 要約を使用"
+      ai_search:
+        related_topics: "関連トピック"
+        related_replies:
+          other: "返信: %{count} 件"
+        tabs:
+          ask: "AI に尋ねる"
+          topics: "トピック"
+          messages: "メッセージ"
       discobot_discoveries:
-        main_title: "Discobot の発見"
-        regular_results: "トピック"
-        tell_me_more: "もっと教えて..."
-        continue_convo: "会話を続ける..."
+        main_title: "AI に尋ねる"
         loading_convo: "会話を読み込み中"
-        collapse: "折りたたむ"
-        timed_out: "Discobot は発見を見つけられませんでした。問題が発生しました。"
         user_setting: "発見の AI 検索を有効にする"
-        tooltip:
-          header: "AI 搭載の検索"
-          content: "%{model} による自然言語検索"
-          actions:
-            info: "仕組みは？"
-            disable: "無効化"
+        legacy:
+          main_title: "Discobot の発見"
+          regular_results: "トピック"
+          tell_me_more: "もっと教えて..."
+          continue_convo: "会話を続ける..."
+          loading_convo: "会話を読み込み中"
+          collapse: "折りたたむ"
+          timed_out: "Discobot は発見を見つけられませんでした。問題が発生しました。"
+          tooltip:
+            header: "AI 搭載の検索"
+            content: "%{model} による自然言語検索"
+            actions:
+              info: "仕組みは？"
+              disable: "無効化"
+        search_type: "AI"
+        search_all_topics: "すべてのトピック"
+        search_messages: "メッセージ"
+        ask_ai: "AI"
+        sources:
+          related_discussions: "関連トピック"
       user_preferences:
         empty: "現在、関連する設定はありません"
     review:

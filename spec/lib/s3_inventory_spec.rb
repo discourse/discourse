@@ -7,25 +7,27 @@ RSpec.describe S3Inventory do
 
   let(:csv_filename) { "#{Rails.root.join("spec/fixtures/csv/s3_inventory.csv")}" }
 
-  let(:system_themes_screenshots) do
-    UploadReference
-      .where(target_type: "ThemeField")
-      .map { |screenshot| screenshot.upload.url }
-      .join("\n")
+  let(:screenshot_urls) do
+    Upload
+      .where(id: UploadReference.where(target_type: "ThemeField").select(:upload_id))
+      .order(:id)
+      .pluck(:url)
   end
+  let(:missing_count) { screenshot_urls.size + 2 } # The missing upload and the upload without an ETag.
+  let(:inventory_count) { missing_count + 4 } # Four uploads match the inventory CSV.
 
   before do
     inventory.s3_helper.stub_client_responses!
     inventory.stubs(:cleanup!)
   end
 
-  it "should raise error if an inventory file is not found" do
+  it "raises an error when an inventory file is missing" do
     inventory.s3_client.stub_responses(:list_objects, contents: [])
     output = capture_stdout { inventory.backfill_etags_and_list_missing }
     expect(output).to eq("Failed to list inventory from S3\n")
   end
 
-  it "should forward custom s3 options to the S3Helper when initializing" do
+  it "forwards custom S3 options to S3Helper during initialization" do
     inventory =
       S3Inventory.new(
         :upload,
@@ -75,16 +77,19 @@ RSpec.describe S3Inventory do
       inventory.expects(:inventory_date).times(2).returns(Time.now)
     end
 
-    it "should display missing uploads correctly" do
+    it "displays missing uploads correctly" do
       output = capture_stdout { inventory.backfill_etags_and_list_missing }
 
-      expect(output).to eq(
-        "#{system_themes_screenshots}\n#{@upload_1.url}\n#{@no_etag.url}\n6 of 10 uploads are missing\n",
-      )
-      expect(Discourse.stats.get("missing_s3_uploads")).to eq(6)
+      expect(output).to eq(<<~TEXT)
+        #{screenshot_urls.join("\n")}
+        #{@upload_1.url}
+        #{@no_etag.url}
+        #{missing_count} of #{inventory_count} uploads are missing
+      TEXT
+      expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count)
     end
 
-    it "should detect when a url match exists with a different etag" do
+    it "detects a URL match with a different ETag" do
       upload_with_differing_tag_1 = Upload.find_by(etag: "defcaac0b4aca535c284e95f30d608d0")
       upload_with_differing_tag_1.update_columns(etag: "somethingelse")
 
@@ -94,37 +99,32 @@ RSpec.describe S3Inventory do
       output = capture_stdout { inventory.backfill_etags_and_list_missing }
 
       expect(output).to eq(<<~TEXT)
-        #{system_themes_screenshots}
+        #{screenshot_urls.join("\n")}
         #{upload_with_differing_tag_1.url} has different etag
         #{upload_with_differing_tag_2.url} has different etag
         #{@upload_1.url}
         #{@no_etag.url}
-        8 of 10 uploads are missing
+        #{missing_count + 2} of #{inventory_count} uploads are missing
         2 of these are caused by differing etags
         Null the etag column and re-run for automatic backfill
       TEXT
 
-      expect(Discourse.stats.get("missing_s3_uploads")).to eq(8)
+      expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count + 2)
     end
 
     it "marks missing uploads as not verified and found uploads as verified. uploads not checked will be verified nil" do
-      expect(
-        Upload.where(verification_status: Upload.verification_statuses[:unchecked]).count,
-      ).to eq(17)
-
-      output = capture_stdout { inventory.backfill_etags_and_list_missing }
-
-      verification_status = Upload.pluck(:verification_status)
+      expect { capture_stdout { inventory.backfill_etags_and_list_missing } }.to change {
+        Upload.where(verification_status: Upload.verification_statuses[:unchecked]).count
+      }.by(-inventory_count)
 
       expect(
         Upload.where(verification_status: Upload.verification_statuses[:verified]).count,
       ).to eq(4)
-
-      expect(Upload.with_invalid_etag_verification_status.count).to eq(6)
-
-      expect(
-        Upload.where(verification_status: Upload.verification_statuses[:unchecked]).count,
-      ).to eq(7)
+      expect(Upload.with_invalid_etag_verification_status.count).to eq(missing_count)
+      expect(@upload_2.reload.verification_status).to eq(Upload.verification_statuses[:unchecked])
+      expect(@upload_3.reload.verification_status).to eq(
+        Upload.verification_statuses[:s3_file_missing_confirmed],
+      )
     end
 
     it "does not affect the updated_at date of uploads" do
@@ -140,7 +140,7 @@ RSpec.describe S3Inventory do
     end
   end
 
-  it "should backfill etags to uploads table correctly" do
+  it "backfills ETags in the uploads table" do
     files = [
       [
         "#{Discourse.store.absolute_base_url}/uploads/default/original/1X/0184537a4f419224404d013414e913a4f56018f2.jpg",
@@ -176,7 +176,7 @@ RSpec.describe S3Inventory do
       BackupMetadata.update_last_restore_date(Time.now)
     end
 
-    it "should run if inventory files are at least #{described_class::WAIT_AFTER_RESTORE_DAYS.days} days older than the last restore date" do
+    it "runs when inventory files are old enough relative to the last restore" do
       inventory.s3_client.stub_responses(
         :list_objects_v2,
         {
@@ -196,7 +196,7 @@ RSpec.describe S3Inventory do
       capture_stdout { inventory.backfill_etags_and_list_missing }
     end
 
-    it "should not run if inventory files are not at least #{described_class::WAIT_AFTER_RESTORE_DAYS.days} days older than the last restore date and reset stats count" do
+    it "does not run for newer inventory files and resets the statistics count" do
       Discourse.stats.set("missing_s3_uploads", 2)
 
       inventory.s3_client.stub_responses(
@@ -220,7 +220,7 @@ RSpec.describe S3Inventory do
     end
   end
 
-  it "should work when passed preloaded data" do
+  it "uses preloaded data when provided" do
     freeze_time
 
     CSV.foreach(csv_filename, headers: false) do |row|
@@ -247,9 +247,12 @@ RSpec.describe S3Inventory do
         end
       end
 
-    expect(output).to eq(
-      "#{system_themes_screenshots}\n#{upload.url}\n#{no_etag.url}\n6 of 10 uploads are missing\n",
-    )
-    expect(Discourse.stats.get("missing_s3_uploads")).to eq(6)
+    expect(output).to eq(<<~TEXT)
+      #{screenshot_urls.join("\n")}
+      #{upload.url}
+      #{no_etag.url}
+      #{missing_count} of #{inventory_count} uploads are missing
+    TEXT
+    expect(Discourse.stats.get("missing_s3_uploads")).to eq(missing_count)
   end
 end

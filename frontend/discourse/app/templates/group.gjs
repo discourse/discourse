@@ -6,7 +6,6 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
-import { and, or } from "discourse/truth-helpers";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -16,7 +15,6 @@ export default <template>
   <span>
     <PluginOutlet
       @name="before-group-container"
-      @connectorTagName="div"
       @outletArgs={{lazyHash group=@controller.model}}
     />
   </span>
@@ -31,21 +29,14 @@ export default <template>
     <div class="group-details-container">
       <div class="group-info">
         {{#if
-          (or
-            @controller.model.flair_icon
-            @controller.model.flair_url
-            @controller.model.flair_bg_color
-          )
+          (or @controller.model.flair_url @controller.model.flair_bg_color)
         }}
           <div class="group-avatar-flair">
             <DAvatarFlair
-              @flairName={{@controller.model.name}}
-              @flairUrl={{or
-                @controller.model.flair_icon
-                @controller.model.flair_url
-              }}
               @flairBgColor={{@controller.model.flair_bg_color}}
               @flairColor={{@controller.model.flair_color}}
+              @flairName={{@controller.model.name}}
+              @flairUrl={{@controller.model.flair_url}}
             />
           </div>
         {{/if}}
@@ -75,36 +66,35 @@ export default <template>
           {{#if @controller.currentUser.admin}}
             {{#if @controller.model.automatic}}
               <DButton
+                class="btn-default"
                 @action={{@controller.toggleDeleteTooltip}}
                 @icon="circle-question"
                 @label="admin.groups.delete"
-                class="btn-default"
               />
             {{else}}
               <DButton
+                class="btn-danger"
+                data-test-selector="delete-group-button"
                 @action={{@controller.destroyGroup}}
                 @disabled={{@controller.destroying}}
                 @icon="trash-can"
                 @label="admin.groups.delete"
-                class="btn-danger"
-                data-test-selector="delete-group-button"
               />
             {{/if}}
           {{/if}}
 
           {{#if @controller.displayGroupMessageButton}}
             <DButton
+              class="btn-primary group-message-button"
               @action={{@controller.messageGroup}}
               @icon="envelope"
               @label="groups.message"
-              class="btn-primary group-message-button"
             />
           {{/if}}
         </div>
 
         <PluginOutlet
           @name="group-details-after"
-          @connectorTagName="div"
           @outletArgs={{lazyHash model=@controller.model}}
         />
       </div>
@@ -120,8 +110,8 @@ export default <template>
     <div class="user-content-wrapper">
       <section class="user-primary-navigation">
         <GroupNavigation
-          @group={{@controller.model}}
           @currentPath={{@controller.currentPath}}
+          @group={{@controller.model}}
           @tabs={{@controller.tabs}}
         />
       </section>

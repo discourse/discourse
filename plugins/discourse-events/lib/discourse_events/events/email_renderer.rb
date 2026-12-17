@@ -132,15 +132,19 @@ module DiscourseEvents
       end
 
       def dates
-        return "-" if @event&.expired? && @event.recurring?
-
+        start_date, end_date = displayed_dates
         suffix = timezone_suffix
-        formatted = "#{format_date(starts_at)}#{suffix}"
-
-        ends_at = event_node["data-end"]
-        formatted = "#{formatted} → #{format_date(ends_at)}#{suffix}" if ends_at
+        formatted = "#{format_date(start_date)}#{suffix}"
+        formatted = "#{formatted} → #{format_date(end_date)}#{suffix}" if end_date
 
         formatted
+      end
+
+      def displayed_dates
+        return starts_at, event_node["data-end"] if @event.nil?
+
+        serializer = BasicEventSerializer.new(@event, root: false)
+        [serializer.starts_at, serializer.ends_at]
       end
 
       def format_date(value)
@@ -180,7 +184,7 @@ module DiscourseEvents
 
       def recurrence_label
         recurrence = @event&.recurrence
-        return nil if recurrence.blank? || Validator::VALID_RECURRENCES.exclude?(recurrence)
+        return nil if recurrence.blank? || RRuleConfigurator::RECURRENCES.exclude?(recurrence)
 
         card_t("builder_modal.recurrence.#{recurrence}", **recurrence_context)
       rescue StandardError
@@ -195,9 +199,15 @@ module DiscourseEvents
       end
 
       def recurrence_ref
+        zone = ActiveSupport::TimeZone[timezone] || ActiveSupport::TimeZone["UTC"]
+        # A successor may display the fourth weekday, but inherit a "last
+        # weekday" rule from the original fifth-weekday series anchor.
+        # Its occurrence date belongs in the dates row, not the rule label.
+        anchor = @event&.recurrence_anchor_starts_at
+        return all_day? ? anchor.utc.to_date : anchor.in_time_zone(zone) if anchor.present?
+
         return Date.parse(starts_at) if all_day?
 
-        zone = ActiveSupport::TimeZone[timezone] || ActiveSupport::TimeZone["UTC"]
         zone.parse(starts_at)
       rescue StandardError
         nil

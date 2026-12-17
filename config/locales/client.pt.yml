@@ -6,6 +6,19 @@
 
 pt:
   js:
+    dsa_notice:
+      go_back: "Anterior"
+    code_editor:
+      search:
+        next: "Próximo"
+        previous: "Anterior"
+        close: "Fechar"
+      fold:
+        to: "para"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -24,7 +37,9 @@ pt:
     access_control:
       manage:
         access_permission_editor: "Editor"
+        access_permission_owner: "Dono(a)"
         access_permission_remove: "Remover"
+        grantee_removed: "Removeu %{name}"
     number:
       format:
         separator: "."
@@ -262,7 +277,6 @@ pt:
       zh_CN:
         name: Chinês Simplificado
     share:
-      topic_html: 'Tópico: <span class="topic-title">%{topicTitle}</span>'
       post: "publicação #%{postNumber} de @%{username}"
       close: "fechar"
       twitter: "Partilhar no X"
@@ -314,12 +328,20 @@ pt:
     skip_to_last_reply: "Ir para a última resposta"
     skip_to_top: "Ir para o topo"
     skip_user_nav: "Ir para conteúdo do perfil"
+    reorder:
+      remove: "Remover %{label}"
+      removed: "Removeu %{label}"
+      move_up: "Mover para cima"
+      move_down: "Mover para baixo"
+      move_to: "mover para"
+      position: "%{position} de %{total}"
     emails_are_disabled: "Todas as mensagens a enviar foram globalmente desativadas por um administrador. Não será enviada nenhuma mensagem de notificações."
     emails_are_disabled_non_staff: "Mensagem a enviar foi desativado para os utilizadores que não são funcionários."
     software_update_prompt:
       message: "Nós atualizámos este site, <span>por favor, recarregue-o</span> para manter as coisas a funcionar sem problemas."
       dismiss: "Ignorar"
     back_button: "Anterior"
+    confirm_button: "Confirmar"
     welcome_banner:
       header:
         new_members: "Bem-vindo(a), %{preferred_display_name}!"
@@ -420,9 +442,6 @@ pt:
     max_of_count:
       one: "máximo de %{count}"
       other: "máximo de %{count}"
-    character_count:
-      one: "%{count} caráter"
-      other: "%{count} carateres"
     period_chooser:
       aria_label: "Filtrar por período"
     related_messages:
@@ -433,18 +452,15 @@ pt:
       title: "Tópicos Novos e Não Lidos"
       pill: "Sugerido"
       pm_title: "Mensagens Sugeridas"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Anterior"
     design_wizard:
       back: "Anterior"
       next: "Próximo"
       sections:
-        theme: "Tema"
+        logo: "Logótipo"
         homepage: "Página de início"
-      colors:
-        light: "Claro"
-        dark: "Escuro"
+      fonts:
+        base_font: "Corpo"
+        heading_font: "Cabeçalhos"
       homepage:
         topics: "Tópicos"
         categories: "Categorias"
@@ -680,6 +696,8 @@ pt:
       title:
         search: "Pesquisar por uma Mensagem"
         placeholder: "digite aqui o título da mensagem, url ou id"
+    dsa_statements:
+      category: "Categoria"
     review:
       show_more: "Mostrar mais"
       show_less: "Mostrar menos"
@@ -694,23 +712,6 @@ pt:
         reviewable_known_source: "%{reviewableType} (do plugin '%{pluginName}')"
         ignore_all: "Ignora tudo"
         enable_plugins: "Ativar os plugins"
-      explain:
-        why: "explique por que este item acabou na fila"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Pontuação Mínima para Visibilidade"
-        score_to_hide: "Pontuação para Ocultar Post"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Quando um membro da equipa decide atuar, a sinalização recebe um bónus."
-        user_accuracy_bonus:
-          name: "precisão do utilizador"
-          title: "Os utilizadores com um histórico de sinalizações concordantes obtêm um bónus."
-        trust_level_bonus:
-          name: "nível de confiança"
-        type_bonus:
-          name: "tipo de bónus"
       revise_and_reject_post:
         title: "Rever"
         reason: "Motivo"
@@ -764,19 +765,6 @@ pt:
           reason_placeholder: "Motivo..."
           confirm_button: "Confirmar a remoção"
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (da última sinalização)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (das últimas %{count} sinalizações)"
-        agreed:
-          one: "%{count}% concorda"
-          other: "%{count}% concordam"
-        disagreed:
-          one: "%{count}% discorda"
-          other: "%{count}% discordam"
-        ignored:
-          one: "%{count}% ignora"
-          other: "%{count}% ignoram"
       topics:
         topic: "Tópico"
         reviewable_count: "Contagem"
@@ -862,6 +850,8 @@ pt:
         delimiter: "ou"
         something_else_wrong: "Há algum problema com este %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicação Sinalizada"
           flagged_by: "Sinalizado por"
@@ -899,6 +889,9 @@ pt:
         view_conversation: "ver PM"
         note_added: "Nota do moderador"
         note_added_by: "Nota do moderador por %{username} · %{relativeDate}"
+      author_penalty:
+        toast:
+          undo: "Desfazer"
       notes:
         add_note_button: "Adicionar nota"
         placeholder: "Escreva aqui a sua nota..."
@@ -972,6 +965,8 @@ pt:
       this_weekend: "Este fim de semana"
       start_of_next_business_week: "Segunda-feira"
       start_of_next_business_week_alt: "Próxima Segunda-feira"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "Próxima semana"
       two_weeks: "Duas semanas"
       next_month: "Próximo mês"
@@ -1368,6 +1363,22 @@ pt:
         rate_limit_error: "Os arquivos da conta podem ser transferidos uma vez por dia, por favor, tente novamente amanhã."
       new_private_message: "Nova Mensagem"
       private_message: "Mensagem"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} dia"
+          other: "%{formatted_number} dias"
+        replies: "Respostas"
+        more_groups: "+%{count} mais"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gosto"
+          other: "%{formatted_number} gostos"
       private_messages: "Mensagens"
       upcoming_changes:
         for_user:
@@ -1508,7 +1519,6 @@ pt:
       admin: "%{user} é um administrador"
       moderator_tooltip: "Este utilizador é um moderador"
       admin_tooltip: "Este utilizador é um administrador"
-      silenced_tooltip: "Este utilizador está silenciado"
       suspended_notice: "Este utilizador está suspenso até %{date}."
       suspended_permanently: "Este utilizador está suspenso"
       suspended_reason: "Motivo: "
@@ -1569,6 +1579,15 @@ pt:
       tracked_topics_link: "Exibir"
       automatically_unpin_topics: "Desafixar tópicos automaticamente quando eu chegar ao final"
       apps: "Aplicações"
+      mcp_authorizations:
+        endpoint: "Recurso"
+        scopes: "Escopos"
+        details: "Detalhes"
+        never: "Nunca"
+        status: "Estado"
+        statuses:
+          active: "Ativo"
+          revoked: "Revogado"
       revoke_access: "Rescindir Acesso"
       undo_revoke_access: "Cancelar Rescissão de Acesso"
       api_approved: "Aprovado:"
@@ -1742,9 +1761,6 @@ pt:
         show_key_description: "Inserir manualmente"
         short_description: |
           Proteja a sua conta com códigos de segurança de utilização única ou chaves de segurança físicas.
-        extended_description: |
-          A autenticação em dois passos adiciona segurança à sua conta ao pedir um código de utilização única além da sua palavra-passe. Os códigos podem ser gerados em dispositivos <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Tenha em consideração que os logins sociais serão desativados assim que a autenticação em dois passos for ativada na sua conta."
         use: "Utilizar a aplicação Authenticator"
         enforced_with_oauth_notice: "É necessário ativar a autenticação de dois fatores. Só ser-lhe-á pedido para utilizar esta opção quando iniciar sessão com uma palavra-passe, não com autenticação externa ou métodos de início de sessão social."
         enforced_notice: "É necessário ativar a autenticação em dois passos para aceder a este site."
@@ -1797,7 +1813,6 @@ pt:
         never_used: "Nunca usado"
         not_allowed_error: "O processo de registo da senha expirou, foi cancelado ou não é permitido."
         already_added_error: "Já registou esta senha. Não precisa de a registar novamente."
-        confirm_button: "ou utilize uma senha"
       change_about:
         title: "Modificar Sobre Mim"
         error: "Ocorreu um erro ao modificar este valor."
@@ -1838,10 +1853,12 @@ pt:
         letter_based: "Imagem de perfil atribuída pelo sistema"
         uploaded_avatar: "Foto personalizada"
         uploaded_avatar_empty: "Adicionar foto personalizada"
+        current_avatar: "Imagem atual"
+        associated_account: "Imagem %{provider} "
         upload_title: "Carregar a sua foto"
         image_is_not_a_square: "Alerta: cortámos a sua imagem; o comprimento e a altura não eram iguais."
         logo_small: "Logotipo pequeno do site. Usado por padrão."
-        use_custom: "Ou carregue um avatar personalizado:"
+        use_custom: "Ou escolha outra imagem:"
       change_profile_background:
         title: "Cabeçalho do Perfil"
         instructions: "Os cabeçalhos do perfil serão centrados e com uma largura padrão de 1110px."
@@ -2024,7 +2041,6 @@ pt:
         watch_topic: "Ver tópico"
         track_topic: "Acompanhar o tópico"
         do_nothing: "Não faça nada"
-      topics_unread_when_closed: "Considera os tópicos não lidos quando são fechados"
       invited:
         title: "Convites"
         pending_tab: "Pendente"
@@ -2035,6 +2051,7 @@ pt:
         redeemed_tab_with_count: "Resgatados (%{count})"
         invited_via: "Convite"
         invited_via_link: "link %{key} (%{count} / %{max} resgatado)"
+        invited_via_link_without_key: "link (%{count} / %{max} resgatados)"
         groups: "Grupos"
         topic: "Tópico"
         sent: "Criado/Último Enviado"
@@ -2166,6 +2183,7 @@ pt:
         cannot_send_password_reset_email: "Não foi possível enviar o e-mail de redefinição da senha."
         instructions: "Por favor, confirme a sua identidade para completar esta ação."
         fine_print: "Pedimos que confirme a sua identidade, pois esta é uma ação potencialmente sensível. Após a autenticação, só será solicitado a autenticar-se novamente após algumas horas de inatividade."
+        confirm_code: "Confirmar"
       password:
         title: "Palavra-passe"
         too_short:
@@ -2319,6 +2337,7 @@ pt:
       no_results: "Sem resultados"
       search: "Pesquisar…"
       label: "Selecionar opções"
+      remove_item: "Remover %{name}"
     d_otp:
       screen_reader:
         one: Insira um número
@@ -2410,7 +2429,7 @@ pt:
       hide_forever: "não, obrigado"
       hidden_for_session: "OK, perguntaremos a você amanhã. Você sempre pode usar 'Efetuar Login' para criar uma conta, também."
       intro: "Olá! Parece que está a gostar da conversa, mas ainda não tem uma conta."
-      value_prop: "Estás cansado de percorrer as mesmas mensagens? Ao criares uma conta, voltarás sempre ao ponto onde paraste. Com uma conta, também podes ser notificado de novas respostas, guardar favoritos e utilizar os gostos para agradecer aos outros. Todos nós podemos trabalhar juntos para tornar esta comunidade fantástica. :heart:"
+      value_prop: "Estás cansado de percorrer as mesmas mensagens? Ao criares uma conta, voltarás sempre ao ponto onde paraste. Com uma conta, também podes ser notificado de novas respostas, guardar favoritos e utilizar os gostos para agradecer aos outros. Todos nós podemos trabalhar juntos para tornar esta comunidade fantástica."
     offline_indicator:
       no_internet: "Não tens ligação à Internet."
       refresh_page: "Actualiza a página"
@@ -2559,7 +2578,6 @@ pt:
       not_allowed_from_ip_address: "Você não pode efetuar login a partir desse endereço IP."
       admin_not_allowed_from_ip_address: "Não pode iniciar a sessão como administrador a partir desse endereço de IP."
       resend_activation_email: "Clique aqui para enviar novamente a mensagem de ativação."
-      omniauth_disallow_totp: "A sua conta tem a autenticação em dois passos ativa. Por favor entre com a sua senha."
       works_with: "Funciona com"
       activate_account: "Ativar Conta"
       resend_title: "Reenviar Mensagem de Ativação"
@@ -2669,6 +2687,8 @@ pt:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Entrar"
+      delete: "Eliminar"
+      home: "Início"
     conditional_loading_section:
       loading: A carregar...
     category_row:
@@ -2718,6 +2738,7 @@ pt:
         size_too_small: "%{provided_file_size} é menor do que o mínimo permitido %{min_file_size}"
     emoji_picker:
       filter_placeholder: Pesquisar por emoji
+      no_results: "Sem resultados"
       smileys_&_emotion: Smileys e Emojis
       people_&_body: Pessoas e Corpo
       animals_&_nature: Animais e Natureza
@@ -2737,6 +2758,7 @@ pt:
       default: Emojis Personalizados
     filter_controls:
       reset: "Repor"
+      sort_label: "Ordenar por"
     shared_drafts:
       title: "Rascunhos Partilhados"
       notice: "Este tópico é visível apenas para quem pode publicar rascunhos partilhados."
@@ -2751,6 +2773,10 @@ pt:
       emoji: "Emoji :)"
       more_emoji: "mais…"
       options: "Opções"
+      ai_content:
+        code: "Código"
+        quote: "Citar"
+        details: "Detalhes"
       whisper: "susurro"
       unlist: "não listado"
       add_warning: "Este é um aviso oficial."
@@ -2797,13 +2823,11 @@ pt:
       create_whisper: "Sussurro"
       create_shared_draft: "Criar Rascunho Partilhado"
       edit_shared_draft: "Editrar Rascunho Partilhado"
-      title: "Ou pressione %{modifier}Enter"
       save_and_close: "Guardar e fechar"
       discard: "Descartar"
       draft_saved: "Rascunho guardado!"
       users_placeholder: "Adicionar utilizadores ou grupos"
-      title_placeholder: "Numa breve frase, de que se trata esta discussão?"
-      title_placeholder_redesign: "Título"
+      title_placeholder: "Título"
       title_or_link_placeholder: "Digite o título, ou cole aqui uma hiperligação"
       edit_reason_placeholder: "Porque está a editar?"
       topic_featured_link_placeholder: "Inserir hiperligação mostrada com o título."
@@ -2820,8 +2844,6 @@ pt:
       uploading: "A enviar…"
       show_preview: "mostrar pré-visualização"
       hide_preview: "ocultar pré-visualização"
-      switch_to_markdown: "Mudar para o editor de Marcação padrão (%{keyboardShortcut})"
-      switch_to_rich_text: "Mudar para o novo editor de texto formatado (%{keyboardShortcut})"
       quote_post_title: "Citar toda a publicação"
       bold_label: "B"
       bold_title: "Negrito"
@@ -2933,6 +2955,8 @@ pt:
       onebox_toolbar:
         copy: "Copiar hiperligação"
         link_copied: "Ligação copiada!"
+      table:
+        default_heading: "Coluna %{number}"
     notifications:
       tooltip:
         regular:
@@ -3102,10 +3126,9 @@ pt:
         search_field: "Campo de procura no cabeçalho do site"
         search_icon: "Ícone de procura no avatar do novo perfil"
       type:
-        default: "Tópicos/posts"
+        default: "Mensagens"
         users: "Utilizadores"
         categories: "Categorias"
-        categories_and_tags: "Categorias/tags"
       context:
         user: "Procurar publicações por @%{username}"
         category: "Pesquise na categoria #%{category}"
@@ -3118,7 +3141,6 @@ pt:
         in: "filtra por metadados (por exemplo, em:título, em:pessoal, em:afixado)"
         status: "filtra por estado do tópico"
         full_search: "inicia a procura da página completa"
-        full_search_key: "%{modifier} + Enter"
         me: "apenas mostra as suas publicações"
       advanced:
         title: Filtros avançados
@@ -3230,8 +3252,6 @@ pt:
         toggle: "ativar seleção em massa de tópicos"
         actions: "Ações em Massa"
         move_messages_to_inbox: "Mover para a Caixa de Entrada"
-        change_notification_level: "Alterar Nível de Notificação"
-        choose_new_category: "Escolha a nova categoria para os tópicos:"
         progress:
           one: "Progresso: <strong>%{count}</strong> tópico"
           other: "Progresso: <strong>%{count}</strong> tópicos"
@@ -3280,6 +3300,17 @@ pt:
         one: "%{count} resposta"
         other: "%{count} respostas"
       collapse: "Colapsar"
+      minimap:
+        aria_value_op: "Artigo original"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} respostas"
+        likes_count:
+          one: "%{count} curtiu"
+          other: "%{count} curtiram"
       no_replies: "Ainda sem respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorados]"
@@ -3288,9 +3319,6 @@ pt:
       new_topic: "Novo tópico"
       new_message: "Nova mensagem"
     topic:
-      filter_to:
-        one: "%{count} publicação no tópico"
-        other: "%{count} publicações no tópico"
       create: "Novo Tópico"
       create_long: "Criar um novo tópico"
       open_draft: "Abrir Rascunho"
@@ -3418,7 +3446,7 @@ pt:
         back_description: "Voltar à última publicação não lida"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progresso do tópico
+        title: "progresso do tópico"
         jump_prompt: "ir para..."
         jump_prompt_of:
           one: "de %{count} publicação"
@@ -3654,10 +3682,8 @@ pt:
           label: "selecionado"
           title: "Clique para desseleccionar a mensagem"
         select_replies:
-          label: "selecione +respostas"
           title: "Adicionar o post e todas as suas respostas à seleção"
         select_below:
-          label: "Selecione +abaixo"
           title: "Adicionar a postagem e tudo após ela à seleção"
         delete: eliminar selecionados
         cancel: cancelar seleção
@@ -3675,6 +3701,7 @@ pt:
         select_all: "Selecionar tudo"
         clear_all: "Limpar tudo"
     post:
+      ai_generated: "IA"
       confirm_delete: "Tem a certeza que deseja eliminar esta publicação?"
       quote_reply: "Citar"
       quote_reply_shortcut: "Citar (ou pressione q)"
@@ -3693,7 +3720,6 @@ pt:
       reply_as_new_private_message: "Responda como uma nova mensagem aos mesmos destinatários"
       continue_discussion: "Continuar a discussão de %{postLink}:"
       follow_quote: "ir para a publicação citada"
-      show_full: "Mostrar Mensagem Completa"
       show_hidden: "Veja o conteúdo ignorado."
       deleted_by_author_simple: "(postagem excluída pelo autor)"
       collapse: "colapsar"
@@ -3851,6 +3877,9 @@ pt:
           notify_moderators: "Sinalizou isto para moderação"
           notify_user: "Enviou uma mensagem para este utilizador"
       revisions:
+        visibility:
+          hidden:
+            title: "Escondido"
         locale:
           no_locale_set: "Nenhum idioma definido"
           locale_removed: "Idioma removido"
@@ -3859,9 +3888,6 @@ pt:
           previous: "Revisão anterior"
           next: "Revisão seguinte"
           last: "Última revisão"
-          hide: "Ocultar revisão"
-          show: "Mostrar revisão"
-          destroy: "Eliminar revisões"
           destroy_confirm: "Tem certeza que deseja eliminar todas as revisões desta publicação? Esta ação é permanente."
           revert: "Reverter para a versão %{revision}"
           edit_wiki: "Editar Wiki"
@@ -3922,7 +3948,7 @@ pt:
     category:
       none: "(sem categoria)"
       all: "Todas as categorias"
-      choose: "Categoria&hellip;"
+      choose: "Categoria…"
       edit: "Editar"
       edit_title: "Editar esta categoria"
       edit_dialog_title: "Editar: %{categoryName}"
@@ -3957,30 +3983,24 @@ pt:
       save_error: Ocorreu um erro ao guardar a categoria.
       validations:
         icon_required: "Selecione um ícone."
+      description_mode:
+        simple: "Modo Simples"
+      icon_search_placeholder: "Pesquisar…"
       description: "Descrição"
       style: "Estilo"
-      icon: "Ícone"
-      emoji: "Emoji"
       background_color: "Cor"
       foreground_color: "Cor do texto"
       color_validations:
         cant_be_empty: "não pode estar vazio"
       styles:
-        type: "Estilo"
         icon: "Ícone"
         emoji: "Emoji"
         square: "Quadrado"
-        options:
-          square: "Quadrado"
-          icon: "Ícone"
-          emoji: "Emoji"
       color_used: "Cor em utilização"
-      color_placeholder: "Qualquer cor da internet"
       delete_confirm: "Tem a certeza que deseja eliminar esta categoria?"
       delete_error: "Ocorreu um erro ao eliminar a categoria."
       no_description: "Por favor adicione uma descrição para esta categoria."
-      description_expand: "Mostrar mais"
-      description_collapse: "Mostrar menos"
+      latest_topics: "Tópicos recentes"
       already_used: "Esta cor já foi usada para outra categoria"
       security: "Segurança"
       security_add_group: "Adicionar um grupo"
@@ -4091,6 +4111,8 @@ pt:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Sinalizar"
     flagging_topic:
       action: "Denunciar Tópico"
       notify_action: "Mensagem"
@@ -4161,6 +4183,7 @@ pt:
       with_topics: "%{filter} tópicos"
       with_category: "%{filter} %{category} tópicos"
       filter:
+        reset: "repor"
         button:
           label: "Filtrar"
       latest:
@@ -4248,8 +4271,6 @@ pt:
       image_load_error: '<a href="%url%">A imagem</a> não pôde ser carregada.'
     cannot_render_video: Este vídeo não pode ser renderizado porque seu navegador não suporta o codec.
     keyboard_shortcuts_help:
-      shortcut_key_delimiter_comma: ", "
-      shortcut_delimiter_space: "%{shortcut1} %{shortcut2}"
       title: "Atalhos de Teclado"
       description_header: "Descrição"
       key_header: "Chave"
@@ -4305,9 +4326,6 @@ pt:
       admin:
         title: "Administração"
     badges:
-      earned_n_times:
-        one: "Ganhou este distintivo %{count} vez"
-        other: "Ganhou este crachá %{count} vezes"
       granted_on: "Concedido %{date}"
       title: Crachás
       allow_title: "Pode usar este crachá como título"
@@ -4336,11 +4354,10 @@ pt:
       favorite_max_not_reached: "Marque este emblema como favorito"
       favorite_count: "%{count}/%{max} emblemas marcado como favorito"
     download_calendar:
-      title: "Transferir calendário"
+      title: "Adicionar ao calendário"
       save_ics: "Transferir ficheiro .ics"
       save_google: "Adicionar ao calendário Google"
       remember: "Não voltar a perguntar"
-      remember_explanation: "(pode alterar esta preferência nas suas preferências de utilizador)"
       download: "Transferir"
       default_calendar: "Calendário predefinido"
       default_calendar_instruction: "Determinar qual o calendário que deverá ser utilizado quando as datas são guardadas"
@@ -4458,6 +4475,15 @@ pt:
       forward: "Avançar"
       share: "Partilhar"
       dismiss: "Marcar como visto"
+    mobile_tab_bar:
+      new_topic: "Novo tópico"
+      create: "Criar"
+      more: "Mais"
+      back: "Anterior"
+      topics: "Tópicos"
+      drafts:
+        one: "Rascunhos (%{count})"
+        other: "Rascunhos (%{count})"
     safe_mode:
       enabled: "O modo de segurança está activado, para sair do modo de segurança feche esta janela do navegador"
     image_removed: "(imagem removida)"
@@ -4546,6 +4572,7 @@ pt:
               content: "Revisão"
             invite:
               content: "Convidar"
+      back_to_admin: "Voltar ao painel de administração"
       no_results:
         title: "Sem resultados"
       search: "Pesquisar"
@@ -4558,18 +4585,6 @@ pt:
         type_mismatch:
           default: "Por favor introduza um valor válido."
           email: "Por favor introduza um endereço de email válido."
-    table_builder:
-      modal:
-        help:
-          enter_key: "Entrar"
-      edit:
-        modal:
-          cancel: "cancelar"
-          create: "Guardar"
-          reason: "Porque está a editar?"
-      spreadsheet:
-        show: "Mostrar"
-        about: "Sobre"
     powered_by_discourse: "Alimentado pelo Discourse"
     filter:
       description:
@@ -4579,6 +4594,40 @@ pt:
         multi_tag:
           default: "Tópicos etiquetados %{tags}"
         categories: "Todas as categorias"
+    command_center:
+      clear_input: "Limpar pesquisa"
+      back_to_parent: "Anterior"
+      groups:
+        recent: "Recente"
+        navigation: "Navegação"
+        user: "Conta"
+        categories: "categorias"
+        tags: "etiquetas"
+        users: "Utilizadores"
+        groups: "Grupos"
+        topics: "Tópicos"
+        admin: "Administração"
+        reports: "Relatórios"
+        search: "Procurar"
+      scopes:
+        admin: "Administração"
+      actions:
+        insert_link: "Inserir hiperligação"
+        create_topic: "Novo Tópico"
+        log_out: "Sair"
+        reply_to_topic: "Responder ao tópico"
+        tracking_watching: "A vigiar"
+        tracking_tracking: "A Seguir"
+        tracking_regular: "Habitual"
+        tracking_muted: "Silenciado"
+      subtitles:
+        category: "Categoria"
+        tag: "Etiqueta"
+        user: "Utilizador"
+        group: "Grupo"
+        admin_page: "Administração"
+        admin_theme: "Tema"
+        active: "Ativo"
   admin_js:
     type_to_filter: "Digite para filtrar..."
     settings: "Configurações"
@@ -4599,6 +4648,11 @@ pt:
         group_traffic: "Tráfego"
         group_members: "Membros"
         group_other: "Outro"
+        related_items:
+          users:
+            title: "Utilizadores"
+          labels:
+            user: "Utilizador"
       config_sections:
         account:
           title: "Conta"
@@ -4618,10 +4672,10 @@ pt:
           title: "Avançado"
       upcoming_changes:
         name: "Nome"
-        enabled: "Ativado"
+        enabled: "Ativado?"
+        feedback: "Opinião"
+        settings: "Configurações"
         preview: "Pré-visualização"
-        enabled_for_options:
-          everyone: "Todos"
         statuses:
           experimental: "Experimental"
         impact_roles:
@@ -4641,11 +4695,78 @@ pt:
           impact_role_admins: "Administradores"
           impact_role_moderators: "Moderadores"
           impact_role_staff: "Pessoal"
+        sort:
+          status: "Estado"
+          name: "Nome"
       config:
         about:
           title: "Sobre o seu ''site''"
         developer:
           title: "Desenvolvedor"
+        mcp:
+          tabs:
+            access: "Acesso"
+            activity: "Actividade"
+          overview:
+            status: "Estado"
+          access:
+            title: "Acesso"
+            group: "Grupo"
+            groups: "Grupos"
+            actions: "Ações"
+            edit: "Editar"
+            delete: "Eliminar"
+          primitives:
+            group_by: "Agrupar por"
+            group_by_options:
+              provider: "Provedor"
+              kind: "Tipo"
+            provider: "Provedor"
+            kind: "Tipo"
+            scopes: "Escopos"
+          clients:
+            actions: "Ações"
+            block: "Bloquear"
+            presets:
+              custom: "Personalizar"
+            management: "Atualizações de inscrição"
+            manual: "Gerido por administradores"
+            automatic: "Automático"
+            manual_description: "Os administradores gerem o nome deste cliente e os URIs de redirecionamento. As atualizações de metadados não os alterarão, por isso mantenha-os atualizados."
+            automatic_description: "O nome e os URI de redirecionamento são atualizados a partir dos metadados do cliente publicado. Alterar qualquer um deles alterna ambos para a gestão administrativa."
+            edit: "Editar cliente OAuth"
+            updated: "Cliente OAuth atualizado."
+          authorizations:
+            user: "Utilizador"
+            status: "Estado"
+            actions: "Ações"
+          activity:
+            time: "Hora"
+            user: "Utilizador"
+            duration: "Duração"
+          values:
+            server_status:
+              disabled: "Desativado"
+            client_trust:
+              approved: "Aprovado"
+            authorization_status:
+              active: "Ativo"
+              revoked: "Revogado"
+            activity_outcome:
+              error: "Erro"
+            primitive_state:
+              enabled: "Ativado"
+              disabled: "Desativado"
+            primitive_kind:
+              all: "Todos os tipos"
+              resource: "Recurso"
+            primitive_risk:
+              moderation: "Moderação"
+            filter:
+              all: "Todos"
+          never: "Nunca"
+          actions:
+            revoke: "Revogar"
         experimental:
           title: "Experimental"
         emojis:
@@ -4730,8 +4851,6 @@ pt:
           title: "Segurança"
         spam:
           title: "Spam"
-        user_api:
-          title: "API de Utlizador"
         dashboard:
           title: "Painel de Administração"
         users:
@@ -4781,8 +4900,6 @@ pt:
           title: "Componentes"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos"
             templates:
               title: "Templates"
         email_logs:
@@ -4834,30 +4951,14 @@ pt:
           anonymous_human: "Anónimo"
       dashboard:
         title: "Painel de Administração"
-        last_updated: "Painel atualizado:"
-        discourse_last_updated: "Discourse atualizado:"
         version: "Versão"
         up_to_date: "Está atualizado!"
         updates_available: "Há atualizações disponíveis."
-        no_check_performed: "Não foi feita nenhuma verificação por atualizações. Certifique-se que o sidekiq está em execução."
-        stale_data: "Não foi feita verificação por atualizações ultimamente. Certifique-se de que o sidekiq está em execução."
-        installed_version: "Instalado"
-        github: "GitHub"
-        problems_found: "Alguns conselhos com base nas configurações atuais do seu site"
         dismiss_notice: "Ignorar"
         new_features:
           title: "O que é novo?"
           learn_more: "Saiba mais..."
-        last_checked: "Última verificação"
         refresh_problems: "Atualizar"
-        no_problems: "Nenhum problema encontrado."
-        moderators: "Moderadores:"
-        admins: "Administradores:"
-        silenced: "Silenciado:"
-        suspended: "Suspenso: "
-        private_messages_short: "Msgs"
-        private_messages_title: "Mensagens"
-        mobile_title: "Móvel"
         space_used: "%{usedSize} usado"
         space_used_and_free: "%{usedSize} (%{freeSize} livre)"
         uploads: "Uploads"
@@ -4866,20 +4967,7 @@ pt:
           one: "%{count} backup em %{location}"
           other: "%{count} backups em %{location}"
         lastest_backup: "Mais recente: %{date}"
-        traffic_short: "Tráfego"
-        traffic: "Pedidos de aplicação web"
-        page_views: "Exibições de Página"
-        page_views_short: "Exibições de Página"
-        show_traffic_report: "Mostrar Relatório Detalhado do Tráfego"
-        community_health: Saúde da comunidade
-        moderators_activity: Atividade de moderadores
         whats_new_in_discourse: O que há de novo no Discourse?
-        activity_metrics: Métricas de Atividade
-        all_reports: "Todos os relatórios"
-        general_tab: "Geral"
-        moderation_tab: "Moderação"
-        security_tab: "Segurança"
-        reports_tab: "Relatórios"
         report_filter_any: "qualquer"
         disabled: Desativado
         timeout_error: A consulta está demorando muito, escolha um intervalo mais curto
@@ -4897,6 +4985,8 @@ pt:
               share: "Partilhar"
             whos_posting:
               staff: "Pessoal"
+              modal:
+                apply: "Guardar"
             trust_level_pipeline:
               trust_levels:
                 "0": "Novo"
@@ -4909,6 +4999,10 @@ pt:
             table:
               searches: "Pesquisas"
               status: "Estado"
+          system:
+            title: "Sistema"
+            status: "Estado"
+            discourse_updated: "Discourse atualizado"
         reports_section:
           header_action: "Gerir"
           no_data: "Sem dados para exibir"
@@ -4919,10 +5013,7 @@ pt:
         site_traffic:
           series:
             anonymous: "Anónimo"
-        period:
-          last_7_days: "Últimos 7 Dias"
-          last_30_days: "Últimos 30 Dias"
-          custom: "Personalizar"
+          crawler_learn_more: "Saiba mais"
         reports:
           trend_title: "Mudança de %{percent}. Atualmente %{current}, era %{prev} no período anterior."
           today: "Hoje"
@@ -4946,8 +5037,13 @@ pt:
           average_for_sample: "Média para amostra"
           total: "Total de todos os tempos"
           no_data: "Sem dados para exibir."
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">Pesquisar logs</a>'
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} usuário"
+              other: "%{count} usuários"
+            posts_count:
+              one: "%{count} mensagem"
+              other: "%{count} mensagens"
           sort_button: "Organizado por %{column}"
           sort_ascending: "ascendente"
           sort_descending: "descendente"
@@ -5024,7 +5120,6 @@ pt:
         save: "Guardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogado"
       api:
@@ -5046,15 +5141,19 @@ pt:
         impersonate_all_users: Personificar qualquer usuário
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
+        ip:
+          site: "Padrão do site"
+          default_label: "Padrão do site:"
         save: Guardar
-        new_key: Nova Chave de API
         revoked: Revogado
-        not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
+        expires: Expira
+        expired: Expirado
+        never_expires: Nunca
+        expiry:
+          title: Expira
+          never: Nunca
         continue: Continuar
         scopes:
-          description: |
-            Ao usar escopos, você pode restringir uma chave de API a um conjunto específico de endpoints.
-            Você também pode definir quais parâmetros serão permitidos. Use vírgulas para separar valores múltiplos.
           title: Escopos
           global: Global
           resource: Recurso
@@ -5200,7 +5299,6 @@ pt:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -5272,7 +5370,6 @@ pt:
           title: "Carregar uma cópia de segurança para esta instância"
           uploading: "A enviar…"
           success: "'%{filename}' foi enviado com sucesso. O arquivo está sendo processado e levará até um minuto para aparecer na lista."
-          error: "Verificou-se um erro no carregamento de '%{filename}': %{message}"
         settings: "Configurações"
         operations:
           failed: "A %{operation} falhou. Por favor verifique o registo dos logs."
@@ -5350,9 +5447,6 @@ pt:
           theme_name: "Nome do tema"
           component_name: "Nome do componente"
           themes_intro: "Selecione um tema existente ou instale um novo para começar"
-          beginners_guide_title: "Guia para iniciantes ao uso de Temas do Discourse"
-          developers_guide_title: "Guia para desenvolvedores de Temas do Discourse"
-          browse_themes: "Navegue pelos temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Criar"
@@ -5387,10 +5481,10 @@ pt:
           convert_theme_alert: "Tem certeza de que deseja converter este tema em componente? Ele será removido como superior de %{relatives}."
           convert_theme_alert_generic: "Tem certeza de que deseja converter este tema em componente?"
           cancel: "Cancelar"
-          collapse: Colapsar
           uploads: "Uploads"
           upload: "Carregar"
           discard: "Descartar"
+          leave: "Sair"
           direct_install_tip: "Tem a certeza que pretende instalar <strong>%{name}</strong> do repositório listado abaixo?"
           install: "Instalar"
           installed: "Instalado"
@@ -5417,6 +5511,7 @@ pt:
             text: "Depois do Cabeçalho"
           footer:
             text: "Rodapé"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporado"
           color_definitions:
@@ -5504,14 +5599,16 @@ pt:
         user: "Utilizador"
         test_email_address: "endereço de email para testar"
         sent_test: "enviado!"
-        preview_digest_desc: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos."
+        preview_types:
+          digest: "Resumo"
+        preview_default_theme: "Padrão do site"
+        preview_subject: "Assunto"
         refresh: "Atualizar"
         send_digest_label: "Enviar este resultado para:"
         send_digest: "Enviar"
         format: "Formato"
         html: "html"
         text: "texto"
-        no_result: "Não foram encontrados resultados para resumo."
         incoming_emails:
           from_address: "De"
           to_addresses: "Para"
@@ -5571,6 +5668,8 @@ pt:
           modal_title: "Detalhes"
           no_previous: "Não há valor anterior."
           deleted: "Não há nenhum valor novo. O registo foi removido."
+          api_key_allowed_ips_default: "Padrão do site"
+          api_key_allowed_ips_none: "Nenhuma"
           actions:
             delete_user: "remover utilizador"
             change_trust_level: "modificar Nível de Confiança"
@@ -5713,11 +5812,18 @@ pt:
               key: "máximo"
             type:
               key: "tipo"
+        localizations:
+          title: "Traduções"
+          unknown_source_language: "Desconhecido"
       impersonate:
         title: "Personificar"
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."
         not_found: "Esse utilizador não foi encontrado."
         invalid: "Pedimos desculpa, não pode personificar esse utilizador."
+      bot_roles:
+        timeframe:
+          custom: "Data e hora personalizadas"
+          forever: "Para Sempre"
       users:
         title: "Utilizadores"
         create: "Adicionar Utilizador da Admnistração"
@@ -5744,6 +5850,9 @@ pt:
           silenced: "Silenciado"
           staged: "Não Confirmado"
         approved: "Aprovado?"
+        bots:
+          name: "Nome"
+          username: "Nome de Utilizador"
         titles:
           active: "Utilizadores ativos"
           pending: "Utilizadores com Confirmação Pendente"
@@ -5762,6 +5871,7 @@ pt:
           title: "Mostrar carga SSO"
           text: "Mostrar"
       user:
+        bot: "Robô"
         suspend_failed: "Ocorreu um erro ao suspender este utilizador %{error}"
         unsuspend_failed: "Ocorreu um erro ao retirar a suspensão deste utilizador %{error}"
         suspend_reason_label: "Qual é o motivo da sua suspensão? Este texto <b>estará visível para todos</b> na página do perfil deste utilizador, e será mostrada ao utilizador quando tentar iniciar sessão. Mantenha-o breve."
@@ -5781,7 +5891,6 @@ pt:
         admin: "Administração?"
         suspended: "Suspendido?"
         staged: "Temporário?"
-        show_admin_profile: "Administração"
         show_public_profile: "Mostrar Perfil Público"
         ip_lookup: "Pesquisa de IP"
         log_out: "Sair"
@@ -5868,9 +5977,7 @@ pt:
         suspend_modal_title: "Utilizador Suspenso"
         trust_level_2_users: "Utilizadores no Nível de Confiança 2"
         trust_level_3_requirements: "Requisitos do Nível de Confiança 3"
-        trust_level_locked_tip: "o Nível de Confiança está bloqueado, o sistema não irá promover ou despromover o utilizador"
-        lock_trust_level: "Bloquear Nível de Confiança"
-        unlock_trust_level: "Desbloquear Nível de Confiança"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspenso"
         other_matches_list:
@@ -5945,12 +6052,13 @@ pt:
           confirm: "Confirmação"
           dropdown: "Lista pendente"
       site_text:
-        search: "Pesquisar o texto que gostaria de editar"
+        search_label: "Procurar"
+        preview:
+          default: "Predefinição"
+        theme_disabled: "Desativado"
+        filters: "Filtros"
         edit: "Editar"
-        revert: "Reverter Alterações"
         revert_confirm: "Tem a certeza que quer reverter as suas alterações?"
-        go_back: "De volta à Pesquisa"
-        recommended: "Recomendamos personalizar o seguinte texto para que se aplique às suas necessidades."
         show_overriden: "Apenas mostrar valores alterados"
         outdated:
           dismiss: "Marcar Visto"
@@ -5964,6 +6072,33 @@ pt:
       site_settings:
         nav_title: "Configurações"
         no_results: "Não foi encontrado nenhum resultado."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "dia"
+            other: "dias"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mês"
+            other: "meses"
+          posts:
+            one: "publicação"
+            other: "mensagens"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tópico"
+            other: "tópicos"
+          users:
+            one: "utilizador"
+            other: "utilizadores"
         clear_filter: "Remover"
         add_url: "adicionar URL"
         add_host: "adicionar host"
@@ -6005,6 +6140,8 @@ pt:
         default_categories:
           modal_yes: "Sim"
           modal_no: "Não, apenas aplicar a mudança daqui em diante"
+        ip_address_list:
+          remove_entry: "Remover %{entry}"
         file_types_list:
           add_image_types: "Imagens"
       badges:
@@ -6021,7 +6158,7 @@ pt:
           modal_title: Grupos de Crachás
         granted_by: Concedido Por
         granted_at: Concedido Em
-        reason_help: (Uma ligação para uma publicação ou tópico)
+        reason_help: Uma ligação para uma publicação ou tópico
         save: Guardar
         delete: Apagar
         delete_confirm: Tem a certeza que quer eliminar este crachá?

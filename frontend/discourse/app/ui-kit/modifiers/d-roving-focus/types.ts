@@ -1,3 +1,6 @@
+import type { DisabledItems } from "discourse/ui-kit/-internals/cursor/item-scope";
+import type { Orientation } from "discourse/ui-kit/-internals/cursor/navigation";
+
 /**
  * Which of the practice page's two focus-management strategies the group uses:
  * a roving tabindex that moves DOM focus, or `aria-activedescendant` on a controller that keeps
@@ -5,13 +8,6 @@
  * different concept.
  */
 export type DRovingFocusStrategy = "roving-tabindex" | "active-descendant";
-
-/**
- * Whether an `aria-disabled` item is a cursor target. Named for the two behaviours rather than
- * spelled as a boolean, because the call site should say which one it wants.
- */
-export type DRovingFocusDisabledItems = "skip" | "focusable";
-export type Orientation = "grid" | "horizontal" | "vertical";
 
 /**
  * Controls for moving the cursor to a live item in the roving-focus group.
@@ -57,6 +53,11 @@ export interface DRovingFocusApi {
    * cursor to re-read.
    */
   reannounceActive(): boolean;
+  /**
+   * Types a character into the group's type-ahead, as a keydown on it would, for a consumer that
+   * took the keystroke before the group mounted. Returns `false` when `typeAhead` is off.
+   */
+  typeAhead(key: string): boolean;
   /**
    * Steps the cursor one item forward, as the corresponding arrow key would. `axis` picks which
    * axis to travel in a grid; omitted, it follows the group's own orientation.
@@ -117,6 +118,12 @@ export type DRovingFocusEntry =
   | "first"
   | "selected-or-first"
   | "selected-or-none";
+
+/**
+ * What the Tab stop tracks in focus mode: `"focus"` moves it to whatever the cursor reaches,
+ * `"selection"` leaves it on the marked item however far focus travels.
+ */
+export type DRovingFocusTabStopAnchor = "focus" | "selection";
 
 /**
  * The outcome of an API-driven step: `"moved"` when the cursor advanced, `"edge"` when a cursor
@@ -204,8 +211,9 @@ export interface DRovingFocusArgs {
   logicalCount?: number;
   /**
    * Called when a logical jump target is outside the currently-mounted item window, so the
-   * consumer can mount and focus that row. Without it an off-window jump cannot be serviced, so
-   * the key is left un-prevented rather than becoming a dead key.
+   * consumer can mount and focus that row. Home also calls this for a mounted first row, so
+   * consumers can reset the scroll offset when that row is sticky. Without it an off-window
+   * jump cannot be serviced, so the key is left un-prevented rather than becoming a dead key.
    */
   onJump?: (target: number, direction: "forward" | "backward") => void;
   /**
@@ -222,6 +230,25 @@ export interface DRovingFocusArgs {
    * Shape dictated by: Navigation Between Components, the single-tab-stop contract.
    */
   tabStop?: boolean;
+  /**
+   * Focus mode: what the Tab stop tracks (default `"focus"`).
+   *
+   * `"focus"` is the roving convention: the item the cursor reaches becomes the one Tab returns
+   * to. `"selection"` pins the stop to the marked item instead, so arrow keys move focus while
+   * Tab still comes back to the chosen value.
+   *
+   * Reach for `"selection"` only where a pattern says entry belongs to the chosen value rather
+   * than to wherever the reader last looked, which in practice means a group whose arrow keys do
+   * not themselves choose. Tabs with manual activation are the case it exists for: arrowing
+   * explores without selecting, and leaving must not strand the reader on a tab whose panel is
+   * not the one on screen. Where arrows do choose, the two settings agree anyway, because
+   * whatever focus reaches is also what is marked.
+   *
+   * Ignored under `focusStrategy="active-descendant"`, which has no Tab stop to place.
+   *
+   * Shape dictated by: the tabs pattern, whose entry convention is the active tab.
+   */
+  tabStopAnchor?: DRovingFocusTabStopAnchor;
   /**
    * Focus mode: whether removing the item that holds focus moves the cursor to the item that
    * took its place, rather than letting focus fall to `body` (default `true`).
@@ -335,7 +362,7 @@ export interface DRovingFocusArgs {
   fallbackSkipsMarked?: boolean;
   /**
    * Whether the cursor may rest on an item the consumer has marked `aria-disabled="true"`.
-   * Default `"skip"`, which is what a listbox or combobox wants.
+   * Default `"skip"`. Use `"focusable"` to keep disabled options discoverable.
    *
    * The practice page's section on the focusability of disabled controls draws a distinction
    * this collapses by default: `disabled` is for state a reader can infer from context, while
@@ -343,7 +370,8 @@ export interface DRovingFocusArgs {
    * is how a screen reader user finds out it exists at all. Toolbars and menus are the patterns
    * that need it.
    *
-   * `"focusable"` widens where the cursor may LAND, and nothing else. A disabled item is still
+   * `"focusable"` widens where deliberate navigation may land. Entry seeds still skip disabled
+   * items, and a surviving cursor is preserved if its item becomes disabled. A disabled item is
    * never activated, so {@link DRovingFocusArgs.onActivate} does not fire on one under either
    * value. Reachable and operable are separate questions and only the first is opened here.
    *
@@ -353,7 +381,7 @@ export interface DRovingFocusArgs {
    *
    * Shape dictated by: Focusability of disabled controls.
    */
-  disabledItems?: DRovingFocusDisabledItems;
+  disabledItems?: DisabledItems;
   /**
    * Called for an arrow press on the axis this group does NOT navigate, so the keys a
    * single-axis composite leaves unused become available without every consumer re-deriving

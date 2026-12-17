@@ -1,34 +1,35 @@
-/* eslint-disable ember/no-classic-components, ember/no-observers */
-import Component from "@ember/component";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
-import { observes } from "@ember-decorators/object";
+import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import formatCurrency from "../helpers/format-currency";
+import formatCurrency from "../helpers/format-currency.js";
 
 const SIDEBAR_BODY_CLASS = "subscription-campaign-sidebar";
 
-@tagName("")
 export default class CampaignBanner extends Component {
+  @service currentUser;
+  @service keyValueStore;
   @service router;
+  @service site;
+  @service siteSettings;
 
-  dismissed = false;
-  loading = false;
+  @tracked contributors = [];
+  @tracked dismissed = false;
+  @tracked loading = false;
 
-  init() {
-    super.init(...arguments);
-
-    this.set("contributors", []);
+  constructor() {
+    super(...arguments);
 
     // add background-image url to stylesheet
     if (this.backgroundImageUrl) {
@@ -43,90 +44,6 @@ export default class CampaignBanner extends Component {
           backgroundUrl
         );
       }
-    }
-
-    if (
-      this.currentUser &&
-      this.showContributors &&
-      this.siteSettings.discourse_subscriptions_enabled &&
-      this.siteSettings.discourse_subscriptions_campaign_enabled
-    ) {
-      return ajax("/s/contributors", { method: "get" }).then((result) => {
-        this.setProperties({
-          contributors: result,
-          loading: false,
-        });
-      });
-    }
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_banner_shadow_color")
-  get dropShadowColor() {
-    return this.siteSettings
-      .discourse_subscriptions_campaign_banner_shadow_color;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_banner_bg_image")
-  get backgroundImageUrl() {
-    return this.siteSettings.discourse_subscriptions_campaign_banner_bg_image;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_banner_location")
-  get isSidebar() {
-    return (
-      this.siteSettings?.discourse_subscriptions_campaign_banner_location ===
-      "Sidebar"
-    );
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_subscribers")
-  get subscribers() {
-    return this.siteSettings.discourse_subscriptions_campaign_subscribers;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_type")
-  get subscriberGoal() {
-    return (
-      this.siteSettings?.discourse_subscriptions_campaign_type === "Subscribers"
-    );
-  }
-
-  @computed("siteSettings.discourse_subscriptions_currency")
-  get currency() {
-    return this.siteSettings.discourse_subscriptions_currency;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_amount_raised")
-  get amountRaised() {
-    return this.siteSettings.discourse_subscriptions_campaign_amount_raised;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_goal")
-  get goalTarget() {
-    return this.siteSettings.discourse_subscriptions_campaign_goal;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_product")
-  get product() {
-    return this.siteSettings.discourse_subscriptions_campaign_product;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_pricing_table_enabled")
-  get pricingTableEnabled() {
-    return this.siteSettings.discourse_subscriptions_pricing_table_enabled;
-  }
-
-  @computed("siteSettings.discourse_subscriptions_campaign_show_contributors")
-  get showContributors() {
-    return this.siteSettings.discourse_subscriptions_campaign_show_contributors;
-  }
-
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-    if (this.isSidebar && this.shouldShow && this.site.desktopView) {
-      document.body.classList.add(SIDEBAR_BODY_CLASS);
-    } else {
-      document.body.classList.remove(SIDEBAR_BODY_CLASS);
     }
 
     // makes sure to only play animation once, & not repeat on reload
@@ -147,14 +64,72 @@ export default class CampaignBanner extends Component {
         document.body.classList.add("success-animation-off");
       }
     }
+
+    if (
+      this.currentUser &&
+      this.showContributors &&
+      this.siteSettings.discourse_subscriptions_enabled &&
+      this.siteSettings.discourse_subscriptions_campaign_enabled
+    ) {
+      this.loading = true;
+      ajax("/s/contributors", { method: "get" })
+        .then((result) => (this.contributors = result))
+        // The banner works without contributors.
+        .catch(() => {})
+        .finally(() => (this.loading = false));
+    }
   }
 
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
-    document.body.classList.remove(SIDEBAR_BODY_CLASS);
+  get dropShadowColor() {
+    return this.siteSettings
+      .discourse_subscriptions_campaign_banner_shadow_color;
   }
 
-  @computed("backgroundImageUrl")
+  get backgroundImageUrl() {
+    return this.siteSettings.discourse_subscriptions_campaign_banner_bg_image;
+  }
+
+  get isSidebar() {
+    return (
+      this.siteSettings.discourse_subscriptions_campaign_banner_location ===
+      "Sidebar"
+    );
+  }
+
+  get subscribers() {
+    return this.siteSettings.discourse_subscriptions_campaign_subscribers;
+  }
+
+  get subscriberGoal() {
+    return (
+      this.siteSettings.discourse_subscriptions_campaign_type === "Subscribers"
+    );
+  }
+
+  get currency() {
+    return this.siteSettings.discourse_subscriptions_currency;
+  }
+
+  get amountRaised() {
+    return this.siteSettings.discourse_subscriptions_campaign_amount_raised;
+  }
+
+  get goalTarget() {
+    return this.siteSettings.discourse_subscriptions_campaign_goal;
+  }
+
+  get product() {
+    return this.siteSettings.discourse_subscriptions_campaign_product;
+  }
+
+  get pricingTableEnabled() {
+    return this.siteSettings.discourse_subscriptions_pricing_table_enabled;
+  }
+
+  get showContributors() {
+    return this.siteSettings.discourse_subscriptions_campaign_show_contributors;
+  }
+
   get bannerInfoStyle() {
     if (!this.backgroundImageUrl) {
       return "";
@@ -169,22 +144,17 @@ export default class CampaignBanner extends Component {
       background-repeat: no-repeat;`;
   }
 
-  @computed(
-    "router.currentRouteName",
-    "currentUser",
-    "siteSettings.discourse_subscriptions_campaign_enabled",
-    "visible"
-  )
   get shouldShow() {
-    if (!this.router?.currentRouteName) {
+    const routeName = this.router.currentRouteName;
+    if (!routeName) {
       return false;
     }
     // do not show on admin or subscriptions pages
     const showOnRoute =
-      this.router?.currentRouteName !== "discovery.s" &&
-      !this.router?.currentRouteName?.split(".")[0].includes("admin") &&
-      this.router?.currentRouteName?.split(".")[0] !== "subscribe" &&
-      this.router?.currentRouteName?.split(".")[0] !== "subscriptions";
+      routeName !== "discovery.s" &&
+      !routeName.split(".")[0].includes("admin") &&
+      routeName.split(".")[0] !== "subscribe" &&
+      routeName.split(".")[0] !== "subscriptions";
 
     if (!this.site.show_campaign_banner) {
       return false;
@@ -192,8 +162,8 @@ export default class CampaignBanner extends Component {
 
     // make sure not to render above main container when inside a topic
     if (
-      this.connectorName === "above-main-container" &&
-      this.router?.currentRouteName?.includes("topic")
+      this.args.connectorName === "above-main-container" &&
+      routeName.includes("topic")
     ) {
       return false;
     }
@@ -201,19 +171,11 @@ export default class CampaignBanner extends Component {
     return (
       showOnRoute &&
       this.currentUser &&
-      this.siteSettings?.discourse_subscriptions_campaign_enabled &&
+      this.siteSettings.discourse_subscriptions_campaign_enabled &&
       this.visible
     );
   }
 
-  @observes("dismissed")
-  _updateBodyClasses() {
-    if (this.dismissed) {
-      document.body.classList.remove(SIDEBAR_BODY_CLASS);
-    }
-  }
-
-  @computed("dismissed")
   get visible() {
     const dismissedBannerKey = this.keyValueStore.get(
       "dismissed_campaign_banner"
@@ -229,7 +191,12 @@ export default class CampaignBanner extends Component {
     );
   }
 
-  @computed
+  get sidebarBodyClass() {
+    if (this.isSidebar && this.shouldShow && this.site.desktopView) {
+      return SIDEBAR_BODY_CLASS;
+    }
+  }
+
   get subscribeRoute() {
     if (this.pricingTableEnabled) {
       return "subscriptions";
@@ -237,7 +204,6 @@ export default class CampaignBanner extends Component {
     return "subscribe";
   }
 
-  @computed
   get isGoalMet() {
     const currentVolume = this.subscriberGoal
       ? this.subscribers
@@ -247,7 +213,7 @@ export default class CampaignBanner extends Component {
 
   @action
   dismissBanner() {
-    this.set("dismissed", true);
+    this.dismissed = true;
     this.keyValueStore.set({
       key: "dismissed_campaign_banner",
       value: Date.now(),
@@ -255,6 +221,7 @@ export default class CampaignBanner extends Component {
   }
 
   <template>
+    {{bodyClass this.sidebarBodyClass}}
     <div class={{if this.isGoalMet "goal-met"}} ...attributes>
       {{#if this.shouldShow}}
         <div
@@ -263,7 +230,7 @@ export default class CampaignBanner extends Component {
             (concat "box-shadow: 5px 5px #" this.dropShadowColor)
           }}
         >
-          <DButton @icon="xmark" @action={{this.dismissBanner}} class="close" />
+          <DButton class="close" @action={{this.dismissBanner}} @icon="xmark" />
 
           <div
             class="campaign-banner-info"
@@ -288,10 +255,10 @@ export default class CampaignBanner extends Component {
 
               {{#if this.product}}
                 <LinkTo
-                  @route="subscribe.show"
-                  @model={{this.product}}
-                  @disabled={{this.product.subscribed}}
                   class="btn btn-primary campaign-banner-info-button"
+                  @disabled={{this.product.subscribed}}
+                  @model={{this.product}}
+                  @route="subscribe.show"
                 >
                   {{dIcon "far-heart"}}
                   {{dIcon "heart" class="hover-heart"}}
@@ -299,8 +266,8 @@ export default class CampaignBanner extends Component {
                 </LinkTo>
               {{else}}
                 <LinkTo
-                  @route={{this.subscribeRoute}}
                   class="btn btn-primary campaign-banner-info-button"
+                  @route={{this.subscribeRoute}}
                 >
                   {{dIcon "far-heart"}}
                   {{dIcon "heart" class="hover-heart"}}
@@ -375,8 +342,8 @@ export default class CampaignBanner extends Component {
               {{#if this.subscriberGoal}}
                 <progress
                   class="campaign-banner-progress-bar"
-                  value={{this.subscribers}}
                   max={{this.siteSettings.discourse_subscriptions_campaign_goal}}
+                  value={{this.subscribers}}
                 ></progress>
 
                 <p class="campaign-banner-progress-description">
@@ -392,8 +359,8 @@ export default class CampaignBanner extends Component {
               {{else}}
                 <progress
                   class="campaign-banner-progress-bar"
-                  value={{this.amountRaised}}
                   max={{this.siteSettings.discourse_subscriptions_campaign_goal}}
+                  value={{this.amountRaised}}
                 ></progress>
 
                 <p class="campaign-banner-progress-description">

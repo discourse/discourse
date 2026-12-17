@@ -4,32 +4,25 @@ import { getOwner, setOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { isSkinTonableEmoji } from "pretty-text/emoji";
 import EmojiPickerDetached from "discourse/components/emoji-picker/detached";
+import AnonymousFlagModal from "discourse/components/modal/anonymous-flag";
 import BookmarkModal from "discourse/components/modal/bookmark";
 import FlagModal from "discourse/components/modal/flag";
+import ReportIllegalContentModal from "discourse/components/modal/report-illegal-content";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { BookmarkFormData } from "discourse/lib/bookmark-form-data";
 import { bind } from "discourse/lib/decorators";
-import getURL from "discourse/lib/get-url";
+import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Bookmark from "discourse/models/bookmark";
 import { DEFAULT_DIVERSITY } from "discourse/services/emoji-store";
 import { i18n } from "discourse-i18n";
-import { MESSAGE_CONTEXT_THREAD } from "discourse/plugins/chat/discourse/components/chat-message";
+import { MESSAGE_CONTEXT_THREAD } from "discourse/plugins/chat/discourse/lib/chat-constants";
 import ChatMessageFlag from "discourse/plugins/chat/discourse/lib/chat-message-flag";
 import ChatMessage from "discourse/plugins/chat/discourse/models/chat-message";
 import ChatMessageReactionModel, {
   REACTIONS,
 } from "discourse/plugins/chat/discourse/models/chat-message-reaction";
-
-const removedSecondaryActions = new Set();
-
-export function removeChatComposerSecondaryActions(actionIds) {
-  actionIds.forEach((id) => removedSecondaryActions.add(id));
-}
-
-export function resetRemovedChatComposerSecondaryActions() {
-  removedSecondaryActions.clear();
-}
 
 export default class ChatMessageInteractor {
   @service appEvents;
@@ -79,55 +72,6 @@ export default class ChatMessageInteractor {
     );
   }
 
-  #computeQuickReactionEmojis() {
-    const userQuickReactionsCustom = (
-      (this.currentUser.user_option.chat_quick_reaction_type === "custom" &&
-        this.currentUser.user_option.chat_quick_reactions_custom) ||
-      ""
-    )
-      .split("|")
-      .filter(Boolean);
-
-    const frequentReactions = this.emojiStore.favoritesForContext("chat");
-
-    const defaultReactions = this.siteSettings.default_emoji_reactions
-      .split("|")
-      .map((emoji) => {
-        if (
-          this.emojiStore.diversity !== DEFAULT_DIVERSITY &&
-          isSkinTonableEmoji(emoji)
-        ) {
-          return `${emoji}:t${this.emojiStore.diversity}`;
-        }
-
-        return emoji;
-      });
-
-    const allReactionsInOrder = userQuickReactionsCustom
-      .concat(frequentReactions)
-      .concat(defaultReactions);
-
-    return allReactionsInOrder
-      .filter((item, index) => {
-        return allReactionsInOrder.indexOf(item) === index;
-      })
-      .filter(Boolean)
-      .slice(0, 3);
-  }
-
-  // An emoji with no reaction yet still needs a model to render against, and it has to
-  // keep its identity across re-renders or the control it backs is torn down.
-  #placeholderReaction(emoji) {
-    let reaction = this.#placeholderReactions.get(emoji);
-
-    if (!reaction) {
-      reaction = ChatMessageReactionModel.create({ emoji });
-      this.#placeholderReactions.set(emoji, reaction);
-    }
-
-    return reaction;
-  }
-
   get pane() {
     return this.context === MESSAGE_CONTEXT_THREAD
       ? this.chatThreadPane
@@ -144,6 +88,7 @@ export default class ChatMessageInteractor {
 
   get canInteractWithMessage() {
     return (
+      this.#canParticipate &&
       !this.message?.deletedAt &&
       this.message?.channel?.canModifyMessages(this.currentUser) &&
       this.message?.channel?.isFollowing
@@ -162,20 +107,43 @@ export default class ChatMessageInteractor {
   }
 
   get canBookmark() {
-    return this.message?.channel?.canModifyMessages?.(this.currentUser);
+    return (
+      this.#canParticipate &&
+      this.message?.channel?.canModifyMessages?.(this.currentUser)
+    );
   }
 
   get canReply() {
     return (
-      this.canInteractWithMessage && this.context !== MESSAGE_CONTEXT_THREAD
+      this.canInteractWithMessage &&
+      (this.siteSettings.chat_thread_improvements ||
+        this.context !== MESSAGE_CONTEXT_THREAD)
     );
   }
 
   get canReact() {
-    return this.canInteractWithMessage;
+    // Reactions are emoji, so there's nothing to react with while they're disabled.
+    return this.canInteractWithMessage && this.siteSettings.enable_emoji;
+  }
+
+  get canReportMessage() {
+    return (
+      this.canFlagMessage ||
+      (this.siteSettings.dsa_reporting_enabled &&
+        !this.message?.chatWebhookEvent &&
+        !this.message?.deletedAt)
+    );
   }
 
   get canFlagMessage() {
+    if (!this.currentUser) {
+      return (
+        this.siteSettings.allow_all_users_to_flag_illegal_content &&
+        !this.message?.chatWebhookEvent &&
+        !this.message?.deletedAt
+      );
+    }
+
     return (
       this.currentUser.id !== this.message?.user?.id &&
       this.message?.userFlagStatus === undefined &&
@@ -186,10 +154,38 @@ export default class ChatMessageInteractor {
   }
 
   get canPinMessage() {
-    if (!this.siteSettings.chat_pinned_messages) {
+    return this.message.channel?.canManagePins;
+  }
+
+  get canBroadcastMessage() {
+    if (
+      !this.siteSettings.chat_thread_improvements ||
+      this.message.deletedAt ||
+      this.message.chatWebhookEvent
+    ) {
       return false;
     }
-    return this.message.channel?.canManagePins;
+    const channel = this.message.channel;
+    if (
+      this.currentUser.id !== this.message.user?.id &&
+      !this.currentUser.admin &&
+      !channel?.canModerate
+    ) {
+      return false;
+    }
+
+    if (this.message.broadcasted) {
+      return true;
+    }
+    if (!channel?.threadingEnabled) {
+      return false;
+    }
+
+    return (
+      this.context === MESSAGE_CONTEXT_THREAD &&
+      Boolean(this.message.threadId) &&
+      this.chatThreadPane.thread?.originalMessage?.id !== this.message.id
+    );
   }
 
   get canRebakeMessage() {
@@ -220,6 +216,10 @@ export default class ChatMessageInteractor {
   }
 
   get secondaryActions() {
+    if (!this.#canParticipate) {
+      return this.#readOnlySecondaryActions;
+    }
+
     const buttons = [];
 
     buttons.push({
@@ -268,7 +268,32 @@ export default class ChatMessageInteractor {
       });
     }
 
-    if (this.canFlagMessage) {
+    if (this.canBroadcastMessage) {
+      const isDm = this.message.channel?.isDirectMessageChannel;
+      if (this.message.broadcasted) {
+        buttons.push({
+          id: "removeMessageBroadcast",
+          name: isDm
+            ? i18n("chat.remove_broadcast_from_dm")
+            : i18n("chat.remove_broadcast_from_channel", {
+                channelName: this.message.channel?.title,
+              }),
+          icon: "xmark",
+        });
+      } else {
+        buttons.push({
+          id: "broadcastMessage",
+          name: isDm
+            ? i18n("chat.broadcast_to_dm")
+            : i18n("chat.broadcast_to_channel", {
+                channelName: this.message.channel?.title,
+              }),
+          icon: "paper-plane",
+        });
+      }
+    }
+
+    if (this.canReportMessage) {
       buttons.push({
         id: "flag",
         name: i18n("chat.flag"),
@@ -300,7 +325,38 @@ export default class ChatMessageInteractor {
       });
     }
 
-    return buttons.filter((button) => !removedSecondaryActions.has(button.id));
+    return applyValueTransformer("chat-message-secondary-actions", buttons, {
+      message: this.message,
+      context: this.context,
+    });
+  }
+
+  // Visitors and silenced users can't post, but can still link to and report messages.
+  get #canParticipate() {
+    return this.currentUser && this.chat.userCanInteractWithChat;
+  }
+
+  get #readOnlySecondaryActions() {
+    const buttons = [
+      { id: "copyLink", name: i18n("chat.copy_link"), icon: "link" },
+    ];
+
+    if (this.site.mobileView) {
+      buttons.push({
+        id: "copyText",
+        name: i18n("chat.copy_text"),
+        icon: "clipboard",
+      });
+    }
+
+    if (this.canReportMessage) {
+      buttons.push({ id: "flag", name: i18n("chat.flag"), icon: "flag" });
+    }
+
+    return applyValueTransformer("chat-message-secondary-actions", buttons, {
+      message: this.message,
+      context: this.context,
+    });
   }
 
   select(checked = true) {
@@ -439,11 +495,22 @@ export default class ChatMessageInteractor {
 
   @action
   flag() {
+    if (!this.currentUser && this.siteSettings.dsa_reporting_enabled) {
+      this.modal.show(ReportIllegalContentModal, {
+        model: { contentUrl: getAbsoluteURL(this.message.url) },
+      });
+      return;
+    }
+
     const model = new ChatMessage(this.message.channel, this.message);
+    if (!this.canFlagMessage) {
+      model.availableFlags = [];
+    }
     model.username = this.message.user?.username;
     model.user_id = this.message.user?.id;
-    this.modal.show(FlagModal, {
+    this.modal.show(this.currentUser ? FlagModal : AnonymousFlagModal, {
       model: {
+        allowIllegalContentReport: true,
         flagTarget: new ChatMessageFlag(getOwner(this)),
         flagModel: model,
         setHidden: () => model.set("hidden", true),
@@ -513,6 +580,30 @@ export default class ChatMessageInteractor {
   }
 
   @action
+  broadcastMessage() {
+    this.message.broadcasted = true;
+
+    return this.chatApi
+      .setMessageBroadcast(this.message.channel.id, this.message.id)
+      .catch((error) => {
+        this.message.broadcasted = false;
+        popupAjaxError(error);
+      });
+  }
+
+  @action
+  removeMessageBroadcast() {
+    this.message.broadcasted = false;
+
+    return this.chatApi
+      .removeMessageBroadcast(this.message.channel.id, this.message.id)
+      .catch((error) => {
+        this.message.broadcasted = true;
+        popupAjaxError(error);
+      });
+  }
+
+  @action
   edit() {
     this.composer.edit(this.message);
   }
@@ -555,5 +646,54 @@ export default class ChatMessageInteractor {
   @action
   handleSecondaryActions(id) {
     this[id](this.message);
+  }
+
+  #computeQuickReactionEmojis() {
+    const userQuickReactionsCustom = (
+      (this.currentUser.user_option.chat_quick_reaction_type === "custom" &&
+        this.currentUser.user_option.chat_quick_reactions_custom) ||
+      ""
+    )
+      .split("|")
+      .filter(Boolean);
+
+    const frequentReactions = this.emojiStore.favoritesForContext("chat");
+
+    const defaultReactions = this.siteSettings.default_emoji_reactions
+      .split("|")
+      .map((emoji) => {
+        if (
+          this.emojiStore.diversity !== DEFAULT_DIVERSITY &&
+          isSkinTonableEmoji(emoji)
+        ) {
+          return `${emoji}:t${this.emojiStore.diversity}`;
+        }
+
+        return emoji;
+      });
+
+    const allReactionsInOrder = userQuickReactionsCustom
+      .concat(frequentReactions)
+      .concat(defaultReactions);
+
+    return allReactionsInOrder
+      .filter((item, index) => {
+        return allReactionsInOrder.indexOf(item) === index;
+      })
+      .filter(Boolean)
+      .slice(0, 3);
+  }
+
+  // An emoji with no reaction yet still needs a model to render against, and it has to
+  // keep its identity across re-renders or the control it backs is torn down.
+  #placeholderReaction(emoji) {
+    let reaction = this.#placeholderReactions.get(emoji);
+
+    if (!reaction) {
+      reaction = ChatMessageReactionModel.create({ emoji });
+      this.#placeholderReactions.set(emoji, reaction);
+    }
+
+    return reaction;
   }
 }

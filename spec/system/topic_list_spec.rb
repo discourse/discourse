@@ -122,10 +122,8 @@ describe "Topic list" do
   it "shows a topic list" do
     sign_in(admin)
 
-    users =
-      8.times.map do
-        Fabricate(:user, username: Faker::Internet.username(specifier: 6..15, separators: %w[_ .]))
-      end
+    usernames = %w[ada.lee ben_chen clara.rao devon_ross elena.garcia farah_khan gabe.ito hana_liu]
+    users = usernames.map { |username| Fabricate(:user, username:) }
 
     categories = 5.times.map { Fabricate(:category) }
 
@@ -134,7 +132,8 @@ describe "Topic list" do
       topic =
         Fabricate(
           :topic,
-          title: Faker::Lorem.sentence(word_count: rand(6..12)).chomp("."),
+          title:
+            "Community discussion: #{Faker::Lorem.sentence(word_count: rand(6..12)).chomp(".")}",
           category: categories.sample,
         )
       Fabricate(:post, topic: topic)

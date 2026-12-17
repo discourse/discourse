@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import ComposerTipCloseButton from "discourse/components/composer-tip-close-button";
@@ -16,10 +15,10 @@ export default class DominatingTopicComposerMessage extends Component {
 
       {{#if this.currentUser.can_invite_to_forum}}
         <DButton
-          @label="footer_nav.share"
-          @icon="link"
-          @action={{@shareModal}}
           class="btn-primary"
+          @action={{@shareModal}}
+          @icon="link"
+          @label="footer_nav.share"
         />
       {{/if}}
     </div>

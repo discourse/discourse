@@ -1,11 +1,10 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, later, schedule } from "@ember/runloop";
 import A11ySkipLinks from "discourse/components/a11y/skip-links";
 import discourseDebounce from "discourse/lib/debounce";
 import { i18n } from "discourse-i18n";
-import { forceFocus } from "../lib/dom-utils";
+import { forceFocus } from "../lib/dom-utils.js";
 
 class TopicSkipLinks extends Component {
   #mutationObserver;
@@ -123,9 +122,9 @@ class TopicSkipLinks extends Component {
         {{#if this.resumePostNumber}}
           {{#if this.resumeIsLastReply}}
             <SkipTo
-              @topic={{@topic}}
-              @postNumber={{this.resumePostNumber}}
               @onClick={{this.focusSelector}}
+              @postNumber={{this.resumePostNumber}}
+              @topic={{@topic}}
             >
               {{i18n
                 "skip_to_where_you_left_off_last"
@@ -134,9 +133,9 @@ class TopicSkipLinks extends Component {
             </SkipTo>
           {{else}}
             <SkipTo
-              @topic={{@topic}}
-              @postNumber={{this.resumePostNumber}}
               @onClick={{this.focusSelector}}
+              @postNumber={{this.resumePostNumber}}
+              @topic={{@topic}}
             >
               {{i18n
                 "skip_to_where_you_left_off"
@@ -145,9 +144,9 @@ class TopicSkipLinks extends Component {
             </SkipTo>
             {{#if this.topicHasMultiplePosts}}
               <SkipTo
-                @topic={{@topic}}
-                @postNumber={{this.lastPostNumber}}
                 @onClick={{this.focusSelector}}
+                @postNumber={{this.lastPostNumber}}
+                @topic={{@topic}}
               >
                 {{i18n "skip_to_last_reply"}}
               </SkipTo>
@@ -156,9 +155,9 @@ class TopicSkipLinks extends Component {
         {{else}}
           {{#if this.topicHasMultiplePosts}}
             <SkipTo
-              @topic={{@topic}}
-              @postNumber={{this.lastPostNumber}}
               @onClick={{this.focusSelector}}
+              @postNumber={{this.lastPostNumber}}
+              @topic={{@topic}}
             >
               {{i18n "skip_to_last_reply"}}
             </SkipTo>
@@ -166,9 +165,9 @@ class TopicSkipLinks extends Component {
         {{/if}}
         {{#if this.topicHasMultiplePosts}}
           <SkipTo
-            @topic={{@topic}}
-            @postNumber="1"
             @onClick={{this.focusSelector}}
+            @postNumber="1"
+            @topic={{@topic}}
           >
             {{i18n "skip_to_top"}}
           </SkipTo>

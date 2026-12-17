@@ -5,12 +5,22 @@ inherit_mode:
   merge:
     - Exclude
 
+Layout/EmptyLineBetweenDefs:
+  Enabled: true
+
 # Still work to do in ensuring we don't link old files
 Discourse/NoAddReferenceOrAliasesActiveRecordMigration:
   Enabled: false
 
 Discourse/NoResetColumnInformationInMigrations:
   Enabled: true
+
+Discourse/NoIterationOverRSpecDefinitions:
+  Enabled: true
+
+Discourse/UseSafeHttpClient:
+  Exclude:
+    - "docs/**/*"
 
 Discourse/Plugins/CallRequiresPlugin:
   Include:
@@ -47,6 +57,10 @@ RSpec/InstanceVariable:
   Enabled: true
   Include:
     - spec/models/**/*
+
+Style/AccessModifierDeclarations:
+  Enabled: true
+  AllowModifiersOnSymbols: false
 
 Style/RedundantFreeze:
   Enabled: true

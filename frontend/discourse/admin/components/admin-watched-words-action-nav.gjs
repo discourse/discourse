@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
@@ -30,8 +29,8 @@ export default class AdminWatchedWordsActionNav extends Component {
       {{#each this.items as |watchedWordAction|}}
         <li class={{watchedWordAction.nameKey}}>
           <LinkTo
-            @route="adminWatchedWords.action"
             @model={{watchedWordAction.nameKey}}
+            @route="adminWatchedWords.action"
             {{on "click" this.onLinkClick}}
           >
             {{watchedWordAction.name}}

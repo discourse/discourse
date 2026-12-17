@@ -32,9 +32,18 @@ export default class AdminAreaSettings extends Component {
     return !this.loading && this.settings.length > 0;
   }
 
+  get filter() {
+    return this.args.filter ?? "";
+  }
+
   @action
   async reloadSettings() {
     await this.#loadSettings();
+  }
+
+  @action
+  adminSettingsFilterChangedCallback(filterData) {
+    this.args.adminSettingsFilterChangedCallback(filterData.filter);
   }
 
   @bind
@@ -52,13 +61,10 @@ export default class AdminAreaSettings extends Component {
         SiteSetting.create(setting)
       );
       this.adminSiteSettingStore.register(siteSettings);
-      this.settings = [
-        {
-          name: "All",
-          nameKey: "all_results",
-          siteSettings,
-        },
-      ];
+      this.settings =
+        this.args.plugin && !this.args.area
+          ? this.#groupBySection(siteSettings)
+          : [this.#untitledGroup(siteSettings)];
     } catch (error) {
       // eslint-disable-next-line no-console
       console.warn(`Failed to load settings with error: ${error}`);
@@ -67,18 +73,52 @@ export default class AdminAreaSettings extends Component {
     }
   }
 
-  get filter() {
-    return this.args.filter ?? "";
+  #untitledGroup(siteSettings) {
+    return { nameKey: "all_results", siteSettings };
   }
 
-  @action
-  adminSettingsFilterChangedCallback(filterData) {
-    this.args.adminSettingsFilterChangedCallback(filterData.filter);
+  #groupBySection(siteSettings) {
+    const groups = new Map();
+    const unsectionedSettings = [];
+
+    for (const setting of siteSettings) {
+      const section = setting.section;
+
+      if (!section) {
+        unsectionedSettings.push(setting);
+        continue;
+      }
+
+      if (!groups.has(section)) {
+        groups.set(section, {
+          name: i18n(`admin.site_settings.sections.${section}`),
+          nameKey: section,
+          siteSettings: [],
+        });
+      }
+
+      groups.get(section).siteSettings.push(setting);
+    }
+
+    if (unsectionedSettings.length) {
+      groups.set(
+        "",
+        groups.size
+          ? {
+              name: i18n("admin.site_settings.sections.ungrouped"),
+              nameKey: "",
+              siteSettings: unsectionedSettings,
+            }
+          : this.#untitledGroup(unsectionedSettings)
+      );
+    }
+
+    return [...groups.values()];
   }
 
   <template>
     {{#if this.showBreadcrumb}}
-      <DBreadcrumbsItem @path={{@path}} @label={{i18n "settings"}} />
+      <DBreadcrumbsItem @label={{i18n "settings"}} @path={{@path}} />
     {{/if}}
 
     <div
@@ -88,6 +128,7 @@ export default class AdminAreaSettings extends Component {
     >
       {{#if this.showSettings}}
         <AdminFilteredSiteSettings
+          @formKitRows={{@formKitRows}}
           @initialFilter={{this.filter}}
           @onFilterChanged={{this.adminSettingsFilterChangedCallback}}
           @settings={{this.settings}}

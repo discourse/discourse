@@ -1,8 +1,7 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import {
   click,
+  find,
   focus,
   render,
   settled,
@@ -173,7 +172,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus orientation="horizontal" itemSelector="[role=option]"}}
         >
           <button class="a" role="option">A</button>
-          <button class="b" role="option" disabled>B</button>
+          <button class="b" disabled role="option">B</button>
           <button class="c" role="option" style="display: none;">C</button>
           <button class="d" role="option">D</button>
         </div>
@@ -252,10 +251,10 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <li>
             <button class="handle a" type="button">A</button>
             <button
-              class="switch-a"
-              type="button"
-              role="switch"
               aria-checked="false"
+              class="switch-a"
+              role="switch"
+              type="button"
             ></button>
           </li>
           <li>
@@ -290,7 +289,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             orientation="horizontal"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -321,7 +320,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -390,7 +389,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -426,7 +425,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: focus stays on the controller, aria-activedescendant tracks", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -474,7 +473,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -483,7 +482,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -503,19 +502,16 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: a changing item set clears a stale highlight", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
     const refilter = () => {
-      state.items = ["x", "y"];
-      state.key++;
+      items.value = ["x", "y"];
+      key.value++;
     };
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <button
           class="refilter"
           type="button"
@@ -529,11 +525,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            itemsKey=state.key
+            itemsKey=key.value
             activeClass="--active"
           }}
         >
-          {{#each state.items as |item|}}
+          {{#each items.value as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -565,7 +561,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: entryFocus=first highlights the first item on insert", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -602,13 +598,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   // presented with no cursor at all, and the reader's first arrow press is spent putting one on
   // row one instead of moving off it.
   test("active mode: a container that gains its items after install still seeds", async function (assert) {
-    const state = new (class {
-      @tracked items = [];
-    })();
+    const items = tracked([]);
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -620,11 +614,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="first"
           }}
         >
-          {{#each state.items key="id" as |item|}}
+          {{#each items.value key="id" as |item|}}
             <button
               class="opt"
-              role="option"
               id={{item.id}}
+              role="option"
             >{{item.id}}</button>
           {{/each}}
         </div>
@@ -633,7 +627,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".opt").doesNotExist("the container installs with no items");
 
-    state.items = [{ id: "a" }, { id: "b" }];
+    items.value = [{ id: "a" }, { id: "b" }];
     await settled();
 
     assert
@@ -656,13 +650,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // present means `#reconcileActive` seeds and returns before ever arming it, so no
     // modifier code runs when the set later changes and the test proves nothing about the
     // one-shot guard.
-    const state = new (class {
-      @tracked items = [];
-    })();
+    const items = tracked([]);
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -674,11 +666,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="first"
           }}
         >
-          {{#each state.items key="id" as |item|}}
+          {{#each items.value key="id" as |item|}}
             <button
               class="opt"
-              role="option"
               id={{item.id}}
+              role="option"
             >{{item.id}}</button>
           {{/each}}
         </div>
@@ -687,7 +679,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await focus(".search");
 
-    state.items = [{ id: "a" }, { id: "b" }];
+    items.value = [{ id: "a" }, { id: "b" }];
     await settled();
     assert
       .dom("#a")
@@ -699,7 +691,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".search", "keydown", "ArrowDown");
     assert.dom("#b").hasClass("--active", "the reader moved the cursor to b");
 
-    state.items = [...state.items, { id: "c" }];
+    items.value = [...items.value, { id: "c" }];
     await settled();
 
     assert
@@ -717,7 +709,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: entryFocus=selected-or-first prefers the selected item over the first", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -729,8 +721,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="selected-or-first"
           }}
         >
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="true">B</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="true" class="b" role="option">B</button>
         </div>
       </template>
     );
@@ -753,7 +745,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // avoid highlighting an arbitrary row; a restored selection is not arbitrary.
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -765,8 +757,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="selected-or-none"
           }}
         >
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="true">B</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="true" class="b" role="option">B</button>
         </div>
       </template>
     );
@@ -777,7 +769,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: entryFocus=selected-or-none leaves the cursor empty when nothing is selected", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -789,8 +781,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="selected-or-none"
           }}
         >
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="false">B</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="false" class="b" role="option">B</button>
         </div>
       </template>
     );
@@ -809,13 +801,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // `itemsKey` is what makes this test mean what its name says: without a reconcile after the
     // arrow key, nothing could possibly drag the cursor back and the assertion would only be
     // restating that ArrowDown moved it.
-    const state = new (class {
-      @tracked key = 1;
-    })();
+    const key = tracked(1);
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -824,13 +814,13 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            itemsKey=state.key
+            itemsKey=key.value
             entryFocus="selected-or-first"
           }}
         >
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="true">B</button>
-          <button class="c" role="option" aria-selected="false">C</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="true" class="b" role="option">B</button>
+          <button aria-selected="false" class="c" role="option">C</button>
         </div>
       </template>
     );
@@ -843,7 +833,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       .dom(".c")
       .hasClass("--active", "the user's arrow key moves off the selection");
 
-    state.key = 2;
+    key.value = 2;
     await settled();
 
     assert
@@ -855,14 +845,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: itemsKey preserves a survivor but resetKey re-seeds the first item", async function (assert) {
-    const state = new (class {
-      @tracked itemsKey = 0;
-      @tracked resetKey = 0;
-    })();
+    const itemsKey = tracked(0);
+    const resetKey = tracked(0);
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -872,8 +860,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             itemSelector="[role=option]"
             activeClass="--active"
             entryFocus="first"
-            itemsKey=state.itemsKey
-            resetKey=state.resetKey
+            itemsKey=itemsKey.value
+            resetKey=resetKey.value
           }}
         >
           <button class="a" role="option">A</button>
@@ -887,7 +875,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".search", "keydown", "ArrowDown");
     assert.dom(".b").hasClass("--active", "the reader placed the cursor on b");
 
-    state.itemsKey++;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -897,7 +885,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         "an ordinary item reconciliation keeps the surviving cursor"
       );
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -915,13 +903,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: resetKey re-seeds a marked row under selected-or-first", async function (assert) {
-    const state = new (class {
-      @tracked resetKey = 0;
-    })();
+    const resetKey = tracked(0);
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -931,12 +917,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             itemSelector="[role=option]"
             activeClass="--active"
             entryFocus="selected-or-first"
-            resetKey=state.resetKey
+            resetKey=resetKey.value
           }}
         >
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="true">B</button>
-          <button class="c" role="option" aria-selected="false">C</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="true" class="b" role="option">B</button>
+          <button aria-selected="false" class="c" role="option">C</button>
         </div>
       </template>
     );
@@ -947,7 +933,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       .dom(".c")
       .hasClass("--active", "the reader moved past the selection");
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -965,19 +951,16 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: entryFocus=first re-seeds the first item when the set changes", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
     const refilter = () => {
-      state.items = ["x", "y"];
-      state.key++;
+      items.value = ["x", "y"];
+      key.value++;
     };
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <button
           class="refilter"
           type="button"
@@ -990,12 +973,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             focusStrategy="active-descendant"
             controllerElement=".search"
             itemSelector="[role=option]"
-            itemsKey=state.key
+            itemsKey=key.value
             activeClass="--active"
             entryFocus="first"
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -1020,7 +1003,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: entryFocus=none highlights nothing until an Arrow key", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1049,7 +1032,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1059,7 +1042,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1096,7 +1079,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1143,7 +1126,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1152,7 +1135,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1180,7 +1163,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: first ArrowUp seeds the last option", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1212,7 +1195,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1348,14 +1331,14 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button
+            aria-selected="false"
             class="unmarked-a"
             role="option"
-            aria-selected="false"
           >A</button>
           <button
+            aria-selected="false"
             class="unmarked-b"
             role="option"
-            aria-selected="false"
           >B</button>
         </div>
         <div
@@ -1367,11 +1350,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button
+            aria-selected="false"
             class="marked-a"
             role="option"
-            aria-selected="false"
           >A</button>
-          <button class="marked-b" role="option" aria-selected="true">B</button>
+          <button aria-selected="true" class="marked-b" role="option">B</button>
         </div>
       </template>
     );
@@ -1544,13 +1527,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       }
     };
 
-    const state = new (class {
-      @tracked show = true;
-    })();
+    const show = tracked(true);
 
     await render(
       <template>
-        {{#if state.show}}
+        {{#if show.value}}
           <div
             role="listbox"
             {{dRovingFocus
@@ -1572,7 +1553,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       "the api is registered while mounted"
     );
 
-    state.show = false;
+    show.value = false;
     await settled();
 
     assert.true(revoked, "onRegisterApi(null) is called on teardown");
@@ -1710,7 +1691,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus itemSelector="[role=option]"}}
         >
           <button class="i0" role="option">0</button>
-          <button class="i1" role="option" aria-disabled="true">1</button>
+          <button aria-disabled="true" class="i1" role="option">1</button>
           <button class="i2" role="option">2</button>
           <button class="i3" role="option">3</button>
           <button class="i4" role="option">4</button>
@@ -1782,7 +1763,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode steps one item at a time even over a grid", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -1940,7 +1921,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: keys mid-composition leave the highlight alone", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -2004,7 +1985,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button class="a" role="option">A</button>
-          <button class="b" role="option" aria-disabled="true">B</button>
+          <button aria-disabled="true" class="b" role="option">B</button>
         </div>
       </template>
     );
@@ -2031,7 +2012,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // would leave the group with no working arrow key and therefore no way to seed a cursor.
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -2063,9 +2044,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     const second = [];
     const registerFirst = (value) => first.push(value);
     const registerSecond = (value) => second.push(value);
-    const state = new (class {
-      @tracked useFirst = true;
-    })();
+    const useFirst = tracked(true);
 
     await render(
       <template>
@@ -2073,7 +2052,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            onRegisterApi=(if state.useFirst registerFirst registerSecond)
+            onRegisterApi=(if useFirst.value registerFirst registerSecond)
           }}
         >
           <button class="a" role="option">A</button>
@@ -2084,7 +2063,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     assert.strictEqual(first.length, 1, "the first callback is registered");
     assert.notStrictEqual(first[0], null, "with a live api");
 
-    state.useFirst = false;
+    useFirst.value = false;
     await settled();
 
     assert.strictEqual(
@@ -2117,19 +2096,17 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: re-seeding prefers the item holding DOM focus over an authored tab stop", async function (assert) {
-    const state = new (class {
-      @tracked showEarlier = false;
-      @tracked itemsKey = 0;
-    })();
+    const showEarlier = tracked(false);
+    const itemsKey = tracked(0);
 
     await render(
       <template>
         <div
           role="listbox"
-          {{dRovingFocus itemSelector="[role=option]" itemsKey=state.itemsKey}}
+          {{dRovingFocus itemSelector="[role=option]" itemsKey=itemsKey.value}}
         >
           <button class="start" role="option">Start</button>
-          {{#if state.showEarlier}}
+          {{#if showEarlier.value}}
             <button
               class="authored"
               role="option"
@@ -2143,8 +2120,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".middle");
-    state.showEarlier = true;
-    state.itemsKey++;
+    showEarlier.value = true;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -2169,10 +2146,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: itemsKey preserves a survivor but resetKey re-picks the tab stop", async function (assert) {
-    const state = new (class {
-      @tracked itemsKey = 0;
-      @tracked resetKey = 0;
-    })();
+    const itemsKey = tracked(0);
+    const resetKey = tracked(0);
 
     await render(
       <template>
@@ -2181,8 +2156,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             itemSelector="[role=option]"
             entryFocus="first"
-            itemsKey=state.itemsKey
-            resetKey=state.resetKey
+            itemsKey=itemsKey.value
+            resetKey=resetKey.value
           }}
         >
           <button class="a" role="option">A</button>
@@ -2193,7 +2168,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".c");
-    state.itemsKey++;
+    itemsKey.value++;
     await settled();
 
     assert
@@ -2204,7 +2179,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         "an ordinary item reconciliation keeps the surviving tab stop"
       );
 
-    state.resetKey++;
+    resetKey.value++;
     await settled();
 
     assert
@@ -2493,18 +2468,16 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: an item disabled while it holds the tab stop does not keep it", async function (assert) {
-    const state = new (class {
-      @tracked disabled = false;
-    })();
+    const disabled = tracked(false);
 
     await render(
       <template>
         <div role="listbox" {{dRovingFocus itemSelector="[role=option]"}}>
           <button class="a" role="option">A</button>
           <button
+            aria-disabled={{if disabled.value "true" "false"}}
             class="b"
             role="option"
-            aria-disabled={{if state.disabled "true" "false"}}
           >B</button>
           <button class="c" role="option">C</button>
         </div>
@@ -2515,7 +2488,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await triggerKeyEvent(".a", "keydown", "ArrowRight");
     assert.dom(".b").hasAttribute("tabindex", "0", "b holds the tab stop");
 
-    state.disabled = true;
+    disabled.value = true;
     await settled();
     await focus(".a");
     await triggerKeyEvent(".a", "keydown", "ArrowRight");
@@ -2533,9 +2506,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div role="listbox" {{dRovingFocus itemSelector="[role=option]"}}>
-          <button class="a" role="option" aria-selected="false">A</button>
-          <button class="b" role="option" aria-selected="true">B</button>
-          <button class="c" role="option" aria-selected="false">C</button>
+          <button aria-selected="false" class="a" role="option">A</button>
+          <button aria-selected="true" class="b" role="option">B</button>
+          <button aria-selected="false" class="c" role="option">C</button>
         </div>
       </template>
     );
@@ -2563,7 +2536,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button class="a" data-control>A</button>
-          <button class="b" data-control aria-current="page">B</button>
+          <button aria-current="page" class="b" data-control>B</button>
           <button class="c" data-control>C</button>
         </div>
       </template>
@@ -2583,9 +2556,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div role="radiogroup" {{dRovingFocus itemSelector="[role=radio]"}}>
-          <button class="a" role="radio" aria-checked="false">A</button>
-          <button class="b" role="radio" aria-checked="true">B</button>
-          <button class="c" role="radio" aria-checked="false">C</button>
+          <button aria-checked="false" class="a" role="radio">A</button>
+          <button aria-checked="true" class="b" role="radio">B</button>
+          <button aria-checked="false" class="c" role="radio">C</button>
         </div>
       </template>
     );
@@ -2628,7 +2601,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       <template>
         <div {{dRovingFocus itemSelector=".opt"}}>
           <button class="opt a" type="button">A</button>
-          <button class="opt b" type="button" inert>B</button>
+          <button class="opt b" inert type="button">B</button>
           <button class="opt c" type="button">C</button>
         </div>
       </template>
@@ -2727,10 +2700,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: restoreLostFocus=false leaves a removed cursor on the body", async function (assert) {
-    const state = new (class {
-      @tracked items = ["a", "b", "c"];
-      @tracked itemsKey = 0;
-    })();
+    const items = tracked(["a", "b", "c"]);
+    const itemsKey = tracked(0);
 
     await render(
       <template>
@@ -2738,11 +2709,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            itemsKey=state.itemsKey
+            itemsKey=itemsKey.value
             restoreLostFocus=false
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2750,8 +2721,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = state.items.filter((item) => item !== "b");
-    state.itemsKey++;
+    items.value = items.value.filter((item) => item !== "b");
+    itemsKey.value++;
     await settled();
 
     assert.strictEqual(
@@ -2762,11 +2733,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: a removal declined by the opt-out is forgotten, not deferred", async function (assert) {
-    const state = new (class {
-      @tracked items = ["a", "b", "c"];
-      @tracked itemsKey = 0;
-      @tracked restore = false;
-    })();
+    const items = tracked(["a", "b", "c"]);
+    const itemsKey = tracked(0);
+    const restore = tracked(false);
 
     await render(
       <template>
@@ -2774,11 +2743,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           role="listbox"
           {{dRovingFocus
             itemSelector="[role=option]"
-            itemsKey=state.itemsKey
-            restoreLostFocus=state.restore
+            itemsKey=itemsKey.value
+            restoreLostFocus=restore.value
           }}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2786,12 +2755,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = state.items.filter((item) => item !== "b");
-    state.itemsKey++;
+    items.value = items.value.filter((item) => item !== "b");
+    itemsKey.value++;
     await settled();
 
-    state.restore = true;
-    state.itemsKey++;
+    restore.value = true;
+    itemsKey.value++;
     await settled();
 
     assert.strictEqual(
@@ -2881,19 +2850,16 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("focus mode: replacing the whole item set does not move focus", async function (assert) {
-    class State {
-      @tracked items = ["a", "b", "c"];
-      @tracked key = 0;
-    }
-    const state = new State();
+    const items = tracked(["a", "b", "c"]);
+    const key = tracked(0);
 
     await render(
       <template>
         <div
           role="listbox"
-          {{dRovingFocus itemSelector="[role=option]" itemsKey=state.key}}
+          {{dRovingFocus itemSelector="[role=option]" itemsKey=key.value}}
         >
-          {{#each state.items key="@identity" as |item|}}
+          {{#each items.value key="@identity" as |item|}}
             <button class="opt-{{item}}" role="option">{{item}}</button>
           {{/each}}
         </div>
@@ -2901,8 +2867,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     );
 
     await focus(".opt-b");
-    state.items = ["x", "y", "z"];
-    state.key++;
+    items.value = ["x", "y", "z"];
+    key.value++;
     await settled();
 
     // Every previous item is gone, so this is a new question rather than a deletion. Seeding
@@ -2921,7 +2887,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -2948,7 +2914,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: fallbackSkipsMarked seeds past a marked first item", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -2961,8 +2927,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             fallbackSkipsMarked=true
           }}
         >
-          <button class="a" role="option" aria-selected="true">A</button>
-          <button class="b" role="option" aria-selected="false">B</button>
+          <button aria-selected="true" class="a" role="option">A</button>
+          <button aria-selected="false" class="b" role="option">B</button>
         </div>
       </template>
     );
@@ -3009,7 +2975,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="owner" role="combobox" aria-owns="owned-option" />
+        <input aria-owns="owned-option" class="owner" role="combobox" />
         <div
           role="listbox"
           {{dRovingFocus
@@ -3020,7 +2986,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="first"
           }}
         >
-          <button id="owned-option" class="a" role="option">A</button>
+          <button class="a" id="owned-option" role="option">A</button>
         </div>
       </template>
     );
@@ -3036,7 +3002,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -3062,13 +3028,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("active mode: a changed activeClass is removed from the row that had it", async function (assert) {
-    const state = new (class {
-      @tracked cls = "--active";
-    })();
+    const cls = tracked("--active");
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -3076,7 +3040,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             focusStrategy="active-descendant"
             controllerElement=".search"
             itemSelector="[role=option]"
-            activeClass=state.cls
+            activeClass=cls.value
             entryFocus="first"
           }}
         >
@@ -3088,7 +3052,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasClass("--active", "seeded with the first class");
 
-    state.cls = "--highlight";
+    cls.value = "--highlight";
     await settled();
 
     assert.dom(".a").hasClass("--highlight", "the new class is applied");
@@ -3098,17 +3062,15 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("switching focusStrategy leaves no state from the previous mode", async function (assert) {
-    const state = new (class {
-      @tracked mode = "active-descendant";
-    })();
+    const mode = tracked("active-descendant");
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           role="listbox"
           {{dRovingFocus
-            focusStrategy=state.mode
+            focusStrategy=mode.value
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
@@ -3123,7 +3085,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasClass("--active", "active mode seeded a highlight");
 
-    state.mode = "roving-tabindex";
+    mode.value = "roving-tabindex";
     await settled();
 
     assert
@@ -3140,7 +3102,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("active mode: a non-primary pointer press does not move the cursor", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -3174,7 +3136,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -3187,9 +3149,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             onActiveChange=onActiveChange
           }}
         >
-          <button class="a" role="option" data-label="a">A</button>
-          <button class="b" role="option" data-label="b">B</button>
-          <button class="c" role="option" data-label="c">C</button>
+          <button class="a" data-label="a" role="option">A</button>
+          <button class="b" data-label="b" role="option">B</button>
+          <button class="c" data-label="c" role="option">C</button>
         </div>
       </template>
     );
@@ -3238,7 +3200,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     // author's own tabindex values are stripped and items they excluded become tab stops.
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-lb" />
+        <input aria-controls="rf-lb" class="search" role="combobox" />
         <div
           id="rf-lb"
           role="listbox"
@@ -3281,10 +3243,10 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <button class="i1" role="option">1</button>
           <button class="i2" role="option">2</button>
           <button class="i3" role="option">3</button>
-          <button class="i4" role="option" aria-disabled="true">4</button>
+          <button aria-disabled="true" class="i4" role="option">4</button>
           <button class="i5" role="option">5</button>
           <button class="i6" role="option">6</button>
-          <button class="i7" role="option" aria-disabled="true">7</button>
+          <button aria-disabled="true" class="i7" role="option">7</button>
           <button class="i8" role="option">8</button>
         </div>
       </template>
@@ -3320,7 +3282,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <button class="i2" role="option">2</button>
           <button class="i3" role="option">3</button>
           <button class="i4" role="option">4</button>
-          <button class="i5" role="option" aria-disabled="true">5</button>
+          <button aria-disabled="true" class="i5" role="option">5</button>
           <button class="i6" role="option">6</button>
         </div>
       </template>
@@ -3356,7 +3318,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <button class="i1" role="option">1</button>
           <button class="i2" role="option">2</button>
           <button class="i3" role="option">3</button>
-          <button class="i4" role="option" aria-disabled="true">4</button>
+          <button aria-disabled="true" class="i4" role="option">4</button>
         </div>
       </template>
     );
@@ -3391,7 +3353,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <button class="i2" role="option">2</button>
           <button class="i3" role="option">3</button>
           <button class="i4" role="option">4</button>
-          <button class="i5" role="option" aria-disabled="true">5</button>
+          <button aria-disabled="true" class="i5" role="option">5</button>
         </div>
       </template>
     );
@@ -3430,7 +3392,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           <button class="i4" role="option">4</button>
           <button class="i5" role="option">5</button>
           <button class="i6" role="option">6</button>
-          <button class="i7" role="option" aria-disabled="true">7</button>
+          <button aria-disabled="true" class="i7" role="option">7</button>
         </div>
       </template>
     );
@@ -3452,9 +3414,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("Enter does not activate a row that has become disabled under the cursor", async function (assert) {
     const activated = [];
     const onActivate = (item) => activated.push(item.className);
-    const state = new (class {
-      @tracked disabled = false;
-    })();
+    const disabled = tracked(false);
 
     await render(
       <template>
@@ -3467,9 +3427,9 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button
+            aria-disabled={{if disabled.value "true" "false"}}
             class="a"
             role="option"
-            aria-disabled={{if state.disabled "true" "false"}}
           >A</button>
           <button class="b" role="option">B</button>
         </div>
@@ -3479,7 +3439,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await focus(".a");
     // `aria-disabled` does not remove focusability, so the row keeps DOM focus and stays the
     // cursor's position even though it is no longer a legal target.
-    state.disabled = true;
+    disabled.value = true;
     await settled();
 
     await triggerKeyEvent(".a", "keydown", "Enter");
@@ -3504,7 +3464,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{! eslint-disable-next-line ember/template-no-nested-interactive }}
           <button class="item a">A</button>
           {{! eslint-disable-next-line ember/template-no-nested-interactive }}
-          <button class="item b" aria-disabled="true">B</button>
+          <button aria-disabled="true" class="item b">B</button>
           {{! eslint-disable-next-line ember/template-no-nested-interactive }}
           <button class="item c">C</button>
         </div>
@@ -3520,6 +3480,35 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
         "b",
         "moving focus is how a screen reader user discovers the control is there at all"
       );
+  });
+
+  test('disabledItems="focusable" keeps a tab stop when every item is disabled', async function (assert) {
+    await render(
+      <template>
+        <div
+          role="toolbar"
+          {{dRovingFocus
+            orientation="horizontal"
+            itemSelector=".item"
+            disabledItems="focusable"
+          }}
+        >
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item a">A</button>
+          {{! eslint-disable-next-line ember/template-no-nested-interactive }}
+          <button aria-disabled="true" class="item b">B</button>
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".a")
+      .hasAttribute(
+        "tabindex",
+        "0",
+        "the first item holds the stop, so Tab can still reach the group"
+      );
+    assert.dom(".b").hasAttribute("tabindex", "-1");
   });
 
   test('disabledItems="focusable" still refuses to activate the item', async function (assert) {
@@ -3540,7 +3529,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{! eslint-disable-next-line ember/template-no-nested-interactive }}
           <button class="item a">A</button>
           {{! eslint-disable-next-line ember/template-no-nested-interactive }}
-          <button class="item b" aria-disabled="true">B</button>
+          <button aria-disabled="true" class="item b">B</button>
         </div>
       </template>
     );
@@ -3626,8 +3615,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div
-          role="listbox"
           dir="rtl"
+          role="listbox"
           {{dRovingFocus
             orientation="vertical"
             itemSelector=".item"
@@ -3656,8 +3645,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div
-          role="listbox"
           dir="rtl"
+          role="listbox"
           {{dRovingFocus
             orientation="horizontal"
             itemSelector=".item"
@@ -3760,8 +3749,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div
-          role="listbox"
           aria-multiselectable="true"
+          role="listbox"
           {{dRovingFocus
             orientation="vertical"
             itemSelector=".item"
@@ -3769,8 +3758,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             fallbackSkipsMarked=true
           }}
         >
-          <button class="item a" role="option" aria-selected="true">A</button>
-          <button class="item b" role="option" aria-selected="false">B</button>
+          <button aria-selected="true" class="item a" role="option">A</button>
+          <button aria-selected="false" class="item b" role="option">B</button>
         </div>
       </template>
     );
@@ -3788,8 +3777,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div
-          role="listbox"
           aria-multiselectable="true"
+          role="listbox"
           {{dRovingFocus
             orientation="vertical"
             itemSelector=".item"
@@ -3797,8 +3786,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             fallbackSkipsMarked=true
           }}
         >
-          <button class="item a" role="option" aria-selected="false">A</button>
-          <button class="item b" role="option" aria-selected="true">B</button>
+          <button aria-selected="false" class="item a" role="option">A</button>
+          <button aria-selected="true" class="item b" role="option">B</button>
         </div>
       </template>
     );
@@ -3823,8 +3812,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
     await render(
       <template>
         <div
-          role="listbox"
           aria-multiselectable="true"
+          role="listbox"
           {{dRovingFocus
             orientation="vertical"
             itemSelector=".item"
@@ -3832,8 +3821,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             fallbackSkipsMarked=true
           }}
         >
-          <button class="item a" role="option" aria-selected="true">A</button>
-          <button class="item b" role="option" aria-selected="true">B</button>
+          <button aria-selected="true" class="item a" role="option">A</button>
+          <button aria-selected="true" class="item b" role="option">B</button>
         </div>
       </template>
     );
@@ -3861,12 +3850,12 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           }}
         >
           <button
+            aria-current={{emptyToken}}
             class="item a"
             role="option"
-            aria-current={{emptyToken}}
           >A</button>
-          <button class="item b" role="option" aria-current="false">B</button>
-          <button class="item c" role="option" aria-current="page">C</button>
+          <button aria-current="false" class="item b" role="option">B</button>
+          <button aria-current="page" class="item c" role="option">C</button>
           <button class="item d" role="option">D</button>
         </div>
       </template>
@@ -3891,7 +3880,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   test("fallbackSkipsMarked does not treat aria-current=false as marked", async function (assert) {
     await render(
       <template>
-        <input class="search" role="combobox" aria-controls="rf-current-lb" />
+        <input aria-controls="rf-current-lb" class="search" role="combobox" />
         <div
           id="rf-current-lb"
           role="listbox"
@@ -3904,8 +3893,8 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             fallbackSkipsMarked=true
           }}
         >
-          <button class="item a" role="option" aria-current="false">A</button>
-          <button class="item b" role="option" aria-current="false">B</button>
+          <button aria-current="false" class="item a" role="option">A</button>
+          <button aria-current="false" class="item b" role="option">B</button>
         </div>
       </template>
     );
@@ -3919,13 +3908,11 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
   });
 
   test("changing itemSelector releases the items it no longer matches", async function (assert) {
-    const state = new (class {
-      @tracked selector = ".one";
-    })();
+    const selector = tracked(".one");
 
     await render(
       <template>
-        <div role="listbox" {{dRovingFocus itemSelector=state.selector}}>
+        <div role="listbox" {{dRovingFocus itemSelector=selector.value}}>
           <button class="one a" role="option">A</button>
           <button class="two b" role="option">B</button>
         </div>
@@ -3934,7 +3921,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
 
     assert.dom(".a").hasAttribute("tabindex", "0", "the first set is seeded");
 
-    state.selector = ".two";
+    selector.value = ".two";
     await settled();
 
     assert
@@ -3948,3 +3935,431 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
       );
   });
 });
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | sticky leading navigation",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("vertical arrows cross a logical gap in either direction with the default orientation", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      const jumps = [];
+      const jump = (index, direction) => jumps.push([index, direction]);
+      await render(
+        <template>
+          <input
+            aria-controls="sticky-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="controller"
+            role="combobox"
+          />
+          <div
+            id="sticky-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+              onJump=jump
+            }}
+          >
+            <div data-logical-index="0" id="leading" role="option">Action</div>
+            <div
+              data-logical-index="50"
+              id="window-start"
+              role="option"
+            >Fifty</div>
+            <div data-logical-index="51" id="window-next" role="option">Fifty
+              one</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert.deepEqual(
+        jumps,
+        [[1, "forward"]],
+        "Down requests the missing logical neighbour"
+      );
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "leading",
+          "it does not activate the distant mounted row"
+        );
+      api.focusLogicalIndex(50);
+      await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+      assert.deepEqual(
+        jumps,
+        [
+          [1, "forward"],
+          [49, "backward"],
+        ],
+        "Up requests the missing previous neighbour"
+      );
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "window-next",
+          "adjacent mounted rows still navigate directly"
+        );
+    });
+    test("a mounted neighbour that is skipped is not treated as a gap", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      const jumps = [];
+      const jump = (index, direction) => jumps.push([index, direction]);
+      await render(
+        <template>
+          <input
+            aria-controls="skip-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="controller"
+            role="combobox"
+          />
+          <div
+            id="skip-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+              onJump=jump
+            }}
+          >
+            <div data-logical-index="0" id="row-0" role="option">Zero</div>
+            <div
+              aria-disabled="true"
+              data-logical-index="1"
+              id="row-1"
+              role="option"
+            >One</div>
+            <div data-logical-index="2" id="row-2" role="option">Two</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert.deepEqual(jumps, [], "nothing is requested");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-2",
+          "Down steps past the disabled row to the next enabled one"
+        );
+      await triggerKeyEvent(".controller", "keydown", "ArrowUp");
+      assert
+        .dom(".controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "row-0",
+          "and Up steps back past it"
+        );
+    });
+
+    test("an unhandled gap leaves the arrow available to its surrounding scroller", async function (assert) {
+      let api;
+      const register = (value) => (api = value);
+      await render(
+        <template>
+          <input
+            aria-controls="gap-list"
+            aria-expanded="true"
+            aria-label="Choices"
+            class="gap-controller"
+            role="combobox"
+          />
+          <div
+            id="gap-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".gap-controller"
+              itemSelector="[role=option]"
+              logicalCount=100
+              activeClass="--active"
+              onRegisterApi=register
+            }}
+          >
+            <div
+              data-logical-index="0"
+              id="gap-leading"
+              role="option"
+            >Action</div>
+            <div
+              data-logical-index="50"
+              id="gap-window"
+              role="option"
+            >Fifty</div>
+          </div>
+        </template>
+      );
+      api.focusLogicalIndex(0);
+      const event = new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      });
+      find(".gap-controller").dispatchEvent(event);
+      await settled();
+      assert.false(
+        event.defaultPrevented,
+        "a missing neighbour without a jump handler leaves native scrolling available"
+      );
+      assert
+        .dom(".gap-controller")
+        .hasAttribute(
+          "aria-activedescendant",
+          "gap-leading",
+          "the cursor does not skip the missing rows"
+        );
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | entry seeds skip disabled items",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    for (const strategy of ["active-descendant", "roving-tabindex"]) {
+      for (const entry of ["first", "selected-or-first", "selected-or-none"]) {
+        test(`${strategy}: ${entry} skips disabled entry candidates but navigation reaches them`, async function (assert) {
+          let api;
+          const register = (value) => (api = value);
+          const reset = tracked(0);
+          const onActivate = sinon.spy();
+
+          await render(
+            <template>
+              <div
+                aria-controls="u1c-list"
+                class="controller"
+                role="combobox"
+                tabindex="0"
+              ></div>
+              <div
+                id="u1c-list"
+                role="listbox"
+                {{dRovingFocus
+                  focusStrategy=strategy
+                  controllerElement=".controller"
+                  orientation="vertical"
+                  disabledItems="focusable"
+                  entryFocus=entry
+                  resetKey=reset.value
+                  itemSelector="[role=option]"
+                  activeClass="--active"
+                  onActivate=onActivate
+                  onRegisterApi=register
+                }}
+              >
+                <button
+                  aria-disabled="true"
+                  aria-selected="true"
+                  class="disabled"
+                  role="option"
+                >Disabled selected</button>
+                <button class="enabled" role="option">Enabled</button>
+                <button aria-disabled="true" class="last" role="option">Disabled
+                  last</button>
+              </div>
+            </template>
+          );
+
+          const enabled = find(".enabled");
+          const expected = entry === "selected-or-none" ? null : enabled;
+          assert.strictEqual(
+            api.currentItem(),
+            expected,
+            "only enabled rows can seed entry"
+          );
+          api.focusElement(enabled);
+          const controller =
+            strategy === "active-descendant" ? find(".controller") : enabled;
+          await triggerKeyEvent(controller, "keydown", "ArrowUp");
+          assert.strictEqual(
+            api.currentItem(),
+            find(".disabled"),
+            "arrows reach the disabled selected row"
+          );
+          await triggerKeyEvent(
+            strategy === "active-descendant" ? controller : find(".disabled"),
+            "keydown",
+            "Enter"
+          );
+          assert.true(
+            onActivate.notCalled,
+            "disabled entry candidates remain inoperable"
+          );
+
+          reset.value++;
+          await settled();
+          assert.strictEqual(
+            strategy === "active-descendant"
+              ? api.currentItem()
+              : find('[role=option][tabindex="0"]'),
+            expected,
+            "reset applies the seed rule again"
+          );
+        });
+      }
+    }
+
+    test("active-descendant: all-disabled results stay seedless until deliberate navigation", async function (assert) {
+      const items = tracked([]);
+      let api;
+      const register = (value) => (api = value);
+      await render(
+        <template>
+          <div
+            aria-controls="u1c-list"
+            class="controller"
+            role="combobox"
+            tabindex="0"
+          ></div>
+          <div
+            id="u1c-list"
+            role="listbox"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              controllerElement=".controller"
+              activeClass="--active"
+              disabledItems="focusable"
+              entryFocus="first"
+              itemSelector="[role=option]"
+              itemsKey=items.value
+              onRegisterApi=register
+            }}
+          >
+            {{#each items.value as |item|}}<div
+                aria-disabled="true"
+                role="option"
+              >{{item}}</div>{{/each}}
+          </div>
+        </template>
+      );
+      items.value = ["Unavailable A", "Unavailable B"];
+      await settled();
+      assert.strictEqual(
+        api.currentItem(),
+        null,
+        "async arrival does not seed a disabled row"
+      );
+      await triggerKeyEvent(".controller", "keydown", "ArrowDown");
+      assert
+        .dom(api.currentItem())
+        .hasText(
+          "Unavailable A",
+          "deliberate navigation reaches the first row"
+        );
+    });
+  }
+);
+
+module(
+  "Integration | ui-kit | Modifier | dRovingFocus | active-descendant reveal",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("reveal: a row stops at the scroll padding it moves toward, and one too tall for the space above the bottom padding shows from its start", async function (assert) {
+      // The top padding stands for a 40px pinned header and a 16px gap.
+      await render(
+        <template>
+          <div
+            aria-controls="reveal-listbox"
+            class="controller"
+            role="combobox"
+            tabindex="0"
+          ></div>
+          <div
+            class="scroller"
+            id="reveal-listbox"
+            role="listbox"
+            style="position: relative; box-sizing: content-box; height: 200px; overflow-y: auto; border: 2px solid; scroll-padding: 56px 0 16px"
+            {{dRovingFocus
+              focusStrategy="active-descendant"
+              entryFocus="none"
+              controllerElement=".controller"
+              itemSelector="[role=option]"
+              activeClass="--active"
+            }}
+          >
+            <div class="a" role="option" style="height: 40px">A</div>
+            <div class="b" role="option" style="height: 40px">B</div>
+            <div class="c" role="option" style="height: 40px">C</div>
+            <div class="d" role="option" style="height: 140px">D</div>
+            <div class="x" role="option" style="height: 40px">X</div>
+            <div class="e" role="option" style="height: 220px">E</div>
+            <div class="f" role="option" style="height: 40px">F</div>
+          </div>
+        </template>
+      );
+      const scroller = find(".scroller");
+      const top = (selector) => find(selector).offsetTop - scroller.scrollTop;
+      const press = (key) => triggerKeyEvent(".controller", "keydown", key);
+
+      await focus(".controller");
+      for (let step = 0; step < 4; step++) {
+        await press("ArrowDown");
+      }
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(
+        top(".d"),
+        44,
+        "a row that fits above the bottom padding stops there, even into the top padding"
+      );
+
+      await press("ArrowDown");
+
+      assert.strictEqual(
+        top(".x"),
+        144,
+        "the next row moves in only as far as the bottom padding"
+      );
+
+      await press("ArrowUp");
+
+      assert.dom(".d").hasClass("--active");
+      assert.strictEqual(
+        top(".d"),
+        56,
+        "moving back up shows the row below the top padding"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowDown");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        56,
+        "a row too tall for the space above the bottom padding shows from its start"
+      );
+
+      await press("ArrowDown");
+      await press("ArrowUp");
+
+      assert.dom(".e").hasClass("--active");
+      assert.strictEqual(
+        top(".e"),
+        56,
+        "moving back up to it shows it from its start again"
+      );
+    });
+  }
+);

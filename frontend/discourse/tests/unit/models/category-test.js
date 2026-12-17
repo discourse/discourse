@@ -1,3 +1,4 @@
+import EmberObject, { computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
@@ -9,6 +10,35 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 module("Unit | Model | category", function (hooks) {
   setupTest(hooks);
+
+  test("search restricts selected IDs before applying the limit", function (assert) {
+    const categories = Array.from({ length: 7 }, (_, index) =>
+      Site.current().updateCategory({
+        id: 12345 + index,
+        name: `Match ${index}`,
+        slug: `match-${index}`,
+      })
+    );
+    sinon.stub(Category, "listByActivity").returns(categories);
+    assert.deepEqual(
+      Category.search("match", {
+        limit: 5,
+        selectCategoryIds: [categories[6].id],
+      }),
+      [categories[6]],
+      "finds the selected category past the limit"
+    );
+    assert.deepEqual(
+      Category.search("match", { selectCategoryIds: [] }),
+      [],
+      "empty scope matches nothing"
+    );
+    assert.deepEqual(
+      Category.search("match"),
+      categories.slice(0, 5),
+      "omitting the scope preserves results"
+    );
+  });
 
   test("parentCategory and subcategories", function (assert) {
     const foo = Site.current().updateCategory({
@@ -540,6 +570,63 @@ module("Unit | Model | category", function (hooks) {
     stub.restore();
   });
 
+  test("asyncFindByIds preserves request order and skips missing categories", async function (assert) {
+    const missingId = 12345;
+    const categoryIds = [12346, 12347];
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    site.updateCategory({ id: missingId, name: "Stale category" });
+    pretender.get("/categories/find", () =>
+      response({
+        categories: categoryIds.map((id) => ({ id, name: `Category ${id}` })),
+      })
+    );
+
+    const ids = [missingId, ...categoryIds.toReversed()];
+    const categories = await Category.asyncFindByIds(ids);
+    assert.deepEqual(
+      categories.map((category) => category.id),
+      categoryIds.toReversed(),
+      "available categories keep their requested order"
+    );
+    assert.deepEqual(
+      (await Category.asyncFindByIds(ids)).map((category) => category.id),
+      categoryIds.toReversed(),
+      "cached results match"
+    );
+  });
+
+  test("asyncFindByIds caches entirely missing categories", async function (assert) {
+    const notFoundStatus = 404;
+    const missingId = 12345;
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    const request = sinon.spy(() => response(notFoundStatus, {}));
+    pretender.get("/categories/find", request);
+
+    assert.deepEqual(
+      await Category.asyncFindByIds([missingId]),
+      [],
+      "missing categories are omitted"
+    );
+    assert.strictEqual(
+      await Category.asyncFindById(missingId),
+      undefined,
+      "single lookup returns undefined"
+    );
+    assert.true(request.calledOnce, "missing IDs are cached");
+  });
+
+  test("asyncFindByIds propagates server errors", async function (assert) {
+    const serverErrorStatus = 500;
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    pretender.get("/categories/find", () => response(serverErrorStatus, {}));
+
+    await assert.rejects(
+      Category.asyncFindByIds([12345]),
+      "server errors are not treated as missing categories"
+    );
+  });
+
   test("registerCategorySaveProperty includes property in save request", async function (assert) {
     const done = assert.async();
 
@@ -573,5 +660,104 @@ module("Unit | Model | category", function (hooks) {
     });
 
     await category.save();
+  });
+});
+
+module("Unit | Model | category | site lookups", function (hooks) {
+  setupTest(hooks);
+
+  test("cached lookups resolve parents after several appends", function (assert) {
+    const site = Site.current();
+    const parent = site.updateCategory({ id: 8675301, slug: "parent" });
+    const child = site.updateCategory({
+      id: 8675302,
+      slug: "child",
+      parent_category_id: parent.id,
+    });
+    const sibling = site.updateCategory({
+      id: 8675303,
+      slug: "sibling",
+      parent_category_id: parent.id,
+    });
+
+    assert.deepEqual(
+      parent.subcategories,
+      [child, sibling],
+      "the collection includes both children"
+    );
+    assert.strictEqual(
+      Category.findById(parent.id),
+      parent,
+      "direct lookup finds the appended parent"
+    );
+    assert.strictEqual(
+      child.parentCategory,
+      parent,
+      "the first child resolves its parent"
+    );
+    assert.strictEqual(
+      sibling.parentCategory,
+      parent,
+      "the second child resolves its parent"
+    );
+  });
+
+  test("id map stays cached across record updates and invalidates classic consumers", function (assert) {
+    const store = this.owner.lookup("service:store");
+    const site = store.createRecord("site", {
+      categories: [{ id: 1, name: "One" }],
+    });
+    class Consumer extends EmberObject {
+      @computed("site.categoriesById.[]")
+      get category() {
+        return this.site.categoriesById.get(1);
+      }
+    }
+    const consumer = Consumer.create({ site });
+    const first = site.categoriesById;
+    const existing = consumer.category;
+
+    site.updateCategory({ id: 1, name: "Renamed" });
+
+    assert.strictEqual(
+      site.categoriesById,
+      first,
+      "field updates reuse the map"
+    );
+    assert.strictEqual(
+      first.get(1).name,
+      "Renamed",
+      "the map holds live records"
+    );
+
+    site.removeCategory(1);
+
+    const removed = site.categoriesById;
+    assert.notStrictEqual(removed, first, "removal invalidates the map");
+    assert.false(removed.has(1), "the removed category is absent");
+    assert.strictEqual(
+      consumer.category,
+      undefined,
+      "classic consumers see removal"
+    );
+    assert.strictEqual(
+      site.categoriesById,
+      removed,
+      "reads reuse the rebuilt map"
+    );
+
+    site.categories = [existing];
+
+    assert.notStrictEqual(
+      site.categoriesById,
+      removed,
+      "replacement invalidates the map"
+    );
+    assert.strictEqual(
+      consumer.category,
+      existing,
+      "classic consumers see replacement"
+    );
+    consumer.destroy();
   });
 });

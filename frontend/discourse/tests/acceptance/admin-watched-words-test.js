@@ -4,8 +4,14 @@ import {
   findAll,
   triggerKeyEvent,
   visit,
+  waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -81,6 +87,46 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-words-list .case-sensitive").doesNotExist();
   });
 
+  test("disables the form while saving", async function (assert) {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    pretender.post("/admin/customize/watched_words.json", async () => {
+      await held;
+      return response({
+        id: 1,
+        word: "poutine",
+        action: "block",
+        case_sensitive: false,
+      });
+    });
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "poutine");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+
+    const submitted = click(".watched-word-form .btn-primary");
+    await waitFor(".case-sensitivity-checkbox input:disabled");
+
+    assert
+      .dom(".case-sensitivity-checkbox input")
+      .isDisabled("keeps the inputs disabled until the save finishes");
+
+    release();
+    await submitted;
+
+    assert.dom(".case-sensitivity-checkbox input").isNotDisabled();
+    assert
+      .dom(".watched-word-form .success-message")
+      .hasText(i18n("admin.watched_words.form.success"));
+
+    await visit("/admin/customize/watched_words/action/censor");
+
+    assert
+      .dom(".watched-word-form .success-message")
+      .doesNotExist("hides the message on another action's page");
+  });
+
   test("add case-sensitive words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     assert
@@ -130,6 +176,46 @@ acceptance("Admin - Watched Words", function (needs) {
     await click(`.delete-word-record`);
 
     assert.dom(".watched-words-list .watched-word").exists({ count: 2 });
+  });
+
+  test("a word the search hides still counts as existing", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "anise");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+
+    assert
+      .dom(".watched-word-form .success-message")
+      .hasText(i18n("admin.watched_words.form.exists"));
+  });
+
+  test("a word counts as existing with its wildcards squeezed", async function (assert) {
+    const list = cloneJSON(
+      fixturesByUrl["/admin/customize/watched_words.json"]
+    );
+    list.words.push({
+      id: 99,
+      word: "fen*el",
+      action: "block",
+      case_sensitive: false,
+    });
+    pretender.get("/admin/customize/watched_words.json", () => response(list));
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".select-kit-header.multi-select-header");
+    await fillIn(".select-kit-filter input", "fen**el");
+    await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
+    await click(".watched-word-form .btn-primary");
+
+    assert
+      .dom(".watched-word-form .success-message")
+      .hasText(
+        i18n("admin.watched_words.form.exists"),
+        "the server stores a run of wildcards as one"
+      );
   });
 
   test("test modal - replace", async function (assert) {

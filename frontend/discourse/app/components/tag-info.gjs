@@ -82,7 +82,6 @@ const TagInfo = <template>
         <PluginOutlet
           @name="tag-custom-settings"
           @outletArgs={{lazyHash tag=@tagInfo}}
-          @connectorTagName="section"
         />
       {{/if}}
     </section>

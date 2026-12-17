@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class PostsController < ApplicationController
+  include FormTemplateSubmissions
   include TagParamLimit
 
   # Bug with Rails 7+
@@ -27,7 +28,7 @@ class PostsController < ApplicationController
 
   skip_before_action :preload_json,
                      :check_xhr,
-                     only: %i[markdown_id markdown_num short_link user_posts_feed]
+                     only: %i[markdown_id markdown_num raw_email_preview short_link user_posts_feed]
   skip_before_action :preload_json, :check_xhr, if: -> { request.format.rss? }
 
   MARKDOWN_TOPIC_PAGE_SIZE = 100
@@ -51,49 +52,20 @@ class PostsController < ApplicationController
 
     if params[:id] == "private_posts"
       raise Discourse::NotFound if current_user.nil?
-
-      allowed_private_topics = TopicAllowedUser.where(user_id: current_user.id).select(:topic_id)
-
-      allowed_groups = GroupUser.where(user_id: current_user.id).select(:group_id)
-      allowed_private_topics_by_group =
-        TopicAllowedGroup.where(group_id: allowed_groups).select(:topic_id)
-
-      all_allowed =
-        Topic
-          .where(id: allowed_private_topics)
-          .or(Topic.where(id: allowed_private_topics_by_group))
-          .select(:id)
-
       posts =
-        Post
-          .private_posts
-          .where(post_type: Topic.visible_post_types(current_user))
-          .order(id: :desc)
-          .includes(topic: :category)
-          .includes(user: %i[primary_group flair_group])
-          .includes(:reply_to_user)
-          .limit(50)
+        LatestPostsQuery.new(user: current_user, guardian:).private_posts(
+          before_post_id: last_post_id,
+        )
       rss_description = I18n.t("rss_description.private_posts")
-
-      posts = posts.where(topic_id: all_allowed) if !current_user.admin?
     else
       posts =
-        Post
-          .public_posts
-          .visible
-          .where(post_type: Post.types[:regular])
-          .order(id: :desc)
-          .includes(topic: :category)
-          .includes(user: %i[primary_group flair_group])
-          .includes(:reply_to_user)
-          .where("categories.id" => Category.secured(guardian).select(:id))
-          .limit(50)
+        LatestPostsQuery.new(user: current_user, guardian:).public_posts(
+          before_post_id: last_post_id,
+        )
 
       rss_description = I18n.t("rss_description.posts")
       @use_canonical = true
     end
-
-    posts = posts.where("posts.id < ?", last_post_id) if last_post_id
 
     posts = posts.to_a
 
@@ -119,6 +91,8 @@ class PostsController < ApplicationController
             add_title: true,
             all_post_actions: counts,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -161,6 +135,8 @@ class PostsController < ApplicationController
             scope: guardian,
             add_excerpt: true,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -172,12 +148,23 @@ class PostsController < ApplicationController
   end
 
   def raw_email
-    params.require(:id)
-    post = Post.unscoped.find(params[:id].to_i)
-    guardian.ensure_can_see!(post)
-    guardian.ensure_can_view_raw_email!(post)
-    text, html = Email.extract_parts(post.raw_email)
-    render json: { raw_email: post.raw_email, text_part: text, html_part: html }
+    raw = raw_email_for_post
+    text, html = Email.extract_parts(raw)
+    render json: { raw_email: raw, text_part: text, html_part: html }
+  end
+
+  def raw_email_preview
+    _, html = Email.extract_parts(raw_email_for_post, for_preview: true)
+    return head :not_found if html.blank?
+
+    # Both HTML views allow embedded images and printing without contacting the sender.
+    response.headers[
+      "Content-Security-Policy"
+    ] = "sandbox allow-modals; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-DNS-Prefetch-Control"] = "off"
+    no_store
+    render body: html, content_type: "text/html"
   end
 
   def short_link
@@ -198,6 +185,13 @@ class PostsController < ApplicationController
     return if reject_too_many_tags!(:tags)
 
     manager_params = create_params
+    if params[:form_template_data].present?
+      raise Discourse::InvalidParameters.new(:topic_id) if manager_params[:topic_id].present?
+      render_form_submission(category_id: manager_params[:category]) do |raw|
+        manager_params[:raw] = raw
+      end
+      return if performed?
+    end
     manager_params[:first_post_checks] = !is_api?
     manager_params[:advance_draft] = !is_api?
 
@@ -269,6 +263,7 @@ class PostsController < ApplicationController
       changes[:category_id] = params[:post][:category_id] if params[:post][:category_id]
 
       if changes[:category_id] && changes[:category_id].to_i != post.topic.category_id.to_i
+        guardian.ensure_can_edit_topic!(post.topic)
         category = Category.find_by(id: changes[:category_id])
         if category || (changes[:category_id].to_i == 0)
           guardian.ensure_can_move_topic_to_category!(category)
@@ -281,7 +276,7 @@ class PostsController < ApplicationController
     # We don't need to validate edits to small action posts by staff
     opts = {}
     if post.post_type == Post.types[:small_action] && current_user.staff?
-      opts[:skip_validations] = true
+      post.skip_validation = true
     end
 
     if params.key?(:bypass_bump) || params[:post]&.key?(:bypass_bump)
@@ -499,7 +494,12 @@ class PostsController < ApplicationController
     raise Discourse::NotFound if post.hidden && !guardian.can_view_hidden_post_revisions?
 
     render_json_dump(
-      PostRevisionSerializer.new(find_post_revision_from_params, scope: guardian, root: false),
+      PostRevisionSerializer.new(
+        find_post_revision_from_params,
+        scope: guardian,
+        root: false,
+        include_unlisted: include_unlisted_revisions?,
+      ),
     )
   end
 
@@ -512,6 +512,7 @@ class PostsController < ApplicationController
         find_latest_post_revision_from_params,
         scope: guardian,
         root: false,
+        include_unlisted: include_unlisted_revisions?,
       ),
     )
   rescue ONPDiff::DiffLimitExceeded
@@ -585,6 +586,35 @@ class PostsController < ApplicationController
     post.publish_change_to_clients!(:revised)
 
     render body: nil
+  end
+
+  def unlist_revision
+    PostRevision::Unlist.call(service_params) do
+      on_success { head :no_content }
+      on_failed_contract do |contract|
+        render_json_error(contract.errors.full_messages, status: 400)
+      end
+      on_model_not_found(:post) { raise Discourse::NotFound }
+      on_failed_policy(:can_see_post) { raise Discourse::NotFound }
+      on_model_not_found(:post_revision) { raise Discourse::NotFound }
+      on_failed_policy(:can_unlist_post_revision) { raise Discourse::InvalidAccess }
+      on_failed_policy(:post_revision_not_hidden) do
+        render_json_error(I18n.t("cannot_unlist_hidden_revision"), status: 422)
+      end
+    end
+  end
+
+  def relist_revision
+    PostRevision::Relist.call(service_params) do
+      on_success { head :no_content }
+      on_failed_contract do |contract|
+        render_json_error(contract.errors.full_messages, status: 400)
+      end
+      on_model_not_found(:post) { raise Discourse::NotFound }
+      on_failed_policy(:can_see_post) { raise Discourse::NotFound }
+      on_model_not_found(:post_revision) { raise Discourse::NotFound }
+      on_failed_policy(:can_relist_post_revision) { raise Discourse::InvalidAccess }
+    end
   end
 
   def revert
@@ -725,6 +755,8 @@ class PostsController < ApplicationController
 
     post.revise(current_user, wiki: params[:wiki])
 
+    return render_json_error(post) if post.errors.present?
+
     render body: nil
   end
 
@@ -739,6 +771,14 @@ class PostsController < ApplicationController
 
     if post.is_first_post? && post_type == Post.types[:whisper]
       raise Discourse::InvalidParameters.new(:post_type)
+    end
+
+    if post_type == Post.types[:whisper] && !guardian.can_create_whisper?
+      raise Discourse::InvalidAccess.new(
+              "invalid_whisper_access",
+              nil,
+              custom_message: "invalid_whisper_access",
+            )
     end
 
     post.revise(current_user, post_type: post_type)
@@ -786,8 +826,16 @@ class PostsController < ApplicationController
     user = fetch_user_from_params
     raise Discourse::NotFound unless guardian.can_edit_user?(user)
 
+    pending_posts = user.pending_posts
+    if user != current_user
+      # viewable_by joins category moderation groups, which repeats rows for categories
+      # moderated by several of the viewer's groups, so filter by id instead of merging
+      pending_posts =
+        pending_posts.where(id: Reviewable.viewable_by(current_user, preload: false).select(:id))
+    end
+
     render_serialized(
-      user.pending_posts.order(created_at: :desc),
+      pending_posts.reorder(created_at: :desc),
       PendingPostSerializer,
       root: :pending_posts,
     )
@@ -797,6 +845,7 @@ class PostsController < ApplicationController
 
   def markdown(post)
     if post && guardian.can_see?(post)
+      add_topic_noindex_header(post.topic)
       render plain: post.raw
     else
       raise Discourse::NotFound
@@ -841,9 +890,8 @@ class PostsController < ApplicationController
   def find_latest_post_revision_from_params
     post = find_post_from_params
 
-    finder = PostRevision.where(post_id: post.id).order(:number)
-    finder = finder.where(hidden: false) unless guardian.is_staff?
-    post_revision = finder.last
+    post_revision =
+      PostRevision.latest_for(post, guardian, include_unlisted: include_unlisted_revisions?)
 
     raise Discourse::NotFound unless post_revision
 
@@ -866,14 +914,30 @@ class PostsController < ApplicationController
 
     post_revision.post = post
     guardian.ensure_can_see!(post_revision)
+    # revision + 1 holds this revision's text as the previous side of its diff
+    guardian.ensure_can_view_post_version!(post, revision + 1)
 
     post_revision
   end
 
   private
 
+  def raw_email_for_post
+    params.require(:id)
+    post = Post.unscoped.find(params[:id].to_i)
+    guardian.ensure_can_see!(post)
+    guardian.ensure_can_view_raw_email!(post)
+    post.raw_email
+  end
+
+  def include_unlisted_revisions?
+    params[:include_unlisted] == "true"
+  end
+
   def markdown_for_revision
-    find_post_revision_from_topic_id.modifications[:raw].last
+    post_revision = find_post_revision_from_topic_id
+    add_topic_noindex_header(post_revision.post.topic)
+    post_revision.modifications[:raw].last
   end
 
   def markdown_for_post
@@ -889,6 +953,7 @@ class PostsController < ApplicationController
         page: params[:page],
         limit: MARKDOWN_TOPIC_PAGE_SIZE,
       )
+    add_topic_noindex_header(topic_view.topic)
     topic_view.posts.select { |post| guardian.can_see?(post) }.map { |post| <<~MD }.join
         #{post.user.username} | #{post.updated_at} | ##{post.post_number}
 
@@ -917,7 +982,7 @@ class PostsController < ApplicationController
       topics = Topic.where(id: topic_ids).with_deleted.where.not(archetype: "private_message")
       topics = topics.secured(guardian)
 
-      posts = posts.where(topic_id: topics)
+      posts = posts.where(topic_id: topics).secured(guardian)
     end
 
     posts.offset(opts[:offset]).limit(opts[:limit])
@@ -960,7 +1025,7 @@ class PostsController < ApplicationController
     if is_api?
       # php seems to be sending this incorrectly, don't fight with it
       params[:skip_validations] = params[:skip_validations].to_s == "true"
-      permitted << :skip_validations
+      permitted << :skip_validations if params[:skip_validations] && skip_validations_allowed?
 
       params[:import_mode] = params[:import_mode].to_s == "true"
       permitted << :import_mode
@@ -1031,6 +1096,9 @@ class PostsController < ApplicationController
 
     PostRevisor.tracked_topic_fields.each_key do |f|
       if f == :tags
+        if params[f].present? && !params[f].is_a?(Array)
+          raise Discourse::InvalidParameters.new(:tags)
+        end
         params.permit(tags: %i[id name])
       else
         params.permit(f => [])
@@ -1068,6 +1136,16 @@ class PostsController < ApplicationController
 
     result.permit!
     result.to_h
+  end
+
+  def skip_validations_allowed?
+    return true if current_user.admin?
+
+    key =
+      request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY] ||
+        request[Auth::DefaultCurrentUserProvider::API_KEY]
+
+    ApiKey.active.with_key(key).exists?(user_id: nil)
   end
 
   def editable_topic_custom_fields(params_key)
@@ -1124,9 +1202,12 @@ class PostsController < ApplicationController
   end
 
   def find_post_from_params_by_date
+    topic = Topic.with_deleted.find_by(id: params[:topic_id])
+    raise Discourse::NotFound unless guardian.can_see?(topic)
+
     by_date_finder =
       TopicView
-        .new(params[:topic_id], current_user)
+        .new(topic, current_user)
         .filtered_posts
         .where("created_at >= ?", Time.zone.parse(params[:date]))
         .order("created_at ASC")
@@ -1146,7 +1227,7 @@ class PostsController < ApplicationController
       raise Discourse::NotFound unless guardian.can_moderate_topic?(post.topic)
     end
 
-    guardian.ensure_can_see!(post)
+    raise Discourse::NotFound unless guardian.can_see?(post)
 
     post
   end

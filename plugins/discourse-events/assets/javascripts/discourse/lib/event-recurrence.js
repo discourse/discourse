@@ -1,12 +1,15 @@
 import { i18n } from "discourse-i18n";
+import { eventDateInTimezone } from "./raw-event-helper.js";
 
 const ORDINALS = ["first", "second", "third", "fourth"];
 
 export function recurrenceRef(event) {
+  const anchor = event.recurrenceAnchorStartsAt || event.startsAt;
+
   if (event.allDay) {
-    return moment(event.startsAt, "YYYY-MM-DD");
+    return moment(anchor, "YYYY-MM-DD");
   }
-  return moment(event.startsAt).tz(event.timezone || "UTC");
+  return eventDateInTimezone(anchor, event.timezone);
 }
 
 export function recurrenceContext(ref) {

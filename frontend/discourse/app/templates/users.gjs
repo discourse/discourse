@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import DirectoryTable from "discourse/components/directory-table";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -34,16 +32,15 @@ export default <template>
           <span>
             <PluginOutlet
               @name="users-top"
-              @connectorTagName="div"
               @outletArgs={{lazyHash model=@controller.model}}
             />
           </span>
           <div class="directory-controls">
             <div class="period-controls">
               <PeriodChooser
-                @period={{@controller.period}}
-                @onChange={{fn (mut @controller.period)}}
                 @fullDay={{false}}
+                @onChange={{fn (mut @controller.period)}}
+                @period={{@controller.period}}
               />
               {{#if @controller.lastUpdatedAt}}
                 <div class="directory-last-updated">
@@ -52,19 +49,19 @@ export default <template>
                 </div>
               {{/if}}
             </div>
+            <label class="total-rows">
+              {{#if @controller.model.totalRows}}
+                {{i18n
+                  "directory.total_rows"
+                  count=@controller.model.totalRows
+                }}
+              {{/if}}
+            </label>
             <div class="inline-form">
-              <label class="total-rows">
-                {{#if @controller.model.totalRows}}
-                  {{i18n
-                    "directory.total_rows"
-                    count=@controller.model.totalRows
-                  }}
-                {{/if}}
-              </label>
               <Input
-                @value={{readonly @controller.nameInput}}
-                placeholder={{i18n "directory.filter_name"}}
                 class="filter-name no-blur"
+                placeholder={{i18n "directory.filter_name"}}
+                @value={{readonly @controller.nameInput}}
                 {{on
                   "input"
                   (withEventValue @controller.onUsernameFilterChanged)
@@ -72,18 +69,18 @@ export default <template>
               />
               {{#if @controller.showGroupFilter}}
                 <ComboBox
-                  @value={{@controller.group}}
+                  class="directory-group-selector"
                   @content={{@controller.groupOptions}}
                   @onChange={{@controller.groupChanged}}
                   @options={{hash none="directory.group.all"}}
-                  class="directory-group-selector"
+                  @value={{@controller.group}}
                 />
               {{/if}}
               {{#if @controller.currentUser.staff}}
                 <DButton
-                  @icon="wrench"
-                  @action={{@controller.showEditColumnsModal}}
                   class="btn-default open-edit-columns-btn"
+                  @action={{@controller.showEditColumnsModal}}
+                  @icon="wrench"
                 />
               {{/if}}
               <PluginOutlet
@@ -96,11 +93,11 @@ export default <template>
           <DConditionalLoadingSpinner @condition={{@controller.isLoading}}>
             {{#if @controller.model.content}}
               <DirectoryTable
-                @items={{@controller.model.content}}
-                @columns={{@controller.columns}}
-                @showTimeRead={{@controller.showTimeRead}}
-                @order={{@controller.order}}
                 @asc={{@controller.asc}}
+                @columns={{@controller.columns}}
+                @items={{@controller.model.content}}
+                @order={{@controller.order}}
+                @showTimeRead={{@controller.showTimeRead}}
                 @updateOrderAndAsc={{@controller.updateOrderAndAsc}}
               />
               <DConditionalLoadingSpinner

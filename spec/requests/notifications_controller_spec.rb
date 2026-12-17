@@ -29,6 +29,32 @@ def delete_notification(resp_code, matcher)
 end
 
 RSpec.describe NotificationsController do
+  describe "#index" do
+    it "hides reviewable titles in recent notifications and history after losing category access" do
+      SiteSetting.enable_mentions = true
+      admin = Fabricate(:admin)
+      moderator = Fabricate(:moderator)
+      reviewable = Fabricate(:reviewable_flagged_post)
+      ReviewableNote.create!(reviewable: reviewable, user: admin, content: "@#{moderator.username}")
+      sign_in(moderator)
+
+      get "/notifications.json", params: { recent: true }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["notifications"].size).to eq(1)
+
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      reviewable.topic.update!(category: category)
+      reviewable.update!(category: category)
+
+      [true, false].each do |recent|
+        get "/notifications.json", params: { recent: recent ? true : nil }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["notifications"]).to be_empty
+        expect(response.body).not_to include(reviewable.topic.title)
+      end
+    end
+  end
+
   context "when logged in" do
     context "as normal user" do
       fab!(:user) { sign_in(Fabricate(:user)) }
@@ -38,12 +64,12 @@ RSpec.describe NotificationsController do
       end
 
       describe "#index" do
-        it "should succeed for recent" do
+        it "returns recent notifications" do
           get "/notifications", params: { recent: true }
           expect(response.status).to eq(200)
         end
 
-        it "should succeed for history" do
+        it "returns notification history" do
           get "/notifications.json"
 
           expect(response.status).to eq(200)
@@ -54,38 +80,38 @@ RSpec.describe NotificationsController do
           expect(notifications.first["id"]).to eq(notification.id)
         end
 
-        it "should mark notifications as viewed" do
+        it "marks notifications as viewed" do
           expect(user.reload.unread_notifications).to eq(1)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
 
           get "/notifications.json", params: { recent: true }
 
           expect(response.status).to eq(200)
           expect(user.reload.unread_notifications).to eq(0)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
         end
 
-        it "should not mark notifications as viewed if silent param is present" do
+        it "does not mark notifications viewed with the silent parameter" do
           expect(user.reload.unread_notifications).to eq(1)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
 
           get "/notifications.json", params: { recent: true, silent: true }
 
           expect(response.status).to eq(200)
           expect(user.reload.unread_notifications).to eq(1)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
         end
 
-        it "should not mark notifications as viewed in readonly mode" do
+        it "does not mark notifications viewed in read-only mode" do
           Discourse.received_redis_readonly!
           expect(user.reload.unread_notifications).to eq(1)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
 
           get "/notifications.json", params: { recent: true, silent: true }
 
           expect(response.status).to eq(200)
           expect(user.reload.unread_notifications).to eq(1)
-          expect(user.reload.total_unread_notifications).to eq(1)
+          expect(user.reload.notifications.unread.count).to eq(1)
         ensure
           Discourse.clear_redis_readonly!
         end
@@ -99,26 +125,105 @@ RSpec.describe NotificationsController do
                            }
         end
 
-        it "respects limit param and properly bumps offset for load_more_notifications URL" do
-          7.times { notification = Fabricate(:notification, user: user) }
+        it "pages through every notification by following load_more_notifications" do
+          created_at = 1.hour.ago
+          7.times { Fabricate(:notification, user: user, created_at:) }
+          expected = user.notifications.order(created_at: :desc, id: :desc).pluck(:id)
 
-          get "/notifications.json", params: { username: user.username, limit: 2 }
-          expect(response.parsed_body["notifications"].count).to eq(2)
-          expect(response.parsed_body["load_more_notifications"]).to eq(
-            "/notifications?limit=2&offset=2&username=#{user.username}",
-          )
+          paged = []
+          url = "/notifications.json?limit=2&username=#{user.username}"
 
-          # Same as response above but we need .json added before query params.
-          get "/notifications.json?limit=2&offset=2&username=#{user.username}"
-          expect(response.parsed_body["load_more_notifications"]).to eq(
-            "/notifications?limit=2&offset=4&username=#{user.username}",
-          )
+          while url
+            get url
+            page = response.parsed_body
+            expect(page["notifications"].size).to be <= 2
+            paged.concat(page["notifications"].map { |notification| notification["id"] })
+            url = page["load_more_notifications"]&.sub("/notifications?", "/notifications.json?")
+          end
 
-          # We are seeing that the offset is increasing properly and limit is staying the same
-          get "/notifications.json?limit=2&offset=4&username=#{user.username}"
-          expect(response.parsed_body["load_more_notifications"]).to eq(
-            "/notifications?limit=2&offset=6&username=#{user.username}",
-          )
+          expect(paged).to eq(expected)
+        end
+
+        it "keeps paging after the last notification of a page is deleted" do
+          3.times { Fabricate(:notification, user: user) }
+          expected = user.notifications.order(created_at: :desc, id: :desc).pluck(:id)
+
+          get "/notifications.json", params: { username: user.username, limit: 1 }
+          first_page = response.parsed_body
+          Notification.find(first_page["notifications"].last["id"]).destroy!
+
+          get first_page["load_more_notifications"].sub("/notifications?", "/notifications.json?")
+          expect(response.parsed_body["notifications"].map { |n| n["id"] }).to eq([expected.second])
+        end
+
+        it "returns an empty page for a limit of zero" do
+          Fabricate(:notification, user: user)
+
+          get "/notifications.json", params: { username: user.username, limit: 0 }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["notifications"]).to be_empty
+        end
+
+        it "rejects a malformed cursor" do
+          get "/notifications.json",
+              params: {
+                username: user.username,
+                before_id: 1,
+                before_created_at: "yesterday",
+              }
+          expect(response.status).to eq(400)
+        end
+
+        it "rejects a cursor missing its id" do
+          get "/notifications.json",
+              params: {
+                username: user.username,
+                before_created_at: Time.zone.now.iso8601,
+              }
+          expect(response.status).to eq(400)
+        end
+
+        it "rejects a cursor id larger than any notification id" do
+          get "/notifications.json",
+              params: {
+                username: user.username,
+                before_created_at: Time.zone.now.iso8601,
+                before_id: "9" * 30,
+              }
+          expect(response.status).to eq(400)
+        end
+
+        it "rejects offset pagination" do
+          get "/notifications.json", params: { username: user.username, offset: 60 }
+          expect(response.status).to eq(400)
+        end
+
+        it "ignores an unknown filter without echoing it back" do
+          2.times { Fabricate(:notification, user: user) }
+
+          get "/notifications.json",
+              params: {
+                username: user.username,
+                limit: 1,
+                filter: {
+                  nested: "value",
+                },
+              }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["load_more_notifications"]).not_to include("nested")
+        end
+
+        it "only sends a load_more_notifications URL while more notifications exist" do
+          3.times { Fabricate(:notification, user: user) }
+          total = user.notifications.count
+
+          get "/notifications.json", params: { username: user.username, limit: total - 1 }
+          expect(response.parsed_body["notifications"].count).to eq(total - 1)
+          expect(response.parsed_body).to include("load_more_notifications")
+
+          get "/notifications.json", params: { username: user.username, limit: total }
+          expect(response.parsed_body["notifications"].count).to eq(total)
+          expect(response.parsed_body).not_to include("load_more_notifications")
         end
 
         it "get notifications with all filters" do
@@ -206,7 +311,7 @@ RSpec.describe NotificationsController do
             )
           end
 
-          it "should not bump last seen reviewable in readonly mode" do
+          it "does not update the last-seen reviewable in read-only mode" do
             user.update!(admin: true)
 
             Discourse.received_redis_readonly!
@@ -219,14 +324,14 @@ RSpec.describe NotificationsController do
             Discourse.clear_redis_readonly!
           end
 
-          it "should not bump last seen reviewable if the user can't see reviewables" do
+          it "does not update the last-seen reviewable without review access" do
             expect {
               get "/notifications.json", params: { recent: true, bump_last_seen_reviewable: true }
               expect(response.status).to eq(200)
             }.not_to change { user.reload.last_seen_reviewable_id }
           end
 
-          it "should not bump last seen reviewable if the silent param is present" do
+          it "does not update the last-seen reviewable with the silent parameter" do
             user.update!(admin: true)
 
             expect {
@@ -240,7 +345,7 @@ RSpec.describe NotificationsController do
             }.not_to change { user.reload.last_seen_reviewable_id }
           end
 
-          it "should not bump last seen reviewable if the bump_last_seen_reviewable param is not present" do
+          it "does not update the last-seen reviewable without the bump parameter" do
             user.update!(admin: true)
 
             expect {
@@ -370,10 +475,25 @@ RSpec.describe NotificationsController do
             expect(response.status).to eq(200)
             expect(response.parsed_body["notifications"].map { |n| n["id"] }).to eq([liked1.id])
           end
+
+          it "filters the full list and keeps the types in the load more URL" do
+            get "/notifications.json", params: { filter_by_types: "liked", limit: 1 }
+
+            expect(response.parsed_body["notifications"].map { |n| n["id"] }).to eq([liked1.id])
+            expect(response.parsed_body["load_more_notifications"]).to include(
+              "filter_by_types=liked",
+            )
+          end
+
+          it "rejects types that are not a comma separated string" do
+            get "/notifications.json", params: { filter_by_types: %w[liked] }
+
+            expect(response.status).to eq(400)
+          end
         end
 
         context "when username params is not valid" do
-          it "should raise the right error" do
+          it "returns the permission error" do
             get "/notifications.json", params: { username: "somedude" }
             expect(response.status).to eq(404)
           end
@@ -505,6 +625,34 @@ RSpec.describe NotificationsController do
           end
         end
 
+        context "with names disabled" do
+          fab!(:mentioner) { Fabricate(:user, name: "Hidden Mentioner Name") }
+
+          before { SiteSetting.enable_names = false }
+
+          it "does not expose a mentioner's full name" do
+            post = Fabricate(:post, user: mentioner, raw: "@#{user.username}")
+            PostAlerter.post_created(post)
+
+            mention_notification =
+              user.notifications.find_by!(
+                notification_type: Notification.types[:mentioned],
+                topic: post.topic,
+              )
+            expect(mention_notification.data_hash).not_to have_key(:display_name)
+
+            get "/notifications.json"
+
+            expect(response.status).to eq(200)
+            notification =
+              response.parsed_body["notifications"].find do |item|
+                item["id"] == mention_notification.id
+              end
+            expect(notification["data"]).not_to have_key("display_name")
+            expect(response.body).not_to include(mentioner.name)
+          end
+        end
+
         context "with user-menu avatars enabled and names disabled" do
           fab!(:liker) { Fabricate(:user, name: "Hidden Liker Name") }
           fab!(:liked_post) { Fabricate(:post, user: user) }
@@ -562,7 +710,7 @@ RSpec.describe NotificationsController do
 
           it "displays the localized fancy title in the user's locale when content_localization_enabled enabled" do
             SiteSetting.content_localization_enabled = true
-            SiteSetting.allow_user_locale = true
+            SiteSetting.allowed_user_locales = "all"
             user.update!(locale: "ja")
 
             get "/notifications.json"
@@ -574,7 +722,7 @@ RSpec.describe NotificationsController do
 
           it "does not display the localized fancy title in the user's locale when content_localization_enabled disabled" do
             SiteSetting.content_localization_enabled = false
-            SiteSetting.allow_user_locale = true
+            SiteSetting.allowed_user_locales = "all"
             user.update!(locale: "ja")
 
             get "/notifications.json"
@@ -586,7 +734,7 @@ RSpec.describe NotificationsController do
         end
       end
 
-      it "should succeed" do
+      it "marks every notification as read" do
         put "/notifications/mark-read.json"
         expect(response.status).to eq(200)
       end
@@ -605,14 +753,14 @@ RSpec.describe NotificationsController do
 
       it "updates the `read` status" do
         expect(user.reload.unread_notifications).to eq(1)
-        expect(user.reload.total_unread_notifications).to eq(1)
+        expect(user.reload.notifications.unread.count).to eq(1)
 
         put "/notifications/mark-read.json"
 
         expect(response.status).to eq(200)
         user.reload
         expect(user.reload.unread_notifications).to eq(0)
-        expect(user.reload.total_unread_notifications).to eq(0)
+        expect(user.reload.notifications.unread.count).to eq(0)
       end
 
       describe "#create" do
@@ -651,6 +799,21 @@ RSpec.describe NotificationsController do
               notification.reload
             }.not_to change { notification.read }
           end
+        end
+
+        it "rejects a malformed id or types instead of marking everything as read" do
+          [
+            { id: false },
+            { id: [notification.id] },
+            { dismiss_types: "," },
+            { dismiss_types: %w[liked] },
+          ].each do |params|
+            put "/notifications/mark-read.json", params:, as: :json
+
+            expect(response.status).to eq(400)
+          end
+
+          expect(notification.reload.read).to eq(false)
         end
 
         context "when targeting notifications by type" do
@@ -737,7 +900,7 @@ RSpec.describe NotificationsController do
 
   context "when not logged in" do
     describe "#index" do
-      it "should raise an error" do
+      it "requires authentication" do
         get "/notifications.json", params: { recent: true }
         expect(response.status).to eq(403)
       end

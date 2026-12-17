@@ -15,15 +15,58 @@ es:
           name: "Generador de consultas del explorador de datos"
           description: "Genera consultas SQL para el explorador de datos a partir de lenguaje natural"
       tool_help:
+        find_queries: "Busca consultas existentes del Explorador de datos que puedan servir de ejemplo"
         run_sql: "Ejecuta una consulta SQL y devuelve resultados"
+        submit_query: "Envía la consulta final generada"
       tool_summary:
+        find_queries: "Buscando consultas de ejemplo"
         run_sql: "Ejecutando consulta SQL"
+        submit_query: "Enviando consulta generada"
       tool_description:
+        find_queries: "Se encontraron consultas de ejemplo para %{search}"
         run_sql: "Consulta SQL ejecutada"
+        submit_query: "Se envió la consulta generada %{name}"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Generando y probando un borrador de consulta"
+      create_summary: "¿Guardar esta consulta del Explorador de datos?"
+      not_allowed: "Solo los administradores pueden crear consultas del Explorador de datos."
+      invalid_request: "La solicitud de consulta está vacía o es demasiado larga. Proporciona una descripción más corta."
+      invalid_draft: "Esta referencia al borrador de consulta no es válida, no está disponible o ha caducado. Genera un nuevo borrador."
+      incomplete_draft: "Al borrador de consulta generado le falta el nombre o el SQL. Genera un nuevo borrador."
+      requester_not_admin: "El administrador que solicitó esta consulta ya no tiene acceso de administrador. Solicita un nuevo borrador desde una cuenta de administrador."
+      approval_required: "Para guardar esta consulta se requiere la aprobación de una persona."
+      draft_used: "Este borrador de consulta ya se ha utilizado o se está guardando. Genera un nuevo borrador."
+      generation_failed: "No se ha podido generar la consulta. Inténtalo de nuevo o reformula tu solicitud."
+      creation_failed: "No se ha podido guardar la consulta. No se ha creado ninguna consulta."
+      unavailable_prompt: "La creación de consultas de Data Explorer no está disponible en esta conversación. Motivo: %{reason} Cuando un administrador te pida que crees una consulta de Data Explorer, indícale este motivo. No te limites a decir que no tienes una herramienta ni lo envíes a Data Explorer sin explicarle el porqué."
+      availability:
+        available: "La creación de consultas del Explorador de datos está disponible. Para guardar se requiere una aprobación explícita."
+        restricted: "La creación de consultas del Explorador de datos no está disponible en este sitio."
+        disabled: "Data Explorer o Discourse AI está desactivado. Un administrador debe activar los plugins necesarios antes de poder crear consultas."
+        generation_disabled: "La generación de consultas con IA está desactivada. Un administrador debe activarla antes de poder crear consultas a través del chat."
+        unconfigured: "El modelo de IA de generación de consultas de Data Explorer no está configurado o no se puede utilizar."
+    mcp:
+      query_failed: "No se ha podido ejecutar la consulta: %{message}"
+      query_not_found: "Consulta no encontrada"
+      groups_not_found: "Uno o más grupos no existen."
+      no_changes: "Proporciona al menos un campo de la consulta para actualizar."
+      invalid_fields: "Los campos de la consulta no pueden contener caracteres nulos. El nombre y el SQL no pueden estar en blanco."
     ai:
       error_agent_not_configured: "El agente de IA no está configurado. Revisa los ajustes de las funciones de IA."
       error_no_sql_returned: "La IA no devolvió una consulta SQL válida. Inténtalo de nuevo o escribe la consulta manualmente."
+    errors:
+      query_execution_failed: "No se ha podido ejecutar la consulta."
+      tags_contain_comma: "no pueden contener comas"
+      tags_exceed_count: "están limitadas a %{max} por consulta, sin contar las etiquetas automáticas"
+      tags_exceed_length: "están limitadas a %{max} caracteres cada una"
+      tags_include_custom_tag: "no pueden incluir la etiqueta «custom», que está reservada para las consultas creadas por los usuarios"
+      tags_include_default_tag: "no pueden incluir la etiqueta «default», que está reservada para las consultas del sistema"
+      tool_not_allowed: "No tienes permiso para usar esta herramienta"
+    discourse_workflows:
+      sql_action:
+        no_query_selected: "No se ha seleccionado ninguna consulta."
+        no_sql_provided: "No se ha proporcionado ninguna consulta SQL."
   discourse_automation:
     scriptables:
       recurring_data_explorer_result_pm:
@@ -61,3 +104,8 @@ es:
 
           Informe creado a las %{created_at} (%{timezone})
       upload_appendix: "Apéndice: [%{filename}|archivo adjunto](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Ver y ejecutar consultas de Data Explorer"
+        mcp_data_explorer_write: "Crear, editar y eliminar consultas de Data Explorer"

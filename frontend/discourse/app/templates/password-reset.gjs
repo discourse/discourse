@@ -1,5 +1,4 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { Input } from "@ember/component";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";
 import bodyClass from "discourse/helpers/body-class";
@@ -21,6 +20,9 @@ export default <template>
     <form class="change-password-form login-left-side">
       {{#if @controller.successMessage}}
         <p>{{@controller.successMessage}}</p>
+        {{#if @controller.loginError}}
+          <p class="alert alert-error">{{@controller.loginError}}</p>
+        {{/if}}
 
         {{#if @controller.requiresApproval}}
           <p>{{i18n "login.not_approved"}}</p>
@@ -46,38 +48,38 @@ export default <template>
 
           {{#if @controller.displaySecurityKeyForm}}
             <SecurityKeyForm
+              @action={{@controller.authenticateSecurityKey}}
+              @backupEnabled={{@controller.backupEnabled}}
+              @otherMethodAllowed={{@controller.otherMethodAllowed}}
               @setSecondFactorMethod={{fn
                 (mut @controller.selectedSecondFactorMethod)
               }}
-              @backupEnabled={{@controller.backupEnabled}}
               @totpEnabled={{@controller.secondFactorRequired}}
-              @otherMethodAllowed={{@controller.otherMethodAllowed}}
-              @action={{@controller.authenticateSecurityKey}}
             />
           {{else}}
             <SecondFactorForm
+              @backupEnabled={{@controller.backupEnabled}}
+              @isLogin={{false}}
               @secondFactorMethod={{@controller.selectedSecondFactorMethod}}
               @secondFactorToken={{@controller.secondFactorToken}}
-              @backupEnabled={{@controller.backupEnabled}}
               @totpEnabled={{@controller.secondFactorRequired}}
-              @isLogin={{false}}
             >
               <DSecondFactorInput
+                id="second-factor"
+                value={{@controller.secondFactorToken}}
                 @onChange={{fn (mut @controller.secondFactorToken)}}
                 @secondFactorMethod={{@controller.selectedSecondFactorMethod}}
-                value={{@controller.secondFactorToken}}
-                id="second-factor"
               />
             </SecondFactorForm>
           {{/if}}
 
           {{#unless @controller.displaySecurityKeyForm}}
             <DButton
-              @isLoading={{@controller.isLoading}}
-              @action={{@controller.submit}}
-              @label="submit"
-              type="submit"
               class="btn-primary"
+              type="submit"
+              @action={{@controller.submit}}
+              @isLoading={{@controller.isLoading}}
+              @label="submit"
             />
           {{/unless}}
         {{else}}
@@ -89,12 +91,13 @@ export default <template>
 
           <div class="input">
             <DPasswordField
-              @value={{@controller.accountPassword}}
-              @capsLockOn={{@controller.capsLockOn}}
-              type={{if @controller.maskPassword "password" "text"}}
-              autofocus="autofocus"
               autocomplete="new-password"
+              autofocus="autofocus"
+              class="change-password-form__password"
               id="new-account-password"
+              type={{if @controller.maskPassword "password" "text"}}
+              @capsLockOn={{@controller.capsLockOn}}
+              @value={{@controller.accountPassword}}
             />
             <div class="change-password__password-info">
               <div class="change-password_tip-validation">
@@ -116,12 +119,23 @@ export default <template>
             </div>
           </div>
 
+          {{#if @controller.model.has_connected_apps}}
+            <label class="checkbox-label change-password-form__revoke-apps">
+              <Input
+                class="change-password-form__revoke-apps-checkbox"
+                @checked={{@controller.revokeConnectedApps}}
+                @type="checkbox"
+              />
+              {{i18n "user.change_password.revoke_apps"}}
+            </label>
+          {{/if}}
+
           <DButton
-            @isLoading={{@controller.isLoading}}
-            @action={{@controller.submit}}
-            @label="user.change_password.set_password"
-            type="submit"
             class="btn-primary"
+            type="submit"
+            @action={{@controller.submit}}
+            @isLoading={{@controller.isLoading}}
+            @label="user.change_password.set_password"
           />
         {{/if}}
       {{/if}}

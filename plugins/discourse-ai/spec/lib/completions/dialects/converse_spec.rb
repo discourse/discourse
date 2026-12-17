@@ -18,6 +18,54 @@ RSpec.describe DiscourseAi::Completions::Dialects::Converse do
       expect(translated.messages).to eq([{ role: "user", content: [{ text: "admin: Who am I?" }] }])
     end
 
+    it "sends text and shortened tool results as JSON objects" do
+      results = ["plain text result", "{\"rows\":[1,2\n[… 40 characters omitted]\n]}", "[1,2]"]
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          nil,
+          messages: [
+            { type: :user, content: "Read" },
+            *results.each_with_index.flat_map do |result, index|
+              [
+                { type: :tool_call, id: "call-#{index}", name: "read", content: "{}" },
+                { type: :tool, id: "call-#{index}", name: "read", content: result },
+              ]
+            end,
+          ],
+        )
+
+      json =
+        described_class
+          .new(prompt, model)
+          .translate
+          .messages
+          .flat_map { |message| message[:content] }
+          .filter_map { |block| block.dig(:tool_result, :content, 0, :json) }
+
+      expect(json).to eq([{ result: results[0] }, { result: results[1] }, [1, 2]])
+    end
+
+    it "records a skip for a document it cannot render as text" do
+      model.update!(allowed_attachment_types: ["pdf"])
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          nil,
+          messages: [{ type: :user, content: ["Read this: ", { upload_id: 123 }] }],
+        )
+      prompt.upload_skips = []
+
+      allow(DiscourseAi::Completions::UploadEncoder).to receive(:encode).and_return(
+        [{ kind: :document, filename: "report.pdf", mime_type: "application/pdf", base64: "eA==" }],
+      )
+
+      translated = described_class.new(prompt, model).translate
+
+      expect(translated.messages).to eq([{ role: "user", content: [{ text: "Read this: " }] }])
+      expect(prompt.upload_skips).to eq(
+        [{ upload_id: 123, filename: "report.pdf", message: "not accepted by this model" }],
+      )
+    end
+
     it "keeps participant names with text that follows an image" do
       model.update!(vision_enabled: true)
       prompt =

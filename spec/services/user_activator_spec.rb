@@ -1,8 +1,28 @@
 # frozen_string_literal: true
 
-RSpec.describe UserActivator do
+describe UserActivator do
   fab!(:user)
   let!(:email_token) { Fabricate(:email_token, user: user) }
+
+  describe ".activate" do
+    fab!(:moderator)
+
+    it "activates a user and records the staff action" do
+      inactive_user = Fabricate(:inactive_user)
+      inactive_user.email_tokens.update_all(confirmed: false, expired: true)
+
+      expect do described_class.activate(moderator.guardian, inactive_user) end.to change {
+        UserHistory.where(
+          action: UserHistory.actions[:activate_user],
+          acting_user_id: moderator.id,
+          target_user_id: inactive_user.id,
+        ).count
+      }.by(1)
+
+      expect(inactive_user.reload).to be_active
+      expect(inactive_user).to be_email_confirmed
+    end
+  end
 
   describe "email_activator" do
     let(:activator) { EmailActivator.new(user, nil, nil, nil) }
@@ -38,6 +58,31 @@ RSpec.describe UserActivator do
       message = activator.activate
       expect(Jobs::SendSystemMessage.jobs.last["args"].first["message_type"]).to eq("welcome_user")
       expect(message).to eq(I18n.t("login.active"))
+    end
+  end
+
+  describe "#success_message" do
+    it "returns the activation email message for an inactive user" do
+      inactive_user = Fabricate(:inactive_user)
+      activator = described_class.new(inactive_user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(
+        I18n.t("login.activate_email", email: inactive_user.email),
+      )
+    end
+
+    it "returns the wait approval message for an active user when must_approve_users is enabled" do
+      SiteSetting.must_approve_users = true
+      activator = described_class.new(user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(I18n.t("login.wait_approval"))
+    end
+
+    it "returns the activation email message instead of active message when user is already active" do
+      SiteSetting.must_approve_users = false
+      activator = described_class.new(user, nil, nil, nil)
+
+      expect(activator.success_message).to eq(I18n.t("login.activate_email", email: user.email))
     end
   end
 end

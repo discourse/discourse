@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -18,6 +17,8 @@ export default class AuthTokenComponent extends Component {
   @service currentUser;
 
   @tracked expanded = false;
+
+  /** @type {{ cooked: string, excerpt: string } | null} */
   @tracked latestPost = null;
 
   constructor() {
@@ -43,8 +44,8 @@ export default class AuthTokenComponent extends Component {
 
   <template>
     <DModal
-      @title={{i18n "user.auth_tokens.was_this_you"}}
       @closeModal={{@closeModal}}
+      @title={{i18n "user.auth_tokens.was_this_you"}}
     >
       <:body>
         <div>

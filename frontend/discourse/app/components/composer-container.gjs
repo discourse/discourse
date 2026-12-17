@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -21,8 +20,10 @@ import ComposerUserSelector from "discourse/components/composer-user-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { LandscapeComposerQuery } from "discourse/lib/composer/composer-position";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import {
   dampenedOverdrag,
   shouldDeferSwipeToContent,
@@ -33,7 +34,7 @@ import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
-import { or } from "discourse/truth-helpers";
+import { capabilities } from "discourse/services/capabilities";
 import DButton from "discourse/ui-kit/d-button";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
@@ -74,18 +75,61 @@ const trackFieldsHeight = modifier((element, [enabled]) => {
   };
 });
 
+const fitLandscapeComposer = modifier((control, [enabled]) => {
+  const viewport = window.visualViewport;
+  if (!enabled || !viewport) {
+    return;
+  }
+
+  // ChromeOS can pan to the focused editor without changing the viewport height.
+  const chromeOSViewport = capabilities.isChromeOS ? viewport : null;
+
+  function fitToKeyboard() {
+    if (viewport.scale !== 1) {
+      return;
+    }
+    control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
+    if (chromeOSViewport) {
+      control.style.setProperty(
+        "--composer-viewport-top",
+        `${chromeOSViewport.offsetTop}px`
+      );
+    }
+  }
+
+  const observer = new ResizeObserver(() => {
+    const focused = document.activeElement;
+    if (focused?.matches(".d-editor-input") && control.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
+  observer.observe(control);
+
+  fitToKeyboard();
+  viewport.addEventListener("resize", fitToKeyboard);
+  chromeOSViewport?.addEventListener("scroll", fitToKeyboard);
+  return () => {
+    viewport.removeEventListener("resize", fitToKeyboard);
+    chromeOSViewport?.removeEventListener("scroll", fitToKeyboard);
+    observer.disconnect();
+    control.style.removeProperty("--composer-vh");
+    control.style.removeProperty("--composer-viewport-top");
+  };
+});
+
 const PmUserSelector = <template>
   <div class="user-selector">
     <ComposerUserSelector
-      @topicId={{@topicId}}
-      @recipients={{@model.targetRecipients}}
-      @hasGroups={{@model.hasTargetGroups}}
-      @focusTarget={{@focusTarget}}
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
+      @focusTarget={{@focusTarget}}
+      @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
+      @topicId={{@topicId}}
     />
     {{#if @showWarning}}
       <label class="add-warning">
-        <Input @type="checkbox" @checked={{@model.isWarning}} />
+        <Input @checked={{@model.isWarning}} @type="checkbox" />
         <span>{{i18n "composer.add_warning"}}</span>
       </label>
     {{/if}}
@@ -114,6 +158,37 @@ export default class ComposerContainer extends Component {
     return this.siteSettings.enable_composer_redesign;
   }
 
+  get scrollableLandscape() {
+    return (
+      this.composerRedesign &&
+      this.composer.get("model.viewOpenOrFullscreen") &&
+      !this.composer.hasFormTemplate &&
+      this._landscapeMatches.value
+    );
+  }
+
+  @cached
+  get _landscapeMatches() {
+    const query = new LandscapeComposerQuery();
+    const matches = tracked(query.matches);
+    const stopWatching = query.onChange(() => {
+      matches.value = query.matches;
+    });
+    registerDestructor(this, stopWatching);
+    return matches;
+  }
+
+  get availableContentLocalizationLocales() {
+    const originalPostLocale = this.composer.model?.post?.locale;
+
+    return this.siteSettings.available_content_localization_locales
+      .filter(({ value }) => !isSameLocale(value, originalPostLocale))
+      .map(({ value }) => ({
+        name: this.languageNameLookup.getLanguageName(value),
+        value,
+      }));
+  }
+
   @action
   onSwipeStart(state, event) {
     // :focus-within keeps the match when a NodeView input inside the editor
@@ -125,6 +200,7 @@ export default class ComposerContainer extends Component {
     if (
       !editor ||
       !state.goingDown() ||
+      this.scrollableLandscape ||
       shouldDeferSwipeToContent(state, state.element)
     ) {
       event.preventDefault();
@@ -184,17 +260,6 @@ export default class ComposerContainer extends Component {
   @action
   setToolbarPortalTarget(element) {
     this.toolbarPortalTarget = element;
-  }
-
-  get availableContentLocalizationLocales() {
-    const originalPostLocale = this.composer.model?.post?.locale;
-
-    return this.siteSettings.available_content_localization_locales
-      .filter(({ value }) => value !== originalPostLocale)
-      .map(({ value }) => ({
-        name: this.languageNameLookup.getLanguageName(value),
-        value,
-      }));
   }
 
   @action
@@ -282,6 +347,10 @@ export default class ComposerContainer extends Component {
     this.keyValueStore.set({ key: "composerHeight", value: `${size}px` });
   }
 
+  composerResized() {
+    this.appEvents.trigger("composer:resized");
+  }
+
   _triggerComposerResized() {
     this.composerResizeDebounceHandler = discourseDebounce(
       this,
@@ -290,37 +359,35 @@ export default class ComposerContainer extends Component {
     );
   }
 
-  composerResized() {
-    this.appEvents.trigger("composer:resized");
-  }
-
   <template>
     <ComposerBody
-      @composer={{this.composer.model}}
-      @showPreview={{this.composer.isPreviewVisible}}
-      @openIfDraft={{this.composer.openIfDraft}}
-      @typed={{this.composer.typed}}
+      class={{if this.scrollableLandscape "--scrollable-landscape"}}
       @cancelled={{this.composer.cancelled}}
+      @composer={{this.composer.model}}
+      @openIfDraft={{this.composer.openIfDraft}}
       @save={{this.composer.saveAction}}
+      @showPreview={{this.composer.isPreviewVisible}}
+      @typed={{this.composer.typed}}
+      {{fitLandscapeComposer this.scrollableLandscape}}
     >
       <DResizeSeparator
         class="grippie"
         @axis="vertical"
-        @side="end"
-        @measure={{this.replyControl}}
         @label={{i18n "composer.resize"}}
-        @onResizeStart={{this.onResizeStart}}
+        @measure={{this.replyControl}}
         @onResize={{this.onResizeDrag}}
         @onResizeEnd={{this.onResizeEnd}}
+        @onResizeStart={{this.onResizeStart}}
+        @side="end"
       />
       {{#if this.composer.visible}}
         {{htmlClass (if this.composer.isPreviewVisible "composer-has-preview")}}
 
         {{#unless this.site.mobileView}}
           <ComposerMessages
-            @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
             @addLinkLookup={{this.composer.addLinkLookup}}
+            @composer={{this.composer.model}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 
@@ -332,7 +399,6 @@ export default class ComposerContainer extends Component {
 
         {{#if this.composer.model.viewOpenOrFullscreen}}
           <div
-            role="dialog"
             aria-label={{this.composer.ariaLabel}}
             class="reply-area
               {{if this.composer.canEditTags 'with-tags' 'without-tags'}}
@@ -346,6 +412,7 @@ export default class ComposerContainer extends Component {
                 'with-category'
                 'without-category'
               }}"
+            role="dialog"
             {{dSwipe
               onDidStartSwipe=this.onSwipeStart
               onDidSwipe=this.onSwipe
@@ -358,7 +425,6 @@ export default class ComposerContainer extends Component {
             <span class="composer-open-plugin-outlet-container">
               <PluginOutlet
                 @name="composer-open"
-                @connectorTagName="div"
                 @outletArgs={{lazyHash model=this.composer.model}}
               />
             </span>
@@ -369,10 +435,9 @@ export default class ComposerContainer extends Component {
 
                 {{#if this.composer.showTranslationSelector}}
                   <DropdownSelectBox
-                    @nameProperty="name"
-                    @valueProperty="value"
-                    @value={{this.composer.selectedTranslationLocale}}
+                    class="translation-selector-dropdown btn-small"
                     @content={{this.availableContentLocalizationLocales}}
+                    @nameProperty="name"
                     @onChange={{this.updateSelectedTranslationLocale}}
                     @options={{hash
                       icon="language"
@@ -382,7 +447,8 @@ export default class ComposerContainer extends Component {
                       placement="bottom-start"
                       translatedNone=(i18n "composer.translations.select")
                     }}
-                    class="translation-selector-dropdown btn-small"
+                    @value={{this.composer.selectedTranslationLocale}}
+                    @valueProperty="value"
                   />
                 {{/if}}
 
@@ -399,12 +465,12 @@ export default class ComposerContainer extends Component {
 
               <ComposerToggles
                 @composeState={{this.composer.model.composeState}}
-                @showToolbar={{this.composer.showToolbar}}
-                @toggleComposer={{this.composer.toggle}}
-                @toggleToolbar={{this.composer.toggleToolbar}}
-                @toggleFullscreen={{this.composer.fullscreenComposer}}
                 @disableTextarea={{this.composer.disableTextarea}}
                 @saveAndClose={{this.composer.saveAndClose}}
+                @showToolbar={{this.composer.showToolbar}}
+                @toggleComposer={{this.composer.toggle}}
+                @toggleFullscreen={{this.composer.fullscreenComposer}}
+                @toggleToolbar={{this.composer.toggleToolbar}}
               />
             </div>
 
@@ -422,10 +488,10 @@ export default class ComposerContainer extends Component {
                     {{#unless this.composerRedesign}}
                       {{#if this.composer.model.creatingPrivateMessage}}
                         <PmUserSelector
-                          @topicId={{this.composer.topicModel.id}}
-                          @model={{this.composer.model}}
                           @focusTarget={{this.composer.focusTarget}}
+                          @model={{this.composer.model}}
                           @showWarning={{this.composer.showWarning}}
+                          @topicId={{this.composer.topicModel.id}}
                         />
                       {{/if}}
                     {{/unless}}
@@ -437,10 +503,10 @@ export default class ComposerContainer extends Component {
                       {{#if this.composerRedesign}}
                         {{#if this.composer.model.creatingPrivateMessage}}
                           <PmUserSelector
-                            @topicId={{this.composer.topicModel.id}}
-                            @model={{this.composer.model}}
                             @focusTarget={{this.composer.focusTarget}}
+                            @model={{this.composer.model}}
                             @showWarning={{this.composer.showWarning}}
+                            @topicId={{this.composer.topicModel.id}}
                           />
                         {{/if}}
                       {{/if}}
@@ -448,15 +514,14 @@ export default class ComposerContainer extends Component {
                       {{#unless this.composerRedesign}}
                         <ComposerTitle
                           @composer={{this.composer.model}}
-                          @lastValidatedAt={{this.composer.lastValidatedAt}}
                           @focusTarget={{this.composer.focusTarget}}
+                          @lastValidatedAt={{this.composer.lastValidatedAt}}
                         />
                       {{/unless}}
 
                       {{#if this.composer.model.showCategoryChooser}}
                         <div class="category-input">
                           <CategoryChooser
-                            @value={{this.composer.model.categoryId}}
                             @onChange={{this.composer.updateCategory}}
                             @options={{hash
                               disabled=this.composer.disableCategoryChooser
@@ -464,6 +529,7 @@ export default class ComposerContainer extends Component {
                               prioritizedCategoryId=this.composer.prioritizedCategoryId
                               readOnlyCategoryId=this.composer.readOnlyCategoryId
                             }}
+                            @value={{this.composer.model.categoryId}}
                           />
                           <PluginOutlet
                             @name="after-composer-category-input"
@@ -480,7 +546,6 @@ export default class ComposerContainer extends Component {
                       {{#if this.composer.canEditTags}}
                         <div class="tags-input">
                           <MiniTagChooser
-                            @value={{this.composer.model.tags}}
                             @onChange={{fn (mut this.composer.model.tags)}}
                             @options={{hash
                               disabled=this.composer.disableTagsChooser
@@ -492,6 +557,7 @@ export default class ComposerContainer extends Component {
                                 this.composerRedesign true
                               )
                             }}
+                            @value={{this.composer.model.tags}}
                           />
                           <PluginOutlet
                             @name="after-composer-tag-input"
@@ -520,7 +586,6 @@ export default class ComposerContainer extends Component {
                   <span>
                     <PluginOutlet
                       @name="composer-fields"
-                      @connectorTagName="div"
                       @outletArgs={{lazyHash
                         model=this.composer.model
                         showPreview=this.composer.isPreviewVisible
@@ -532,8 +597,8 @@ export default class ComposerContainer extends Component {
                     {{#if this.composer.model.canEditTitle}}
                       <ComposerTitle
                         @composer={{this.composer.model}}
-                        @lastValidatedAt={{this.composer.lastValidatedAt}}
                         @focusTarget={{this.composer.focusTarget}}
+                        @lastValidatedAt={{this.composer.lastValidatedAt}}
                       />
                     {{/if}}
                   {{/if}}
@@ -559,7 +624,6 @@ export default class ComposerContainer extends Component {
                   <span>
                     <PluginOutlet
                       @name="composer-fields-below"
-                      @connectorTagName="div"
                       @outletArgs={{lazyHash model=this.composer.model}}
                     />
                   </span>
@@ -625,17 +689,18 @@ export default class ComposerContainer extends Component {
                   <div class="save-or-cancel">
 
                     <DButton
-                      @action={{this.composer.cancel}}
                       class="discard-button btn-transparent"
-                      @title={{this.composer.cancelLabel}}
+                      @action={{this.composer.cancel}}
                       @label={{this.composer.cancelLabel}}
+                      @title={{this.composer.cancelLabel}}
                     />
 
                     <ComposerSaveButton
+                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
-                      @label={{this.composer.saveLabel}}
-                      @forwardEvent={{true}}
                       @disableSubmit={{this.composer.disableSubmit}}
+                      @forwardEvent={{true}}
+                      @label={{this.composer.saveLabel}}
                     />
 
                     <PluginOutlet
@@ -660,34 +725,34 @@ export default class ComposerContainer extends Component {
                 <span>
                   <PluginOutlet
                     @name="composer-fields-below"
-                    @connectorTagName="div"
                     @outletArgs={{lazyHash model=this.composer.model}}
                   />
                 </span>
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
+                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
+                    @disableSubmit={{this.composer.disableSubmit}}
+                    @forwardEvent={{true}}
                     @icon={{this.composer.saveIcon}}
                     @label={{this.composer.saveLabel}}
-                    @forwardEvent={{true}}
-                    @disableSubmit={{this.composer.disableSubmit}}
                   />
 
                   {{#unless this.site.mobileView}}
                     <DButton
-                      @action={{this.composer.cancel}}
                       class="discard-button btn-transparent"
-                      @title={{this.composer.cancelLabel}}
+                      @action={{this.composer.cancel}}
                       @label={{this.composer.cancelLabel}}
+                      @title={{this.composer.cancelLabel}}
                     />
                   {{/unless}}
 
                   {{#if this.site.mobileView}}
                     <DButton
+                      class="discard-button btn-transparent"
                       @action={{this.composer.cancel}}
                       @icon={{this.composer.cancelIcon}}
-                      class="discard-button btn-transparent"
                       @title={{this.composer.cancelLabel}}
                     />
                   {{/if}}
@@ -710,10 +775,10 @@ export default class ComposerContainer extends Component {
 
                   {{#if this.composer.allowUpload}}
                     <a
-                      id="mobile-file-upload"
+                      aria-label={{i18n "composer.upload_title"}}
                       class="btn btn-default no-text mobile-file-upload
                         {{if this.composer.isUploading 'hidden'}}"
-                      aria-label={{i18n "composer.upload_title"}}
+                      id="mobile-file-upload"
                     >
                       {{dIcon this.composer.uploadIcon}}
                     </a>
@@ -779,9 +844,9 @@ export default class ComposerContainer extends Component {
             {{#if this.composer.model.createdPost}}
               {{i18n "composer.saved"}}
               <a
+                class="permalink"
                 href={{this.composer.createdPost.url}}
                 {{on "click" this.composer.viewNewReply}}
-                class="permalink"
               >{{i18n "composer.view_new_post"}}</a>
             {{else}}
               {{i18n "composer.saving"}}
@@ -791,7 +856,7 @@ export default class ComposerContainer extends Component {
 
           <div class="draft-text">
             {{#if this.composer.model.topic}}
-              {{dIcon "share"}}
+              {{dIcon "reply"}}
               {{trustHTML this.composer.draftTitle}}
             {{else}}
               {{i18n "composer.saved_draft"}}
@@ -800,10 +865,10 @@ export default class ComposerContainer extends Component {
 
           <ComposerToggles
             @composeState={{this.composer.model.composeState}}
-            @toggleFullscreen={{this.composer.openIfDraft}}
-            @toggleComposer={{this.composer.toggle}}
-            @toggleToolbar={{this.composer.toggleToolbar}}
             @saveAndClose={{this.composer.saveAndClose}}
+            @toggleComposer={{this.composer.toggle}}
+            @toggleFullscreen={{this.composer.openIfDraft}}
+            @toggleToolbar={{this.composer.toggleToolbar}}
           />
         {{/if}}
       {{/if}}

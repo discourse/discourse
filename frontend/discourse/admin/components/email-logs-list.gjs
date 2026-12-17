@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, get } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -51,25 +50,6 @@ export default class EmailLogsList extends Component {
     });
   };
 
-  @action
-  initializeComponent() {
-    if (!this.initialized) {
-      this.initialized = true;
-
-      // router.currentURL, unlike window.location, is also correct under the
-      // test environment's mock location
-      const params = searchParamsFromPath(this.router.currentURL);
-
-      const initialValues = {};
-      this.args.filters?.forEach((filter) => {
-        initialValues[filter.property] = params.get(filter.name) || "";
-      });
-      this.filterValues = initialValues;
-
-      this.loadLogs();
-    }
-  }
-
   get sourceModel() {
     return this.args.sourceModel || EmailLog;
   }
@@ -99,6 +79,25 @@ export default class EmailLogsList extends Component {
       !this.allLoaded &&
       !this.loading
     );
+  }
+
+  @action
+  initializeComponent() {
+    if (!this.initialized) {
+      this.initialized = true;
+
+      // router.currentURL, unlike window.location, is also correct under the
+      // test environment's mock location
+      const params = searchParamsFromPath(this.router.currentURL);
+
+      const initialValues = {};
+      this.args.filters?.forEach((filter) => {
+        initialValues[filter.property] = params.get(filter.name) || "";
+      });
+      this.filterValues = initialValues;
+
+      this.loadLogs();
+    }
   }
 
   @action
@@ -207,8 +206,8 @@ export default class EmailLogsList extends Component {
               {{#each @filters as |filter|}}
                 <td>
                   <DTextField
-                    @value={{get this.filterValues filter.property}}
                     @placeholderKey={{filter.placeholder}}
+                    @value={{get this.filterValues filter.property}}
                     {{on "input" (fn this.updateFilter filter.name)}}
                   />
                 </td>

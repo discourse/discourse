@@ -17,6 +17,7 @@ class Stylesheet::Manager
   private_constant :CACHE_PATH
 
   MANIFEST_DIR = "#{Rails.root.join("tmp/cache/assets/#{Rails.env}")}"
+  VARIABLE_RENAMES_PATH = Rails.root.join("app/assets/stylesheets/variable-renames.json")
   THEME_REGEX = /_theme(_rtl)?\z/
   COLOR_SCHEME_STYLESHEET = "color_definitions"
 
@@ -189,6 +190,7 @@ class Stylesheet::Manager
       "#{Rails.root.join("app/assets/stylesheets/**/*.*css")}",
       "#{Rails.root.join("app/assets/images/**/*.*")}",
       "#{Rails.root.join("lib/stylesheet/*.rb")}",
+      VARIABLE_RENAMES_PATH.to_s,
     ]
 
     Discourse.plugins.each do |plugin|
@@ -213,9 +215,9 @@ class Stylesheet::Manager
   private_class_method :fs_assets_hash
 
   def self.cache_fullpath
-    path = "#{Rails.root.join("#{CACHE_PATH}")}"
-    return path if !Rails.env.test?
-    File.join(path, "test_#{Discourse.test_env_number}")
+    path = Rails.root.join(CACHE_PATH).to_s
+    path = File.join(path, "test_#{Discourse.test_env_number}") if Rails.env.test?
+    File.join(path, RailsMultisite::ConnectionManagement.current_db)
   end
 
   if Rails.env.test?
@@ -226,9 +228,12 @@ class Stylesheet::Manager
 
   attr_reader :theme_ids
 
-  def initialize(theme_id: nil)
+  # exclude_ids: components left out of a staff preview (see
+  # ApplicationHelper#preview_hidden_component_ids). The rest are the theme's
+  # usual stylesheets, so the cache keeps serving them.
+  def initialize(theme_id: nil, exclude_ids: [])
     @theme_id = theme_id
-    @theme_ids = Theme.transform_ids(@theme_id)
+    @theme_ids = Theme.transform_ids(@theme_id) - exclude_ids
     @themes_cache = {}
   end
 

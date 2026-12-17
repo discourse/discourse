@@ -6,6 +6,22 @@
 
 hr:
   js:
+    dsa_notice:
+      choice_title: "Nezakonito je."
+      title: "Prijavite ilegalni sadržaj"
+      email: "E-mail adresa"
+    code_editor:
+      search:
+        replace: "Zamijeni"
+        next: "Sljedeći"
+        previous: "Prethodni"
+        close: "Zatvori"
+      fold:
+        to: "za"
+      liquid:
+        sections:
+          tags: "oznake"
+          filters: "Filteri"
     user_api_key:
       authorize: "Odobriti"
       deny: "Odustani"
@@ -25,7 +41,9 @@ hr:
     access_control:
       manage:
         access_permission_editor: "Urednik"
+        access_permission_owner: "Vlasnik"
         access_permission_remove: "Ukloni"
+        grantee_removed: "Uklonjen/a je  %{name}"
     number:
       format:
         separator: "."
@@ -258,7 +276,7 @@ hr:
       pt:
         name: portugalski
       pt_BR:
-        name: portugalski
+        name: brazilski portugalski
       ro:
         name: rumunjski
       ru:
@@ -294,7 +312,6 @@ hr:
       zh_CN:
         name: kineski pojednostavljeni
     share:
-      topic_html: 'Tema: <span class="topic-title">%{topicTitle}</span>'
       post: "objava #%{postNumber} od @%{username}"
       close: "zatvori"
       twitter: "Podijeli na X"
@@ -342,6 +359,12 @@ hr:
     topic_admin_menu: "mogućnosti teme"
     skip_to_main_content: "Preskoči na glavni sadržaj"
     skip_user_nav: "Preskoči na sadržaj profila"
+    reorder:
+      removed: "Uklonjen/a je  %{label}"
+      move_up: "Pomakni gore"
+      move_down: "Pomakni dolje"
+      move_to: "premjestiti u"
+      position: "%{position} od %{total}"
     emails_are_disabled: "Administrator je globalno onemogućio sav odlazni e-mail. Neće se slati nikakve obavijesti putem e-maila."
     emails_are_disabled_no_smtp: "Sva odlazna e-pošta je onemogućena jer nije konfiguriran SMTP poslužitelj. Nije moguće slati e-poštu bilo koje vrste."
     emails_are_disabled_non_staff: "Odlazni e-mail je onemogućen za korisnike koji nisu osoblje."
@@ -349,6 +372,7 @@ hr:
       message: "Ažurirali smo ovu stranicu, <span>molimo osvježite</span> kako bi sve nesmetano funkcioniralo."
       dismiss: "Odbaciti"
     back_button: "Natrag"
+    confirm_button: "Potvrdi"
     welcome_banner:
       header:
         logged_in_members: "Dobrodošli natrag, %{preferred_display_name}!"
@@ -455,10 +479,6 @@ hr:
       one: "ukupno %{count}"
       few: "ukupno %{count}"
       other: "ukupno %{count}"
-    character_count:
-      one: "%{count} znakova"
-      few: "%{count} znakova"
-      other: "%{count} znakova"
     period_chooser:
       aria_label: "Filtrirajte po razdoblju"
     related_messages:
@@ -469,24 +489,18 @@ hr:
       title: "Nove i nepročitane teme"
       pill: "Predloženo"
       pm_title: "Predložene poruke"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Natrag"
     design_wizard:
       back: "Natrag"
       next: "Sljedeći"
       sections:
-        theme: "Tema"
         fonts: "Fontovi"
+        logo: "Logo"
         homepage: "Početna stranica"
       theme:
         selected: "Odabrano"
-      colors:
-        light: "Svjetlo"
-        dark: "Tamno"
       fonts:
-        base_font: "Osnovni font"
-        heading_font: "Font zaglavlja"
+        base_font: "Tijelo"
+        heading_font: "Naslovi"
       homepage:
         topics: "Tema"
         categories: "Kategorije"
@@ -741,6 +755,8 @@ hr:
       title:
         search: "Traži poruku"
         placeholder: "ovdje upišite naslov poruke, URL ili id"
+    dsa_statements:
+      category: "Kategorija"
     review:
       show_more: "Prikaži više"
       show_less: "Prikaži manje"
@@ -756,23 +772,6 @@ hr:
         ignore_all: "Zanemari sve"
         enable_plugins: "Omogući pluginove"
         ignore_success: "Svi sadržaji za moderaciju koje su stvorili onemogućeni plugini su obrisani."
-      explain:
-        why: "objasnite zašto je ta stavka završila u redu čekanja"
-        formula: "Formula"
-        subtotal: "Suma stavke"
-        total: "Ukupno"
-        min_score_visibility: "Minimalna ocjena za vidljivost"
-        score_to_hide: "Ocjena za skrivanje objave"
-        take_action_bonus:
-          name: "poduzeo akciju"
-          title: "Kada član osoblja odabere nešto, zastava mu se daje kao bonus."
-        user_accuracy_bonus:
-          name: "točnost korisnika"
-          title: "Korisnici s čijim se zastavama povijesno dogovara dobivaju bonus."
-        trust_level_bonus:
-          name: "razina povjerenja"
-        type_bonus:
-          name: "upišite bonus"
       revise_and_reject_post:
         title: "Revidiraj"
         reason: "Razlog"
@@ -829,23 +828,6 @@ hr:
           reason_placeholder: "Razlog..."
           confirm_button: "Potvrdi uklanjanje"
           cancel_button: "Odustani"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (zadnjih zastava-flagova)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-        agreed:
-          one: "%{count}% se slaže"
-          few: "%{count}% se slaže"
-          other: "%{count}% se slaže"
-        disagreed:
-          one: "%{count}% se ne slaže"
-          few: "%{count}% se ne slaže"
-          other: "%{count}% se ne slaže"
-        ignored:
-          one: "%{count}% ignorira"
-          few: "%{count}% ignorira"
-          other: "%{count}% ignorira"
       topics:
         topic: "Teme"
         reviewable_count: "Količina"
@@ -930,6 +912,8 @@ hr:
         delimiter: "ili"
         something_else_wrong: "Nešto nije u redu s ovim %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Objava označena zastavicom"
           flagged_by: "Označio/la"
@@ -965,6 +949,9 @@ hr:
         note_added: "Napomena moderatora"
         note_added_by: "Napomena moderatora od %{username} · %{relativeDate}"
         no_events: "Nema događaja na vremenskoj liniji za prikaz"
+      author_penalty:
+        toast:
+          undo: "Vrati na prethodno"
       notes:
         add_note_button: "Dodaj bilješku"
         placeholder: "Ovdje napišite svoju bilješku..."
@@ -1048,6 +1035,8 @@ hr:
       this_weekend: "Ovaj vikend"
       start_of_next_business_week: "Ponedjeljak"
       start_of_next_business_week_alt: "Sljedećeg ponedjeljka"
+      start_of_next_business_week_saturday: "subota"
+      start_of_next_business_week_sunday: "nedjelja"
       next_week: "Idući tjedan"
       two_weeks: "Dva tjedna"
       next_month: "Sljedeći mjesec"
@@ -1454,6 +1443,25 @@ hr:
         rate_limit_error: "Arhive računa možete preuzeti jednom dnevno, pokušajte ponovo sutra."
       new_private_message: "Nova poruka"
       private_message: "Poruka"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Posjeta"
+        visit_days:
+          one: "%{formatted_number} dan"
+          few: "%{formatted_number} dana"
+          other: "%{formatted_number} dana"
+        replies: "Odgovori"
+        more_groups: "+%{count} još"
+        featured_topic_replies:
+          one: "%{formatted_number} odgovor"
+          few: "%{formatted_number} odgovora"
+          other: "%{formatted_number} odgovora"
+        featured_topic_likes:
+          one: "%{formatted_number} lajk"
+          few: "%{formatted_number} lajka"
+          other: "%{formatted_number} lajkkova"
       private_messages: "Poruke"
       upcoming_changes:
         for_user:
@@ -1595,7 +1603,6 @@ hr:
       admin: "%{user} je administrator"
       moderator_tooltip: "Ovaj korisnik je moderator."
       admin_tooltip: "Ovaj korisnik je administrator"
-      silenced_tooltip: "Ovaj korisnik je ušutkan"
       suspended_notice: "Ovaj korisnik je suspendiran do %{date}."
       suspended_permanently: "Ovaj korisnik je suspendiran."
       suspended_reason: "Razlog:"
@@ -1654,6 +1661,16 @@ hr:
       tracked_topics_link: "Pokaži"
       automatically_unpin_topics: "Automatski otkvači teme kada dođem do dna"
       apps: "Aplikacije"
+      mcp_authorizations:
+        endpoint: "Resurs"
+        scopes: "Opsezi"
+        details: "Detalji"
+        last_used: "Zadnje korišteno"
+        never: "nikada"
+        status: "Statust"
+        statuses:
+          active: "Aktivno"
+          revoked: "Opoziv"
       revoke_access: "Opoziv pristupa"
       undo_revoke_access: "Poništi opozivanje pristupa"
       api_approved: "Odobrio:"
@@ -1846,9 +1863,6 @@ hr:
         show_key_description: "Unesite ručno"
         short_description: |
           Zaštitite svoj račun jednokratnim sigurnosnim kodovima ili fizičkim sigurnosnim ključevima.
-        extended_description: |
-          Dvofaktorna provjera autentičnosti dodaje dodatnu sigurnost vašem računu tako da uz lozinku zahtijeva jednokratni token. Tokeni se mogu generirati na <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> i <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> uređajima.
-        oauth_enabled_warning: "Imajte na umu da će prijave na društvene mreže biti onemogućene nakon što je omogućena dva faktora autentifikacije na vašem računu."
         use: "Korištenje aplikacije Authenticator"
         enforced_with_oauth_notice: "Morate omogućiti dvofaktorsku provjeru autentičnosti. Od vas će se tražiti da to koristite samo kada se prijavite lozinkom, a ne vanjskom autentifikacijom ili metodom prijave s društvenih mreža."
         enforced_notice: "Morate omogućiti dvofaktorsku autentifikaciju prije pristupa ovoj stranici."
@@ -1901,7 +1915,6 @@ hr:
         never_used: "Nikad korišteno"
         not_allowed_error: "Proces registracije pristupnog ključa je istekao, otkazan je ili nije dopušten."
         already_added_error: "Već ste registrirali ovaj pristupni ključ. Ne morate ga ponovno registrirati."
-        confirm_button: "ili koristite pristupni ključ"
       change_about:
         title: "Promijeni O meni"
         error: "Došlo je do pogreške u promjeni ove vrijednosti."
@@ -1945,7 +1958,6 @@ hr:
         upload_title: "Učitajte sliku"
         image_is_not_a_square: "Upozorenje: obrezali smo vašu sliku; širina i visina nisu bile jednake."
         logo_small: "Mali logotip web stranice. Koristi se prema zadanim postavkama."
-        use_custom: "Ili prenesite prilagođeni avatar:"
       change_profile_background:
         title: "Zaglavlje profila"
         instructions: "Zaglavlja profila bit će centrirana i imaju zadanu širinu od 1110px."
@@ -2128,7 +2140,6 @@ hr:
         watch_topic: "Prati sve objave"
         track_topic: "Prati moje odgovore"
         do_nothing: "Zanemari sve"
-      topics_unread_when_closed: "Označi teme nepročitanima kada su zatvorene"
       invited:
         title: "Pozivnice"
         pending_tab: "Na čekanju"
@@ -2274,6 +2285,7 @@ hr:
         cannot_send_password_reset_email: "Nije moguće poslati e-mail za ponovo postavljanje zaporke."
         instructions: "Potvrdite svoj identitet kako biste dovršili ovu radnju."
         fine_print: "Molimo vas da potvrdite svoj identitet jer je ovo potencijalno osjetljiva akcija. Nakon provjere autentičnosti, od vas će se tražiti ponovna autentifikacija tek nakon nekoliko sati neaktivnosti."
+        confirm_code: "Potvrdi"
       password:
         title: "Zaporka"
         too_short:
@@ -2535,7 +2547,7 @@ hr:
       hide_forever: "ne hvala"
       hidden_for_session: "OK, pitat ćemo te sutra. Uvijek možete upotrijebiti 'Prijava' i za stvaranje računa."
       intro: "Zdravo! Čini se da uživate u raspravi, ali još se niste prijavili za račun."
-      value_prop: "Umorni ste od listanja istih postova? Kada kreirate račun uvijek ćete se vraćati tamo gdje ste stali. S računom također možete primati obavijesti o novim odgovorima, spremati oznake i koristiti lajkove da zahvalite drugima. Svi možemo raditi zajedno kako bismo ovu zajednicu učinili sjajnom. :heart:"
+      value_prop: "Umorni ste od listanja istih postova? Kada kreirate račun uvijek ćete se vraćati tamo gdje ste stali. S računom također možete primati obavijesti o novim odgovorima, spremati oznake i koristiti lajkove da zahvalite drugima. Svi možemo raditi zajedno kako bismo ovu zajednicu učinili sjajnom."
     offline_indicator:
       no_internet: "Nema internetske veze."
       refresh_page: "Osvježi stranicu"
@@ -2680,7 +2692,6 @@ hr:
       not_allowed_from_ip_address: "Ne možete se prijaviti s te IP adrese."
       admin_not_allowed_from_ip_address: "Ne možete se prijaviti kao administrator s te IP adrese."
       resend_activation_email: "Pritisnite ovjde da ponovno pošaljemo aktivacijski e-mail."
-      omniauth_disallow_totp: "Na vašem je računu omogućena dvofaktorska provjera autentičnosti. Molimo prijavite se zaporkom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošaljite e-mail za aktivaciju"
       change_email: "Promijeni e-mail adresu"
@@ -2789,6 +2800,9 @@ hr:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Unesi"
+      tab: "Kartica"
+      delete: "Izbriši"
+      home: "Naslovnica"
     conditional_loading_section:
       loading: Učitavanje…
     category_row:
@@ -2843,6 +2857,7 @@ hr:
         size_too_small: "%{provided_file_size} je manje od minimalno dopuštene vrijednosti %{min_file_size}"
     emoji_picker:
       filter_placeholder: Traži emotikone
+      no_results: "Nema rezultata"
       smileys_&_emotion: Smajlići i emotikoni
       people_&_body: Ljudi i tijelo
       animals_&_nature: Životinje i priroda
@@ -2862,6 +2877,7 @@ hr:
       default: Prilagođeni emojiji
     filter_controls:
       reset: "Resetirati"
+      sort_label: "Sortiraj po"
     shared_drafts:
       title: "Dijeljene skice"
       notice: "Ova je tema vidljiva samo onima koji mogu objaviti zajedničke skice."
@@ -2876,6 +2892,10 @@ hr:
       emoji: "Emoji :)"
       more_emoji: "više…"
       options: "Mogućnosti"
+      ai_content:
+        code: "Šifra"
+        quote: "Citat"
+        details: "Detalji"
       whisper: "šapat"
       unlist: "neobjavljeno"
       add_warning: "Ovo je službeno upozorenje."
@@ -2955,13 +2975,11 @@ hr:
       create_whisper: "Šapat"
       create_shared_draft: "Stvori zajedničku skicu"
       edit_shared_draft: "Uredi zajedničku skicu"
-      title: "Ili pritisnite %{modifier}Enter"
       save_and_close: "Spremi i zatvori"
       discard: "Odbaci"
       draft_saved: "Skica spremljena!"
       users_placeholder: "Dodajte korisnike ili grupe"
-      title_placeholder: "O čemu je ova rasprava u jednoj kratkoj rečenici?"
-      title_placeholder_redesign: "Titula"
+      title_placeholder: "Titula"
       title_or_link_placeholder: "Upišite naslov ili ovdje zalijepite vezu"
       edit_reason_placeholder: "Zašto uređuješ?"
       topic_featured_link_placeholder: "Unesite vezu prikazanu s naslovom."
@@ -2978,8 +2996,6 @@ hr:
       uploading: "Prijenos…"
       show_preview: "prikaz pregleda"
       hide_preview: "sakrij pregled"
-      switch_to_markdown: "Prebacite se na standardni Markdown editor (%{keyboardShortcut})"
-      switch_to_rich_text: "Prebacite se na novi rich text editor (%{keyboardShortcut})"
       quote_post_title: "Citiraj cijeli članak"
       bold_label: "B"
       bold_title: "Bold"
@@ -3293,10 +3309,9 @@ hr:
         search_field: "Polje za pretraživanje u zaglavlju stranice"
         search_icon: "Ikona pretraživanja blizu avatara profila"
       type:
-        default: "Teme/objave"
+        default: "Postovi"
         users: "Korisnici"
         categories: "Kategorije"
-        categories_and_tags: "Kategorije/oznake"
       context:
         user: "Pretražite članke od @%{username}"
         category: "Pretražite kategoriju #%{category}"
@@ -3309,7 +3324,6 @@ hr:
         in: "filteri prema metapodacima (npr. in:title, in:personal, in:pinned)"
         status: "filteri prema statusu teme"
         full_search: "pokreće pretraživanje cijele stranice"
-        full_search_key: "%{modifier} + Enter"
         me: "prikazuje samo vaše postove"
       advanced:
         title: Napredni filtri
@@ -3499,8 +3513,6 @@ hr:
         actions: "Grupne aktivnosti"
         move_messages_to_inbox: "Premjesti u Inbox"
         archive_messages: "Premjestiti u arhivu"
-        change_notification_level: "Promijenite razinu obavijesti"
-        choose_new_category: "Odaberite novu kategoriju za teme:"
         selected_count:
           one: "%{count} odabrano"
           few: "%{count} odabrano"
@@ -3580,6 +3592,18 @@ hr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Sakrij"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajka"
+          other: "%{count} lajkova"
       no_replies: "Još nema odgovora."
       deleted_post_placeholder: "[izbrisao]"
       ignored_post_placeholder: "[ignorirano]"
@@ -3588,10 +3612,6 @@ hr:
       new_topic: "Nova tema"
       new_message: "Nova poruka"
     topic:
-      filter_to:
-        one: "%{count} objava u temi"
-        few: "%{count} objava u temi"
-        other: "%{count} objave u temi"
       create: "Nova tema"
       create_long: "Stvori novu temu"
       open_draft: "Otvori skicu"
@@ -3733,7 +3753,7 @@ hr:
         back_description: "Vrati se na posljednju nepročitanu poruku"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredak teme
+        title: "napredak teme"
         jump_prompt: "idite na"
         jump_prompt_of:
           one: "od %{count} objava"
@@ -3993,10 +4013,8 @@ hr:
           label: "odabran"
           title: "Kliknite da biste uklonili post iz izbora"
         select_replies:
-          label: "odaberi +odgovori"
           title: "Dodajte post i sve njegove odgovore odabiru"
         select_below:
-          label: "odaberite +ispod"
           title: "Dodaj post i sve nakon toga na odabir"
         delete: obriši odabrano
         cancel: odustani od odabranog
@@ -4032,7 +4050,6 @@ hr:
       reply_as_new_private_message: "Odgovorite novom porukom istim primateljima."
       continue_discussion: "Nastavak rasprave iz %{postLink}:"
       follow_quote: "idi na citiranu objavu"
-      show_full: "Prikaži cijelu objavu"
       show_hidden: "Pogledajte zanemareni sadržaj."
       deleted_by_author_simple: "(post izbrisao autor)"
       collapse: "sakrij"
@@ -4253,6 +4270,9 @@ hr:
           few: "Jeste li sigurni da želite spojiti %{count} postova?"
           other: "Jeste li sigurni da želite spojiti ovih %{count} objava?"
       revisions:
+        visibility:
+          hidden:
+            title: "Skriveno"
         locale:
           no_locale_set: "Nije postavljen jezik"
           locale_removed: "Jezik uklonjen"
@@ -4261,9 +4281,6 @@ hr:
           previous: "Prethodna revizija"
           next: "Sljedeća revizija"
           last: "Zadnja revizija"
-          hide: "Sakrij reviziju"
-          show: "Pokaži reviziju"
-          destroy: "Izbrišite izmjene"
           destroy_confirm: "Jeste li sigurni da želite izbrisati sve izmjene ove objave? Ova je radnja trajna."
           revert: "Vrati se na reviziju %{revision}"
           edit_wiki: "Uredite Wiki"
@@ -4330,7 +4347,7 @@ hr:
     category:
       none: "(nema kategorije)"
       all: "Sve kategorije"
-      choose: "Kategorija&hellip;"
+      choose: "Kategorija…"
       edit: "Izmijeni"
       edit_title: "Uredite ovu kategoriju"
       edit_dialog_title: "Uredi: %{categoryName}"
@@ -4374,32 +4391,25 @@ hr:
       save_error: Dogodila se greška pri spremanju kategorije.
       validations:
         icon_required: "Odaberi ikonu."
+      description_mode:
+        simple: "Jednostavni način rada"
+      icon_search_placeholder: "Traži…"
       description: "Opis"
       logo_description: "Preporučeni omjer slike 1:1 s minimalnom veličinom od 200 px. Ako je ostavljeno prazno, slika neće biti prikazana."
       style: "Stil"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Boja"
       foreground_color: "Boja teksta"
       color_validations:
         cant_be_empty: "ne može biti prazno"
       styles:
-        type: "Stil"
         icon: "Ikona"
         emoji: "Emoji"
         square: "Kvadrat"
-        options:
-          square: "Kvadrat"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Boja u upotrebi"
-      predefined_colors: "Unaprijed definirane opcije boja"
-      color_placeholder: "bilo koja boja"
       delete_confirm: "Jeste li sigurni da želite izbrisati ovu kategoriju?"
       delete_error: "Dogodila se greška pri brisanju kategrije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
-      description_expand: "Prikaži više"
-      description_collapse: "Prikaži manje"
+      latest_topics: "Posljednje teme"
       already_used: "Ova boja se koristi u drugoj kategoriji."
       security: "Sigurnost"
       security_add_group: "Dodajte grupu"
@@ -4549,6 +4559,8 @@ hr:
           one: "%{count} preostalih"
           few: "%{count} preostalih"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       title: "Hvala što pomažete održavati našu zajednicu pristojnom!"
       action: "Označi temu zastavicom"
@@ -4665,6 +4677,7 @@ hr:
       with_category: "%{filter} %{category} teme"
       filter:
         title: "Filtrirani rezultati za %{filter}"
+        reset: "resetiraj"
         button:
           label: "Filter"
       latest:
@@ -4778,12 +4791,8 @@ hr:
     invalid_video_url: Ovaj videozapis ne može se reproducirati jer URL nije valjan ili nije dostupan.
     keyboard_shortcuts_help:
       search_placeholder: "Pretraživanje prečaca prema opisu ili kombinaciji tipki"
-      shortcut_key_delimiter_comma: ", "
-      shortcut_key_delimiter_plus: "+"
       shortcut_delimiter_or: "%{shortcut1} ili %{shortcut2}"
       shortcut_delimiter_slash: "%{shortcut1}/%{shortcut2}"
-      shortcut_delimiter_space: "%{shortcut1} %{shortcut2}"
-      shortcut_delimiter_newline: "%{shortcut1}<br>%{shortcut2}"
       title: "Prečaci tipkovnice"
       short_title: "Prečaci"
       search_ctrl_f_tip: "Da biste pretražili cijeli ovaj forum, pritisnite <kbd>/</kbd>"
@@ -4842,10 +4851,6 @@ hr:
       admin:
         title: "Administrator"
     badges:
-      earned_n_times:
-        one: "Dobio/la ovu značku %{count} put"
-        few: "Dobio/la ovu značku %{count} puta"
-        other: "Dobio/la ovu značku %{count} puta"
       granted_on: "Odobreno %{date}"
       others_count:
         one: "Dodijeljeno drugima %{count} put"
@@ -4884,11 +4889,10 @@ hr:
       favorite_max_not_reached: "Označi ovu značku kao omiljenu"
       favorite_count: "%{count}/%{max} značke označene kao omiljene"
     download_calendar:
-      title: "Preuzmite kalendar"
+      title: "Dodaj u kalendar"
       save_ics: "Preuzmite .ics datoteku"
       save_google: "Dodaj u Google kalendar"
       remember: "Ne pitaj me više"
-      remember_explanation: "(možete promijeniti ovu postavku u svojim korisničkim postavkama)"
       download: "Preuzmi"
       default_calendar: "Zadani kalendar"
       default_calendar_instruction: "Odredite koji kalendar treba koristiti kada se datumi spremaju"
@@ -5040,9 +5044,18 @@ hr:
       forward: "Naprijed"
       share: "Dijeli"
       dismiss: "Skloni"
+    mobile_tab_bar:
+      new_topic: "Nova tema"
+      create: "Stvorite"
+      more: "Više"
+      back: "Natrag"
+      topics: "Tema"
+      drafts:
+        one: "Skice (%{count})"
+        few: "Skice (%{count})"
+        other: "Skice (%{count})"
     safe_mode:
       enabled: "Omogućen je siguran način rada, da biste izašli iz sigurnog načina rada, zatvorite ovaj prozor preglednika"
-    theme_preview_notice: "Trenutno pregledavate temu, zatvorite ovu karticu ili prozor preglednika da biste se vratili na uobičajenu konfiguraciju web stranice."
     image_removed: "(slika uklonjena)"
     pause_notifications:
       title: "Pauzirajte obavijesti za"
@@ -5319,63 +5332,6 @@ hr:
           other: "Unos mora biti veći od %{count}."
         pattern_mismatch: "Molimo uskladite s traženim formatom."
         bad_input: "Unesite valjani unos."
-    table_builder:
-      title: "Alat za izradu tablica"
-      modal:
-        title: "Alat za izradu tablica"
-        create: "Izradite tablicu"
-        help:
-          title: "Korištenje alata za uređivanje proračunskih tablica"
-          enter_key: "Unesi"
-          tab_key: "Kartica"
-          new_row: "na kraju retka za umetanje novog retka."
-          new_col: "na kraju stupca za umetanje novog stupca."
-          options: "Desnom tipkom miša kliknite ćelije za pristup dodatnim opcijama u padajućem izborniku."
-        confirm_close: "Jeste li sigurni da želite zatvoriti alat za izradu tablica? Sve nespremljene promjene bit će izgubljene."
-      edit:
-        btn_edit: "Uredite tablicu"
-        modal:
-          title: "Uredite tablicu"
-          cancel: "otkaži"
-          create: "Spremi"
-          reason: "Zašto uređuješ?"
-          trigger_reason: "Dodajte razlog za uređivanje"
-        default_edit_reason: "Ažuriranje tablice pomoću alata za uređivanje tablica"
-      default_header:
-        col_1: "Stupac 1"
-        col_2: "Stupac 2"
-        col_3: "Stupac 3"
-        col_4: "Stupac 4"
-      spreadsheet:
-        no_records_found: "Nisu pronađeni zapisi"
-        show: "Pokaži"
-        entries: "unosi"
-        about: "O nama"
-        prompts:
-          delete_selected_rows: "Jeste li sigurni da želite izbrisati odabrane retke?"
-          delete_selected_cols: "Jeste li sigurni da želite izbrisati odabrane stupce?"
-          will_destroy_merged_cells: "Ova će radnja uništiti sve postojeće spojene ćelije. Jeste li sigurni?"
-          will_clear_search_results: "Ova će radnja uništiti sve postojeće spojene ćelije. Jeste li sigurni?"
-          conflicts_with_merged_cells: "Postoji sukob s drugom spojenom ćelijom"
-        invalid_merge_props: "Nevažeća spojena svojstva"
-        cells_already_merged: "Ćelija je već spojena"
-        no_cells_selected: "Nema odabranih ćelija"
-        context_menu:
-          row:
-            before: "Umetnite novi redak prije"
-            after: "Umetnite novi redak nakon"
-            delete: "Izbrišite odabrane retke"
-          col:
-            before: "Umetnite novi stupac prije"
-            after: "Umetnite novi stupac nakon"
-            delete: "Brisanje odabranih stupaca"
-            rename: "Preimenujte ovaj stupac"
-          order:
-            ascending: "Redoslijed uzlazno"
-            descending: "Redoslijed silazno"
-          copy: "Kopirati..."
-          paste: "Zalijepiti..."
-          save: "Spremiti kao..."
     powered_by_discourse: "Pokreće Discourse"
     safari_15_warning: "Vaš preglednik uskoro neće biti kompatibilan s ovom zajednicom. Kako biste ovdje nastavili sudjelovati, nadogradite preglednik ili <a href='%{url}'>saznajte više</a>."
     filter:
@@ -5451,6 +5407,41 @@ hr:
             bookmarks: "Teme u %{category} bez oznaka koje ste označili"
             default: "%{filter} teme u %{category} bez oznaka"
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Natrag"
+      groups:
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Korisnika"
+        groups: "Grupe"
+        topics: "Tema"
+        admin: "Administrator"
+        reports: "Izvještaji"
+        admin_settings: "Postavke web-mjesta"
+        search: "Pretraživanje"
+      scopes:
+        admin: "Administrator"
+      actions:
+        insert_link: "Umetnite poveznicu"
+        upload_file: "Učitaj datoteku"
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori na temu"
+        tracking_watching: "Promatrano"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        category: "Kategorija"
+        tag: "Označiti"
+        user: "Korisnik"
+        group: "Grupa"
+        admin_page: "Administrator"
+        admin_theme: "Tema"
+        active: "Aktivno"
   admin_js:
     type_to_filter: "Upišite za filtriranje…"
     settings: "Postavke"
@@ -5472,6 +5463,11 @@ hr:
         group_traffic: "Promet"
         group_members: "Članovi"
         group_other: "Ostalo"
+        related_items:
+          users:
+            title: "Korisnika"
+          labels:
+            user: "Korisnik"
       config_sections:
         account:
           title: "Račun"
@@ -5491,13 +5487,12 @@ hr:
           title: "Napredno"
       upcoming_changes:
         name: "Ime"
-        enabled: "Omogućeno"
+        enabled: "Omogućeno?"
+        feedback: "Povratne informacije"
         select_groups: "Odaberite grupe"
+        settings: "Postavke"
         permanent_notice: "Ova promjena je sada trajna i uskoro će biti uklonjena. Više ne možete odustati."
-        permanent_soon_notice: "Ova će promjena uskoro postati trajna. Više nećete moći odustati."
         preview: "Pregled"
-        enabled_for_options:
-          everyone: "Svi"
         statuses:
           experimental: "Eksperimentalno"
         impact_roles:
@@ -5515,12 +5510,77 @@ hr:
           impact_role_admins: "Admini"
           impact_role_moderators: "Moderatori"
           impact_role_staff: "Osoblje"
+        sort:
+          status: "Statust"
+          name: "Ime"
       config:
         about:
           title: "O vašoj web stranici"
           header_description: "Ovdje navedite informacije o ovoj stranici i svom timu kako bi ljudi mogli saznati o čemu se radi u vašoj zajednici, tko stoji iza nje i kako vas kontaktirati u slučaju problema. Prikazano na stranici <a href='%{basePath}/about'>O nama</a>vaše stranice."
         developer:
           title: "Programer"
+        mcp:
+          tabs:
+            access: "Pristup"
+            activity: "Aktivnosti"
+          overview:
+            status: "Statust"
+          access:
+            title: "Pristup"
+            group: "Grupa"
+            groups: "Grupe"
+            actions: "Akcije"
+            edit: "Uredi"
+            delete: "Izbriši"
+          primitives:
+            group_by_options:
+              scope: "Opsezi"
+              provider: "Pružatelj usluga"
+              kind: "Tip"
+            provider: "Pružatelj usluga"
+            kind: "Tip"
+            scope: "Opsezi"
+            scopes: "Opsezi"
+          clients:
+            actions: "Akcije"
+            block: "Blokiraj"
+            presets:
+              custom: "Posebna"
+            automatic: "Automatska"
+          authorizations:
+            user: "Korisnik"
+            last_used: "Zadnje korišteno"
+            status: "Statust"
+            actions: "Akcije"
+          activity:
+            time: "Vrijeme"
+            user: "Korisnik"
+            duration: "Trajanje"
+          values:
+            server_status:
+              disabled: "Onemogućeno"
+            client_trust:
+              approved: "Odobrio/la"
+            authorization_status:
+              active: "Aktivno"
+              revoked: "Opoziv"
+            activity_outcome:
+              success: "Uspjeh"
+              error: "Greška"
+            primitive_state:
+              enabled: "Omogućeno"
+              disabled: "Onemogućeno"
+            primitive_kind:
+              all: "Svi tipovi"
+              resource: "Resurs"
+            primitive_risk:
+              read: "Samo za čitanje"
+              moderation: "Moderiranje"
+            filter:
+              all: "Sve"
+          never: "nikada"
+          actions:
+            revoke: "Povuci"
         experimental:
           title: "Eksperimentalno"
           header_description: "Uključite ili isključite eksperimentalne značajke za svoju web stranicu, većinu njih možete kontrolirati na grupnoj osnovi"
@@ -5683,13 +5743,10 @@ hr:
           title: "Postavke pretraživanja"
         search_everything:
           title: "Pretraživanje"
-          header_description: "Ovdje pronađite bilo što u administratorskom sučelju. Možete filtrirati rezultate u nastavku, a vaše će se postavke pamtiti. Kako biste otvorili ovo pretraživanje bilo gdje u administratorskom sučelju, pritisnite %{shortcutHTML}."
         security:
           title: "Sigurnost"
         spam:
           title: "Nepoželjno"
-        user_api:
-          title: "Korisnički API"
         group_permissions:
           title: "Dozvole grupe"
         dashboard:
@@ -5775,9 +5832,6 @@ hr:
           sub_pages:
             server_settings:
               title: "Postavke poslužitelja"
-            preview_summary:
-              title: "Pregled sažetka"
-              header_description: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima"
             advanced_test:
               title: "Napredni test"
             templates:
@@ -5838,37 +5892,21 @@ hr:
           pages: "Stranice"
           visitors: "Posjetitelji"
         filters:
+          language: "Jezik"
           ip: "IP adrese"
         series:
           anonymous_human: "Anonimno"
       dashboard:
         title: "Nadzorna ploča"
-        last_updated: "Nadzorna ploča ažurirana:"
-        discourse_last_updated: "Ažuriran Discourse:"
         version: "Verzija"
         up_to_date: "Imate ažurnu verziju!"
         updates_available: "Dopune su dostupne."
-        please_update: "Molimo ažurirajte!"
-        no_check_performed: "Nije učinjena provjera za nadogradnje. Provjerite radi li pomoćnik."
-        stale_data: "Nije dugo učinjena provjera za nadogradnje. Provjerite radi li pomoćnik."
-        installed_version: "Instalirano"
-        github: "GitHub"
-        problems_found: "Nekoliko savjeta na temelju vaših trenutnih postavki web mjesta"
         dismiss_notice: "Zanemari"
         new_features:
           title: "Što je novo?"
           subtitle: "Neprestano objavljujemo nove značajke i poboljšanja. Ova stranica pokriva najvažnije, ali možete kliknuti na 'Saznajte više' da biste vidjeli opsežne bilješke o izdanju."
           learn_more: "Saznajte više..."
-        last_checked: "Zadnje provjereno"
         refresh_problems: "Osvježi"
-        no_problems: "Nisu pronađeni problemi."
-        moderators: "Moderatori:"
-        admins: "Admini:"
-        silenced: "Utišano:"
-        suspended: "Suspendirani:"
-        private_messages_short: "Poruke"
-        private_messages_title: "Poruke"
-        mobile_title: "Mobilni"
         space_used: "%{usedSize} korišteno"
         space_used_and_free: "%{usedSize} (%{freeSize} dostupno)"
         uploads: "Prijenosi"
@@ -5878,20 +5916,7 @@ hr:
           few: "%{count} sigurnosna kopija na %{location}"
           other: "%{count} sigurnosnih kopije na %{location}"
         lastest_backup: "Najnovije: %{date}"
-        traffic_short: "Promet"
-        traffic: "Aplikacijski internetski upiti"
-        page_views: "Pregledi stranica"
-        page_views_short: "Pregledi stranica"
-        show_traffic_report: "Prikaži detaljni izvještaj o prometu"
-        community_health: Zdravlje zajednice
-        moderators_activity: Aktivnost moderatora
         whats_new_in_discourse: Što ima novo u Discourse?
-        activity_metrics: Metrika aktivnosti
-        all_reports: "Sva izvješća"
-        general_tab: "Općenito"
-        moderation_tab: "Moderiranje"
-        security_tab: "Sigurnost"
-        reports_tab: "Izvještaji"
         report_filter_any: "bilo koji"
         disabled: Onemogućeno
         timeout_error: Žao nam je, upit traje predugo, odaberite kraći interval
@@ -5909,6 +5934,8 @@ hr:
               share: "Podijeli"
             whos_posting:
               staff: "Osoblje"
+              modal:
+                apply: "Spremi"
             trust_level_pipeline:
               trust_levels:
                 "0": "Novo"
@@ -5921,6 +5948,10 @@ hr:
             table:
               searches: "Pretraživanja"
               status: "Statust"
+          system:
+            title: "Sistem"
+            status: "Statust"
+            discourse_updated: "Ažuriran Discourse"
         reports_section:
           header_action: "Upravljanje"
           no_data: "Nema podataka za prikaz"
@@ -5931,11 +5962,7 @@ hr:
         site_traffic:
           series:
             anonymous: "Anonimno"
-        period:
-          last_7_days: "Zadnjih 7 dana"
-          last_30_days: "Zadnjih 30 dana"
-          last_3_months: "Posljednjih 3 mjeseci"
-          custom: "Posebna"
+          crawler_learn_more: "Saznajte više"
         reports:
           trend_title: "%{percent} promjena. Trenutno %{current}, bilo je %{prev} u prethodnom razdoblju."
           today: "Danas"
@@ -5959,9 +5986,15 @@ hr:
           average_for_sample: "Prosjek za uzorak"
           total: "Ukupno vrijeme"
           no_data: "Nema podataka za prikaz."
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">Dnevnici pretraživanja</a>'
-            disabled: 'Izvješće o pretraživanju u trendu je onemogućeno. Omogućite <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">upita za pretraživanje dnevnika</a> za prikupljanje podataka.'
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} korisnik"
+              few: "%{count} korisnika"
+              other: "%{count} korisnika"
+            posts_count:
+              one: "%{count} objava"
+              few: "%{count} objava"
+              other: "%{count} objava"
           sort_button: "Sortiraj po %{column}"
           sort_ascending: "uzlazno"
           sort_descending: "silazno"
@@ -6053,7 +6086,6 @@ hr:
         save: "Spremi"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Kopija"
         revoke: "Povuci"
         undo_revoke: "Poništi opoziv"
         revoked: "Opoziv"
@@ -6087,16 +6119,21 @@ hr:
         single_user: "Pojedinačni korisnik"
         user_placeholder: Unesite korisničko ime
         description_placeholder: Za što će se koristiti ovaj ključ?
+        ip:
+          site: "Zadana web lokacija"
+          default_label: "Zadana web lokacija:"
         save: Spremi
-        new_key: Novi API ključ
         revoked: Opoziv
+        expires: Istječe
+        expired: Isteklo
+        never_expires: nikada
+        expiry:
+          title: Istječe
+          never: nikada
+          until: "Do %{date}"
         delete: Trajno brisanje
-        not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
         continue: Nastavi
         scopes:
-          description: |
-            Prilikom korištenja opsega, API ključ možete ograničiti na određeni skup krajnjih točaka.
-            Također možete definirati koji će parametri biti dopušteni. Zarezima odvojite više vrijednosti.
           title: Opsezi
           granular: Granularni
           read_only: Samo za čitanje
@@ -6311,14 +6348,9 @@ hr:
             Korisničko ime osoblja za slanje svih automatiziranih poruka. Ako je ostavljeno prazno, koristit će se zadani račun sustava.
           site_contact_group_help: |
             Grupa koja je pozvana na sve automatski poslane osobne poruke.
-          your_organization_description: "Ove podatke ćemo koristiti u Uvjetima pružanja usluge i Obavijesti o privatnosti kako bismo pokazali tko upravlja stranicom i pod kojom jurisdikcijom."
           company_name: "Ime"
-          company_name_warning: |
-            Ako se ostavi prazno, neće se pružiti standardni Uvjeti pružanja usluge ili Obavijest o privatnosti.
           company_url: "Web stranica"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "Mjerodavno pravo i nadležnost"
-          city_for_disputes_placeholder: "Grad"
           extra_groups:
             groups: "Grupe"
             order: "Redoslijed sortiranja"
@@ -6359,10 +6391,8 @@ hr:
             title: "Više opcija"
         themes_and_components:
           breadcrumb_title: "Prilagodba"
-          install: "Instalirajte"
           themes:
             title: "Teme"
-            new_theme: "Nova tema"
             back: "Natrag na teme"
             install: "Instalirajte"
           components:
@@ -6466,7 +6496,6 @@ hr:
           title: "Prenesite sigurnosnu kopiju na ovu instancu"
           uploading: "Prijenos…"
           success: "'%{filename}' je uspješno učitan. Datoteka se procesira i potrajat će do minute kako bi bila prikazana na popisu."
-          error: "Dogodila se greška pri učitavanju '%{filename}': %{message}"
         settings: "Postavke"
         operations:
           failed: "%{operation} neuspješna. Molimo provjerite zapise."
@@ -6553,9 +6582,6 @@ hr:
           theme_name: "Naziv teme"
           component_name: "Naziv komponente"
           themes_intro: "Odaberite postojeću temu ili instalirajte novu da biste započeli"
-          beginners_guide_title: "Vodič za početnike za korištenje tema diskursa"
-          developers_guide_title: "Vodič za programere za teme diskursa"
-          browse_themes: "Pregledaj teme zajednice"
           customize_desc: "Prilagodba:"
           title: "Teme"
           create: "Kreiraj"
@@ -6598,15 +6624,7 @@ hr:
             few: "%{count} odabrano"
             other: "%{count} odabrano"
           cancel: "Odustani"
-          broken_theme_tooltip: "Ova tema ima pogreške u svom CSS -u, HTML -u ili YAML -u"
-          disabled_component_tooltip: "Ova komponenta je onemogućena"
-          default_theme_tooltip: "Ova je tema zadana tema web stranice"
           updates_available_tooltip: "Dostupna su ažuriranja za ovu temu"
-          and_x_more:
-            one: "i %{count} više."
-            few: "i %{count} više."
-            other: "i %{count} više."
-          collapse: Sakrij
           uploads: "Prijenosi"
           no_uploads: "Možete prenijeti materijale povezane s vašom temom, poput fontova i slika"
           add_upload: "Dodaj prijenos"
@@ -6618,8 +6636,8 @@ hr:
             must_be_unique: "Neispravan naziv varijable. Naziv mora biti jedinstven."
           upload: "Učitaj"
           unsaved_changes_alert: "Još niste spremili svoje promjene, želite li ih odbaciti i nastaviti dalje?"
-          unsaved_parent_themes: "Niste dodijelili komponentu temama, želite li krenuti dalje?"
           discard: "Odbaci"
+          leave: "Napustiti"
           stay: "Ostanite"
           delete_upload_confirm: "Izbrisati ovaj prijenos? (CSS teme može prestati raditi!)"
           component_on_themes: "Uključite komponentu na ove teme"
@@ -6676,6 +6694,7 @@ hr:
             text: "Nakon zaglavlja"
           footer:
             text: "Podnožje"
+          email: "Email"
           embedded_scss:
             text: "Ugrađeni CSS"
           color_definitions:
@@ -6797,7 +6816,10 @@ hr:
         details_title: "Prikaži detalje e-mail poruke"
         test_email_address: "e-mail adresa za testiranje"
         sent_test: "poslano!"
-        preview_digest_desc: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima."
+        preview_types:
+          digest: "Sažetak"
+        preview_default_theme: "Zadana web lokacija"
+        preview_subject: "predmet"
         refresh: "Osvježi"
         send_digest_label: "Pošalji ovaj rezultat na:"
         send_digest: "Pošalji"
@@ -6806,7 +6828,6 @@ hr:
         html: "hmtl"
         text: "tekst"
         html_preview: "Pregled sadržaja e-pošte"
-        no_result: "Nije pronađen rezultat za sažetak."
         incoming_emails:
           from_address: "Od"
           to_addresses: "Za"
@@ -6879,6 +6900,8 @@ hr:
           modal_title: "Detalji"
           no_previous: "Nema predhodne vrijednosti."
           deleted: "Nema nove vrijednosti. Zapis je obrisan."
+          api_key_allowed_ips_default: "Zadana web lokacija"
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "obriši korisnika"
             change_trust_level: "promijeni razinu povjerenja"
@@ -7091,11 +7114,19 @@ hr:
               key: "maksimum"
             type:
               key: "tip"
+        localizations:
+          title: "Prijevodi"
+          unknown_source_language: "Nepoznato"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."
         not_found: "Taj se korisnik ne može pronaći."
         invalid: "Nažalost, ne smijete se lažno predstavljati kao taj korisnik."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođeni datum i vrijeme"
+          forever: "Zauvijek"
+        until: "Do %{date}"
       users:
         title: "Korisnici"
         create: "Dodaj administratora"
@@ -7125,6 +7156,10 @@ hr:
           all: "Svi korisnici"
           activated: "Aktivirano"
         approved: "Potvrđeni?"
+        source: "Izvor"
+        bots:
+          name: "Ime"
+          username: "Korisničko ime"
         titles:
           active: "Aktivni korisnici"
           new: "Novi korisnici"
@@ -7160,16 +7195,12 @@ hr:
           no_constructive_purpose: "Njihova djela nemaju konstruktivnu svrhu osim stvaranja neslaganja unutar zajednice"
           custom: "Prilagođeno…"
         suspend_message: "E-mail poruka"
-        suspend_message_placeholder: "Po želji navedite više informacija o suspenziji i ona će biti poslana korisniku e-mailom."
         suspended_by: "Suspendirao/la"
         silence_reason: "Razlog"
         silenced_by: "Utišao/la"
         silence_modal_title: "Utišaj korisnika"
         silence_duration: "Koliko dugo će korisnik biti utišan?"
-        silence_reason_label: "Zašto utišavate ovog korisnika?"
         silence_reason_placeholder: "Razlog utišavanja"
-        silence_message: "Pošaljite poruku e-mailom"
-        silence_message_placeholder: "(ostavite praznim za slanje standardne poruke)"
         suspended_until: "(do %{until})"
         suspend_forever: "Zauvijek suspendirajte"
         cant_suspend: "Ovaj korisnik ne može biti suspendiran."
@@ -7197,7 +7228,6 @@ hr:
         admin: "Administrator?"
         suspended: "Suspendiran?"
         staged: "Priređen?"
-        show_admin_profile: "Administrator"
         manage_user: "Upravljanje korisnikom"
         show_public_profile: "Prikaži javni profil"
         action_logs: "Logovi akcija"
@@ -7347,10 +7377,7 @@ hr:
         confirm_cancel_penalty: "Jeste li sigurni da želite odbaciti kaznu?"
         trust_level_2_users: "Korisnici na razini povjerenja 2"
         trust_level_3_requirements: "Predispozicije za razinu povjerenja 3"
-        trust_level_locked_tip: "razina povjerenja zaključana, sistem neće promovirati ili demotirati korisnika"
-        trust_level_unlocked_tip: "razina povjerenja odključana, sistem će promovirati ili demotirati korisnika"
-        lock_trust_level: "Zaključaj razinu povjerenja"
-        unlock_trust_level: "Odključaj razinu povjerenja"
+        trust_level_automatic: "Automatska"
         silenced_count: "Utišano"
         suspended_count: "Suspendirani"
         last_six_months: "Posljednjih 6 mjeseci"
@@ -7442,12 +7469,13 @@ hr:
           multiselect: "Višestruki odabir"
       site_text:
         description: "Možete prilagoditi bilo koji tekst na svom forumu."
-        search: "Potražite tekst koji želite urediti"
+        search_label: "Pretraživanje"
+        preview:
+          default: "Zadano"
+        theme_disabled: "Onemogućeno"
+        filters: "Filteri"
         edit: "Uredi"
-        revert: "Vrati promjene"
         revert_confirm: "Jeste li sigurni da želite poništiti promjene?"
-        go_back: "Natrag na pretraživanje"
-        recommended: "Preporučujemo da prilagodite sljedeći tekst tako da odgovara vašim potrebama:"
         show_overriden: "Pokazuj samo promijenjeno"
         locale: "Jezik:"
         more_than_50_results: "Postoji više od 50 rezultata. Molimo suzite kriterije vaše pretrage."
@@ -7476,6 +7504,45 @@ hr:
             label: "Dodaj emotikone"
         nav_title: "Postavke"
         no_results: "Nema pronađenih rezultata"
+        sections:
+          ungrouped: "Ostalo"
+        units:
+          days:
+            one: "dan"
+            few: "dana"
+            other: "dana"
+          hours:
+            one: "sat"
+            few: "sata"
+            other: "sati"
+          minutes:
+            one: "minuta"
+            few: "minute"
+            other: "minute"
+          months:
+            one: "mjesec"
+            few: "mjeseca"
+            other: "mjeseci"
+          percent:
+            one: "postotak"
+            few: "postotak"
+            other: "postotak"
+          posts:
+            one: "Objava"
+            few: "objave"
+            other: "objave"
+          tags:
+            one: "označiti"
+            few: "oznake"
+            other: "oznake"
+          topics:
+            one: "Tema"
+            few: "tema"
+            other: "tema"
+          users:
+            one: "Korisnik"
+            few: "korisnika"
+            other: "korisnika"
         clear_filter: "Izbriši"
         add_url: "dodaj URL"
         add_host: "dodaj host"
@@ -7553,7 +7620,7 @@ hr:
           modal_title: Grupiranja znački
         granted_by: Dodijelio/la
         granted_at: Dodijeljeno pri
-        reason_help: (Poveznica na objavu ili temu)
+        reason_help: Poveznica na objavu ili temu
         save: Spremi
         delete: Obriši
         delete_confirm: Jeste li sigurni da želite izbrisati ovu značku?

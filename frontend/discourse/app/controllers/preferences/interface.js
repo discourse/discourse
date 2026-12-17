@@ -9,13 +9,16 @@ import {
   loadColorSchemeStylesheet,
   updateColorSchemeCookie,
 } from "discourse/lib/color-scheme-picker";
+import { HIDEABLE_BUTTONS } from "discourse/lib/composer/toolbar";
 import {
   INTERFACE_COLOR_MODES,
   SEND_SHORTCUT_ENTER,
   SEND_SHORTCUT_META_ENTER,
 } from "discourse/lib/constants";
-import { normalizeUnderstoodLanguages } from "discourse/lib/content-localization";
-import { deepEqual } from "discourse/lib/object";
+import {
+  interfaceLanguageOptions,
+  normalizeUnderstoodLanguages,
+} from "discourse/lib/content-localization";
 import { formatShortcut } from "discourse/lib/shortcut-format";
 import {
   currentThemeId,
@@ -50,22 +53,15 @@ export default class InterfaceController extends Controller {
   @service session;
   @controller("preferences") preferencesController;
 
+  /** @type {number | null} */
   @tracked selectedInterfaceColorModeId = null;
   currentThemeId = currentThemeId();
   previewingColorScheme = false;
+
+  /** @type {number | null | undefined} */
   selectedDarkColorSchemeId = null;
   makeColorSchemeDefault = true;
   subpageTitle = i18n("user.preferences_nav.interface");
-
-  @computed("model.id", "currentUser.id")
-  get canPreviewColorScheme() {
-    return deepEqual(this.model?.id, this.currentUser?.id);
-  }
-
-  @computed("model.id", "currentUser.id")
-  get isViewingOwnProfile() {
-    return deepEqual(this.model?.id, this.currentUser?.id);
-  }
 
   @computed("makeThemeDefault")
   get saveAttrNames() {
@@ -91,9 +87,10 @@ export default class InterfaceController extends Controller {
       "send_shortcut",
       "automatically_translate",
       "understood_languages",
+      "hidden_composer_toolbar_buttons",
     ];
 
-    if (this.siteSettings.allow_user_locale) {
+    if (this.siteSettings.allowed_user_locales) {
       attrs.push("locale");
     }
 
@@ -106,10 +103,36 @@ export default class InterfaceController extends Controller {
     });
   }
 
+  @computed("model.user_option.hidden_composer_toolbar_buttons.[]")
+  get composerToolbarButtons() {
+    const hidden = this.model.user_option.hidden_composer_toolbar_buttons ?? [];
+
+    return HIDEABLE_BUTTONS.filter(({ id }) =>
+      this.#composerToolbarButtonAvailable(id)
+    ).map(({ id, label }) => ({
+      id,
+      label,
+      shown: !hidden.includes(id),
+    }));
+  }
+
   @computed("model.user_option.understood_languages.[]")
   get understoodLanguages() {
     return normalizeUnderstoodLanguages(
       this.model.user_option.understood_languages
+    );
+  }
+
+  @computed(
+    "siteSettings.allowed_user_locales",
+    "siteSettings.default_locale",
+    "model.locale"
+  )
+  get availableInterfaceLocales() {
+    return interfaceLanguageOptions(
+      this.siteSettings,
+      this.availableLocales,
+      this.model.locale
     );
   }
 
@@ -119,19 +142,6 @@ export default class InterfaceController extends Controller {
       ...locale,
       id: locale.value,
     }));
-  }
-
-  @action
-  setInterfaceLanguage(locale) {
-    this.model.set("locale", locale);
-  }
-
-  @action
-  setUnderstoodLanguages(locales) {
-    this.model.set(
-      "user_option.understood_languages",
-      normalizeUnderstoodLanguages(locales)
-    );
   }
 
   @computed("currentThemeId")
@@ -152,8 +162,7 @@ export default class InterfaceController extends Controller {
   @computed("model.user_option.homepage_id", "userSelectableHome.[]")
   get homepageId() {
     return (
-      this.model.user_option.homepage_id ||
-      this.userSelectableHome.firstObject.value
+      this.model.user_option.homepage_id || this.userSelectableHome[0].value
     );
   }
 
@@ -202,7 +211,7 @@ export default class InterfaceController extends Controller {
 
   @computed("themeId")
   get themeIdChanged() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -247,7 +256,7 @@ export default class InterfaceController extends Controller {
 
   @computed("model.user_option.theme_ids", "themeId")
   get showThemeSetDefault() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -259,7 +268,7 @@ export default class InterfaceController extends Controller {
 
   @computed("model.user_option.text_size", "textSize")
   get showTextSetDefault() {
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return false;
     }
 
@@ -280,48 +289,6 @@ export default class InterfaceController extends Controller {
       (this.interfaceColor.colorModeIsAuto &&
         window.matchMedia("(prefers-color-scheme: dark)").matches)
     );
-  }
-
-  #shouldEnablePreview(isDarkMode) {
-    return (
-      this.isViewingOwnProfile &&
-      (isDarkMode ? this.isInDarkMode : this.isInLightMode)
-    );
-  }
-
-  #resolveThemeDefaultColorScheme(colorSchemeId, isDark) {
-    // non-default color schemes
-    if (!isDark && colorSchemeId >= 0) {
-      return colorSchemeId;
-    }
-    // -1 is the default color scheme
-    if (isDark && colorSchemeId !== -1) {
-      return colorSchemeId;
-    }
-
-    const defaultTheme = this.userSelectableThemes.find(
-      (theme) => theme.id === this.themeId
-    );
-    if (!defaultTheme) {
-      return colorSchemeId;
-    }
-
-    if (isDark) {
-      return defaultTheme.dark_color_scheme_id || this.selectedColorSchemeId;
-    }
-    return defaultTheme.color_scheme_id || colorSchemeId;
-  }
-
-  homeChanged() {
-    const siteHome = siteDefaultHomepage(this.siteSettings);
-
-    if (this.model.canPickThemeWithCustomHomepage) {
-      USER_HOMES[-1] = "custom";
-    }
-
-    const userHome = USER_HOMES[this.get("model.user_option.homepage_id")];
-
-    setDefaultHomepage(userHome || siteHome);
   }
 
   @computed()
@@ -433,7 +400,7 @@ export default class InterfaceController extends Controller {
     if (this.selectedInterfaceColorModeId) {
       return this.selectedInterfaceColorModeId;
     }
-    if (this.isViewingOwnProfile) {
+    if (this.model.isCurrent) {
       if (this.interfaceColor.colorModeIsAuto) {
         return INTERFACE_COLOR_MODES.AUTO;
       }
@@ -445,6 +412,46 @@ export default class InterfaceController extends Controller {
       }
     }
     return this.model.user_option.interface_color_mode;
+  }
+
+  @action
+  setInterfaceLanguage(locale) {
+    this.model.set("locale", locale);
+  }
+
+  @action
+  toggleComposerToolbarButton(buttonId) {
+    const hidden = new Set(
+      this.model.user_option.hidden_composer_toolbar_buttons ?? []
+    );
+
+    if (hidden.has(buttonId)) {
+      hidden.delete(buttonId);
+    } else {
+      hidden.add(buttonId);
+    }
+
+    this.model.set("user_option.hidden_composer_toolbar_buttons", [...hidden]);
+  }
+
+  @action
+  setUnderstoodLanguages(locales) {
+    this.model.set(
+      "user_option.understood_languages",
+      normalizeUnderstoodLanguages(locales)
+    );
+  }
+
+  homeChanged() {
+    const siteHome = siteDefaultHomepage(this.siteSettings);
+
+    if (this.model.canPickThemeWithCustomHomepage) {
+      USER_HOMES[-1] = "custom";
+    }
+
+    const userHome = USER_HOMES[this.get("model.user_option.homepage_id")];
+
+    setDefaultHomepage(userHome || siteHome);
   }
 
   getSelectedColorSchemeId() {
@@ -503,7 +510,7 @@ export default class InterfaceController extends Controller {
       .then(() => {
         this.set("saved", true);
 
-        if (this.isViewingOwnProfile) {
+        if (this.model.isCurrent) {
           if (makeThemeDefault) {
             setLocalTheme([]);
           } else {
@@ -563,7 +570,7 @@ export default class InterfaceController extends Controller {
 
   @action
   selectTextSize(newSize) {
-    if (this.isViewingOwnProfile) {
+    if (this.model.isCurrent) {
       const classList = document.documentElement.classList;
 
       TEXT_SIZES.forEach((name) => {
@@ -589,7 +596,7 @@ export default class InterfaceController extends Controller {
       previewingColorScheme: this.#shouldEnablePreview(false),
     });
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
@@ -608,7 +615,7 @@ export default class InterfaceController extends Controller {
       previewingColorScheme: this.#shouldEnablePreview(true),
     });
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
@@ -624,14 +631,97 @@ export default class InterfaceController extends Controller {
   @action
   selectColorMode(modeId) {
     this.selectedInterfaceColorModeId = modeId;
-    this.set("previewingColorScheme", this.isViewingOwnProfile);
+    this.set("previewingColorScheme", this.model.isCurrent);
 
-    if (!this.isViewingOwnProfile) {
+    if (!this.model.isCurrent) {
       return;
     }
 
     this.#applyInterfaceModePreview(modeId);
     this.#previewColorSchemeForMode(modeId);
+  }
+
+  @action
+  undoColorSchemePreview() {
+    this.setProperties({
+      selectedColorSchemeId: this.session.userColorSchemeId,
+      selectedDarkColorSchemeId: this.session.userDarkSchemeId,
+      selectedInterfaceColorModeId: null,
+      previewingColorScheme: false,
+    });
+
+    if (this.model.isCurrent) {
+      const originalMode = this.model.user_option.interface_color_mode;
+      if (originalMode === INTERFACE_COLOR_MODES.AUTO) {
+        this.interfaceColor.useAutoMode();
+      } else if (originalMode === INTERFACE_COLOR_MODES.LIGHT) {
+        this.interfaceColor.forceLightMode();
+      } else if (originalMode === INTERFACE_COLOR_MODES.DARK) {
+        this.interfaceColor.forceDarkMode();
+      }
+    }
+
+    const darkStylesheet = document.querySelector("link#cs-preview-dark"),
+      lightStylesheet = document.querySelector("link#cs-preview-light");
+    if (darkStylesheet) {
+      darkStylesheet.remove();
+    }
+
+    if (lightStylesheet) {
+      lightStylesheet.remove();
+    }
+  }
+
+  @action
+  resetSeenUserTips() {
+    this.model.set("user_option.skip_new_user_tips", false);
+    this.model.set("user_option.seen_popups", null);
+    return this.model.save(["skip_new_user_tips", "seen_popups"]);
+  }
+
+  #composerToolbarButtonAvailable(buttonId) {
+    switch (buttonId) {
+      case "emoji":
+        return this.siteSettings.enable_emoji;
+      case "gifs":
+        return this.siteSettings.enable_gifs;
+      case "toggle-direction":
+        return this.siteSettings.support_mixed_text_direction;
+      case "post-language-selector":
+        return this.siteSettings.content_localization_enabled;
+      default:
+        return true;
+    }
+  }
+
+  #shouldEnablePreview(isDarkMode) {
+    return (
+      this.model.isCurrent &&
+      (isDarkMode ? this.isInDarkMode : this.isInLightMode)
+    );
+  }
+
+  #resolveThemeDefaultColorScheme(colorSchemeId, isDark) {
+    // non-default color schemes
+    if (!isDark && colorSchemeId >= 0) {
+      return colorSchemeId;
+    }
+    // -1 is the default color scheme
+    if (isDark && colorSchemeId !== -1) {
+      return colorSchemeId;
+    }
+
+    const defaultTheme = this.userSelectableThemes.find(
+      (theme) => theme.id === this.themeId
+    );
+    if (!defaultTheme) {
+      return colorSchemeId;
+    }
+
+    if (isDark) {
+      return defaultTheme.dark_color_scheme_id || this.selectedColorSchemeId;
+    }
+    return defaultTheme.color_scheme_id || colorSchemeId;
   }
 
   #applyInterfaceModePreview(modeId) {
@@ -692,43 +782,5 @@ export default class InterfaceController extends Controller {
       loadColorSchemeStylesheet(colorSchemeId, this.themeId, false);
       loadColorSchemeStylesheet(colorSchemeId, this.themeId, true);
     }
-  }
-
-  @action
-  undoColorSchemePreview() {
-    this.setProperties({
-      selectedColorSchemeId: this.session.userColorSchemeId,
-      selectedDarkColorSchemeId: this.session.userDarkSchemeId,
-      selectedInterfaceColorModeId: null,
-      previewingColorScheme: false,
-    });
-
-    if (this.isViewingOwnProfile) {
-      const originalMode = this.model.user_option.interface_color_mode;
-      if (originalMode === INTERFACE_COLOR_MODES.AUTO) {
-        this.interfaceColor.useAutoMode();
-      } else if (originalMode === INTERFACE_COLOR_MODES.LIGHT) {
-        this.interfaceColor.forceLightMode();
-      } else if (originalMode === INTERFACE_COLOR_MODES.DARK) {
-        this.interfaceColor.forceDarkMode();
-      }
-    }
-
-    const darkStylesheet = document.querySelector("link#cs-preview-dark"),
-      lightStylesheet = document.querySelector("link#cs-preview-light");
-    if (darkStylesheet) {
-      darkStylesheet.remove();
-    }
-
-    if (lightStylesheet) {
-      lightStylesheet.remove();
-    }
-  }
-
-  @action
-  resetSeenUserTips() {
-    this.model.set("user_option.skip_new_user_tips", false);
-    this.model.set("user_option.seen_popups", null);
-    return this.model.save(["skip_new_user_tips", "seen_popups"]);
   }
 }

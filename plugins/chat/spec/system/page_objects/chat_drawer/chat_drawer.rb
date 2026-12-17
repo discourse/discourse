@@ -19,7 +19,7 @@ module PageObjects
 
       def open_browse
         mouseout
-        find("#{VISIBLE_DRAWER} .open-browse-page-btn").click
+        channels_index.open_browse
       end
 
       def close
@@ -75,7 +75,9 @@ module PageObjects
       end
 
       def visit_direct_messages
-        visit_index
+        visit "/"
+        page.assert_selector("#main.ember-application", visible: :all)
+        PageObjects::Pages::Chat.new.open_from_header
         click_direct_messages
       end
 
@@ -122,8 +124,8 @@ module PageObjects
         channels_index.has_no_channel?(channel)
       end
 
-      def has_no_browse_page_button?
-        channels_index.has_no_browse_page_button?
+      def has_no_channel_list_options_button?
+        channels_index.has_no_channel_list_options_button?
       end
 
       def has_channel_at_position?(channel, position)
@@ -199,6 +201,11 @@ module PageObjects
       def has_channel_settings?
         has_css?("html.has-drawer-chat")
         has_css?("#{VISIBLE_DRAWER} .c-channel-settings")
+      end
+
+      def has_channel_preferences?
+        has_css?("html.has-drawer-chat")
+        has_css?("#{VISIBLE_DRAWER} .c-channel-preferences")
       end
 
       def has_channel_members?

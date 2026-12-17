@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -36,6 +34,19 @@ export default class Menus extends Component {
 
   set content(value) {
     this._content = trustHTML(value);
+  }
+
+  get options() {
+    return {
+      offset: this.offset,
+      arrow: this.arrow,
+      maxWidth: this.maxWidth,
+      identifier: this.identifier,
+      interactive: this.interactive,
+      triggers: this.triggers ?? ["click"],
+      untriggers: this.untriggers ?? ["click"],
+      content: this.content,
+    };
   }
 
   @action
@@ -75,33 +86,20 @@ export default class Menus extends Component {
     );
   }
 
-  get options() {
-    return {
-      offset: this.offset,
-      arrow: this.arrow,
-      maxWidth: this.maxWidth,
-      identifier: this.identifier,
-      interactive: this.interactive,
-      triggers: this.triggers ?? ["click"],
-      untriggers: this.untriggers ?? ["click"],
-      content: this.content,
-    };
-  }
-
   <template>
     <StyleguideExample @title="<Dmenu />">
       <StyleguideComponent @tag="dmenu component">
         <:sample>
           <DMenu
-            @label={{this.label}}
-            @offset={{this.offset}}
             @arrow={{this.arrow}}
-            @maxWidth={{this.maxWidth}}
+            @content={{this.content}}
             @identifier={{this.identifier}}
             @interactive={{this.interactive}}
+            @label={{this.label}}
+            @maxWidth={{this.maxWidth}}
+            @offset={{this.offset}}
             @triggers={{this.triggers}}
             @untriggers={{this.untriggers}}
-            @content={{this.content}}
           >
             {{this.content}}
           </DMenu>
@@ -111,14 +109,14 @@ export default class Menus extends Component {
       <StyleguideComponent @tag="dmenu component">
         <:sample>
           <DMenu
-            @offset={{this.offset}}
             @arrow={{this.arrow}}
-            @maxWidth={{this.maxWidth}}
+            @content={{this.content}}
             @identifier={{this.identifier}}
             @interactive={{this.interactive}}
+            @maxWidth={{this.maxWidth}}
+            @offset={{this.offset}}
             @triggers={{this.triggers}}
             @untriggers={{this.untriggers}}
-            @content={{this.content}}
           >
             <:trigger>
               {{this.label}}
@@ -133,9 +131,9 @@ export default class Menus extends Component {
       <StyleguideComponent @tag="menu service">
         <:sample>
           <button
-            type="button"
             class="btn btn-default"
             id="menu-instance"
+            type="button"
           >{{this.label}}</button>
         </:sample>
         <:actions>
@@ -146,9 +144,9 @@ export default class Menus extends Component {
       <StyleguideComponent @tag="menu service">
         <:sample>
           <button
-            type="button"
             class="btn btn-default"
             id="menu-instance-with-component"
+            type="button"
           >{{this.label}}</button>
         </:sample>
         <:actions>
@@ -159,51 +157,51 @@ export default class Menus extends Component {
       <Controls>
         <Row @name="Example label">
           <input
-            {{on "input" (withEventValue (fn (mut this.label)))}}
             type="text"
             value={{this.label}}
+            {{on "input" (withEventValue (fn (mut this.label)))}}
           />
         </Row>
         <Row @name="[@content]">
           <input
-            {{on "input" (withEventValue (fn (mut this.content)))}}
             type="text"
             value={{this.content}}
+            {{on "input" (withEventValue (fn (mut this.content)))}}
           />
         </Row>
         <Row @name="[@identifier]">
           <input
-            {{on "input" (withEventValue (fn (mut this.identifier)))}}
             type="text"
             value={{this.identifier}}
+            {{on "input" (withEventValue (fn (mut this.identifier)))}}
           />
         </Row>
         <Row @name="[@offset]">
           <input
-            {{on "input" (withEventValue (fn (mut this.offset)))}}
             type="number"
             value={{this.offset}}
+            {{on "input" (withEventValue (fn (mut this.offset)))}}
           />
         </Row>
         <Row @name="[@triggers]">
           <input
-            {{on "input" (withEventValue (fn (mut this.triggers)))}}
             type="text"
             value={{this.triggers}}
+            {{on "input" (withEventValue (fn (mut this.triggers)))}}
           />
         </Row>
         <Row @name="[@untriggers]">
           <input
-            {{on "input" (withEventValue (fn (mut this.untriggers)))}}
             type="text"
             value={{this.untriggers}}
+            {{on "input" (withEventValue (fn (mut this.untriggers)))}}
           />
         </Row>
         <Row @name="[@maxWidth]">
           <input
-            {{on "input" (withEventValue (fn (mut this.maxWidth)))}}
             type="number"
             value={{this.maxWidth}}
+            {{on "input" (withEventValue (fn (mut this.maxWidth)))}}
           />
         </Row>
         <Row @name="[@interactive]">

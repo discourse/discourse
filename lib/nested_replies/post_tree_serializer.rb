@@ -43,6 +43,7 @@ module NestedReplies
 
       json[:direct_reply_count] = reply_counts[post.post_number] || 0
       json[:total_descendant_count] = descendant_counts[post.id] || 0
+      json[:avatar_color] = avatar_color(post.user)
 
       if post.deleted_at.present?
         json[:deleted_post_placeholder] = true
@@ -73,16 +74,31 @@ module NestedReplies
       json
     end
 
-    def serialize_tree(post, children_map, reply_counts, descendant_counts = {})
+    def serialize_tree(post, children_map, reply_counts, descendant_counts = {}, seen = Set.new)
+      # A reply_to_post_number cycle would otherwise make this recursion unbounded.
+      seen << post.post_number
       node = serialize_post(post, reply_counts, descendant_counts)
-      children = children_map[post.post_number] || []
+      children =
+        (children_map[post.post_number] || []).reject { |child| seen.include?(child.post_number) }
       node[:children] = children.map do |child|
-        serialize_tree(child, children_map, reply_counts, descendant_counts)
+        serialize_tree(child, children_map, reply_counts, descendant_counts, seen)
       end
       node
     end
 
     private
+
+    # Hex colour that represents the poster's avatar, used to tint thread rails.
+    # Uploaded avatars rely on the backfilled dominant colour, so this can be nil.
+    def avatar_color(user)
+      return if user.nil?
+
+      if user.uploaded_avatar_id
+        user.uploaded_avatar&.dominant_color.presence
+      elsif SiteSetting.default_avatars.blank?
+        User.letter_avatar_color(User.normalize_username(user.username))
+      end
+    end
 
     def topic_view_json
       @topic_view_json ||=

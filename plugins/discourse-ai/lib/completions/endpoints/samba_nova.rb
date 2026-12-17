@@ -27,6 +27,14 @@ module DiscourseAi
           AiApiAuditLog::Provider::SambaNova
         end
 
+        protected
+
+        def reset_attempt_state!
+          super
+          @prompt_tokens = nil
+          @completion_tokens = nil
+        end
+
         private
 
         def model_uri
@@ -52,7 +60,7 @@ module DiscourseAi
 
           headers["Authorization"] = "Bearer #{api_key}"
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def final_log_update(log)

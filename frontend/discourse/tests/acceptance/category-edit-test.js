@@ -9,7 +9,7 @@ import pretender, {
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { NO_VALUE_OPTION } from "discourse/ui-kit/d-select";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import { i18n } from "discourse-i18n";
 
 function latestCategorySavePayload() {
@@ -35,16 +35,14 @@ acceptance("Category Edit", function (needs) {
     );
 
     assert.dom(".category-breadcrumb .badge-category").hasText("bug");
-    assert.dom(".badge-category__wrapper .badge-category").hasText("bug");
+    assert.dom(".category-name-style__square").exists("shows the saved style");
     await fillIn("input.category-name", "testing");
-    assert
-      .dom(".edit-category-tab-general .badge-category__name")
-      .hasText("testing");
+    assert.dom("input.category-name").hasValue("testing");
 
     await visit("/c/bug/edit/topic-template");
     await fillIn(".d-editor-input", "this is the new topic template");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.strictEqual(
       currentURL(),
       "/c/bug/edit/topic-template",
@@ -54,7 +52,7 @@ acceptance("Category Edit", function (needs) {
     await visit("/c/bug/edit/settings");
     await formKit().field("search_priority").select(1);
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.strictEqual(
       currentURL(),
       "/c/bug/edit/settings",
@@ -92,14 +90,14 @@ acceptance("Category Edit", function (needs) {
     await tagGroupChooser.expand();
     await tagGroupChooser.selectRowByValue("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
     assert.dom(".form-kit__collection .form-kit__row").exists({ count: 1 });
 
     await click(".delete-required-tag-group");
     assert.dom(".form-kit__collection").doesNotExist();
 
     assert
-      .dom(".admin-changes-banner")
+      .dom(".d-floating-control-bar")
       .exists("save banner stays visible when collection is emptied");
   });
 
@@ -109,7 +107,7 @@ acceptance("Category Edit", function (needs) {
     await formKit().field("allowed_tags").selectByName("monkey");
     await formKit().control("#category-allowed-tag-groups").select("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const payload = latestCategorySavePayload();
     assert.deepEqual(payload.allowed_tags, ["monkey"]);
@@ -120,7 +118,7 @@ acceptance("Category Edit", function (needs) {
       .control("#category-allowed-tag-groups")
       .deselectByValue("TagGroup1");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const removePayload = latestCategorySavePayload();
     assert.deepEqual(removePayload.allowed_tags, []);
@@ -181,7 +179,7 @@ acceptance("Category Edit", function (needs) {
 
     // eslint-disable-next-line ember/require-valid-css-selector-in-test-helpers -- FormKit fillIn(value), not Ember fillIn(selector)
     await formKit().field("email_in").fillIn("duplicate@example.com");
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.dom(".dialog-body").hasText(
       i18n("generic_error_with_reason", {
@@ -202,7 +200,7 @@ acceptance("Category Edit", function (needs) {
     await categoryChooser.expand();
     await categoryChooser.selectRowByValue(1002);
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     assert.dom(".dialog-body").hasText(
       i18n("generic_error_with_reason", {
@@ -441,7 +439,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(3);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -454,7 +452,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(6);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { custom_group: 1 });
@@ -467,7 +465,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(4);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -483,7 +481,7 @@ acceptance(
       assert.true(Boolean(clearButton), "shows the clear button");
       await click(clearButton);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { moderators: 1 });
@@ -496,7 +494,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(4);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { everyone: 3, staff: 1 });
@@ -509,7 +507,7 @@ acceptance(
       await categoryChooser.expand();
       await categoryChooser.selectRowByValue(6);
 
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       const payload = latestCategorySavePayload();
       assert.deepEqual(payload.permissions, { custom_group: 1 });
@@ -544,6 +542,100 @@ function seededCategory(overrides) {
   const category = cloneJSON(fixturesByUrl["/c/1/show.json"]).category;
   return { ...category, can_edit: true, ...overrides };
 }
+
+acceptance("Category Edit - appearance colors", function (needs) {
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/c/bug/find_by_slug.json", () =>
+      helper.response(200, {
+        category: seededCategory({
+          style_type: "emoji",
+          emoji: "wave",
+          color: "123456",
+        }),
+      })
+    );
+  });
+
+  test("keeps category and text swatches in separate palette menus", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .doesNotExist("hides swatches until a palette opens");
+
+    await click("#control-color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch.is-used")
+      .exists("marks colors used by other categories");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .exists("admins can edit the category palette");
+    await click(".form-kit__control-color-swatch.is-used");
+
+    await click("#control-text_color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .exists({ count: 2 }, "offers the two text color presets");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .doesNotExist("the text presets are fixed");
+  });
+
+  test("changes an emoji category's color without changing its style", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert.strictEqual(
+      formKit().field("color").value(),
+      "123456",
+      "shows the saved color"
+    );
+
+    await formKit().field("color").fillIn("BADA55");
+    await click("#save-category");
+
+    const { color, style_type, emoji } = latestCategorySavePayload();
+    assert.deepEqual(
+      { color, style_type, emoji },
+      { color: "bada55", style_type: "emoji", emoji: "wave" },
+      "saves the new color alongside the original emoji"
+    );
+  });
+
+  test("changing the category color preserves a manually selected text color", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("text_color").select("000000");
+    await formKit().field("color").fillIn("AA0000");
+    await click("#save-category");
+
+    assert.strictEqual(
+      latestCategorySavePayload().text_color,
+      "000000",
+      "saves the chosen text color even when automatic contrast would select white"
+    );
+  });
+
+  test("shows invalid colors on Appearance until corrected", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("color").fillIn("abcde");
+    await click(".edit-category-general a");
+    await click("#save-category");
+    assert.strictEqual(
+      currentURL(),
+      "/c/bug/edit/images",
+      "the URL follows the tab with the invalid color"
+    );
+    assert
+      .dom("#control-color .form-kit__errors")
+      .hasText(
+        i18n("category.color_validations.incorrect_length"),
+        "reports the error beside the color field"
+      );
+
+    await formKit().field("color").fillIn("abcdef");
+    assert
+      .dom("#control-color .form-kit__errors")
+      .doesNotExist("clears the error after correction");
+  });
+});
 
 acceptance("Category Edit - resetting selects to default", function (needs) {
   needs.user();
@@ -585,7 +677,7 @@ acceptance("Category Edit - resetting selects to default", function (needs) {
       .dom("[data-name='sort_ascending']")
       .doesNotExist("hides the sort direction once the sort order is cleared");
 
-    await click(".admin-changes-banner .btn-primary");
+    await click(".d-floating-control-bar .btn-primary");
 
     const payload = latestCategorySavePayload();
 
@@ -615,14 +707,14 @@ acceptance(
       await visit("/c/bug/edit/images");
 
       assert
-        .dselect("[data-name='sort_order'] .d-select")
+        .dnativeselect("[data-name='sort_order'] .d-native-select")
         .hasSelectedOption(
           { value: "votes", label: "votes" },
           "renders and selects a stored value the core list doesn't provide"
         );
 
       await formKit().field("sort_order").select(NO_VALUE_OPTION);
-      await click(".admin-changes-banner .btn-primary");
+      await click(".d-floating-control-bar .btn-primary");
 
       assert.strictEqual(
         latestCategorySavePayload().sort_order,
@@ -632,3 +724,193 @@ acceptance(
     });
   }
 );
+
+acceptance("Category Edit - emoji disabled", function (needs) {
+  needs.user();
+  needs.settings({ enable_emoji: false });
+  needs.pretender((server, helper) => {
+    server.get("/c/bug/find_by_slug.json", () =>
+      helper.response(200, {
+        category: seededCategory({ style_type: "emoji", emoji: "wave" }),
+      })
+    );
+  });
+
+  test("hides the emoji style and shows emoji categories as square", async function (assert) {
+    await visit("/c/bug/edit/general");
+
+    assert.dom(".category-name-style__square").exists("previews a square");
+    await click(".category-style-trigger");
+    assert.dom("[data-d-tab='emoji']").doesNotExist("hides the emoji style");
+    assert.dom("[data-d-tab='square']").hasAria("selected", "true");
+    await click(".category-style-trigger");
+    await fillIn("input.category-name", "Renamed");
+    await click("#save-category");
+    const { style_type, emoji } = latestCategorySavePayload();
+    assert.deepEqual(
+      { style_type, emoji },
+      { style_type: "emoji", emoji: "wave" },
+      "renaming preserves the stored emoji while emoji are disabled"
+    );
+  });
+});
+
+acceptance("Category Edit - saved value types", function (needs) {
+  needs.user();
+
+  const discussionType = {
+    id: "discussion",
+    name: "Discussion",
+    configuration_schema: {},
+  };
+
+  let seed, failSave;
+
+  needs.hooks.beforeEach(() => {
+    seed = {};
+    failSave = false;
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/c/bug/find_by_slug.json", () =>
+      helper.response(200, {
+        category: seededCategory({
+          sort_order: "views",
+          category_types: { discussion: discussionType },
+          ...seed,
+        }),
+      })
+    );
+
+    server.put("/categories/:id", () => {
+      if (failSave) {
+        return helper.response(422, { errors: ["Something went wrong"] });
+      }
+      return helper.response(200, {
+        success: "OK",
+        category: seededCategory({
+          sort_order: "views",
+          category_types: { discussion: discussionType },
+        }),
+      });
+    });
+  });
+
+  test("saves the sort direction as a boolean", async function (assert) {
+    seed = { sort_ascending: false };
+
+    await visit("/c/bug/edit/images");
+    await formKit().field("sort_ascending").select("true");
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.true(
+      latestCategorySavePayload().sort_ascending,
+      "sends true, not the string the select reports"
+    );
+    assert.dom(".dialog-body").doesNotExist("the save succeeds");
+  });
+
+  test("saves a descending sort direction as false", async function (assert) {
+    seed = { sort_ascending: true };
+
+    await visit("/c/bug/edit/images");
+    await formKit().field("sort_ascending").select("false");
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.false(
+      latestCategorySavePayload().sort_ascending,
+      "sends false, not the string the select reports"
+    );
+    assert.dom(".dialog-body").doesNotExist("the save succeeds");
+  });
+
+  test("saves the search priority as a number", async function (assert) {
+    seed = { search_priority: 0 };
+
+    await visit("/c/bug/edit/settings");
+    await formKit().field("search_priority").select(1);
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.strictEqual(
+      latestCategorySavePayload().search_priority,
+      1,
+      "sends the number, not the string the select reports"
+    );
+    assert.dom(".dialog-body").doesNotExist("the save succeeds");
+  });
+
+  test("saves a zero search priority as 0", async function (assert) {
+    seed = { search_priority: 2 };
+
+    await visit("/c/bug/edit/settings");
+    await formKit().field("search_priority").select(0);
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.strictEqual(
+      latestCategorySavePayload().search_priority,
+      0,
+      "sends 0, not the string the select reports"
+    );
+    assert.dom(".dialog-body").doesNotExist("the save succeeds");
+  });
+
+  test("keeps the category's types when the save fails", async function (assert) {
+    failSave = true;
+
+    await visit("/c/bug/edit/general");
+    const model = this.owner.lookup("controller:edit-category/tabs").model;
+    const typesBefore = cloneJSON(model.category_types);
+
+    await fillIn("input.category-name", "renamed");
+    await click(".d-floating-control-bar .btn-primary");
+
+    assert.deepEqual(
+      latestCategorySavePayload().category_types,
+      ["discussion"],
+      "still sends the selected type ids"
+    );
+    assert.deepEqual(
+      typesBefore,
+      { discussion: discussionType },
+      "the category starts with its type map"
+    );
+    assert.deepEqual(
+      cloneJSON(model.category_types),
+      typesBefore,
+      "the category keeps its type map instead of the request's id list"
+    );
+  });
+});
+
+acceptance("Category Edit - deleting", function (needs) {
+  needs.user();
+
+  let deleteRequests;
+
+  needs.hooks.beforeEach(() => (deleteRequests = []));
+
+  needs.pretender((server, helper) => {
+    server.delete("/categories/:id", (request) => {
+      deleteRequests.push(request.params.id);
+      return helper.response(200, { success: "OK" });
+    });
+  });
+
+  test("deletes the category and returns to the categories list", async function (assert) {
+    await visit("/c/testing/edit/settings");
+    await click(".edit-category__delete-actions .btn-danger");
+    await click(".dialog-footer .btn-danger");
+
+    assert.deepEqual(deleteRequests, ["11"], "deletes the category by id");
+    assert.strictEqual(currentURL(), "/categories");
+  });
+
+  test("cancelling the confirmation keeps the category", async function (assert) {
+    await visit("/c/testing/edit/settings");
+    await click(".edit-category__delete-actions .btn-danger");
+    await click(".dialog-footer .btn-default");
+
+    assert.deepEqual(deleteRequests, [], "does not delete the category");
+    assert.strictEqual(currentURL(), "/c/testing/edit/settings");
+  });
+});

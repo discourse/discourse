@@ -1,12 +1,11 @@
-/* eslint-disable ember/no-classic-components */
-import Component, { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
+import { Input } from "@ember/component";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
-import BufferedProxy from "ember-buffered-proxy/proxy";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import BufferedProxy from "discourse/lib/buffered-proxy";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import PermissionType from "discourse/models/permission-type";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
@@ -16,7 +15,6 @@ import DRadioButton from "discourse/ui-kit/d-radio-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class TagGroupsForm extends Component {
   @service dialog;
   @service site;
@@ -26,16 +24,15 @@ export default class TagGroupsForm extends Component {
     ({ id }) => id !== AUTO_GROUPS.everyone.id
   );
 
-  @computed("model")
+  @cached
   get buffered() {
     return BufferedProxy.create({
-      content: this.model,
+      content: this.args.model,
     });
   }
 
-  @computed("buffered.permissions")
   get selectedGroupIds() {
-    const permissions = this.get("buffered.permissions"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    const permissions = this.buffered.permissions;
     if (!permissions) {
       return [];
     }
@@ -62,6 +59,16 @@ export default class TagGroupsForm extends Component {
     let permissions = {};
     groupIds.forEach((id) => (permissions[id] = PermissionType.FULL));
     this.buffered.set("permissions", permissions);
+  }
+
+  @action
+  setPermissionName(name) {
+    this.buffered.set("permissionName", name);
+  }
+
+  @action
+  updateTags(field, tags) {
+    this.buffered.set(field, tags);
   }
 
   @action
@@ -112,16 +119,10 @@ export default class TagGroupsForm extends Component {
       }
     }
 
-    this.model
+    this.args.model
       .save(attrs)
-      .then(() => this.onSave?.())
+      .then(() => this.args.onSave?.())
       .catch(popupAjaxError);
-  }
-
-  #serializeTag(t) {
-    return typeof t.id === "number"
-      ? { id: t.id, name: t.name }
-      : { name: t.name };
   }
 
   @action
@@ -129,8 +130,14 @@ export default class TagGroupsForm extends Component {
     return this.dialog.yesNoConfirm({
       message: i18n("tagging.groups.confirm_delete"),
       didConfirm: () =>
-        this.model.destroyRecord().then(() => this.onDestroy?.()),
+        this.args.model.destroyRecord().then(() => this.args.onDestroy?.()),
     });
+  }
+
+  #serializeTag(t) {
+    return typeof t.id === "number"
+      ? { id: t.id, name: t.name }
+      : { name: t.name };
   }
 
   <template>
@@ -143,14 +150,15 @@ export default class TagGroupsForm extends Component {
     <section class="group-tags-list">
       <label>{{i18n "tagging.groups.tags_label"}}</label><br />
       <TagChooser
-        @tags={{this.buffered.tags}}
         @everyTag={{true}}
-        @unlimitedTagCount={{true}}
         @excludeSynonyms={{true}}
+        @onChange={{fn this.updateTags "tags"}}
         @options={{hash
           allowAny=true
           filterPlaceholder="tagging.groups.tags_placeholder"
         }}
+        @tags={{this.buffered.tags}}
+        @unlimitedTagCount={{true}}
       />
     </section>
 
@@ -158,14 +166,15 @@ export default class TagGroupsForm extends Component {
       <label>{{i18n "tagging.groups.parent_tag_label"}}</label>
       <div>
         <TagChooser
-          @tags={{this.buffered.parent_tag}}
           @everyTag={{true}}
           @excludeSynonyms={{true}}
+          @onChange={{fn this.updateTags "parent_tag"}}
           @options={{hash
             allowAny=true
             filterPlaceholder="tagging.groups.parent_tag_placeholder"
             maximum=1
           }}
+          @tags={{this.buffered.parent_tag}}
         />
       </div>
       <div class="description">{{i18n
@@ -176,9 +185,9 @@ export default class TagGroupsForm extends Component {
     <section class="group-one-per-topic">
       <label>
         <Input
-          @type="checkbox"
-          @checked={{this.buffered.one_per_topic}}
           name="onepertopic"
+          @checked={{this.buffered.one_per_topic}}
+          @type="checkbox"
         />
         {{i18n "tagging.groups.one_per_topic_label"}}
       </label>
@@ -187,11 +196,12 @@ export default class TagGroupsForm extends Component {
     <section class="group-visibility">
       <div class="group-visibility-option">
         <DRadioButton
-          @name="tag-permissions-choice"
-          @value="public"
-          @id="public-permission"
-          @selection={{this.buffered.permissionName}}
           class="tag-permissions-choice"
+          @id="public-permission"
+          @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
+          @selection={{this.buffered.permissionName}}
+          @value="public"
         />
 
         <label class="radio" for="public-permission">
@@ -200,11 +210,12 @@ export default class TagGroupsForm extends Component {
       </div>
       <div class="group-visibility-option">
         <DRadioButton
-          @name="tag-permissions-choice"
-          @value="visible"
-          @id="visible-permission"
-          @selection={{this.buffered.permissionName}}
           class="tag-permissions-choice"
+          @id="visible-permission"
+          @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
+          @selection={{this.buffered.permissionName}}
+          @value="visible"
         />
 
         <label class="radio" for="visible-permission">
@@ -214,22 +225,23 @@ export default class TagGroupsForm extends Component {
         <div class="group-access-control">
           <GroupChooser
             @content={{this.allGroups}}
-            @value={{this.selectedGroupIds}}
             @labelProperty="name"
             @onChange={{this.setPermissionsGroups}}
             @options={{hash
               filterPlaceholder="tagging.groups.select_groups_placeholder"
             }}
+            @value={{this.selectedGroupIds}}
           />
         </div>
       </div>
       <div class="group-visibility-option">
         <DRadioButton
-          @name="tag-permissions-choice"
-          @value="private"
-          @id="private-permission"
-          @selection={{this.buffered.permissionName}}
           class="tag-permissions-choice"
+          @id="private-permission"
+          @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
+          @selection={{this.buffered.permissionName}}
+          @value="private"
         />
 
         <label class="radio" for="private-permission">
@@ -239,12 +251,12 @@ export default class TagGroupsForm extends Component {
         <div class="group-access-control">
           <GroupChooser
             @content={{this.allGroups}}
-            @value={{this.selectedGroupIds}}
             @labelProperty="name"
             @onChange={{this.setPermissionsGroups}}
             @options={{hash
               filterPlaceholder="tagging.groups.select_groups_placeholder"
             }}
+            @value={{this.selectedGroupIds}}
           />
         </div>
       </div>
@@ -252,18 +264,18 @@ export default class TagGroupsForm extends Component {
 
     <div class="tag-group-controls">
       <DButton
+        class="btn-primary"
         @action={{this.save}}
         @disabled={{this.buffered.isSaving}}
         @label="tagging.groups.save"
-        class="btn-primary"
       />
 
       <DButton
+        class="btn-danger"
         @action={{this.destroyTagGroup}}
         @disabled={{this.buffered.isNew}}
         @icon="trash-can"
         @label="tagging.groups.delete"
-        class="btn-danger"
       />
     </div>
   </template>

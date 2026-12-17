@@ -13,73 +13,10 @@ RSpec.describe ComposerMessagesFinder do
     let(:finder) { ComposerMessagesFinder.new(user, composer_action: "createTopic") }
 
     it "calls all the message finders" do
-      finder.expects(:check_education_message).once
       finder.expects(:check_new_user_many_replies).once
       finder.expects(:check_dominating_topic).once
       finder.expects(:check_get_a_room).once
       finder.find
-    end
-  end
-
-  describe ".check_education_message" do
-    fab!(:user)
-
-    context "when creating topic" do
-      let(:finder) { ComposerMessagesFinder.new(user, composer_action: "createTopic") }
-
-      before { SiteSetting.educate_until_posts = 10 }
-
-      it "returns a message for a user who has not posted any topics" do
-        user.expects(:post_count).returns(8)
-        user.expects(:topic_count).returns(1)
-        expect(finder.check_education_message).to be_present
-      end
-
-      it "returns no message when the user has posted enough topics" do
-        user.expects(:post_count).returns(8)
-        user.expects(:topic_count).returns(2)
-        expect(finder.check_education_message).to be_blank
-      end
-    end
-
-    context "with private message" do
-      fab!(:topic) { Fabricate(:private_message_topic, user: user) }
-
-      context "when starting a new private message" do
-        let(:finder) do
-          ComposerMessagesFinder.new(user, composer_action: "createTopic", topic_id: topic.id)
-        end
-
-        it "should return an empty string" do
-          expect(finder.check_education_message).to eq(nil)
-        end
-      end
-
-      context "when replying to a private message" do
-        let(:finder) do
-          ComposerMessagesFinder.new(user, composer_action: "reply", topic_id: topic.id)
-        end
-
-        it "should return an empty string" do
-          expect(finder.check_education_message).to eq(nil)
-        end
-      end
-    end
-
-    context "when creating reply" do
-      let(:finder) { ComposerMessagesFinder.new(user, composer_action: "reply") }
-
-      before { SiteSetting.educate_until_posts = 10 }
-
-      it "returns a message for a user who has not posted any topics" do
-        user.expects(:post_count).returns(9)
-        expect(finder.check_education_message).to be_present
-      end
-
-      it "returns no message when the user has posted enough topics" do
-        user.expects(:post_count).returns(10)
-        expect(finder.check_education_message).to be_blank
-      end
     end
   end
 
@@ -404,7 +341,7 @@ RSpec.describe ComposerMessagesFinder do
         expect(finder.check_get_a_room(min_users_posted: 2)).to be_blank
       end
 
-      it "will notify you if it hasn't in the current topic" do
+      it "notifies the user if no notice was shown in the current topic" do
         UserHistory.create!(
           action: UserHistory.actions[:notified_about_get_a_room],
           target_user_id: user.id,
@@ -413,7 +350,7 @@ RSpec.describe ComposerMessagesFinder do
         expect(finder.check_get_a_room(min_users_posted: 2)).to be_present
       end
 
-      it "won't notify you if you haven't had enough posts" do
+      it "does not notify users with too few posts" do
         SiteSetting.get_a_room_threshold = 10
         expect(finder.check_get_a_room(min_users_posted: 2)).to be_blank
       end
@@ -490,12 +427,14 @@ RSpec.describe ComposerMessagesFinder do
     fab!(:user_1) { Fabricate(:user, last_seen_at: 3.years.ago) }
     fab!(:user_2) { Fabricate(:user, last_seen_at: 2.years.ago) }
     fab!(:user_3) { Fabricate(:user, last_seen_at: 6.months.ago) }
+    fab!(:viewer) { Fabricate(:user, trust_level: TrustLevel[2]) }
 
     before { SiteSetting.pm_warn_user_last_seen_months_ago = 24 }
 
     it "returns users that have not been seen recently" do
       users =
         ComposerMessagesFinder.user_not_seen_in_a_while(
+          Guardian.new(viewer),
           [user_1.username, user_2.username, user_3.username],
         )
       expect(users).to contain_exactly(user_1.username, user_2.username)
@@ -505,6 +444,7 @@ RSpec.describe ComposerMessagesFinder do
       SiteSetting.pm_warn_user_last_seen_months_ago = 30
       users =
         ComposerMessagesFinder.user_not_seen_in_a_while(
+          Guardian.new(viewer),
           [user_1.username, user_2.username, user_3.username],
         )
       expect(users).to contain_exactly(user_1.username)

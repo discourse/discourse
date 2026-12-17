@@ -1,5 +1,69 @@
 # frozen_string_literal: true
 
+describe "Post history raw comparison" do
+  include ThemeScreenshotMarker
+
+  fab!(:user, :trust_level_1)
+  fab!(:topic) { Fabricate(:topic, user:, title: "Planning our next community meetup") }
+  fab!(:post) do
+    Fabricate(
+      :post,
+      topic:,
+      user:,
+      raw:
+        "Let's meet on **Saturday** at 10am.\n\n- Bring coffee\n- Bring board games\n\nDetails: https://example.com/community/meetups/next-weekend/planning-and-preparation",
+    )
+  end
+
+  let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:post_history_modal) { PageObjects::Modals::PostHistory.new }
+
+  before do
+    SiteSetting.editing_grace_period = 0
+    post.revise(
+      user,
+      raw:
+        "Let's meet on **Sunday** at 11am.\n\n- Bring coffee and snacks\n- Bring board games\n\nDetails: https://example.com/community/meetups/next-weekend/updated-planning-and-preparation",
+    )
+
+    topic_page.visit_topic(topic)
+    topic_page.open_post_history(post)
+  end
+
+  it "lets users switch to raw and back while keeping the desktop layout" do
+    expect(post_history_modal).to have_split_rendered_diff
+    post_history_modal.display_raw
+    expect(post_history_modal).to have_raw_diff
+    screenshot_marker(label: "post-history-raw-split", only: :desktop)
+
+    post_history_modal.display_unified
+    expect(post_history_modal).to have_unified_raw_diff
+    screenshot_marker(label: "post-history-raw-unified", only: :desktop)
+
+    post_history_modal.display_rendered
+    expect(post_history_modal).to have_inline_diff
+  end
+
+  it "starts unified and lets users change raw layouts from the mobile menu", mobile: true do
+    expect(post_history_modal).to have_inline_diff
+    post_history_modal.display_raw
+    expect(post_history_modal).to have_unified_raw_diff
+    screenshot_marker(label: "post-history-raw-unified", only: :mobile)
+
+    resize_window(width: 320) do
+      expect(post_history_modal).to have_content_within_viewport
+      screenshot_marker(label: "post-history-raw-narrow", only: :mobile)
+
+      post_history_modal.open_layout_menu.display_split
+      expect(post_history_modal).to have_raw_diff
+      expect(post_history_modal).to have_content_within_viewport
+
+      post_history_modal.open_layout_menu.display_unified
+      expect(post_history_modal).to have_unified_raw_diff
+    end
+  end
+end
+
 describe "Post history with tag changes" do
   fab!(:admin)
   fab!(:tag1) { Fabricate(:tag, name: "alpha") }
@@ -60,6 +124,7 @@ describe "Post history with tag changes" do
 
     # verify legacy format
     post_history_modal.click_previous_revision
+    expect(post_history_modal).to have_deleted_tag(tag1.name)
     expect(post_history_modal.deleted_tags).to contain_exactly(tag1.name)
     expect(post_history_modal.inserted_tags).to contain_exactly(tag2.name, tag3.name)
   end
@@ -104,5 +169,55 @@ describe "Post history with a hidden revision" do
 
     expect(post_history_modal).to have_no_hidden_diff_notice
     expect(post_history_modal).to have_body_diff("Latest public version")
+  end
+end
+
+describe "Post history with an unlisted revision" do
+  fab!(:admin)
+  fab!(:post_owner, :user)
+  fab!(:topic) { Fabricate(:topic, user: post_owner) }
+  fab!(:post) { Fabricate(:post, topic: topic, user: post_owner, raw: "Initial public version") }
+
+  let(:topic_page) { PageObjects::Pages::Topic.new }
+  let(:post_history_modal) { PageObjects::Modals::PostHistory.new }
+
+  before do
+    SiteSetting.editing_grace_period = 0
+
+    post.revise(post_owner, raw: "Second public version")
+    post.revise(post_owner, raw: "Noisy intermediate version")
+    post.revise(post_owner, raw: "Latest public version")
+  end
+
+  it "lets staff unlist a revision" do
+    sign_in(admin)
+    topic_page.visit_topic(topic)
+    find(".post-info.edits").click
+    post_history_modal.click_previous_revision
+
+    expect(post_history_modal).to have_body_diff("Noisy intermediate version")
+    expect(post_history_modal).to have_no_unlisted_marker
+
+    post_history_modal.choose_visibility("unlisted")
+
+    expect(post_history_modal).to have_unlisted_marker
+
+    resize_window(width: 320) { expect(post_history_modal).to have_revision_arrows_inside_controls }
+  end
+
+  it "skips the unlisted revision for users until they show all edits" do
+    post.revisions.find_by(number: 3).unlist!
+
+    topic_page.visit_topic(topic)
+    find(".post-info.edits").click
+    post_history_modal.click_previous_revision
+
+    expect(post_history_modal).to have_body_diff("Second public version")
+    expect(post_history_modal).to have_no_body_diff("Noisy intermediate version")
+
+    post_history_modal.show_all_edits.click_next_revision
+
+    expect(post_history_modal).to have_unlisted_marker
+    expect(post_history_modal).to have_body_diff("Noisy intermediate version")
   end
 end

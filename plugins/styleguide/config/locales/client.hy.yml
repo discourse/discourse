@@ -13,8 +13,19 @@ hy:
       sections:
         typography:
           example: "Բարի գալուստ Discourse"
+        context_menu:
+          actions:
+            delete: "Ջնջել"
+        reorderable_list:
+          policies_pinned: "Ամրակցված"
+          policies_required: "Պարտադիր"
+          table_type: "Տիպ"
+          cross_list_primary: "Հիմնական"
         colors:
           title: "Գույներ"
+        design_variables:
+          type: "Տիպ"
+          default: "Լռելյայն"
         icons:
           title: "Պատկերակներ"
         categories:
@@ -29,6 +40,24 @@ hy:
           title: "Գրառում"
         more_topics:
           title: "Ավելի Շատ Թեմաներ"
+        roving_focus:
+          toolbar:
+            copy: "Կրկնօրինակել"
+          adjacent:
+            label: "Ֆիլտրներ"
+            field: "Որոնում"
+            open: "Բացել"
+            recent: "Վերջին "
+          combobox:
+            daily: "Օրվա Ընթացքում"
+            weekly: "Շաբաթվա Ընթացքում"
+            monthly: "Ամսվա Ընթացքում"
+            never: "Երբեք"
+          tree:
+            components: "Բաղադրիչներ"
+        pill:
+          neutral: "Վաղը"
+          category_name: "Անձնակազմ"
         tooltips:
           description: "Նկարագրությունը"
           header: "Վերնամաս"

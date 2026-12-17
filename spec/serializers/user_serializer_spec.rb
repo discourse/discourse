@@ -5,6 +5,88 @@ RSpec.describe UserSerializer do
 
   before { user.user_stat.update!(post_count: 1, topic_count: 2) }
 
+  context "with associated account avatars" do
+    fab!(:upload)
+    fab!(:account) do
+      Fabricate(
+        :user_associated_account,
+        user: user,
+        provider_name: "google_oauth2",
+        avatar_upload_id: upload.id,
+      )
+    end
+
+    before do
+      SiteSetting.google_oauth2_client_id = "client-id"
+      SiteSetting.google_oauth2_client_secret = "client-secret"
+      SiteSetting.enable_google_oauth2_logins = true
+      user.user_avatar.update!(selected_user_associated_account_id: account.id)
+    end
+
+    it "includes the retained provider picture and selected source for its owner" do
+      json = described_class.new(user, scope: user.guardian, root: false).as_json
+
+      expect(json[:associated_account_avatars]).to eq(
+        [
+          {
+            id: account.id,
+            name: account.provider_name,
+            upload_id: upload.id,
+            avatar_template: User.avatar_template(user.username, upload.id),
+          },
+        ],
+      )
+      expect(json[:selected_user_associated_account_id]).to eq(account.id)
+    end
+
+    it "excludes disabled providers and accounts without a retained picture" do
+      account.update!(avatar_upload_id: nil)
+
+      json = described_class.new(user, scope: user.guardian, root: false).as_json
+
+      expect(json[:associated_account_avatars]).to eq([])
+
+      account.update!(avatar_upload_id: upload.id)
+      SiteSetting.enable_google_oauth2_logins = false
+
+      json = described_class.new(user, scope: user.guardian, root: false).as_json
+
+      expect(json[:associated_account_avatars]).to eq([])
+    end
+
+    it "keeps provider choices and selection private" do
+      [Guardian.new, Fabricate(:user).guardian].each do |scope|
+        json = described_class.new(user, scope: scope, root: false).as_json
+
+        expect(json).not_to have_key(:associated_account_avatars)
+        expect(json).not_to have_key(:selected_user_associated_account_id)
+      end
+    end
+  end
+
+  context "with retained custom and gravatar avatars" do
+    fab!(:custom_upload) { Fabricate(:upload, user: user) }
+    fab!(:gravatar_upload) { Fabricate(:upload, user: user) }
+
+    before do
+      user.create_user_avatar!(
+        custom_upload_id: custom_upload.id,
+        gravatar_upload_id: gravatar_upload.id,
+      )
+    end
+
+    it "keeps the retained pictures private from anonymous and other viewers" do
+      [Guardian.new, Fabricate(:user).guardian].each do |scope|
+        json = described_class.new(user, scope: scope, root: false).as_json
+
+        expect(json).not_to have_key(:custom_avatar_upload_id)
+        expect(json).not_to have_key(:custom_avatar_template)
+        expect(json).not_to have_key(:gravatar_avatar_upload_id)
+        expect(json).not_to have_key(:gravatar_avatar_template)
+      end
+    end
+  end
+
   context "with a TL0 user seen as anonymous" do
     let(:serializer) { UserSerializer.new(user, scope: Guardian.new, root: false) }
     let(:json) { serializer.as_json }
@@ -41,7 +123,95 @@ RSpec.describe UserSerializer do
     end
   end
 
+  describe "#staff_only_settings" do
+    fab!(:admin)
+
+    before do
+      SiteSetting.username_change_period = 0
+      SiteSetting.profile_background_allowed_groups = Group::AUTO_GROUPS[:trust_level_1]
+    end
+
+    it "lists the settings staff can change for a user who cannot change them" do
+      json = described_class.new(user, scope: admin.guardian, root: false).as_json
+
+      expect(json[:staff_only_settings]).to contain_exactly(
+        :username,
+        :profile_header,
+        :ignored_users,
+      )
+    end
+
+    it "hides the settings the site restricts to staff" do
+      SiteSetting.ignore_allowed_groups = Group::AUTO_GROUPS[:staff]
+
+      json = described_class.new(user, scope: admin.guardian, root: false).as_json
+
+      expect(json[:staff_only_settings]).not_to include(:ignored_users)
+      expect(json[:can_ignore_users]).to eq(false)
+    end
+
+    it "keeps the settings the site restricts to staff when the user has data there" do
+      SiteSetting.ignore_allowed_groups = Group::AUTO_GROUPS[:staff]
+      Fabricate(:ignored_user, user: user, ignored_user: Fabricate(:user))
+
+      json = described_class.new(user, scope: admin.guardian, root: false).as_json
+
+      expect(json[:staff_only_settings]).to include(:ignored_users)
+      expect(json[:can_ignore_users]).to eq(true)
+    end
+
+    it "lists the user fields only staff can edit" do
+      locked_field = Fabricate(:user_field, editable: false)
+      editable_field = Fabricate(:user_field, editable: true)
+
+      json = described_class.new(user, scope: admin.guardian, root: false).as_json
+
+      expect(json[:staff_only_settings]).to include(:"user_field_#{locked_field.id}")
+      expect(json[:staff_only_settings]).not_to include(:"user_field_#{editable_field.id}")
+    end
+
+    it "is only sent to staff" do
+      json = described_class.new(user, scope: user.guardian, root: false).as_json
+
+      expect(json).not_to have_key(:staff_only_settings)
+    end
+  end
+
+  describe "#can_send_private_messages" do
+    it "is the viewer's ability for users who cannot edit the viewed user" do
+      viewer = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+
+      json = described_class.new(user, scope: viewer.guardian, root: false).as_json
+
+      expect(json[:can_send_private_messages]).to eq(true)
+    end
+  end
+
   context "as current user" do
+    it "allows admins, but not anonymous users, to upload an anonymous user's avatar" do
+      SiteSetting.allow_anonymous_mode = true
+      anonymous_user = Fabricate(:anonymous, refresh_auto_groups: true)
+
+      json =
+        described_class.new(anonymous_user, scope: anonymous_user.guardian, root: false).as_json
+
+      expect(json[:can_upload_avatar]).to eq(false)
+
+      json =
+        described_class.new(anonymous_user, scope: Fabricate(:admin).guardian, root: false).as_json
+
+      expect(json[:can_upload_avatar]).to eq(true)
+    end
+
+    it "previews the configured default for the system avatar choice" do
+      default_avatar_template = "https://example.com/default-avatar/{size}.png"
+      SiteSetting.default_avatars = default_avatar_template
+
+      json = described_class.new(user, scope: user.guardian, root: false).as_json
+
+      expect(json[:system_avatar_template]).to eq(default_avatar_template)
+    end
+
     it "serializes options correctly" do
       # so we serialize more stuff
       SiteSetting.default_other_auto_track_topics_after_msecs = 0
@@ -81,6 +251,7 @@ RSpec.describe UserSerializer do
     fab!(:user)
     let(:serializer) { UserSerializer.new(user, scope: scope, root: false) }
     let(:json) { serializer.as_json }
+
     fab!(:upload)
     fab!(:upload2, :upload)
 
@@ -321,6 +492,7 @@ RSpec.describe UserSerializer do
 
     describe "second_factor_enabled" do
       let(:scope) { Guardian.new(user) }
+
       it "is false by default" do
         expect(json[:second_factor_enabled]).to eq(false)
       end
@@ -653,6 +825,42 @@ RSpec.describe UserSerializer do
       expect(serializer.as_json[:sidebar_category_ids]).to eq(nil)
       expect(serializer.as_json[:sidebar_tags]).to eq(nil)
       expect(serializer.as_json[:display_sidebar_tags]).to eq(nil)
+    end
+  end
+
+  context "with MCP authorization visibility" do
+    it "includes MCP authorizations for the current user while authorization history exists" do
+      SiteSetting.mcp_server_enabled = false
+      client =
+        McpOauthClient.create!(
+          client_id: "user-serializer-mcp-client",
+          name: "User serializer MCP client",
+          registration_type: "pre_registered",
+          trust_state: "approved",
+          redirect_uris: ["http://127.0.0.1/callback"],
+        )
+      authorization =
+        McpOauthAuthorization.create!(
+          user: user,
+          client: client,
+          resource: DiscourseMcp.resource_url,
+          status: "consent_required",
+          client_metadata_hash: client.metadata_hash,
+          consented_at: Time.zone.now,
+        )
+
+      json = UserSerializer.new(user, scope: Guardian.new(user), root: false).as_json
+      expect(json[:show_mcp_authorizations]).to eq(true)
+
+      authorization.revoke!(by_user: user)
+      json = UserSerializer.new(user, scope: Guardian.new(user), root: false).as_json
+      expect(json[:show_mcp_authorizations]).to eq(true)
+    end
+
+    it "does not expose MCP authorization visibility to another profile viewer" do
+      json = UserSerializer.new(user, scope: Guardian.new(Fabricate(:admin)), root: false).as_json
+
+      expect(json).not_to have_key(:show_mcp_authorizations)
     end
   end
 

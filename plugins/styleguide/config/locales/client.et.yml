@@ -13,8 +13,18 @@ et:
       sections:
         typography:
           example: "Tere tulemast Discourse'i"
+        context_menu:
+          actions:
+            delete: "Kustuta"
+        reorderable_list:
+          policies_pinned: "Esiletõstetud"
+          policies_required: "Nõutud"
+          table_type: "Tüüp"
         colors:
           title: "Värvid"
+        design_variables:
+          type: "Tüüp"
+          default: "Vaikimisi"
         icons:
           title: "Ikoonid"
         categories:
@@ -29,6 +39,24 @@ et:
           title: "Postitus"
         more_topics:
           title: "Veel teemasid"
+        roving_focus:
+          toolbar:
+            copy: "Kopeeri"
+          adjacent:
+            label: "Filtrid"
+            field: "Otsi"
+            open: "Ava"
+            recent: "Viimased"
+          combobox:
+            daily: "Igapäevaselt"
+            weekly: "Iganädalaselt"
+            monthly: "Igakuiselt"
+            never: "Mitte kunagi"
+          tree:
+            components: "Komponendid"
+        pill:
+          neutral: "Homme"
+          category_name: "Meeskond"
         tooltips:
           description: "Kirjeldus"
           header: "Päis"

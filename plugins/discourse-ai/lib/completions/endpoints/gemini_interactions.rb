@@ -6,6 +6,8 @@ module DiscourseAi
       class GeminiInteractions < Gemini
         MINIMAL_HIGH_THINKING_LEVEL_BY_EFFORT =
           THINKING_LEVEL_BY_EFFORT.merge("low" => "minimal", "medium" => "high").freeze
+        # Interactions uses a flat thinking_level, not a nested thinking config.
+        UNSUPPORTED_MODEL_PARAMS = (SAMPLING_AND_BUDGET_PARAMS + THINKING_CONFIG_KEYS).freeze
 
         def self.can_contact?(llm_model)
           llm_model.provider == "gemini_interactions"
@@ -28,6 +30,9 @@ module DiscourseAi
             model_params.delete(:temperature)
           end
           model_params.delete(:top_p) if llm_model.lookup_custom_param("disable_top_p")
+          if requires_thinking_level? || gemini_model_id.include?("gemini-3.5-flash-lite")
+            model_params.except!(*UNSUPPORTED_MODEL_PARAMS)
+          end
           model_params
         end
 
@@ -116,6 +121,7 @@ module DiscourseAi
         end
 
         def thinking_level_for_interactions(effort)
+          return thinking_level_for_effort(effort) if gemini_4_model?
           return if !THINKING_LEVEL_BY_EFFORT.key?(effort)
 
           if gemini_3_1_flash_lite_image_model?
@@ -138,25 +144,29 @@ module DiscourseAi
         end
 
         def supports_interactions_minimal_thinking?
+          return false if gemini_3_8_flash?
+
           gemini_model_id.match?(/gemini-3(?:\.\d+)?-flash(?:\s|\z|-)/) ||
             gemini_model_id.include?("gemini-3.1-flash-lite")
         end
 
         def legacy_thinking_level
           level = llm_model.lookup_custom_param("thinking_level")
-          level if THINKING_LEVELS.include?(level)
+          level if LlmModel::GEMINI_THINKING_LEVELS.include?(level)
+        end
+
+        def reset_attempt_state!
+          super
+          @streaming_decoder = nil
+          @pending_stream_error = nil
         end
 
         def prepare_request(payload)
-          if @streaming_mode
-            @processor = nil
-            @streaming_decoder = nil
-            @pending_stream_error = nil
-          end
-
           headers = { "Content-Type" => "application/json", "x-goog-api-key" => llm_model.api_key }
           headers.merge!(extra_request_headers)
-          Net::HTTP::Post.new(model_uri, headers).tap { |request| request.body = payload }
+          FinalDestination::HTTP::Post
+            .new(model_uri, headers)
+            .tap { |request| request.body = payload }
         end
 
         def decode(response_raw)
@@ -234,6 +244,10 @@ module DiscourseAi
           when "image"
             inline_data_to_upload_markdown(mimeType: content[:mime_type], data: content[:data])
           end
+        end
+
+        def reported_reasoning_tokens
+          processor.reasoning_tokens
         end
 
         def final_log_update(log)

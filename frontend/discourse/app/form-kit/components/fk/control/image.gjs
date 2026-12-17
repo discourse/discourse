@@ -4,7 +4,9 @@ import UppyImageUploader from "discourse/components/uppy-image-uploader";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 
 export default class FKControlImage extends FKBaseControl {
-  static controlType = "image";
+  get imageUrl() {
+    return isBlank(this.args.field.value) ? null : this.args.field.value;
+  }
 
   @action
   setImage(upload) {
@@ -16,20 +18,17 @@ export default class FKControlImage extends FKBaseControl {
     this.setImage(null);
   }
 
-  get imageUrl() {
-    return isBlank(this.args.field.value) ? null : this.args.field.value;
-  }
-
   <template>
     <UppyImageUploader
+      class="form-kit__control-image no-repeat contain-image"
+      @additionalParams={{@additionalParams}}
+      @disabled={{@field.disabled}}
       @id="{{@field.id}}-{{@field.name}}"
       @imageUrl={{this.imageUrl}}
-      @onUploadDone={{this.setImage}}
       @onUploadDeleted={{this.removeImage}}
-      @type={{@type}}
-      @disabled={{@field.disabled}}
+      @onUploadDone={{this.setImage}}
       @placeholderUrl={{@placeholderUrl}}
-      class="form-kit__control-image no-repeat contain-image"
+      @type={{@type}}
     />
   </template>
 }

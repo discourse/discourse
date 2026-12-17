@@ -11,6 +11,7 @@ describe "Discourse Connect Provider" do
   fab!(:user) { Fabricate(:user, username: "john", password: "supersecurepassword") }
   let(:login_form) { PageObjects::Pages::Login.new }
   let!(:return_url) { "http://localhost:#{sso_port}/test/url" }
+
   before do
     SiteSetting.enable_discourse_connect_provider = true
     SiteSetting.discourse_connect_provider_secrets = "localhost|Test"
@@ -22,7 +23,6 @@ describe "Discourse Connect Provider" do
     sso, sig = build_discourse_connect_payload(return_url)
     EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
-    visit "/"
     visit "/session/sso_provider?sso=#{CGI.escape(sso)}&sig=#{sig}"
     expect(page).to have_current_path("/login")
 
@@ -41,7 +41,6 @@ describe "Discourse Connect Provider" do
     new_email = "new.person@example.com"
     sso, sig = build_discourse_connect_payload(return_url)
 
-    visit "/"
     visit "/session/sso_provider?sso=#{CGI.escape(sso)}&sig=#{sig}"
     expect(page).to have_current_path("/login")
     expect(page).to have_css("#login-account-name")
@@ -55,7 +54,7 @@ describe "Discourse Connect Provider" do
 
     # The handoff waits here rather than redirecting as soon as the session
     # exists, so the generated placeholder username can be replaced.
-    expect(page).to have_css(".code-login-form__complete-step")
+    expect(page).to have_css(".code-login-form__signup-details-step")
     find("#code-login-username").fill_in(with: "janedoe")
     expect(page).to have_no_css(".code-login-form__continue-to-site[disabled]")
     find(".code-login-form__continue-to-site").click
@@ -71,13 +70,13 @@ describe "Discourse Connect Provider" do
   context "with two-factor authentication" do
     let!(:user_second_factor) { Fabricate(:user_second_factor_totp, user: user) }
     let!(:user_second_factor_backup) { Fabricate(:user_second_factor_backup, user: user) }
+
     fab!(:other_user) { Fabricate(:user, username: "jane", password: "supersecurepassword") }
 
     it "redirects back to the return_sso_url" do
       sso, sig = build_discourse_connect_payload(return_url)
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
-      visit "/"
       visit "/session/sso_provider?sso=#{CGI.escape(sso)}&sig=#{sig}"
       expect(page).to have_current_path("/login")
 

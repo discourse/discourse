@@ -18,6 +18,9 @@ module DiscourseAi
         user_id
         request_tokens
         response_tokens
+        completion_state
+        reasoning_tokens
+        stop_reason
         created_at
         topic_id
         post_id
@@ -45,6 +48,7 @@ module DiscourseAi
         post_id
         request_tokens
         response_tokens
+        completion_state
         response_status
         duration_msecs
       ].freeze
@@ -60,10 +64,8 @@ module DiscourseAi
           logs
             .select(
               *LIST_COLUMNS,
+              Arel.sql("feature_context ->> 'workflow_id' AS workflow_id"),
               Arel.sql("request_attempts IS NOT NULL AS has_retries"),
-              Arel.sql(
-                "CASE WHEN #{AiApiAuditLog::SUCCESS_CONDITION} THEN 'successful' ELSE 'failed' END AS outcome",
-              ),
             )
             .order(id: :desc)
             .limit(limit + 1)
@@ -78,6 +80,7 @@ module DiscourseAi
             ActiveModel::ArraySerializer.new(
               logs,
               each_serializer: DiscourseAi::Admin::AiLogListSerializer,
+              workflows_by_id: DiscourseAi::WorkflowUsage.workflows_for(logs),
               root: false,
             ).as_json,
           meta: {
@@ -330,6 +333,10 @@ module DiscourseAi
           scope.successful_requests
         when "failed"
           scope.failed_requests
+        when "empty"
+          scope.empty_responses
+        when "truncated"
+          scope.truncated_responses
         else
           raise Discourse::InvalidParameters.new(:outcome)
         end

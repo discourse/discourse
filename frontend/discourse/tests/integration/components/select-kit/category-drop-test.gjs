@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { set } from "@ember/object";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -16,7 +15,7 @@ import { i18n } from "discourse-i18n";
 function initCategories(context) {
   const categories = context.site.categoriesList;
   context.setProperties({
-    category: categories.firstObject,
+    category: categories[0],
     categories,
   });
 }
@@ -38,13 +37,13 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    this.set("subject", selectKit());
+    this.subject = selectKit();
   });
 
   test("caretUpIcon", async function (assert) {
     await render(
       <template>
-        <CategoryDrop @category={{this.value}} @categories={{this.content}} />
+        <CategoryDrop @categories={{this.content}} @category={{this.value}} />
       </template>
     );
 
@@ -56,7 +55,7 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
   test("none", async function (assert) {
     await render(
       <template>
-        <CategoryDrop @category={{this.value}} @categories={{this.content}} />
+        <CategoryDrop @categories={{this.content}} @category={{this.value}} />
       </template>
     );
 
@@ -77,8 +76,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -101,8 +100,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -125,8 +124,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -146,8 +145,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -166,10 +165,10 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
-          @parentCategory={{this.parentCategory}}
+          @category={{this.category}}
           @options={{hash hideParentCategory=true}}
+          @parentCategory={{this.parentCategory}}
         />
       </template>
     );
@@ -179,7 +178,7 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     const parentRow = this.subject.rowByValue(this.parentCategory.id);
     assert.false(parentRow.exists(), "the parent row is not showing");
 
-    const childCategory = this.categories.firstObject;
+    const childCategory = this.categories[0];
     const childCategoryId = childCategory.id;
     const childRow = this.subject.rowByValue(childCategoryId);
     assert.true(childRow.exists(), "the child row is showing");
@@ -194,8 +193,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -215,8 +214,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -235,8 +234,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -258,10 +257,10 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
-          @parentCategory={{this.parentCategory}}
+          @category={{this.category}}
           @options={{hash countSubcategories=true}}
+          @parentCategory={{this.parentCategory}}
         />
       </template>
     );
@@ -278,13 +277,13 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
 
   test("shortcuts:default", async function (assert) {
     initCategories(this);
-    this.set("category", null);
+    this.category = null;
 
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -294,7 +293,7 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
 
     assert.strictEqual(
       this.subject.rowByIndex(0).value(),
-      this.categories.firstObject.id.toString(),
+      this.categories[0].id.toString(),
       "Shortcuts are not prepended when no category is selected"
     );
   });
@@ -305,8 +304,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>
@@ -323,10 +322,10 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
-          @parentCategory={{this.parentCategory}}
+          @category={{this.category}}
           @options={{hash subCategory=true}}
+          @parentCategory={{this.parentCategory}}
         />
       </template>
     );
@@ -338,15 +337,15 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
 
   test("shortcuts with parentCategory/subCategory=true:category is selected", async function (assert) {
     initCategoriesWithParentCategory(this);
-    this.set("category", this.categories.firstObject);
+    this.category = this.categories[0];
 
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
-          @parentCategory={{this.parentCategory}}
+          @category={{this.category}}
           @options={{hash subCategory=true}}
+          @parentCategory={{this.parentCategory}}
         />
       </template>
     );
@@ -364,8 +363,8 @@ module("Integration | Component | SelectKit | CategoryDrop", function (hooks) {
     await render(
       <template>
         <CategoryDrop
-          @category={{this.category}}
           @categories={{this.categories}}
+          @category={{this.category}}
           @parentCategory={{this.parentCategory}}
         />
       </template>

@@ -1,12 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ModalJsonSchemaEditor from "discourse/components/modal/json-schema-editor";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import BaseField from "./da-base-field";
-import DAFieldDescription from "./da-field-description";
-import DAFieldLabel from "./da-field-label";
+import BaseField from "./da-base-field.gjs";
+import DAFieldDescription from "./da-field-description.gjs";
+import DAFieldLabel from "./da-field-label.gjs";
 
 export default class KeyValueField extends BaseField {
   @tracked showJsonEditorModal = false;
@@ -32,7 +31,7 @@ export default class KeyValueField extends BaseField {
   <template>
     <section class="field key-value-field">
       <div class="control-group">
-        <DAFieldLabel @label={{@label}} @field={{@field}} />
+        <DAFieldLabel @field={{@field}} @label={{@label}} />
 
         <div class="controls">
           <DButton class="configure-btn" @action={{this.openModal}}>
@@ -41,13 +40,13 @@ export default class KeyValueField extends BaseField {
 
           {{#if this.showJsonEditorModal}}
             <ModalJsonSchemaEditor
+              @closeModal={{this.closeModal}}
               @model={{hash
                 value=this.value
-                updateValue=this.handleValueChange
+                updateValue=this.mutValue
                 settingName=@label
                 jsonSchema=this.jsonSchema
               }}
-              @closeModal={{this.closeModal}}
             />
           {{/if}}
 
@@ -79,14 +78,6 @@ export default class KeyValueField extends BaseField {
       return i18n("discourse_automation.fields.key_value.label_with_count", {
         count: this.keyCount,
       });
-    }
-  }
-
-  @action
-  handleValueChange(value) {
-    if (value !== this.args.field.metadata.value) {
-      this.mutValue(value);
-      this.args.saveAutomation();
     }
   }
 

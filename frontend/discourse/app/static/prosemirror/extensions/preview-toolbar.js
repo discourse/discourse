@@ -105,13 +105,33 @@ class PreviewToolbarPluginView {
     this.#displayToolbar();
   }
 
+  focusToolbar() {
+    const focusable = this.#menuInstance?.content?.querySelector(
+      'button, a, [tabindex]:not([tabindex="-1"])'
+    );
+
+    if (!focusable) {
+      return false;
+    }
+
+    focusable.focus();
+
+    return true;
+  }
+
+  destroy() {
+    this.#resetToolbar();
+    this.#toolbars.clear();
+    this.#toolbar = null;
+  }
+
   #resetToolbar() {
     this.#menuInstance?.destroy();
     this.#menuInstance = null;
     this.#menuTrigger = null;
 
     if (this.#replacedToolbar) {
-      this.#getContext().replaceToolbar(null, this.#replacedToolbar);
+      this.#getContext().replaceToolbar?.(null, this.#replacedToolbar);
       this.#replacedToolbar = null;
     }
   }
@@ -176,7 +196,7 @@ class PreviewToolbarPluginView {
     } else if (this.#replacedToolbar !== this.#toolbar) {
       // replacing again on every transaction would re-render the whole bar for
       // each keystroke typed into the source
-      this.#getContext().replaceToolbar(this.#toolbar);
+      this.#getContext().replaceToolbar?.(this.#toolbar);
       this.#replacedToolbar = this.#toolbar;
     }
   }
@@ -225,26 +245,6 @@ class PreviewToolbarPluginView {
     });
 
     await this.#menuInstance.show();
-  }
-
-  focusToolbar() {
-    const focusable = this.#menuInstance?.content?.querySelector(
-      'button, a, [tabindex]:not([tabindex="-1"])'
-    );
-
-    if (!focusable) {
-      return false;
-    }
-
-    focusable.focus();
-
-    return true;
-  }
-
-  destroy() {
-    this.#resetToolbar();
-    this.#toolbars.clear();
-    this.#toolbar = null;
   }
 }
 

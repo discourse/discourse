@@ -47,15 +47,20 @@ module BackupRestore
     end
 
     def self.download(url)
-      FileHelper.download(
-        url,
-        max_file_size: Float::INFINITY,
-        tmp_file_name: File.basename(URI.parse(url).path),
-        follow_redirect: true,
-        skip_rate_limit: true,
-        validate_uri: false,
-        verbose: true,
-      )
+      tmpfile =
+        FileHelper.download(
+          url,
+          max_file_size: Float::INFINITY,
+          tmp_file_name: File.basename(URI.parse(url).path),
+          follow_redirect: true,
+          skip_rate_limit: true,
+          validate_uri: false,
+          verbose: true,
+        )
+
+      raise "Failed to download the backup archive." if tmpfile.nil?
+
+      tmpfile
     end
 
     protected
@@ -117,6 +122,18 @@ module BackupRestore
         *path_transformation,
         failure_message: "Failed to decompress archive.",
       )
+
+      ensure_only_files_and_directories
+    end
+
+    def ensure_only_files_and_directories
+      special_files =
+        Discourse::Utils.execute_command(
+          "find",
+          @tmp_directory,
+          *%w[! -type f ! -type d -print -quit],
+        )
+      raise "The archive contains unsupported file types." if special_files.present?
     end
 
     def extract_db_dump

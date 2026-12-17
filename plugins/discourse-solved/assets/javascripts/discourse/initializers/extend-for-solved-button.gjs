@@ -2,12 +2,12 @@ import Component from "@glimmer/component";
 import { helperContext } from "discourse/lib/helpers";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
-import { i18n } from "discourse-i18n";
-import SolvedAcceptAnswerButton from "../components/solved-accept-answer-button";
-import SolvedAcceptedAnswers from "../components/solved-accepted-answers";
-import SolvedSharedIssueButton from "../components/solved-shared-issue-button";
-import SolvedUnacceptAnswerButton from "../components/solved-unaccept-answer-button";
-import setAcceptedSolutions from "../lib/set-accepted-solutions";
+import I18n, { i18n } from "discourse-i18n";
+import SolvedAcceptAnswerButton from "../components/solved-accept-answer-button.gjs";
+import SolvedAcceptedAnswers from "../components/solved-accepted-answers.gjs";
+import SolvedSharedIssueButton from "../components/solved-shared-issue-button.gjs";
+import SolvedUnacceptAnswerButton from "../components/solved-unaccept-answer-button.gjs";
+import setAcceptedSolutions from "../lib/set-accepted-solutions.js";
 
 function topicHasSolvedEnabled(topic) {
   if (!topic) {
@@ -34,6 +34,7 @@ function initializeWithApi(api) {
   customizePostMenu(api);
   handleMessages(api);
   customizeNotificationDescriptions(api);
+  addProfileSidebarStat(api);
 
   if (api.addDiscoveryQueryParam) {
     api.addDiscoveryQueryParam("solved", { replace: true, refreshModel: true });
@@ -65,6 +66,32 @@ function customizeNotificationDescriptions(api) {
       }
 
       return value;
+    }
+  );
+}
+
+function addProfileSidebarStat(api) {
+  api.registerValueTransformer(
+    "user-profile-stats",
+    ({ value, context: { summary } }) => {
+      if (
+        !helperContext().siteSettings.solved_enabled ||
+        !summary.solved_count
+      ) {
+        return value;
+      }
+
+      return [
+        ...value,
+        {
+          key: "solutions",
+          icon: "square-check",
+          color: "var(--success)",
+          label: i18n("solutions"),
+          value: I18n.toNumber(summary.solved_count, { precision: 0 }),
+          route: "userActivity.solved",
+        },
+      ];
     }
   );
 }
@@ -173,6 +200,14 @@ export default {
     withPluginApi(initializeWithApi);
 
     withPluginApi((api) => {
+      api.addUserNavSidebarLink("activity", {
+        name: "activity-solved",
+        route: "userActivity.solved",
+        label: "solved.title",
+        icon: "square-check",
+        displayed: ({ siteSettings }) => siteSettings.solved_enabled,
+      });
+
       api.replaceIcon(
         "notification.solved.accepted_notification",
         "square-check"

@@ -13,6 +13,10 @@
     margin-bottom: 0;
   }
 
+  .col-form > #account-email-validation {
+    margin-bottom: 1em;
+  }
+
   .invited-by {
     display: flex;
     align-items: center;
@@ -31,7 +35,7 @@
     margin: 0;
   }
 
-  .avatar {
+  .invited-by .avatar {
     width: 30px;
     height: 30px;
   }

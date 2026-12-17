@@ -5,6 +5,10 @@
 # chat-side Jobs::Chat::PullHotlinkedImages so the download/retry/secure-upload
 # handling lives in one place.
 class HotlinkedMediaDownloader
+  TOO_MANY_REQUESTS = 429
+  MIN_RETRY_AFTER_SECONDS = 1.minute.to_i
+  MAX_RETRY_AFTER_SECONDS = 1.hour.to_i
+
   class ImageTooLargeError < StandardError
   end
 
@@ -12,6 +16,15 @@ class HotlinkedMediaDownloader
   end
 
   class UploadCreateError < StandardError
+  end
+
+  class RateLimitedError < StandardError
+    attr_reader :retry_after
+
+    def initialize(retry_after)
+      @retry_after = retry_after.to_i.clamp(MIN_RETRY_AFTER_SECONDS, MAX_RETRY_AFTER_SECONDS)
+      super("Rate limited, retry in #{@retry_after}s")
+    end
   end
 
   # Downloads +src+ and creates an Upload owned by +user_id+.
@@ -29,6 +42,7 @@ class HotlinkedMediaDownloader
     # need the presigned S3 URL here
     if Upload.secure_uploads_url?(src)
       src = Upload.signed_url_from_secure_uploads_url(src, include_content_disposition: false)
+      raise ImageBrokenError if !src
     end
 
     file = download_file(src)
@@ -63,13 +77,17 @@ class HotlinkedMediaDownloader
           src,
           max_file_size: SiteSetting.max_image_size_kb.kilobytes,
           retain_on_max_file_size_exceeded: true,
+          read_timeout: 15,
           tmp_file_name: @tmp_file_name,
           follow_redirect: true,
-          read_timeout: 15,
         )
     rescue StandardError => e
       if SiteSetting.verbose_upload_logging
         Rails.logger.warn("Verbose Upload Logging: Error '#{e.message}' while downloading #{src}")
+      end
+
+      if e.is_a?(FinalDestination::HTTPError) && e.status == TOO_MANY_REQUESTS
+        raise RateLimitedError.new(e.headers["retry-after"])
       end
 
       if (retries -= 1) > 0 && !Rails.env.test?

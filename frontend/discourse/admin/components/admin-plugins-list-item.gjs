@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -12,28 +11,13 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import PluginCommitHash from "./plugin-commit-hash";
+import PluginCommitHash from "./plugin-commit-hash.gjs";
 
 export default class AdminPluginsListItem extends Component {
   @service session;
   @service currentUser;
   @service sidebarState;
   @service router;
-
-  @action
-  async togglePluginEnabled(plugin) {
-    const oldValue = plugin.enabled;
-    const newValue = !oldValue;
-
-    try {
-      plugin.enabled = newValue;
-      await SiteSetting.update(plugin.enabledSetting, newValue);
-      this.session.requiresRefresh = true;
-    } catch (err) {
-      plugin.enabled = oldValue;
-      popupAjaxError(err);
-    }
-  }
 
   get isAdminSearchFiltered() {
     if (!this.sidebarState.filter) {
@@ -92,13 +76,28 @@ export default class AdminPluginsListItem extends Component {
     );
   }
 
+  @action
+  async togglePluginEnabled(plugin) {
+    const oldValue = plugin.enabled;
+    const newValue = !oldValue;
+
+    try {
+      plugin.enabled = newValue;
+      await SiteSetting.update(plugin.enabledSetting, newValue);
+      this.session.requiresRefresh = true;
+    } catch (err) {
+      plugin.enabled = oldValue;
+      popupAjaxError(err);
+    }
+  }
+
   <template>
     <tr
-      data-plugin-name={{@plugin.name}}
       class={{concat
         "d-table__row admin-plugins-list__row"
         (if this.isAdminSearchFiltered "-admin-search-filtered")
       }}
+      data-plugin-name={{@plugin.name}}
     >
       <td class="d-table__cell --overview admin-plugins-list__name-details">
         <div class="admin-plugins-list__name-with-badges">
@@ -125,7 +124,6 @@ export default class AdminPluginsListItem extends Component {
 
           <PluginOutlet
             @name="admin-plugin-list-name-badge-after"
-            @connectorTagName="span"
             @outletArgs={{lazyHash plugin=@plugin}}
           />
         </div>
@@ -136,10 +134,10 @@ export default class AdminPluginsListItem extends Component {
           {{@plugin.about}}
           {{#if @plugin.linkUrl}}
             <a
+              class="admin-plugins-list__about-link"
               href={{@plugin.linkUrl}}
               rel="noopener noreferrer"
               target="_blank"
-              class="admin-plugins-list__about-link"
             >
               {{dIcon "up-right-from-square"}}
               {{i18n "admin.plugins.learn_more"}}
@@ -181,7 +179,7 @@ export default class AdminPluginsListItem extends Component {
               {{on "click" (fn this.togglePluginEnabled @plugin)}}
             />
           {{else}}
-            <DToggleSwitch @state={{@plugin.enabled}} disabled={{true}} />
+            <DToggleSwitch disabled={{true}} @state={{@plugin.enabled}} />
           {{/if}}
         </PluginOutlet>
       </td>
@@ -194,23 +192,23 @@ export default class AdminPluginsListItem extends Component {
             {{#if @plugin.useNewShowRoute}}
               <LinkTo
                 class="btn btn-default btn-text btn-small"
-                @route="adminPlugins.show"
-                @model={{@plugin}}
-                @disabled={{this.disablePluginSettingsButton}}
-                title={{this.settingsButtonTitle}}
                 data-plugin-setting-button={{@plugin.name}}
+                title={{this.settingsButtonTitle}}
+                @disabled={{this.disablePluginSettingsButton}}
+                @model={{@plugin}}
+                @route="adminPlugins.show"
               >
                 {{i18n "admin.plugins.change_settings_short"}}
               </LinkTo>
             {{else}}
               <LinkTo
                 class="btn btn-default btn-text btn-small"
-                @route="adminSiteSettingsCategory"
+                data-plugin-setting-button={{@plugin.name}}
+                title={{this.settingsButtonTitle}}
+                @disabled={{this.disablePluginSettingsButton}}
                 @model={{@plugin.settingCategoryName}}
                 @query={{hash filter=(concat "plugin:" @plugin.name)}}
-                @disabled={{this.disablePluginSettingsButton}}
-                title={{this.settingsButtonTitle}}
-                data-plugin-setting-button={{@plugin.name}}
+                @route="adminSiteSettingsCategory"
               >
                 {{i18n "admin.plugins.change_settings_short"}}
               </LinkTo>

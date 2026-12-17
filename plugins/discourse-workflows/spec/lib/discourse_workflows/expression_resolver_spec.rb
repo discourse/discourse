@@ -321,6 +321,25 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       expect(resolver.resolve("={{ $trigger.tags }}")).to eq(%w[bug help])
     end
 
+    it "evaluates a single whole expression only when its braces close at the end" do
+      {
+        "={{ { id: $trigger.topic_id } }}" => {
+          "id" => 42,
+        },
+        "={{ {a: {b: 1} } }}" => {
+          "a" => {
+            "b" => 1,
+          },
+        },
+        "={{ (() => { return 1 })() }}" => 1,
+        "= {{ $trigger.topic_id }} " => 42,
+        "={{ JSON.stringify({ a: { b: 1 } }) }}" => '{"a":{"b":1}}',
+        "={{ 1 }} x {{ 2 }}" => "1 x 2",
+        "={{ $trigger.topic_id" => "{{ $trigger.topic_id",
+        "={{  }}" => nil,
+      }.each { |value, expected| expect(resolver.resolve(value)).to eq(expected), value }
+    end
+
     it "formats arrays when interpolating into a larger string" do
       expect(resolver.resolve("=tags: {{ $trigger.tags }}")).to eq("tags: bug, help")
     end
@@ -551,16 +570,14 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
     end
 
     it "propagates workflow budget errors from the shared sandbox" do
-      Process.stubs(:clock_gettime).returns(0.0)
-
-      sandbox =
-        DiscourseWorkflows::JsSandbox.new(
-          {},
-          budget_tracker: DiscourseWorkflows::SandboxBudget.new({}, budget_ms: 10),
-        )
+      budget_state = {}
+      budget_tracker = DiscourseWorkflows::SandboxBudget.new(budget_state)
+      sandbox = DiscourseWorkflows::JsSandbox.new({}, budget_tracker:)
       resolver = described_class.new({ "$json" => { "a" => 1 } }, sandbox: sandbox)
 
-      Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(0.0, 0.02)
+      budget_state[
+        DiscourseWorkflows::SandboxBudget::CONTEXT_KEY
+      ] = DiscourseWorkflows::SandboxBudget::TOTAL_BUDGET_MS + 1
 
       expect { resolver.resolve("={{ $json.a }}") }.to raise_error(
         DiscourseWorkflows::JsSandbox::BudgetExceededError,
@@ -620,6 +637,21 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       segments = resolver.resolve_segments("hello {{ $json.title")
       expect(segments.last[:kind]).to eq("plaintext")
       expect(segments.last[:text]).to include("{{")
+    end
+  end
+
+  describe ".empty_expression?" do
+    it "is true only for an expression with nothing to evaluate" do
+      {
+        "=" => true,
+        "=  " => true,
+        "={{ }}" => true,
+        "= {{   }} " => true,
+        "={{ x }}" => false,
+        "={{ }}{{ x }}" => false,
+        "" => false,
+        nil => false,
+      }.each { |value, expected| expect(described_class.empty_expression?(value)).to eq(expected) }
     end
   end
 

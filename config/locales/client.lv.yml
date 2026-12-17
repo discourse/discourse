@@ -6,6 +6,16 @@
 
 lv:
   js:
+    code_editor:
+      search:
+        next: "Nākamais"
+        previous: "Iepriekšējais"
+        close: "Aizvērt"
+      fold:
+        to: "kam"
+      liquid:
+        sections:
+          tags: "birkas"
     user_api_key:
       deny: "Atcelt"
       copied: "Nokopēts!"
@@ -19,7 +29,9 @@ lv:
         failed: "neizdevies"
     access_control:
       manage:
+        access_permission_owner: "Īpašnieks"
         access_permission_remove: "Atcelt"
+        grantee_removed: "Izdzēsa %{name}"
     number:
       format:
         separator: ","
@@ -142,7 +154,6 @@ lv:
         last_7_days: "Pēdējās 7 dienas"
         last_30_days: "Pēdējās 30 dienas"
     share:
-      topic_html: 'Temats: <span class="topic-title">%{topicTitle}</span>'
       close: "aizvērt"
       facebook: "Dalīties Facebook"
       email: "Sūtīt pa e -pastu"
@@ -179,6 +190,9 @@ lv:
         enabled: "Padarīja šo par baneri %{when}. Tas parādīsies katras lapas augšā, līdz lietotājs to aizvērs."
         disabled: "Noņēma šo baneri %{when}. Tas vairs neparādīsies katras lapas augšā."
     topic_admin_menu: "tēmas darbības"
+    reorder:
+      removed: "Izdzēsa %{label}"
+      position: "%{position} no %{total}"
     emails_are_disabled: "Administrators ir globāli izslēdzis visus izejošos e-pastus. Netiks nosūtīti nekāda veida paziņojumi."
     software_update_prompt:
       dismiss: "Nerādīt"
@@ -265,23 +279,16 @@ lv:
       zero: "ne vairāk kā %{count}"
       one: "ne vairāk kā %{count}"
       other: "ne vairāk kā %{count}"
-    character_count:
-      zero: "%{count} zīmes"
-      one: "%{count} zīme"
-      other: "%{count} zīmes"
     related_messages:
       title: "Saistītās ziņas"
       pill: "Saistītās ziņas"
     suggested_topics:
       pm_title: "Ieteiktās ziņas"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Atpakaļ"
     design_wizard:
       back: "Atpakaļ"
       next: "Nākamais"
-      sections:
-        theme: "Tēma"
+      fonts:
+        base_font: "Saturs"
       homepage:
         topics: "Tēmas"
         categories: "Sadaļas"
@@ -382,26 +389,11 @@ lv:
       title:
         search: "Meklēt ziņojumu"
         placeholder: "šeit ierakstiet tēmas nosaukumu, URL vai ID"
+    dsa_statements:
+      category: "Sadaļa"
     review:
       order_by: "Kārtot pēc"
       in_reply_to: "atbildot uz"
-      explain:
-        why: "paskaidrojiet, kāpēc šis vienums netika apstrādāts"
-        formula: "Formula"
-        subtotal: "Starpsumma"
-        total: "Kopā"
-        min_score_visibility: "Minimālais redzamības rādītājs"
-        score_to_hide: "Rezultāts, lai paslēptu ziņu"
-        take_action_bonus:
-          name: "rīkojās"
-          title: "Kad darbinieks izvēlas rīkoties, karogam tiek piešķirta prēmija."
-        user_accuracy_bonus:
-          name: "lietotāja precizitāte"
-          title: "Lietotājiem, kuru karogi vēsturiski ir saskaņoti, tiek piešķirti bonusi."
-        trust_level_bonus:
-          name: "uzticības līmenis"
-        type_bonus:
-          name: "tipa bonuss"
       revise_and_reject_post:
         reason: "Iemesls"
         optional: "pēc izvēles"
@@ -499,6 +491,8 @@ lv:
       context_question:
         delimiter: "vai"
       types:
+        reviewable_flagged_profile:
+          noun: "profils"
         reviewable_flagged_post:
           title: "Marķētie ieraksts"
           flagged_by: "Atzīmēja"
@@ -520,6 +514,9 @@ lv:
       user_label: "Lietotājs"
       timeline:
         target_deleted: "Ieraksts dzēsts"
+      author_penalty:
+        toast:
+          undo: "Atsaukt"
       notes:
         delete: "Dzēst"
       topic_label: "Tēmas"
@@ -553,6 +550,8 @@ lv:
       this_weekend: "Šajā nedēļas nogalē"
       start_of_next_business_week: "Pirmdiena"
       start_of_next_business_week_alt: "Nākošo pirmdien"
+      start_of_next_business_week_saturday: "Sestdiena"
+      start_of_next_business_week_sunday: "Svētdiena"
       next_week: "Nākamā nedēļā"
       two_weeks: "Divas nedēļas"
       next_month: "Nākamā mēnesī"
@@ -893,6 +892,21 @@ lv:
       edit: "Mainīt iestatījumus"
       new_private_message: "Jauns ziņa"
       private_message: "Ziņa"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Apmeklējumi"
+        visit_days:
+          zero: "%{formatted_number} dienas"
+          one: "%{formatted_number} diena"
+          other: "%{formatted_number} dienas"
+        replies: "Atbildes"
+        more_groups: "+vēl %{count}"
+        featured_topic_replies:
+          zero: "%{formatted_number} atbildes"
+          one: "%{formatted_number} atbilde"
+          other: "%{formatted_number} atbildes"
       private_messages: "Ziņas"
       upcoming_changes:
         for_user:
@@ -992,7 +1006,6 @@ lv:
       admin: "%{user} ir administrators"
       moderator_tooltip: "Šis lietotājs ir moderators"
       admin_tooltip: "Šis lietotājs ir administrators"
-      silenced_tooltip: "Šis lietotājs ir izslēgts"
       suspended_notice: "Lietotājs ir īslaicīgi bloķēts līdz %{date}."
       suspended_permanently: "Šī lietotāja darbība ir apturēta."
       suspended_reason: "Iemesls:"
@@ -1049,6 +1062,12 @@ lv:
       tracked_topics_link: "Parādīt"
       automatically_unpin_topics: "Automātiski atspraust tēmas, kad sasniedzu beigas"
       apps: "Lietotnes"
+      mcp_authorizations:
+        details: "Detaļas"
+        never: "Nekad"
+        status: "Statuss"
+        statuses:
+          active: "Aktīvs"
       revoke_access: "Liegt piekļuvi"
       undo_revoke_access: "Atcelt piekļuves liegšanu"
       api_approved: "Apstiprināts:"
@@ -1130,9 +1149,6 @@ lv:
           Skenējiet šo QR kodu atbalstītā lietotnē (<a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> - <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>) un ievadiet savu autentifikācijas kodu.
         disable_description: "Lūdzu, ievadiet lietotnes autentifikācijas kodu"
         show_key_description: "Ievadiet manuāli"
-        extended_description: |
-          Divu faktoru autentifikācija jūsu kontam piešķir papildu drošību, papildus parolei pieprasot vienreizēju marķieri. Žetonus var ģenerēt <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> un <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> ierīcēs.
-        oauth_enabled_warning: "Lūdzu, ņemiet vērā, ka sociālā pieteikšanās tiks atspējota līdz jūsu kontā būs iespējota divu faktoru autentifikācija."
         use: "Izmantojiet lietotni Autentifikators"
         enforced_notice: "Pirms piekļuves šai vietnei jums ir jāiespējo divu faktoru autentifikācija."
         disable: "Atslēgt"
@@ -1634,7 +1650,6 @@ lv:
       not_allowed_from_ip_address: "Jūs nevarat pieteikties no šīs IP adreses."
       admin_not_allowed_from_ip_address: "Jūs nevarat ieiet kā administrators no šīs IP adreses."
       resend_activation_email: "Klikšķiniet šeit, lai saņemtu aktivācijas e-pastu atkārtoti."
-      omniauth_disallow_totp: "Jūsu kontā ir iespējota divu faktoru autentifikācija. Lūdzu, piesakieties, izmantojot savu paroli."
       activate_account: "Aktīvs konts"
       resend_title: "Atkārtoti nosūtīt aktivācijas e-pastu"
       change_email: "Mainīt e-pasta adresi"
@@ -1685,6 +1700,8 @@ lv:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Ievadīt"
+      delete: "Dzēst"
+      home: "Mājas"
     category_row:
       subcategories: "+ Apakšsadaļas"
     select_kit:
@@ -1714,6 +1731,7 @@ lv:
       default: Lietotāja emoji
     filter_controls:
       reset: "Atlikt"
+      sort_label: "Kārtot pēc"
     shared_drafts:
       title: "Kopīgotie melnraksti"
       notice: "Šī tēma ir redzama tikai tiem, kuri var publicēt koplietotos melnrakstus."
@@ -1721,6 +1739,10 @@ lv:
     composer:
       emoji: "Emoji :)"
       options: "Iespējas"
+      ai_content:
+        code: "Kods"
+        quote: "Citāts"
+        details: "Detaļas"
       whisper: "čuksts"
       unlist: "paslēpts"
       add_warning: "Šis ir oficiāls brīdinājums."
@@ -1736,8 +1758,7 @@ lv:
       cancel: "Atcelt"
       create_topic: "Izveidot tēmu"
       discard: "Izmest"
-      title_placeholder: "Aprakstiet šis diskusijas saturu īsā teikumā!"
-      title_placeholder_redesign: "Virsraksts"
+      title_placeholder: "Virsraksts"
       title_or_link_placeholder: "Ierakstiet nosaukumu vai ievietojiet šeit saiti"
       edit_reason_placeholder: "Kāpēc jūs rediģējat?"
       topic_featured_link_placeholder: "Ievadiet saiti, kas redzama virsrakstā."
@@ -1853,6 +1874,7 @@ lv:
       categories: "Sadaļas"
       tags: "Tagi"
       type:
+        default: "Ieraksti"
         users: "Lietotāji"
         categories: "Sadaļas"
       context:
@@ -1954,7 +1976,6 @@ lv:
         toggle: "darbības ar vairākām tēmām"
         actions: "Darbības ar vairumu"
         move_messages_to_inbox: "Pārvietot uz iesūtni"
-        choose_new_category: "Izvēlēties jaunu sadaļu šīm tēmām:"
         error_topic_count:
           zero: "%{count} tēmas"
           one: "%{count} tēma"
@@ -1993,15 +2014,19 @@ lv:
         one: "%{count} atbilde"
         other: "%{count} atbildes"
       collapse: "Sakļaut"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Piesprausts"
+        replies_count:
+          zero: "%{count} atbildes"
+          one: "%{count} atbilde"
+          other: "%{count} atbildes"
       no_replies: "Vēl nav atbilžu."
       deleted_post_placeholder: "[dzēsts]"
       ignored_post_placeholder: "[ignorēts]"
       pinned_reply: "Piesprausts"
     topic:
-      filter_to:
-        zero: "tēmā ziņu nav"
-        one: "%{count} ziņa tēmā"
-        other: "%{count} ziņas tēmā"
       create: "Jauna tēma"
       private_message: "Rakstīt ziņu "
       archive_message:
@@ -2087,7 +2112,7 @@ lv:
         back_description: "Atgriezties pie pēdējā nelasītā ieraksta"
         replies_short: "%{current} / %{total}"
       progress:
-        title: tēmas progress
+        title: "tēmas progress"
         jump_prompt_or: "vai"
       notifications:
         title: izmainīt to, cik bieži jūs saņemsiet paziņojumus par šo temu
@@ -2258,8 +2283,6 @@ lv:
         selected: "izvēlēti (%{count})"
         select_post:
           label: "izvēlēties"
-        select_replies:
-          label: "izvēlēties +atbildes"
         delete: dzēst izvēlētos
         cancel: atcelt izvēlēšanos
         select_all: izvēlēties visu
@@ -2278,7 +2301,6 @@ lv:
       reply_as_new_private_message: "Atbildēt jaunā vēstulē tiem pašiem adresātiem"
       continue_discussion: "Turpinot diskusiju no %{postLink}:"
       follow_quote: "doties uz citēto ierakstu"
-      show_full: "Parādīt visu ierakstu"
       collapse: "sakļaut"
       expand_collapse: "paplašināt/minimizēt"
       gap:
@@ -2365,13 +2387,14 @@ lv:
           notify_moderators: "Jūs ziņojāt par šo moderācijai"
           notify_user: "Jūs nosūtījāt ziņu šim lietotājam"
       revisions:
+        visibility:
+          hidden:
+            title: "Paslēpts"
         controls:
           first: "Pirmā versija"
           previous: "Iepriekšējā versija"
           next: "Nākamā versija"
           last: "Pēdējā versija"
-          hide: "Paslēpt versiju"
-          show: "Parādīt versiju"
           edit_wiki: "Rediģēt wiki"
           edit_post: "Rediģēt ierakstu"
         displays:
@@ -2412,20 +2435,17 @@ lv:
       save_error: Saglabājot šo sadaļu, notika kļūda.
       validations:
         icon_required: "Izvēlieties ikonu."
+      description_mode:
+        simple: "Vienkāršs režīms"
       description: "Apraksts"
-      icon: "Ikona"
-      emoji: "Smaidiņi"
       background_color: "Krāsa"
       styles:
         icon: "Ikona"
         emoji: "Smaidiņi"
-        options:
-          icon: "Ikona"
-          emoji: "Smaidiņi"
-      color_placeholder: "Jebkura interneta krāsa"
       delete_confirm: "Vai tiešām vēlies dzēst šo kategoriju?"
       delete_error: "Dzēšot šo sadaļu, notika kļūda."
       no_description: "Lūdzu, pievieno aprakstu šai sadaļai."
+      latest_topics: "Jaunākās tēmas"
       already_used: "Šī krāsa ir izmantota citai sadaļai"
       security: "Drošība"
       permissions:
@@ -2513,6 +2533,8 @@ lv:
           zero: "palikuši %{count}"
           one: "palicis %{count}"
           other: "palikuši %{count}"
+    flagging_profile:
+      action: "Sūdzība"
     flagging_topic:
       action: "Ziņot par tēmu"
       notify_action: "Ziņa"
@@ -2587,6 +2609,7 @@ lv:
       with_topics: "%{filter} tēmas"
       with_category: "%{filter} Sadaļas %{category} tēmas"
       filter:
+        reset: "atiestatīt"
         button:
           label: "Filtrs"
       latest:
@@ -2712,10 +2735,6 @@ lv:
       admin:
         title: "Administrators"
     badges:
-      earned_n_times:
-        zero: "Nopelnīja šo žetonu %{count} reizes"
-        one: "Nopelnīja šo žetonu %{count} reizi"
-        other: "Nopelnīja šo žetonu %{count} reizes"
       granted_on: "Piešķirts %{date}"
       title: Žetoni
       allow_title: "Jūs varat izmantot šo žetonu kā titulu"
@@ -2808,6 +2827,16 @@ lv:
       back: "Atpakaļ"
       share: "Dalīties"
       dismiss: "Nerādīt"
+    mobile_tab_bar:
+      new_topic: "Jauna tēma"
+      create: "Izveidot"
+      more: "Vairāk"
+      back: "Atpakaļ"
+      topics: "Tēmas"
+      drafts:
+        zero: "Melnraksti (%{count})"
+        one: "Melnraksti (%{count})"
+        other: "Melnraksti (%{count})"
     safe_mode:
       enabled: "Ir ieslēgts drošais režīms; lai pamestu drošo režīmu, aizveriet šo pārlūkprogrammas logu"
     trust_levels:
@@ -2892,24 +2921,41 @@ lv:
         type_mismatch:
           default: "Lūdzu ievadiet derīgu vērtību "
           email: "Lūdzu ievadiet derīgu e-pasta adresi."
-    table_builder:
-      modal:
-        help:
-          enter_key: "Ievadīt"
-      edit:
-        modal:
-          cancel: "atcelt"
-          create: "Saglabāt"
-          reason: "Kāpēc jūs rediģējat?"
-      spreadsheet:
-        show: "Parādīt"
-        about: "Par"
     filter:
       description:
         yesterday: "Vakar"
     discovery:
       headings:
         categories: "Visas sadaļas"
+    command_center:
+      back_to_parent: "Atpakaļ"
+      groups:
+        recent: "Neseni"
+        navigation: "Pārvietošanās"
+        user: "Konts"
+        categories: "sadaļas"
+        tags: "birkas"
+        users: "Lietotāji"
+        groups: "Grupas"
+        topics: "Tēmas"
+        admin: "Administrators"
+        search: "Meklēt"
+      scopes:
+        admin: "Administrators"
+      actions:
+        create_topic: "Jauna tēma"
+        log_out: "Iziet"
+        tracking_watching: "Novērošana"
+        tracking_tracking: "Sekot"
+        tracking_regular: "Regulārs"
+        tracking_muted: "Klusināts"
+      subtitles:
+        category: "Sadaļa"
+        user: "Lietotājs"
+        group: "Grupa"
+        admin_page: "Administrators"
+        admin_theme: "Tēma"
+        active: "Aktīvs"
   admin_js:
     settings: "Iestatījumi"
     admin:
@@ -2924,6 +2970,11 @@ lv:
         group_traffic: "Datu plūsma"
         group_members: "Dalībnieki"
         group_other: "Citi"
+        related_items:
+          users:
+            title: "Lietotāji"
+          labels:
+            user: "Lietotājs"
       config_sections:
         account:
           title: "Konts"
@@ -2937,10 +2988,9 @@ lv:
           title: "Spraudņi"
       upcoming_changes:
         name: "Vārds"
-        enabled: "Ieslēgts"
+        enabled: "Ieslēgts?"
+        settings: "Iestatījumi"
         preview: "Priekšskatījums"
-        enabled_for_options:
-          everyone: "Ikviens"
         impact_roles:
           admins: "Administratori"
           moderators: "Moderātori"
@@ -2955,9 +3005,61 @@ lv:
           impact_role_admins: "Administratori"
           impact_role_moderators: "Moderātori"
           impact_role_staff: "Personāls"
+        sort:
+          status: "Statuss"
+          name: "Vārds"
       config:
         developer:
           title: "Izstrādātājs"
+        mcp:
+          tabs:
+            access: "Piekļuve"
+            activity: "Aktivitāte"
+          overview:
+            status: "Statuss"
+          access:
+            title: "Piekļuve"
+            group: "Grupa"
+            groups: "Grupas"
+            actions: "Darbības"
+            edit: "Labot"
+            delete: "Dzēst"
+          primitives:
+            group_by_options:
+              kind: "Tips"
+            kind: "Tips"
+          clients:
+            actions: "Darbības"
+            block: "Bloķēt"
+            automatic: "Automātiski"
+          authorizations:
+            user: "Lietotājs"
+            status: "Statuss"
+            actions: "Darbības"
+          activity:
+            time: "Laiks"
+            user: "Lietotājs"
+            duration: "Ilgums"
+          values:
+            server_status:
+              disabled: "Atslēgt"
+            client_trust:
+              approved: "Apstiprināt"
+            authorization_status:
+              active: "Aktīvs"
+            activity_outcome:
+              success: "Veiksmīgi"
+              error: "Kļūda..."
+            primitive_state:
+              enabled: "Ieslēgts"
+              disabled: "Atslēgt"
+            primitive_kind:
+              all: "Visi veidi"
+            filter:
+              all: "Visi"
+          never: "Nekad"
+          actions:
+            revoke: "Atsaukt"
         emojis:
           title: "Smaidiņi"
         files:
@@ -2998,8 +3100,6 @@ lv:
           title: "Drošība"
         spam:
           title: "Spams"
-        user_api:
-          title: "Lietotāja API"
         dashboard:
           title: "Administrācijas panelis"
         users:
@@ -3041,8 +3141,6 @@ lv:
           title: "Dizaini"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Pārskatīt saturu e-pastam kas tiks sūtīts neaktīviem lietotājiem"
             templates:
               title: "Veidnes"
         email_logs:
@@ -3084,30 +3182,12 @@ lv:
         version: "Versija"
         up_to_date: "Tu seko līdzi laikam!"
         updates_available: "Ir pieejami atjauninājumi."
-        no_check_performed: "Nav veikta atjauninājumu pārbaude. Pārliecinieties, ka sidekiq darbojas."
-        stale_data: "Pēdējā laikā nav veikta atjauninājumu pārbaude. Pārliecinieties, ka sidekiq darbojas."
-        installed_version: "Uzinstalēts"
-        github: "GitHub"
         dismiss_notice: "Ignorēt"
         new_features:
           learn_more: "Uzzināt vairāk..."
-        last_checked: "Pēdējā pārbaude"
         refresh_problems: "Pārlādēt"
-        no_problems: "Problēmas nav atrastas."
-        moderators: "Moderatori:"
-        admins: "Administratori:"
-        suspended: "Īslaicīgi bloķētie:"
-        private_messages_short: "Ziņas"
-        private_messages_title: "Ziņās"
-        mobile_title: "Mobilais"
         uploads: "Augšupielādes"
         backups: "Rezerves kopijas"
-        traffic_short: "Datu plūsma"
-        page_views: "Lapu skatījumi"
-        page_views_short: "Lapu skatījumi"
-        show_traffic_report: "Parādīt detalizētu ziņojumu par datu plūsmu"
-        general_tab: "Vispārīgi"
-        security_tab: "Drošība"
         report_filter_any: "jebkura"
         disabled: Atslēgt
         sections:
@@ -3119,6 +3199,8 @@ lv:
               share: "Dalīties"
             whos_posting:
               staff: "Personāls"
+              modal:
+                apply: "Saglabāt"
             trust_level_pipeline:
               trust_levels:
                 "0": "Jauns"
@@ -3128,6 +3210,9 @@ lv:
             title: "Meklēt"
             table:
               status: "Statuss"
+          system:
+            title: "Sistēma"
+            status: "Statuss"
         reports_section:
           header_action: "Pārvaldīt"
           modal:
@@ -3136,9 +3221,7 @@ lv:
         site_traffic:
           series:
             anonymous: "Anonīmi"
-        period:
-          last_7_days: "Pēdējās 7 dienas"
-          last_30_days: "Pēdējās 30 dienas"
+          crawler_learn_more: "Uzzināt vairāk"
         reports:
           today: "Šodien"
           yesterday: "Vakar"
@@ -3153,6 +3236,15 @@ lv:
           monthly: Mēneša
           weekly: Nedēļas
           groups: "Visas grupas"
+          posters_by_member_type_members:
+            users_count:
+              zero: "%{count} lietotāji"
+              one: "%{count} lietotājs"
+              other: "%{count} lietotāji"
+            posts_count:
+              zero: "%{count} raksti"
+              one: "%{count} raksts"
+              other: "%{count} raksti"
           sort_ascending: "augoši"
           sort_descending: "dilstoši"
           filters:
@@ -3203,7 +3295,6 @@ lv:
         save: "Saglabāt"
         cancel: "Atcelt"
         continue: "Turpināt"
-        copy_key: "Kopēt"
         revoke: "Atsaukt"
       api:
         generate_master: "Radīt jaunu Master API atslēgu"
@@ -3215,7 +3306,15 @@ lv:
         revoke: "Atsaukt"
         show_details: Detaļas
         description: Apraksts
+        ip:
+          site: "Vietnes noklusējums"
+          default_label: "Vietnes noklusējums:"
         save: Saglabāt
+        expires: Derīguma termiņš beidzas
+        never_expires: Nekad
+        expiry:
+          title: Derīguma termiņš beidzas
+          never: Nekad
         continue: Turpināt
         scopes:
           action: Darbība
@@ -3379,7 +3478,6 @@ lv:
         upload:
           label: "Augšupielādēt"
           title: "Augšupielādēt rezerves kopiju uz šo instanci"
-          error: "Augšupielādējot '%{filename}', notika kļūda: %{message}"
         settings: "Iestatījumi"
         operations:
           failed: "%{operation} neizdevās. Lūdzu pārbaudīt žurnāla ierakstus."
@@ -3457,12 +3555,12 @@ lv:
           custom_sections: "Specifiskas sadaļas:"
           theme_components: "Dizaina komponenti"
           cancel: "Atcelt"
-          collapse: Sakļaut
           uploads: "Augšupielādes"
           no_uploads: "Jūs varat augšupielādēt resursus, kas ir saistīti ar jūsu dizainu, piemēram, fontus un attēlus"
           add_upload: "Pievienot augšupielādējamu resursu"
           upload: "Augšupielādēt"
           discard: "Izmest"
+          leave: "Iziet"
           delete_upload_confirm: "Dzēst šo resursu? (Dizaina CSS var pārtraukt darboties!)"
           import_web_tip: "Repozitorijs, kas satur dizainu"
           installed: "Uzinstalēts"
@@ -3476,6 +3574,7 @@ lv:
           add: "Pievienot"
           scss:
             text: "CSS"
+          email: "E-pasts"
           all_filter: "Viss"
           active_filter: "Aktīvi"
           inactive_filter: "Neaktīvs"
@@ -3512,14 +3611,16 @@ lv:
         user: "Lietotājs"
         test_email_address: "E-pasta adreses testiem"
         sent_test: "nosūtīts!"
-        preview_digest_desc: "Pārskatīt saturu e-pastam kas tiks sūtīts neaktīviem lietotājiem."
+        preview_types:
+          digest: "Kopsavilkums"
+        preview_default_theme: "Vietnes noklusējums"
+        preview_subject: "Tēma"
         refresh: "Pārlādēt"
         send_digest_label: "Sūtīt rezultātus:"
         send_digest: "Sūtīt"
         format: "Formāts"
         html: "html"
         text: "teksts"
-        no_result: "Nav atrasts neviens paziņojums"
         incoming_emails:
           from_address: "No"
           to_addresses: "Kam"
@@ -3579,6 +3680,8 @@ lv:
           modal_title: "Detaļas"
           no_previous: "Nav iepriekšējās vērtības."
           deleted: "Nav jaunu vērtību. Atskaite tika dzēsta."
+          api_key_allowed_ips_default: "Vietnes noklusējums"
+          api_key_allowed_ips_none: "Nav"
           actions:
             delete_user: "Dzēst lietotāju"
             change_trust_level: "Mainīt uzticības pakāpi"
@@ -3684,11 +3787,16 @@ lv:
               key: "maksimums"
             type:
               key: "tips"
+        localizations:
+          unknown_source_language: "Nezināms"
       impersonate:
         title: "Izlikties (impersonate)"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished.\nIzmanto šo rīku lai izkliktos (impersonate) par lietotāju priekš kļūdu (bugs) meklēšanas. Vajadzēs izlogoties pēc sesijas beigām."
         not_found: "Šāds lietotājs nav atrasts."
         invalid: "Piedod, tu nevari izlikties (impersonate) par šo lietotāju."
+      bot_roles:
+        timeframe:
+          custom: "Pielāgots datums un laiks"
       users:
         title: "Lietotāji"
         create: "Pievienot administratoru"
@@ -3712,6 +3820,9 @@ lv:
           suspended: "Apturēts"
           staged: "Izveidots"
         approved: "Apstiprināt?"
+        bots:
+          name: "Vārds"
+          username: "Lietotājvārds"
         titles:
           pending: "Lietotāji, kas jāizskata"
           newuser: "Lietotāji ar 0. uzticības pakāpi (Jauns lietotājs)"
@@ -3738,7 +3849,6 @@ lv:
         admin: "Administrators?"
         suspended: "Neapturēts?"
         staged: "Izveidots?"
-        show_admin_profile: "Administrators"
         show_public_profile: "Parādīt publisko profilu"
         action_logs: "Aktivitāšu saraksts"
         ip_lookup: "IP meklēšana"
@@ -3818,9 +3928,7 @@ lv:
         suspend_modal_title: "Apturētie lietotāji"
         trust_level_2_users: "Uzticības 2. līmeņa lietotāji"
         trust_level_3_requirements: "Uzticības 3. līmeņa prasības:"
-        trust_level_locked_tip: "Uzticības līmenis ir slēgts, sistēma nepaaugstinās vai nepazeminās lietotāju"
-        lock_trust_level: "Slēgt Uzticības līmeni"
-        unlock_trust_level: "Atslēgt Uzticības līmeni"
+        trust_level_automatic: "Automātiski"
         suspended_count: "Apturēts"
         other_matches_list:
           username: "Lietotājvārds"
@@ -3891,12 +3999,12 @@ lv:
           confirm: "Apstiprinājums"
           dropdown: "Nolaižams izvēļu saraksts"
       site_text:
-        search: "Meklēt tekstu, kuru vēlies rediģēt"
+        search_label: "Meklēt"
+        preview:
+          default: "Noklusējums"
+        theme_disabled: "Atslēgt"
         edit: "Rediģēt"
-        revert: "Atsaukt Izmaiņas"
         revert_confirm: "Vai tiešām vēlies atsaukt izmaiņas?"
-        go_back: "Atpakaļ pie meklētāja"
-        recommended: "Iesakām pielāgot šo tekstu jūsu vajadzībām:"
         show_overriden: "Rādīt tikai aizstātos"
         outdated:
           dismiss: "Nerādīt"
@@ -3909,6 +4017,25 @@ lv:
       site_settings:
         nav_title: "Iestatījumi"
         no_results: "Nekas nav atrasts."
+        sections:
+          ungrouped: "Citi"
+        units:
+          days:
+            zero: "dienas"
+            one: "diena"
+            other: "dienas"
+          posts:
+            zero: "raksti"
+            one: "ieraksts"
+            other: "raksti"
+          topics:
+            zero: "tēmas"
+            one: "tēmas"
+            other: "tēmas"
+          users:
+            zero: "lietotāji"
+            one: "lietotājs"
+            other: "lietotāji"
         clear_filter: "Noņemt"
         add_url: "Pievienot URL"
         add_host: "Pievienot \"Hostu\""
@@ -3966,7 +4093,7 @@ lv:
           modal_title: Žetonu Grupa
         granted_by: Piešķīra
         granted_at: Piešķirta
-        reason_help: (Saite uz ierakstu vai tēmu)
+        reason_help: Saite uz ierakstu vai tēmu
         save: Saglabāt
         delete: Dzēst
         delete_confirm: Vai tiešām vēlies dzēst šo žetonu?

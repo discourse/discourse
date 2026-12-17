@@ -3,6 +3,8 @@
     { "path": "frontend/discourse" },
     { "path": "frontend/discourse-i18n" },
     { "path": "plugins/automation" },
+    { "path": "plugins/blog" },
+    { "path": "plugins/boards" },
     { "path": "plugins/chat" },
     { "path": "plugins/checklist" },
     { "path": "plugins/discourse-adplugin" },
@@ -39,11 +41,14 @@
     { "path": "plugins/discourse-templates" },
     { "path": "plugins/discourse-topic-voting" },
     { "path": "plugins/discourse-user-notes" },
+    { "path": "plugins/discourse-workflows" },
     { "path": "plugins/discourse-zendesk-plugin" },
+    { "path": "plugins/documentation" },
     { "path": "plugins/footnote" },
     { "path": "plugins/poll" },
     { "path": "plugins/spoiler-alert" },
     { "path": "plugins/styleguide" },
+    { "path": "themes/concord" },
     { "path": "themes/horizon" }
   ],
   "include": []

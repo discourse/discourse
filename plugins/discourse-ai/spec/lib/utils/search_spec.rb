@@ -37,6 +37,25 @@ RSpec.describe DiscourseAi::Utils::Search do
     c
   end
 
+  it "omits tags from search rows when the requester cannot see PM tags" do
+    SiteSetting.tagging_enabled = true
+    SiteSetting.pm_tags_allowed_for_groups = ""
+    pm = Fabricate(:private_message_topic, user:, tags: [tag_funny])
+    post = Fabricate(:post, topic: pm, user:)
+
+    expect(described_class.format_row(topic: pm, post:, guardian: user.guardian)).not_to have_key(
+      :tags,
+    )
+  end
+
+  it "keeps public tag names on PM results for custom tools without an Agent Guardian" do
+    SiteSetting.tagging_enabled = true
+    pm = Fabricate(:private_message_topic, user:, tags: [tag_funny, tag_hidden])
+    post = Fabricate(:post, topic: pm, user:)
+
+    expect(described_class.format_row(topic: pm, post:)[:tags]).to eq(tag_funny.name)
+  end
+
   describe ".perform_search" do
     it "returns search results with correct format" do
       post = Fabricate(:post, topic: topic_with_tags)
@@ -161,6 +180,7 @@ RSpec.describe DiscourseAi::Utils::Search do
 
     context "when using semantic search" do
       let(:query) { "this is an expanded search" }
+
       after do
         if defined?(DiscourseAi::Embeddings::SemanticSearch)
           DiscourseAi::Embeddings::SemanticSearch.clear_cache_for(query)
@@ -188,6 +208,29 @@ RSpec.describe DiscourseAi::Utils::Search do
               search_query: "totally different query",
               current_user: admin,
             )
+          end
+
+        expect(results[:rows].length).to eq(1)
+      end
+
+      it "includes semantic results when the query is too long for ranked search" do
+        assign_fake_provider_to(:ai_default_llm_model)
+
+        vector_def = Fabricate(:embedding_definition)
+        SiteSetting.ai_embeddings_selected_model = vector_def.id
+        SiteSetting.ai_embeddings_enabled = true
+        SiteSetting.ai_embeddings_semantic_search_enabled = true
+
+        hyde_embedding = [0.049382] * vector_def.dimensions
+        EmbeddingsGenerationStubs.hugging_face_service(query, hyde_embedding)
+
+        post = Fabricate(:post, topic: topic_with_tags)
+        DiscourseAi::Embeddings::Schema.for(Topic).store(post.topic, hyde_embedding, "digest")
+        long_query = (1..51).map { |number| "word#{number}" }.join(" ")
+
+        results =
+          DiscourseAi::Completions::Llm.with_prepared_responses([query]) do
+            described_class.perform_search(search_query: long_query, current_user: admin)
           end
 
         expect(results[:rows].length).to eq(1)

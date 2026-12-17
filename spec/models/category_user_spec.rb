@@ -30,13 +30,13 @@ RSpec.describe CategoryUser do
       ).pluck(:category_id)
     end
 
-    it "should add new records where required" do
+    it "adds missing category notification records" do
       CategoryUser.batch_set(user, :watching, [category.id])
 
       expect(category_ids_at_level(:watching)).to eq([category.id])
     end
 
-    it "should change existing records where required" do
+    it "updates existing category notification records" do
       CategoryUser.create!(
         user_id: user.id,
         category_id: category.id,
@@ -49,7 +49,7 @@ RSpec.describe CategoryUser do
       expect(category_ids_at_level(:muted)).to eq([])
     end
 
-    it "should delete extraneous records where required" do
+    it "deletes extraneous category notification records" do
       CategoryUser.create!(
         user_id: user.id,
         category_id: category.id,
@@ -61,18 +61,18 @@ RSpec.describe CategoryUser do
       expect(category_ids_at_level(:watching)).to eq([])
     end
 
-    it "should return true when something changed" do
+    it "returns true when something changes" do
       expect(CategoryUser.batch_set(user, :watching, [category.id])).to eq(true)
     end
 
-    it "should return false when nothing changed" do
+    it "returns false when nothing changes" do
       CategoryUser.batch_set(user, :watching, [category.id])
 
       expect(CategoryUser.batch_set(user, :watching, [category.id])).to eq(false)
     end
   end
 
-  it "should correctly auto_track" do
+  it "automatically tracks topics according to category preferences" do
     tracking_user = Fabricate(:user)
     topic = Fabricate(:post).topic
 
@@ -128,7 +128,7 @@ RSpec.describe CategoryUser do
       NotificationEmailer.enable
     end
 
-    it "should operate correctly" do
+    it "applies watched, muted, and tracked category preferences to topics" do
       watched_category = Fabricate(:category)
       muted_category = Fabricate(:category)
       tracked_category = Fabricate(:category)
@@ -340,14 +340,15 @@ RSpec.describe CategoryUser do
   end
 
   describe "#notification_levels_for" do
-    let!(:category1) { Fabricate(:category) }
-    let!(:category2) { Fabricate(:category) }
-    let!(:category3) { Fabricate(:category) }
-    let!(:category4) { Fabricate(:category) }
-    let!(:category5) { Fabricate(:category) }
+    fab!(:category1, :category)
+    fab!(:category2, :category)
+    fab!(:category3, :category)
+    fab!(:category4, :category)
+    fab!(:category5, :category)
 
     context "for anon" do
       let(:user) { nil }
+
       before do
         SiteSetting.default_categories_watching = category1.id.to_s
         SiteSetting.default_categories_tracking = category2.id.to_s
@@ -355,6 +356,7 @@ RSpec.describe CategoryUser do
         SiteSetting.default_categories_normal = category4.id.to_s
         SiteSetting.default_categories_muted = category5.id.to_s
       end
+
       it "every category from the default_categories_* site settings get overridden to regular, except for muted" do
         levels = CategoryUser.notification_levels_for(user)
         expect(levels[category1.id]).to eq(CategoryUser.notification_levels[:regular])
@@ -393,6 +395,7 @@ RSpec.describe CategoryUser do
           notification_level: CategoryUser.notification_levels[:muted],
         )
       end
+
       it "gets the category_user notification levels for all categories the user is tracking and does not
       include categories the user is not tracking at all" do
         category6 = Fabricate(:category)
@@ -462,6 +465,7 @@ RSpec.describe CategoryUser do
         category2
         category3
       end
+
       it "calculates muted categories based on parent category state" do
         expect(CategoryUser.indirectly_muted_category_ids(user)).to eq([])
 
@@ -511,6 +515,79 @@ RSpec.describe CategoryUser do
         expect(CategoryUser.indirectly_muted_category_ids(user)).to eq([])
         expect(CategoryUser.muted_category_ids(user)).to contain_exactly(category1.id)
       end
+    end
+  end
+
+  describe ".indirectly_muted_condition" do
+    fab!(:other_user, :user)
+
+    let(:levels) { CategoryUser.notification_levels }
+    let(:states) do
+      [
+        {},
+        { top: :muted },
+        { top: :muted, middle: :regular },
+        { top: :muted, leaf: :muted },
+        { top: :muted, middle: :tracking, child: :muted },
+        { middle: :muted },
+        { middle: :muted, leaf: :watching },
+      ]
+    end
+
+    before { SiteSetting.max_category_nesting = 3 }
+
+    def tree
+      top = Fabricate(:category)
+      middle = Fabricate(:category, parent_category: top)
+      {
+        top:,
+        middle:,
+        child: Fabricate(:category, parent_category: top),
+        leaf: Fabricate(:category, parent_category: middle),
+      }
+    end
+
+    def expect_agreement(categories)
+      states.each do |state|
+        CategoryUser.where(user: user).delete_all
+        state.each do |name, level|
+          CategoryUser.create!(
+            user: user,
+            category: categories.fetch(name),
+            notification_level: levels.fetch(level),
+          )
+        end
+
+        expect(
+          Category.where(CategoryUser.indirectly_muted_condition(user)).pluck(:id),
+        ).to match_array(CategoryUser.muted_category_ids_query(user).pluck("categories.id")),
+        state.inspect
+      end
+    end
+
+    it "picks out the indirectly muted categories at nesting 3, ignoring other users" do
+      categories = tree
+      CategoryUser.create!(
+        user: other_user,
+        category: categories[:top],
+        notification_level: levels[:muted],
+      )
+
+      expect_agreement(categories)
+    end
+
+    it "checks only the parent at nesting 2" do
+      categories = tree
+      SiteSetting.max_category_nesting = 2
+
+      expect_agreement(categories)
+    end
+
+    it "follows the default level when every category is muted by default" do
+      categories = tree
+      SiteSetting.mute_all_categories_by_default = true
+
+      expect_agreement(categories)
     end
   end
 end

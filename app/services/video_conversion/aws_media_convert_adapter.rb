@@ -113,7 +113,7 @@ module VideoConversion
 
     def handle_completion(job_id, new_sha1)
       s3_store = FileStore::S3Store.new
-      temp_path = File.join(SiteSetting.mediaconvert_output_subdirectory, "#{new_sha1}.mp4")
+      temp_path = "#{self.class.temp_output_key(new_sha1)}.mp4"
 
       temp_object = find_temp_file(s3_store, temp_path)
       return false if !temp_object
@@ -193,7 +193,7 @@ module VideoConversion
           Rails.logger.error(
             "MediaConvert copy completed but destination file not found at #{destination_path} for upload #{@upload.id}",
           )
-          [nil, nil]
+          return nil, nil
         end
 
         # Log ACL settings for debugging
@@ -365,6 +365,16 @@ module VideoConversion
       bucket_name
     end
 
+    # S3 key (without extension) where MediaConvert writes the converted file.
+    # It lives inside the bucket folder, if any, because S3Helper prefixes keys with it.
+    def self.temp_output_key(temp_output_filename)
+      _bucket_name, folder_path =
+        S3Helper.get_bucket_and_folder_path(SiteSetting.Upload.s3_upload_bucket)
+      File.join(
+        *[folder_path, SiteSetting.mediaconvert_output_subdirectory, temp_output_filename].compact,
+      )
+    end
+
     def build_conversion_settings(input_path, output_path)
       self.class.build_conversion_settings(input_path, output_path)
     end
@@ -373,8 +383,7 @@ module VideoConversion
       # temp_output_filename is just the filename without extension (e.g., "new_sha1")
       # MediaConvert will automatically add .mp4 extension based on container type
       # We write it to the subdirectory as a temporary location
-      subdirectory = SiteSetting.mediaconvert_output_subdirectory
-      destination_path = File.join(subdirectory, temp_output_filename)
+      destination_path = temp_output_key(temp_output_filename)
 
       {
         timecode_config: {

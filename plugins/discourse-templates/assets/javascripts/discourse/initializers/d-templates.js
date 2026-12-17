@@ -1,7 +1,7 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
-import extractVariablesFromChatChannel from "../../lib/variables-chat-channel";
-import extractVariablesFromChatThread from "../../lib/variables-chat-thread";
+import extractVariablesFromChatChannel from "../../lib/variables-chat-channel.js";
+import extractVariablesFromChatThread from "../../lib/variables-chat-thread.js";
 
 export default {
   name: "discourse-templates-add-ui-builder",
@@ -50,11 +50,9 @@ function addKeyboardShortcut(api, container) {
       }
 
       for (const target of _templateShortcutTargets) {
-        if (
-          dTemplates.isTextAreaFocused &&
-          target?.isFocused?.(document.activeElement)
-        ) {
-          dTemplates.showTextAreaUI(target?.variables);
+        const editor = target.editor();
+        if (editor && editor.element === document.activeElement) {
+          dTemplates.showEditorUI(editor, target.variables);
           return;
         }
       }
@@ -123,15 +121,13 @@ function addChatIntegration(api, container) {
           contextVariablesExtractor = null;
       }
 
-      const textarea = this.composer?.textarea?.textarea; // this.composer.textarea is a TextareaInteractor instance
-
       container
         .lookup("service:d-templates")
-        .showTextAreaUI(contextVariablesExtractor, textarea);
+        .showEditorUI(this.composer.editor, contextVariablesExtractor);
     },
     displayed() {
       return (
-        this.composer?.textarea &&
+        this.composer?.editor &&
         (this.context === "channel" || this.context === "thread")
       );
     },
@@ -140,11 +136,11 @@ function addChatIntegration(api, container) {
   // add custom keyboard shortcut handlers for the chat channel composer and chat thread composer
   _templateShortcutTargets.push(
     {
-      isFocused: (element) => element?.id === "channel-composer",
+      editor: () => container.lookup("service:chat-channel-composer").editor,
       variables: channelVariablesExtractor,
     },
     {
-      isFocused: (element) => element?.id === "thread-composer",
+      editor: () => container.lookup("service:chat-thread-composer").editor,
       variables: threadVariablesExtractor,
     }
   );

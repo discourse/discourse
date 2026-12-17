@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import {
@@ -58,31 +57,32 @@ export default class KpiTile extends Component {
   }
 
   @action
-  stopPropagation(event) {
-    // tooltip lives inside the LinkTo; without this, clicking the trigger
-    // also navigates to the report
+  stopNavigation(event) {
+    // tooltip lives inside the LinkTo; without this, clicking or tapping the
+    // trigger also navigates to the report
+    event.preventDefault();
     event.stopPropagation();
   }
 
   <template>
     <LinkTo
+      aria-label={{this.ariaLabel}}
       class="db-kpi db-section__row-block"
-      @route="adminReports.show"
       @model={{@reportType}}
       @query={{hash
         start_date=this.reportQuery.start_date
         end_date=this.reportQuery.end_date
       }}
-      aria-label={{this.ariaLabel}}
+      @route="adminReports.show"
     >
       <div class="db-kpi__value">{{this.displayValue}}</div>
       <div class="db-kpi__label">
         {{this.label}}
         <DTooltip
           class="db-kpi__tooltip"
-          @icon="far-circle-question"
           @content={{this.tooltip}}
-          {{on "click" this.stopPropagation}}
+          @icon="far-circle-question"
+          {{on "click" this.stopNavigation}}
         />
       </div>
       {{#if this.hasDelta}}
@@ -90,7 +90,7 @@ export default class KpiTile extends Component {
           class={{concat "db-delta " this.deltaClass}}
         >{{this.deltaText}}</div>
       {{/if}}
-      <span class="db-link-arrow" aria-hidden="true">{{dIcon
+      <span aria-hidden="true" class="db-link-arrow">{{dIcon
           "arrow-right"
         }}</span>
     </LinkTo>

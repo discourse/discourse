@@ -6,7 +6,7 @@ RSpec.describe PostValidator do
   let(:validator) { PostValidator.new({}) }
 
   describe "post_body_validator" do
-    it "should not allow a post with an empty raw" do
+    it "rejects a post with an empty body" do
       post.raw = ""
       validator.post_body_validator(post)
       expect(post.errors).to_not be_empty
@@ -15,7 +15,7 @@ RSpec.describe PostValidator do
     context "when empty raw can bypass validation" do
       let(:validator) { PostValidator.new(skip_post_body: true) }
 
-      it "should be allowed for empty raw based on site setting" do
+      it "accepts an empty body when enabled in site settings" do
         post.raw = ""
         validator.post_body_validator(post)
         expect(post.errors).to be_empty
@@ -36,7 +36,7 @@ RSpec.describe PostValidator do
         )
       end
 
-      it "should allow a post with an empty raw" do
+      it "accepts a post with an empty body" do
         post = Fabricate.build(:post, topic: topic)
         post.raw = ""
         validator.post_body_validator(post)
@@ -55,6 +55,53 @@ RSpec.describe PostValidator do
           I18n.t("errors.messages.too_long_validation", count: 5, length: 20),
         )
       end
+    end
+  end
+
+  describe "watched_words_approval_edit_validator" do
+    fab!(:user)
+    fab!(:watched_word) do
+      Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+    end
+
+    def edit(raw, to:, by: user, topic: self.topic)
+      post = Fabricate(:post, topic:, user:, raw:)
+      post.raw = to
+      post.acting_user = by
+      validator.watched_words_approval_edit_validator(post)
+      post.errors
+    end
+
+    it "rejects edits adding watched words that need approval" do
+      expect(edit("hello world", to: "hello world approve")).to be_present
+    end
+
+    it "accepts edits keeping the existing watched words" do
+      expect(edit("hello approve", to: "hello world, Approve")).to be_empty
+    end
+
+    it "rejects edits repeating existing watched words" do
+      expect(edit("hello approve", to: "hello approve approve")).to be_present
+    end
+
+    it "rejects edits adding zero-width watched regexps" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, word: "(?=blocked)", action: WatchedWord.actions[:require_approval])
+
+      expect(edit("hello world", to: "hello blocked")).to be_present
+      expect(edit("hello approve", to: "hello approve blocked")).to be_present
+    end
+
+    it "accepts new posts, and edits from staff, bots, and in personal messages" do
+      raw = "hello world"
+      edited = "hello world approve"
+      new_post = Fabricate.build(:post, topic:, user:, raw: edited)
+      validator.watched_words_approval_edit_validator(new_post)
+
+      expect(new_post.errors).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
+      expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
     end
   end
 
@@ -90,6 +137,30 @@ RSpec.describe PostValidator do
       post.raw = "<!-- #{"very long comment" * SiteSetting.min_post_length} -->"
       validator.stripped_length(post)
       expect(post.errors.count).to eq(1)
+    end
+
+    it "allows only explicitly declared system-generated length overhead" do
+      SiteSetting.max_post_length = 20
+
+      post.system_generated_post_length_overhead_actor = Discourse.system_user
+      post.raw = "x" * 25
+      post.system_generated_post_length_overhead = 5
+      validator.stripped_length(post)
+
+      expect(post.errors).to be_empty
+
+      post.errors.clear
+      post.raw = "x" * 26
+      validator.stripped_length(post)
+
+      expect(post.errors[:raw]).to be_present
+
+      post.errors.clear
+      post.system_generated_post_length_overhead_actor = post.user
+      post.raw = "x" * 25
+      validator.stripped_length(post)
+
+      expect(post.errors[:raw]).to be_present
     end
 
     it "adds no error for long raw" do
@@ -138,20 +209,20 @@ RSpec.describe PostValidator do
   end
 
   describe "max_posts_validator" do
-    it "should be invalid when the user has posted too much" do
+    it "rejects new posts when the user exceeds the posting limit" do
       post.user.expects(:posted_too_much_in_topic?).returns(true)
       validator.max_posts_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be allowed to edit when the user has posted too much" do
+    it "allows edits when the user exceeds the posting limit" do
       post.user.stubs(:posted_too_much_in_topic?).returns(true)
       post.expects(:new_record?).returns(false)
       validator.max_posts_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid when the user hasn't posted too much" do
+    it "accepts posts within the user's posting limit" do
       post.user.expects(:posted_too_much_in_topic?).returns(false)
       validator.max_posts_validator(post)
       expect(post.errors.count).to be(0)
@@ -183,12 +254,12 @@ RSpec.describe PostValidator do
     context "when post is unique" do
       let(:new_post) { Fabricate.build(:post, user: user, raw: "unique content", topic: topic) }
 
-      it "should not add an error" do
+      it "does not add a validation error" do
         validator.unique_post_validator(new_post)
         expect(new_post.errors.count).to eq(0)
       end
 
-      it "should not add an error when changing an existing post" do
+      it "does not add an error when changing an existing post" do
         post.raw = "changing raw"
 
         validator.unique_post_validator(post)
@@ -206,21 +277,21 @@ RSpec.describe PostValidator do
         )
       end
 
-      it "should add an error for post dupes" do
+      it "adds an error for duplicate posts" do
         new_post = build_post(is_pm: false, raw: post.raw)
 
         validator.unique_post_validator(new_post)
         expect(new_post.errors.to_hash.keys).to contain_exactly(:raw)
       end
 
-      it "should add an error for pm dupes" do
+      it "adds an error for duplicate PMs" do
         new_post = build_post(is_pm: true, raw: pm_post.raw)
 
         validator.unique_post_validator(new_post)
         expect(new_post.errors.to_hash.keys).to contain_exactly(:raw)
       end
 
-      it "should not add an error for cross PM / topic dupes" do
+      it "allows duplicate content across PMs and topics" do
         new_post = build_post(is_pm: true, raw: post.raw)
 
         validator.unique_post_validator(new_post)
@@ -232,7 +303,7 @@ RSpec.describe PostValidator do
         expect(new_post.errors.count).to eq(0)
       end
 
-      it "should not add an error if post.skip_unique_check is true" do
+      it "skips duplicate validation when post.skip_unique_check is true" do
         new_post = build_post(is_pm: false, raw: post.raw)
 
         new_post.skip_unique_check = true
@@ -248,28 +319,28 @@ RSpec.describe PostValidator do
       SiteSetting.max_mentions_per_post = 3
     end
 
-    it "should be invalid when new user exceeds max mentions limit" do
+    it "rejects new users exceeding the mention limit" do
       post.acting_user = build(:newuser)
       post.expects(:raw_mentions).returns(%w[jake finn jake_old])
       validator.max_mention_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be invalid when leader user exceeds max mentions limit" do
+    it "rejects leader users exceeding the mention limit" do
       post.acting_user = build(:trust_level_4)
       post.expects(:raw_mentions).returns(%w[jake finn jake_old jake_new])
       validator.max_mention_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be valid when new user does not exceed max mentions limit" do
+    it "accepts new users within the mention limit" do
       post.acting_user = build(:newuser)
       post.expects(:raw_mentions).returns(%w[jake finn])
       validator.max_mention_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid when new user exceeds max mentions limit in PM" do
+    it "accepts new users exceeding the mention limit in a PM" do
       post.acting_user = build(:newuser)
       post.topic.expects(:private_message?).returns(true)
       post.expects(:raw_mentions).returns(%w[jake finn jake_old])
@@ -277,21 +348,21 @@ RSpec.describe PostValidator do
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid when leader user does not exceed max mentions limit" do
+    it "accepts leader users within the mention limit" do
       post.acting_user = build(:trust_level_4)
       post.expects(:raw_mentions).returns(%w[jake finn jake_old])
       validator.max_mention_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid for moderator in all cases" do
+    it "exempts moderators from the mention limit" do
       post.acting_user = build(:moderator)
       post.expects(:raw_mentions).never
       validator.max_mention_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid for admin in all cases" do
+    it "exempts admins from the mention limit" do
       post.acting_user = build(:admin)
       post.expects(:raw_mentions).never
       validator.max_mention_validator(post)
@@ -326,6 +397,18 @@ RSpec.describe PostValidator do
       expect(post.errors[:base]).to be_present
     end
 
+    it "counts quote openers with whitespace after the tag name" do
+      post.raw = <<~RAW
+        [quote]First quote[/quote]
+        [quote ]Second quote[/quote]
+        [quote\tsource=user]Third quote[/quote]
+        [quote\u00A0]Fourth quote[/quote]
+      RAW
+
+      validator.max_quotes_validator(post)
+      expect(post.errors[:base]).to contain_exactly(I18n.t(:too_many_quotes, count: 3))
+    end
+
     it "is case-insensitive" do
       post.raw = "[QUOTE=foo]\n" * 4
       validator.max_quotes_validator(post)
@@ -348,21 +431,21 @@ RSpec.describe PostValidator do
       SiteSetting.newuser_max_embedded_media = 2
     end
 
-    it "should be invalid when new user exceeds max mentions limit" do
+    it "rejects new users exceeding the mention limit" do
       post.acting_user = new_user
       post.expects(:embedded_media_count).returns(3)
       validator.max_embedded_media_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be valid when new user does not exceed max mentions limit" do
+    it "accepts new users within the mention limit" do
       post.acting_user = new_user
       post.expects(:embedded_media_count).returns(2)
       validator.max_embedded_media_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be invalid when user trust level is not sufficient" do
+    it "rejects users with insufficient trust level" do
       SiteSetting.embedded_media_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
       post.acting_user = Fabricate(:leader, groups: [])
       post.expects(:embedded_media_count).returns(2)
@@ -370,18 +453,83 @@ RSpec.describe PostValidator do
       expect(post.errors.count).to be > 0
     end
 
-    it "should be valid for moderator in all cases" do
+    it "accepts moderator posts" do
       post.acting_user = Fabricate(:moderator)
       post.expects(:embedded_media_count).never
       validator.max_embedded_media_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid for admin in all cases" do
+    it "accepts admin posts" do
       post.acting_user = Fabricate(:admin)
       post.expects(:embedded_media_count).never
       validator.max_embedded_media_validator(post)
       expect(post.errors.count).to be(0)
+    end
+  end
+
+  describe "media_review_edit_validator" do
+    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+
+    let(:image) { "![image|690x400](/images/a.png)" }
+
+    before { SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:trust_level_4] }
+
+    def edit(raw, to:, by: user, topic: self.topic)
+      post = Fabricate(:post, topic:, user:, raw:)
+      post.raw = to
+      post.acting_user = by
+      validator.media_review_edit_validator(post)
+      post.errors
+    end
+
+    it "rejects edits adding media that needs review" do
+      expect(edit("hello world", to: "hello world #{image}")).to be_present
+      expect(
+        edit(
+          "<picture><img src='/a.png'></picture>",
+          to: "<picture><source srcset='/b.png'><img src='/a.png'></picture>",
+        ),
+      ).to be_present
+    end
+
+    it "rejects inlining a link that was never embedded" do
+      url = "https://example.com/picture"
+      Oneboxer.stubs(:cached_onebox).with(url).returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+
+      expect(edit(url, to: "#{url}\n\n![](#{url})")).to be_present
+    end
+
+    it "rejects wrapping existing media in a media onebox link" do
+      edited = "<a class='onebox' href='https://example.com/new.png'><img src='/a.png'></a>"
+
+      expect(edit("<img src='/a.png'>", to: edited)).to be_present
+    end
+
+    it "rejects wrapping existing media in a media onebox link through inline elements" do
+      edited = "<a class='onebox' href='https://example.com/new.png'><b><img src='/a.png'></b></a>"
+
+      expect(edit("<img src='/a.png'>", to: edited)).to be_present
+    end
+
+    it "accepts edits keeping the existing media" do
+      raw = "hello world #{image}"
+      edited = "hello world, how are you? #{image.sub("image|690x400", "photo|345x200")}"
+
+      expect(edit(raw, to: edited)).to be_empty
+    end
+
+    it "accepts new posts, and edits from users who skip media review, staff, bots, and in personal messages" do
+      raw = "hello world"
+      edited = "hello world #{image}"
+      new_post = Fabricate.build(:post, topic:, user:, raw: edited)
+      validator.media_review_edit_validator(new_post)
+
+      expect(new_post.errors).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:trust_level_4))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
+      expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
     end
   end
 
@@ -390,28 +538,28 @@ RSpec.describe PostValidator do
 
     before { SiteSetting.newuser_max_attachments = 2 }
 
-    it "should be invalid when new user exceeds max attachments limit" do
+    it "rejects new users exceeding the attachment limit" do
       post.acting_user = new_user
       post.expects(:attachment_count).returns(3)
       validator.max_attachments_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be valid when new user does not exceed max attachments limit" do
+    it "accepts new users within the attachment limit" do
       post.acting_user = new_user
       post.expects(:attachment_count).returns(2)
       validator.max_attachments_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid for moderator in all cases" do
+    it "exempts moderators from the attachment limit" do
       post.acting_user = Fabricate(:moderator)
       post.expects(:attachment_count).never
       validator.max_attachments_validator(post)
       expect(post.errors.count).to be(0)
     end
 
-    it "should be valid for admin in all cases" do
+    it "exempts admins from the attachment limit" do
       post.acting_user = Fabricate(:admin)
       post.expects(:attachment_count).never
       validator.max_attachments_validator(post)
@@ -424,14 +572,14 @@ RSpec.describe PostValidator do
 
     before { SiteSetting.newuser_max_links = 2 }
 
-    it "should be invalid when new user exceeds max links limit" do
+    it "rejects new users exceeding the link limit" do
       post.acting_user = new_user
       post.stubs(:link_count).returns(3)
       validator.max_links_validator(post)
       expect(post.errors.count).to be > 0
     end
 
-    it "should be valid when new user does not exceed max links limit" do
+    it "accepts new users within the link limit" do
       post.acting_user = new_user
       post.stubs(:link_count).returns(2)
       validator.max_links_validator(post)
@@ -446,7 +594,7 @@ RSpec.describe PostValidator do
 
     before { SiteSetting.max_consecutive_replies = 2 }
 
-    it "should always allow original poster to post" do
+    it "allows the original poster to post" do
       [user, user, user, other_user, user, user, user].each_with_index do |u, i|
         post = Post.new(user: u, topic: topic, raw: "post number #{i}")
         validator.force_edit_last_validator(post)
@@ -455,7 +603,7 @@ RSpec.describe PostValidator do
       end
     end
 
-    it "should allow category moderators to post more than 2 consecutive replies" do
+    it "allows category moderators to post more than two consecutive replies" do
       SiteSetting.enable_category_group_moderation = true
       group = Fabricate(:group)
       GroupUser.create(group: group, user: user)
@@ -472,7 +620,7 @@ RSpec.describe PostValidator do
       expect(post.errors.count).to eq(0)
     end
 
-    it "should not allow posting more than 2 consecutive replies" do
+    it "rejects more than two consecutive replies" do
       Post.create!(user: user, topic: topic, raw: "post number 2", post_number: 2)
       Post.create!(user: user, topic: topic, raw: "post number 3", post_number: 3)
       Post.create!(user: other_user, topic: topic, raw: "post number 1", post_number: 1)
@@ -482,7 +630,7 @@ RSpec.describe PostValidator do
       expect(post.errors.count).to eq(1)
     end
 
-    it "should always allow editing" do
+    it "allows editing regardless of consecutive replies" do
       post = Fabricate(:post, user: user, topic: topic)
       post = Fabricate(:post, user: user, topic: topic)
 
@@ -490,7 +638,7 @@ RSpec.describe PostValidator do
       revisor.revise!(post.user, raw: "hello world123456789")
     end
 
-    it "should allow posting more than 2 replies" do
+    it "allows posting more than two replies" do
       3.times do
         post = Fabricate(:post, user: user, topic: topic)
         Fabricate(:post, user: other_user, topic: topic)
@@ -525,6 +673,7 @@ RSpec.describe PostValidator do
 
   describe "staged user" do
     before { post.acting_user = build(:user, staged: true) }
+
     include_examples "almost no validations"
   end
 end

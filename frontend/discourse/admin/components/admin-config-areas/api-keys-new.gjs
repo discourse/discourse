@@ -1,186 +1,176 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn, get, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
-import { API_KEY_SCOPE_MODES } from "discourse/admin/lib/constants";
+import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
+import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
+import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import { allowedIpsFor, ipFormData } from "discourse/admin/lib/api-key-ips";
+import {
+  buildScopesFormData,
+  loadApiKeyScopes,
+  scopesPayload,
+  validateGranularScopes,
+} from "discourse/admin/lib/api-key-scopes";
+import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
-import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { bind } from "discourse/lib/decorators";
-import { clipboardCopy } from "discourse/lib/utilities";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-export default class AdminConfigAreasApiKeysNew extends Component {
-  @service modal;
-  @service store;
-  @service toasts;
+/** @import { ApiKeyScopeDefinition } from "discourse/admin/lib/api-key-scopes" */
+/** @import { ApiKeyFields } from "discourse/admin/models/api-key" */
 
-  @tracked username;
+const EXPIRY_PRESETS = {
+  one_month: [1, "months"],
+  three_months: [3, "months"],
+  six_months: [6, "months"],
+  one_year: [1, "years"],
+};
+const EXPIRY_OPTIONS = [...Object.keys(EXPIRY_PRESETS), "custom", "never"];
+
+function expiryDescription(expiry) {
+  const preset = EXPIRY_PRESETS[expiry];
+  if (preset) {
+    return i18n("admin.api.expiry.until", {
+      date: moment()
+        .add(...preset)
+        .format("lll"),
+    });
+  }
+}
+
+export default class AdminConfigAreasApiKeysNew extends Component {
+  @service dialog;
+  @service router;
+  @service store;
+
   @tracked loadingScopes = false;
+  @tracked defaultAllowedIps = [];
+  @tracked defaultAllowedIpsInvalid = false;
+
+  /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
   @tracked scopes = null;
 
-  @tracked generatedApiKey = null;
-  @tracked createdKeyData = null;
+  /** @type {ApiKeyFields | null} */
+  @tracked generatedApiKey = this.args.generatedApiKey ?? null;
 
   userModes = [
     { id: "all", name: i18n("admin.api.all_users") },
     { id: "single", name: i18n("admin.api.single_user") },
   ];
 
-  scopeModes = API_KEY_SCOPE_MODES.map((scopeMode) => {
-    return { id: scopeMode, name: i18n(`admin.api.scopes.${scopeMode}`) };
-  });
+  expiryOptions = EXPIRY_OPTIONS.map((id) => ({
+    id,
+    name: i18n(`admin.api.expiry.${id}`),
+  }));
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+  /** @type {ApiKeyScopeDefinition[] | null} */
   globalScopes = null;
 
   constructor() {
     super(...arguments);
-    this.#loadScopes();
+    if (!this.generatedApiKey) {
+      this.#loadScopes();
+    }
   }
 
   @cached
   get formData() {
-    let scopes = Object.keys(this.scopes).reduce((result, resource) => {
-      result[resource] = this.scopes[resource].map((scope) => {
-        const params = scope.params
-          ? scope.params.reduce((acc, param) => {
-              acc[param] = undefined;
-              return acc;
-            }, {})
-          : {};
-
-        return {
-          key: scope.key,
-          enabled: undefined,
-          urls: scope.urls,
-          ...(params && { params }),
-        };
-      });
-      return result;
-    }, {});
-
     return {
-      user_mode: "all",
+      user_mode: this.args.username ? "single" : "all",
+      user: this.args.user?.username,
       scope_mode: "global",
-      scopes,
+      scopes: buildScopesFormData(this.scopes),
+      expiry: "six_months",
+      expires_at: null,
+      ...ipFormData(),
     };
+  }
+
+  @action
+  validate(data, { addError, removeError }) {
+    validateGranularScopes(data, { addError, removeError });
+
+    if (data.expiry === "custom" && !(new Date(data.expires_at) > new Date())) {
+      addError("expires_at", {
+        title: i18n("admin.api.expiry.expires_at"),
+        message: i18n("admin.api.expiry.future"),
+      });
+    } else {
+      removeError("expires_at");
+    }
   }
 
   @action
   updateUsername(field, selected) {
-    this.username = selected[0];
-    field.set(this.username);
+    field.set(selected[0]);
   }
 
   @action
   async save(data) {
+    if (data.ipMode === "site" && !this.defaultAllowedIps.length) {
+      const confirmed = await this.dialog.confirm({
+        message: i18n("admin.api.ip.confirm_create_blocked"),
+        confirmButtonLabel: "admin.api.ip.create_blocked",
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+
     const payload = {
       description: data.description,
       scope_mode: data.scope_mode,
+      expires_at: this.#expiresAt(data),
+      allowed_ips: allowedIpsFor(data),
     };
+
+    const scopes = scopesPayload(
+      data.scope_mode,
+      data.scopes,
+      this.globalScopes
+    );
+    if (scopes) {
+      payload.scopes = scopes;
+    }
 
     if (data.user_mode === "single") {
       payload.username = data.user;
     }
 
-    if (data.scope_mode === "granular") {
-      payload.scopes = this.#selectedScopes(data.scopes);
-    } else if (data.scope_mode === "read_only") {
-      payload.scopes = this.globalScopes.filter(
-        (scope) => scope.key === "read"
-      );
-    }
-
     try {
       const result = await this.store.createRecord("api-key").save(payload);
-      this.generatedApiKey = result.payload.key;
-      this.createdKeyData = {
-        description: data.description,
-        scopeMode: data.scope_mode,
-        scopes:
-          data.scope_mode === "granular"
-            ? this.#selectedScopes(data.scopes)
-            : null,
-      };
+      this.generatedApiKey = result.payload;
     } catch (error) {
-      popupAjaxError(error);
+      handleApiKeyError(error, this.router);
     }
   }
 
-  get scopeModeLabel() {
-    return i18n(`admin.api.scopes.${this.createdKeyData.scopeMode}`);
-  }
-
-  @action
-  async copyApiKey() {
-    await clipboardCopy(this.generatedApiKey);
-    this.toasts.success({
-      data: { message: i18n("admin.api_keys.key_copied_to_clipboard") },
-      duration: "short",
-    });
-  }
-
-  #selectedScopes(scopes) {
-    const enabledScopes = [];
-
-    for (const [resource, resourceScopes] of Object.entries(scopes)) {
-      enabledScopes.push(
-        resourceScopes
-          .filter((s) => s.enabled)
-          .map((s) => {
-            return {
-              scope_id: `${resource}:${s.key}`,
-              key: s.key,
-              name: s.key,
-              params: Object.keys(s.params),
-              ...s.params,
-            };
-          })
-      );
+  #expiresAt({ expiry, expires_at }) {
+    if (expiry === "custom") {
+      return new Date(expires_at).toISOString();
     }
-
-    return enabledScopes.flat();
-  }
-
-  @bind
-  atLeastOneGranularScope(data, { addError, removeError }) {
-    removeError("scopes");
-
-    if (
-      data.scope_mode === "granular" &&
-      this.#selectedScopes(data.scopes).length === 0
-    ) {
-      addError("scopes", {
-        title: i18n("admin.api.scopes.title"),
-        message: i18n("admin.api.scopes.one_or_more"),
-      });
-    }
-  }
-
-  @action
-  async showURLs(urls) {
-    await this.modal.show(ApiKeyUrlsModal, {
-      model: { urls },
-    });
+    const preset = EXPIRY_PRESETS[expiry];
+    return preset
+      ? moment()
+          .add(...preset)
+          .toISOString()
+      : null;
   }
 
   async #loadScopes() {
     try {
       this.loadingScopes = true;
-      const data = await ajax("/admin/api/keys/scopes.json");
-
-      this.globalScopes = data.scopes.global;
-      delete data.scopes.global;
-
-      this.scopes = data.scopes;
+      const result = await loadApiKeyScopes();
+      this.globalScopes = result.globalScopes;
+      this.scopes = result.scopes;
+      this.defaultAllowedIps = result.defaultAllowedIps;
+      this.defaultAllowedIpsInvalid = result.defaultAllowedIpsInvalid;
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -188,110 +178,50 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     }
   }
 
-  @action
-  paramsObjectKeys(paramsObjectData) {
-    return Object.keys(paramsObjectData);
-  }
-
-  @action
-  scopesDataKeys(scopesData) {
-    return Object.keys(scopesData).sort();
-  }
-
   <template>
-    <BackButton @route="adminApiKeys.index" @label="admin.api_keys.back" />
+    <BackButton
+      @label="admin.api_keys.back"
+      @query={{hash username=@username}}
+      @route="adminApiKeys.index"
+    />
 
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content">
         <div class="admin-config-area-card">
           {{#if this.generatedApiKey}}
-            <div class="generated-api-key-container">
-              <div class="alert alert-warning">
-                {{dIcon "triangle-exclamation"}}
-                <span>{{i18n "admin.api.not_shown_again"}}</span>
-              </div>
-
-              {{#if this.createdKeyData}}
-                <div class="generated-api-key__details">
-                  {{#if this.createdKeyData.description}}
-                    <div class="generated-api-key__detail-row">
-                      <span class="generated-api-key__label">{{i18n
-                          "admin.api.description"
-                        }}</span>
-                      <span>{{this.createdKeyData.description}}</span>
-                    </div>
-                  {{/if}}
-                  <div class="generated-api-key__detail-row">
-                    <span class="generated-api-key__label">{{i18n
-                        "admin.api.scope_mode"
-                      }}</span>
-                    <span>{{this.scopeModeLabel}}</span>
-                  </div>
-                  {{#if this.createdKeyData.scopes}}
-                    <div class="generated-api-key__detail-row">
-                      <span class="generated-api-key__label">{{i18n
-                          "admin.api.scopes.title"
-                        }}</span>
-                      <span class="generated-api-key__scope-badges">
-                        {{#each this.createdKeyData.scopes as |scope|}}
-                          <span class="generated-api-key__scope-badge">
-                            {{scope.scope_id}}
-                            {{#each scope.params as |paramName|}}
-                              {{#if (get scope paramName)}}
-                                <span
-                                  class="generated-api-key__scope-param"
-                                >({{paramName}}: {{get scope paramName}})</span>
-                              {{/if}}
-                            {{/each}}
-                          </span>
-                        {{/each}}
-                      </span>
-                    </div>
-                  {{/if}}
-                </div>
-              {{/if}}
-
-              <div class="generated-api-key__key-row">
-                <code class="generated-api-key">{{this.generatedApiKey}}</code>
-                <DButton
-                  @action={{this.copyApiKey}}
-                  @icon="copy"
-                  @label="admin.api_keys.copy_key"
-                  class="btn-default generated-api-key__copy-btn"
-                />
-              </div>
-
+            <GeneratedApiKey @apiKey={{this.generatedApiKey}}>
               <DButton
-                @route="adminApiKeys.index"
-                @label="admin.api_keys.continue"
                 class="continue btn-default"
+                @label="admin.api_keys.continue"
+                @route="adminApiKeys.index"
+                @routeModels={{hash queryParams=(hash username=@username)}}
               />
-            </div>
+            </GeneratedApiKey>
           {{else}}
             <DConditionalLoadingSection @isLoading={{this.loadingScopes}}>
               <Form
-                @onSubmit={{this.save}}
                 @data={{this.formData}}
-                @validate={{this.atLeastOneGranularScope}}
+                @onSubmit={{this.save}}
+                @validate={{this.validate}}
                 as |form transientData|
               >
                 <form.Field
+                  @format="large"
                   @name="description"
                   @title={{i18n "admin.api.description"}}
-                  @format="large"
-                  @validation="required"
                   @type="input"
+                  @validation="required"
                   as |field|
                 >
                   <field.Control />
                 </form.Field>
 
                 <form.Field
+                  @format="large"
                   @name="user_mode"
                   @title={{i18n "admin.api.user_mode"}}
-                  @format="large"
-                  @validation="required"
                   @type="select"
+                  @validation="required"
                   as |field|
                 >
                   <field.Control as |select|>
@@ -305,141 +235,84 @@ export default class AdminConfigAreasApiKeysNew extends Component {
 
                 {{#if (eq transientData.user_mode "single")}}
                   <form.Field
+                    @format="large"
                     @name="user"
                     @title={{i18n "admin.api.user"}}
-                    @format="large"
-                    @validation="required"
                     @type="custom"
+                    @validation="required"
                     as |field|
                   >
                     <field.Control>
                       <EmailGroupUserChooser
-                        @value={{this.username}}
                         @onChange={{fn this.updateUsername field}}
                         @options={{hash
                           maximum=1
                           filterPlaceholder="admin.api.user_placeholder"
                         }}
+                        @value={{field.value}}
                       />
                     </field.Control>
                   </form.Field>
                 {{/if}}
 
+                <ApiKeyScopeFields
+                  @form={{form}}
+                  @transientData={{transientData}}
+                />
+
                 <form.Field
-                  @name="scope_mode"
-                  @title={{i18n "admin.api.scope_mode"}}
                   @format="large"
-                  @validation="required"
+                  @helpText={{expiryDescription transientData.expiry}}
+                  @name="expiry"
+                  @title={{i18n "admin.api.expiry.title"}}
                   @type="select"
+                  @validation="required"
                   as |field|
                 >
                   <field.Control as |select|>
-                    {{#each this.scopeModes as |scopeMode|}}
+                    {{#each this.expiryOptions as |option|}}
                       <select.Option
-                        @value={{scopeMode.id}}
-                      >{{scopeMode.name}}</select.Option>
+                        @value={{option.id}}
+                      >{{option.name}}</select.Option>
                     {{/each}}
                   </field.Control>
                 </form.Field>
 
-                {{#if (eq transientData.scope_mode "granular")}}
-                  <h2 class="scopes-title">{{i18n
-                      "admin.api.scopes.title"
-                    }}</h2>
-                  <p>{{i18n "admin.api.scopes.description"}}</p>
-                  <table class="scopes-table grid">
-                    <thead>
-                      <tr>
-                        <td></td>
-                        <td>{{i18n "admin.api.scopes.allowed_urls"}}</td>
-                        <td>{{i18n
-                            "admin.api.scopes.optional_allowed_parameters"
-                          }}</td>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <form.Object
-                        @name="scopes"
-                        class="scopes-table__object"
-                        as |scopesObject scopesData|
-                      >
-                        {{#each (this.scopesDataKeys scopesData) as |scopeKey|}}
-                          <tr class="scope-resource-name">
-                            <td><b>{{scopeKey}}</b></td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                          </tr>
-
-                          <scopesObject.Collection
-                            @name={{scopeKey}}
-                            @tagName="div"
-                            as |topicsCollection index collectionData|
-                          >
-                            <tr>
-                              <td>
-                                <topicsCollection.Field
-                                  @name="enabled"
-                                  @title={{collectionData.key}}
-                                  @tooltip={{i18n
-                                    (concat
-                                      "admin.api.scopes.descriptions."
-                                      scopeKey
-                                      "."
-                                      collectionData.key
-                                    )
-                                  }}
-                                  @type="checkbox"
-                                  as |field|
-                                >
-                                  <field.Control />
-                                </topicsCollection.Field>
-                              </td>
-                              <td>
-                                <DButton
-                                  @icon="link"
-                                  @action={{fn
-                                    this.showURLs
-                                    collectionData.urls
-                                  }}
-                                  class="btn-info"
-                                />
-                              </td>
-                              <td>
-                                <topicsCollection.Object
-                                  @name="params"
-                                  as |paramsObject paramsObjectData|
-                                >
-                                  {{#each
-                                    (this.paramsObjectKeys paramsObjectData)
-                                    as |name|
-                                  }}
-                                    <paramsObject.Field
-                                      @name={{name}}
-                                      @title={{name}}
-                                      @showTitle={{false}}
-                                      @type="input"
-                                      as |field|
-                                    >
-                                      <field.Control placeholder={{name}} />
-                                    </paramsObject.Field>
-                                  {{/each}}
-                                </topicsCollection.Object>
-                              </td>
-                            </tr>
-                          </scopesObject.Collection>
-                        {{/each}}
-                      </form.Object>
-                    </tbody>
-                  </table>
+                {{#if (eq transientData.expiry "custom")}}
+                  <form.Field
+                    @description={{i18n
+                      "admin.api.expiry.timezone"
+                      zone=this.timeZone
+                    }}
+                    @format="large"
+                    @name="expires_at"
+                    @title={{i18n "admin.api.expiry.expires_at"}}
+                    @type="input"
+                    @validation="required"
+                    as |field|
+                  >
+                    <field.Control @type="datetime-local" />
+                  </form.Field>
+                {{else if (eq transientData.expiry "never")}}
+                  <form.Alert @icon="triangle-exclamation" @type="warning">
+                    {{i18n "admin.api.expiry.never_warning"}}
+                  </form.Alert>
                 {{/if}}
+
+                <ApiKeyIpFields
+                  @data={{transientData}}
+                  @defaultInvalid={{this.defaultAllowedIpsInvalid}}
+                  @defaults={{this.defaultAllowedIps}}
+                  @form={{form}}
+                />
 
                 <form.Actions>
                   <form.Submit class="save" @label="admin.api_keys.save" />
                   <form.Button
-                    @route="adminApiKeys.index"
-                    @label="admin.api_keys.cancel"
                     class="btn-default"
+                    @label="admin.api_keys.cancel"
+                    @route="adminApiKeys.index"
+                    @routeModels={{hash queryParams=(hash username=@username)}}
                   />
                 </form.Actions>
               </Form>

@@ -2,21 +2,89 @@
 
 RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
   fab!(:llm_model)
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   fab!(:admin)
   fab!(:category)
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin) }
 
   def tool(params = nil, **kwargs)
     params ||= kwargs
     described_class.new(params, bot_user: bot_user, llm: llm, context: context)
+  end
+
+  describe "#details" do
+    it "renders the edited fields and a category badge in chat for a subcategory" do
+      subcategory = Fabricate(:category, parent_category: category)
+      details =
+        tool(
+          category_id: subcategory.id,
+          name: "New name",
+          color: "FF0000",
+          reason: "Rebranding",
+        ).details
+
+      cooked = Nokogiri::HTML5.fragment(Chat::Message.cook(details, user_id: admin.id))
+
+      expect(cooked.css("code").map(&:text)).to eq(%w[name color])
+      badge = cooked.at_css("a.hashtag-cooked[data-type='category']")
+      expect(badge["data-id"]).to eq(subcategory.id.to_s)
+      expect(badge["href"]).to eq(subcategory.url)
+      expect(badge.text).to include(subcategory.name)
+    end
+  end
+
+  describe "#approval_details" do
+    it "shows the current and proposed values without applying the changes" do
+      category.update!(name: "Storm", description: "Old description")
+      category_tool =
+        tool(
+          category_id: category.id,
+          name: "Wind & Rain",
+          description: "<script>alert('test')</script>",
+          reason: "Rebranding",
+        )
+
+      cooked =
+        Nokogiri::HTML5.fragment(
+          Chat::Message.cook(category_tool.approval_details, user_id: admin.id),
+        )
+
+      expect(category_tool.summary).to eq("Edit category name and description")
+
+      expect(cooked.css("code").map(&:text)).to eq(
+        [
+          "name",
+          "Storm",
+          "Wind & Rain",
+          "description",
+          "Old description",
+          "<script>alert('test')</script>",
+        ],
+      )
+      expect(cooked.css("script")).to be_empty
+      expect(category_tool.approval_changes).to eq(
+        [
+          { label: "Changing name:", before: "Storm", after: "Wind & Rain" },
+          {
+            label: "Changing description:",
+            before: "Old description",
+            after: "<script>alert('test')</script>",
+          },
+        ],
+      )
+      expect(category_tool.approval_question).to eq("Do you want to make this change?")
+      expect(category.reload.name).to eq("Storm")
+
+      question =
+        Nokogiri::HTML5.fragment(
+          Chat::Message.cook(category_tool.approval_title, user_id: admin.id),
+        )
+      expect(question.at_css("a.hashtag-cooked")["data-id"]).to eq(category.id.to_s)
+    end
   end
 
   it "updates the category's name and colors" do
@@ -74,6 +142,24 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     expect(category.reload.color).not_to eq("not-a-color")
   end
 
+  it "rejects a description above the category update limit before requesting approval" do
+    edit =
+      tool(
+        category_id: category.id,
+        description: "a" * (CategoryUpdater::MAX_DESCRIPTION_LENGTH + 1),
+        reason: "Add details",
+      )
+
+    expect(edit.validation_error).to include(
+      status: "error",
+      error:
+        I18n.t(
+          "category.errors.description_too_long",
+          count: CategoryUpdater::MAX_DESCRIPTION_LENGTH,
+        ),
+    )
+  end
+
   it "logs a staff action attributed to the context user" do
     expect {
       tool(category_id: category.id, name: "Audited name", reason: "Audit trail").invoke
@@ -97,10 +183,17 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     }.by(1)
   end
 
-  it "returns an error when the category is not found" do
-    result = tool(category_id: -1, name: "New name", reason: "Test").invoke
+  it "does not prepare an update for a category the requester cannot see" do
+    SiteSetting.suppress_secured_categories_from_admin = true
+    private_category = Fabricate(:private_category, group: Fabricate(:group))
 
-    expect(result[:status]).to eq("error")
+    missing = tool(category_id: -1, name: "New name", reason: "Test").validation_error
+    expect(missing).to include(
+      status: "error",
+      error: I18n.t("discourse_ai.ai_bot.edit_category.errors.not_found"),
+    )
+    proposal = tool(category_id: private_category.id, name: "New name", reason: "Test")
+    expect(proposal.validation_error).to eq(missing)
   end
 
   it "returns an error when no editable field is provided" do
@@ -108,6 +201,46 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
 
     expect(result[:status]).to eq("error")
     expect(result[:error]).to include("At least one")
+  end
+
+  it "does not queue a category edit when the requested values are already applied" do
+    category_tool = tool(category_id: category.id, name: category.name, reason: "Repeat request")
+
+    expect(category_tool.validation_error).to include(status: "error")
+    expect(category_tool.approval_details).to be_empty
+  end
+
+  it "does not queue a description edit that only repeats stored HTML as Markdown" do
+    category.update_columns(description: "<p>Same description.</p>")
+    category_tool =
+      tool(category_id: category.id, description: "Same description.", reason: "Repeat request")
+
+    expect(category_tool.validation_error).to include(status: "error")
+    expect(category_tool.approval_details).to be_empty
+  end
+
+  it "previews the description's Markdown source rather than its cooked HTML" do
+    category_with_topic = Fabricate(:category_with_definition)
+    category_with_topic.update!(description: "Old **description**")
+    expect(category_with_topic.reload.description).to include("Old <strong>description</strong>")
+
+    category_tool =
+      tool(
+        category_id: category_with_topic.id,
+        description: "New description",
+        reason: "Rebranding",
+      )
+    expect(category_tool.approval_changes).to eq(
+      [{ label: "Changing description:", before: "Old **description**", after: "New description" }],
+    )
+
+    repeat_tool =
+      tool(
+        category_id: category_with_topic.id,
+        description: "Old **description**",
+        reason: "Repeat request",
+      )
+    expect(repeat_tool.validation_error).to include(status: "error")
   end
 
   it "returns an error when reason is blank" do
@@ -123,7 +256,7 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
     expect(category.reload.color).not_to eq("not-a-color")
   end
 
-  it "returns an error when context user lacks permission" do
+  it "accepts a proposal from a user who cannot edit a category directly" do
     regular_user = Fabricate(:user, trust_level: TrustLevel[0])
     ctx = DiscourseAi::Agents::BotContext.new(user: regular_user)
     t =
@@ -133,10 +266,8 @@ RSpec.describe DiscourseAi::Agents::Tools::EditCategory do
         llm: llm,
         context: ctx,
       )
-    result = t.invoke
-
-    expect(result[:status]).to eq("error")
-    expect(result[:error]).to include("not allowed")
+    expect(t.validation_error).to be_nil
+    expect(t.invoke).to include(status: "error", error: a_string_including("not allowed"))
     expect(category.reload.name).not_to eq("Nope")
   end
 end

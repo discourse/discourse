@@ -11,7 +11,8 @@ RSpec.describe EmailLoginCode::Redeem do
   describe ".call" do
     subject(:result) { described_class.call(params:, **dependencies) }
 
-    let(:params) { { email:, code: } }
+    let(:params) { { email:, code:, username: } }
+    let(:username) { "chosen_username" }
     let(:dependencies) { { ip_address: "127.0.0.1" } }
     let(:email) { "newuser@example.com" }
 
@@ -27,6 +28,12 @@ RSpec.describe EmailLoginCode::Redeem do
 
     context "when there is no active code for the email" do
       before { login_code.consume! }
+
+      it { is_expected.to fail_to_find_a_model(:login_code) }
+    end
+
+    context "when the code was issued for password reset" do
+      let(:login_code) { EmailLoginCode.generate!(email:, purpose: :password_reset) }
 
       it { is_expected.to fail_to_find_a_model(:login_code) }
     end
@@ -98,6 +105,279 @@ RSpec.describe EmailLoginCode::Redeem do
       end
     end
 
+    context "when required signup fields exist" do
+      fab!(:user_field)
+
+      it { is_expected.to fail_a_policy(:required_fields_provided) }
+
+      it "does not consume the code" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      context "when the field values are provided" do
+        let(:params) { { email:, code:, username:, user_fields: { user_field.id.to_s => "Dev" } } }
+
+        it { is_expected.to run_successfully }
+
+        it "saves the field value on the new user" do
+          expect(result[:user].custom_fields["user_field_#{user_field.id}"]).to eq("Dev")
+        end
+
+        context "when a field is not shown on signup" do
+          fab!(:hidden_field) do
+            Fabricate(:user_field, requirement: "optional", show_on_signup: false)
+          end
+
+          let(:params) do
+            {
+              email:,
+              code:,
+              username:,
+              user_fields: {
+                user_field.id.to_s => "Dev",
+                hidden_field.id.to_s => "Secret",
+              },
+            }
+          end
+
+          it "ignores values for fields that aren't shown on signup" do
+            user = result[:user]
+
+            expect(user.custom_fields["user_field_#{user_field.id}"]).to eq("Dev")
+            expect(user.custom_fields["user_field_#{hidden_field.id}"]).to be_nil
+          end
+        end
+
+        context "with optional number fields" do
+          fab!(:age_field) { Fabricate(:user_field, field_type: "number", requirement: "optional") }
+          fab!(:score_field) do
+            Fabricate(:user_field, field_type: "number", requirement: "optional")
+          end
+
+          let(:params) do
+            {
+              email:,
+              code:,
+              username:,
+              user_fields: {
+                user_field.id.to_s => "Dev",
+                age_field.id.to_s => " 42 ",
+                score_field.id.to_s => "abc",
+              },
+            }
+          end
+
+          it "stores numbers and discards values that aren't numbers" do
+            user = result[:user]
+
+            expect(user.custom_fields["user_field_#{age_field.id}"]).to eq("42")
+            expect(user.custom_fields["user_field_#{score_field.id}"]).to be_nil
+          end
+        end
+      end
+
+      context "when a required field is hidden from signup" do
+        fab!(:hidden_required_field) do
+          Fabricate(:user_field, requirement: "for_all_users", show_on_signup: false)
+        end
+
+        let(:params) { { email:, code:, username:, user_fields: { user_field.id.to_s => "Dev" } } }
+
+        it "does not require fields the signup form can't collect" do
+          expect(result).to run_successfully
+        end
+      end
+
+      context "when user_fields is malformed" do
+        let(:params) { { email:, code:, username:, user_fields: "not-a-hash" } }
+
+        it "fails as a missing field instead of raising" do
+          expect { result }.not_to raise_error
+          expect(result).to fail_a_policy(:required_fields_provided)
+        end
+      end
+
+      context "when the email belongs to an existing user" do
+        fab!(:user)
+
+        let(:email) { user.email }
+
+        it { is_expected.to run_successfully }
+      end
+    end
+
+    context "when a required dropdown field is present at signup" do
+      fab!(:dropdown_field) do
+        Fabricate(:user_field, field_type: "dropdown").tap do |field|
+          field.user_field_options.create!(value: "Dev")
+        end
+      end
+
+      let(:params) do
+        { email:, code:, username:, user_fields: { dropdown_field.id.to_s => value } }
+      end
+
+      context "when the value is not one of the field's options" do
+        let(:value) { "Staff" }
+
+        it { is_expected.to fail_a_policy(:required_fields_provided) }
+
+        it "does not consume the code or create a user" do
+          result
+
+          expect(login_code.reload.consumed_at).to be_nil
+          expect(User.find_by_email(email)).to be_nil
+        end
+      end
+
+      context "when the value is one of the field's options" do
+        let(:value) { "Dev" }
+
+        it { is_expected.to run_successfully }
+
+        it "saves the option on the new user" do
+          expect(result[:user].custom_fields["user_field_#{dropdown_field.id}"]).to eq("Dev")
+        end
+      end
+    end
+
+    context "when an optional multiselect field gets values that aren't options" do
+      fab!(:multiselect_field) do
+        Fabricate(:user_field, field_type: "multiselect", requirement: "optional").tap do |field|
+          field.user_field_options.create!(value: "Axe")
+          field.user_field_options.create!(value: "Sword")
+        end
+      end
+
+      let(:params) do
+        {
+          email:,
+          code:,
+          username:,
+          user_fields: {
+            multiselect_field.id.to_s => %w[Axe Juice Sword],
+          },
+        }
+      end
+
+      it { is_expected.to run_successfully }
+
+      it "saves only the configured options" do
+        expect(result[:user].custom_fields["user_field_#{multiselect_field.id}"]).to eq(
+          %w[Axe Sword],
+        )
+      end
+    end
+
+    context "when a required number field gets a value that isn't a number" do
+      fab!(:user_field) { Fabricate(:user_field, field_type: "number") }
+
+      let(:params) { { email:, code:, username:, user_fields: { user_field.id.to_s => "abc" } } }
+
+      it { is_expected.to fail_a_policy(:required_fields_provided) }
+    end
+
+    context "when a full name is required at signup" do
+      before { SiteSetting.full_name_requirement = "required_at_signup" }
+
+      it { is_expected.to fail_a_policy(:required_full_name_provided) }
+
+      it "does not consume the code" do
+        result
+
+        expect(login_code.reload.consumed_at).to be_nil
+      end
+
+      context "when the name is only whitespace" do
+        let(:params) { { email:, code:, username:, name: "   " } }
+
+        it { is_expected.to fail_a_policy(:required_full_name_provided) }
+      end
+
+      context "when a name is provided" do
+        let(:params) { { email:, code:, username:, name: "Jane Doe" } }
+
+        it { is_expected.to run_successfully }
+
+        it "saves the name on the new user" do
+          expect(result[:user].name).to eq("Jane Doe")
+        end
+      end
+
+      context "when the email belongs to an existing active user" do
+        fab!(:user)
+
+        let(:email) { user.email }
+
+        it { is_expected.to run_successfully }
+      end
+    end
+
+    context "when the username is missing" do
+      before { params.delete(:username) }
+
+      it "requires a username without consuming the code or creating an account" do
+        expect(result).to fail_a_policy(:required_username_provided)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
+    end
+
+    context "when the username is only whitespace" do
+      let(:username) { "   " }
+
+      it "requires a username without consuming the code or creating an account" do
+        expect(result).to fail_a_policy(:required_username_provided)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
+    end
+
+    context "when the username is reserved" do
+      let(:username) { "reserved_name" }
+
+      before { SiteSetting.reserved_usernames = "reserved_name" }
+
+      it "rejects the username without consuming the code or creating an account" do
+        expect(result).to fail_a_policy(:username_allowed)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
+    end
+
+    context "when the username has surrounding whitespace" do
+      let(:username) { "  chosen_username  " }
+
+      it "creates the account with the trimmed username" do
+        expect(result).to run_successfully
+        expect(result[:user].username).to eq(username.strip)
+      end
+    end
+
+    context "when the username is invalid" do
+      let(:username) { "invalid username" }
+
+      it "rejects the username without consuming the code or creating an account" do
+        expect(result).to fail_with_an_invalid_model(:user)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
+    end
+
+    context "when the username is already taken" do
+      fab!(:other_user) { Fabricate(:user, username: "taken_username") }
+
+      let(:username) { "taken_username" }
+
+      it "rejects the username without consuming the code or creating an account" do
+        expect(result).to fail_with_an_invalid_model(:user)
+        expect(login_code.reload.consumed_at).to be_nil
+        expect(User.find_by_email(email)).to be_nil
+      end
+    end
+
     context "when the email is unknown" do
       let(:email) { "jane@example.com" }
 
@@ -117,22 +397,13 @@ RSpec.describe EmailLoginCode::Redeem do
         expect(user.registration_ip_address.to_s).to eq("127.0.0.1")
       end
 
-      it "does not derive the username from the email by default" do
-        expect(result[:user].username).not_to include("jane")
-      end
-
-      it "derives the username from the email when email-based suggestions are enabled" do
-        SiteSetting.use_email_for_username_and_name_suggestions = true
-
-        expect(result[:user].username).to eq("jane")
-      end
-
-      it "leaves the name blank rather than reusing the generated username" do
+      it "uses the chosen username and leaves the optional name blank" do
+        expect(result[:user].username).to eq(username)
         expect(result[:user].name).to be_blank
       end
 
       context "when a name is provided" do
-        let(:params) { { email:, code:, name: "Jane Doe" } }
+        let(:params) { { email:, code:, username:, name: "Jane Doe" } }
 
         it "saves the name even though it isn't required" do
           expect(result[:user].name).to eq("Jane Doe")
@@ -140,6 +411,8 @@ RSpec.describe EmailLoginCode::Redeem do
       end
 
       it "enqueues the welcome message" do
+        SiteSetting.send_welcome_message = true
+
         expect { result }.to change {
           Jobs::SendSystemMessage.jobs.count do |job|
             job["args"][0]["message_type"] == "welcome_user"
@@ -148,114 +421,19 @@ RSpec.describe EmailLoginCode::Redeem do
       end
     end
 
-    context "when required signup fields exist" do
-      fab!(:user_field)
+    context "when a staged user chooses an invalid username" do
+      fab!(:staged_user) { Fabricate(:staged, email: "invited@example.com", active: false) }
 
-      it { is_expected.to fail_a_policy(:required_fields_provided) }
+      let(:email) { staged_user.email }
+      let(:username) { "invalid username" }
 
-      it "does not consume the code" do
-        result
-
+      it "preserves the staged account and code for another attempt" do
+        expect { result }.to not_change { staged_user.reload.username }.and(
+          not_change { staged_user.reload.staged },
+        )
+        expect(result).to fail_with_an_invalid_model(:user)
+        expect(staged_user.reload).not_to be_active
         expect(login_code.reload.consumed_at).to be_nil
-      end
-
-      context "when the field values are provided" do
-        let(:params) { { email:, code:, user_fields: { user_field.id.to_s => "Dev" } } }
-
-        it { is_expected.to run_successfully }
-
-        it "saves the field value on the new user" do
-          expect(result[:user].custom_fields["user_field_#{user_field.id}"]).to eq("Dev")
-        end
-
-        context "when a field is not shown on signup" do
-          fab!(:hidden_field) do
-            Fabricate(:user_field, requirement: "optional", show_on_signup: false)
-          end
-
-          let(:params) do
-            {
-              email:,
-              code:,
-              user_fields: {
-                user_field.id.to_s => "Dev",
-                hidden_field.id.to_s => "Secret",
-              },
-            }
-          end
-
-          it "ignores values for fields that aren't shown on signup" do
-            user = result[:user]
-
-            expect(user.custom_fields["user_field_#{user_field.id}"]).to eq("Dev")
-            expect(user.custom_fields["user_field_#{hidden_field.id}"]).to be_nil
-          end
-        end
-      end
-
-      context "when a required field is hidden from signup" do
-        fab!(:hidden_required_field) do
-          Fabricate(:user_field, requirement: "for_all_users", show_on_signup: false)
-        end
-
-        let(:params) { { email:, code:, user_fields: { user_field.id.to_s => "Dev" } } }
-
-        it "does not require fields the signup form can't collect" do
-          expect(result).to run_successfully
-        end
-      end
-
-      context "when user_fields is malformed" do
-        let(:params) { { email:, code:, user_fields: "not-a-hash" } }
-
-        it "fails as a missing field instead of raising" do
-          expect { result }.not_to raise_error
-          expect(result).to fail_a_policy(:required_fields_provided)
-        end
-      end
-
-      context "when the email belongs to an existing user" do
-        fab!(:user)
-
-        let(:email) { user.email }
-
-        it { is_expected.to run_successfully }
-      end
-    end
-
-    context "when a full name is required at signup" do
-      before { SiteSetting.full_name_requirement = "required_at_signup" }
-
-      it { is_expected.to fail_a_policy(:required_full_name_provided) }
-
-      it "does not consume the code" do
-        result
-
-        expect(login_code.reload.consumed_at).to be_nil
-      end
-
-      context "when the name is only whitespace" do
-        let(:params) { { email:, code:, name: "   " } }
-
-        it { is_expected.to fail_a_policy(:required_full_name_provided) }
-      end
-
-      context "when a name is provided" do
-        let(:params) { { email:, code:, name: "Jane Doe" } }
-
-        it { is_expected.to run_successfully }
-
-        it "saves the name on the new user" do
-          expect(result[:user].name).to eq("Jane Doe")
-        end
-      end
-
-      context "when the email belongs to an existing active user" do
-        fab!(:user)
-
-        let(:email) { user.email }
-
-        it { is_expected.to run_successfully }
       end
     end
 
@@ -297,8 +475,28 @@ RSpec.describe EmailLoginCode::Redeem do
       fab!(:user)
 
       let(:email) { user.email }
+      let(:username) { nil }
 
       it { is_expected.to run_successfully }
+
+      context "when a new account is required" do
+        let(:params) { { email:, code:, new_account_required: true } }
+
+        it { is_expected.to fail_a_policy(:new_account_available) }
+
+        it "does not consume the code" do
+          result
+
+          expect(login_code.reload.consumed_at).to be_nil
+        end
+      end
+
+      it "ignores a supplied username when logging in" do
+        params[:username] = "replacement_name"
+
+        expect { result }.not_to change { user.reload.username }
+        expect(result).to run_successfully
+      end
 
       it "returns the user and consumes the code" do
         expect(result[:user]).to eq(user)

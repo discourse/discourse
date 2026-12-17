@@ -68,7 +68,7 @@ RSpec.describe "translate accelerator" do
   end
 
   describe ".overrides_by_locale" do
-    it "should cache overrides for each locale" do
+    it "caches overrides for each locale" do
       override_translation("en", "got", "summer")
       override_translation("zh_TW", "got", "冬季")
 
@@ -202,6 +202,22 @@ RSpec.describe "translate accelerator" do
       end
     end
 
+    it "pluralizes a key missing in the requested locale with the fallback locale's rules" do
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+
+      override_translation("ru", "got", "summer")
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+    end
+
+    it "uses the fallback locale for plural forms missing from overrides" do
+      override_translation("ru", "items.other", "%{count} ru other")
+      override_translation("en_GB", "items.other", "%{count} fishies")
+
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 21) }).to eq("21 items")
+      expect(I18n.with_locale(:ru) { I18n.t("items", count: 1.5) }).to eq("1.5 ru other")
+      expect(I18n.with_locale(:en_GB) { I18n.t("items", count: 1) }).to eq("one item")
+    end
+
     it "supports one and other when only a single pluralization key is overridden" do
       override_translation("en", "keys.magic.other", "no magic keys")
       expect(I18n.t("keys.magic", count: 1)).to eq("one magic key")
@@ -269,7 +285,7 @@ RSpec.describe "translate accelerator" do
 
     context "with existing translations in current locale and fallback locale" do
       context "with overrides in both locales" do
-        it "should return the override from the current locale" do
+        it "returns the override from the current locale" do
           override_translation("de", "foo", "Override of foo in :de")
           override_translation("en", "foo", "Override of foo in :en")
           translation_should_equal("foo", "Override of foo in :de")
@@ -277,21 +293,21 @@ RSpec.describe "translate accelerator" do
       end
 
       context "with override only in current locale" do
-        it "should return the override from the current locale" do
+        it "returns the override from the current locale" do
           override_translation("de", "foo", "Override of foo in :de")
           translation_should_equal("foo", "Override of foo in :de")
         end
       end
 
       context "with override only in fallback locale" do
-        it "should return the translation from the current locale" do
+        it "returns the translation from the current locale" do
           override_translation("en", "foo", "Override of foo in :en")
           translation_should_equal("foo", "Foo in :de")
         end
       end
 
       context "with no overrides" do
-        it "should return the translation from the current locale" do
+        it "returns the translation from the current locale" do
           translation_should_equal("foo", "Foo in :de")
         end
       end
@@ -299,7 +315,7 @@ RSpec.describe "translate accelerator" do
 
     context "with existing translation in fallback locale" do
       context "with overrides in both locales" do
-        it "should return the override from the current locale" do
+        it "returns the override from the current locale" do
           override_translation("de", "fish", "Override of fish in :de")
           override_translation("en", "fish", "Override of fish in :en")
           translation_should_equal("fish", "Override of fish in :de")
@@ -307,24 +323,33 @@ RSpec.describe "translate accelerator" do
       end
 
       context "with override only in current locale" do
-        it "should return the override from the current locale" do
+        it "returns the override from the current locale" do
           override_translation("de", "fish", "Override of fish in :de")
           translation_should_equal("fish", "Override of fish in :de")
         end
       end
 
       context "with override only in fallback locale" do
-        it "should return the translation from the current locale" do
+        it "returns the translation from the current locale" do
           override_translation("en", "fish", "Override of fish in :en")
           translation_should_equal("fish", "Override of fish in :en")
         end
       end
 
       context "with no overrides" do
-        it "should return the translation from the fallback locale" do
+        it "returns the translation from the fallback locale" do
           translation_should_equal("fish", "original fish")
         end
       end
     end
+  end
+
+  it "returns the same results for string and symbol keys on cached lookups" do
+    I18n.locale = :en
+    I18n.t("foo")
+
+    expect(I18n.t("foo")).to eq("Foo in :en")
+    expect(I18n.t(:foo)).to eq("Foo in :en")
+    expect(I18n.fallbacks[:en]).to be_frozen
   end
 end

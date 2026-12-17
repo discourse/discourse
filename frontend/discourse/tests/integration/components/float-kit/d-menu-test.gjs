@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -24,7 +22,6 @@ import DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import { getLockState } from "discourse/lib/body-scroll-lock";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import dElement from "discourse/ui-kit/helpers/d-element";
@@ -32,7 +29,7 @@ import dElement from "discourse/ui-kit/helpers/d-element";
 const ModalWithMenu = <template>
   <DModal @closeModal={{@closeModal}} @inline={{true}}>
     <span class="outer-modal-content">Outer modal</span>
-    <DMenu @inline={{true}} @modalForMobile={{true}} @label="Permission">
+    <DMenu @inline={{true}} @label="Permission" @modalForMobile={{true}}>
       <:content as |menu|>
         <DButton class="close-menu" @action={{menu.close}}>Viewer</DButton>
       </:content>
@@ -82,7 +79,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("@icon", async function (assert) {
-    await render(<template><DMenu @inline={{true}} @icon="check" /></template>);
+    await render(<template><DMenu @icon="check" @inline={{true}} /></template>);
 
     assert.dom(".fk-d-menu__trigger .d-icon-check").exists();
   });
@@ -90,7 +87,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@content", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @label="label" @content="content" />
+        <DMenu @content="content" @inline={{true}} @label="label" />
       </template>
     );
     await open();
@@ -104,10 +101,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @identifier="foo"
           @inline={{true}}
           @modalForMobile={{true}}
-          @content="content"
         />
       </template>
     );
@@ -116,6 +113,68 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu-modal[data-identifier='foo']").hasText("content");
   });
 
+  for (const mobile of [false, true]) {
+    const where = mobile ? "its mobile modal" : "its content";
+
+    test(`@ariaLabelledBy names ${where} by a caption on the page`, async function (assert) {
+      if (mobile) {
+        forceMobile();
+      }
+
+      await render(
+        <template>
+          <span id="menu-caption">Watched</span>
+          <DMenu
+            @ariaLabel="Options"
+            @ariaLabelledBy="menu-caption"
+            @content="content"
+            @identifier="foo"
+            @inline={{true}}
+            @modalForMobile={{true}}
+          />
+        </template>
+      );
+      await open();
+
+      const content = mobile ? ".fk-d-menu-modal" : ".fk-d-menu";
+      assert
+        .dom(`${content}[data-identifier='foo']`)
+        .hasAttribute("aria-labelledby", "menu-caption")
+        .doesNotHaveAttribute("aria-label");
+    });
+
+    test(`the ariaLabelledBy option names ${where} for a menu opened through the service`, async function (assert) {
+      if (mobile) {
+        forceMobile();
+      }
+
+      await render(
+        <template>
+          <span id="menu-caption">Watched</span>
+          <button class="service-trigger" type="button">Open</button>
+          <DMenus />
+          <ModalContainer />
+        </template>
+      );
+      await getOwner(this)
+        .lookup("service:menu")
+        .show(find(".service-trigger"), {
+          ariaLabel: "Options",
+          ariaLabelledBy: "menu-caption",
+          content: "content",
+          identifier: "foo",
+          modalForMobile: true,
+        });
+      await settled();
+
+      const content = mobile ? ".fk-d-menu-modal" : ".fk-d-menu";
+      assert
+        .dom(`${content}[data-identifier='foo']`)
+        .hasAttribute("aria-labelledby", "menu-caption")
+        .doesNotHaveAttribute("aria-label");
+    });
+  }
+
   test("closing a standalone mobile menu cleans up its modal", async function (assert) {
     forceMobile();
 
@@ -123,7 +182,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     await render(
       <template>
-        <DMenu @inline={{true}} @modalForMobile={{true}} @label="Permission">
+        <DMenu @inline={{true}} @label="Permission" @modalForMobile={{true}}>
           <:content as |menu|>
             <DButton class="close-menu" @action={{menu.close}}>Viewer</DButton>
           </:content>
@@ -235,9 +294,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @inline={{true}}
           @label="label"
-          @content="content"
           @onPositioned={{this.onPositioned}}
         />
       </template>
@@ -264,10 +323,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @inline={{true}}
-          @modalForMobile={{true}}
-          @label="label"
           @content="content"
+          @inline={{true}}
+          @label="label"
+          @modalForMobile={{true}}
           @onPositioned={{this.onPositioned}}
         />
       </template>
@@ -291,10 +350,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @identifier="foo"
           @inline={{true}}
           @modalForMobile={{true}}
-          @content="content"
         />
       </template>
     );
@@ -376,7 +435,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     await render(
       <template>
-        <button type="button" class="menu-trigger">Open</button>
+        <button class="menu-trigger" type="button">Open</button>
         <DMenus />
       </template>
     );
@@ -402,11 +461,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     await render(
       <template>
-        <button type="button" class="outside-button">Outside</button>
+        <button class="outside-button" type="button">Outside</button>
         <DMenu
-          @onRegisterApi={{this.onRegisterApi}}
           @inline={{true}}
           @label="Open"
+          @onRegisterApi={{this.onRegisterApi}}
         />
       </template>
     );
@@ -443,7 +502,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@identifier", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @label="label" @identifier="tip" />
+        <DMenu @identifier="tip" @inline={{true}} @label="label" />
       </template>
     );
 
@@ -555,10 +614,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @inline={{true}}
-          @label="test"
           @component={{this.component}}
           @data={{hash message="content"}}
+          @inline={{true}}
+          @label="test"
         />
       </template>
     );
@@ -588,7 +647,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@closeOnEscape", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @label="label" @closeOnEscape={{true}} />
+        <DMenu @closeOnEscape={{true}} @inline={{true}} @label="label" />
       </template>
     );
     await open();
@@ -598,7 +657,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     await render(
       <template>
-        <DMenu @inline={{true}} @label="label" @closeOnEscape={{false}} />
+        <DMenu @closeOnEscape={{false}} @inline={{true}} @label="label" />
       </template>
     );
     await open();
@@ -607,13 +666,116 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu").exists();
   });
 
+  test("Escape closes only the newest of nested menus", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="inner-content"
+            @inline={{true}}
+            @label="inner"
+            @triggerClass="inner-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".inner-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".inner-content").doesNotExist("the inner menu closes");
+    assert.dom(".outer-content").exists("the outer menu stays open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".outer-content").doesNotExist("the next Escape closes it");
+  });
+
+  test("Escape closes only a mobile sheet opened from a menu", async function (assert) {
+    forceMobile();
+
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".sheet-trigger");
+
+    assert.dom(".fk-d-menu-modal.sheet-content").exists("the sheet is open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.dom(".outer-content").exists("the menu under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert
+      .dom(".outer-content")
+      .doesNotExist("the next Escape closes the menu");
+  });
+
+  test("Escape closes only a mobile sheet opened from a modal", async function (assert) {
+    forceMobile();
+    let closed = 0;
+    const closeModal = () => closed++;
+
+    await render(
+      <template>
+        <DModal @closeModal={{closeModal}} @inline={{true}}>
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DModal>
+      </template>
+    );
+    await click(".sheet-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.strictEqual(closed, 0, "the modal under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.strictEqual(closed, 1, "the next Escape closes the modal");
+  });
+
   test("@closeOnClickOutside", async function (assert) {
     await render(
       <template>
         <span class="test">test</span><DMenu
+          @closeOnClickOutside={{true}}
           @inline={{true}}
           @label="label"
-          @closeOnClickOutside={{true}}
         />
       </template>
     );
@@ -625,9 +787,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <span class="test">test</span><DMenu
+          @closeOnClickOutside={{false}}
           @inline={{true}}
           @label="label"
-          @closeOnClickOutside={{false}}
         />
       </template>
     );
@@ -648,6 +810,59 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu").hasStyle({ maxWidth: "20px" });
   });
 
+  test("@constrainHeightToViewport caps the content at the room on its side", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          @constrainHeightToViewport={{true}}
+          @inline={{true}}
+          @label="label"
+        >
+          <:content>
+            <div style="height: 3000px">tall content</div>
+          </:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    assert.true(
+      find(".fk-d-menu__inner-content").style.maxHeight.endsWith("px"),
+      "the content gets a max-height in pixels"
+    );
+  });
+
+  test("@crossAxisShift={{false}} keeps a menu too tall for its side off its trigger", async function (assert) {
+    const fallbackPlacements = ["bottom-start"];
+
+    await render(
+      <template>
+        <div style="height: 160px"></div>
+        <DMenu
+          @crossAxisShift={{false}}
+          @fallbackPlacements={{fallbackPlacements}}
+          @inline={{true}}
+          @label="label"
+          @placement="bottom-start"
+        >
+          <:content>
+            <div style="height: 3000px">tall content</div>
+          </:content>
+        </DMenu>
+      </template>
+    );
+    await open();
+
+    const menuTop = find(".fk-d-menu").getBoundingClientRect().top;
+    const triggerBottom = find(".fk-d-menu__trigger").getBoundingClientRect()
+      .bottom;
+
+    assert.true(
+      menuTop >= triggerBottom,
+      `the menu (top ${menuTop}px) stays below its trigger (bottom ${triggerBottom}px)`
+    );
+  });
+
   test("applies position", async function (assert) {
     await render(
       <template><DMenu @inline={{true}} @label="label" /></template>
@@ -663,7 +878,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       <template>
         <DMenu @inline={{true}}><:trigger>test</:trigger><:content
             as |args|
-          ><DButton @icon="xmark" @action={{args.close}} /></:content></DMenu>
+          ><DButton @action={{args.close}} @icon="xmark" /></:content></DMenu>
       </template>
     );
     await open();
@@ -700,11 +915,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("trigger disabled argument reflects the disabled state", async function (assert) {
-    this.disabled = false;
+    const disabled = tracked(false);
 
     await render(
       <template>
-        <DMenu @disabled={{this.disabled}} @inline={{true}}>
+        <DMenu @disabled={{disabled.value}} @inline={{true}}>
           <:trigger as |args|>
             <span class="disabled-flag">{{if args.disabled "off" "on"}}</span>
           </:trigger>
@@ -715,7 +930,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
 
     assert.dom(".disabled-flag").hasText("on", "disabled is false by default");
 
-    this.set("disabled", true);
+    disabled.value = true;
     await rerender();
     assert
       .dom(".disabled-flag")
@@ -728,7 +943,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@autofocus", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @autofocus={{true}}>
+        <DMenu @autofocus={{true}} @inline={{true}}>
           <:content>
             <DButton class="my-button" />
           </:content>
@@ -744,9 +959,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <span class="test">test</span><DMenu
+          @autofocus={{true}}
           @inline={{true}}
           @label="label"
-          @autofocus={{true}}
         >
           <:content>
             <DButton class="my-button" />
@@ -782,9 +997,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DButton class="outside-button" /><DMenu
+          @autofocus={{true}}
           @inline={{true}}
           @label="label"
-          @autofocus={{true}}
         >
           <:content>
             <DButton class="my-button" />
@@ -808,7 +1023,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("a menu can be closed by identifier", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @identifier="test">test</DMenu>
+        <DMenu @identifier="test" @inline={{true}}>test</DMenu>
       </template>
     );
     await open();
@@ -821,7 +1036,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("get a menu by identifier", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @identifier="test">test</DMenu>
+        <DMenu @identifier="test" @inline={{true}}>test</DMenu>
       </template>
     );
     await open();
@@ -838,10 +1053,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("opening a menu with the same identifier", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @identifier="foo" @class="first">1</DMenu><DMenu
-          @inline={{true}}
-          @identifier="foo"
+        <DMenu @class="first" @identifier="foo" @inline={{true}}>1</DMenu><DMenu
           @class="second"
+          @identifier="foo"
+          @inline={{true}}
         >2</DMenu>
       </template>
     );
@@ -861,13 +1076,13 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @inline={{true}}
-          @groupIdentifier="foo"
           @class="first"
-        >1</DMenu><DMenu
-          @inline={{true}}
           @groupIdentifier="foo"
+          @inline={{true}}
+        >1</DMenu><DMenu
           @class="second"
+          @groupIdentifier="foo"
+          @inline={{true}}
         >2</DMenu>
       </template>
     );
@@ -886,9 +1101,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("empty @identifier/@groupIdentifier", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @class="first">1</DMenu><DMenu
-          @inline={{true}}
+        <DMenu @class="first" @inline={{true}}>1</DMenu><DMenu
           @class="second"
+          @inline={{true}}
         >2</DMenu>
       </template>
     );
@@ -907,7 +1122,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@class", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @class="first">1</DMenu>
+        <DMenu @class="first" @inline={{true}}>1</DMenu>
       </template>
     );
 
@@ -933,7 +1148,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   test("@contentClass", async function (assert) {
     await render(
       <template>
-        <DMenu @inline={{true}} @contentClass="first">1</DMenu>
+        <DMenu @contentClass="first" @inline={{true}}>1</DMenu>
       </template>
     );
 
@@ -951,11 +1166,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @onRegisterApi={{this.onRegisterApi}}
-          @inline={{true}}
           @icon="xmark"
+          @inline={{true}}
+          @onRegisterApi={{this.onRegisterApi}}
         >
-          <DButton @icon="xmark" class="close" @action={{this.close}} />
+          <DButton class="close" @action={{this.close}} @icon="xmark" />
         </DMenu>
       </template>
     );
@@ -975,11 +1190,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @onRegisterApi={{this.onRegisterApi}}
-          @inline={{true}}
           @icon="xmark"
+          @inline={{true}}
+          @onRegisterApi={{this.onRegisterApi}}
         >
-          <DButton @icon="xmark" class="close" @action={{this.close}} />
+          <DButton class="close" @action={{this.close}} @icon="xmark" />
         </DMenu>
       </template>
     );
@@ -1009,9 +1224,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       <template>
         <div {{didInsert this.didInsert}} {{willDestroy this.willDestroy}}>
           <DMenu
+            @identifier="d-menu-pointerdown-trap-test"
             @inline={{true}}
             @label="label"
-            @identifier="d-menu-pointerdown-trap-test"
           />
         </div>
       </template>
@@ -1048,15 +1263,15 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("@disabled blocks a custom trigger and updates reactively", async function (assert) {
-    this.disabled = true;
+    const disabled = tracked(true);
 
     await render(
       <template>
         <DMenu
-          @disabled={{this.disabled}}
+          @content="content"
+          @disabled={{disabled.value}}
           @inline={{true}}
           @triggerComponent={{dElement "div"}}
-          @content="content"
         />
       </template>
     );
@@ -1066,13 +1281,14 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .dom(".fk-d-menu")
       .doesNotExist("a custom trigger cannot open while disabled");
 
-    this.set("disabled", false);
+    disabled.value = false;
+    await rerender();
     await click(".fk-d-menu__trigger");
     assert
       .dom(".fk-d-menu")
       .exists("clearing disabled after mount restores trigger opening");
 
-    this.set("disabled", true);
+    disabled.value = true;
     await settled();
     assert
       .dom(".fk-d-menu")
@@ -1088,10 +1304,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @disabled={{true}}
           @inline={{true}}
           @label="label"
-          @content="content"
         />
       </template>
     );
@@ -1110,16 +1326,16 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("disabled delayed-hover does not swallow the first click after re-enabling", async function (assert) {
-    this.disabled = true;
+    const disabled = tracked(true);
 
     await render(
       <template>
         <DMenu
-          @disabled={{this.disabled}}
+          @content="content"
+          @disabled={{disabled.value}}
           @inline={{true}}
           @triggerComponent={{dElement "div"}}
           @triggers={{array "delayed-hover" "click"}}
-          @content="content"
         />
       </template>
     );
@@ -1130,7 +1346,8 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .dom(".fk-d-menu")
       .doesNotExist("disabled vetoes the delayed-hover open");
 
-    this.set("disabled", false);
+    disabled.value = false;
+    await rerender();
     await click(".fk-d-menu__trigger");
     assert
       .dom(".fk-d-menu")
@@ -1138,18 +1355,19 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("disabling during beforeTrigger vetoes the pending open", async function (assert) {
-    this.disabled = false;
-    this.beforeTrigger = () =>
-      new Promise((resolve) => (this.resolveBeforeTrigger = resolve));
+    const disabled = tracked(false);
+    let resolveBeforeTrigger;
+    const beforeTrigger = () =>
+      new Promise((resolve) => (resolveBeforeTrigger = resolve));
 
     await render(
       <template>
         <DMenu
-          @beforeTrigger={{this.beforeTrigger}}
-          @disabled={{this.disabled}}
+          @beforeTrigger={{beforeTrigger}}
+          @content="content"
+          @disabled={{disabled.value}}
           @inline={{true}}
           @triggerComponent={{dElement "div"}}
-          @content="content"
         />
       </template>
     );
@@ -1157,9 +1375,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     find(".fk-d-menu__trigger").dispatchEvent(
       new MouseEvent("click", { bubbles: true })
     );
-    this.set("disabled", true);
+    disabled.value = true;
     await rerender();
-    this.resolveBeforeTrigger();
+    resolveBeforeTrigger();
     await settled();
 
     assert
@@ -1170,15 +1388,15 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("disabling an open menu returns focus to a trigger that stays focusable", async function (assert) {
-    this.disabled = false;
+    const disabled = tracked(false);
 
     await render(
       <template>
         <DMenu
-          @disabled={{this.disabled}}
+          tabindex="0"
+          @disabled={{disabled.value}}
           @inline={{true}}
           @triggerComponent={{dElement "div"}}
-          tabindex="0"
         >
           <:content><input class="menu-input" /></:content>
         </DMenu>
@@ -1189,7 +1407,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await focus(".menu-input");
     assert.dom(".menu-input").isFocused("focus moved into the open menu");
 
-    this.set("disabled", true);
+    disabled.value = true;
     await settled();
 
     assert.dom(".fk-d-menu").doesNotExist("becoming disabled closed the menu");
@@ -1209,10 +1427,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
         {{! eslint-disable ember/template-no-invalid-interactive }}
         <div {{on "click" onAncestorClick}}>
           <DMenu
+            @content="content"
             @disabled={{true}}
             @inline={{true}}
             @triggerComponent={{dElement "div"}}
-            @content="content"
           />
         </div>
       </template>
@@ -1232,10 +1450,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @label="a long label"
-          @inline={{true}}
-          @matchTriggerWidth={{true}}
           style="width: 200px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
         >1</DMenu>
       </template>
     );
@@ -1247,14 +1465,137 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     });
   });
 
+  // Matching the trigger's width already decides the width, so the menu's default max width
+  // must not cap it: a trigger wider than the cap would otherwise get a narrower menu.
+  test("@matchTriggerWidth is not capped by the default max width", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          style="width: 500px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
+        >1</DMenu>
+      </template>
+    );
+
+    await open();
+
+    assert.dom(".fk-d-menu.-content").hasStyle({ width: "500px" });
+  });
+
+  test("@matchTriggerWidth is not capped by an explicit @maxWidth", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          style="width: 500px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
+          @maxWidth={{300}}
+        >1</DMenu>
+      </template>
+    );
+
+    await open();
+
+    assert.dom(".fk-d-menu.-content").hasStyle({ width: "500px" });
+  });
+
+  // A trigger measured through a transform comes back a fraction of a pixel off, by a different
+  // amount each time the transform changes, as it does while a modal animates in.
+  ["matchTriggerWidth", "matchTriggerMinWidth"].forEach((arg) => {
+    test(`@${arg} keeps the menu's width while a transform around the trigger changes`, async function (assert) {
+      const matchWidth = arg === "matchTriggerWidth";
+      const matchMinWidth = arg === "matchTriggerMinWidth";
+
+      await render(
+        <template>
+          <div class="scaled" style="transform: scale(0.7)">
+            <DMenu
+              style="width: 537px;"
+              @inline={{true}}
+              @label="a long label"
+              @matchTriggerMinWidth={{matchMinWidth}}
+              @matchTriggerWidth={{matchWidth}}
+            >1</DMenu>
+          </div>
+        </template>
+      );
+
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        537,
+        "the menu opens as wide as the trigger"
+      );
+
+      const widths = new Set();
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          widths.add(entry.contentRect.width);
+        }
+      });
+      observer.observe(find(".fk-d-menu.-content"));
+      const nextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+
+      for (let step = 1; step <= 30; step++) {
+        find(".scaled").style.transform = `scale(${0.7 + step / 100})`;
+        window.dispatchEvent(new Event("resize"));
+        await settled();
+        await nextFrame();
+      }
+      observer.disconnect();
+
+      assert.deepEqual(
+        [...widths],
+        [[...widths][0]],
+        "the menu is never resized while the trigger's width stays the same"
+      );
+
+      find(".fk-d-menu__trigger").style.width = "400px";
+      await nextFrame();
+      await settled();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        400,
+        "the menu still follows a real change to the trigger's width"
+      );
+    });
+  });
+
+  test("@matchTriggerWidth replaces a menu width set in another unit", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          style="width: 200px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
+        >1</DMenu>
+      </template>
+    );
+
+    await open();
+    find(".fk-d-menu.-content").style.width = "200%";
+    window.dispatchEvent(new Event("resize"));
+    await settled();
+
+    assert.dom(".fk-d-menu.-content").hasStyle({ width: "200px" });
+  });
+
   test("delayed-hover opens menu after delay", async function (assert) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @inline={{true}}
           @label="label"
           @triggers={{array "delayed-hover"}}
-          @content="content"
         />
       </template>
     );
@@ -1271,10 +1612,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @inline={{true}}
           @label="label"
           @triggers={{array "delayed-hover"}}
-          @content="content"
         />
       </template>
     );
@@ -1289,10 +1630,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @inline={{true}}
           @label="label"
           @triggers={{array "delayed-hover" "click"}}
-          @content="content"
         />
       </template>
     );
@@ -1309,10 +1650,10 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @label="a long label"
-          @inline={{true}}
-          @matchTriggerMinWidth={{true}}
           style="width: 200px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerMinWidth={{true}}
         >1</DMenu>
       </template>
     );
@@ -1328,12 +1669,12 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
+          @hoverGracePeriod={{150}}
           @inline={{true}}
           @label="label"
           @triggers={{array "hover"}}
           @untriggers={{array "hover"}}
-          @hoverGracePeriod={{150}}
-          @content="content"
         />
       </template>
     );
@@ -1354,12 +1695,12 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
+          @hoverGracePeriod={{150}}
           @inline={{true}}
           @label="label"
           @triggers={{array "hover"}}
           @untriggers={{array "hover"}}
-          @hoverGracePeriod={{150}}
-          @content="content"
         />
       </template>
     );
@@ -1374,11 +1715,11 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
+          @content="content"
           @inline={{true}}
           @label="label"
           @triggers={{array "hover"}}
           @untriggers={{array "hover"}}
-          @content="content"
         />
       </template>
     );
@@ -1392,14 +1733,12 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("destroys its instance when the menu itself is torn down", async function (assert) {
-    const state = new (class {
-      @tracked rendered = true;
-    })();
+    const rendered = tracked(true);
 
     await render(
       <template>
-        {{#if state.rendered}}
-          <DMenu @inline={{true}} @label="label" @content="content" />
+        {{#if rendered.value}}
+          <DMenu @content="content" @inline={{true}} @label="label" />
         {{/if}}
       </template>
     );
@@ -1410,7 +1749,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     const menuService = getOwner(this).lookup("service:menu");
     assert.strictEqual(menuService.registeredMenus.size, 1, "menu registered");
 
-    state.rendered = false;
+    rendered.value = false;
     await rerender();
 
     assert.dom(".fk-d-menu").doesNotExist("the float is gone");
@@ -1422,9 +1761,7 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
   });
 
   test("a changing triggerComponent does not kill the menu", async function (assert) {
-    const state = new (class {
-      @tracked label = "first";
-    })();
+    const label = tracked("first");
 
     const trigger = <template>
       <button ...attributes type="button">{{@componentArgs.expanded}}</button>
@@ -1436,9 +1773,9 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await render(
       <template>
         <DMenu
-          @inline={{true}}
           @content="content"
-          @triggerComponent={{if (eq state.label "first") trigger otherTrigger}}
+          @inline={{true}}
+          @triggerComponent={{if (eq label.value "first") trigger otherTrigger}}
         />
       </template>
     );
@@ -1447,12 +1784,138 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu").exists("opens with the first trigger");
 
     await click(".fk-d-menu__trigger");
-    state.label = "second";
+    label.value = "second";
     await rerender();
 
     await click(".fk-d-menu__trigger");
     assert
       .dom(".fk-d-menu")
       .exists("still opens after the trigger component is swapped");
+  });
+  test("@closeOnScroll ignores an overflow container whose content fits", async function (assert) {
+    await render(
+      <template>
+        <div class="scroller" style="height: 100px; overflow-y: auto">
+          <div style="height: 1000px">
+            <div style="overflow-x: auto">
+              <DMenu
+                @closeOnScroll={{true}}
+                @content="content"
+                @inline={{true}}
+                @label="label"
+              />
+            </div>
+          </div>
+        </div>
+      </template>
+    );
+
+    await click(".fk-d-menu__trigger");
+    assert.dom(".fk-d-menu").exists();
+
+    await triggerEvent(".scroller", "scroll");
+
+    assert
+      .dom(".fk-d-menu")
+      .doesNotExist(
+        "scrolling the nearest scrollable ancestor closes the menu"
+      );
+  });
+
+  module("inside a modal dialog", function () {
+    test("renders within the dialog, where assistive technology can reach it", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DModal @inline={{true}} @title="Manage">
+            <:body>
+              <DMenu
+                @content="content"
+                @identifier="in-modal"
+                @inline={{false}}
+                @label="Open"
+              />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert
+        .dom("[aria-modal='true'] .fk-d-menu[data-identifier='in-modal']")
+        .exists("the menu is inside the modal dialog");
+      assert
+        .dom("#d-menu-portals .fk-d-menu")
+        .doesNotExist("nothing renders in the page's menu portal");
+    });
+
+    test("takes pointer events there, though the dialog lets them through", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DModal @inline={{true}} @title="Manage">
+            <:body>
+              <DMenu
+                @content="content"
+                @identifier="in-modal"
+                @inline={{false}}
+                @label="Open"
+              />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert.strictEqual(
+        getComputedStyle(find(".fk-d-menu[data-identifier='in-modal']"))
+          .pointerEvents,
+        "auto"
+      );
+    });
+
+    test("a menu outside any modal still renders in the page's menu portal", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DMenu
+            @content="content"
+            @identifier="outside"
+            @inline={{false}}
+            @label="Open"
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert
+        .dom("#d-menu-portals .fk-d-menu[data-identifier='outside']")
+        .exists();
+    });
+  });
+
+  test("closing an unregistered menu does not probe the registry", async function (assert) {
+    const menu = getOwner(this).lookup("service:menu");
+    const instance = menu.newInstance(document.createElement("button"));
+    let probes = 0;
+
+    // A tracked set strongly retains any absent key passed to `has()`, and
+    // nothing else exposes that retention, so the probe itself is asserted.
+    menu.registeredMenus = new Proxy(menu.registeredMenus, {
+      get(target, prop, receiver) {
+        if (prop === "has") {
+          probes++;
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    await menu.close(instance);
+
+    assert.strictEqual(
+      probes,
+      0,
+      "the registry is not probed for an absent menu"
+    );
   });
 });

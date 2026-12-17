@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DShortcut from "discourse/ui-kit/d-shortcut";
@@ -28,9 +27,9 @@ const NodeMenu = <template>
                 (if item.active "--active")
                 (if item.dangerous "--dangerous")
               }}
-              @icon={{item.icon}}
-              @ariaPressed={{item.active}}
               @action={{fn @data.run item}}
+              @ariaPressed={{item.active}}
+              @icon={{item.icon}}
             >
               <span class="d-button-label">
                 <span class="d-button-label__text">{{item.label}}</span>

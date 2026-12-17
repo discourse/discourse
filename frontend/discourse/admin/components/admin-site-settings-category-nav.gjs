@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
@@ -43,10 +42,10 @@ export default class AdminSiteSettingsCategoryNav extends Component {
           }}
         >
           <LinkTo
-            @route="adminSiteSettingsCategory"
-            @model={{category.nameKey}}
             class={{category.nameKey}}
             title={{category.name}}
+            @model={{category.nameKey}}
+            @route="adminSiteSettingsCategory"
             {{on "click" this.onLinkClick}}
           >
             {{category.name}}

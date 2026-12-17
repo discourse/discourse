@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import SectionLabel from "./section-label.gjs";
 
 const MORE_MENU = "sidebar-more-section";
 
@@ -31,18 +31,16 @@ export default class SidebarSectionLinkButton extends Component {
   <template>
     <div class="sidebar-section-link-wrapper">
       <button
-        {{on "click" this.handleClick}}
-        type="button"
         class="sidebar-section-link sidebar-row --link-button"
         data-list-item-name={{@text}}
+        type="button"
+        {{on "click" this.handleClick}}
       >
         <span class="sidebar-section-link-prefix icon">
           {{dIcon @icon}}
         </span>
 
-        <span class="sidebar-section-link-content-text">
-          {{@text}}
-        </span>
+        <SectionLabel>{{@text}}</SectionLabel>
       </button>
     </div>
   </template>

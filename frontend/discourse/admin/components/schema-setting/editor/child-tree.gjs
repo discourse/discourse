@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import ChildTreeNode from "discourse/admin/components/schema-setting/editor/child-tree-node";
 import DButton from "discourse/ui-kit/d-button";
@@ -39,22 +37,22 @@ export default class SchemaSettingNewEditorChildTree extends Component {
       <ul>
         {{#each @objects as |object index|}}
           <ChildTreeNode
+            data-test-parent-index={{@parentNodeIndex}}
+            @generateSchemaTitle={{@generateSchemaTitle}}
             @index={{index}}
             @object={{object}}
             @onChildClick={{fn this.onChildClick index}}
             @schema={{@schema}}
-            @generateSchemaTitle={{@generateSchemaTitle}}
-            data-test-parent-index={{@parentNodeIndex}}
           />
         {{/each}}
 
         <li class="schema-setting-editor__tree-node --child --add-button">
           <DButton
-            @action={{fn @addChildItem @name @parentNodeIndex}}
-            @translatedLabel={{@schema.name}}
-            @icon="plus"
             class="btn-transparent schema-setting-editor__tree-add-button --child"
             data-test-parent-index={{@parentNodeIndex}}
+            @action={{fn @addChildItem @name @parentNodeIndex}}
+            @icon="plus"
+            @translatedLabel={{@schema.name}}
           />
         </li>
       </ul>

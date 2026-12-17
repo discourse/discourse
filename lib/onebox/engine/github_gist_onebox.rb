@@ -33,6 +33,8 @@ module Onebox
         @data ||= {
           title: "gist.github.com",
           link: link,
+          repository: "gist.github.com/#{URI(link).path.split("/")[1]}",
+          layout_class: "github-onebox",
           gist_files: gist_files.take(MAX_FILES),
           truncated_files?: truncated_files?,
           i18n: i18n,
@@ -41,6 +43,9 @@ module Onebox
 
       def i18n
         {
+          header: {
+            gist: I18n.t("onebox.github.header.gist"),
+          },
           truncated_file: I18n.t("onebox.github.truncated_file"),
           more_than_three_files: I18n.t("onebox.github.more_than_three_files"),
           show_original: I18n.t("onebox.github.show_original"),
@@ -59,8 +64,7 @@ module Onebox
 
       def gist_api
         @raw ||= raw.clone
-      rescue OpenURI::HTTPError
-        # The Gist API rate limit of 60 requests per hour was reached.
+      rescue FinalDestination::HTTPError
         nil
       end
 
@@ -81,17 +85,24 @@ module Onebox
         end
 
         def content
-          lines.take(MAX_LINES).join("\n")
+          Onebox::Helpers
+            .slice_lines(text, from: 1, to: MAX_LINES)
+            .map { |line| line.delete_suffix("\n") }
+            .join("\n")
         end
 
         def truncated?
-          lines.size > MAX_LINES
+          Onebox::Helpers.count_lines(text) > MAX_LINES
         end
 
         private
 
-        def lines
-          @lines ||= @json["content"].split("\n")
+        def text
+          @text ||=
+            begin
+              last = @json["content"].rindex(/[^\n]/)
+              last ? @json["content"][0..last] : ""
+            end
         end
       end
     end

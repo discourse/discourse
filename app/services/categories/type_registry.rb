@@ -38,6 +38,40 @@ module Categories
           .map { |type| type.metadata(guardian:) }
       end
 
+      def default_permissions(type_ids)
+        type_ids.each do |id|
+          permissions =
+            get(id)&.configuration_schema&.dig(:general_category_settings, :permissions, :default)
+          return permissions if permissions
+        end
+        nil
+      end
+
+      # Match the uniqueness validator in PostgreSQL. Browsers can display
+      # translated names and apply different Unicode case folding rules.
+      def name_conflicts(type_list, guardian:)
+        return {} if type_list.empty?
+
+        suggestions =
+          type_list.map do |type|
+            settings = type[:configuration_schema][:general_category_settings]
+            name = settings&.find { |setting| setting[:key] == "name" }
+            DB.sql_fragment("(?, ?)", type[:id].to_s, name&.dig(:default) || type[:name])
+          end
+
+        join = <<~SQL
+          JOIN (VALUES #{suggestions.join(", ")}) AS suggestions(type_id, name)
+            ON LOWER(categories.name) = LOWER(suggestions.name)
+        SQL
+
+        Category
+          .secured(guardian)
+          .joins(join)
+          .group("suggestions.type_id")
+          .pluck("suggestions.type_id", "ARRAY_AGG(categories.parent_category_id)")
+          .to_h
+      end
+
       def valid?(id)
         types.key?(id.to_sym)
       end
@@ -85,6 +119,12 @@ module Categories
         type_list.each_with_object({}) do |type, counts|
           counts[type.type_id] = (result[type.type_id.to_s] || 0).to_i
         end
+      end
+
+      # Every category is a discussion category unless configured otherwise,
+      # so that type never has a count of its own.
+      def configured_counts
+        counts.except(Categories::Types::Discussion.type_id)
       end
 
       def non_discussion_category_ids

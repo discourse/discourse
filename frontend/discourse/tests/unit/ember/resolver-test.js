@@ -1,8 +1,12 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import {
+  applyDeferredClassModifications,
+  deferClassModification,
+} from "discourse/lib/deferred-class-modifications";
 import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import DiscourseTemplateMap from "discourse/lib/discourse-template-map";
-import { buildResolver } from "discourse/resolver";
+import { buildResolver, expireModuleTrieCache } from "discourse/resolver";
 import { registerTemporaryModule } from "discourse/tests/helpers/temporary-module-helper";
 
 let resolver;
@@ -87,56 +91,11 @@ module("Unit | Ember | resolver", function (hooks) {
       "with subdir defined by slash"
     );
 
-    // Convert dots to slash
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo.bar_baz",
-          "discourse/templates/foo/bar_baz",
-          "with subdir defined by dot"
-        );
-      }
-    );
-
-    // Convert dashes to slash
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo-bar_baz",
-          "discourse/templates/foo/bar_baz",
-          "with subdir defined by dash"
-        );
-      }
-    );
-
-    // Underscored with first segment as directory
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:fooBarBaz",
-          "discourse/templates/foo/bar_baz",
-          "with subdir defined by first camel case and the rest of camel cases converted to underscores"
-        );
-      }
-    );
-
-    // Already underscored with first segment as directory
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo_bar_baz",
-          "discourse/templates/foo/bar_baz",
-          "with subdir defined by first underscore"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:foo-bar_baz",
+      undefined,
+      "but not with subdir defined by dash"
     );
   });
 
@@ -146,36 +105,8 @@ module("Unit | Ember | resolver", function (hooks) {
       "discourse/templates/foo_bar",
       "discourse/templates/foo.bar",
       "discourse/templates/foo/bar",
-      "discourse/templates/baz/qux",
     ]);
 
-    // Directories are prioritized when dotted
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo.bar",
-          "discourse/templates/foo/bar",
-          "preferring first level subdir for dotted name"
-        );
-      }
-    );
-
-    // Directories are prioritized when dashed
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo-bar",
-          "discourse/templates/foo/bar",
-          "preferring first level subdir for dotted name"
-        );
-      }
-    );
-
-    // Default unmodified before directories, except when dotted
     lookupTemplate(
       assert,
       "template:fooBar",
@@ -183,7 +114,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "preferring top level dir for camel cased name"
     );
 
-    // Default unmodified before directories, except when dotted
     lookupTemplate(
       assert,
       "template:foo_bar",
@@ -191,17 +121,18 @@ module("Unit | Ember | resolver", function (hooks) {
       "preferring top level dir for underscored name"
     );
 
-    // Use directory version if top-level isn't found
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:baz-qux",
-          "discourse/templates/baz/qux",
-          "fallback subdir for dashed name"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:foo.bar",
+      "discourse/templates/foo.bar",
+      "preferring top level dir for dotted name"
+    );
+
+    lookupTemplate(
+      assert,
+      "template:foo/bar",
+      "discourse/templates/foo/bar",
+      "preferring first level subdir for slashed name"
     );
   });
 
@@ -216,46 +147,13 @@ module("Unit | Ember | resolver", function (hooks) {
       "for subdirs defined by slashes"
     );
 
-    // Converts dotted to slashed
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo.bar.baz.qux",
-          "discourse/templates/foo/bar/baz/qux",
-          "for subdirs defined by dots"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:foo-bar-baz-qux",
+      undefined,
+      "but not for subdirs defined by dashes"
     );
 
-    // Converts first camelized segment to slashed
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo/bar/bazQux",
-          "discourse/templates/foo/bar/baz/qux",
-          "for subdirs defined by slashes plus one camel case"
-        );
-      }
-    );
-
-    // Converts first underscore to slashed
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:foo/bar/baz_qux",
-          "discourse/templates/foo/bar/baz/qux",
-          "for subdirs defined by slashes plus one underscore"
-        );
-      }
-    );
-
-    // Only converts first camelized segment to slashed so this isn't matched
     lookupTemplate(
       assert,
       "template:fooBarBazQux",
@@ -263,7 +161,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "but not for subdirs defined by more than one camel case"
     );
 
-    // Only converts first underscored segment to slashed so this isn't matched
     lookupTemplate(
       assert,
       "template:foo_bar_baz_qux",
@@ -271,7 +168,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "but not for subdirs defined by more than one underscore"
     );
 
-    // Only converts dots to slashes OR first camelized segment. This has both so isn't matched.
     lookupTemplate(
       assert,
       "template:foo.bar.bazQux",
@@ -279,7 +175,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "but not for subdirs defined by dots plus one camel case"
     );
 
-    // Only converts dots to slashes OR first underscored segment. This has both so isn't matched.
     lookupTemplate(
       assert,
       "template:foo.bar.baz_qux",
@@ -330,49 +225,24 @@ module("Unit | Ember | resolver", function (hooks) {
       "discourse/templates/admin.bar",
       "discourse/admin/templates/bar",
       "discourse/admin/templates/dashboard_general",
-      "discourse/templates/admin-baz-qux",
+      "discourse/admin/templates/admin-baz/qux",
       "discourse/plugins/my-plugin/discourse/templates/admin/plugin-template",
-      "discourse/plugins/my-plugin/admin/templates/other-plugin-template",
+      "discourse/plugins/my-plugin/admin/templates/admin-plugins/other-plugin-template",
       "discourse/admin/templates/components/my-admin-component",
     ]);
 
-    // Switches prefix to admin/templates when camelized
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:adminFoo",
-          "discourse/admin/templates/foo",
-          "when prefix is separated by camel case"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:admin-baz/qux",
+      "discourse/admin/templates/admin-baz/qux",
+      "finds nested admin templates"
     );
 
-    // Switches prefix to admin/templates when underscored
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:admin_foo",
-          "discourse/admin/templates/foo",
-          "when prefix is separated by underscore"
-        );
-      }
-    );
-
-    // Switches prefix to admin/templates when dotted
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:admin.foo",
-          "discourse/admin/templates/foo",
-          "when prefix is separated by dot"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:adminFoo",
+      undefined,
+      "but not when the 'admin' prefix is removed from the name"
     );
 
     // Doesn't match unseparated prefix
@@ -407,30 +277,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "but not when template with the exact dotted name exists"
     );
 
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:admin-baz/qux",
-          "discourse/templates/admin-baz-qux",
-          "also tries dasherized"
-        );
-      }
-    );
-
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:admin-plugin/template",
-          "discourse/plugins/my-plugin/discourse/templates/admin/plugin-template",
-          "looks up templates in plugin discourse namespace"
-        );
-      }
-    );
-
     lookupTemplate(
       assert,
       "template:admin/plugin-template",
@@ -438,16 +284,11 @@ module("Unit | Ember | resolver", function (hooks) {
       "looks up templates in plugin discourse namespace with correct name"
     );
 
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:admin/other-plugin-template",
-          "discourse/plugins/my-plugin/admin/templates/other-plugin-template",
-          "looks up templates in plugin admin namespace"
-        );
-      }
+    lookupTemplate(
+      assert,
+      "template:admin-plugins/other-plugin-template",
+      "discourse/plugins/my-plugin/admin/templates/admin-plugins/other-plugin-template",
+      "looks up templates in plugin admin namespace"
     );
 
     lookupTemplate(
@@ -555,7 +396,6 @@ module("Unit | Ember | resolver", function (hooks) {
   test("resolves connector templates", function (assert) {
     setTemplates([
       "discourse/plugins/my-plugin/discourse/templates/foo",
-      "discourse/plugins/my-plugin/discourse/templates/connectors/foo-bar/baz_qux",
       "discourse/plugins/my-plugin/discourse/templates/connectors/foo-bar/camelCase",
     ]);
 
@@ -573,18 +413,6 @@ module("Unit | Ember | resolver", function (hooks) {
       "removes components segment"
     );
 
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          "template:connectors/foo-bar/baz-qux",
-          "discourse/plugins/my-plugin/discourse/templates/connectors/foo-bar/baz_qux",
-          "underscores last segment"
-        );
-      }
-    );
-
     lookupTemplate(
       assert,
       "template:connectors/foo-bar/camelCase",
@@ -592,16 +420,11 @@ module("Unit | Ember | resolver", function (hooks) {
       "handles camelcase file names"
     );
 
-    withSilencedDeprecations(
-      "discourse.deprecated-resolver-normalization",
-      () => {
-        lookupTemplate(
-          assert,
-          resolver.normalize("template:connectors/foo-bar/camelCase"),
-          "discourse/plugins/my-plugin/discourse/templates/connectors/foo-bar/camelCase",
-          "handles camelcase file names when normalized"
-        );
-      }
+    lookupTemplate(
+      assert,
+      resolver.normalize("template:connectors/foo-bar/camelCase"),
+      "discourse/plugins/my-plugin/discourse/templates/connectors/foo-bar/camelCase",
+      "handles camelcase file names when normalized"
     );
   });
 
@@ -631,5 +454,110 @@ module("Unit | Ember | resolver", function (hooks) {
       resolve("component:my-second-component"),
       "my-second-component"
     );
+  });
+
+  test("resolves routes and controllers by their nested names only", function (assert) {
+    registerTemporaryModule(
+      "discourse/plugins/my-fake-plugin/discourse/controllers/foo/bar",
+      "nested-controller"
+    );
+    registerTemporaryModule(
+      "discourse/plugins/my-fake-plugin/discourse/routes/baz-qux",
+      "flat-route"
+    );
+
+    assert.strictEqual(
+      resolve(resolver.normalize("controller:foo.bar")),
+      "nested-controller"
+    );
+    assert.strictEqual(resolve("controller:foo/bar"), "nested-controller");
+    assert.strictEqual(resolve("route:baz-qux"), "flat-route");
+    assert.strictEqual(
+      resolve(resolver.normalize("route:baz.qux")),
+      undefined,
+      "doesn't fall back to the flat name"
+    );
+    assert.strictEqual(
+      resolve("route:baz/qux"),
+      undefined,
+      "doesn't fall back to the flat name"
+    );
+  });
+
+  test("addModules exposes modules which arrive after boot", function (assert) {
+    const templateModule =
+      "discourse/plugins/my-fake-plugin/discourse/templates/lazy-route";
+    const serviceModule =
+      "discourse/plugins/my-fake-plugin/discourse/services/lazy-thing";
+
+    // Build both caches first, the way a lazily-loaded route bundle finds them.
+    expireModuleTrieCache();
+    DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
+    resolve("service:some-service-to-populate-the-trie");
+
+    try {
+      resolver.addModules({
+        [templateModule]: { default: "lazy-template" },
+        [serviceModule]: { default: "lazy-service" },
+      });
+
+      lookupTemplate(
+        assert,
+        "template:lazy-route",
+        "lazy-template",
+        "finds a template added after the template map was built"
+      );
+      assert.strictEqual(
+        resolve("service:lazy-thing"),
+        "lazy-service",
+        "finds a service added after the suffix trie was built"
+      );
+    } finally {
+      delete requirejs.entries[templateModule];
+      delete requirejs.entries[serviceModule];
+      expireModuleTrieCache();
+      DiscourseTemplateMap.setModuleNames(Object.keys(requirejs.entries));
+    }
+  });
+
+  test("addModules applies modifications deferred for a route bundle", function (assert) {
+    const routeModule =
+      "discourse/plugins/my-fake-plugin/discourse/routes/lazy-route";
+    const controllerModule =
+      "discourse/plugins/my-fake-plugin/discourse/controllers/lazy-route";
+
+    expireModuleTrieCache();
+    resolve("service:some-service-to-populate-the-trie");
+
+    let applied = [];
+    deferClassModification("route:lazy-route", () => applied.push("route"));
+    deferClassModification("controller:lazy-route", () =>
+      applied.push("controller")
+    );
+
+    assert.deepEqual(applied, [], "waits for the bundle");
+
+    try {
+      resolver.addModules({
+        [routeModule]: { default: "lazy-route-class" },
+        [controllerModule]: { default: "lazy-controller-class" },
+      });
+
+      assert.deepEqual(
+        applied.sort(),
+        ["controller", "route"],
+        "applies both once the bundle arrives"
+      );
+      assert.strictEqual(resolve("route:lazy-route"), "lazy-route-class");
+      assert.strictEqual(
+        resolve("controller:lazy-route"),
+        "lazy-controller-class"
+      );
+    } finally {
+      delete requirejs.entries[routeModule];
+      delete requirejs.entries[controllerModule];
+      expireModuleTrieCache();
+      applyDeferredClassModifications();
+    }
   });
 });

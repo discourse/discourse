@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -18,11 +17,11 @@ export default class VerboseLocalizationButton extends Component {
 
   <template>
     <button
-      title={{i18n "dev_tools.toggle_verbose_localization"}}
       class={{dConcatClass
         "toggle-verbose-localization"
         (if I18n.verbose "--active")
       }}
+      title={{i18n "dev_tools.toggle_verbose_localization"}}
       {{on "click" this.toggleVerboseLocalization}}
     >
       {{dIcon "scroll"}}

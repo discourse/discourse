@@ -217,10 +217,14 @@ class Topic < ActiveRecord::Base
                   !SiteSetting.allow_uncategorized_topics && (t.archetype.nil? || t.regular?)
               }
 
+  validate :ensure_archetype_is_registered, if: :will_save_change_to_archetype?
+  validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
+
   validates :featured_link, allow_nil: true, url: true
   validate if: :featured_link do
+    next if errors[:category_id].present?
     if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
-      errors.add(:featured_link)
+      errors.add(:featured_link, :not_allowed)
     end
   end
   validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
@@ -310,7 +314,7 @@ class Topic < ActiveRecord::Base
   belongs_to :og_image_upload, class_name: "Upload"
   has_many :topic_thumbnails, through: :image_upload
 
-  after_update :clear_page_not_found_topics_cache, if: :moved_to_read_restricted_category?
+  after_update :clear_page_not_found_topics_cache, if: :access_became_restricted?
   after_save :regenerate_og_image
 
   # When we want to temporarily attach some data to a forum topic (usually before serialization)
@@ -351,6 +355,32 @@ class Topic < ActiveRecord::Base
             user_id: user.id,
           )
         end
+
+  scope :allowed_to_user, ->(user) { where(<<~SQL, user_id: user.id) }
+    EXISTS (
+      SELECT 1
+      FROM topic_allowed_users tau
+      WHERE tau.topic_id = topics.id AND tau.user_id = :user_id
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM topic_allowed_groups tg
+      JOIN group_users gu ON gu.group_id = tg.group_id AND gu.user_id = :user_id
+      WHERE tg.topic_id = topics.id
+    )
+  SQL
+
+  scope :with_post_keywords,
+        ->(keywords, posts) do
+          matches =
+            posts
+              .joins(:post_search_data)
+              .where(hidden: false)
+              .where("post_search_data.search_data @@ #{Search.ts_query(term: keywords.to_s)}")
+          where(id: matches.select(:topic_id))
+        end do
+    include KeywordSearch
+  end
 
   scope :listable_topics, -> { where.not(topics: { archetype: Archetype.private_message }) }
 
@@ -481,6 +511,37 @@ class Topic < ActiveRecord::Base
     )
   end
 
+  def self.recalculate_like_counts!(topic_ids)
+    counts = DB.query(<<~SQL, topic_ids:, whisper: Post.types[:whisper])
+      WITH previous AS (SELECT id, like_count FROM topics WHERE id IN (:topic_ids))
+      UPDATE topics
+      SET like_count = (
+        SELECT COALESCE(SUM(posts.like_count), 0)
+        FROM posts
+        WHERE posts.topic_id = topics.id
+          AND posts.post_type <> :whisper
+          AND posts.deleted_at IS NULL
+      )
+      FROM previous
+      WHERE topics.id = previous.id
+      RETURNING topics.id, previous.like_count AS previous_count, topics.like_count AS current_count
+    SQL
+
+    crossed =
+      counts.select do |count|
+        og_image_counter_regeneration_needed?(count.previous_count, count.current_count)
+      end
+    topics = where(id: crossed.map(&:id)).index_by(&:id)
+    crossed.each do |count|
+      topics[count.id]&.enqueue_og_image_regeneration_after_counter_change(
+        previous_count: count.previous_count,
+        current_count: count.current_count,
+      )
+    end
+
+    counts
+  end
+
   def self.og_image_counter_regeneration_needed?(previous_count, current_count)
     previous_count = previous_count.to_i
     current_count = current_count.to_i
@@ -544,7 +605,7 @@ class Topic < ActiveRecord::Base
 
   def best_post
     posts
-      .where(post_type: Post.types[:regular], user_deleted: false)
+      .where(post_type: Post.types[:regular], user_deleted: false, hidden: false)
       .order("score desc nulls last")
       .limit(1)
       .first
@@ -869,7 +930,8 @@ class Topic < ActiveRecord::Base
         candidates:,
       )
 
-    blurb_sql = "LEFT(p.cooked, #{SIMILAR_TOPIC_MAX_BLURB_LENGTH.to_i}) AS blurb"
+    blurb_sql =
+      "CASE WHEN p.hidden THEN NULL ELSE LEFT(p.cooked, #{SIMILAR_TOPIC_MAX_BLURB_LENGTH.to_i}) END AS blurb"
     select_fragment = ->(similarity_expr) do
       DB.sql_fragment(
         "topics.*, #{similarity_expr} AS similarity, #{blurb_sql}",
@@ -939,7 +1001,6 @@ class Topic < ActiveRecord::Base
 
   def update_status(status, enabled, user, opts = {})
     TopicStatusUpdater.new(self, user).update!(status, enabled, opts)
-    DiscourseEvent.trigger(:topic_status_updated, self, status, enabled)
 
     if status == "closed"
       StaffActionLogger.new(user).log_topic_closed(self, closed: enabled)
@@ -1409,6 +1470,7 @@ class Topic < ActiveRecord::Base
         self,
         moved_by,
         post_ids,
+        guardian: opts.fetch(:guardian) { moved_by.guardian },
         move_to_pm: opts[:archetype].present? && opts[:archetype] == "private_message",
         options: {
           freeze_original: opts[:freeze_original],
@@ -1445,15 +1507,9 @@ class Topic < ActiveRecord::Base
   end
 
   def update_action_counts
-    old_like_count = like_count
-    new_like_count =
-      Post.where.not(post_type: Post.types[:whisper]).where(topic_id: id).sum(:like_count)
-
-    update_column(:like_count, new_like_count)
-    enqueue_og_image_regeneration_after_counter_change(
-      previous_count: old_like_count,
-      current_count: new_like_count,
-    )
+    count = Topic.recalculate_like_counts!([id]).first
+    self.like_count = count.current_count
+    clear_attribute_changes(%i[like_count])
   end
 
   def posters_summary(options = {}) # avatar lookup in options
@@ -1699,10 +1755,10 @@ class Topic < ActiveRecord::Base
     @slow_mode_topic_timer ||= topic_timers.find_by(status_type: TopicTimer.types[:clear_slow_mode])
   end
 
-  def delete_topic_timer(status_type, by_user: Discourse.system_user)
+  def delete_topic_timer(status_type, by_user: Discourse.system_user, reason: :cancelled)
     options = { status_type: status_type }
     options.merge!(user: by_user) unless TopicTimer.public_types[status_type]
-    topic_timers.find_by(options)&.trash!(by_user)
+    topic_timers.find_by(options)&.finish!(reason, by_user: by_user)
     @public_topic_timer = nil
     nil
   end
@@ -1840,8 +1896,36 @@ class Topic < ActiveRecord::Base
     candidates
   end
 
+  # Format an alternative title while keeping the supplied suffix, the topic ID,
+  # and (when needed) a further collision number within the configured limit.
+  # The caller decides whether another attempt is justified by validation errors.
+  def title_with_disambiguating_suffix(base_title, base_suffix, attempt: 0)
+    raise ArgumentError, "attempt must be non-negative" if attempt.negative?
+
+    suffix =
+      if attempt.zero?
+        base_suffix
+      elsif attempt == 1
+        "#{base_suffix} ##{id}"
+      else
+        "#{base_suffix} ##{id}-#{attempt}"
+      end
+
+    max_length = SiteSetting.max_topic_title_length
+    return suffix[-max_length, max_length] if suffix.length >= max_length
+
+    base_length = max_length - suffix.length
+    "#{base_title.truncate(base_length, omission: "").rstrip}#{suffix}"
+  end
+
   def secure_group_ids
     @secure_group_ids ||= (category.secure_group_ids if category && category.read_restricted?)
+  end
+
+  # A deleted category leaves `category_id` pointing at a missing row. Such a topic is
+  # visible only to admins, so its category must not be read as "uncategorized".
+  def category_missing?
+    category_id.present? && category.nil?
   end
 
   def has_topic_embed?
@@ -1849,13 +1933,26 @@ class Topic < ActiveRecord::Base
   end
 
   def expandable_first_post?
-    embed = topic_embed
-    return false if embed.nil?
+    if association(:topic_embed).loaded?
+      embed = topic_embed
+      return false if embed.nil? || embed.trashed?
+      content_truncated = embed.content_truncated
+    else
+      return false if new_record?
+
+      rows =
+        DB.query_single(
+          "SELECT content_truncated FROM topic_embeds WHERE deleted_at IS NULL AND topic_id = :topic_id LIMIT 1",
+          topic_id: id,
+        )
+      return false if rows.empty?
+      content_truncated = rows[0]
+    end
 
     # A nil state preserves site-wide behavior for embeds without recorded state.
-    return SiteSetting.embed_truncate? if embed.content_truncated.nil?
+    return SiteSetting.embed_truncate? if content_truncated.nil?
 
-    embed.content_truncated?
+    !!content_truncated
   end
 
   def message_archived?(user)
@@ -2019,7 +2116,12 @@ class Topic < ActiveRecord::Base
     TopicConverter.new(self, user).convert_to_private_message
   end
 
+  def first_post_hidden?
+    Post.where(topic_id: id, post_number: 1).pick(:hidden) == true
+  end
+
   def update_excerpt(excerpt)
+    excerpt = nil if excerpt.present? && first_post_hidden?
     update_column(:excerpt, excerpt)
     ApplicationLayoutPreloader.banner_json_cache.clear if archetype == "banner"
   end
@@ -2058,6 +2160,10 @@ class Topic < ActiveRecord::Base
     errors.add(:featured_link, :invalid)
   end
 
+  def ensure_archetype_is_registered
+    errors.add(:archetype, :inclusion) if !Archetype.exists?(archetype)
+  end
+
   def self.private_message_topics_count_per_day(start_date, end_date, topic_subtype)
     private_messages
       .with_subtype(topic_subtype)
@@ -2068,7 +2174,9 @@ class Topic < ActiveRecord::Base
   end
 
   def is_category_topic?
-    @is_category_topic ||= Category.exists?(topic_id: id.to_i)
+    return false if new_record?
+    return @is_category_topic unless @is_category_topic.nil?
+    @is_category_topic = Category.exists?(topic_id: id.to_i)
   end
 
   def reset_bumped_at(post_or_post_id = nil)
@@ -2181,8 +2289,8 @@ class Topic < ActiveRecord::Base
       data: {
         topic_title: title,
         display_username: invited_by.username,
-        original_user_id: user.id,
-        original_username: user.username,
+        original_user_id: invited_by.id,
+        original_username: invited_by.username,
       }.to_json,
     )
   end
@@ -2228,9 +2336,8 @@ class Topic < ActiveRecord::Base
     target_audience = {}
 
     if private_message?
-      target_audience[:user_ids] = User.human_users.where("admin OR moderator").pluck(:id)
-      target_audience[:user_ids] |= allowed_users.pluck(:id)
-      target_audience[:user_ids] |= allowed_group_users.pluck(:id)
+      target_audience[:user_ids] = User.human_users.where(admin: true).pluck(:id)
+      target_audience[:user_ids] |= all_allowed_users.pluck(:id)
     else
       target_audience[:group_ids] = secure_group_ids
     end
@@ -2285,8 +2392,19 @@ class Topic < ActiveRecord::Base
 
   private
 
-  def moved_to_read_restricted_category?
-    saved_change_to_category_id? && category&.read_restricted?
+  def title_edit_adds_words_needing_approval
+    return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?
+
+    raw = Post.where(topic_id: id, post_number: 1).pick(:raw)
+    watcher = WordWatcher.new("#{title} #{raw}")
+    return if !watcher.adds_words_requiring_approval?("#{title_was} #{raw}")
+
+    errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
+  end
+
+  def access_became_restricted?
+    (saved_change_to_category_id? && category&.read_restricted?) ||
+      (saved_change_to_archetype? && private_message?)
   end
 
   def invite_to_private_message(invited_by, target_user, guardian)
@@ -2425,7 +2543,7 @@ end
 #  index_topics_on_pinned_globally                  (pinned_globally) WHERE pinned_globally
 #  index_topics_on_pinned_until                     (pinned_until) WHERE (pinned_until IS NOT NULL)
 #  index_topics_on_timestamps_private               (bumped_at,created_at,updated_at) WHERE ((deleted_at IS NULL) AND ((archetype)::text = 'private_message'::text))
-#  index_topics_on_updated_at_for_locale_detection  (updated_at) WHERE ((deleted_at IS NULL) AND (user_id > 0) AND (locale IS NULL))
-#  index_topics_on_updated_at_for_localization      (updated_at) WHERE ((deleted_at IS NULL) AND (user_id > 0) AND (locale IS NOT NULL))
+#  index_topics_on_updated_at_for_locale_detection  (updated_at DESC) WHERE ((deleted_at IS NULL) AND (user_id > 0) AND (locale IS NULL))
+#  index_topics_on_updated_at_for_localization      (updated_at DESC) WHERE ((deleted_at IS NULL) AND (user_id > 0) AND (locale IS NOT NULL))
 #  index_topics_on_updated_at_public                (updated_at,visible,highest_staff_post_number,highest_post_number,category_id,created_at,id) WHERE (((archetype)::text <> 'private_message'::text) AND (deleted_at IS NULL))
 #

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -13,6 +12,7 @@ export default class MobileNav extends Component {
   @service router;
   @service site;
 
+  /** @type {string | null} */
   @tracked selectedHtml = null;
   @tracked expanded = false;
 
@@ -74,13 +74,13 @@ export default class MobileNav extends Component {
   <template>
     <ul
       class={{this.rootClass}}
-      {{dCloseOnClickOutside this.collapse}}
       ...attributes
+      {{dCloseOnClickOutside this.collapse}}
     >
       {{#if this.site.mobileView}}
         {{#if this.selectedHtml}}
           <li>
-            <a href {{on "click" this.toggleExpanded}} class="expander">
+            <a class="expander" href {{on "click" this.toggleExpanded}}>
               <span class="selection">{{trustHTML this.selectedHtml}}</span>
               {{dIcon "angle-down"}}
             </a>

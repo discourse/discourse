@@ -1,9 +1,10 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import AccessNotice from "discourse/components/access-notice";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import RegionInput from "../../components/region-input";
-import { TIME_ZONE_TO_REGION } from "../../lib/regions";
+import RegionInput from "../../components/region-input.js";
+import { TIME_ZONE_TO_REGION } from "../../lib/regions.js";
 
 export default class Region extends Component {
   static shouldRender(args, { siteSettings }) {
@@ -31,18 +32,21 @@ export default class Region extends Component {
 
       <div class="controls">
         <RegionInput
-          @value={{@outletArgs.model.custom_fields.holidays-region}}
           @allowNoneRegion={{true}}
           @onChange={{this.onChange}}
+          @value={{@outletArgs.model.custom_fields.holidays-region}}
         />
       </div>
 
-      <DButton
-        @icon="globe"
-        @label="discourse_events.region.use_current_region"
-        @action={{this.useCurrentRegion}}
-        class="btn-default"
-      />
+      <AccessNotice @kind="self" @user={{@outletArgs.model}} as |disabled|>
+        <DButton
+          class="btn-default"
+          @action={{this.useCurrentRegion}}
+          @disabled={{disabled}}
+          @icon="globe"
+          @label="discourse_events.region.use_current_region"
+        />
+      </AccessNotice>
     </div>
   </template>
 }

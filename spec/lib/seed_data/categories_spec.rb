@@ -52,7 +52,7 @@ RSpec.describe SeedData::Categories do
       it "overwrites permissions when permissions are forced" do
         category = Category.last
         category.set_permissions(everyone: :full)
-        category.save!
+        category.save!(validate: false)
 
         expect(category.category_groups.count).to eq(0)
 
@@ -66,7 +66,7 @@ RSpec.describe SeedData::Categories do
       it "overwrites permissions even when subcategory has less restrictive permissions" do
         category = Category.last
         category.set_permissions(everyone: :full)
-        category.save!
+        category.save!(validate: false)
 
         group = Fabricate(:group)
 
@@ -97,6 +97,23 @@ RSpec.describe SeedData::Categories do
 
       expect(Category.last.name).to eq("General")
       expect(SiteSetting.default_composer_category).to eq(Category.last.id)
+    end
+
+    it "seeds General as the composer default without creating Uncategorized on a fresh site" do
+      Category.find(SiteSetting.uncategorized_category_id).destroy!
+      SiteSetting.allow_uncategorized_topics = false
+      SiteSetting.uncategorized_category_id = -1
+
+      seeder.create
+
+      expect(Category.pluck(:name)).to contain_exactly(
+        I18n.t("general_category_name"),
+        I18n.t("meta_category_name"),
+        I18n.t("staff_category_name"),
+      )
+      expect(SiteSetting.default_composer_category).to eq(SiteSetting.general_category_id)
+      expect(SiteSetting.uncategorized_category_id).to eq(-1)
+      expect { seeder.create }.not_to change { Category.count }
     end
 
     it "adds emojis to seeded categories" do

@@ -19,14 +19,7 @@ ro:
       llm_triage:
         notify_author_pm:
           subject: "Postarea ta a fost ștearsă temporar pentru revizuire"
-          body: |
-            Salut, @%{username}!
-
-            Postarea ta din „%{topic_title}” a fost ștearsă temporar și plasată în lista noastră de revizuiri pentru ca un moderator să se uite la ea. Dacă este aprobată, acesta va fi restaurată automat.
-
-            Referință: %{post_url}
   site_settings:
-    ai_default_llm_model: "Modelul LLM implicit de utilizat pentru toate funcționalitățile IA"
     ai_embeddings_semantic_search_use_hyde: "Folosește HyDE pentru căutare semantică pe întreaga pagină. Folosește un LLM pentru a crea o postare ipotetică pe baza termenului de căutare al utilizatorului, pentru a ajuta la găsirea potrivirilor."
     ai_translation_enabled: "Activează funcționalitatea de traducere cu IA"
   reports:
@@ -40,14 +33,56 @@ ro:
     spam_detection:
       logging_subject: "Detectare spam"
     ai_bot:
+      sources:
+        spam_detection: "Detectare spam"
+      navigation:
+        settings:
+          title: "Setări site"
+        users:
+          title: "Utilizatori"
+        groups:
+          title: "Grupuri"
+        categories:
+          title: "Categorii"
+        tags:
+          title: "Etichete"
+        themes:
+          title: "Teme"
+        backups:
+          title: "Copii de siguranță"
       read_post:
         unknown_post: "articol"
+      chat_tool_approval:
+        topic_states:
+          open: "Deschide"
+          closed: "Închis"
+          active: "Activă"
+          deleted: "Șters"
+        solution_post: "Distribuie postarea #%{number}"
+        duration_label: "Durată:"
+        user_duration:
+          one: "%{count} zi"
+          few: "%{count} zile"
+          other: "%{count} de zile"
+        post_states:
+          locked: "Blocat"
+        posts_label: "Articole"
+        category_label: "Categorie"
+        category_fields:
+          name: "nume"
+          description: "descriere"
+          color: "culoare"
+          text_color: "culoare text"
+        approve_label: "Da"
+        reject_label: "Nu"
       tool_summary:
         suspend_user: "Suspendă utilizatorul"
         silence_user: "Redu la tăcere utilizatorul"
         search: "Caută"
         time: "Oră"
         summarize: "Rezumat"
+      tool_help:
+        create_category: "Creează o categorie nouă"
       close_topic:
         errors:
           not_found: "Subiectul nu a fost găsit."
@@ -57,10 +92,10 @@ ro:
       delete_topic:
         errors:
           not_found: "Subiectul nu a fost găsit."
-      edit_tags:
+      change_topic_tags:
         errors:
           not_found: "Subiectul nu a fost găsit."
-      edit_category:
+      change_topic_category:
         errors:
           not_found: "Subiectul nu a fost găsit."
       set_topic_timer:
@@ -75,6 +110,17 @@ ro:
       assign:
         errors:
           not_found: "Subiectul nu a fost găsit."
+    appearance_authoring:
+      default_theme: "Temă implicită"
+      colors:
+        light:
+          header_background: "Antet"
+      fonts:
+        heading_font: "Font titlu"
+    mcp_theme_access:
+      none: "Niciuna"
+    mcp_app_setup:
+      none: "Niciuna"
     reviewables:
       ai_tool_action:
         approve:
@@ -94,3 +140,8 @@ ro:
     translation:
       errors:
         all_posts_translated: "Toate postările din acest subiect sunt deja traduse."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Afișări"
+          posts: "Articole"

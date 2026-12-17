@@ -1,4 +1,4 @@
-import type { DRovingFocusConfig } from "./config";
+import type { DRovingFocusConfig } from "./config.ts";
 
 function hasCurrentToken(item: HTMLElement): boolean {
   const current = item.getAttribute("aria-current");
@@ -11,6 +11,15 @@ export function prefersSelected(config: DRovingFocusConfig): boolean {
     config.entryFocus === "selected-or-first" ||
     config.entryFocus === "selected-or-none"
   );
+}
+
+/**
+ * Returns whether the Tab stop belongs to the marked item rather than to whatever focus reached.
+ * The stop is then re-derived on every seed, so a cursor left elsewhere never becomes the entry
+ * point.
+ */
+export function anchorsToSelection(config: DRovingFocusConfig): boolean {
+  return config.tabStopAnchor === "selection";
 }
 
 /** Returns whether entry may fall back to the first eligible item. */
@@ -48,16 +57,22 @@ export function findMarked(
   );
 }
 
-/** Chooses the active-descendant entry target under the configured fallback policy. */
+/**
+ * Chooses the active-descendant entry target under the configured fallback policy.
+ *
+ * @param eligible - Entry eligibility, independent of whether navigation can reach an item.
+ */
 export function activeSeed(
   items: HTMLElement[],
-  config: DRovingFocusConfig
+  config: DRovingFocusConfig,
+  eligible: (item: HTMLElement) => boolean
 ): HTMLElement | undefined {
-  const selected = prefersSelected(config) ? findMarked(items) : undefined;
+  const candidates = items.filter(eligible);
+  const selected = prefersSelected(config) ? findMarked(candidates) : undefined;
   if (selected || !fallsBackToFirst(config)) {
     return selected;
   }
   return config.fallbackSkipsMarked
-    ? items.find((item) => !isMarked(item))
-    : items[0];
+    ? candidates.find((item) => !isMarked(item))
+    : candidates[0];
 }

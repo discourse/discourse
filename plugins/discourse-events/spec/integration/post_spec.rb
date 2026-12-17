@@ -10,7 +10,7 @@ describe Post do
     SiteSetting.discourse_post_event_enabled = true
   end
 
-  let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+  fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
 
   context "with a public event" do
     let(:post_1) { Fabricate(:post) }
@@ -28,6 +28,25 @@ describe Post do
             revisor.revise!(user, raw: "The event is over. Come back another day.")
 
             expect(post.reload.event).to be(nil)
+          end
+
+          it "rejects the removal when the editor is not allowed to manage the event" do
+            post = create_post_with_event(user)
+            editor = Fabricate(:user, refresh_auto_groups: true)
+
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                editor,
+                raw: "The event is over. Come back another day.",
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.acting_user_not_allowed_to_act_on_this_event",
+              ),
+            )
+            expect(post.reload.event).to be_present
           end
         end
 
@@ -213,6 +232,14 @@ describe Post do
             expect(post.event.url).to eq(url)
           end
 
+          it "works with recording attribute" do
+            Jobs.run_later!
+            recording = "https://www.youtube.com/watch?v=abc123&t=10"
+
+            post = create_post_with_event(user, "recording=\"#{recording}\"").reload
+            expect(post.event.recording_url).to eq(recording)
+          end
+
           it "works with status attribute" do
             post = create_post_with_event(user, 'status="private"').reload
             expect(post.event.status).to eq(DiscourseEvents::Events::Event.statuses[:private])
@@ -237,9 +264,6 @@ describe Post do
             post =
               create_post_with_event(user, 'status="private" allowedGroups="euro,america"').reload
             expect(post.event.raw_invitees).to match_array(%w[euro america])
-
-            post = create_post_with_event(user, 'status="private"').reload
-            expect(post.event.raw_invitees).to eq([])
 
             post = create_post_with_event(user, 'status="private"').reload
             expect(post.event.raw_invitees).to eq([])
@@ -268,6 +292,22 @@ describe Post do
             expect(post.event.reminders).to eq("notification.1.hours,bumpTopic.-3.days")
           end
 
+          it "saves reminders with singular units entered directly in BBCode" do
+            post =
+              create_post_with_event(
+                user,
+                'reminders="notification.1.minute,bumpTopic.-1.day,1.week"',
+              ).reload
+
+            expect(post.event.parsed_reminders).to eq(
+              [
+                { type: "notification", value: 1, unit: "minutes" },
+                { type: "bumpTopic", value: -1, unit: "days" },
+                { type: "notification", value: 1, unit: "weeks" },
+              ],
+            )
+          end
+
           context "with custom fields" do
             before { SiteSetting.discourse_post_event_allowed_custom_fields = "foo-bar|bar" }
 
@@ -283,6 +323,21 @@ describe Post do
               post = create_post_with_event(user, 'baz="3"').reload
               expect(post.event.custom_fields["baz"]).to eq(nil)
             end
+          end
+
+          it "creates a one-day all-day event with the same start and end date" do
+            date = 1.day.from_now.strftime("%Y-%m-%d")
+
+            post =
+              PostCreator.create!(
+                user,
+                title: "Sell a boat party",
+                raw: "[event allDay=\"true\" start=\"#{date}\" end=\"#{date}\"]\n[/event]",
+              )
+
+            event = post.reload.event
+            expect(event.persisted?).to eq(true)
+            expect(event.original_ends_at).to eq_time(Time.parse("#{date} 23:59:59.999999 UTC"))
           end
         end
 
@@ -356,7 +411,10 @@ describe Post do
         context "when recurrence is invalid" do
           it "raises an error" do
             expect { create_post_with_event(user, 'recurrence="foo"') }.to raise_error(
-              I18n.t("discourse_post_event.errors.models.event.invalid_recurrence"),
+              I18n.t(
+                "discourse_post_event.errors.models.event.invalid_recurrence",
+                recurrences: DiscourseEvents::Events::RRuleConfigurator::RECURRENCES.join(", "),
+              ),
             )
           end
         end
@@ -386,6 +444,338 @@ describe Post do
               ),
             )
           end
+        end
+
+        context "when end is not after start" do
+          let(:starts_at) { 1.day.from_now }
+
+          def expect_rejected_end(ends_at)
+            expect do
+              create_post_with_event(user, "end=\"#{ends_at.utc.iso8601(3)}\"", starts_at)
+            end.to(
+              raise_error(ActiveRecord::RecordNotSaved).with_message(
+                I18n.t("discourse_post_event.errors.models.event.ends_at_before_starts_at"),
+              ),
+            )
+          end
+
+          it "raises an error" do
+            expect_rejected_end(starts_at)
+            expect_rejected_end(starts_at - 1.hour)
+          end
+        end
+
+        context "when dates omit an offset" do
+          it "validates them in the event timezone" do
+            post =
+              PostCreator.create!(
+                user,
+                title: "Sell a boat party",
+                raw:
+                  "[event start=\"2026-06-10T18:00:00-04:00\" end=\"2026-06-10 19:00\" timezone=\"America/New_York\"]\n[/event]",
+              )
+
+            event = post.reload.event
+            expect(event.persisted?).to eq(true)
+            expect(event.original_ends_at).to eq_time(Time.parse("2026-06-10 23:00 UTC"))
+          end
+        end
+
+        context "when description is too long" do
+          it "raises an error" do
+            start = 1.day.from_now.utc.iso8601(3)
+            description = "a" * (DiscourseEvents::Events::Event::MAX_DESCRIPTION_LENGTH + 1)
+
+            expect do
+              PostCreator.create!(
+                user,
+                title: "Sell a boat party",
+                raw: "[event start=\"#{start}\"]\n#{description}\n[/event]",
+              )
+            end.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.description.length",
+                maximum: DiscourseEvents::Events::Event::MAX_DESCRIPTION_LENGTH,
+              ),
+            )
+          end
+        end
+
+        context "when max attendees is invalid" do
+          def expect_rejected_max_attendees(value)
+            expect { create_post_with_event(user, "maxAttendees=\"#{value}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.invalid_max_attendees",
+                maximum: SiteSetting.discourse_post_event_max_attendees_limit,
+              ),
+            )
+          end
+
+          it "raises an error" do
+            expect_rejected_max_attendees("0")
+            expect_rejected_max_attendees("9999999999")
+            expect_rejected_max_attendees("")
+          end
+
+          it "raises an error when above the max attendees limit" do
+            expect_rejected_max_attendees(SiteSetting.discourse_post_event_max_attendees_limit + 1)
+          end
+
+          it "raises an error when an edit raises it above the max attendees limit" do
+            post = create_post_with_event(user, 'max-attendees="10"')
+            limit = SiteSetting.discourse_post_event_max_attendees_limit
+
+            revisor = PostRevisor.new(post, post.topic)
+            revised =
+              revisor.revise!(
+                user,
+                raw: post.raw.sub('max-attendees="10"', "max-attendees=\"#{limit + 1}\""),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.invalid_max_attendees",
+                maximum: limit,
+              ),
+            )
+            expect(post.reload.event.max_attendees).to eq(10)
+          end
+        end
+
+        context "when an existing event's max attendees is above a lowered limit" do
+          let!(:post) { create_post_with_event(user, 'max-attendees="10"') }
+
+          before { SiteSetting.discourse_post_event_max_attendees_limit = 5 }
+
+          it "allows editing the post without changing max attendees" do
+            revised = PostRevisor.new(post, post.topic).revise!(user, raw: "#{post.raw}\nUpdated")
+
+            expect(revised).to eq(true)
+            expect(post.reload.event.max_attendees).to eq(10)
+          end
+
+          it "rejects changing max attendees to another value above the limit" do
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                user,
+                raw: post.raw.sub('max-attendees="10"', 'max-attendees="9"'),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t("discourse_post_event.errors.models.event.invalid_max_attendees", maximum: 5),
+            )
+          end
+        end
+
+        context "when max attendees is at the limit" do
+          it "creates the event" do
+            limit = SiteSetting.discourse_post_event_max_attendees_limit
+
+            post = create_post_with_event(user, "max-attendees=\"#{limit}\"")
+
+            expect(post.event.max_attendees).to eq(limit)
+          end
+        end
+
+        context "when a private event has too many allowed groups" do
+          fab!(:invited_groups) do
+            Fabricate.times(DiscourseEvents::Events::Event::MAX_RAW_INVITEES + 1, :group)
+          end
+
+          let(:group_names) { invited_groups.map(&:name).join(",") }
+
+          it "raises an error" do
+            expect do
+              create_post_with_event(user, "status=\"private\" allowedGroups=\"#{group_names}\"")
+            end.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.raw_invitees_length",
+                count: DiscourseEvents::Events::Event::MAX_RAW_INVITEES,
+              ),
+            )
+          end
+
+          it "creates the event when the status is public" do
+            post =
+              create_post_with_event(
+                user,
+                "status=\"public\" allowedGroups=\"#{group_names}\"",
+              ).reload
+
+            expect(post.event.persisted?).to eq(true)
+          end
+
+          it "does not count the public group toward the limit" do
+            allowed = invited_groups.take(DiscourseEvents::Events::Event::MAX_RAW_INVITEES)
+            group_names = ([DiscourseEvents::Events::Event::PUBLIC_GROUP] + allowed.map(&:name))
+
+            post =
+              create_post_with_event(
+                user,
+                "status=\"private\" allowedGroups=\"#{group_names.join(",")}\"",
+              ).reload
+
+            expect(post.event.persisted?).to eq(true)
+            expect(post.event.raw_invitees).to match_array(allowed.map(&:name))
+          end
+        end
+
+        context "when recurrence until is invalid" do
+          it "raises an error" do
+            expect do
+              create_post_with_event(user, 'recurrence="every_week" recurrenceUntil="garbage"')
+            end.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.recurrence_until_must_be_a_valid_date",
+              ),
+            )
+          end
+        end
+
+        context "when reminders are invalid" do
+          it "raises an error" do
+            expect { create_post_with_event(user, 'reminders="notification.1.fortnights"') }.to(
+              raise_error(
+                I18n.t(
+                  "discourse_post_event.errors.models.event.invalid_reminders",
+                  reminders: "notification.1.fortnights",
+                ),
+              ),
+            )
+          end
+        end
+
+        context "when there are too many notification reminders" do
+          it "raises an error" do
+            reminders = "notification.1.minutes,notification.2.minutes,notification.3.minutes"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+
+          it "counts reminders without a type as notification reminders" do
+            reminders = "1.minutes,2.minutes,notification.3.minutes"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+        end
+
+        context "when there are too many topic bump reminders" do
+          it "raises an error" do
+            reminders = "bumpTopic.1.hours,bumpTopic.2.hours,bumpTopic.3.hours"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.bump_topic",
+                count: 2,
+              ),
+            )
+          end
+        end
+
+        context "when each reminder type is at its limit" do
+          it "creates the event" do
+            reminders =
+              "notification.1.minutes,notification.2.minutes,bumpTopic.7.days,bumpTopic.1.days"
+
+            post = create_post_with_event(user, "reminders=\"#{reminders}\"").reload
+
+            expect(post.event.reminders).to eq(reminders)
+          end
+        end
+
+        context "when an existing event has more reminders than the limit" do
+          let(:reminders) { "notification.1.minutes,notification.2.minutes,notification.3.minutes" }
+          let!(:post) do
+            stub_const(
+              DiscourseEvents::Events::Event,
+              "MAX_REMINDERS_PER_TYPE",
+              { "notification" => 3, "bumpTopic" => 2 },
+            ) { create_post_with_event(user, "reminders=\"#{reminders}\"") }
+          end
+
+          it "allows editing the post without changing reminders" do
+            revised = PostRevisor.new(post, post.topic).revise!(user, raw: "#{post.raw}\nUpdated")
+
+            expect(revised).to eq(true)
+            expect(post.reload.event.reminders).to eq(reminders)
+          end
+
+          it "rejects changing reminders while still over the limit" do
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                user,
+                raw: post.raw.sub("notification.3.minutes", "notification.4.minutes"),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+        end
+
+        context "when url is too long" do
+          it "raises an error" do
+            url = "https://example.com/#{"a" * DiscourseEvents::Events::Event::MAX_URL_LENGTH}"
+
+            expect { create_post_with_event(user, "url=\"#{url}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.url.length",
+                maximum: DiscourseEvents::Events::Event::MAX_URL_LENGTH,
+              ),
+            )
+          end
+        end
+
+        context "when recording is not a web address" do
+          it "raises an error" do
+            expect {
+              create_post_with_event(user, 'recording="javascript:alert(1)"')
+            }.to raise_error(
+              I18n.t("discourse_post_event.errors.models.event.invalid_recording_url"),
+            )
+          end
+        end
+
+        context "when location is too long" do
+          it "raises an error" do
+            location = "a" * (DiscourseEvents::Events::Event::MAX_LOCATION_LENGTH + 1)
+
+            expect { create_post_with_event(user, "location=\"#{location}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.location.length",
+                maximum: DiscourseEvents::Events::Event::MAX_LOCATION_LENGTH,
+              ),
+            )
+          end
+        end
+      end
+
+      context "when the event sync fails unexpectedly" do
+        it "logs the failure" do
+          DiscourseEvents::Events::Event
+            .any_instance
+            .stubs(:update_with_params)
+            .raises(ActiveRecord::RecordNotSaved.new("boom"))
+
+          logger = track_log_messages { create_post_with_event(user) }
+
+          expect(logger.errors).to include(match(/Failed to sync event/))
         end
       end
 

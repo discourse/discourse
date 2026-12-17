@@ -1,3 +1,4 @@
+import { assert } from "@ember/debug";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { waitForClosedKeyboard } from "discourse/lib/wait-for-keyboard";
 import type Site from "discourse/models/site";
@@ -5,10 +6,13 @@ import type { CapabilitiesService } from "discourse/services/capabilities";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 import type {
+  InsertBlockOptions,
+  ReplaceTextOptions,
   SelectedText,
   SurroundOptions,
+  TextManipulation,
   ToolbarState,
-} from "./text-manipulation";
+} from "./text-manipulation.ts";
 
 type ToolbarCommand = (...args: unknown[]) => unknown;
 type ListHead = string | ((previous?: string) => string);
@@ -39,12 +43,21 @@ export interface ToolbarEvent {
   formatCode(): boolean | void;
   /** Adds text at the captured selection. */
   addText(text: string): void;
+  /** Inserts a standalone block in place of the captured selection. */
+  insertBlock(
+    block: string,
+    options?: Omit<InsertBlockOptions, "selected">
+  ): void;
   /** Applies a link to the captured selection. */
   applyLink(url: string): void;
   /** Toggles the editor's text direction. */
   toggleDirection(): void;
   /** Replaces matching text in the editor. */
-  replaceText(oldValue: string, newValue: string): void;
+  replaceText(
+    oldValue: string,
+    newValue: string,
+    options?: ReplaceTextOptions
+  ): void;
   /** Selects a text range. */
   selectText(from: number, length: number): void;
   /** Returns the editor's complete text value. */
@@ -76,8 +89,10 @@ export interface PopupMenuOption {
   showActiveIcon?: boolean;
   /** Reports whether the option matches the editor state. */
   active: (context: ToolbarStateContext) => boolean | undefined;
-  /** Invokes the option. */
-  action: (event: ToolbarEvent) => void;
+  /** Invokes a selectable option. */
+  action?: (event: ToolbarEvent) => void;
+  /** Choices displayed when the option opens a submenu. */
+  submenu?: PopupMenuOption[];
   /** Popup menu that owns the option. */
   menu?: string;
 }
@@ -113,7 +128,7 @@ export interface ToolbarButton {
   /** Whether the button keeps focus in the editor. */
   preventFocus?: boolean;
   /** Reports whether the button is available. */
-  condition: () => boolean;
+  condition: (event?: ToolbarEvent) => boolean;
   /** Whether the shortcut is omitted from the title. */
   hideShortcutInTitle?: boolean;
   /** Localized button title. */
@@ -130,11 +145,13 @@ export interface ToolbarButton {
   popupMenu?: PopupMenu;
   /** Custom handler for the button shortcut. */
   shortcutAction?: (event: ToolbarEvent) => void;
-  /** Whether the button is disabled. */
-  disabled?: boolean;
+  /** Whether the button is disabled, fixed or from the editor state. */
+  disabled?: boolean | ((context: ToolbarStateContext) => boolean);
+  /** Whether the user's preferences exclude the button from the toolbar. */
+  hiddenByUser?: boolean;
 }
 
-type ToolbarButtonAttrs = Omit<
+export type ToolbarButtonAttrs = Omit<
   Partial<ToolbarButton>,
   "action" | "condition" | "title"
 > & {
@@ -155,6 +172,8 @@ interface ToolbarGroup {
 }
 
 interface ToolbarContext {
+  /** The editor's text operations, whose state drives active and disabled buttons. */
+  textManipulation?: TextManipulation;
   newToolbarEvent?: (trimLeading?: boolean) => ToolbarEvent;
   send?: (actionName: string, event?: ToolbarEvent) => void;
   appEvents?: {
@@ -171,6 +190,8 @@ export interface ToolbarOptions {
   site?: Partial<Site>;
   /** Whether the link button is included. */
   showLink?: boolean;
+  /** Ids of the buttons the user has chosen to hide. Only honoured for ids in `HIDEABLE_BUTTONS`. */
+  hiddenButtons?: string[];
 }
 
 function getButtonLabel(labelKey: string, defaultLabel: string): string | null {
@@ -178,21 +199,265 @@ function getButtonLabel(labelKey: string, defaultLabel: string): string | null {
   return i18n(labelKey) === defaultLabel ? null : labelKey;
 }
 
+/** Resolves a button's `disabled` against the editor state it may depend on. */
+export function isButtonDisabled(
+  button: Pick<ToolbarButton, "disabled">,
+  context: ToolbarContext | undefined
+): boolean {
+  if (typeof button.disabled !== "function") {
+    return !!button.disabled;
+  }
+
+  return button.disabled({ state: context?.textManipulation?.state ?? {} });
+}
+
+/** Key bindings as the editor components take them; returning false consumes the key. */
+export type EditorKeymap = Record<
+  string,
+  (event: KeyboardEvent) => boolean | void
+>;
+
+/**
+ * Key bindings that run a toolbar's button and menu option shortcuts, for an
+ * editor component's `keymap`.
+ *
+ * @param toolbar - The toolbar whose shortcuts are bound.
+ * @param newToolbarEvent - Builds the event a shortcut acts on.
+ */
+export function shortcutKeymap(
+  toolbar: ToolbarBase,
+  newToolbarEvent: () => ToolbarEvent
+): EditorKeymap {
+  const keymap: EditorKeymap = {};
+
+  for (const [combo, button] of Object.entries(toolbar.shortcuts)) {
+    keymap[combo] = () => {
+      const event = newToolbarEvent();
+
+      if ("shortcutAction" in button && button.shortcutAction) {
+        const { condition } = button;
+        const allowed =
+          typeof condition === "function"
+            ? condition(event)
+            : (condition ?? true);
+        if (allowed) {
+          button.shortcutAction(event);
+        }
+      } else {
+        button.action?.(event);
+      }
+
+      return false;
+    };
+  }
+
+  return keymap;
+}
+
+/**
+ * Builds the event that toolbar actions receive, bound to an editor's text
+ * manipulation and the selection at the time of the call.
+ */
+export function buildToolbarEvent(
+  textManipulation: TextManipulation,
+  {
+    trimLeading,
+    getText = () => textManipulation.value,
+  }: { trimLeading?: boolean; getText?: () => string } = {}
+): ToolbarEvent {
+  const selected = textManipulation.getSelected(trimLeading, {
+    lineVal: true,
+  });
+
+  return {
+    commands: textManipulation.commands,
+    state: textManipulation.state,
+    selected,
+    selectText: (from, length) =>
+      textManipulation.selectText(from, length, { scroll: false }),
+    applySurround: (head, tail, exampleKey, opts) =>
+      textManipulation.applySurround(selected, head, tail, exampleKey, opts),
+    applyList: (head, exampleKey, opts) =>
+      textManipulation.applyList(selected, head, exampleKey, opts),
+    applyHeading: (level, exampleKey) =>
+      textManipulation.applyHeading(selected, level, exampleKey),
+    formatCode: () => textManipulation.formatCode(),
+    addText: (text) => textManipulation.addText(selected, text),
+    insertBlock: (block, options) =>
+      textManipulation.insertBlock(block, { ...options, selected }),
+    applyLink: (url) => textManipulation.applyLink(url),
+    getText,
+    toggleDirection: () => textManipulation.toggleDirection(),
+    replaceText: (oldVal, newVal, opts) =>
+      textManipulation.replaceText(oldVal, newVal, opts),
+  };
+}
+
+/** Turns the selection into a bulleted list, or toggles an existing one. */
+export function applyBulletList(toolbarEvent: ToolbarEvent): void {
+  if (
+    !toolbarEvent.commands?.toggleBulletList ||
+    !toolbarEvent.commands.toggleBulletList()
+  ) {
+    toolbarEvent.applyList("* ", "list_item");
+  }
+}
+
+/** Turns the selection into a numbered list, or toggles an existing one. */
+export function applyOrderedList(toolbarEvent: ToolbarEvent): void {
+  if (
+    !toolbarEvent.commands?.toggleOrderedList ||
+    !toolbarEvent.commands.toggleOrderedList()
+  ) {
+    toolbarEvent.applyList(
+      (i) => (!i ? "1. " : `${parseInt(i, 10) + 1}. `),
+      "list_item"
+    );
+  }
+}
+
+/**
+ * Formatting button definitions shared by composer toolbars, so every editor
+ * formats the same way. Each takes overrides such as the group.
+ */
+export const formattingButtons = {
+  bold: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => {
+    const label = getButtonLabel("composer.bold_label", "B");
+    return {
+      id: "bold",
+      icon: label ? null : "bold",
+      label,
+      shortcut: "B",
+      trimLeading: true,
+      perform: (e) => e.applySurround("**", "**", "bold_text"),
+      active: ({ state }) => state.inBold,
+      ...attrs,
+    };
+  },
+
+  italic: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => {
+    const label = getButtonLabel("composer.italic_label", "I");
+    return {
+      id: "italic",
+      icon: label ? null : "italic",
+      label,
+      shortcut: "I",
+      trimLeading: true,
+      perform: (e) => e.applySurround("*", "*", "italic_text"),
+      active: ({ state }) => state.inItalic,
+      ...attrs,
+    };
+  },
+
+  strikethrough: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "strikethrough",
+    icon: "strikethrough",
+    trimLeading: true,
+    perform: (e) => e.applySurround("~~", "~~", "strikethrough_text"),
+    active: ({ state }) => state.inStrikethrough,
+    ...attrs,
+  }),
+
+  link: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "link",
+    icon: "link",
+    shortcut: "K",
+    trimLeading: true,
+    active: ({ state }) => state.inLink,
+    ...attrs,
+  }),
+
+  blockquote: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "blockquote",
+    icon: "quote-right",
+    shortcut: "Shift+9",
+    perform: (e) =>
+      e.applyList("> ", "blockquote_text", {
+        applyEmptyLines: true,
+        multiline: true,
+      }),
+    active: ({ state }) => state.inBlockquote,
+    ...attrs,
+  }),
+
+  code: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "code",
+    icon: "code",
+    shortcut: "E",
+    trimLeading: true,
+    perform: (e) => e.formatCode(),
+    active: ({ state }) => state.inCode || state.inCodeBlock,
+    // code would turn the preview back into a bare url
+    disabled: ({ state }) => !!state.inOnebox,
+    ...attrs,
+  }),
+
+  bulletList: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "bullet-list",
+    icon: "list-ul",
+    title: "composer.ulist_title",
+    perform: applyBulletList,
+    active: ({ state }) => state.inBulletList,
+    ...attrs,
+  }),
+
+  orderedList: (attrs: ToolbarButtonAttrs = {}): ToolbarButtonAttrs => ({
+    id: "ordered-list",
+    icon: "list-ol",
+    title: "composer.olist_title",
+    perform: applyOrderedList,
+    active: ({ state }) => state.inOrderedList,
+    ...attrs,
+  }),
+};
+
+/**
+ * Core buttons a user may remove from the composer toolbar, with the translation
+ * key naming each one. Buttons outside this list — including every button
+ * contributed by a plugin — are always shown.
+ */
+export const HIDEABLE_BUTTONS = [
+  { id: "bold", label: "composer.bold_title" },
+  { id: "italic", label: "composer.italic_title" },
+  { id: "heading", label: "composer.text_size_title" },
+  { id: "link", label: "composer.link_title" },
+  { id: "blockquote", label: "composer.blockquote_title" },
+  { id: "code", label: "composer.code_title" },
+  { id: "list", label: "composer.list_title" },
+  { id: "toggle-direction", label: "composer.toggle_direction" },
+  { id: "emoji", label: "composer.emoji" },
+  { id: "gifs", label: "gifs.composer_title" },
+  {
+    id: "post-language-selector",
+    label: "post.localizations.post_language_selector.title",
+  },
+];
+
+const HIDEABLE_BUTTON_IDS = new Set(HIDEABLE_BUTTONS.map(({ id }) => id));
+
 const DEFAULT_GROUP = "main";
 
 export class ToolbarBase {
   /** Buttons and menu options keyed by keyboard shortcut. */
   shortcuts: Record<string, ToolbarButton | PopupMenuOption>;
+
   /** Editor callbacks used by toolbar actions. */
   context: ToolbarContext;
+
   /** Ordered groups rendered by the toolbar. */
   groups: ToolbarGroup[];
+
   /** Client settings used to configure toolbar behavior. */
   siteSettings: Record<string, unknown>;
+
   /** Browser capabilities used to configure toolbar behavior. */
   capabilities: Partial<CapabilitiesService>;
+
   /** Site state used to configure toolbar behavior. */
   site: Partial<Site>;
+
+  /** Ids of the buttons the user has chosen to hide, read once when the toolbar is built. */
+  hiddenButtons: string[];
 
   constructor(opts: ToolbarOptions = {}) {
     this.shortcuts = {};
@@ -201,6 +466,7 @@ export class ToolbarBase {
     this.siteSettings = opts.siteSettings || {};
     this.capabilities = opts.capabilities || {};
     this.site = opts.site || {};
+    this.hiddenButtons = opts.hiddenButtons || [];
   }
 
   /** Adds a button to its configured toolbar group. */
@@ -220,8 +486,16 @@ export class ToolbarBase {
     createdButton.tabindex ??= "-1";
     createdButton.className ||= buttonAttrs.id;
     createdButton.condition ||= () => true;
+    createdButton.hiddenByUser =
+      buttonAttrs.id !== undefined &&
+      HIDEABLE_BUTTON_IDS.has(buttonAttrs.id) &&
+      this.hiddenButtons.includes(buttonAttrs.id);
 
     createdButton.action = async () => {
+      if (isButtonDisabled(createdButton, this.context)) {
+        return;
+      }
+
       if (buttonAttrs.popupMenu) {
         await waitForClosedKeyboard(this.capabilities, this.site);
       }
@@ -232,7 +506,9 @@ export class ToolbarBase {
 
       const actionFn =
         buttonAttrs.action ?? buttonAttrs.sendAction ?? buttonAttrs.perform;
-      actionFn?.(toolbarEvent);
+      // Undefined only on a toolbar without a context, such as the rich editor's
+      // floating toolbars, whose actions take no arguments.
+      actionFn?.(toolbarEvent as ToolbarEvent);
 
       // appEvents is only available on the main toolbar
       // only custom plugins listen to this event
@@ -251,8 +527,7 @@ export class ToolbarBase {
       createdButton.shortcutKeys = `mod+${buttonAttrs.shortcut}`;
       createdButton.hideShortcutInTitle = buttonAttrs.hideShortcutInTitle;
 
-      // These shortcuts are actually bound in the keymap inside
-      // components/d-editor.gjs
+      // bound by `shortcutKeymap`
       this.shortcuts[
         `${PLATFORM_KEY_MODIFIER}+${buttonAttrs.shortcut}`.toLowerCase()
       ] = createdButton;
@@ -263,15 +538,19 @@ export class ToolbarBase {
     // Popup menu option item shortcut bindings and title text.
     if (buttonAttrs.popupMenu) {
       // Default action passes toolbarEvent to option.action
-      buttonAttrs.popupMenu.action ??= (option) =>
-        option.action(this.context.newToolbarEvent());
+      buttonAttrs.popupMenu.action ??= (option) => {
+        assert(
+          "A popup menu needs a toolbar with a context",
+          this.context.newToolbarEvent
+        );
+        option.action?.(this.context.newToolbarEvent());
+      };
 
       buttonAttrs.popupMenu.options()?.forEach((option) => {
         if (option.shortcut) {
           option.shortcutKeys = `mod+${option.shortcut}`;
 
-          // These shortcuts are actually bound in the keymap inside
-          // components/d-editor.gjs
+          // bound by `shortcutKeymap`
           this.shortcuts[
             `${PLATFORM_KEY_MODIFIER}+${option.shortcut}`.toLowerCase()
           ] = option;
@@ -311,6 +590,10 @@ export class ToolbarBase {
  * Standard editor toolbar with default buttons
  */
 export default class Toolbar extends ToolbarBase {
+  /** Always complete: the editor that creates this toolbar installs itself as the context. */
+  declare context: ToolbarContext &
+    Required<Pick<ToolbarContext, "newToolbarEvent" | "send">>;
+
   #listOptions?: PopupMenuOption[];
 
   constructor(opts: ToolbarOptions) {
@@ -322,31 +605,8 @@ export default class Toolbar extends ToolbarBase {
       { group: "extras", buttons: [] },
     ];
 
-    const boldLabel = getButtonLabel("composer.bold_label", "B");
-    const boldIcon = boldLabel ? null : "bold";
-    this.addButton({
-      id: "bold",
-      group: "fontStyles",
-      icon: boldIcon,
-      label: boldLabel,
-      shortcut: "B",
-      trimLeading: true,
-      perform: (e) => e.applySurround("**", "**", "bold_text"),
-      active: ({ state }) => state.inBold,
-    });
-
-    const italicLabel = getButtonLabel("composer.italic_label", "I");
-    const italicIcon = italicLabel ? null : "italic";
-    this.addButton({
-      id: "italic",
-      group: "fontStyles",
-      icon: italicIcon,
-      label: italicLabel,
-      shortcut: "I",
-      trimLeading: true,
-      perform: (e) => e.applySurround("*", "*", "italic_text"),
-      active: ({ state }) => state.inItalic,
-    });
+    this.addButton(formattingButtons.bold({ group: "fontStyles" }));
+    this.addButton(formattingButtons.italic({ group: "fontStyles" }));
 
     this.addButton({
       id: "heading",
@@ -360,7 +620,10 @@ export default class Toolbar extends ToolbarBase {
           return true;
         }
 
-        if (!state.inHeading || state.inHeadingLevel > 4) {
+        if (
+          !state.inHeading ||
+          (state.inHeadingLevel !== undefined && state.inHeadingLevel > 4)
+        ) {
           return false;
         }
 
@@ -371,7 +634,7 @@ export default class Toolbar extends ToolbarBase {
           return "discourse-text";
         }
 
-        if (state.inHeadingLevel > 4) {
+        if (state.inHeadingLevel !== undefined && state.inHeadingLevel > 4) {
           return "discourse-text";
         }
 
@@ -380,7 +643,7 @@ export default class Toolbar extends ToolbarBase {
       title: "composer.text_size_title",
       popupMenu: {
         options: () => {
-          const headingOptions = [];
+          const headingOptions: PopupMenuOption[] = [];
           for (let headingLevel = 1; headingLevel <= 4; headingLevel++) {
             headingOptions.push({
               name: `heading-${headingLevel}`,
@@ -445,40 +708,18 @@ export default class Toolbar extends ToolbarBase {
     });
 
     if (opts.showLink) {
-      this.addButton({
-        id: "link",
-        icon: "link",
-        group: "insertions",
-        shortcut: "K",
-        trimLeading: true,
-        sendAction: (event) => this.context.send("showLinkModal", event),
-        active: ({ state }) => state.inLink,
-      });
+      this.addButton(
+        formattingButtons.link({
+          group: "insertions",
+          sendAction: (event) => this.context.send("showLinkModal", event),
+        })
+      );
     }
 
-    this.addButton({
-      id: "blockquote",
-      group: "insertions",
-      icon: "quote-right",
-      shortcut: "Shift+9",
-      perform: (e) =>
-        e.applyList("> ", "blockquote_text", {
-          applyEmptyLines: true,
-          multiline: true,
-        }),
-      active: ({ state }) => state.inBlockquote,
-    });
+    this.addButton(formattingButtons.blockquote({ group: "insertions" }));
 
     if (!this.capabilities.touch) {
-      this.addButton({
-        id: "code",
-        group: "insertions",
-        shortcut: "E",
-        icon: "code",
-        trimLeading: true,
-        perform: (e) => e.formatCode(),
-        active: ({ state }) => state.inCode || state.inCodeBlock,
-      });
+      this.addButton(formattingButtons.code({ group: "insertions" }));
     }
 
     this.addButton({
@@ -524,14 +765,7 @@ export default class Toolbar extends ToolbarBase {
         shortcut: "Shift+8",
         showActiveIcon: true,
         active: ({ state }) => state?.inBulletList,
-        action: (toolbarEvent) => {
-          if (
-            !toolbarEvent.commands?.toggleBulletList ||
-            !toolbarEvent.commands.toggleBulletList()
-          ) {
-            toolbarEvent.applyList("* ", "list_item");
-          }
-        },
+        action: applyBulletList,
       },
       {
         name: "list-ordered",
@@ -540,17 +774,7 @@ export default class Toolbar extends ToolbarBase {
         shortcut: "Shift+7",
         showActiveIcon: true,
         active: ({ state }) => state?.inOrderedList,
-        action: (toolbarEvent) => {
-          if (
-            !toolbarEvent.commands?.toggleOrderedList ||
-            !toolbarEvent.commands.toggleOrderedList()
-          ) {
-            toolbarEvent.applyList(
-              (i) => (!i ? "1. " : `${parseInt(i, 10) + 1}. `),
-              "list_item"
-            );
-          }
-        },
+        action: applyOrderedList,
       },
       ...customPopupMenuOptions.filter((option) => option.menu === "list"),
     ];

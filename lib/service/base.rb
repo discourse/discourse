@@ -61,9 +61,13 @@
 #     #   end
 #
 #     # @!scope class
-#     # @!method params(name = :default, default_values_from: nil, &block)
+#     # @!method params(name = :default, default_values_from: nil, base_class: Service::ContractBase, from_resource: nil, only: nil, except: nil, &block)
 #     # @param name [Symbol] name for this contract
 #     # @param default_values_from [Symbol] name of the model to get default values from
+#     # @param base_class [Class] base class for the contract
+#     # @param from_resource [Class] resource whose writable names and types are imported
+#     # @param only [Array<String, Symbol>] writable names to import
+#     # @param except [Array<String, Symbol>] writable names to exclude from the import
 #     # @param block [Proc] a block containing validations
 #     # Checks the validity of the input parameters.
 #     # Implements ActiveModel::Validations and ActiveModel::Attributes.
@@ -101,7 +105,8 @@
 #     #   end
 #
 #     # @!scope class
-#     # @!method transaction(&block)
+#     # @!method transaction(requires_new: false, &block)
+#     # @param requires_new [Boolean] isolate the steps with a savepoint when a transaction is already open
 #     # @param block [Proc] a block containing steps to be run inside a transaction
 #     # Runs steps inside a DB transaction.
 #     #
@@ -270,17 +275,7 @@ module Service
     private
 
     def initialize_params
-      klass =
-        Data.define(*context[:params].keys) do
-          alias to_hash to_h
-
-          delegate :slice, :merge, to: :to_h
-
-          def method_missing(*)
-            nil
-          end
-        end
-      context[:params] = klass.new(*context[:params].values)
+      context[:params] = RawParams.new(context[:params])
     end
   end
 end

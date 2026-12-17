@@ -1,5 +1,11 @@
 import processNode from "discourse/lib/process-node";
 
+/**
+ * @typedef {object} NestedPostNode
+ * @property {import("discourse/models/post").default} post
+ * @property {NestedPostNode[]} children
+ * @property {number | string} _renderKey
+ */
 export function processNestedRootResponse({
   data,
   params,
@@ -22,6 +28,7 @@ export function processNestedRootResponse({
     rootNodes,
     page: data.page || 0,
     hasMoreRoots: data.has_more_roots || false,
+    totalRootCount: data.total_root_count ?? rootNodes.length,
     sort: data.sort || siteSettings.nested_replies_default_sort || "top",
     effectiveSort:
       data.effective_sort ||
@@ -33,13 +40,13 @@ export function processNestedRootResponse({
     postNumber: params.post_number ? Number(params.post_number) : null,
     context: params.context ?? null,
     contextMode: false,
-    contextChain: null,
-    initialFocusedPath: [],
-    targetPostNumber: null,
+    contextChain: /** @type {NestedPostNode | null} */ (null),
+    initialFocusedPath: /** @type {NestedPostNode[]} */ ([]),
+    targetPostNumber: /** @type {number | null} */ (null),
     contextNoAncestors: false,
     ancestorsTruncated: false,
-    topAncestorPostNumber: null,
-    newRootPostIds: [],
+    topAncestorPostNumber: /** @type {number | null} */ (null),
+    newRootPostIds: /** @type {number[]} */ ([]),
     editingTopic: false,
   };
 }
@@ -86,14 +93,14 @@ export function processNestedContextResponse({
     opPost,
     sort,
     effectiveSort: data.effective_sort || sort,
-    pinnedPostIds: [],
+    pinnedPostIds: /** @type {number[]} */ ([]),
     messageBusLastId: data.message_bus_last_id,
-    postNumber: Number(params.post_number),
+    postNumber: targetNode.post.post_number,
     context: params.context ?? null,
     contextMode: true,
     contextChain: chainTip,
     initialFocusedPath: focusedPath,
-    targetPostNumber: Number(params.post_number),
+    targetPostNumber: targetNode.post.post_number,
     contextNoAncestors: noAncestors,
     ancestorsTruncated: data.ancestors_truncated || false,
     topAncestorPostNumber:
@@ -101,7 +108,8 @@ export function processNestedContextResponse({
     rootNodes: [chainTip],
     page: 0,
     hasMoreRoots: false,
-    newRootPostIds: [],
+    totalRootCount: 1,
+    newRootPostIds: /** @type {number[]} */ ([]),
     editingTopic: false,
   };
 }
@@ -115,8 +123,13 @@ function hydrateCategories(site, data) {
 }
 
 function buildNestedTopic(store, data) {
-  const topic = store.createRecord("topic", data.topic);
+  const { details, ...topicAttrs } = data.topic || {};
+  const topic = store.createRecord("topic", topicAttrs);
   topic.set("is_nested_view", true);
+  if (details) {
+    topic.details.set("topic", topic);
+    topic.details.updateFromJson(details);
+  }
 
   // Suggested/related are piggybacked at top-level on whichever response has
   // has_more_roots=false.

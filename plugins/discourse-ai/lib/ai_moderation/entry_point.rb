@@ -14,9 +14,15 @@ module DiscourseAi
           DiscourseAi::AiModeration::SpamScanner.after_cooked_post(post)
         end
 
-        plugin.on(:site_setting_changed) do |name, _old_value, new_value|
+        plugin.on(:site_setting_changed) do |name, old_value, new_value|
           if name == :ai_spam_detection_enabled && new_value
             DiscourseAi::AiModeration::SpamScanner.ensure_flagging_user!
+          elsif %i[
+                ai_reviewable_action_suggestions_enabled
+                ai_reviewable_action_decision_model
+              ].include?(name) && old_value.blank? && Jobs::SuggestReviewableAction.enabled? &&
+                !Jobs::ReviewableSuggestionsBackfill.paused?
+            Jobs.enqueue(Jobs::ReviewableSuggestionsBackfill)
           end
         end
 

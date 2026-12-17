@@ -20,7 +20,7 @@ module DiscourseAi
         end
 
         def default_options
-          { max_tokens: 2000, model: llm_model.name }
+          { model: llm_model.name }
         end
 
         def provider_id
@@ -60,7 +60,7 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json" }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def decode_chunk(chunk)

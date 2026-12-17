@@ -22,6 +22,8 @@ class PostCreator
   #   post_type               - Whether this is a regular post or moderator post.
   #   no_bump                 - Do not cause this post to bump the topic.
   #   cooking_options         - Options for rendering the text
+  #   rendering_user_id       - User whose permissions bound rendering without changing authorship
+  #   system_generated_post_length_overhead - Extra raw length added by trusted automation
   #   cook_method             - Method of cooking the post.
   #                               :regular - Pass through Markdown parser and strip bad HTML
   #                               :raw_html - Perform no processing
@@ -35,6 +37,7 @@ class PostCreator
   #                             call `enqueue_jobs` after the transaction is committed.
   #   hidden_reason_id        - Reason for hiding the post (optional)
   #   skip_validations        - Do not validate any of the content in the post
+  #   skip_rate_limits        - Do not apply the author's post rate limits
   #   skip_staff_author_pm_membership_sync - Do not add the post author to private message allowed users when a staff guardian authorizes the post
   #   draft_key               - the key of the draft we are creating (will be deleted on success)
   #   advance_draft           - Destroy draft after creating post or topic
@@ -101,7 +104,8 @@ class PostCreator
     @topic = nil
     @post = nil
 
-    if @user.suspended? && !skip_validations?
+    group_inbox_email = @opts[:via_email] && @opts[:is_group_inbox_message]
+    if @user.suspended? && !skip_validations? && !group_inbox_email
       errors.add(:base, I18n.t(:user_is_suspended))
       return false
     end
@@ -200,6 +204,8 @@ class PostCreator
   end
 
   def create
+    raise Discourse::SiteArchived if SiteSetting.site_archived
+
     if valid?
       transaction do
         build_post_stats
@@ -295,7 +301,7 @@ class PostCreator
   def self.before_create_tasks(post)
     set_reply_info(post)
 
-    post.word_count = post.raw.scan(/[[:word:]]+/).size
+    post.word_count = Post.count_words(post.raw)
 
     post.post_number ||=
       Topic.next_post_number(
@@ -530,7 +536,7 @@ class PostCreator
         attrs[:last_posted_at] = @post.created_at
         attrs[:last_post_user_id] = @post.user_id
         attrs[:word_count] = (@topic.word_count || 0) + @post.word_count
-        attrs[:excerpt] = @post.excerpt_for_topic if new_topic?
+        attrs[:excerpt] = @post.excerpt_for_topic if new_topic? && !@post.hidden?
       end
 
       attrs[:bumped_at] = @post.created_at unless @post.no_bump
@@ -574,6 +580,8 @@ class PostCreator
       post_type
       no_bump
       cooking_options
+      rendering_user_id
+      system_generated_post_length_overhead
       image_sizes
       acting_user
       invalidate_oneboxes
@@ -583,6 +591,10 @@ class PostCreator
       action_code
       locale
     ].each { |a| post.public_send("#{a}=", @opts[a]) if @opts[a].present? }
+
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = @opts[:acting_user] || @user
+    end
 
     post.extract_quoted_post_numbers
 
@@ -607,7 +619,7 @@ class PostCreator
   end
 
   def save_post
-    @post.disable_rate_limits! if skip_validations?
+    @post.disable_rate_limits! if skip_validations? || @opts[:skip_rate_limits]
     @post.skip_validation = skip_validations?
     saved = @post.save
     rollback_from_errors!(@post) unless saved

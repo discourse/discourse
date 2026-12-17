@@ -6,6 +6,22 @@
 
 fa_IR:
   js:
+    dsa_notice:
+      choice_title: "غیرقانونی است"
+      title: "گزارش محتوای ناقض قانون"
+      email: "آدرس ایمیل"
+    code_editor:
+      search:
+        replace: "جایگزینی"
+        next: "بعدی"
+        previous: "پیشین"
+        close: "بستن"
+      fold:
+        to: "به"
+      liquid:
+        sections:
+          tags: "برچسب‌ها"
+          filters: "فیلترها"
     user_api_key:
       authorize: "اجازه دادن"
       deny: "لغو"
@@ -25,6 +41,7 @@ fa_IR:
     access_control:
       manage:
         access_permission_editor: "ویرایشگر"
+        access_permission_owner: "مالک"
         access_permission_remove: "پاک کردن"
     number:
       format:
@@ -211,7 +228,6 @@ fa_IR:
       sk:
         name: اسلوواکی
     share:
-      topic_html: 'موضوع: <span class="topic-title">%{topicTitle}</span>'
       post: "نوشته #%{postNumber} توسط @%{username}"
       close: "بستن"
       twitter: "هم‌رسانی در X"
@@ -259,12 +275,18 @@ fa_IR:
     topic_admin_menu: "اقدامات موضوع"
     skip_to_main_content: "رفتن به محتوای اصلی"
     skip_user_nav: "پرش به محتوای نمایه"
+    reorder:
+      move_up: "انتقال به بالا"
+      move_down: "انتقال به پایین"
+      move_to: "انتقال به"
+      position: "%{position} از %{total}"
     emails_are_disabled: "تمام ایمیل‌های خروجی به صورت کلی توسط مدیر قطع شده است. هیچگونه ایمیل اگاه سازی ارسال نخواهد شد."
     emails_are_disabled_non_staff: "ایمیل خروجی برای کاربران غیرهمکار غیرفعال شده است."
     software_update_prompt:
       message: "ما این سایت را به روز کرده ایم، <span>لطفاً آن را بازخوانی کنید</span> تا همه چیز به خوبی کار کند."
       dismiss: "رد کردن"
     back_button: "بازگشت"
+    confirm_button: "تایید"
     welcome_banner:
       header:
         new_members: "خوش آمدید، %{preferred_display_name}!"
@@ -355,9 +377,6 @@ fa_IR:
     max_of_count:
       one: "حداکثر %{count}"
       other: "حداکثر %{count}"
-    character_count:
-      one: "%{count} نویسه"
-      other: "%{count} نویسه"
     period_chooser:
       aria_label: "فیلتر بر اساس دوره زمانی"
     related_messages:
@@ -368,20 +387,15 @@ fa_IR:
       title: "موضوعات جدید و خوانده نشده"
       pill: "پیشنهادی"
       pm_title: "پیام‌های پیشنهادی"
-    admin_onboarding_banner:
-      start_posting:
-        back: "بازگشت"
     design_wizard:
       back: "بازگشت"
       next: "بعدی"
       sections:
-        theme: "قالب"
         homepage: "صفحه اصلی"
       theme:
         selected: "انتخاب شده"
-      colors:
-        light: "روشن"
-        dark: "تیره"
+      fonts:
+        base_font: "Body"
       homepage:
         topics: "موضوعات"
         categories: "دسته‌بندی‌ها"
@@ -604,6 +618,8 @@ fa_IR:
       title:
         search: "جستجو برای یک پیام"
         placeholder: "عنوان پیام، لینک و یا آیدی آن را اینجا وارد کنید"
+    dsa_statements:
+      category: "دسته‌بندی"
     review:
       show_more: "نمایش بیشتر"
       show_less: "نمایش کمتر"
@@ -617,23 +633,6 @@ fa_IR:
         reviewable_known_source: "%{reviewableType} (از افزونه '%{pluginName}')"
         ignore_all: "چشم‌پوشی از همه"
         enable_plugins: "فعال‌سازی افزونه"
-      explain:
-        why: "توضیح دهید که چرا این مورد در صف پایان یافت"
-        formula: "فرمول"
-        subtotal: "جمع جزء"
-        total: "مجموع"
-        min_score_visibility: "حداقل امتیاز برای دیده شدن"
-        score_to_hide: "امتیاز برای پنهان کردن پست"
-        take_action_bonus:
-          name: "اقدام كرد"
-          title: "زمانی که یکی از کارمندان انتخاب می کند که اقدام کند، پرچم یک امتیاز می دهد."
-        user_accuracy_bonus:
-          name: "دقت کاربر"
-          title: "کاربرانی که پرچم آن ها به طور گروهی پذیرفته شده است، یک امتیاز دریافت می کنند."
-        trust_level_bonus:
-          name: "سطح اعتماد"
-        type_bonus:
-          name: "امتیاز را وارد کنید"
       revise_and_reject_post:
         title: "تجدید نظر کردن"
         reason: "دلیل"
@@ -681,19 +680,6 @@ fa_IR:
         scrub_record:
           reason_placeholder: "دلیل..."
           cancel_button: "انصراف"
-      user_percentage:
-        summary:
-          one: "%{agreed}، %{disagreed}، %{ignored} (از پرچم آخر)"
-          other: "%{agreed}، %{disagreed}، %{ignored} (از %{count} پرچم آخر)"
-        agreed:
-          one: "%{count}% موافقت شده"
-          other: "%{count}% موافقت شده"
-        disagreed:
-          one: "%{count}% موافقت نشده"
-          other: "%{count}% موافقت نشده"
-        ignored:
-          one: "%{count}% صرف نظر شده"
-          other: "%{count}% صرف نظر شده"
       topics:
         topic: "موضوعات"
         reviewable_count: "تعداد"
@@ -776,6 +762,8 @@ fa_IR:
         delimiter: "یا"
         something_else_wrong: "آیا مشکلی در %{reviewable_type} وجود دارد؟"
       types:
+        reviewable_flagged_profile:
+          noun: "پروفایل"
         reviewable_flagged_post:
           title: "نوشته پرچم شده"
           flagged_by: "پرچم شده توسط"
@@ -797,6 +785,9 @@ fa_IR:
       user_label: "کاربر"
       timeline:
         target_deleted: "نوشته حذف شده"
+      author_penalty:
+        toast:
+          undo: "بی‌اثر کردن"
       notes:
         delete: "حذف"
       topic_label: "موضوع"
@@ -851,6 +842,8 @@ fa_IR:
       this_weekend: "آخر هفته"
       start_of_next_business_week: "دوشنبه"
       start_of_next_business_week_alt: "دوشنبه بعدی"
+      start_of_next_business_week_saturday: "شنبه"
+      start_of_next_business_week_sunday: "یک‌شنبه"
       next_week: "هفته بعد"
       two_weeks: "دو هفته"
       next_month: "ماه بعد"
@@ -1246,6 +1239,23 @@ fa_IR:
         rate_limit_error: "بایگانی حساب را فقط یک بار در روز می‌توان بارگیری کرد. لطفاً فردا دوباره امتحان کنید."
       new_private_message: "پیام جدید"
       private_message: "پیام"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "بازدیدها"
+        visit_days:
+          one: "%{formatted_number} روز"
+          other: "%{formatted_number} روز"
+        replies: "پاسخ‌ها"
+        more_groups: "+%{count} مورد دیگر"
+        trust_level: "سطح اعتماد"
+        featured_topic_replies:
+          one: "%{formatted_number} پاسخ"
+          other: "%{formatted_number} پاسخ"
+        featured_topic_likes:
+          one: "%{formatted_number} پسندیده"
+          other: "%{formatted_number} پسندیده"
       private_messages: "پیام‌ها"
       upcoming_changes:
         for_user:
@@ -1382,7 +1392,6 @@ fa_IR:
       admin: "%{user} یک مدیر ارشد است"
       moderator_tooltip: "این کاربر یک ناظر است"
       admin_tooltip: "این کاربر یک ادمین است"
-      silenced_tooltip: "صدای این کاربر قطع شده است"
       suspended_notice: "این کاربر تا %{date} در وضعیت معلق است."
       suspended_permanently: "این کاربر معلق شده."
       suspended_reason: "دلیل: "
@@ -1440,6 +1449,16 @@ fa_IR:
       tracked_topics_link: "نمایش"
       automatically_unpin_topics: "برداشتن پین موضوعات وقتی به پایین صفحه رسیدم"
       apps: "برنامه‌ها"
+      mcp_authorizations:
+        endpoint: "منبع"
+        scopes: "دامنه‌ها"
+        details: "جزئیات"
+        last_used: "آخرین استفاده"
+        never: "هرگز"
+        status: "وضعیت"
+        statuses:
+          active: "فعال"
+          revoked: "ابطال شد"
       revoke_access: "لغو دسترسی"
       undo_revoke_access: "بازنشانی لغو دسترسی"
       api_approved: "تایید شده:"
@@ -1608,9 +1627,6 @@ fa_IR:
         show_key_description: "دستی وارد کنید"
         short_description: |
           از حساب خود با کدهای امنیتی یکبار مصرف یا کلیدهای امنیتی فیزیکی محافظت کنید.
-        extended_description: |
-          احراز هویت دو مرحله‌ای امنیت بیشتری به حساب کاربری شما م‌یدهد، چرا که یک توکن یک بار مصرف علاوه بر رمز عبور خود خواهید داشت. توکن‌ها در ابزارهای <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>اندروید</a> و <a href="https://www.google.com/search?q=authenticator+apps+for+ios">IOS</a> قابل تولید هستند.
-        oauth_enabled_warning: "دقت کنید وقتی احراز هویت دوعامله فعال شود، ورود با حساب شبکه های اجتماعی به حساب کاربری شما از کار میفتد."
         use: "از اپلیکیشن احراز هویت استفاده کنید"
         enforced_with_oauth_notice: "شما باید احراز هویت دو مرحله ای را فعال کنید. فقط هنگام ورود به سیستم با رمز عبور از شما خواسته می شود که از آن استفاده کنید، نه با احراز هویت خارجی یا روش های ورود به سیستم از طریق شبکه‌های اجتماعی."
         enforced_notice: "شما باید احراز هویت دو عامله را قبل از دسترسی به سایت فعال کنید"
@@ -1663,7 +1679,6 @@ fa_IR:
         never_used: "هرگز استفاده نشده است"
         not_allowed_error: "فرآیند ثبت کلید عبور یا به پایان رسیده، یا لغو شده است و یا مجاز نیست."
         already_added_error: "شما قبلا این کلید عبور را ثبت کرده اید. لازم نیست دوباره آن را ثبت کنید."
-        confirm_button: "یا از کلید عبور استفاده کنید"
       change_about:
         title: "تغییر «درباره‌ی من»"
         error: "در فرآیند تغییر این مقدار خطایی روی داد."
@@ -1707,7 +1722,6 @@ fa_IR:
         upload_title: "تصویرتان را بارگذاری کنید"
         image_is_not_a_square: "اخطار: ما تصویر شما را بریدیم; طول و عرض برابر نبود."
         logo_small: "لوگو کوچک سایت. به طور پیش‌فرض استفاده می‌شود."
-        use_custom: "یا یک آواتار سفارشی بارگذاری کنید:"
       change_profile_background:
         title: "سربرگ نمایه"
         instructions: "سرصفحه های نمایه در مرکز قرار می گیرند و دارای عرض پیش فرض ۱۱۱۰ پیکسل هستند."
@@ -1889,7 +1903,6 @@ fa_IR:
         watch_topic: "موضوع را دنبال کنید"
         track_topic: "موضوع را پیگیری کنید"
         do_nothing: "هیچ کاری نکن"
-      topics_unread_when_closed: "موضوعات خوانده نشده را در صورت بسته شدن در نظر بگیر"
       invited:
         title: "دعوت‌ها"
         pending_tab: "در انتظار"
@@ -2029,6 +2042,7 @@ fa_IR:
         cannot_send_password_reset_email: "ایمیل بازنشانی رمز عبور ارسال نشد."
         instructions: "لطفاً هویت خود را برای تکمیل این اقدام تأیید کنید."
         fine_print: "از شما می خواهیم هویت خود را تأیید کنید زیرا این یک اقدام بالقوه حساس است. پس از احراز هویت، تنها پس از چند ساعت عدم فعالیت، از شما خواسته می شود دوباره احراز هویت کنید."
+        confirm_code: "تایید"
       password:
         title: "رمزعبور"
         too_short:
@@ -2262,7 +2276,7 @@ fa_IR:
       hide_forever: "نه ممنون"
       hidden_for_session: "بسیار خوب، فردا از شما سؤال می‌کنم. شما همیشه می‌توانید از«ورود به سیستم» نیز برای ساخت یک حساب کاربری استفاده کنید."
       intro: "سلام! :heart_eyes: به نظر میاد شما از بحث لذت می‌برید، اما هنوز برای یک حساب کاربری ثبت نام نکرده‌اید."
-      value_prop: "از پیمایش در پستی که قبلا خوانده‌اید خسته شده اید؟ وقتی یک حساب کاربری ایجاد می‌کنید، همیشه به همان جایی که آن را رها کرده بودید برمی‌گردید. با یک حساب کاربری همچنین می توانید از پاسخ‌های جدید مطلع شوید، نشانک‌ها را ذخیره کنید و از پسندها برای تشکر از دیگران استفاده کنید. همه ما می‌توانیم با هم کار کنیم تا این جامعه عالی شود. :heart:"
+      value_prop: "از پیمایش در پستی که قبلا خوانده‌اید خسته شده اید؟ وقتی یک حساب کاربری ایجاد می‌کنید، همیشه به همان جایی که آن را رها کرده بودید برمی‌گردید. با یک حساب کاربری همچنین می توانید از پاسخ‌های جدید مطلع شوید، نشانک‌ها را ذخیره کنید و از پسندها برای تشکر از دیگران استفاده کنید. همه ما می‌توانیم با هم کار کنیم تا این جامعه عالی شود."
     offline_indicator:
       no_internet: "بدون اتصال به اینترنت"
       refresh_page: "تازه کردن صفحه"
@@ -2411,7 +2425,6 @@ fa_IR:
       not_allowed_from_ip_address: "امکان ورود با این آدرس آی پی وجود ندارد."
       admin_not_allowed_from_ip_address: "شما نمی تواند با این آدرس آیپی وارد بخش مدیریت شوید."
       resend_activation_email: "برای ارسال مجدد ایمیل فعالسازی، اینجا را کلیک کنید."
-      omniauth_disallow_totp: "حساب کاربری شما برای ورود دو مرحله ای تنظیم شده است. لطفا با رمز عبور وارد شوید."
       activate_account: "فعال‌سازی حساب کاربری"
       resend_title: "ارسال مجدد ایمیل فعالسازی"
       change_email: "تغییر ایمیل"
@@ -2493,6 +2506,10 @@ fa_IR:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "وارد شدن "
+      period: "دوره زمانی"
+      tab: "زبانه"
+      delete: "حذف"
+      home: "خانه"
     conditional_loading_section:
       loading: در حال بارگیری…
     category_row:
@@ -2539,6 +2556,7 @@ fa_IR:
         size_too_small: "%{provided_file_size} کوچکتر از حداقل مجاز %{min_file_size}است"
     emoji_picker:
       filter_placeholder: جستجوی شکلک
+      no_results: "هیچ نتیجه‌ای وجود ندارد"
       smileys_&_emotion: احساس ها و لبخندها
       people_&_body: افراد و بدن
       animals_&_nature: حیوانات و طبیعت
@@ -2560,6 +2578,7 @@ fa_IR:
       clear: "حذف کردن فیلتر"
     filter_controls:
       reset: "بازنشانی"
+      sort_label: "مرتب‌سازی بر اساس"
     shared_drafts:
       title: "پیش‌نویس‌های اشتراک‌گذاشته شده"
       notice: "این موضوع تنها برای کسانی قابل مشاهده است، که می‌توانند پیش‌نویس‌های اشتراک‌گذاشته شده را منتشر کنند."
@@ -2571,6 +2590,10 @@ fa_IR:
       emoji: "شکلک :)"
       more_emoji: "بیشتر…"
       options: "گزینه‌ها"
+      ai_content:
+        code: "کد"
+        quote: "نقل‌قول"
+        details: "جزئیات"
       whisper: "زمزمه"
       unlist: "از فهرست پاک شده"
       add_warning: "این یک هشدار رسمی است."
@@ -2634,11 +2657,9 @@ fa_IR:
       create_whisper: "زمزمه"
       create_shared_draft: "ایجاد پیش‌نویس مشترک"
       edit_shared_draft: "ویرایش درفت مشترک"
-      title: "یا %{modifier}Enter را فشار دهید"
       discard: "حذف"
       users_placeholder: "افزودن کاربران یا گروه‌ها"
-      title_placeholder: "در یک جمله‌ی کوتاه بگویید که این موضوع در چه موردی است؟"
-      title_placeholder_redesign: "عنوان"
+      title_placeholder: "عنوان"
       title_or_link_placeholder: "عنوان را بنویسید،یا پیوند را بچسبانید"
       edit_reason_placeholder: "چرا ویرایش می‌کنید؟"
       topic_featured_link_placeholder: "پیوندی که با عنوان نمایش داده می‌شود را وارد کنید."
@@ -2916,10 +2937,9 @@ fa_IR:
       recent: "جستجوهای اخیر"
       clear_recent: "جستجوهای اخیر را پاک کن"
       type:
-        default: "موضوعات/پست‌ها"
+        default: "فرسته‌ها"
         users: "کاربران"
         categories: "دسته‌بندی‌ها"
-        categories_and_tags: "دسته‌بندی‌ها/برچسب‌ها"
       context:
         user: "جستجوی نوشته‌ها با @%{username}"
         category: "جستجوی دسته‌بندی #%{category}"
@@ -2932,7 +2952,6 @@ fa_IR:
         in: "بر اساس ابرداده فیلتر می‌کند (به عنوان مثال در: عنوان، در: شخصی، در: سنجاق شده)"
         status: " بر اساس وضعیت موضوع فیلتر می‌کند"
         full_search: "جستجوی تمام صفحه را راه‌اندازی می‌کند"
-        full_search_key: "%{modifier} + Enter"
         me: "فقط نوشته‌های شما را نشان می‌دهد"
       advanced:
         title: فیلترهای پیشرفته
@@ -3104,8 +3123,6 @@ fa_IR:
         actions: "عملیات گروهی"
         move_messages_to_inbox: "انتقال به صندوق دریافت"
         archive_messages: "انتقال به بایگانی"
-        change_notification_level: "تغییر سطح آگاه‌سازی"
-        choose_new_category: "یک دسته‌بندی جدید برای موضوع انتخاب نمایید"
         selected_count:
           one: "%{count} تا انتخاب شده است"
           other: "%{count} تا انتخاب شده است"
@@ -3172,6 +3189,16 @@ fa_IR:
         one: "%{count} پاسخ"
         other: "%{count} پاسخ"
       collapse: "جمع کردن"
+      minimap:
+        thread_position: "%{current} از %{total}"
+        thread_position_more: "%{current} از %{total}+"
+        pinned: "سنجاق شده"
+        replies_count:
+          one: "%{count} پاسخ"
+          other: "%{count} پاسخ"
+        likes_count:
+          one: "%{count} پسندیده"
+          other: "%{count} پسندیده"
       no_replies: "بدون پاسخ"
       deleted_post_placeholder: "[حذف شده]"
       ignored_post_placeholder: "[صرف نظر شده]"
@@ -3179,9 +3206,6 @@ fa_IR:
     share_target:
       new_message: "پیام جدید"
     topic:
-      filter_to:
-        one: "%{count} نوشته در این موضوع وجود دارد"
-        other: "%{count} نوشته در این موضوع وجود دارد"
       create: "موضوع جدید"
       create_long: "یک موضوع جدید ایجاد کنید"
       open_draft: "بازکردن پیشنویس"
@@ -3313,7 +3337,7 @@ fa_IR:
         back_description: "بازگشت به اولین نوشته‌ی خوانده نشده"
         replies_short: "%{current} از %{total}"
       progress:
-        title: پیشرفت موضوع
+        title: "پیشرفت موضوع"
         jump_prompt: "برو به…"
         jump_prompt_of:
           one: "از %{count} نوشته"
@@ -3561,10 +3585,8 @@ fa_IR:
           label: "انتخاب شده"
           title: "برای حذف پست از حالت انتخاب کلیک کنید"
         select_replies:
-          label: "انتخاب کردن + جواب دادن"
           title: "پست و تمام پاسخ های آن را به انتخاب اضافه کنید"
         select_below:
-          label: "انتخاب نوشته  + موارد زیر آن"
           title: "پست و همه پس از آن را به انتخاب اضافه کنید"
         delete: حذف انتخاب شده ها
         cancel: لغو انتخاب
@@ -3582,6 +3604,7 @@ fa_IR:
         clear_all: "پاکسازی همه"
         actions: "عملیات گروهی"
     post:
+      ai_generated: "هوش مصنوعی"
       confirm_delete: "آیا مطمئن هستید که می‌خواهید این پست را حذف کنید؟"
       quote_reply: "نقل‌قول"
       quote_reply_shortcut: "نقل قول (یا q را فشار دهید)"
@@ -3600,7 +3623,6 @@ fa_IR:
       reply_as_new_private_message: "پاسخ به عنوان پیام جدید به همین دریافت کنندگان"
       continue_discussion: "ادامه دادن بحث از %{postLink}:"
       follow_quote: "برو به نوشته ای که نقل‌قول شده"
-      show_full: "نمایش کامل نوشته"
       show_hidden: "دیدن محتوای نادیده گرفته‌شد"
       deleted_by_author_simple: "(پست توسط نویسنده حذف شد)"
       collapse: "جمع کردن"
@@ -3788,14 +3810,14 @@ fa_IR:
           one: "آیا مطمئن هستید که می‌خواهید این نوشته‌ها را ادغام کنید؟"
           other: "آیا مطمئن هستید که می‌خواهید این %{count} نوشته را ادغام کنید؟"
       revisions:
+        visibility:
+          hidden:
+            title: "مخفی"
         controls:
           first: "بازبینی نخست"
           previous: "بازبینی قبلی"
           next: "بازبینی بعدی"
           last: "بازبینی آخر"
-          hide: "مخفی کردن بازبینی"
-          show: "نمایش بازبینی"
-          destroy: "ویرایش‌ها را حذف کنید"
           destroy_confirm: "آیا مطمئن هستید که می‌خواهید تمام ویرایش‌های این پست را حذف کنید؟ این عمل دائمی است."
           revert: "بازگشت به ویرایش %{revision}"
           edit_wiki: "ویرایش دانشنامه"
@@ -3860,7 +3882,7 @@ fa_IR:
     category:
       none: "«بدون دسته‌بندی»"
       all: "همه‌ی دسته‌بندی‌ها"
-      choose: "دسته بندی&hellip;"
+      choose: "دسته بندی…"
       edit: "ویرایش"
       edit_title: "ویرایش این دسته‌بندی"
       edit_dialog_title: "ویرایش: %{categoryName}"
@@ -3904,29 +3926,23 @@ fa_IR:
       validations:
         icon_required: "یک آیکون را انتخاب کنید."
       name: "نام دسته‌بندی"
-      untitled: "دسته‌بندی بدون‌عنوان"
+      description_mode:
+        simple: "حالت ساده"
+      icon_search_placeholder: "جستجو…"
       description: "توضیحات"
-      icon: "آیکن"
-      emoji: "شکلک"
       background_color: "رنگ"
       color_validations:
         cant_be_empty: "نمی‌تواند خالی باشد"
       styles:
         icon: "آیکن"
         emoji: "شکلک"
-        options:
-          icon: "آیکن"
-          emoji: "شکلک"
       color_used: "رنگ در حال استفاده"
-      predefined_colors: "گزینه‌های رنگ از پیش تعریف شده"
-      color_placeholder: "هر رنگ وب"
       delete_confirm: "آیا مطمئنید که می‌خواهید این دسته‌بندی را پاک کنید؟"
       delete_error: "هنگام حذف دسته بندی خطایی رخ داد."
       list: "فهرست دسته‌بندی‌ها"
       no_description: "لطفا برای این دسته بندی توضیحاتی اضافه نمایید."
       change_in_category_topic: "ویرایش توضیحات"
-      description_expand: "نمایش بیشتر"
-      description_collapse: "نمایش کمتر"
+      latest_topics: "آخرین موضوعات"
       already_used: "این رنگ توسط یک دسته بندی دیگر گزیده شده است"
       security: "امنیت"
       security_add_group: "افزودن گروه"
@@ -4076,6 +4092,8 @@ fa_IR:
         left:
           one: "%{count} باقی مانده"
           other: "%{count} باقی مانده"
+    flagging_profile:
+      action: "پرچم"
     flagging_topic:
       title: "از اینکه جامعه ما را مدنی نگه می دارید متشکریم!"
       action: "پرچم‌گذاری موضوع"
@@ -4185,6 +4203,7 @@ fa_IR:
       with_category: "%{filter} %{category} موضوعات"
       filter:
         title: "نتایج فیلتر شده برای %{filter}"
+        reset: "بازنشانی"
         button:
           label: "فیلتر"
       latest:
@@ -4285,12 +4304,8 @@ fa_IR:
     cannot_render_video: این ویدیو قابل ارائه نیست، چون مرورگر شما از کدک پشتیبانی نمی‌کند.
     invalid_video_url: این ویدیو قابل پخش نیست زیرا URL آن نامعتبر یا در دسترس نیست.
     keyboard_shortcuts_help:
-      shortcut_key_delimiter_comma: ", "
-      shortcut_key_delimiter_plus: "+"
       shortcut_delimiter_or: "%{shortcut1} یا %{shortcut2}"
       shortcut_delimiter_slash: "%{shortcut1}/%{shortcut2}"
-      shortcut_delimiter_space: "%{shortcut1} %{shortcut2}"
-      shortcut_delimiter_newline: "%{shortcut1}<br>%{shortcut2}"
       title: "میانبر‌های صفحه‌کلید"
       short_title: "میانبرها"
       description_header: "توضیح"
@@ -4345,9 +4360,6 @@ fa_IR:
       admin:
         title: "مدیر کل"
     badges:
-      earned_n_times:
-        one: "این مدال را %{count} بار به دست آورده"
-        other: "این مدال را %{count} بار به دست آورده"
       granted_on: "اعطا شده %{date}"
       others_count:
         one: "%{count} بار به دیگران اعطا شده است"
@@ -4382,11 +4394,11 @@ fa_IR:
       favorite_max_not_reached: "این نشان را به عنوان مورد علاقه علامت گذاری کنید"
       favorite_count: "%{count}/%{max} نشان به عنوان مورد علاقه مشخص شده اند"
     download_calendar:
-      title: "دانلود تقویم"
+      title: "افزودن به تقویم"
+      calendar: "تقویم"
       save_ics: "دانلود فایل ics"
       save_google: "اضافه کردن به تقویم گوگل"
       remember: "دوباره از من نپرس"
-      remember_explanation: "(شما می توانید این تنظیم را در تنظیمات کاربری خود تغییر دهید)"
       download: "دانلود"
       default_calendar: "تقویم پیش فرض"
       default_calendar_instruction: "تعیین کنید که هنگام ذخیره تاریخ باید از کدام تقویم استفاده شود"
@@ -4531,6 +4543,15 @@ fa_IR:
       forward: "به جلو"
       share: "اشتراک‌گذاری"
       dismiss: "نخواستیم"
+    mobile_tab_bar:
+      new_topic: "موضوع جدید"
+      create: "ایجاد"
+      more: "بیشتر"
+      back: "بازگشت"
+      topics: "موضوعات"
+      drafts:
+        one: "پیش‌نویس «%{count}»"
+        other: "پیش‌نویس «%{count}»"
     safe_mode:
       enabled: "حالت امن فعال شده، برای خروج از حالت امن این پنجره مرورگر را ببندید."
     image_removed: "(تصویر حذف شد)"
@@ -4794,63 +4815,6 @@ fa_IR:
           other: "ورودی باید بیشتر از %{count} باشد."
         pattern_mismatch: "لطفا با فرمت درخواستی مطابقت دهید."
         bad_input: "لطفا یک ورودی معتبر وارد کنید."
-    table_builder:
-      title: "جدول ساز"
-      modal:
-        title: "جدول ساز"
-        create: "ساخت جدول"
-        help:
-          title: "با استفاده از ویرایشگر صفحه گسترده"
-          enter_key: "وارد شدن "
-          tab_key: "زبانه"
-          new_row: "در انتهای یک ردیف برای درج یک ردیف جدید."
-          new_col: "در انتهای یک ستون برای درج یک ستون جدید."
-          options: "برای دسترسی به گزینه های بیشتر در منوی کشویی روی سلول ها کلیک راست کنید."
-        confirm_close: "آیا مطمئن هستید که می‌خواهید جدول ساز را ببندید؟ تغییرات ذخیره نشده از بین خواهند رفت."
-      edit:
-        btn_edit: "ویرایش جدول"
-        modal:
-          title: "ویرایش جدول"
-          cancel: "لغو"
-          create: "ذخیره"
-          reason: "چرا ویرایش می‌کنید؟"
-          trigger_reason: "اضافه کردن دلیل ویرایش"
-        default_edit_reason: "جدول را با ویرایشگر جدول به‌روز کنید"
-      default_header:
-        col_1: "ستون ۱"
-        col_2: "ستون ۲"
-        col_3: "ستون ۳"
-        col_4: "ستون ۴"
-      spreadsheet:
-        no_records_found: "هیچ رکوردی یافت نشد"
-        show: "نشان دادن"
-        entries: "ورودی‌ها"
-        about: "درباره"
-        prompts:
-          delete_selected_rows: "آیا مطمئن هستید که می خواهید ردیف‌های انتخاب شده را حذف کنید؟"
-          delete_selected_cols: "آیا مطمئن هستید که می خواهید ستون‌های انتخاب شده را حذف کنید؟"
-          will_destroy_merged_cells: "این عمل سلول‌های ادغام شده موجود را از بین می برد. مطمئن هستید؟"
-          will_clear_search_results: "این عمل سلول‌های ادغام شده موجود را از بین می برد. مطمئن هستید؟"
-          conflicts_with_merged_cells: "یک درگیری با یک سلول ادغام شده دیگر وجود دارد"
-        invalid_merge_props: "ویژگی‌های ادغام شده نامعتبر است"
-        cells_already_merged: "سلول قبلاً ادغام شده است"
-        no_cells_selected: "هیچ سلولی انتخاب نشده است"
-        context_menu:
-          row:
-            before: "درج یک ردیف جدید قبل از آن"
-            after: "درج یک ردیف جدید بعد از آن"
-            delete: "حذف ردیف‌های انتخاب شده"
-          col:
-            before: "درج یک ستون جدید قبل از آن"
-            after: "درج یک ستون جدید بعد از آن"
-            delete: "حذف ستون‌های انتخاب شده"
-            rename: "تغییر نام این ستون"
-          order:
-            ascending: "ترتیب صعودی"
-            descending: "ترتیب نزولی"
-          copy: "رونوشت..."
-          paste: "چسباندن..."
-          save: "ذخیره به عنوان..."
     safari_15_warning: "مرورگر شما به زودی دیگر با این انجمن سازگار نخواهد بود. برای ادامه مشارکت در اینجا، لطفا مرورگر خود را ارتقا دهید یا <a href='%{url}'>اطلاعات بیشتری کسب کنید</a>."
     filter:
       description:
@@ -4861,6 +4825,42 @@ fa_IR:
         multi_tag:
           default: "موضوعات برچسب خورده %{tags}"
         categories: "همه‌ی دسته‌بندی‌ها"
+    command_center:
+      clear_input: "پاک کردن جستجو"
+      back_to_parent: "بازگشت"
+      groups:
+        recent: "اخیر"
+        navigation: "ناوبری"
+        user: "حساب کاربری"
+        categories: "دسته‌بندی‌ها"
+        tags: "برچسب‌ها"
+        users: "کاربران"
+        groups: "گروه‌ها"
+        topics: "موضوعات"
+        admin: "مدیر کل"
+        reports: "گزارش"
+        admin_settings: "تنظیمات سایت"
+        search: "جستجو"
+      scopes:
+        admin: "مدیر کل"
+      actions:
+        upload_file: "بارگذاری پرونده"
+        create_topic: "موضوع جدید"
+        log_out: "خروج"
+        reply_to_topic: "پاسخ به مبحث"
+        tracking_watching: "مشاهده"
+        tracking_tracking: "پیگیری"
+        tracking_regular: "عادی"
+        tracking_muted: "خاموش"
+      subtitles:
+        category: "دسته‌بندی"
+        tag: "برچسب"
+        user: "کاربر"
+        group: "گروه"
+        admin_page: "مدیر کل"
+        admin_theme: "قالب"
+        admin_report: "گزارش"
+        active: "فعال"
   admin_js:
     type_to_filter: "برای فیلتر کردن تایپ کنید..."
     settings: "تنظیمات"
@@ -4881,6 +4881,11 @@ fa_IR:
         group_traffic: "ترافیک"
         group_members: "اعضاء"
         group_other: "دیگر"
+        related_items:
+          users:
+            title: "کاربران"
+          labels:
+            user: "کاربر"
       config_sections:
         account:
           title: "حساب کاربری"
@@ -4900,11 +4905,11 @@ fa_IR:
           title: "پیشرفته"
       upcoming_changes:
         name: "نام"
-        enabled: "فعال شده"
+        enabled: "فعال شده؟"
+        feedback: "بازخورد"
         select_groups: "انتخاب گروه‌ها"
+        settings: "تنظیم"
         preview: "پیش‌نمایش"
-        enabled_for_options:
-          everyone: "همه"
         statuses:
           experimental: "آزمایشی"
         impact_roles:
@@ -4922,12 +4927,81 @@ fa_IR:
           impact_role_admins: "مدیران ارشد"
           impact_role_moderators: "ناظران"
           impact_role_staff: "همکاران"
+        sort:
+          status: "وضعیت"
+          name: "نام"
       config:
         about:
           title: "درباره سایت شما"
           header_description: "در اینجا اطلاعاتی در مورد این سایت و تیم خود ارائه دهید تا مردم بدانند که انجمن شما در مورد چیست، چه کسانی پشت آن هستند و در صورت بروز مشکل چگونه با شما تماس بگیرند. در قسمت <a href='%{basePath}/about'>درباره سایت شما</a> نمایش داده می شود."
         developer:
           title: "توسعه دهنده"
+        mcp:
+          tabs:
+            access: "دسترسی"
+            activity: "فعالیت"
+          overview:
+            status: "وضعیت"
+          access:
+            title: "دسترسی"
+            group: "گروه"
+            groups: "گروه‌ها"
+            actions: "عملیات"
+            edit: "ویرایش"
+            delete: "حذف"
+          primitives:
+            group_by_options:
+              scope: "دامنه"
+              provider: "ارائه‌دهنده"
+              kind: "نوع"
+            provider: "ارائه‌دهنده"
+            kind: "نوع"
+            scope: "دامنه"
+            state: "ایالت"
+            scopes: "دامنه‌ها"
+          clients:
+            actions: "عملیات"
+            block: "بستن"
+            presets:
+              custom: "سفارشی"
+            automatic: "خودکار"
+          authorizations:
+            user: "کاربر"
+            last_used: "آخرین استفاده"
+            status: "وضعیت"
+            actions: "عملیات"
+          activity:
+            failed_tool_calls: "فراخوانی‌های ناموفق ابزار"
+            no_latency: "-"
+            time: "زمان"
+            user: "کاربر"
+            duration: "مدت زمان"
+          values:
+            server_status:
+              disabled: "غیرفعال"
+            client_trust:
+              approved: "پذیرفته شده"
+            authorization_status:
+              active: "فعال"
+              revoked: "ابطال شد"
+            activity_outcome:
+              success: "موفقیت"
+              error: "خطا"
+            primitive_state:
+              enabled: "فعال شده"
+              disabled: "غیرفعال"
+            primitive_kind:
+              all: "همه نوع‌ها"
+              tool: "ابزار"
+              resource: "منبع"
+            primitive_risk:
+              read: "فقط خواندنی"
+              moderation: "نظارت"
+            filter:
+              all: "همه"
+          never: "هرگز"
+          actions:
+            revoke: "ابطال"
         experimental:
           title: "آزمایشی"
           header_description: "ویژگی‌های آزمایشی را برای سایت خود روشن یا خاموش کنید، اکثر این موارد را می‌توان به صورت گروهی کنترل کرد"
@@ -5001,9 +5075,6 @@ fa_IR:
         trust_levels:
           title: "سطوح اعتماد"
           header_description: "تنظیمات سطح اعتماد به شما این امکان را می دهد که الزامات و اعلان‌ها را برای سیستم پیشرفت جامعه خود تنظیم کنید. همزمان که آنها تعامل مثبت و منسجمی را با انجمن شما نشان می‌دهند، به طور خودکار به سطوح اعتماد بالاتر ارتقا می‌یابند"
-        user_api:
-          title: "API کاربر"
-          header_description: "پیکربندی کنید که کدام گروه های کاربری می توانند به API دسترسی داشته باشند و همچنین کدام دامنه‌ها مجاز هستند"
         group_permissions:
           title: "مجوزهای گروه"
           header_description: "همه مجوزهای برنامه مبتنی بر گروه در اینجا مدیریت می‌شوند که دسترسی به ویژگی های مختلف در Discourse را کنترل می‌کنند"
@@ -5079,9 +5150,6 @@ fa_IR:
           header_description: "متن‌هایی را که در Discourse استفاده می شود سفارشی کنید تا با صدا و لحن انجمن شما مطابقت داشته باشد"
         email:
           sub_pages:
-            preview_summary:
-              title: "پیش‌نمایش خلاصه"
-              header_description: "پیش نمایش محتوای خلاصه ایمیل های ارسال شده به کاربران غیر فعال"
             advanced_test:
               title: "تست پیشرفته"
               header_description: "ببینید Discourse چگونه ایمیل های دریافتی را پردازش می کند"
@@ -5123,7 +5191,6 @@ fa_IR:
           title: "افزونه‌های نصب شده"
         api_keys:
           title: "کلیدهای API"
-          header_description: "کلیدهای API به شما این امکان را می دهد که به طور ایمن Discourse را با سیستم‌های خارجی ادغام کنید و اقدامات را خودکار کنید. مدیران می‌توانند کلیدهایی با دامنه‌های خاص برای کنترل دسترسی به منابع و داده‌های حساس ایجاد کنند. دامنه‌ها عملکرد را محدود می‌کنند و امنیت افزایش یافته را تضمین می‌کنند."
           keywords: "توکن | دامنه"
         webhooks:
           title: "webhook ها"
@@ -5149,38 +5216,22 @@ fa_IR:
         filters:
           country: "کشور"
           browser: "مرورگر"
+          language: "زبان"
           ip: "نشانی IP"
         series:
           anonymous_human: "ناشناس"
       dashboard:
         title: "پیشخوان"
-        last_updated: "داشبورد بروزرسانی شد:"
-        discourse_last_updated: "دیسکورس بروزرسانی شد:"
         version: "نسخه"
         up_to_date: "شما به روز هستید!"
         updates_available: "بروز رسانی در درسترس است."
-        please_update: "لطفا ارتقا دهید!"
-        no_check_performed: "بررسی برای بروزرسانی انجام نشد. از اجرای sidekiq اطمینان حاصل کنید."
-        stale_data: "بررسی برای بروزرسانی اخیراً انجام نگرفته است. از اجرای sidekiq اطمینان حاصل کنید."
         version_check_pending: "گویا به‌تازگی به‌روز کرده‌اید. عالیه!"
-        installed_version: "نصب"
-        github: "گیت‌هاب"
-        problems_found: "چند توصیه بر اساس تنظیمات فعلی سایت شما"
         dismiss_notice: "چشم پوشی"
         new_features:
           title: "چه چیزی جدید شده؟"
           subtitle: "ما همیشه در حال انتشار ویژگی ها و بهبودهای جدید هستیم. این صفحه نکات برجسته را پوشش می‌دهد، اما می‌توانید روی «بیشتر بدانید» کلیک کنید تا یادداشت‌های انتشار گسترده را ببینید."
           learn_more: "بیشتر بدانید..."
-        last_checked: " آخرین بررسی"
         refresh_problems: "تازه کردن"
-        no_problems: "هیچ مشکلات پیدا نشد."
-        moderators: "ناظران:"
-        admins: "مدیران ارشد:"
-        silenced: "ساکت شده"
-        suspended: "تعلیق شده:"
-        private_messages_short: "پیام‌ها"
-        private_messages_title: "پیام‌ها"
-        mobile_title: "موبایل"
         space_used: "%{usedSize} استفاده شده"
         space_used_and_free: "%{usedSize} (%{freeSize} آزاد)"
         uploads: "بارگذاری‌ها"
@@ -5189,20 +5240,7 @@ fa_IR:
           one: "%{count} پشتیبانی در %{location}"
           other: "%{count} پشتیبانی در %{location}"
         lastest_backup: "جدیدترین: %{date}"
-        traffic_short: "ترافیک"
-        traffic: "درخواست های نرم افزار وب"
-        page_views: "بازدید"
-        page_views_short: "بازدید"
-        show_traffic_report: "نمایش دقیق گزارش ترافیک"
-        community_health: سلامتی انجمن
-        moderators_activity: فعالیت ناظران
         whats_new_in_discourse: چه چیز‌هایی در دیسکورس جدید است؟
-        activity_metrics: معیارهای فعالیت
-        all_reports: "تمامی گزارشات"
-        general_tab: "عمومی"
-        moderation_tab: "نظارت"
-        security_tab: "امنیت"
-        reports_tab: "گزارشات"
         report_filter_any: "هر"
         disabled: غیرفعال
         timeout_error: با عرض پوزش، پرس و جو خیلی طول می کشد، لطفا فاصله کوتاه تری را انتخاب کنید
@@ -5223,6 +5261,8 @@ fa_IR:
               share: "اشتراک‌گذاری"
             whos_posting:
               staff: "همکاران"
+              modal:
+                apply: "ذخیره"
             trust_level_pipeline:
               trust_levels:
                 "0": "جدید"
@@ -5235,6 +5275,10 @@ fa_IR:
             table:
               searches: "جستجوها"
               status: "وضعیت"
+          system:
+            title: "سیستم"
+            status: "وضعیت"
+            discourse_updated: "دیسکورس بروزرسانی شد"
         reports_section:
           header_action: "مدیریت"
           modal:
@@ -5245,10 +5289,7 @@ fa_IR:
           series:
             anonymous: "ناشناس"
             crawlers: "خزنده‌ها"
-        period:
-          last_7_days: "۷ روز گذشته"
-          last_30_days: "۳۰ روز گذشته"
-          custom: "سفارشی"
+          crawler_learn_more: "بیشتر بدانید"
         reports:
           percent_change_tooltip: "%{percent} تغییر."
           percent_change_tooltip_previous_value:
@@ -5282,9 +5323,13 @@ fa_IR:
           average_for_sample: "میانگین نمونه‌ها"
           total: "کل مقدار در طول زمان"
           no_data: "تاریخی برای نمایش وجود ندارد"
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">سوابق جستجو</a>'
-            disabled: 'گزارش جستجوی پرطرفدار غیرفعال است. برای جمع‌آوری داده‌ها، <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">لاگ درخواست‌های جستجو</a> را فعال کنید.'
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} کاربر"
+              other: "%{count} کاربر"
+            posts_count:
+              one: "%{count} فرسته"
+              other: "%{count} نوشته"
           sort_button: "مرتب‌سازی براساس %{column}"
           sort_ascending: "صعودی"
           sort_descending: "نزولی"
@@ -5380,13 +5425,11 @@ fa_IR:
         no_custom_groups: "ایجاد گروه سفارشی"
       api_keys:
         title: "کلیدهای API"
-        description: "کلیدهای API به شما این امکان را می دهد که به طور ایمن Discourse را با سیستم‌های خارجی ادغام کنید و اقدامات را خودکار کنید. مدیران می‌توانند کلیدهایی با دامنه‌های خاص برای کنترل دسترسی به منابع و داده‌های حساس ایجاد کنند. دامنه‌ها عملکرد را محدود می‌کنند و امنیت افزایش یافته را تضمین می‌کنند."
         add: "افزودن کلید API"
         edit: "ویرایش"
         save: "ذخیره"
         cancel: "انصراف"
         continue: "ادامه"
-        copy_key: "کپی"
         back: "بازگشت به کلیدهای API"
         revoke: "ابطال"
         undo_revoke: "لغو ابطال"
@@ -5421,16 +5464,21 @@ fa_IR:
         single_user: "تک کاربره"
         user_placeholder: نام کاربری را وارد کنید
         description_placeholder: این کلید برای چه مواردی استفاده خواهد شد؟
+        ip:
+          site: "پیش‌فرض سایت"
+          default_label: "پیش‌فرض سایت:"
         save: ذخیره
-        new_key: کلید API جدید
         revoked: ابطال شد
+        expires: انقضاء
+        expired: منقضی شده
+        never_expires: هرگز
+        expiry:
+          title: انقضاء
+          never: هرگز
+          until: "تا %{date}"
         delete: حذف دائمی
-        not_shown_again: این کلید دیگر نمایش داده نمی شود. قبل از ادامه، حتما رونوشت بردارید.
         continue: ادامه
         scopes:
-          description: |
-            هنگام استفاده از دامنه ها، می توانید یک کلید API را به مجموعه خاصی از نقاط پایانی محدود کنید.
-            همچنین می توانید مشخص کنید که کدام پارامترها مجاز خواهند بود. برای جدا کردن مقادیر چندگانه از کاما استفاده کنید.
           title: دامنه‌ها
           one_or_more: حداقل یک دامنه باید انتخاب شود.
           granular: دانه‌دانه
@@ -5459,7 +5507,6 @@ fa_IR:
               list: لیست آخرین پست ها و پست های خصوصی. RSS نیز پشتیبانی می شود.
             revisions:
               read: "آخرین نسخه یا یک ویرایش خاص را دریافت کنید."
-              modify: "پنهان کردن، نمایش یا بازگرداندن نسخه‌ها."
               permanently_delete: "یک نسخه را برای همیشه حذف کنید."
             tags:
               list: فهرست برچسب‌ها.
@@ -5728,19 +5775,9 @@ fa_IR:
             در صورت وجود، آدرس ایمیل تماس را در / about جایگزین می کند و برای کاربران ناشناس در سایت های عمومی قابل مشاهده است.
           site_contact_name_help: "یک نام کاربری مدیر برای ارسال خودکار پیام‌ها. اگر خالی گذاشته شود، از حساب‌کاربری پیش‌فرض سیستم استفاده می‌شود. \n"
           your_organization: "سازمان شما"
-          your_organization_description: "ما از این اطلاعات در شرایط خدمات و اعلامیه حفظ حریم خصوصی استفاده خواهیم کرد تا نشان دهیم چه کسی سایت را اداره می‌کند و تحت چه حوزه قضایی قرار دارد."
           company_name: "نام"
-          company_name_warning: |
-            اگر خالی باقی بماند، هیچ ضوابط خدمات یا اعلامیه حریم خصوصی ارائه نخواهد شد.
           company_url: "وب‌سایت"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "قانون حاکم"
-          governing_law_placeholder: "استان، ایالت یا کشور"
-          governing_law_help: |
-            حوزه قضایی شرایط قانونی سایت را مشخص کنید؛ معمولاً جایی که شرکت ثبت شده یا در آن فعالیت می کند.
-          city_for_disputes_placeholder: "شهر"
-          city_for_disputes_help: |
-            شهر حل و فصل اختلافات حقوقی مربوط به این انجمن را مشخص کنید.
           extra_groups:
             groups: "گروه‌ها"
           locale_selector:
@@ -5796,11 +5833,8 @@ fa_IR:
             title: "گزینه های بیشتر"
         themes_and_components:
           breadcrumb_title: "سفارشی‌سازی"
-          install: "نصب"
           themes:
             title: "قالب‌ها"
-            themes_intro: "برای شروع یک پوسته جدید نصب کنید یا با استفاده از این منابع، پوسته جدید خود را از ابتدا ایجاد کنید."
-            new_theme: "پوسته جدید"
             install: "نصب"
           components:
             title: "کامپوننت‌ها"
@@ -5897,7 +5931,6 @@ fa_IR:
           uploading: "در حال بارگذاری…"
           uploading_progress: "در حال بارگذاری… %{progress}%"
           success: "'%{filename}' با موفقیت آپلود شد. فایل اکنون در حال پردازش است و تا یک دقیقه طول می کشد تا در لیست نمایش داده شود."
-          error: "هنگام آپلود خطایی رخ می دهد '%{filename}': %{message}"
         settings: "تنظیمات"
         operations:
           is_running: "عملیاتی در جریان است..."
@@ -5961,7 +5994,6 @@ fa_IR:
         install: "نصب"
         delete: "پاک کردن"
         delete_confirm: 'آیا از حذف "%{theme_name}" مطمئن هستید؟ '
-        bulk_delete: "مطمئنید؟"
         color: "رنگ"
         opacity: "تاری"
         copy: "تکراری"
@@ -5995,9 +6027,6 @@ fa_IR:
           themes_intro: "برای شروع یک تم موجود را انتخاب کنید یا یک تم جدید نصب کنید"
           themes_intro_new: "برای شروع یک پوسته جدید نصب کنید یا با استفاده از این منابع، پوسته جدید خود را از ابتدا ایجاد کنید."
           themes_intro_img_alt: "جایگاه موقت قالب جدید"
-          beginners_guide_title: "راهنمای مبتدیان برای استفاده از پوسته‌های گفتمان"
-          developers_guide_title: "راهنمای توسعه‌دهنده برای پوسته‌های گفتمان"
-          browse_themes: "مرور تم های انجمن"
           customize_desc: "شخصی‌سازی:"
           title: "قالب‌ها"
           description: "پوسته‌ها سفارشی‌سازی‌های گسترده‌ای هستند که چندین عنصر از سبک طراحی تالار گفتمان شما را تغییر می‌دهند و اغلب شامل ویژگی‌های جدید در سمت کاربر نیز می‌شوند."
@@ -6047,15 +6076,8 @@ fa_IR:
             one: "%{count} تا انتخاب شده است"
             other: "%{count} تا انتخاب شده است"
           cancel: "انصراف"
-          broken_theme_tooltip: "این تم خطا‌هایی در CSS ،HTML یا YAML دارد."
           broken_theme: "غیرفعال کردن پوسته خراب"
-          disabled_component_tooltip: "این کامپوننت غیر فعال شده"
-          default_theme_tooltip: "این تم، تم پیش‌فرض انجمن است"
           updates_available_tooltip: "بروزرسانی برای این تم موجود است"
-          and_x_more:
-            one: "و %{count} مورد دیگر"
-            other: "و %{count} مورد دیگر"
-          collapse: جمع کردن
           uploads: "بارگذاری‌ها"
           no_uploads: "می‌توانید فایل‌های ثابت همراه با قالب خود مثل فونت و تصویر بارگذاری کنید"
           add_upload: "افزودن بارگذاری"
@@ -6070,6 +6092,7 @@ fa_IR:
           select_component: "یک کامپوننت انتخاب کنید..."
           unsaved_changes_alert: "تغییرات‌تان را هنوز ذخیره نکرده‌اید، می‌خواهید آن‌ها را نادیده گرفته و ادامه دهید؟"
           discard: "دور انداختن"
+          leave: "ترک کردن"
           stay: "ماندن"
           edit_css_html: "ویرایش کد"
           delete_upload_confirm: "حذف فایل بارگذاری شده؟ (شاید قالب CSS با مشکل مواجه شود!)"
@@ -6126,6 +6149,7 @@ fa_IR:
             text: "بعد از سربرگ"
           footer:
             text: "پاورقی"
+          email: "ایمیل"
           embedded_scss:
             text: "کد CSS جاسازی شده"
           embedded_header:
@@ -6252,7 +6276,6 @@ fa_IR:
         settings: "تنظیمات"
         templates: "قالب‌ها"
         templates_title: "قالب‌های ایمیل"
-        preview_digest: "پیش‌نمایش خلاصه"
         advanced_test:
           title: "تست پیشرفته"
           desc: "ببینید که Discourse چگونه ایمیل‌های دریافت شده را پردازش می‌کند. برای اینکه بتوانید ایمیل را به درستی پردازش کنید، لطفاً کل پیام اصلی ایمیل را زیر قرار دهید."
@@ -6278,7 +6301,10 @@ fa_IR:
         send_test: "ارسال ایمیل آزمایشی"
         sent_test: "فرستاده شد!"
         delivery_method: "روش تحویل"
-        preview_digest_desc: "پیش نمایش محتوای خلاصه ایمیل های ارسال شده به کاربران غیر فعال."
+        preview_types:
+          digest: "خلاصه"
+        preview_default_theme: "پیش‌فرض سایت"
+        preview_subject: "موضوع"
         refresh: "تازه‌سازی"
         send_digest_label: "ارسال نتیجه به:"
         send_digest: "ارسال"
@@ -6288,7 +6314,6 @@ fa_IR:
         text: "متن"
         html_preview: "پیش نمایش محتوای ایمیل"
         last_seen_user: "آخرین حضور کاربر:"
-        no_result: "نتیجه‌ای برای خلاصه پیدا نشد."
         reply_key: "کلید پاسخ"
         post_link_with_smtp: "جزئیات پست و SMTP"
         skipped_reason: "دلیل رد شدن"
@@ -6368,6 +6393,8 @@ fa_IR:
           modal_title: "جزئیات"
           no_previous: "هیچ مقدار قبلی وجود ندارد."
           deleted: "بدون مقدار جدید. رکورد حذف شد."
+          api_key_allowed_ips_default: "پیش‌فرض سایت"
+          api_key_allowed_ips_none: "هیچ‌کدام"
           actions:
             permanently_delete_post_revisions: "ویرایش‌های پست را به طور دائم حذف کنید"
             delete_user: "حذف کاربر"
@@ -6627,6 +6654,9 @@ fa_IR:
               description: "برای فیلدهای ورودی، می توانید نوع ورودی مورد انتظار را مشخص کنید (متن|ایمیل|تاریخ|عدد|url|تلفن|رنگ)"
         preview_modal:
           title: "پیش نمایش قالب"
+        localizations:
+          title: "ترجمه‌ها"
+          unknown_source_language: "ناشناس"
         field_placeholders:
           id: "شناسه را اینجا وارد کنید"
           label: "برچسب را در اینجا وارد کنید"
@@ -6643,6 +6673,13 @@ fa_IR:
         help: "با استفاده از ابزار جعل هویت کردن یک حساب کاربری را برای اشکال زدایی انتخاب نمایید، شما باید بعد از اتمام کار یک بار خارج شوید."
         not_found: "چنین کاربری یافت نمی‌شود."
         invalid: "متأسفیم، شما نمی‌توانید خود را به جای این کاربر جا بزنید."
+      bot_roles:
+        timeframe:
+          day: "۱ روز"
+          week: "۱ هفته"
+          custom: "تاریخ و زمان سفارشی"
+          forever: "همیشه"
+        until: "تا %{date}"
       users:
         title: "کاربران"
         description: "مشاهده و مدیریت کاربران"
@@ -6693,6 +6730,11 @@ fa_IR:
           all: "همه کاربران"
           activated: "فعال شد"
         approved: "تایید شده ؟"
+        source: "منبع"
+        bots:
+          name: "نام"
+          username: "نام‌کاربری"
+          trust_level: "سطح اعتماد"
         titles:
           active: "کاربران فعال"
           new: "کاربران جدید"
@@ -6731,16 +6773,13 @@ fa_IR:
           no_constructive_purpose: "هیچ هدف سازنده‌ای از اقدامات آنها جز ایجاد اختلاف در انجمن وجود ندارد"
           custom: "سفارشی…"
         suspend_message: "پیام ایمیل"
-        suspend_message_placeholder: "به صورت اختیاری اطلاعات بیشتری درمورد تعلیق ارائه دهید تا به رایانامه کاربر ارسال شود."
         suspended_by: "تعلیق شده توسط"
         silence_reason: "دلیل"
         silenced_by: "ساکت شده توسط"
         silence_modal_title: "سکوت کاربر"
         silence_duration: "کاربر تا چه مدت در حالت سکوت خواهد بود؟"
-        silence_reason_label: "چرا این کاربر را روی حالت سکوت قرار می‌دهید؟"
+        silence_reason_title: "دلیل سکوت"
         silence_reason_placeholder: "دلیل سکوت"
-        silence_message: "پیام ایمیل"
-        silence_message_placeholder: "(برای ارسال پیام پیش فرض، خالی بگذارید)"
         suspended_until: "(تا %{until})"
         suspend_forever: "تعلیق برای همیشه"
         cant_suspend: "این کاربر نمی‌تواند معلق شود."
@@ -6765,7 +6804,6 @@ fa_IR:
         admin: "مدیر ارشد؟"
         suspended: "تعلیق شد؟"
         staged: "کاربر خودکار؟"
-        show_admin_profile: "مدیر ارشد"
         manage_user: "مدیریت کاربر"
         show_public_profile: "نمایش نمایه عمومی"
         action_logs: "گزارش گار"
@@ -6884,10 +6922,7 @@ fa_IR:
         suspend_modal_title: "کاربر تعلیق شده"
         trust_level_2_users: "کاربران سطح اعتماد 2"
         trust_level_3_requirements: "موارد مورد نیاز برای سطح اعتماد 3"
-        trust_level_locked_tip: "سطح اعتماد بسته شده است. سیستم قادر به ترفیع/تنزل درجه‌ی کاربر نیست."
-        trust_level_unlocked_tip: "سطح اعتماد باز است، سیستم ممکن است کاربر را ارتقا یا تنزل دهد"
-        lock_trust_level: "قفل سطح اعتماد"
-        unlock_trust_level: "باز کردن سطح اعتماد"
+        trust_level_automatic: "خودکار"
         silenced_count: "ساکت شده"
         suspended_count: "تعلیق شد "
         last_six_months: "۶ ماه گذشته"
@@ -6990,13 +7025,15 @@ fa_IR:
           multiselect: "انتخاب چندگانه"
       site_text:
         description: "شما می توانید هر یک از متن های موجود در انجمن خود را سفارشی کنید."
-        search: "جستجو برای متنی که میخواهید ویرایش کنید"
+        search_label: "جستجو"
+        preview:
+          default: "پیش‌فرض"
+        all_themes: "تمام متن‌های وبگاه"
+        theme_disabled: "ازکاراندازی"
+        filters: "فیلترها"
         title: "متن‌های سایت"
         edit: "ویرایش"
-        revert: "بازگردانی تغییرات"
         revert_confirm: "آیا مطمئن هستید که میخواهید تغییرات را بازگردانی کنید؟"
-        go_back: "بازگشت به جستجو"
-        recommended: "ما پیشنهاد میکنیم این متن را بر اساس نیاز های خود ویرایش کنید:"
         show_overriden: "تنها بازنویسی‌شده‌ها را نمایش بده"
         show_outdated: "فقط قدیمی/نامعتبر نمایش داده شود"
         show_untranslated: "فقط ترجمه نشده را نشان داده شود"
@@ -7025,6 +7062,36 @@ fa_IR:
             label: "افزودن شکلک"
         nav_title: "تنظیمات"
         no_results: "چیزی یافت نشد."
+        sections:
+          ungrouped: "دیگر"
+        units:
+          days:
+            one: "روز"
+            other: "روزها"
+          hours:
+            one: "ساعت"
+            other: "ساعت"
+          minutes:
+            one: "دقیقه"
+            other: "دقیقه"
+          months:
+            one: "ماه"
+            other: "ماه‌ها"
+          percent:
+            one: "درصد"
+            other: "درصد"
+          posts:
+            one: "نوشته"
+            other: "فرسته‌ها"
+          tags:
+            one: "برچسب"
+            other: "برچسب‌ها"
+          topics:
+            one: "موضوع"
+            other: "موضوعات"
+          users:
+            one: "کاربران"
+            other: "کاربران"
         more_site_setting_results:
           one: "بیش از %{count} نتیجه وجود دارد. لطفا جستجوی خود را اصلاح کنید یا یک دسته‌بندی را انتخاب کنید."
           other: "بیش از %{count} نتیجه وجود دارد. لطفا جستجوی خود را اصلاح کنید یا یک دسته‌بندی را انتخاب کنید."
@@ -7123,7 +7190,7 @@ fa_IR:
           modal_title: گروه بندی نشان
         granted_by: اعطا شده توسط
         granted_at: اعطا شده در
-        reason_help: (یک لینک به یک نوشته یا موضوع)
+        reason_help: یک لینک به یک نوشته یا موضوع
         save: ذخیره
         delete: حذف
         delete_confirm: آیا مطمئنید که می‌خواهید این نشان را حذف کنید؟

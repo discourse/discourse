@@ -63,6 +63,11 @@ module Chat
              foreign_key: :target_id
     has_many :uploads, through: :upload_references, class_name: "::Upload"
 
+    has_many :hotlinked_media,
+             dependent: :destroy,
+             foreign_key: :chat_message_id,
+             class_name: "Chat::MessageHotlinkedMedia"
+
     has_one :chat_webhook_event,
             dependent: :destroy,
             class_name: "Chat::WebhookEvent",
@@ -111,6 +116,36 @@ module Chat
           end
     scope :created_before, ->(date) { where("chat_messages.created_at < ?", date) }
     scope :uncooked, -> { where("cooked_version <> ? or cooked_version IS NULL", BAKED_VERSION) }
+    # Replies of an effective thread are only reachable through the thread, so they
+    # are hidden once the thread's original message is trashed or purged. Replies in
+    # channels with threading disabled stay in the channel timeline and are unaffected.
+    scope :excluding_deleted_threads, -> { where(<<~SQL) }
+              NOT EXISTS (
+                SELECT 1
+                FROM chat_threads
+                INNER JOIN chat_channels ON chat_channels.id = chat_threads.channel_id
+                WHERE chat_threads.id = chat_messages.thread_id
+                  AND (chat_threads.force OR chat_channels.threading_enabled)
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM chat_messages original_messages
+                    WHERE original_messages.id = chat_threads.original_message_id
+                      AND original_messages.deleted_at IS NULL
+                  )
+              )
+            SQL
+
+    # Messages that render in the channel's main stream
+    scope :channel_stream, -> { where(<<~SQL) }
+        chat_messages.thread_id IS NULL
+          OR chat_messages.broadcasted
+          OR EXISTS (
+            SELECT 1
+            FROM chat_threads
+            WHERE chat_threads.id = chat_messages.thread_id
+              AND chat_threads.original_message_id = chat_messages.id
+          )
+      SQL
 
     before_save { ensure_last_editor_id }
 
@@ -218,10 +253,19 @@ module Chat
       ensure_last_editor_id
 
       self.cooked =
-        self.class.cook(message, user_id: last_editor_id, author_username: user&.username)
+        self.class.cook(
+          message,
+          user_id: last_editor_id,
+          hashtag_user_ids:,
+          author_username: user&.username,
+        )
       self.cooked_version = BAKED_VERSION
 
       invalidate_parsed_mentions
+    end
+
+    def hashtag_user_ids
+      [user_id, last_editor_id].compact
     end
 
     def rebake!(invalidate_oneboxes: false, priority: nil, skip_notifications: false)
@@ -277,10 +321,8 @@ module Chat
       entity
     ]
 
-    def self.cook(message, opts = {})
+    def self.markdown_options(opts = {})
       bot = opts[:user_id] && opts[:user_id].negative?
-      slash_command = match_slash_command(message, opts[:author_username])
-      message_to_cook = slash_command ? slash_command[:content] : message
 
       features = MARKDOWN_FEATURES.dup
       features << "image-grid" if bot
@@ -291,19 +333,23 @@ module Chat
 
       # A rule in our Markdown pipeline may have Guardian checks that require a
       # user to be present. The last editing user of the message will be more
-      # generally up to date than the creating user. For example, we use
-      # this when cooking #hashtags to determine whether we should render
-      # the found hashtag based on whether the user can access the channel it
-      # is referencing.
-      cooked =
-        PrettyText.cook(
-          message_to_cook,
-          features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
-          markdown_it_rules: rules,
-          force_quote_link: true,
-          user_id: opts[:user_id],
-          hashtag_context: "chat-composer",
-        )
+      # generally up to date than the creating user.
+      {
+        features_override: features + DiscoursePluginRegistry.chat_markdown_features.to_a,
+        markdown_it_rules: rules,
+        force_quote_link: true,
+        onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
+        user_id: opts[:user_id],
+        hashtag_user_ids: opts[:hashtag_user_ids],
+        hashtag_context: "chat-composer",
+      }
+    end
+
+    def self.cook(message, opts = {})
+      slash_command = match_slash_command(message, opts[:author_username])
+      message_to_cook = slash_command ? slash_command[:content] : message
+
+      cooked = PrettyText.cook(message_to_cook, markdown_options(opts))
       cooked = format_slash_command(cooked, slash_command, opts[:author_username]) if slash_command
 
       result =
@@ -384,11 +430,21 @@ module Chat
       "#{Discourse.base_url_no_prefix}#{url}"
     end
 
+    def removal_notice_reference
+      reference =
+        I18n.t(
+          "system_messages.flagged_chat_message_removed.message_reference",
+          locale: user.effective_locale,
+        )
+      link = removal_notice_url
+      link ? "[#{reference}](#{link})" : reference
+    end
+
     def url
       if in_thread?
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/t/#{thread_id}/#{id}"
+        "#{channel_path}/t/#{thread_id}/#{id}"
       else
-        "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}/#{id}"
+        "#{channel_path}/#{id}"
       end
     end
 
@@ -411,6 +467,10 @@ module Chat
       in_thread? && thread&.original_message_id == id
     end
 
+    def channel_stream?
+      !in_thread? || thread_om? || broadcasted?
+    end
+
     def parsed_mentions
       @parsed_mentions ||= Chat::ParsedMentions.new(self)
     end
@@ -420,6 +480,25 @@ module Chat
     end
 
     private
+
+    def removal_notice_url
+      return if chat_channel.blank? || chat_channel.trashed?
+      return unless SiteSetting.chat_enabled && user.user_option.chat_enabled
+
+      guardian = user.guardian
+      return unless guardian.can_join_chat_channel?(chat_channel)
+      return full_url unless in_thread?
+
+      channel_url = "#{Discourse.base_url_no_prefix}#{channel_path}"
+      return "#{channel_url}/#{id}" if thread_om?
+      return channel_url unless thread && guardian.can_see_chat_thread?(thread)
+
+      full_url
+    end
+
+    def channel_path
+      "#{Discourse.base_path}/chat/c/-/#{chat_channel_id}"
+    end
 
     def upload_filename_excerpt
       ERB::Util.html_escape(uploads.first.original_filename.truncate(EXCERPT_LENGTH, omission: ""))
@@ -505,6 +584,7 @@ end
 #
 #  id              :bigint           not null, primary key
 #  blocks          :jsonb
+#  broadcasted     :boolean          default(FALSE), not null
 #  cooked          :text
 #  cooked_version  :integer
 #  created_by_sdk  :boolean          default(FALSE), not null
@@ -528,6 +608,7 @@ end
 #  idx_chat_messages_thread_id_id_user_id_not_deleted     (thread_id,id) WHERE (deleted_at IS NULL)
 #  index_chat_messages_on_chat_channel_id_and_created_at  (chat_channel_id,created_at)
 #  index_chat_messages_on_chat_channel_id_and_id          (chat_channel_id,id) WHERE (deleted_at IS NOT NULL)
+#  index_chat_messages_on_in_reply_to_id                  (in_reply_to_id) WHERE (in_reply_to_id IS NOT NULL)
 #  index_chat_messages_on_last_editor_id                  (last_editor_id)
 #  index_chat_messages_on_thread_id                       (thread_id)
 #

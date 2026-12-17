@@ -49,7 +49,7 @@ RSpec.describe Jobs::ReviewablePriorities do
       let(:high_threshold) { 13.0 }
       let(:score_to_hide_post) { 8.66 }
 
-      it "will set priorities based on the maximum score" do
+      it "sets priorities based on the maximum score" do
         other_reviewable.destroy!
         Jobs::ReviewablePriorities.new.execute({})
 
@@ -57,6 +57,15 @@ RSpec.describe Jobs::ReviewablePriorities do
         expect_min_score(:medium, medium_threshold)
         expect_min_score(:high, high_threshold)
         expect(Reviewable.score_required_to_hide_post).to eq(score_to_hide_post)
+      end
+
+      it "preserves priorities when no reviewable has enough flags" do
+        Jobs::ReviewablePriorities.new.execute({})
+        reviewables.each { |reviewable| reviewable.reviewable_scores.last.delete }
+
+        expect { Jobs::ReviewablePriorities.new.execute({}) }.not_to change {
+          Reviewable.score_required_to_hide_post
+        }
       end
 
       it "ignore negative scores when calculating priorities" do

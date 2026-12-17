@@ -15,27 +15,31 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control />
             </form.Field>
           </Form>
         </template>
       );
 
-      assert.strictEqual(formKit().field("color").value(), "FF0000");
+      assert.strictEqual(
+        formKit().field("color").value(),
+        "ff0000",
+        "hex shows in lowercase"
+      );
 
       await fillIn(".form-kit__control-color-input-hex", "00FF00");
       await formKit().submit();
 
-      assert.strictEqual(data.color, "00FF00");
+      assert.strictEqual(data.color, "00ff00", "typed hex is saved lowercase");
     });
 
     test("shows # prefix by default", async function (assert) {
       await render(
         <template>
           <Form as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control />
             </form.Field>
           </Form>
@@ -49,7 +53,7 @@ module(
       await render(
         <template>
           <Form as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @allowNamedColors={{true}} />
             </form.Field>
           </Form>
@@ -66,8 +70,8 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @colors={{colors}} />
             </form.Field>
           </Form>
@@ -90,7 +94,7 @@ module(
       await render(
         <template>
           <Form as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @colors={{colors}} @usedColors={{usedColors}} />
             </form.Field>
           </Form>
@@ -110,7 +114,7 @@ module(
       await render(
         <template>
           <Form as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @colors={{colors}} @usedColors={{usedColors}} />
             </form.Field>
           </Form>
@@ -131,10 +135,10 @@ module(
         <template>
           <Form as |form|>
             <form.Field
-              @type="color"
+              @disabled={{true}}
               @name="color"
               @title="Color"
-              @disabled={{true}}
+              @type="color"
               as |field|
             >
               <field.Control @colors={{colors}} />
@@ -149,14 +153,30 @@ module(
       assert.true(field.swatches().every((s) => s.isDisabled));
     });
 
+    test("names the native color picker", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(formKit().field("color").pickerElement)
+        .hasAria("label", "Pick a color");
+    });
+
     test("native color picker updates field", async function (assert) {
       let data = { color: "FF0000" };
       const mutateData = (x) => (data = x);
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control />
             </form.Field>
           </Form>
@@ -178,7 +198,7 @@ module(
       await render(
         <template>
           <Form @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @allowNamedColors={{true}} />
             </form.Field>
           </Form>
@@ -195,8 +215,8 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @fallbackValue="AABBCC" />
             </form.Field>
           </Form>
@@ -207,7 +227,7 @@ module(
       await fillIn(".form-kit__control-color-input-hex", "");
       await blur(".form-kit__control-color-input-hex");
 
-      assert.strictEqual(formKit().field("color").value(), "AABBCC");
+      assert.strictEqual(formKit().field("color").value(), "aabbcc");
     });
 
     test("@prefixHex stores value with # prefix", async function (assert) {
@@ -216,8 +236,8 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @prefixHex={{true}} />
             </form.Field>
           </Form>
@@ -229,7 +249,7 @@ module(
       await fillIn(".form-kit__control-color-input-hex", "FF0000");
       await formKit().submit();
 
-      assert.strictEqual(data.color, "#FF0000");
+      assert.strictEqual(data.color, "#ff0000");
     });
 
     test("@prefixHex with native color picker", async function (assert) {
@@ -238,15 +258,15 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control @prefixHex={{true}} />
             </form.Field>
           </Form>
         </template>
       );
 
-      assert.dom(".form-kit__control-color-input-hex").hasValue("FF0000");
+      assert.dom(".form-kit__control-color-input-hex").hasValue("ff0000");
 
       const picker = formKit().field("color").pickerElement;
       picker.value = "#00FF00";
@@ -264,12 +284,12 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="color" @name="color" @title="Color" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="color" @title="Color" @type="color" as |field|>
               <field.Control
-                @colors={{colors}}
                 @collapseSwatches={{true}}
                 @collapseSwatchesLabel="Pick a preset"
+                @colors={{colors}}
               />
             </form.Field>
           </Form>

@@ -11,7 +11,24 @@ module DiscourseEvents
       MIN_NAME_LENGTH = 5
       MAX_NAME_LENGTH = 255
       MAX_DESCRIPTION_LENGTH = 1000
+      MAX_HOSTS = 10
+      MAX_LOCATION_LENGTH = 1000
+      MAX_URL_LENGTH = 1000
+      MAX_RAW_INVITEES = 10
+      DEFAULT_DURATION_SECONDS = 3600
+      # An event with no end has nothing to pause notifications until, and leaving
+      # the webinar is what normally ends the pause, so this only bounds a tab
+      # left open.
+      OPEN_ENDED_NOTIFICATION_PAUSE = 3.hours
       DEFAULT_TIMEZONE = "UTC"
+      RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurrence_anchor_starts_at"
+      RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD =
+        "discourse_post_event_recurrence_anchor_initializing"
+      NOTIFICATION_REMINDER = "notification"
+      BUMP_TOPIC_REMINDER = "bumpTopic"
+      REMINDER_TYPES = [NOTIFICATION_REMINDER, BUMP_TOPIC_REMINDER]
+      MAX_REMINDERS_PER_TYPE = { NOTIFICATION_REMINDER => 2, BUMP_TOPIC_REMINDER => 2 }.freeze
+      MAX_REMINDERS = MAX_REMINDERS_PER_TYPE.values.sum
 
       self.table_name = "discourse_post_event_events"
       self.ignored_columns = %w[starts_at ends_at]
@@ -20,21 +37,29 @@ module DiscourseEvents
       # this is a cross plugin dependency, only called if chat is enabled
       belongs_to :chat_channel, class_name: "Chat::Channel"
       has_many :invitees, foreign_key: :post_id, dependent: :delete_all
+      has_many :event_hosts, -> { order(:position) }, foreign_key: :post_id, dependent: :delete_all
+      has_many :hosts, through: :event_hosts, source: :user
       belongs_to :post, foreign_key: :id
       belongs_to :image_upload, class_name: "Upload", optional: true
       has_many :upload_references, as: :target, dependent: :destroy
 
       scope :visible, -> { where(deleted_at: nil) }
       scope :open, -> { where(closed: false) }
+      scope :with_embedded_link,
+            -> { where(livestream: true).or(where.not(recording_url: [nil, ""])) }
 
       before_validation :reset_invalid_livestream
       before_save :chat_channel_sync
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
+      after_save :sync_hosts
+      after_save :sync_recurrence_anchor_after_edit
       after_commit :create_livestream_chat_channel, on: %i[create update]
       after_commit :enqueue_warm_livestream_onebox, on: %i[create update]
+      after_commit :enqueue_warm_recording_onebox, on: %i[create update]
       after_commit :destroy_topic_custom_field, on: %i[destroy]
       after_commit :create_or_update_event_date, on: %i[create update]
+      after_commit :reopen_livestream_chat_channel, on: :update
       after_save do
         if saved_change_to_image_upload_id?
           UploadReference.ensure_exist!(upload_ids: [image_upload_id], target: self)
@@ -49,6 +74,9 @@ module DiscourseEvents
                 },
                 unless: ->(event) { event.name.blank? }
       validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }
+      validates :location, length: { maximum: MAX_LOCATION_LENGTH }
+      validates :url, length: { maximum: MAX_URL_LENGTH }
+      validates :recording_url, length: { maximum: MAX_URL_LENGTH }
       validates :max_attendees,
                 numericality: {
                   only_integer: true,
@@ -60,15 +88,25 @@ module DiscourseEvents
       validate :ends_before_start
       validate :allowed_custom_fields
       validate :url_is_a_uri, if: :url_changed?
+      validate :hosts_are_valid
 
       def self.attributes_protected_by_default
         super - %w[id]
       end
 
-      def reset_invalid_livestream
-        return unless livestream?
+      # Hosts are set as a list of user ids so that `update_with_params!` can
+      # carry them alongside the column attributes. `sync_hosts` applies them.
+      def host_user_ids
+        defined?(@host_user_ids) ? @host_user_ids : event_hosts.map(&:user_id)
+      end
 
-        self.livestream = false unless allowed_livestream_url? && post&.is_first_post?
+      def host_user_ids=(ids)
+        @host_user_ids = Array(ids).map(&:to_i).uniq
+      end
+
+      def reset_invalid_livestream
+        self.livestream = false if livestream? && !(allowed_livestream_url? && post&.is_first_post?)
+        self.allow_anonymous_livestream = false unless livestream?
       end
 
       def allowed_livestream_url?
@@ -83,95 +121,159 @@ module DiscourseEvents
         DiscourseEvents::Livestream.handle_topic_chat_channel_creation(post.topic)
       end
 
-      def has_cached_livestream_onebox?
-        livestream? && livestream_url.present? && Oneboxer.cached_onebox(livestream_url).present?
+      # The chat closes once the event ends, so an event moved back into the
+      # future, or made recurring, needs it open again.
+      def reopen_livestream_chat_channel
+        return unless livestream? && SiteSetting.chat_enabled
+        return if !occurrences_remaining?
+
+        topic_chat_channel =
+          DiscourseEvents::Livestream::TopicChatChannel.includes(:chat_channel).find_by(
+            topic_id: post&.topic_id,
+            closed_on_event_end: true,
+          )
+        return if !topic_chat_channel&.chat_channel&.closed?
+
+        topic_chat_channel.chat_channel.open!(Discourse.system_user)
       end
 
-      # Happens after the event record is saved to prepare the onebox
+      def livestream_onebox_eligible?
+        livestream? && allowed_livestream_url? && !is_zoom_livestream?
+      end
+
+      # A stored onebox is only good for the link and the settings it was
+      # generated under.
+      def stored_onebox(column, link)
+        return if self[:"#{column}_url"] != link
+        return if self[:"#{column}_policy"] != StoredOneboxPolicy.digest
+
+        self[column]
+      end
+
       def enqueue_warm_livestream_onebox
-        return if !livestream? || livestream_url.blank?
         if !saved_change_to_livestream? && !saved_change_to_location? && !saved_change_to_url?
           return
         end
-        return if has_cached_livestream_onebox?
+        warm_livestream_onebox
+      end
+
+      def warm_livestream_onebox
+        return if !livestream_onebox_eligible?
+
         Jobs.enqueue(:warm_livestream_onebox, event_id: id, url: livestream_url)
       end
 
-      # Fetches the onebox and tells clients to re-render the post with it. Only
-      # ever called from the background job, never during a request.
-      def warm_livestream_onebox!
-        return if has_cached_livestream_onebox?
-        Oneboxer.onebox(livestream_url)
-        post&.publish_change_to_clients!(:revised)
+      # The raw allows a recording without a scheme; oneboxing needs one.
+      def recording_link
+        return if recording_url.blank?
+        recording_url.match?(%r{\Ahttps?://}i) ? recording_url : "https://#{recording_url}"
+      end
+
+      def enqueue_warm_recording_onebox
+        warm_recording_onebox if saved_change_to_recording_url?
+      end
+
+      def warm_recording_onebox
+        return if recording_link.blank?
+
+        Jobs.enqueue(:warm_recording_onebox, event_id: id, url: recording_link)
       end
 
       def destroy_topic_custom_field
-        if post && post.is_first_post?
-          TopicCustomField.where(
-            topic_id: post.topic_id,
-            name: TOPIC_POST_EVENT_STARTS_AT,
-          ).delete_all
+        return if !post&.is_first_post?
 
-          TopicCustomField.where(topic_id: post.topic_id, name: TOPIC_POST_EVENT_ENDS_AT).delete_all
-
-          TopicCustomField.where(topic_id: post.topic_id, name: TOPIC_POST_EVENT_ALL_DAY).delete_all
-        end
+        TopicCustomField.where(
+          topic_id: post.topic_id,
+          name: [
+            TOPIC_POST_EVENT_STARTS_AT,
+            TOPIC_POST_EVENT_ENDS_AT,
+            TOPIC_POST_EVENT_ALL_DAY,
+            RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD,
+          ],
+        ).delete_all
       end
 
       def create_or_update_event_date
-        starts_at_changed = saved_change_to_original_starts_at
-        ends_at_changed = saved_change_to_original_ends_at
+        return unless dates_changed? || completed_recurrence_reactivated?
+        return set_next_recurrent_event_date if advancing_recurrence?
+        return unless sync_event_date
 
-        return if !starts_at_changed && !ends_at_changed
-
-        set_next_date
-      end
-
-      def set_next_date
-        return if closed
-
-        next_date_result = calculate_next_date
-
-        return event_dates.update_all(finished_at: Time.current) if next_date_result.nil?
-
-        starts_at, ends_at = next_date_result
-        finish_previous_event_dates(starts_at) if dates_changed?
-        upsert_event_date(starts_at, ends_at)
-        reset_invitee_notifications
+        reset_non_going_invitees
         notify_if_new_event
         publish_update!
+      end
+
+      def set_next_recurrent_event_date
+        return unless sync_event_date
+
+        reset_invitees_for_next_occurrence
+        DB.after_commit do
+          notify_if_new_event
+          publish_update!
+        end
       end
 
       def set_topic_bump
         return if closed
 
-        date = nil
+        bump = parsed_reminders.find { |reminder| reminder[:type] == BUMP_TOPIC_REMINDER }
+        return if bump.nil?
 
-        return if reminders.blank? || starts_at.nil?
-        reminders
-          .split(",")
-          .each do |reminder|
-            type, value, unit = reminder.split(".")
-            next if type != "bumpTopic" || !validate_reminder_unit(unit)
-            date = starts_at - value.to_i.public_send(unit)
-            break
-          end
-
-        return if date.blank?
+        date = starts_at - Event.reminder_offset(bump)
         Jobs.enqueue(:discourse_post_event_bump_topic, topic_id: post.topic_id, date: date.iso8601)
       end
 
-      def validate_reminder_unit(input)
-        ActiveSupport::Duration::PARTS.any? { |part| part.to_s == input }
+      def parsed_reminders
+        counts_by_type = Hash.new(0)
+
+        reminders
+          .to_s
+          .split(",")
+          .filter_map do |reminder|
+            unit, value, type = Event.split_reminder(reminder)
+            next if !Event.valid_reminder_unit?(unit)
+
+            { type: type.presence || NOTIFICATION_REMINDER, value: value.to_i, unit: unit }
+          end
+          .index_by { |reminder| [reminder[:type], Event.reminder_offset(reminder).to_i] }
+          .values
+          .select do |reminder|
+            type = reminder[:type]
+            (counts_by_type[type] += 1) <= MAX_REMINDERS_PER_TYPE.fetch(type, 0)
+          end
+      end
+
+      def self.reminder_type(reminder)
+        split_reminder(reminder)&.last.presence || NOTIFICATION_REMINDER
+      end
+
+      def self.split_reminder(reminder)
+        parts = reminder.strip.split(".")
+        return if !parts.size.between?(2, 3)
+
+        unit, value, type = parts.reverse
+        unit = "#{unit}s" if %w[minute hour day week].include?(unit)
+        [unit, value, type]
+      end
+
+      def self.reminder_offset(reminder)
+        reminder[:value].public_send(reminder[:unit])
+      end
+
+      def self.valid_reminder_unit?(unit)
+        ActiveSupport::Duration::PARTS.any? { |part| part.to_s == unit }
+      end
+
+      def self.valid_reminder?(reminder)
+        unit, value, type = split_reminder(reminder)
+
+        valid_reminder_unit?(unit) && value.match?(/\A[+-]?\d+\z/) &&
+          (type.nil? || REMINDER_TYPES.include?(type))
       end
 
       def expired?
-        if recurring?
-          return false if recurrence_until.nil?
-          return Time.current > recurrence_until
-        end
+        return recurrence_expired? if recurring?
 
-        return true if starts_at.nil?
         (ends_at || starts_at.end_of_day) <= Time.now
       end
 
@@ -179,8 +281,6 @@ module DiscourseEvents
       # model: joining opens EARLY_ACCESS_MINUTES before the start and, when the
       # event has an end time, closes GRACE_PERIOD_MINUTES after it.
       def currently_within_event_timeframe?
-        return false if starts_at.nil?
-
         now = Time.zone.now
 
         if all_day
@@ -194,12 +294,23 @@ module DiscourseEvents
       end
 
       def starts_at
-        return nil if recurring? && recurrence_until.present? && recurrence_until < Time.current
         current_event_date&.starts_at || original_starts_at
       end
 
+      def notification_pause_ends_at
+        return (ends_at || starts_at).end_of_day if all_day
+
+        ends_at || OPEN_ENDED_NOTIFICATION_PAUSE.from_now
+      end
+
+      # Between occurrences of a recurring livestream there is nothing to chat
+      # alongside, so the chat only docks around each one.
+      def livestream_chat_active?
+        return false if !livestream? || expired?
+        !recurring? || currently_within_event_timeframe?
+      end
+
       def ends_at
-        return nil if recurring? && recurrence_until.present? && recurrence_until < Time.current
         current_event_date&.ends_at || original_ends_at
       end
 
@@ -213,7 +324,6 @@ module DiscourseEvents
       end
 
       def on_going_event_invitees
-        return [] if starts_at.nil? # Can't determine ongoing status without start time
         if !ends_at && starts_at < Time.now && (!all_day || starts_at.end_of_day <= Time.now)
           return []
         end
@@ -228,10 +338,13 @@ module DiscourseEvents
       end
 
       def raw_invitees_length
-        if raw_invitees && raw_invitees.length > 10
+        if raw_invitees && raw_invitees.length > MAX_RAW_INVITEES
           errors.add(
             :base,
-            I18n.t("discourse_post_event.errors.models.event.raw_invitees_length", count: 10),
+            I18n.t(
+              "discourse_post_event.errors.models.event.raw_invitees_length",
+              count: MAX_RAW_INVITEES,
+            ),
           )
         end
       end
@@ -248,6 +361,24 @@ module DiscourseEvents
             I18n.t("discourse_post_event.errors.models.event.raw_invitees.only_group"),
           )
         end
+      end
+
+      def hosts_are_valid
+        ids = host_user_ids
+        return if ids.blank?
+
+        if ids.length > MAX_HOSTS
+          errors.add(
+            :base,
+            I18n.t("discourse_post_event.errors.models.event.too_many_hosts", count: MAX_HOSTS),
+          )
+          return
+        end
+
+        known_ids = User.human_users.not_staged.where(id: ids).pluck(:id)
+        return if (ids - known_ids).empty?
+
+        errors.add(:base, I18n.t("discourse_post_event.errors.models.event.invalid_hosts"))
       end
 
       def ends_before_start
@@ -307,7 +438,7 @@ module DiscourseEvents
       end
 
       def create_notification!(user, post, predefined_attendance: false)
-        return if post.event.starts_at.nil? || post.event.starts_at < Time.current
+        return if post.event.starts_at < Time.current
         return if !Guardian.new(user).can_see?(post)
 
         message =
@@ -334,7 +465,7 @@ module DiscourseEvents
       end
 
       def ongoing?
-        return false if closed || expired? || starts_at.nil?
+        return false if closed || expired?
         finishes_at = ends_at || starts_at.end_of_day
         (starts_at..finishes_at).cover?(Time.now)
       end
@@ -344,12 +475,16 @@ module DiscourseEvents
       end
 
       def at_capacity?
-        return false if max_attendees.blank?
-        going_count >= max_attendees
+        going_count >=
+          [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
       end
 
       def self.statuses
         @statuses ||= Enum.new(standalone: 0, public: 1, private: 2)
+      end
+
+      def self.resolve_status(raw_status, fallback)
+        statuses[raw_status&.to_sym] || fallback
       end
 
       def public?
@@ -368,17 +503,24 @@ module DiscourseEvents
         recurrence.present?
       end
 
-      def most_likely_going(limit = SiteSetting.displayed_invitees_limit)
-        going = invitees.order(%i[status created_at user_id]).limit(limit)
+      # Unlike `expired?`, also false for a series whose cutoff falls after its
+      # last occurrence.
+      def occurrences_remaining?(after: Time.current)
+        return false if expired?
+        return true if !recurring?
+        calculate_next_occurrence_from(after).present?
+      end
 
-        if private? && going.count < limit
+      def most_likely_going(limit = SiteSetting.displayed_invitees_limit)
+        going = invitees.order(%i[status created_at user_id]).limit(limit).to_a
+
+        if private? && going.size < limit
           # invitees are only created when an attendance is set
           # so we create a dummy invitee object with only what's needed for serializer
-          going =
-            going +
-              missing_users(going.pluck(:user_id))
-                .limit(limit - going.count)
-                .map { |user| Invitee.new(user: user, post_id: id) }
+          going +=
+            missing_users(going.map(&:user_id))
+              .limit(limit - going.size)
+              .map { |user| Invitee.new(user: user, post_id: id) }
         end
 
         going
@@ -439,7 +581,7 @@ module DiscourseEvents
       def can_access_livestream_chat?(user, group_names: nil)
         return true if !private?
         return false if user.blank?
-        return true if user.admin?
+        return true if user.staff?
 
         user_in_invited_group?(user, group_names:)
       end
@@ -468,13 +610,10 @@ module DiscourseEvents
       end
 
       def self.handle_post_event_webhooks(post, event_before)
-        had_event_before = event_before.present?
-
-        if post.event && had_event_before
-          WebHook.enqueue_calendar_event_hooks(:calendar_event_updated, post.event)
-        elsif post.event && !had_event_before
-          WebHook.enqueue_calendar_event_hooks(:calendar_event_created, post.event)
-        elsif !post.event && had_event_before
+        if post.event
+          hook = event_before ? :calendar_event_updated : :calendar_event_created
+          WebHook.enqueue_calendar_event_hooks(hook, post.event)
+        elsif event_before
           payload = WebHook.build_calendar_event_payload(event_before)
           WebHook.enqueue_calendar_event_hooks(:calendar_event_destroyed, event_before, payload)
         end
@@ -521,23 +660,11 @@ module DiscourseEvents
       end
 
       def update_with_params!(params)
-        case params[:status] ? params[:status].to_i : status
-        when Event.statuses[:private]
-          if params.key?(:raw_invitees)
-            params = params.merge(raw_invitees: Array(params[:raw_invitees]) - [PUBLIC_GROUP])
-          else
-            params = params.merge(raw_invitees: Array(raw_invitees) - [PUBLIC_GROUP])
-          end
-          update!(params)
-          enforce_private_invitees!
-        when Event.statuses[:public]
-          update!(params.merge(raw_invitees: [PUBLIC_GROUP]))
-        when Event.statuses[:standalone]
-          update!(params.merge(raw_invitees: []))
-          invitees.destroy_all
-        end
+        apply_params_for_status(params) { update!(it) }
+      end
 
-        publish_update!
+      def update_with_params(params)
+        apply_params_for_status(params) { update(it) }
       end
 
       def chat_channel_sync
@@ -549,6 +676,11 @@ module DiscourseEvents
         end
       end
 
+      def recurrence_anchor_starts_at
+        anchor = post&.topic&.custom_fields&.[](RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD)
+        anchor.present? ? Time.iso8601(anchor) : original_starts_at
+      end
+
       def calculate_next_date
         if recurrence.blank? || original_starts_at > Time.current
           return original_starts_at, original_ends_at
@@ -557,15 +689,7 @@ module DiscourseEvents
         next_starts_at = calculate_next_recurring_date
         return nil unless next_starts_at
 
-        next_ends_at =
-          if original_ends_at
-            next_starts_at + (original_ends_at - original_starts_at)
-          elsif all_day
-            next_starts_at.end_of_day
-          else
-            next_starts_at + 3600
-          end
-        [next_starts_at, next_ends_at]
+        [next_starts_at, derive_next_ends_at(next_starts_at)]
       end
 
       def calculate_next_occurrence_from(from_time)
@@ -577,21 +701,62 @@ module DiscourseEvents
         next_starts_at = calculate_next_recurring_date_from(from_time)
         return nil unless next_starts_at
 
-        next_ends_at =
-          if original_ends_at
-            next_starts_at + (original_ends_at - original_starts_at)
-          elsif all_day
-            next_starts_at.end_of_day
-          else
-            next_starts_at + 3600
+        { starts_at: next_starts_at, ends_at: derive_next_ends_at(next_starts_at) }
+      end
+
+      def recurring_occurrences(after:, limit:, before: nil)
+        return [] if limit <= 0
+
+        each_recurring_occurrence(after:, before:).first(limit)
+      end
+
+      def each_recurring_occurrence(after:, before: nil)
+        return enum_for(__method__, after:, before:) unless block_given?
+        return if recurrence.blank?
+
+        if original_starts_at >= after
+          return if before && original_starts_at >= before
+          yield({ starts_at: original_starts_at, ends_at: original_ends_at })
+          after = original_starts_at + 1.second
+        end
+
+        after_in_tz = after.in_time_zone(timezone)
+        before_in_tz = before&.in_time_zone(timezone)
+        rule = recurrence_rule
+        interval_days = { "every_two_weeks" => 14, "every_four_weeks" => 28 }[recurrence]
+        if interval_days
+          original = original_starts_at.in_time_zone(timezone)
+          cycles = [(after_in_tz.to_date - original.to_date).to_i / interval_days, 0].max
+          rebased = original + (cycles * interval_days).days
+          while rebased.to_date != original.to_date + cycles * interval_days ||
+                  rebased.strftime("%H:%M:%S") != original.strftime("%H:%M:%S")
+            cycles -= 1
+            rebased = original + (cycles * interval_days).days
           end
-        { starts_at: next_starts_at, ends_at: next_ends_at }
+          # Skip old cycles without letting a DST gap change the recurrence's wall time.
+          rule =
+            RRule::Rule.new(
+              RRuleConfigurator.rule(
+                recurrence:,
+                starts_at: original,
+                recurrence_until: recurrence_until&.in_time_zone(timezone),
+              ),
+              dtstart: rebased,
+              tzid: rrule_timezone,
+            )
+        end
+        rule.each(floor_date: after_in_tz) do |starts_at|
+          next if starts_at < after_in_tz
+          break if before_in_tz && starts_at >= before_in_tz
+          yield({ starts_at:, ends_at: derive_next_ends_at(starts_at) })
+        end
       end
 
       def duration
         return nil unless original_starts_at
 
-        duration_seconds = original_ends_at ? original_ends_at - original_starts_at : 3600
+        duration_seconds =
+          original_ends_at ? original_ends_at - original_starts_at : DEFAULT_DURATION_SECONDS
         hours = (duration_seconds / 3600)
         minutes = ((duration_seconds % 3600) / 60)
         seconds = (duration_seconds % 60)
@@ -615,6 +780,111 @@ module DiscourseEvents
 
       private
 
+      # A successor's displayed start can differ from the original series
+      # anchor. Explicit edits may change the recurrence pattern.
+      def sync_recurrence_anchor_after_edit
+        return if recurrence.blank?
+
+        changed_start = saved_change_to_original_starts_at?
+        changed_rule =
+          saved_change_to_recurrence? || saved_change_to_timezone? || saved_change_to_all_day?
+
+        return if !changed_start && !changed_rule
+
+        source_topic = post&.topic
+        return if source_topic.blank?
+
+        field = RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+        stored_anchor = source_topic.custom_fields[field]
+        return if stored_anchor.blank?
+
+        # Only a successor created with a pre-seeded anchor should preserve
+        # that anchor during its first Event save. A new Event on an existing
+        # Topic must still discard any stale recurrence anchor.
+        if previously_new_record? &&
+             source_topic.custom_fields.delete(RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD)
+          source_topic.save_custom_fields
+          return
+        end
+
+        new_start = original_starts_at.in_time_zone(rrule_timezone)
+
+        previous_start = original_starts_at_before_last_save
+        changed_date =
+          changed_start &&
+            (
+              previous_start.nil? ||
+                previous_start.in_time_zone(rrule_timezone).to_date != new_start.to_date
+            )
+
+        new_anchor =
+          if changed_rule || changed_date
+            original_starts_at
+          else
+            Time
+              .iso8601(stored_anchor)
+              .in_time_zone(rrule_timezone)
+              .change(hour: new_start.hour, min: new_start.min, sec: new_start.sec)
+          end
+
+        source_topic.custom_fields[field] = new_anchor.iso8601
+        source_topic.save_custom_fields
+      end
+
+      # Diff-replaces the host rows so `position` mirrors the order the ids
+      # arrived in, leaving rows that already match untouched.
+      def sync_hosts
+        return unless defined?(@host_user_ids)
+
+        desired = @host_user_ids
+        remove_instance_variable(:@host_user_ids)
+
+        existing = EventHost.where(post_id: id).index_by(&:user_id)
+        stale_ids = existing.keys - desired
+        EventHost.where(post_id: id, user_id: stale_ids).delete_all if stale_ids.present?
+
+        timestamp = Time.zone.now
+        inserts = []
+        desired.each_with_index do |user_id, position|
+          host = existing[user_id]
+
+          if host.nil?
+            inserts << {
+              post_id: id,
+              user_id:,
+              position:,
+              created_at: timestamp,
+              updated_at: timestamp,
+            }
+          elsif host.position != position
+            host.update_columns(position:, updated_at: timestamp)
+          end
+        end
+        EventHost.insert_all!(inserts) if inserts.present?
+
+        association(:event_hosts).reset
+      end
+
+      def apply_params_for_status(params)
+        case params[:status] ? params[:status].to_i : status
+        when Event.statuses[:private]
+          params =
+            params.merge(
+              raw_invitees: Array(params.fetch(:raw_invitees, raw_invitees)) - [PUBLIC_GROUP],
+            )
+          return self if !yield(params)
+          enforce_private_invitees!
+        when Event.statuses[:public]
+          return self if !yield(params.merge(raw_invitees: [PUBLIC_GROUP]))
+        when Event.statuses[:standalone]
+          return self if !yield(params.merge(raw_invitees: []))
+          invitees.destroy_all
+        end
+
+        publish_update!
+        self
+      end
+
       def reset_invitees_topic_tracking
         topic_id = post&.topic_id
         return if topic_id.nil?
@@ -624,6 +894,47 @@ module DiscourseEvents
 
       def dates_changed?
         saved_change_to_original_starts_at || saved_change_to_original_ends_at
+      end
+
+      def completed_recurrence_reactivated?
+        recurring? && saved_change_to_recurrence_until? &&
+          recurrence_until_before_last_save.present? &&
+          recurrence_until_before_last_save < Time.current && !expired? &&
+          !event_dates.pending.exists?
+      end
+
+      def advancing_recurrence?
+        recurrence.present? && original_starts_at <= Time.current
+      end
+
+      def sync_event_date
+        return false if closed
+
+        next_date_result = calculate_next_date
+
+        if next_date_result.nil?
+          event_dates.update_all(finished_at: Time.current)
+          return false
+        end
+
+        starts_at, ends_at = next_date_result
+        finish_previous_event_dates(starts_at) if dates_changed?
+        upsert_event_date(starts_at, ends_at)
+        true
+      end
+
+      def recurrence_expired?
+        recurrence_until.present? && recurrence_until < Time.current
+      end
+
+      def derive_next_ends_at(next_starts_at)
+        if original_ends_at
+          next_starts_at + (original_ends_at - original_starts_at)
+        elsif all_day
+          next_starts_at.end_of_day
+        else
+          next_starts_at + DEFAULT_DURATION_SECONDS
+        end
       end
 
       def finish_previous_event_dates(current_starts_at)
@@ -649,24 +960,30 @@ module DiscourseEvents
         end
       end
 
-      def reset_invitee_notifications
-        invitees.where(
-          "status != :going OR recurring = FALSE",
-          going: Invitee.statuses[:going],
-        ).update_all(status: nil, notified: false, recurring: false)
+      def reset_non_going_invitees
+        invitees
+          .where.not(status: Invitee.statuses[:going])
+          .update_all(status: nil, notified: false, recurring: false)
+      end
+
+      def reset_invitees_for_next_occurrence
+        # Keep the columns qualified: PostgreSQL updates a joined relation through an alias, so an
+        # unqualified name matches two copies of the table.
+        invitees
+          .where.not(status: Invitee.statuses[:going])
+          .or(invitees.where(recurring: false))
+          .update_all(status: nil, notified: false, recurring: false)
       end
 
       def notify_if_new_event
-        is_generating_future_recurrence = recurrence.present? && original_starts_at <= Time.current
+        return if advancing_recurrence?
 
-        unless is_generating_future_recurrence
-          notify_invitees!
-          notify_missing_invitees!
-        end
+        notify_invitees!
+        notify_missing_invitees!
       end
 
       def calculate_next_recurring_date
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
+        timezone_starts_at = recurrence_anchor_starts_at.in_time_zone(timezone)
         timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
 
         DiscourseEvents::Events::RRuleGenerator.generate(
@@ -679,22 +996,26 @@ module DiscourseEvents
       end
 
       def calculate_next_recurring_date_from(from_time)
-        timezone_starts_at = original_starts_at.in_time_zone(timezone)
-        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
         from_time_in_tz = from_time.in_time_zone(timezone)
 
-        RRule::Rule
-          .new(
-            DiscourseEvents::Events::RRuleConfigurator.rule(
-              recurrence_until: timezone_recurrence_until,
-              recurrence: recurrence,
-              starts_at: timezone_starts_at,
-            ),
-            dtstart: timezone_starts_at,
-            tzid: rrule_timezone,
-          )
+        recurrence_rule
           .between(from_time_in_tz - 1.hour, from_time_in_tz + 1.year)
           .find { |date| date >= from_time_in_tz }
+      end
+
+      def recurrence_rule
+        timezone_starts_at = recurrence_anchor_starts_at.in_time_zone(timezone)
+        timezone_recurrence_until = recurrence_until&.in_time_zone(timezone)
+
+        RRule::Rule.new(
+          DiscourseEvents::Events::RRuleConfigurator.rule(
+            recurrence_until: timezone_recurrence_until,
+            recurrence: recurrence,
+            starts_at: timezone_starts_at,
+          ),
+          dtstart: timezone_starts_at,
+          tzid: rrule_timezone,
+        )
       end
     end
   end
@@ -704,30 +1025,38 @@ end
 #
 # Table name: discourse_post_event_events
 #
-#  id                 :bigint           not null, primary key
-#  all_day            :boolean          default(FALSE), not null
-#  chat_enabled       :boolean          default(FALSE), not null
-#  closed             :boolean          default(FALSE), not null
-#  custom_fields      :jsonb            not null
-#  deleted_at         :datetime
-#  description        :string(1000)
-#  livestream         :boolean          default(FALSE), not null
-#  location           :string(1000)
-#  max_attendees      :integer
-#  minimal            :boolean
-#  name               :string
-#  original_ends_at   :datetime
-#  original_starts_at :datetime         not null
-#  raw_invitees       :string           is an Array
-#  recurrence         :string
-#  recurrence_until   :datetime
-#  reminders          :string
-#  show_local_time    :boolean          default(FALSE), not null
-#  status             :integer          default(0), not null
-#  timezone           :string
-#  url                :string(1000)
-#  chat_channel_id    :bigint
-#  image_upload_id    :bigint
+#  id                         :bigint           not null, primary key
+#  all_day                    :boolean          default(FALSE), not null
+#  allow_anonymous_livestream :boolean          default(FALSE), not null
+#  chat_enabled               :boolean          default(FALSE), not null
+#  closed                     :boolean          default(FALSE), not null
+#  custom_fields              :jsonb            not null
+#  deleted_at                 :datetime
+#  description                :string(1000)
+#  livestream                 :boolean          default(FALSE), not null
+#  livestream_onebox          :text
+#  livestream_onebox_policy   :text
+#  livestream_onebox_url      :text
+#  location                   :string(1000)
+#  max_attendees              :integer
+#  minimal                    :boolean
+#  name                       :string
+#  original_ends_at           :datetime
+#  original_starts_at         :datetime         not null
+#  raw_invitees               :string           is an Array
+#  recording_onebox           :text
+#  recording_onebox_policy    :text
+#  recording_onebox_url       :text
+#  recording_url              :string(1000)
+#  recurrence                 :string
+#  recurrence_until           :datetime
+#  reminders                  :string
+#  show_local_time            :boolean          default(FALSE), not null
+#  status                     :integer          default(0), not null
+#  timezone                   :string
+#  url                        :string(1000)
+#  chat_channel_id            :bigint
+#  image_upload_id            :bigint
 #
 # Indexes
 #

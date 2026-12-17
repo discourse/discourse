@@ -19,7 +19,7 @@ RSpec.describe TopicViewSerializer do
     fab!(:featured_link) { "http://meta.discourse.org" }
 
     describe "when topic featured link is disable" do
-      it "should return the right attributes" do
+      it "omits featured link attributes" do
         topic.update!(featured_link: featured_link)
         SiteSetting.topic_featured_link_enabled = false
 
@@ -31,7 +31,7 @@ RSpec.describe TopicViewSerializer do
     end
 
     describe "when topic featured link is enabled" do
-      it "should return the right attributes" do
+      it "returns the featured link and root domain" do
         topic.update!(featured_link: featured_link)
 
         json = serialize_topic(topic, user)
@@ -46,7 +46,7 @@ RSpec.describe TopicViewSerializer do
     describe "when a topic has an external_id" do
       before { topic.update!(external_id: "42-asdf") }
 
-      it "should return the external_id" do
+      it "returns the external_id" do
         json = serialize_topic(topic, user)
         expect(json[:external_id]).to eq("42-asdf")
       end
@@ -59,13 +59,13 @@ RSpec.describe TopicViewSerializer do
     describe "when a topic has an image" do
       before { topic.update!(image_upload_id: image_upload.id) }
 
-      it "should return the image url" do
+      it "returns the image URL" do
         json = serialize_topic(topic, user)
 
         expect(json[:image_url]).to end_with(image_upload.url)
       end
 
-      it "should have thumbnail jobs enqueued" do
+      it "enqueues thumbnail jobs" do
         SiteSetting.create_thumbnails = true
 
         Discourse.redis.del(topic.thumbnail_job_redis_key([]))
@@ -84,7 +84,7 @@ RSpec.describe TopicViewSerializer do
     end
 
     describe "when a topic does not contain an image" do
-      it "should return a nil image url" do
+      it "returns a nil image URL" do
         json = serialize_topic(topic, user)
 
         expect(json.has_key? :image_url).to eq(true)
@@ -98,13 +98,13 @@ RSpec.describe TopicViewSerializer do
 
     before { TopicUser.update_last_read(user, topic2.id, 0, 0, 0) }
 
-    it "should include suggested topics if `TopicView#include_suggested` is set to `true`" do
+    it "includes suggested topics when include_suggested is true" do
       json = serialize_topic(topic, user, include_suggested: true)
 
       expect(json[:suggested_topics].first[:id]).to eq(topic2.id)
     end
 
-    it "should not include suggested topics if `TopicView#include_suggested` is set to `false`" do
+    it "omits suggested topics when include_suggested is false" do
       post = Fabricate(:post, topic:)
       post2 = Fabricate(:post, topic:)
 
@@ -209,19 +209,19 @@ RSpec.describe TopicViewSerializer do
       SiteSetting.pm_tags_allowed_for_groups = "1|2|3|4"
     end
 
-    it "should not include the tag for normal users" do
+    it "omits the tag for regular users" do
       json = serialize_topic(pm, user)
       expect(json[:tags]).to eq(nil)
     end
 
-    it "should include the tag for staff users" do
+    it "includes the tag for staff" do
       [moderator, admin].each do |user|
         json = serialize_topic(pm, user)
         expect(json[:tags]).to eq([{ id: tag.id, name: tag.name, slug: tag.slug }])
       end
     end
 
-    it "should include the tag for users in allowed groups" do
+    it "includes the tag for users in allowed groups" do
       SiteSetting.pm_tags_allowed_for_groups = "1|2|3|#{group.id}"
 
       user.group_users << Fabricate(:group_user, group: group, user: user)
@@ -232,7 +232,7 @@ RSpec.describe TopicViewSerializer do
       expect(json[:tags]).to eq(nil)
     end
 
-    it "should not include the tag if pm tags disabled" do
+    it "omits the tag when PM tags are disabled" do
       SiteSetting.pm_tags_allowed_for_groups = ""
 
       [moderator, admin].each do |user|
@@ -331,7 +331,7 @@ RSpec.describe TopicViewSerializer do
     fab!(:flagger_1) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:flagger_2) { Fabricate(:user, refresh_auto_groups: true) }
 
-    it "will return reviewable counts on posts" do
+    it "returns reviewable counts on posts" do
       r = PostActionCreator.inappropriate(flagger_1, post).reviewable
       r.perform(admin, :agree_and_keep)
       PostActionCreator.spam(flagger_2, post)
@@ -376,6 +376,61 @@ RSpec.describe TopicViewSerializer do
         expect(post[:raw]).to eq("hello my raw contents")
         expect(post).to be_present
       end
+
+      it "avoids preloading associations and skips pending_posts query for admins when count is zero" do
+        other_topic = Fabricate(:topic)
+        Fabricate(:post, topic: other_topic)
+        topic_view = TopicView.new(other_topic.id, admin)
+
+        queries =
+          track_sql_queries do
+            json =
+              TopicViewSerializer.new(topic_view, scope: Guardian.new(admin), root: false).as_json
+            expect(json[:queued_posts_count]).to eq(0)
+            expect(json[:pending_posts]).to eq([])
+          end
+
+        expect(
+          queries.select { |q| q.include?("reviewables") && q.include?("target_created_by_id") },
+        ).to be_empty
+        expect(
+          queries.select { |q| q.include?('"reviewables"."type" = \'ReviewableQueuedPost\'') }.size,
+        ).to eq(1)
+      end
+    end
+  end
+
+  describe "#slow_mode_enabled_until" do
+    it "skips the slow_mode_topic_timer query when slow mode is disabled" do
+      topic_without_slow_mode = Fabricate(:topic, slow_mode_seconds: 0)
+      Fabricate(:post, topic: topic_without_slow_mode)
+      topic_view = TopicView.new(topic_without_slow_mode.id, user)
+
+      queries =
+        track_sql_queries do
+          json = TopicViewSerializer.new(topic_view, scope: Guardian.new(user), root: false).as_json
+          expect(json[:slow_mode_enabled_until]).to be_nil
+        end.select do |q|
+          q.include?("topic_timers") &&
+            q.include?("status_type\" = #{TopicTimer.types[:clear_slow_mode]}")
+        end
+
+      expect(queries).to be_empty
+    end
+
+    it "returns execute_at when slow mode is enabled with a clear_slow_mode timer" do
+      slow_topic = Fabricate(:topic, slow_mode_seconds: 3600)
+      Fabricate(:post, topic: slow_topic)
+      execute_at = 2.hours.from_now.change(usec: 0)
+      Fabricate(
+        :topic_timer,
+        topic: slow_topic,
+        status_type: TopicTimer.types[:clear_slow_mode],
+        execute_at: execute_at,
+      )
+
+      json = serialize_topic(slow_topic, user)
+      expect(json[:slow_mode_enabled_until]).to eq(execute_at.as_json)
     end
   end
 
@@ -546,7 +601,7 @@ RSpec.describe TopicViewSerializer do
     before { SiteSetting.enable_category_group_moderation = true }
 
     # Ensure having enable_category_group_moderation turned on doesn't break private messages
-    it "should return posts" do
+    it "returns posts" do
       json = serialize_topic(pm_topic, user)
       expect(json[:post_stream][:posts]).to be_present
     end
@@ -591,7 +646,7 @@ RSpec.describe TopicViewSerializer do
     fab!(:pm) { Fabricate(:private_message_post).topic }
     fab!(:group)
 
-    it "should return the right group name when PM is a group membership request" do
+    it "returns the requested group's name for a membership request PM" do
       pm.custom_fields[:requested_group_id] = group.id
       pm.save!
 
@@ -602,7 +657,7 @@ RSpec.describe TopicViewSerializer do
       expect(json[:requested_group_name]).to eq(group.name)
     end
 
-    it "should not include the attribute for a non group membership request PM" do
+    it "omits membership request attributes for other PMs" do
       json = serialize_topic(pm, pm.first_post.user)
 
       expect(json[:requested_group_name]).to eq(nil)
@@ -712,6 +767,28 @@ RSpec.describe TopicViewSerializer do
         SiteSetting.content_localization_enabled = true
         json = serialize_topic(topic, user)
         expect(json[:locale]).to eq("ja")
+      end
+    end
+  end
+
+  describe "hoisted actions_summary invariants" do
+    it "matches the standalone post action summaries for staff and regular posts" do
+      multi_topic = Fabricate(:topic)
+      post1 = Fabricate(:post, topic: multi_topic, user: admin)
+      post2 = Fabricate(:post, topic: multi_topic, user: user)
+      post3 = Fabricate(:post, topic: multi_topic, user: admin)
+      PostActionCreator.like(user, post1)
+
+      guardian = Guardian.new(user)
+      topic_view = TopicView.new(multi_topic.id, user)
+
+      serializer = TopicViewSerializer.new(topic_view, scope: guardian, root: false)
+      serialized_posts = serializer.posts
+
+      topic_view.posts.each_with_index do |post, idx|
+        standalone = PostSerializer.new(post, scope: Guardian.new(user), root: false)
+        standalone.topic_view = topic_view
+        expect(serialized_posts[idx][:actions_summary]).to eq(standalone.actions_summary)
       end
     end
   end

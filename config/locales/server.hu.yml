@@ -5,6 +5,41 @@
 # https://translate.discourse.org/
 
 hu:
+  markdown_endpoints:
+    latest: "Legutóbbi"
+    categories: "Kategóriák"
+    tags: "Címkék"
+    previous_page: "Előző oldal"
+    next_page: "Következő oldal"
+    replies: "Válaszok"
+    last_updated: "Legutóbb frissítve"
+    event:
+      name: "Esemény"
+      location: "Hely"
+      link: "Hivatkozás"
+  mcp:
+    errors:
+      draft_too_long: "A vázlat túl hosszú"
+      topic_not_found: "A téma nem található"
+    oauth:
+      authorize_title_html: '"%{client_name}" engedélyezése'
+      logged_in_as: "Bejelentkezve mint"
+      permissions_header_html: 'Ez lehetővé teszi a(z) "%{client_name}" számára a következőket:'
+      scope_ids: "Hatókör"
+      approve: "Engedélyezés"
+      cancel: "Mégse"
+  llms_txt:
+    sections:
+      optional: "Nem kötelező"
+    links:
+      search:
+        label: "Keresés"
+      categories:
+        label: "Kategóriák"
+      about:
+        label: "Névjegy"
+      guidelines:
+        label: "Irányelvek"
   dates:
     short_date_no_year: "MMM D."
     short_date: "YYYY. MMM D."
@@ -16,6 +51,7 @@ hu:
       date_only: "%Y. %B %-d."
       long: "%Y. %B %-d. %H:%M"
       no_day: "%Y. %B"
+      utc_deadline: "%Z. %H:%M:%S %Y-%m-%d."
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -338,9 +374,7 @@ hu:
       s3_bucket_reused: "Nem használhatja ugyanazt a tárolót az „s3_upload_bucket” és az „s3_backup_bucket” számára. Válasszon másik gyűjtőzónát, vagy használjon más útvonalat minden egyes csoporthoz."
       secure_uploads_requirements: "A biztonságos feltöltés engedélyezése előtt engedélyezni kell az S3 feltöltést."
       share_quote_facebook_requirements: "Be kell állítania egy Facebook-alkalmazás azonosítót, hogy engedélyezhesse a megosztást Facebookon."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "A 2FA nem kényszeríthető, ha a helyi bejelentkezés le van tiltva."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "A 2FA nem kényszeríthető, ha a DiscourseConnect engedélyezett."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "A helyi bejelentkezés nem tiltható le, ha a 2FA kényszerítve van. A helyi bejelentkezések letiltása előtt tiltsa le a kényszerített 2FA-t."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Nem engedélyezheti az S3 feltöltést, mivel az S3 feltöltés már globálisan engedélyezve van, és a helyszintű engedélyezés kritikus problémákat okozna a feltöltésekkel kapcsolatban."
       cors_origins_should_not_have_trailing_slash: "A CORS-eredethez nem szabad hozzáadni az utolsóként használt perjelet (/)."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "A felhasználói ügynököknek legalább 3 karakter hosszúaknak kell lenniük, hogy elkerüljék a jogos felhasználók véletlen sebességkorlátozását."
@@ -485,11 +519,6 @@ hu:
   too_many_mentions_newuser:
     one: "Sajnáljuk, de az új felhasználók csak egy felhasználót említhetnek meg."
     other: "Sajnáljuk, de az új felhasználók csak %{count} felhasználót említhetnek meg."
-  no_embedded_media_allowed_group: "Sajnáljuk, nem ágyazhat be médiaelemeket egy bejegyzésbe."
-  no_embedded_media_allowed: "Sajnáljuk, az új felhasználók nem ágyazhatnak be médiaelemeket a bejegyzésekbe."
-  too_many_embedded_media:
-    one: "Sajnáljuk, az új felhasználók csak egy beágyazott médiaelemet helyezhetnek el egy bejegyzésben."
-    other: "Sajnáljuk, az új felhasználók csak %{count} beágyazott médiaelemet helyezhetnek el egy bejegyzésben."
   no_attachments_allowed: "Sajnáljuk, de az új felhasználók nem adhatnak mellékleteket egy bejegyzéshez."
   too_many_attachments:
     one: "Sajnáljuk, de az új felhasználók csak egy mellékletet adhatnak egy bejegyzéshez."
@@ -638,21 +667,6 @@ hu:
       body: |
         A(z) @%{group_name} csoporthoz való csatlakozási kérését elfogadtuk, és már tag.
   education:
-    until_posts:
-      one: "%{count} bejegyzés"
-      other: "%{count} bejegyzés"
-    "new-topic": |
-      Köszönjük, hogy hozzájárultál a %{site_name} témához!
-
-      Mielőtt hozzászólnál, kérlek, válassz egy kategóriát vagy címkét, hogy csoportosítsd ezt a témát a kapcsolódó beszélgetésekkel, hogy mások könnyen megtalálhassák.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
-    "new-reply": |
-      Köszönjük, hogy hozzájárultál %{site_name} oldalunkhoz!
-
-      Ne feledd, mindannyian igazi emberek vagyunk. Kérlek, légy kedves a közösség többi tagjához.
-
-      További tippekért és tanácsokért a közösségünkben való részvétellel kapcsolatban [tekintsd meg közösségi irányelveinket](%{base_path}/irányelvek).
     dominating_topic: Sok hozzászólást tettél ebbe a témába! Fontold meg, hogy másoknak is adsz lehetőséget a hozzászóláshoz
     get_a_room:
       one: 'Egyszer már válaszoltál neki: @%{reply_username} , tudtad, hogy küldhetsz neki személyes üzenetet is?'
@@ -669,6 +683,8 @@ hu:
         featured_link: "Kiemelt link"
         category_id: "Kategória"
       post:
+        raw: "Törzs"
+      post_localization:
         raw: "Törzs"
       user_profile:
         bio_raw: "Bemutatkozás"
@@ -768,6 +784,9 @@ hu:
             linkable_type:
               invalid: "nem érvényes"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "a jövőben kell lennie."
           base:
             at_least_one_granular_scope: "legalább egyet ki kell választani"
       <<: *errors
@@ -799,10 +818,9 @@ hu:
     invalid_date: "A dátum érvénytelen formátumú, használja az ÉÉÉÉ-HH-NN formátumot."
   category:
     topic_prefix: "A(z) %{category} kategóriáról"
-    replace_paragraph: "(Cseréld le ezt az első bekezdést az új kategória rövid leírására. Ez az útmutató a kategória kiválasztási területén jelenik meg, ezért próbálj 200 karakter alatt maradni.)"
-    post_template: "%{replace_paragraph}\n\nA következő bekezdések hosszabb leírást adnak, vagy a kategóriákra vonatkozó irányelvek vagy szabályok meghatározására szolgálnak:\n\n- Miért érdemes ezt a kategóriát használni? Mire való?\n\n- Pontosan miben különbözik ez a kategória a már meglévő kategóriáktól?\n\n- Általában mit kell tartalmaznia ennek a kategóriának a témáinak?\n\n- Szükségünk van erre a kategóriára? Összevonható-e egy másik kategóriával vagy alkategóriával?\n"
     errors:
       not_found: "A kategória nem található."
+      self_lockout: "Olyan módon módosítja a kategóriaengedélyeket, amely eltávolítja a saját hozzáférését. Biztosan folytatja?"
       uncategorized_parent: "Nem kategorizált elem nem rendelkezhet szülő kategóriával"
       self_parent: "Alkategória szülője nem lehet önmaga"
       depth: "Nem ágyazhat be egy alkategóriát másik alá"
@@ -813,6 +831,7 @@ hu:
       description_too_long:
         one: "A leírás túl hosszú (maximum %{count} karakter)."
         other: "A leírás túl hosszú (maximum %{count} karakter)."
+      special_category_permissions: "Ez egy előre létrehozott kategória, és a biztonsági beállításai nem szerkeszthetők. Ha nem szeretné használni ezt a kategóriát, törölje ahelyett, hogy más célra használná fel."
       permission_conflict: "Minden olyan csoportnak, amely hozzáférhet egy alkategóriához, a szülőkategóriához is hozzá kell férnie. A következő csoportok hozzáférhetnek valamelyik alkategóriához, de nem férnek hozzá a szülőkategóriához: %{group_names}."
       disallowed_topic_tags: "Ebben a témában vannak olyan címkék, amelyeket ez a kategória nem engedélyez: '%{tags}'"
       disallowed_tags_generic: "Ez a téma nem engedélyezett címkéket tartalmaz."
@@ -983,6 +1002,7 @@ hu:
       windows: "Microsoft Windows"
       unknown: "ismeretlen operációs rendszer"
   admin_site_traffic_explorer:
+    unknown: "Ismeretlen"
     traffic_types:
       anonymous: "Névtelen"
   change_email:
@@ -1004,6 +1024,7 @@ hu:
       title: "Adminisztrátori fiók megerősítése"
       description: "Biztos benne, hogy <b>%{target_username} (%{target_email})</b> adminisztrátor legyen?"
       grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
       complete: "A <b>%{target_username}</b> mostantól adminisztrátor."
       back_to: "Vissza ide: %{title}"
   reviewable_score_types:
@@ -1133,7 +1154,7 @@ hu:
   uploads:
     marked_insecure_from_theme_component_reason: "A feltöltés egy téma összetevőt használ"
   unsubscribe:
-    title: "Leiratkozás"
+    unsubscribe: "Leiratkozás"
     stop_watching_topic: "Ne figyelje tovább ezt a kategóriát: %{link}"
     mute_topic: "A téma összes értesítésének némítása, %{link}"
     unwatch_category: "Ne figyelje tovább ezt a kategóriát: %{category}"
@@ -1170,7 +1191,6 @@ hu:
     otp_confirmation:
       confirm_title: Tovább a(z) %{site_name} oldalra
       logging_in_as: Bejelentkezés %{username}ként
-      confirm_button: Bejelentkezés befejezése
     no_trust_level: "Sajnáljuk, nem rendelkezik a felhasználói API eléréséhez szükséges megbízhatósági szinttel"
     generic_error: "Sajnos nem tudunk felhasználói API-kulcsokat kiadni, előfordulhat, hogy ezt a funkciót a webhely adminisztrátora letiltotta"
     scopes:
@@ -1274,6 +1294,11 @@ hu:
         share: "Megosztás"
       types:
         staff: "Stáb"
+    posters_by_member_type_members:
+      labels:
+        user: "Felhasználó"
+        count: "Bejegyzések"
+        share: "Megosztás"
     trust_level_pipeline:
       description_link: "https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/"
       labels:
@@ -1649,14 +1674,7 @@ hu:
       host_names: "A config/database.yml fájl az alapértelmezett „localhost” domaint használja. Állítsa be az oldala saját domain nevét."
       queue_size: "A sorba állított feladatok száma %{queue_size}, ami magas. Ez a Sidekiq-folyamat(ok) problémáját jelezheti, vagy több Sidekiq-kezelőt kell hozzáadni."
       ram: "A kiszolgáló kevesebb mint 1 GB memóriával rendelkezik. Legalább 1 GB memória ajánlott."
-      google_oauth2_config: 'A szerver úgy van beállítva, hogy engedélyezze a regisztrációt és a bejelentkezést a Google OAuth2 használatával (enable_google_oauth2_logins), de az ügyfélazonosító és az ügyfél titkossága nincs beállítva. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/configuring-google-login-for-discourse/15858" target="_blank">További információért tekintse meg ezt az útmutatót</a>.'
-      facebook_config: 'A szerver úgy van konfigurálva, hogy engedélyezze a regisztrációt és a bejelentkezést a Facebookon (enable_facebook_logins), de az alkalmazásazonosító és az alkalmazás titkos értékei nincsenek beállítva. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/configuring-facebook-login-for-discourse/13394" target="_blank">További információért tekintse meg ezt az útmutatót</a>.'
-      twitter_config: 'A szerver úgy van konfigurálva, hogy engedélyezze az X-en keresztüli regisztrációt és bejelentkezést (enable_twitter_logins), de a kulcs és a titkos értékek nincsenek beállítva. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/configuring-twitter-login-for-discourse/13395" target="_blank">További információért tekintse meg ezt az útmutatót</a>.'
-      github_config: 'A szerver úgy van konfigurálva, hogy engedélyezze a regisztrációt és a bejelentkezést a Facebookon (enable_facebook_logins), de az alkalmazásazonosító és az alkalmazás titkos értékei nincsenek beállítva. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/configuring-facebook-login-for-discourse/13394" target="_blank">További információért tekintse meg ezt az útmutatót</a>.'
-      s3_upload_config: 'A kiszolgáló úgy van beállítva, hogy fájlokat töltsön fel az S3-ba, de a következő beállítások közül legalább egy nincs beállítva: s3_access_key_id, s3_secret_access_key, s3_use_iam_profile vagy s3_upload_bucket. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Lásd "Hogyan állíthatom be a képfeltöltést az S3-ba?" a részletekért</a>.'
-      s3_backup_config: 'A kiszolgáló úgy van beállítva, hogy biztonsági másolatokat töltsön fel az S3-ba, de a következő beállítások közül legalább egy nincs beállítva: s3_access_key_id, s3_secret_access_key, s3_use_iam_profile vagy s3_backup_bucket. Lépjen a <a href="%{base_path}/admin/site_settings">oldalra a Webhelybeállítások</a> menüpontba, és frissítse a beállításokat. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Lásd: "Hogyan állíthatom be a képfeltöltést az S3-ba?" a részletekért</a>.'
       s3_cdn: 'A szerver úgy van beállítva, hogy fájlokat töltsön fel az S3-ba, de nincs konfigurálva S3 CDN. Ez drága S3-költségekhez és lassabb webhelyteljesítményhez vezethet. <a href="https://meta.discourse.org/t/-/148916" target="_blank">További információért olvassa el az "Object Storage használata feltöltéshez" részt</a>.'
-      image_magick: 'A szerver úgy van beállítva, hogy nagyméretű képek miniatűrjeit hozza létre, de az ImageMagick nincs telepítve. Telepítse az ImageMagick-et kedvenc csomagkezelőjével, vagy <a href="https://www.imagemagick.org/script/download.php" target="_blank">töltse le a legújabb kiadást</a>.'
       failing_emails: 'Van %{num_failed_jobs} e-mail feladat, amelyek meghiúsultak. Ellenőrizze az app.yml fájlt, és győződjön meg arról, hogy a levelezőszerver beállításai helyesek. <a href="%{base_path}/sidekiq/retries" target="_blank">Tekintse meg a sikertelen feladatokat a Sidekiq</a>-ban.'
       subfolder_ends_in_slash: "Az almappa beállítása nem megfelelő; a DISCOURSE_RELATIVE_URL_ROOT perjelre végződik."
       translation_overrides: "Néhány fordítás elavult. Kérjük, ellenőrizze a <a href='%{base_path}/admin/customize/site_texts?outdated=true'>oldal szövegeit</a>."
@@ -1685,7 +1703,6 @@ hu:
     censored_words: "Szavak, amelyek automatikusan &#9632;&#9632;&#9632;&#9632;-re lesznek cserélve"
     delete_old_hidden_posts: "A 30 napnál tovább rejtve maradó rejtett bejegyzések automatikus törlése."
     default_locale: "A Discourse alapértelmezett nyelve. A rendszer által generált kategóriák és témák szövegét lecserélheted a <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Személyre szabás / Szöveg</a>oldalon."
-    allow_user_locale: "A felhasználók számára lehetővé teszi, hogy kiválasszák saját nyelvi felület preferenciájukat."
     set_locale_from_accept_language_header: "Állítsa be a kezelőfelület nyelvét az anonim felhasználók számára a böngésző nyelvi fejlécéből"
     set_locale_from_cookie: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a \"locale\" böngésző süti segítségével."
     set_locale_from_param: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a 'tl' URL paraméteren keresztül, pl. ?tl=es"
@@ -1719,7 +1736,6 @@ hu:
     allow_uncategorized_topics: "Témák létrehozásának engedélyezése kategória nélkül. FIGYELMEZTETÉS: Ha vannak kategorizálatlan témák, újra kell kategorizálnia azokat, mielőtt kikapcsolná."
     allow_duplicate_topic_titles: "Engedélyezze az azonos, duplikált címekkel rendelkező témákat."
     unique_posts_mins: "Hány percnek kell eltelnie, mielőtt egy felhasználó újra ugyanazzal a tartalommal tehet közzé bejegyzést"
-    educate_until_posts: "Amikor a felhasználó elkezdi gépelni az első (n) új bejegyzését, mutassa meg az új felhasználói oktatópanel felugró ablakot a szerkesztőben."
     title: "A webhely neve. Minden látogató számára látható, beleértve a névtelen felhasználókat is. Vegye figyelembe, hogy a cím megváltoztatása esetén a PWA felhasználóinak egy figyelmeztetést küldhet, amely arra kéri őket, hogy frissítsék vagy távolítsák el az alkalmazást."
     site_description: "Jellemezze az oldalt egy mondatban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
     short_site_description: "Rövid leírás néhány szóban. Minden látogató számára látható, beleértve a névtelen felhasználókat is."
@@ -1831,7 +1847,6 @@ hu:
     allowed_iframes: "Az iframe src URL előtagok listája, amelyeket a Discourse biztonságosan engedélyez a bejegyzésekben. A * karakter tetszőleges számú, nem-/ karaktert helyettesíthet."
     allowed_crawler_user_agents: "Azon webes keresőrobotok felhasználói ügynökei, amelyek számára engedélyezett a webhely elérése. FIGYELMEZTETÉS! ENNEK BEÁLLÍTÁSA MEGTILTJA AZ ÖSSZES ITT NEM FELSOROLT KERESŐROBOT HOZZÁFÉRÉSÉT!"
     blocked_crawler_user_agents: "A felhasználói ügynök karakterláncban szereplő egyedi, kis- és nagybetűkre nem érzékeny szó, amely azonosítja azokat a webes keresőrobotokat, amelyek számára nem engedélyezett a webhely elérése. Nem alkalmazandó, ha az engedélyezési lista definiálva van."
-    llms_txt: "Töltsön fel egy szöveges fájlt, amely az /llms.txt útvonalon lesz elérhető az LLM-robotok (crawlerek) számára. További információért látogasson el az <a href='https://llmstxt.org/' target='_blank'>llmstxt.org</a> oldalra."
     content_security_policy_report_only: "Engedélyezze a Tartalombiztonsági Szabályzat Csak Jelentés Módját (CSP)"
     content_security_policy_frame_ancestors: "Korlátozza, ki ágyazhatja be ezt a webhelyet iframe-ekbe a CSP segítségével. Az engedélyezett kiszolgálók szabályozása a <a href='%{base_path}/admin/customize/embedding'>Beágyazás</a> oldalon történik"
     content_security_policy_script_src: "További engedélyezett szkriptforrások. Az aktuális kiszolgáló és CDN alapértelmezetten szerepel. Lásd <a href='https://meta.discourse.org/t/mitigate-xss-attacks-with-content-security-policy/104243' target='_blank'>XSS támadások mérséklése Tartalombiztonsági Szabályzattal.</a> (CSP). Egyéb kiszolgálóforrások figyelmen kívül maradnak, mivel a strict-dynamic engedélyezve van."
@@ -1844,7 +1859,7 @@ hu:
     share_links: "Határozza meg, mely elemek jelenjenek meg a megosztási párbeszédablakban, és milyen sorrendben."
     allow_username_in_share_links: "Engedélyezze, hogy a felhasználónevek szerepeljenek a megosztási linkekben. Ez hasznos a jelvények jutalmazásához egyedi látogatók alapján."
     site_contact_username: "Stábtag felhasználónév, amelyről minden automatikus levél küldésre kerül. Ha üresen hagyja, akkor az alapértelmezett rendszerfiók kerül felhasználásra."
-    site_contact_group_name: "Egy csoport érvényes neve, amely meghívást kap minden automatikusan elküldött személyes üzenetre."
+    site_contact_group_name: "Egy olyan csoport, amely meghívást kap minden automatikusan elküldött személyes üzenetre."
     send_welcome_message: "A rövid gyorstalpalóról szóló üzenet elküldése minden új felhasználónak."
     send_tl1_welcome_message: "Küldjön üdvözlő üzenetet az új 1-es megbízhatósági szintű felhasználóknak."
     send_tl2_promotion_message: "Küldjön üzenetet az új 2-es megbízhatósági szintű felhasználóknak az előléptetésükről."
@@ -2270,7 +2285,6 @@ hu:
     enable_names: "Mutassa meg a felhasználó teljes nevét a profilján, felhasználói kártyáján és e-mailjeiben. Kapcsolja ki a teljes név elrejtését mindenhol."
     display_name_on_posts: "A felhasználó teljes nevének megjelenítése a bejegyzéseiben a @felhasználónév mellett."
     show_time_gap_days: "Ha két bejegyzés ennyi nap eltéréssel készül, jelenítse meg az időbeli eltérést a témában."
-    short_progress_text_threshold: "Miután egy témában a bejegyzések száma meghaladja ezt a számot, a folyamatjelző sáv csak az aktuális bejegyzés számát mutatja. Ha módosítja a folyamatjelző sáv szélességét, előfordulhat, hogy módosítania kell ezt az értéket."
     highlighted_languages: "Tartalmazza a szintaxis kiemelési szabályokat. (Figyelem: túl sok nyelv használata befolyásolhatja a teljesítményt) lásd: <a href='https://highlightjs.org/demo/' target='_blank'>https://highlightjs.org/demo</a> a bemutatóért"
     show_copy_button_on_codeblocks: "Adjon hozzá egy gombot a kódblokkokhoz, hogy a blokk tartalmát a felhasználó vágólapjára másolja."
     embed_any_origin: "Beágyazható tartalom engedélyezése származástól függetlenül. Ez szükséges a statikus HTML-kóddal rendelkező mobilalkalmazásokhoz."
@@ -2385,9 +2399,7 @@ hu:
     create_post_for_category_and_tag_changes: "Suttogó hozzászólás létrehozása, amikor egy téma kategóriája vagy címkéi megváltoznak, a suttogó hozzászólások engedélyezése szükséges."
     automatically_clean_unused_tags: "Naponta automatikusan törölje azokat a címkéket, amelyeket nem használ semmilyen témában vagy személyes üzenetben."
     default_watched_precedence_over_muted: "Értesítés küldése a felhasználóknak azokról a figyelt kategóriákba vagy címkékhez tartozó témákról, amelyek egyúttal elnémított kategóriához vagy címkéhez is tartoznak."
-    company_name: "Cége vagy szervezete neve. Ha üresen hagyja, akkor a szolgáltatási feltételek vagy az adatvédelmi nyilatkozat nem jelenik meg."
-    governing_law: "Adja meg azt a joghatóságot, amely szabályozza a webhely jogi vonatkozásait, beleértve a Szolgáltatási feltételeket és az Adatvédelmi irányelveket. Ez általában az az ország vagy állam, ahol a webhelyet üzemeltető vállalat be van jegyezve vagy üzleti tevékenységet folytat."
-    city_for_disputes: "Adja meg azt a várost, amely a fórum használatával kapcsolatos viták rendezésének joghatósága alá tartozik. Ezt az információt általában jogi dokumentumok tartalmazzák, például a fórum használati feltételei."
+    company_name: "Cége vagy szervezet neve."
     shared_drafts_category: "A Megosztott vázlatok funkció engedélyezése egy kategória kijelölésével a téma vázlatok számára. Az ebben a kategóriában lévő témák el lesznek rejtve a személyzeti felhasználók téma listáiból."
     shared_drafts_allowed_groups: "Engedélyezze, hogy az e csoportokhoz tartozó felhasználók láthassák és szerkeszthessék a megosztott piszkozatokat."
     push_notifications_prompt: "Felhasználói hozzájárulási sáv megjelenítése a push értesítésekhez. Ez a beállítás egy felkérést jelenít meg, amely engedélyt kér a felhasználóktól push értesítések küldésére. Ez csak akkor jelenik meg, ha a push értesítések még nincsenek engedélyezve, a felhasználó eszköze támogatja azokat, és a felhasználó vagy már írt bejegyzést, vagy Progresszív Web Alkalmazást (PWA) használ. A felkérés nem jelenik meg újra, ha a felhasználó már elutasította, vagy megadta/megtagadta az engedélyt."
@@ -2401,9 +2413,6 @@ hu:
     enable_user_status: "A felhasználók egyéni állapotüzenetet állíthatnak be (emoji + leírás)."
     enable_user_tips: "Új felhasználói tippek engedélyezése, amelyek ismertetik a legfontosabb funkciókat a felhasználók számára."
     short_title: "A rövid cím a felhasználó kezdőképernyőjén, az alkalmazásindítóban vagy más olyan helyeken jelenik meg, ahol korlátozott a rendelkezésre álló hely. Legfeljebb 12 karakterből állhat. Vegye figyelembe, hogy a cím módosítása után a PWA-felhasználók egy értesítést kaphatnak, amely az alkalmazás frissítésére vagy eltávolítására kéri őket."
-    dashboard_hidden_reports: "Engedélyezze a megadott jelentések elrejtését a vezérlőpulton."
-    dashboard_visible_tabs: "Válassza ki, hogy a vezérlőpult mely lapjai legyenek láthatóak."
-    dashboard_general_tab_activity_metrics: "Válassza ki azokat a jelentéseket, amelyek aktivitási mutatóként jelenjenek meg az általános fülön."
     gravatar_enabled: "A <a href='https://gravatar.com/'>Gravatar</a> szolgáltatás használata a felhasználói avatarokhoz. Ennek letiltása megakadályozza, hogy a felhasználók Gravatarra váltsanak, de nem érinti azokat a felhasználókat, akik már jelenleg is azt használják."
     gravatar_name: "Adja meg a Gravatar szolgáltató nevét. Ezt a nevet általában a Gravatar avatarokat biztosító forrás azonosítására használják a webhelyen."
     gravatar_base_url: "Adja meg a Gravatar szolgáltató API-jának elérési URL-jét. Ez a beállítás kulcsfontosságú az e-mail címek Gravatar URL-é alakításához, ahol az avatar képek tárolva vannak."
@@ -2411,7 +2420,6 @@ hu:
     share_quote_visibility: "Határozza meg, mikor jelenjenek meg az idézet megosztási gombok: soha, csak névtelen felhasználóknak, vagy minden felhasználónak. "
     allow_changing_staged_user_tracking: "Egy átmeneti felhasználó kategória- és címke értesítési beállításainak módosításának engedélyezése adminisztrátor által."
     use_email_for_username_and_name_suggestions: "Használja az e-mail címek első részét felhasználónév- és névjavaslatokhoz. Figyelmeztetés: Ez megkönnyítheti a rossz szereplők számára, hogy felfedezzék tagjaid e-mail-címét (mert sokan olyan általános e-mail-szolgáltatókat használnak, mint a \"gmail.com\")."
-    suggest_weekends_in_date_pickers: "Tartalmazza a hétvégéket (szombat és vasárnap) a dátumválasztó javaslatai között (tiltsa le ezt, ha a Discourse-t csak hétköznap, hétfőtől péntekig használja)."
     show_bottom_topic_map: "Megjeleníti a téma térképét a téma alján, ha az legalább 10 választ tartalmaz."
     show_topic_map_in_topics_without_replies: "Megjeleníti a téma térképét akkor is, ha a témában nincsenek válaszok."
     enable_site_owner_onboarding: "Egy panelt jelenít meg a kezdőlapon az új adminisztrátoroknak, segítve őket a kezdeti lépésekben. Engedélyezze újra ezt a beállítást, ha ismét látni szeretné a bevezetési lépéseket."
@@ -2430,7 +2438,6 @@ hu:
     experimental_impersonation_time_limit_minutes: "Mennyi idő múlva ér véget automatikusan a megszemélyesítési munkamenet."
     page_loading_indicator: "A Discourse-on belüli oldalnavigációk során megjelenő betöltési jelző konfigurálása. A 'Spinner' egy teljes oldalas jelző. A 'Slider' egy keskeny sávot jelenít meg a képernyő tetején."
     show_user_menu_avatars: "Felhasználói avatarok megjelenítése a felhasználói menüben"
-    about_page_hidden_groups: "Ne jelenítse meg bizonyos csoportok tagjait a /about oldalon."
     about_page_extra_groups: "Csoportok, amelyek a moderátorok alatt, a névjegy oldalon jelennek meg."
     about_page_extra_groups_initial_members: "Az egyes csoportokban a névjegy oldalon kibontandó tagok száma."
     about_page_extra_groups_show_description: "Megjelenjenek-e a csoportleírások a névjegy oldalon."
@@ -2440,9 +2447,7 @@ hu:
     default_composition_mode: "Állítsd be a közösséged szövegszerkesztőjének alapértelmezett módját. A Rich Text mód modernebb, ismerősebb írási élményt nyújt a legtöbb felhasználó számára, míg a Markdown mód a technikaibb közönség számára lehet alkalmasabb. A tagok a szövegszerkesztő eszköztárán található kapcsolóval válthatnak a módok között."
     reviewable_ui_refresh: "Csoportok, amelyek használhatják a kísérleti új felhasználói felületet a felülvizsgálati sorban."
     content_localization_use_default_locale_when_unsupported: "A webhely alapértelmezett területi beállításainak megfelelően lokalizált tartalmat jelenítsen meg azoknak a felhasználóknak, akiknek az előnyben részesített nyelve nem szerepel a „tartalom lokalizációjában támogatott területek” listában."
-    floating_dismiss_topics_on_mobile: "Megjelenít egy lebegő „Elvetés...” gombot mobilon a témalistához a könnyebb hozzáférés és a témalista tetején lévő hely felszabadítása érdekében."
     enable_simplified_category_creation: "Leegyszerűsített kategória-létrehozási folyamatot tesz lehetővé kevesebb opcióval és letisztultabb felülettel."
-    reporting_improvements: "Navigációs, megjelenésbeli és használhatósági fejlesztések a Discourse adminisztrátori jelentéseihez."
     modernize_foundation_theme: "Ez a módosítás dizájnbeli változtatásokat vezet be a Discourse Foundation témájába."
     errors:
       invalid_css_color: "Érvénytelen szín. Adjon meg egy színnevet vagy hexaértéket."
@@ -2450,7 +2455,6 @@ hu:
       invalid_email: "Érvénytelen e-mail cím."
       invalid_username: "Nincs ilyen nevű felhasználó."
       valid_username: "Van egy ilyen nevű felhasználó."
-      invalid_group: "Nincs ilyen nevű csoport."
       invalid_svg: "Az SVG kép érvénytelen. Tartalmaznia kell egy SVG elemet, továbbá nem tartalmazhat szkripteket vagy eseménykezelőket."
       invalid_upload: "A feltöltés érvénytelen vagy nem létezik."
       invalid_topic: "Nincs ilyen azonosítóval rendelkező téma."
@@ -2481,7 +2485,6 @@ hu:
       pop3_polling_authentication_failed: "A POP3 hitelesítés sikertelen. Kérjük, ellenőrizze a pop3 hitelesítő adatait."
       reply_by_email_address_is_empty: "Az e-mailes válasz engedélyezése előtt be kell állítania egy 'e-mailes válaszcímet'."
       email_polling_disabled: "Az e-mailes válasz engedélyezése előtt vagy a kézi, vagy a POP3 lekérdezést kell engedélyeznie, vagy egy egyedi levelezés lekérdezőt kell bekapcsolnia."
-      user_locale_not_enabled: "A beállítás engedélyezése előtt először engedélyeznie kell a „felhasználói nyelv- és országkód engedélyezése” lehetőséget."
       at_least_one_group_required: "Ehhez a beállításhoz legalább egy csoportot meg kell adnia."
       invalid_regex: "A reguláris kifejezés érvénytelen vagy nem engedélyezett."
       invalid_regex_with_message: "A(z) „%{regex}” regexben hiba van: %{message}"
@@ -2511,7 +2514,6 @@ hu:
       markdown_linkify_tlds: "Nem adhat meg „*” értéket."
       google_oauth2_hd_groups: "A beállítás engedélyezése előtt konfigurálnia kell a „google oauth2 hd” összes beállítását."
       discourse_id_registration: "Nem sikerült az automatikus regisztráció a Discourse ID-vel. Ezt hálózati kapcsolódási problémák, tűzfalkorlátozások vagy a Discourse ID szolgáltatás elérhetetlensége okozhatja. További részletekért ellenőrizze a szervernaplókat, vagy lépjen kapcsolatba az ügyfélszolgálattal."
-      linkedin_oidc_credentials: "A beállítás engedélyezése előtt konfigurálnia kell a LinkedIn OIDC hitelesítő adatait (\"linkedin_oidc_client_id\" és \"linkedin_oidc_client_secret\")."
       search_tokenize_chinese_enabled: "A beállítás engedélyezése előtt le kell tiltania a „search_tokenize_chinese” beállítást."
       search_tokenize_japanese_enabled: "A beállítás engedélyezése előtt le kell tiltania a „search_tokenize_japanese” beállítást."
       discourse_connect_cannot_be_enabled_if_second_factor_enforced: "A DiscourseConnect nem engedélyezhető, ha a 2FA kényszerítve van."
@@ -2523,10 +2525,28 @@ hu:
       mediaconvert_output_subdirectory_required: "A MediaConvert kimeneti alkönyvtárának megadása kötelező."
       s3_credentials_required_for_video_conversion: "S3 hitelesítő adatok szükségesek a videókonvertáláshoz. Kérjük, konfigurálja az S3 hozzáférési kulcsokat, vagy engedélyezze az IAM profilt."
     keywords:
+      about_banner_image: "banner kép"
+      about_page_extra_groups: "csoportos felsorolás"
+      about_page_extra_groups_initial_members: "bővített tagok"
+      about_page_extra_groups_order: "rendezési sorrend"
+      about_page_extra_groups_show_description: "leírás hozzáadása"
       clean_up_inactive_users_after_days: "deaktiválva|inaktív|nem aktivált"
+      company_url: "weboldal"
+      default_composition_mode: "rte|rich text|composer|markdown|rich editor"
+      extended_site_description: "közösség leírása"
+      large_icon: "négyzet alakú ikon"
+      logo: "elsődleges logó"
+      logo_dark: "elsődleges sötét logó"
+      logo_small: "kis logó"
+      logo_small_dark: "kis sötét logó"
       navigation_menu: "oldalsáv|lenyíló fejléc"
       purge_unactivated_users_grace_period_days: "deaktiválva|inaktív|nem aktivált"
-      default_composition_mode: "rte|rich text|composer|markdown|rich editor"
+      short_site_description: "közösségi cím"
+      site_contact_group_name: "webhely kapcsolattartó csoportja"
+      site_contact_username: "a webhely kapcsolattartójának neve"
+      site_description: "közösségi összefoglaló"
+      title: "közösség neve"
+      welcome_banner_image: "háttérkép"
     placeholder:
       discourse_connect_provider_secrets:
         key: "www.example.com"
@@ -2559,8 +2579,6 @@ hu:
       tags_any: "A megadott címkék bármelyikével jelölt témák megjelenítése (vesszővel elválasztva)"
       tags_all: "Az összes megadott címkével ellátott témák megjelenítése (pluszjellel elválasztva)"
       exclude_tag: "Egy adott címkével rendelkező témák kizárása"
-      exclude_tags_any: "Kizárja a megadott címkék bármelyikét tartalmazó témákat (vesszővel elválasztva)."
-      exclude_tags_all: "Kizárja a megadott címkékkel rendelkező témákat (plusz-szeparált)"
       tag_group: "Témák megjelenítése egy adott címkecsoport címkéivel"
       exclude_tag_group: "Címkékkel ellátott témák kizárása egy adott címkecsoportból"
       activity_before: "Mutassa a témákat, amelyek utolsó aktivitása egy adott dátum előtt (ÉÉÉÉ-HH-NN vagy nappal ezelőtt) történt"
@@ -2568,7 +2586,6 @@ hu:
       created_before: "Egy adott dátum (ÉÉÉÉ-HH-NN vagy nappal ezelőtt) előtt létrehozott témák megjelenítése"
       created_after: "Egy adott dátum (ÉÉÉÉ-HH-NN vagy nappal ezelőtt) után létrehozott témák megjelenítése"
       created_by: "Egy adott felhasználó vagy csoport által létrehozott témák megjelenítése"
-      created_by_user: "Felhasználónév vagy csoport által létrehozott témák megjelenítése (@ jel nélkül)"
       created_by_multiple: "A megadott felhasználók vagy csoportok által létrehozott témák megjelenítése (vesszővel elválasztva)"
       latest_post_before: "Olyan témák megjelenítése, amelyekben az utolsó hozzászólás egy dátum előtt történt (ÉÉÉÉÉ-HH-HH-NN vagy napokkal ezelőtt)."
       latest_post_after: "Olyan témák megjelenítése, amelyekben az utolsó hozzászólás egy dátum után történt (ÉÉÉÉÉ-HH-HH-NN vagy napokkal ezelőtt)."
@@ -2772,6 +2789,7 @@ hu:
     wrong_invite_code: "A megadott meghívókód helytelen."
     reserved_username: "Ez a felhasználónév nem engedélyezett."
     missing_user_field: "Nem töltötte ki az összes kötelező felhasználói mezőt"
+    missing_username: "Adjon meg egy felhasználónevet"
     auth_complete: "A hitelesítés befejeződött."
     click_to_continue: "Kattintson ide a folytatáshoz."
     already_logged_in: "Sajnálom! Ez a meghívás új felhasználóknak szól, akik még nem rendelkeznek meglévő fiókkal."
@@ -2963,6 +2981,16 @@ hu:
       (Ha *nem* kérted ezt a letöltést, akkor komolyan kell aggódnod – valakinek van rendszergazdai hozzáférése a webhelyedhez.)
     no_token: |
       Sajnáljuk, ezt a biztonsági másolat letöltési linkjét már használták, vagy lejárt.
+  bot_roles:
+    timeframes:
+      forever: "örökké"
+    confirm:
+      grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
+    audit:
+      active: "aktív"
+      revoked: "visszavonva"
+      expired: "lejárt"
   admin_confirmation_mailer:
     title: "Admin megerősítés"
     subject_template: "[%{email_prefix}] Új adminisztrátori fiók megerősítése"
@@ -3001,6 +3029,9 @@ hu:
     spam: "Bejegyzését **spam**ként jelölték meg: a közösség úgy érzi, hogy ez egy reklám, valami túlzottan promóciós jellegű, ahelyett, hogy hasznos lenne vagy releváns lenne a témában, ahogy az elvárható."
     notify_moderators: "Bejegyzését **moderátor figyelmébe ajánljuk** ként lett megjelölve: a közösség úgy érzi, hogy a bejegyzéssel kapcsolatban egy stábtag kézi beavatkozása szükséges."
     needs_approval: "A bejegyzésedet **jóváhagyásra** jelöltük: automatikusan bekerült egy munkatárs általi ellenőrzésre, hogy megbizonyosodjon arról, hogy megfelel-e a [közösségi irányelveinknek](%{base_path}/guidelines)."
+    removal:
+      chat_message: "csevegőüzenet"
+      comment: "megjegyzés"
     responder:
       off_topic: "Ezt a bejegyzést **nem témába vágóként** jelentették: a közösség úgy érzi, hogy a cím és az első bejegyzés alapján nem felel meg a témának."
       inappropriate: "Ezt a bejegyzést **nem megfelelő**ként jelölték meg: a közösség sértőnek, sértőnek, gyűlöletkeltőnek vagy [közösségi irányelveinknek] (%{base_path}/guidelines) megsértésének érzi."
@@ -3028,20 +3059,6 @@ hu:
       title: "Rejtett bejegyzés"
       preview: "A bejegyzés elrejtve a közösségi tagok általi megjelölés miatt."
       subject_template: "A bejegyzést a közösségi megjelölések rejtik el"
-      text_body_template: |
-        Üdv!
-
-        Ez egy automatikus üzenet a(z) %{site_name} oldaltól, hogy tudassa Önnel, hogy a bejegyzését elrejtették.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Ezt a bejegyzést a közösség jelzései miatt rejtettük el, ezért fontolja meg, hogyan módosíthatná úgy a bejegyzését, hogy megfeleljen a közösség visszajelzésének. **A bejegyzését %{edit_delay} perc múlva szerkesztheti, és utána automatikusan fel lesz fedve.**
-
-        Ha azonban a közösség másodszor is elrejti a bejegyzést, akkor rejtve marad, amíg a stáb nem kezeli.
-
-        További útmutatásért olvassa el a [közösségi irányelveket](%{base_url}/guidelines).
     reviewable_queued_post_revise_and_reject:
       title: "Visszajelzés a bejegyzéséről"
       subject_template: "Visszajelzés a bejegyzéséről itt: %{topic_title}"
@@ -3052,31 +3069,9 @@ hu:
       title: "Bejegyzés újra elrejtve"
       preview: "A bejegyzést ismét elrejtették a közösség tagjai."
       subject_template: "A bejegyzés a közösség megjelölései által elrejtve, stábtagok értesítve."
-      text_body_template: |
-        Üdv!
-
-        Ez egy automatikus üzenet a(z) %{site_name} oldaltól, hogy tudassa Önnel, hogy a bejegyzését ismét elrejtették.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        A közösség jelentette ezt a bejegyzést, és most el van rejtve. **Mivel ez a bejegyzés már egynél többször lett jelentve, így a bejegyzés most már addig rejtve marad, amíg valamelyik stábtag nem kezeli.**
-
-        További útmutatásért olvassa el a [közösségi irányelveket](%{base_url}/guidelines).
     queued_by_staff:
       title: "A bejegyzés jóváhagyásra vár."
       subject_template: "A bejegyzést a stábtag elrejtette, jóváhagyásra vár"
-      text_body_template: |
-        Üdvözöljük!
-
-        Ez egy automatikus üzenet a %{site_name} feladótól, amely tudatja Önnel, hogy bejegyzése el van rejtve.
-
-        <%{base_url}%{url}>
-
-        A bejegyzés rejtve marad mindaddig, amíg egy stábtag át nem tekinti.
-
-        További útmutatásért tekintse meg [közösségi irányelveinket] (%{base_url}/guidelines).
     flags_disagreed:
       title: "A megjelölt bejegyzést egy stábtag visszaállította"
       subject_template: "A megjelölt bejegyzést egy stábtag visszaállította"
@@ -3513,7 +3508,6 @@ hu:
     user_automatically_silenced_with_reason:
       title: "A felhasználó automatikusan elnémítva"
       subject_template: "Az új felhasználó %{username} közösségi megjelölések által elnémítva"
-      text_body_template: "Ez egy automatikus üzenet.\n\nA(z) %{username}(%{user_url}) nevű új felhasználó automatikusan elnémításra került. \n\nIndok: %{reason}\n\nKérjük, tekintse át a jelentéseket(%{base_url}/review). Ha %{username} elnémítása tévedésből történt, kattintson az elnémítás feloldása gombra a felhasználó adminisztrációs oldalán(%{user_url}).\n\nEz a határérték a silence_new_user webhelybeállításnál módosítható.\n"
     spam_post_blocked:
       title: "Spam bejegyzés blokkolva"
       subject_template: "Új felhasználó %{username} bejegyzései blokkolva az ismétlődő linkek miatt"
@@ -3855,31 +3849,9 @@ hu:
     account_suspended:
       title: "Fiók felfüggesztve"
       subject_template: "[%{email_prefix}] Fiókja fel lett függesztve"
-      text_body_template: |
-        Fel lett függesztve a fórumról idáig: %{suspended_till}.
-
-        Indoklás - %{reason}
     account_suspended_forever:
       title: "Fiók felfüggesztve"
       subject_template: "[%{email_prefix}] Fiókja fel lett függesztve"
-      text_body_template: |
-        Fel lett függesztve a fórumon.
-
-        Indoklás - %{reason}
-    account_silenced:
-      title: "Fiók elnémítva"
-      subject_template: "[%{email_prefix}] Fiókja el lett némítva"
-      text_body_template: |
-        El lett némítva a fórumon idáig: %{silenced_till}.
-
-        Indoklás - %{reason}
-    account_silenced_forever:
-      title: "Fiók elnémítva"
-      subject_template: "[%{email_prefix}] Fiókja el lett némítva"
-      text_body_template: |
-        El lett némítva a fórumon.
-
-        Indoklás - %{reason}
     account_deleted:
       title: "Fiók törölve"
       subject_template: "[%{email_prefix}] A fiókját törölték"
@@ -4052,7 +4024,7 @@ hu:
         Üdvözölünk a %{site_name}n!
 
         Egy adminisztrátorunk jóváhagyta a fiókodat a %{site_name}.n, most már beléphetsz, ha bejelentkezel az alábbi oldalon:
-        %{base_url}
+        %{login_url}
 
         Ha a fenti link nem kattintható, próbáld meg másolni és beilleszteni a webböngésző címsorába.
 
@@ -4064,10 +4036,6 @@ hu:
     signup_after_reject:
       title: "Regisztráció elutasítás után"
       subject_template: "A jelentkezésedet visszautasítottuk a %{site_name} oldalon."
-      text_body_template: |
-        Egy stábtag elutasította a fiókját a(z) %{site_name} oldalon.
-
-        %{reject_reason}
     signup:
       title: "Feliratkozás"
       preview: "Erősítse meg fiókját."
@@ -4139,7 +4107,6 @@ hu:
     file_missing: "Sajnáljuk, meg kell adnia egy fájlt a feltöltéshez."
     empty: "Sajnáljuk, de a megadott fájl üres."
     failed: "Sajnáljuk, de a feltöltés nem sikerült. Kérjük, próbálja újra."
-    png_to_jpg_conversion_failure_message: "Hiba történt a PNG-ről JPG-re konvertáláskor."
     optimize_failure_message: "Hiba történt a feltöltött kép optimalizálása közben."
     download_failure: "A fájl letöltése a külső szolgáltatótól nem sikerült."
     size_mismatch_failure: "Az S3-ba feltöltött fájl mérete nem egyezik a külső feltöltés tervezett méretével. %{additional_detail}"
@@ -4583,10 +4550,13 @@ hu:
     acknowledgement: "Ha létezik adminisztrátori fiók a %{email} e-mail címmel, akkor kap egy e-mailt a bejelentkezéshez szükséges linkkel."
     email_input: "Adminisztrátori e-mail"
     submit_button: "E-mail küldése"
-    safe_mode: "Biztonságos mód: minden téma/plugin letiltása bejelentkezéskor"
   performance_report:
     initial_post_raw: Ez a téma a webhely napi teljesítményjelentéseit tartalmazza.
     initial_topic_title: Weboldal teljesítményjelentések
+  watched_words:
+    upload_too_many_csv_entries:
+      one: "Túl sok bejegyzés a CSV-fájlban. Kérjük, adjon meg egy CSV-fájlt, amely legfeljebb %{count} bejegyzést tartalmaz."
+      other: "Túl sok bejegyzés a CSV-fájlban. Kérjük, adjon meg egy CSV-fájlt, amely legfeljebb %{count} bejegyzést tartalmaz."
   tags:
     title: "Címkék"
     restricted_tag_disallowed: 'Nem alkalmazhatja a "%{tag}" címkét.'
@@ -4660,7 +4630,12 @@ hu:
   design_wizard:
     palette_pairs:
       default: "Alapértelmezett"
+      neutral: "Semleges"
+      shades_of_blue: "Kék árnyalatok"
+      summer: "Nyár"
       dracula: "Drakula"
+      grey_amber: "Szürke borostyán"
+      latte: "Tejeskávé"
   wizard:
     title: "Discourse telepítő"
     step:
@@ -4689,17 +4664,23 @@ hu:
                 label: "Regisztráció"
               invite_only:
                 label: "Meghívóval"
-          must_approve_users:
-            description: "Szeretné jóváhagyni a tagok fiókjait?"
-            choices:
-              "no":
-                label: "Nem, az új tagok azonnal csatlakozhatnak"
-              "yes":
-                label: "Igen, az új tagokat a moderátoroknak jóvá kell hagyniuk."
   search_logs:
     graph_title: "Keresés száma"
   onebox:
     discourse:
+      recurrence:
+        every_day: "Naponta"
+        every_weekday: "Minden hétköznap"
+        ordinals:
+          last: "legutóbbi"
+        weekdays:
+          sunday: "Vasárnap"
+          monday: "Hétfő"
+          tuesday: "Kedd"
+          wednesday: "Szerda"
+          thursday: "Csütörtök"
+          friday: "Péntek"
+          saturday: "Szombat"
       user_joined_community: "Csatlakozott %{date}"
     google_meet:
       meeting_code: "Kód:"
@@ -4707,6 +4688,9 @@ hu:
       truncated_file: "Ez a fájl csonkolva lett."
       show_original: "eredeti megjelenítése"
     github:
+      header:
+        file: "Fájl"
+        success: "Sikeres"
       binary_file: "Ez a fájl bináris."
       truncated_file: "Ez a fájl csonkolva lett."
       show_original: "eredeti megjelenítése"
@@ -4720,21 +4704,12 @@ hu:
       review_by: "Jóváhagyta:"
       pr_summary: "%{commits} véglegesíti a megváltozott %{changed_files} fájlokat %{additions} kiegészítéssel és %{deletions} törléssel"
       no_description: "Hozzájáruljon a %{repo} fejlesztéséhez a GitHubon való fiók létrehozásával."
-      pr_title:
-        default: "Lekérési kérelem"
-        draft: "Vázlat lekérési kérelem"
-        open: "Nyitott lekérési kérelem"
-        approved: "Jóváhagyott lekérési kérelem"
-        changes_requested: "Módosításokat kértek"
-        merged: "Összefésült lekérési kérelem"
-        closed: "Lezárt lekérési kérelem"
-      status_date:
-        open: "nyitott"
-        draft: "vázlat"
-        approved: "jóváhagyott"
-        changes_requested: "módosításokat kértek"
-        merged: "összefésült"
-        closed: "lezárva"
+      pr_status:
+        draft: "Vázlat"
+        open: "Nyitott"
+        approved: "Jóváhagyott"
+        merged: "Összefésült"
+        closed: "Lezárva"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} megemlített téged "%{topic}" - %{site_title} témakörben'
@@ -4824,6 +4799,10 @@ hu:
       no_context:
         watched_word: "Ez a bejegyzés egy Figyelt szót tartalmazott. További információért ellenőrizze a(z) %{link} oldalt."
     actions:
+      answer_yes:
+        title: "Igen"
+      answer_no:
+        title: "Nem"
       agree:
         title: "Igen"
       agree_and_keep:
@@ -4854,8 +4833,6 @@ hu:
         complete: "A bejegyzés elrejtve, a felhasználó értesítést kapott."
       agree_and_edit:
         title: "Bejegyzés szerkesztése"
-        description: "Egyetértek a jelöléssel és szerkesztő megnyitása a bejegyzés szerkesztéséhez."
-        complete: "Megjelölés tudomásul véve, most már szerkesztheti a bejegyzést."
       delete:
         title: "Törlés"
         complete: "Bejegyzés törölve."
@@ -4866,6 +4843,7 @@ hu:
       delete_and_ignore_replies:
         title: "Bejegyzés és válaszok törlése, a jelentés figyelmen kívül hagyása"
         description: "A bejegyzés és az összes rá érkezett válasz törlése, majd a jelentés figyelmen kívül hagyása a várólistáról való eltávolítással; ha ez az első bejegyzés, a rendszer a témát is törli."
+        confirm_title: "Bejegyzés és válaszok törlése, a jelentés figyelmen kívül hagyása?"
         confirm: "Biztos vagy benne, hogy törölni szeretnéd a hozzászólásra adott válaszokat is?"
         complete: "A bejegyzés és a válaszok törölve."
       delete_and_agree:
@@ -4875,12 +4853,15 @@ hu:
       delete_and_agree_replies:
         title: "Bejegyzés és válaszok törlése"
         description: "Egyetértek a jelöléssek és bejegyzés törlése az össze válasszal; ha ez az első hozzászólás, akkor töröld a témát is."
+        confirm_title: "Bejegyzés és válaszok törlése?"
         confirm: "Biztos vagy benne, hogy törölni szeretnéd a hozzászólásra adott válaszokat is?"
         complete: "A bejegyzés és a válaszok törölve."
       disagree_and_restore:
         title: "Bejegyzés visszaállítása"
         description: "Nem értek egyet a megjelöléssel és visszaállítom a bejegyzést"
         complete: "A bejegyzés visszaállítva."
+      disagree_and_keep_deleted:
+        title: "A bejegyzés maradjon törölve"
       disagree_bundle:
         title: "Nem"
       disagree:
@@ -4907,6 +4888,8 @@ hu:
       approve_post:
         title: "Igen"
         complete: "Bejegyzés jóváhagyva."
+      deny_and_delete_post:
+        complete: "Bejegyzés törölve."
       approve_post_closed:
         title: "Igen"
         confirm: "Ez a téma lezárva. Ennek ellenére szeretné létrehozni a bejegyzést?"
@@ -4959,30 +4942,6 @@ hu:
       approve_and_unhide:
         title: "Igen"
         complete: "Bejegyzés jóváhagyva és felfedve"
-      post_actions:
-        bundle_title: "Mit akarsz csinálni a bejegyzéssel?"
-      delete_post:
-        title: "Bejegyzés törlése"
-        description: "Bejegyzés törlése"
-        complete: "Bejegyzés törölve"
-      hide_post:
-        title: "Bejegyzés elrejtése"
-        description: "Rejtse el ezt a bejegyzést a nyilvánosság elől"
-        complete: "Bejegyzés elrejtve"
-      unhide_post:
-        title: "Bejegyzés elrejtésének felfedése"
-        description: "Tedd ezt a bejegyzést láthatóvá minden felhasználó számára"
-        complete: "Bejegyzés felfedve"
-      restore_post:
-        title: "Bejegyzés visszaállítása"
-        description: "Törölt bejegyzés visszaállítása"
-        complete: "A bejegyzés visszaállítva"
-      edit_post:
-        title: "Bejegyzés szerkesztése"
-        description: "A bejegyzés tartalmának szerkesztése"
-        complete: "Bejegyzés szerkesztve"
-      user_actions:
-        bundle_title: "Mit szeretnél csinálni a felhasználóval?"
       silence_user:
         title: "Felhasználó némítása"
         complete: "Felhasználó elnémítva"

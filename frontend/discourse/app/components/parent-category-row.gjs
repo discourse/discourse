@@ -1,5 +1,5 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import CategoryListItem from "discourse/components/category-list-item";
 import CategoryTitleLink from "discourse/components/category-title-link";
@@ -12,12 +12,13 @@ import FeaturedTopic from "discourse/components/topic-list/featured-topic";
 import borderColor from "discourse/helpers/border-color";
 import categoryColorVariable from "discourse/helpers/category-color-variable";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { gt } from "discourse/truth-helpers";
 import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import dDirSpan from "discourse/ui-kit/helpers/d-dir-span";
 import { i18n } from "discourse-i18n";
 
 export default class ParentCategoryRow extends CategoryListItem {
+  @service site;
+
   get hiddenSubcategoryCount() {
     return (
       (this.category.subcategory_count ?? 0) -
@@ -42,10 +43,10 @@ export default class ParentCategoryRow extends CategoryListItem {
           }}
         />
         <div
+          class="category-list-item category {{if this.isMuted 'muted'}}"
           data-category-id={{this.category.id}}
           data-notification-level={{this.category.notificationLevelString}}
           style={{borderColor this.category.color}}
-          class="category-list-item category {{if this.isMuted 'muted'}}"
         >
           <table class="topic-list">
             <tbody>
@@ -71,7 +72,7 @@ export default class ParentCategoryRow extends CategoryListItem {
                 </tr>
               {{/if}}
               {{#unless this.isMuted}}
-                {{#if this.showTopics}}
+                {{#if @showTopics}}
                   {{#each this.category.featuredTopics as |t|}}
                     <MobileCategoryTopic @topic={{t}} />
                   {{/each}}
@@ -118,8 +119,6 @@ export default class ParentCategoryRow extends CategoryListItem {
       {{else}}
 
         <tr
-          data-category-id={{this.category.id}}
-          data-notification-level={{this.category.notificationLevelString}}
           class="{{if
               this.category.description_excerpt
               'has-description'
@@ -131,6 +130,8 @@ export default class ParentCategoryRow extends CategoryListItem {
               (hash category=this.category)
             }}
             {{if this.category.uploaded_logo.url 'has-logo' 'no-logo'}}"
+          data-category-id={{this.category.id}}
+          data-notification-level={{this.category.notificationLevelString}}
         >
 
           <PluginOutlet
@@ -148,7 +149,6 @@ export default class ParentCategoryRow extends CategoryListItem {
             <CategoryTitleLink @category={{this.category}} />
             <PluginOutlet
               @name="below-category-title-link"
-              @connectorTagName="div"
               @outletArgs={{lazyHash category=this.category}}
             />
 
@@ -191,8 +191,8 @@ export default class ParentCategoryRow extends CategoryListItem {
                 {{#if (gt this.hiddenSubcategoryCount 0)}}
                   <div class="subcategories__more-subcategories">
                     <LinkTo
-                      @route="discovery.subcategories"
                       @model={{this.slugPath}}
+                      @route="discovery.subcategories"
                     >
                       {{i18n
                         "category_row.subcategory_count"
@@ -219,11 +219,11 @@ export default class ParentCategoryRow extends CategoryListItem {
                   this.category.stat
                 }}</div>
               <CategoryUnread
+                class="unread-new"
                 @category={{this.category}}
+                @newTopicsCount={{this.newTopicsCount}}
                 @tagName="div"
                 @unreadTopicsCount={{this.unreadTopicsCount}}
-                @newTopicsCount={{this.newTopicsCount}}
-                class="unread-new"
               />
             </td>
           </PluginOutlet>
@@ -237,11 +237,11 @@ export default class ParentCategoryRow extends CategoryListItem {
             @name="category-list-latest-wrapper"
             @outletArgs={{lazyHash
               category=this.category
-              showTopics=this.showTopics
+              showTopics=@showTopics
             }}
           >
             {{#unless this.isMuted}}
-              {{#if this.showTopics}}
+              {{#if @showTopics}}
                 <td class="latest">
                   {{#each this.category.featuredTopics as |t|}}
                     <FeaturedTopic @topic={{t}} />

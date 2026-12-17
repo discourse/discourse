@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import FieldInputDescription from "discourse/admin/components/schema-setting/field-input-description";
 
@@ -11,7 +10,7 @@ export default class SchemaSettingTypeBoolean extends Component {
   }
 
   <template>
-    <Input @checked={{@value}} {{on "input" this.onInput}} @type="checkbox" />
+    <Input @checked={{@value}} @type="checkbox" {{on "input" this.onInput}} />
     <FieldInputDescription @description={{@description}} />
   </template>
 }

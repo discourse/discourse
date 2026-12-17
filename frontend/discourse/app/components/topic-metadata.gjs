@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
@@ -13,9 +12,9 @@ export default <template>
         @outletArgs={{lazyHash model=@model buffered=@buffered}}
       >
         <CategoryChooser
-          @value={{@buffered.category_id}}
-          @onChange={{@topicCategoryChanged}}
           class="small"
+          @onChange={{@topicCategoryChanged}}
+          @value={{@buffered.category_id}}
         />
       </PluginOutlet>
     </div>
@@ -28,7 +27,6 @@ export default <template>
         @outletArgs={{lazyHash model=@model buffered=@buffered}}
       >
         <MiniTagChooser
-          @value={{@buffered.tags}}
           @onChange={{@topicTagsChanged}}
           @options={{hash
             filterable=true
@@ -38,6 +36,7 @@ export default <template>
             useHeaderFilter=true
             prioritizeRecentTags=true
           }}
+          @value={{@buffered.tags}}
         />
       </PluginOutlet>
     </div>
@@ -45,22 +44,21 @@ export default <template>
 
   <PluginOutlet
     @name="edit-topic"
-    @connectorTagName="div"
     @outletArgs={{lazyHash model=@model buffered=@buffered}}
   />
 
   <div class="edit-controls">
     <DButton
-      @action={{@onSave}}
-      @icon="check"
-      @ariaLabel="composer.save_edit"
       class="btn-primary submit-edit"
+      @action={{@onSave}}
+      @ariaLabel="composer.save_edit"
+      @icon="check"
     />
     <DButton
+      class="btn-transparent cancel-edit"
       @action={{@onCancel}}
-      @icon="xmark"
       @ariaLabel="composer.cancel"
-      class="btn-default cancel-edit"
+      @icon="xmark"
     />
     {{yield}}
   </div>

@@ -21,8 +21,14 @@ import Post from "discourse/models/post";
 import { i18n } from "discourse-i18n";
 import processNode, {
   registerPostInTopicPostStream,
-} from "../lib/process-node";
+} from "../lib/process-node.js";
 
+/**
+ * @typedef {Object} NestedContextNode
+ * @property {import("discourse/models/post").default} post
+ * @property {NestedContextNode[]} children
+ * @property {number | string} _renderKey
+ */
 export default class NestedController extends Controller {
   @service appEvents;
   @service composer;
@@ -41,18 +47,27 @@ export default class NestedController extends Controller {
   @tracked rootNodes = [];
   @tracked page = 0;
   @tracked hasMoreRoots = false;
+  @tracked totalRootCount = 0;
   @tracked loadingMore = false;
   @tracked sort;
   @tracked effectiveSort;
   @tracked messageBusLastId;
   @tracked postNumber;
+
+  /** @type {string | number | null} */
   @tracked context = null;
   @tracked contextMode = false;
+
+  /** @type {NestedContextNode | null} */
   @tracked contextChain = null;
   @tracked initialFocusedPath = [];
+
+  /** @type {number | null} */
   @tracked targetPostNumber = null;
   @tracked contextNoAncestors = false;
   @tracked ancestorsTruncated = false;
+
+  /** @type {number | null} */
   @tracked topAncestorPostNumber = null;
   @tracked newRootPostIds = [];
   @tracked editingTopic = false;
@@ -74,7 +89,12 @@ export default class NestedController extends Controller {
   fetchedChildrenCache = new Map();
 
   // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
+  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   scrollAnchor = null;
+
+  // Measured/cloaked root heights from the previous visit for exact pre-cloaking on restore
+  /** @type {Record<number, number> | null} */
+  cachedRootHeights = null;
 
   quoteState = new QuoteState();
 
@@ -83,6 +103,7 @@ export default class NestedController extends Controller {
   // can find posts at any depth, not just those in the preloaded tree.
   postRegistry = new Map();
   #latestScrollAnchor = null;
+  #latestRootHeights = null;
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
@@ -225,29 +246,6 @@ export default class NestedController extends Controller {
     return this.#topicController.mergePosts();
   }
 
-  #visiblePostIdsBelow(post) {
-    const viewSelector = this.contextMode
-      ? ".nested-context-view"
-      : ".nested-view:not(.nested-context-view)";
-    const view = document.querySelector(viewSelector);
-    if (!view) {
-      return [post.id];
-    }
-
-    const postIds = Array.from(
-      view.querySelectorAll("article[data-post-id]")
-    ).map((element) => Number(element.dataset.postId));
-    const index = postIds.indexOf(post.id);
-
-    return index === -1 ? [post.id] : postIds.slice(index);
-  }
-
-  #nestedSelectablePostIds() {
-    return (this.topic?.postStream?.posts || [])
-      .map((post) => post.id)
-      .filter((id) => id != null);
-  }
-
   @action
   async loadMoreRoots() {
     if (this.loadingMore || !this.hasMoreRoots) {
@@ -272,6 +270,11 @@ export default class NestedController extends Controller {
       this.rootNodes = [...this.rootNodes, ...newNodes];
       this.page = data.page;
       this.hasMoreRoots = data.has_more_roots || false;
+      if (!this.hasMoreRoots) {
+        this.totalRootCount = this.rootNodes.length;
+      } else if (this.totalRootCount < this.rootNodes.length) {
+        this.totalRootCount = this.rootNodes.length;
+      }
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
       popupAjaxError(e);
@@ -292,26 +295,6 @@ export default class NestedController extends Controller {
       if (shouldScrollToRoots) {
         schedule("afterRender", this, this.#scrollToRoots);
       }
-    });
-  }
-
-  #scrollToRoots() {
-    const roots = document.querySelector(
-      ".nested-view:not(.nested-context-view) > .nested-view__roots"
-    );
-
-    if (!roots) {
-      return;
-    }
-
-    const controls = document.querySelector(
-      ".nested-view:not(.nested-context-view) > .nested-view__controls"
-    );
-    const controlsHeight = controls?.offsetHeight || 0;
-    const rect = roots.getBoundingClientRect();
-
-    window.scrollTo({
-      top: window.scrollY + rect.top - headerOffset() - controlsHeight,
     });
   }
 
@@ -342,6 +325,18 @@ export default class NestedController extends Controller {
   }
 
   @action
+  saveRootHeights(rootHeights) {
+    if (!this.topic || !rootHeights) {
+      return;
+    }
+
+    this.#latestRootHeights = {
+      cacheKey: this.#cacheKey(),
+      rootHeights,
+    };
+  }
+
+  @action
   clearScrollAnchor() {
     this.scrollAnchor = null;
   }
@@ -351,11 +346,12 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#latestScrollAnchor = scrollAnchor;
-    this.#saveScrollAnchorToSession(this.#cacheKey(), scrollAnchor);
+    const cacheKey = this.#cacheKey();
+    this.#latestScrollAnchor = { cacheKey, scrollAnchor };
+    this.#saveScrollAnchorToSession(cacheKey, scrollAnchor);
   }
 
-  saveToCache(scrollAnchor = this.#latestScrollAnchor) {
+  saveToCache(scrollAnchor = null) {
     if (!this.topic) {
       return;
     }
@@ -366,6 +362,7 @@ export default class NestedController extends Controller {
       rootNodes: this.rootNodes,
       page: this.page,
       hasMoreRoots: this.hasMoreRoots,
+      totalRootCount: this.totalRootCount,
       sort: this.sort,
       effectiveSort: this.effectiveSort,
       messageBusLastId: this.messageBusLastId,
@@ -383,6 +380,15 @@ export default class NestedController extends Controller {
     };
 
     const cacheKey = this.#cacheKey();
+    // A loading spinner can hide the outgoing topic before the route saves it.
+    if (this.#latestScrollAnchor?.cacheKey === cacheKey) {
+      scrollAnchor ??= this.#latestScrollAnchor.scrollAnchor;
+    }
+
+    const rootHeights =
+      this.#latestRootHeights?.cacheKey === cacheKey
+        ? this.#latestRootHeights.rootHeights
+        : null;
 
     this.nestedViewCache.save(cacheKey, {
       formatVersion: NESTED_VIEW_CACHE_FORMAT_VERSION,
@@ -392,29 +398,11 @@ export default class NestedController extends Controller {
         this.fetchedChildrenCache
       ),
       scrollAnchor,
+      rootHeights,
     });
 
     if (scrollAnchor) {
       this.#saveScrollAnchorToSession(cacheKey, scrollAnchor);
-    }
-  }
-
-  #cacheKey() {
-    return this.nestedViewCache.buildKey(this.topic.id, {
-      sort: this.sort,
-      post_number: this.postNumber,
-      context: this.context ?? undefined,
-    });
-  }
-
-  #saveScrollAnchorToSession(cacheKey, scrollAnchor) {
-    try {
-      sessionStorage.setItem(
-        `nested-view-scroll:${cacheKey}`,
-        JSON.stringify(scrollAnchor)
-      );
-    } catch {
-      // Ignore storage failures; in-memory scroll restoration still works.
     }
   }
 
@@ -467,8 +455,8 @@ export default class NestedController extends Controller {
   }
 
   @action
-  editPost(post) {
-    this.#topicController.editPost(post);
+  async editPost(post) {
+    await this.#topicController.editPost(post);
     this.composer.set("skipJumpOnSave", true);
   }
 
@@ -543,23 +531,6 @@ export default class NestedController extends Controller {
     this.#ensurePostInStream(this.quoteState.postId);
     tc.quoteState.copyFrom(this.quoteState);
     return tc.buildQuoteMarkdown();
-  }
-
-  #ensurePostInStream(postId) {
-    const postStream = this.topic?.postStream;
-    if (!postStream) {
-      return;
-    }
-
-    const id = parseInt(postId, 10);
-    if (!postStream.findLoadedPost(id)) {
-      for (const post of this.postRegistry.values()) {
-        if (post.id === id) {
-          registerPostInTopicPostStream(this.topic, post);
-          break;
-        }
-      }
-    }
   }
 
   @action
@@ -731,6 +702,132 @@ export default class NestedController extends Controller {
     this.postRegistry.clear();
   }
 
+  @action
+  async loadNewRoots() {
+    if (this.contextMode) {
+      this.newRootPostIds = [];
+      return;
+    }
+
+    const ids = [...this.newRootPostIds];
+    this.newRootPostIds = [];
+
+    const topicId = this.topic?.id;
+    const results = await Promise.allSettled(
+      ids.map((id) => ajax(`/posts/${id}.json`))
+    );
+
+    if (this.topic?.id !== topicId) {
+      return;
+    }
+
+    const newNodes = [];
+    for (const result of results) {
+      if (
+        result.status === "fulfilled" &&
+        this.#postBelongsToTopic(result.value, topicId)
+      ) {
+        newNodes.push(this.#processNode({ ...result.value, children: [] }));
+      }
+    }
+
+    if (newNodes.length > 0) {
+      this.#prependRoots(newNodes);
+    }
+  }
+
+  readPosts(topicId, postNumbers) {
+    if (this.topic?.id !== topicId) {
+      return;
+    }
+
+    for (const postNumber of postNumbers) {
+      const post = this.postRegistry.get(postNumber);
+      if (post && !post.read) {
+        post.set("read", true);
+      }
+    }
+  }
+
+  #visiblePostIdsBelow(post) {
+    const viewSelector = this.contextMode
+      ? ".nested-context-view"
+      : ".nested-view:not(.nested-context-view)";
+    const view = document.querySelector(viewSelector);
+    if (!view) {
+      return [post.id];
+    }
+
+    const postIds = Array.from(
+      view.querySelectorAll("article[data-post-id]")
+    ).map((element) => Number(element.dataset.postId));
+    const index = postIds.indexOf(post.id);
+
+    return index === -1 ? [post.id] : postIds.slice(index);
+  }
+
+  #nestedSelectablePostIds() {
+    return (this.topic?.postStream?.posts || [])
+      .map((post) => post.id)
+      .filter((id) => id != null);
+  }
+
+  #scrollToRoots() {
+    const roots = document.querySelector(
+      ".nested-view:not(.nested-context-view) > .nested-view__roots"
+    );
+
+    if (!roots) {
+      return;
+    }
+
+    const controls = document.querySelector(
+      ".nested-view:not(.nested-context-view) > .nested-view__controls"
+    );
+    const controlsHeight = controls?.offsetHeight || 0;
+    const rect = roots.getBoundingClientRect();
+
+    window.scrollTo({
+      top: window.scrollY + rect.top - headerOffset() - controlsHeight,
+    });
+  }
+
+  #cacheKey() {
+    return this.nestedViewCache.buildKey(this.topic.id, {
+      sort: this.sort,
+      post_number: this.postNumber,
+      context: this.context ?? undefined,
+    });
+  }
+
+  #saveScrollAnchorToSession(cacheKey, scrollAnchor) {
+    try {
+      sessionStorage.setItem(
+        `nested-view-scroll:${cacheKey}`,
+        JSON.stringify(scrollAnchor)
+      );
+    } catch {
+      // Ignore storage failures; in-memory scroll restoration still works.
+    }
+  }
+
+  #ensurePostInStream(postId) {
+    const postStream = this.topic?.postStream;
+    if (!postStream) {
+      return;
+    }
+
+    const id = parseInt(postId, 10);
+    if (!postStream.findLoadedPost(id)) {
+      for (const post of this.postRegistry.values()) {
+        if (post.id === id) {
+          registerPostInTopicPostStream(this.topic, post);
+          break;
+        }
+      }
+    }
+  }
+
   #onPostRegistered(post) {
     const topicId = this.topic?.id;
     if (
@@ -738,7 +835,10 @@ export default class NestedController extends Controller {
       topicId != null &&
       String(post.topic?.id) === String(topicId)
     ) {
-      this.topic?.postStream?.storePost(post);
+      const postStream = this.topic?.postStream;
+      if (postStream && !postStream.findLoadedPost(post.id)) {
+        postStream.storePost(post);
+      }
       this.postRegistry.set(post.post_number, post);
     }
   }
@@ -754,26 +854,6 @@ export default class NestedController extends Controller {
 
   #onScrollRestored() {
     this.scrollAnchor = null;
-  }
-
-  @bind
-  _onMessage(data, globalId, messageId) {
-    if (messageId != null) {
-      this.messageBusLastId = messageId;
-    }
-
-    switch (data.type) {
-      case "created":
-        this.#handleCreated(data);
-        break;
-      case "revised":
-      case "rebaked":
-      case "deleted":
-      case "recovered":
-      case "acted":
-        this.#handlePostChanged(data);
-        break;
-    }
   }
 
   async #handleCreated(data) {
@@ -813,7 +893,7 @@ export default class NestedController extends Controller {
 
         const node = this.#processNode({ ...postData, children: [] });
         if (data.user_id === this.currentUser?.id) {
-          this.rootNodes = [node, ...this.rootNodes];
+          this.#prependRoots([node]);
         } else {
           this.newRootPostIds = [...this.newRootPostIds, data.id];
         }
@@ -967,51 +1047,12 @@ export default class NestedController extends Controller {
     }
   }
 
-  @action
-  async loadNewRoots() {
-    if (this.contextMode) {
-      this.newRootPostIds = [];
-      return;
-    }
-
-    const ids = [...this.newRootPostIds];
-    this.newRootPostIds = [];
-
-    const topicId = this.topic?.id;
-    const results = await Promise.allSettled(
-      ids.map((id) => ajax(`/posts/${id}.json`))
+  #prependRoots(nodes) {
+    this.rootNodes = [...nodes, ...this.rootNodes];
+    this.totalRootCount = Math.max(
+      (this.totalRootCount || 0) + nodes.length,
+      this.rootNodes.length
     );
-
-    if (this.topic?.id !== topicId) {
-      return;
-    }
-
-    const newNodes = [];
-    for (const result of results) {
-      if (
-        result.status === "fulfilled" &&
-        this.#postBelongsToTopic(result.value, topicId)
-      ) {
-        newNodes.push(this.#processNode({ ...result.value, children: [] }));
-      }
-    }
-
-    if (newNodes.length > 0) {
-      this.rootNodes = [...newNodes, ...this.rootNodes];
-    }
-  }
-
-  readPosts(topicId, postNumbers) {
-    if (this.topic?.id !== topicId) {
-      return;
-    }
-
-    for (const postNumber of postNumbers) {
-      const post = this.postRegistry.get(postNumber);
-      if (post && !post.read) {
-        post.set("read", true);
-      }
-    }
   }
 
   #processNode(nodeData) {
@@ -1033,6 +1074,26 @@ export default class NestedController extends Controller {
     }
     if (data.suggested_group_name !== undefined) {
       this.topic.suggested_group_name = data.suggested_group_name;
+    }
+  }
+
+  @bind
+  _onMessage(data, globalId, messageId) {
+    if (messageId != null) {
+      this.messageBusLastId = messageId;
+    }
+
+    switch (data.type) {
+      case "created":
+        this.#handleCreated(data);
+        break;
+      case "revised":
+      case "rebaked":
+      case "deleted":
+      case "recovered":
+      case "acted":
+        this.#handlePostChanged(data);
+        break;
     }
   }
 }

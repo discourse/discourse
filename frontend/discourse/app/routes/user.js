@@ -1,6 +1,7 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { RouteException } from "discourse/controllers/exception";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import User from "discourse/models/user";
 import DiscourseRoute from "discourse/routes/discourse";
@@ -11,6 +12,7 @@ export default class UserRoute extends DiscourseRoute {
   @service("search") searchService;
   @service appEvents;
   @service messageBus;
+  @service userNavSidebarStateManager;
 
   beforeModel() {
     if (this.siteSettings.hide_user_profiles_from_public && !this.currentUser) {
@@ -40,6 +42,7 @@ export default class UserRoute extends DiscourseRoute {
 
     return user
       .findDetails()
+      .then(() => user.set("isCurrent", this.isCurrentUser(user)))
       .then(() => user.findStaffInfo())
       .then(() => user.statusManager.trackStatus())
       .catch(() => this.router.replaceWith("/404"));
@@ -67,6 +70,10 @@ export default class UserRoute extends DiscourseRoute {
       `/u/${user.username_lower}/counters`,
       this.onUserCountersMessage
     );
+
+    if (this.userNavSidebarStateManager.servesProfiles) {
+      this.userNavSidebarStateManager.forceUserNavSidebar();
+    }
   }
 
   deactivate() {
@@ -85,6 +92,8 @@ export default class UserRoute extends DiscourseRoute {
 
     // Remove the search context
     this.searchService.searchContext = null;
+
+    this.userNavSidebarStateManager.stopForcingUserNavSidebar();
   }
 
   @bind
@@ -113,11 +122,11 @@ export default class UserRoute extends DiscourseRoute {
 
   @action
   undoRevokeApiKey(key) {
-    key.undoRevoke();
+    key.undoRevoke().catch(popupAjaxError);
   }
 
   @action
   revokeApiKey(key) {
-    key.revoke();
+    key.revoke().catch(popupAjaxError);
   }
 }

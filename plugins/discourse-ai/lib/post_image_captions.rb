@@ -14,6 +14,7 @@ module DiscourseAi
     COOK_ENQUEUE_POST_MAX_AGE = 1.day
     BACKFILL_RUNS_PER_HOUR = 4
     MAX_CAPTION_LENGTH = 1_000
+    NOT_IN_POST_ERROR = "no_post_image_nodes"
 
     module_function
 
@@ -33,7 +34,7 @@ module DiscourseAi
       agent.class_instance&.vision_enabled && llm_model&.vision_enabled?
     end
 
-    def process_cooked(doc, post, locale:)
+    def process_cooked(doc, post, locale:, localized: false)
       remove_existing_caption_metadata(doc)
       return if !enabled?
       return if !captionable_post?(post)
@@ -41,7 +42,10 @@ module DiscourseAi
       base62_sha1s = image_base62_sha1s(doc, post_id: post.id)
       base62_sha1s = capped_base62_sha1s(base62_sha1s)
 
-      delete_removed_captions(post, locale, base62_sha1s)
+      # Captions belong to the post's images. A translation can drop images, so
+      # pruning from its markup would delete captions that are regenerated on
+      # the next backfill run.
+      delete_removed_captions(post, base62_sha1s) if !localized
 
       return if base62_sha1s.blank?
 
@@ -62,11 +66,16 @@ module DiscourseAi
 
       image_nodes(doc).each do |img|
         base62_sha1 = image_node_base62_sha1(img)
-        description = captions[base62_sha1]
-        next if description.blank?
+        caption = captions[base62_sha1]
+        next if caption.blank?
 
-        aria_description = aria_description(description, locale)
-        img[ARIA_DESCRIPTION_ATTRIBUTE] = aria_description
+        img[ARIA_DESCRIPTION_ATTRIBUTE] = (
+          if caption.manual?
+            caption.description
+          else
+            aria_description(caption.description, locale)
+          end
+        )
       end
     end
 
@@ -95,9 +104,10 @@ module DiscourseAi
       current_base62_sha1s =
         image_base62_sha1s(Nokogiri::HTML5.fragment(post.cooked), post_id: post.id)
       current_base62_sha1s = capped_base62_sha1s(current_base62_sha1s)
-      current_base62_sha1s &= base62_sha1s if base62_sha1s.present?
-      if current_base62_sha1s.blank? && base62_sha1s.blank?
-        record_uncaptionable_backfill_candidate(post, locale)
+      if base62_sha1s.present?
+        current_base62_sha1s &= base62_sha1s
+      else
+        record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       end
       return 0 if current_base62_sha1s.blank?
 
@@ -134,8 +144,8 @@ module DiscourseAi
           if description.blank?
             record_attempt(post, upload, base62_sha1, locale, error: "blank_response")
           else
-            record_attempt(post, upload, base62_sha1, locale, description: description)
-            generated_count += 1
+            generated_count +=
+              record_attempt(post, upload, base62_sha1, locale, description: description)
           end
         rescue StandardError => e
           record_attempt(post, upload, base62_sha1, locale, error: e.message)
@@ -183,10 +193,10 @@ module DiscourseAi
       captions = captions_for(post.id, locale, base62_sha1s)
 
       base62_sha1s.filter_map do |base62_sha1|
-        description = captions[base62_sha1]
-        next if description.blank?
+        caption = captions[base62_sha1]
+        next if caption.blank?
 
-        { base62_sha1: base62_sha1, description: description }
+        { base62_sha1: base62_sha1, description: caption.description }
       end
     end
 
@@ -202,7 +212,7 @@ module DiscourseAi
 
       return if image_caption.blank? || image_caption.description.blank?
 
-      image_caption.update!(description: description, last_error: nil)
+      image_caption.update!(description: description, source: :manual, last_error: nil)
       SearchIndexer.index(post, force: true)
       refresh_cooked(post, locale)
 
@@ -358,8 +368,8 @@ module DiscourseAi
       AiPostImageCaption
         .where(post_id: post_id, locale: locale, base62_sha1: base62_sha1s)
         .where.not(description: nil)
-        .pluck(:base62_sha1, :description)
-        .to_h
+        .select(:base62_sha1, :description, :source)
+        .index_by(&:base62_sha1)
     end
 
     def captions_with_locale_fallback(post, locale, base62_sha1s, captions)
@@ -386,7 +396,7 @@ module DiscourseAi
       rows =
         AiPostImageCaption
           .where(post_id: post_id, locale: locale, base62_sha1: base62_sha1s)
-          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at)
+          .pluck(:base62_sha1, :description, :attempts, :last_attempted_at, :last_error)
           .index_by(&:first)
 
       base62_sha1s.select do |base62_sha1|
@@ -396,8 +406,11 @@ module DiscourseAi
     end
 
     def retryable_row?(row)
-      _, description, attempts, last_attempted_at = row
+      _, description, attempts, last_attempted_at, last_error = row
       return false if description.present?
+      # Only called for images now in the post, so a skip recorded while it
+      # wasn't must not count against generation.
+      return true if last_error == NOT_IN_POST_ERROR
       return false if attempts.to_i >= MAX_ATTEMPTS
 
       last_attempted_at.blank? || last_attempted_at <= RETRY_AFTER.ago
@@ -425,8 +438,7 @@ module DiscourseAi
         upload = uploads_by_base62_sha1[base62_sha1]
         next if upload.blank? || !captionable_upload?(upload, post)
 
-        record_reused_caption(post, upload, base62_sha1, locale, description)
-        reused_count += 1
+        reused_count += record_reused_caption(post, upload, base62_sha1, locale, description)
       end
 
       reused_count
@@ -438,6 +450,7 @@ module DiscourseAi
             SELECT DISTINCT ON (base62_sha1) base62_sha1, description
             FROM ai_post_image_captions
             WHERE locale = :locale
+              AND source = 'ai'
               AND base62_sha1 IN (:base62_sha1s)
               AND post_id <> :post_id
               AND description IS NOT NULL
@@ -461,11 +474,15 @@ module DiscourseAi
         !post.topic.private_message?
     end
 
-    def record_uncaptionable_backfill_candidate(post, locale)
+    # Backfill selects posts by `image_upload_id`, which can point at an image
+    # that is never captioned (in a onebox or quote, or past the per-post
+    # limit). Without a recorded attempt the post would be selected forever.
+    def record_uncaptionable_backfill_candidate(post, locale, current_base62_sha1s)
       upload = Upload.find_by(id: post.image_upload_id)
       return if upload.blank?
+      return if current_base62_sha1s.include?(upload.base62_sha1)
 
-      record_attempt(post, upload, upload.base62_sha1, locale, error: "no_post_image_nodes")
+      record_attempt(post, upload, upload.base62_sha1, locale, error: NOT_IN_POST_ERROR)
     end
 
     def record_attempt(post, upload, base62_sha1, locale, description: nil, error: nil)
@@ -480,6 +497,7 @@ module DiscourseAi
               base62_sha1,
               locale,
               description,
+              source,
               attempts,
               last_attempted_at,
               last_error,
@@ -493,6 +511,7 @@ module DiscourseAi
               :base62_sha1,
               :locale,
               :description,
+              :source,
               1,
               :now,
               :last_error,
@@ -502,17 +521,26 @@ module DiscourseAi
           ON CONFLICT (post_id, locale, base62_sha1) DO UPDATE SET
             upload_id = EXCLUDED.upload_id,
             description = EXCLUDED.description,
-            attempts = ai_post_image_captions.attempts + 1,
+            source = EXCLUDED.source,
+            attempts = CASE
+              WHEN ai_post_image_captions.last_error = :not_in_post_error
+                AND EXCLUDED.last_error IS DISTINCT FROM :not_in_post_error
+              THEN 1
+              ELSE ai_post_image_captions.attempts + 1
+            END,
             last_attempted_at = EXCLUDED.last_attempted_at,
             last_error = EXCLUDED.last_error,
             updated_at = EXCLUDED.updated_at
+          WHERE ai_post_image_captions.description IS NULL
         SQL
         post_id: post.id,
         upload_id: upload.id,
         base62_sha1: base62_sha1,
         locale: locale,
         description: description,
+        source: description.present? ? "ai" : "unknown",
         last_error: error,
+        not_in_post_error: NOT_IN_POST_ERROR,
         now: now,
       )
     end
@@ -529,6 +557,7 @@ module DiscourseAi
               base62_sha1,
               locale,
               description,
+              source,
               attempts,
               created_at,
               updated_at
@@ -540,6 +569,7 @@ module DiscourseAi
               :base62_sha1,
               :locale,
               :description,
+              'ai',
               0,
               :now,
               :now
@@ -547,10 +577,12 @@ module DiscourseAi
           ON CONFLICT (post_id, locale, base62_sha1) DO UPDATE SET
             upload_id = EXCLUDED.upload_id,
             description = EXCLUDED.description,
+            source = EXCLUDED.source,
             attempts = 0,
             last_attempted_at = NULL,
             last_error = NULL,
             updated_at = EXCLUDED.updated_at
+          WHERE ai_post_image_captions.description IS NULL
         SQL
         post_id: post.id,
         upload_id: upload.id,
@@ -627,9 +659,8 @@ module DiscourseAi
         Upload.sha1_from_short_path(path)
     end
 
-    def delete_removed_captions(post, locale, base62_sha1s)
+    def delete_removed_captions(post, base62_sha1s)
       scope = AiPostImageCaption.where(post_id: post.id)
-      scope = scope.where(locale: locale) if locale != original_locale(post)
       scope = scope.where.not(base62_sha1: base62_sha1s) if base62_sha1s.present?
       scope.delete_all
     end

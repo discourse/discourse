@@ -107,6 +107,36 @@ RSpec.describe Invite do
       expect(invite.email).to eq("test@example.com")
     end
 
+    describe "admin onboarding" do
+      fab!(:admin)
+
+      before { SiteSetting.enable_site_owner_onboarding = true }
+
+      def onboarding_step_logged?
+        UserHistory.exists?(
+          action: UserHistory.actions[:admin_onboarding_step_completed],
+          subject: "invite_collaborators",
+          acting_user_id: admin.id,
+        )
+      end
+
+      it "completes the invite step wherever the admin created the invite" do
+        messages =
+          MessageBus.track_publish(AdminOnboarding::STEP_COMPLETED_CHANNEL) do
+            Invite.generate(admin, email: "new-admin@example.com")
+          end
+
+        expect(onboarding_step_logged?).to eq(true)
+        expect(messages.map(&:data)).to eq([{ step: "invite_collaborators" }])
+      end
+
+      it "leaves the step open when the invite isn't created" do
+        expect { Invite.generate(admin, email: user.email) }.to raise_error(Invite::UserExists)
+
+        expect(onboarding_step_logged?).to eq(false)
+      end
+    end
+
     it "can succeed for staged users emails" do
       Fabricate(:staged, email: "test@example.com")
       invite = Invite.generate(user, email: "test@example.com")
@@ -244,7 +274,7 @@ RSpec.describe Invite do
       context "when adding to another topic" do
         fab!(:another_topic) { Fabricate(:topic, user: topic.user) }
 
-        it "should be the same invite" do
+        it "returns the same invite" do
           new_invite = Invite.generate(topic.user, email: "test@example.com", topic: another_topic)
           expect(invite).to eq(new_invite)
           expect(invite.topics).to contain_exactly(topic, another_topic)
@@ -390,7 +420,7 @@ RSpec.describe Invite do
   describe "#redeem" do
     fab!(:invite)
 
-    it "works" do
+    it "redeems the invite" do
       user = invite.redeem
       expect(invite.invited_users.map(&:user)).to contain_exactly(user)
       expect(user.is_a?(User)).to eq(true)
@@ -443,14 +473,14 @@ RSpec.describe Invite do
     end
 
     context "as a moderator" do
-      it "will give the user a moderator flag" do
+      it "gives the user a moderator flag" do
         invite.update!(moderator: true, invited_by: Fabricate(:admin))
 
         user = invite.redeem
         expect(user).to be_moderator
       end
 
-      it "will not give the user a moderator flag if the inviter is not staff" do
+      it "does not give the user a moderator flag when the inviter is not staff" do
         # update_columns skips the ensure_valid_moderator_invite validation so we
         # can exercise the redeemer's own inviter check in isolation
         invite.update_columns(moderator: true)
@@ -472,7 +502,8 @@ RSpec.describe Invite do
         user = invite.redeem
         expect(user.groups).to contain_exactly(group)
       end
-      it "should not raise error when both group & site tag preferences same" do
+
+      it "does not raise an error when group and site tag preferences match" do
         tag = Fabricate(:tag)
         group.tracking_tags = [tag.name]
         group.save!
@@ -483,10 +514,13 @@ RSpec.describe Invite do
     end
 
     context "when inviting to a topic" do
-      fab!(:topic, :private_message_topic)
+      fab!(:topic) { Fabricate(:private_message_topic, user: invite.invited_by) }
       fab!(:another_topic, :private_message_topic)
 
-      before { invite.topic_invites.create!(topic: topic) }
+      before do
+        Group.refresh_automatic_groups_for_user!(invite.invited_by)
+        invite.topic_invites.create!(topic: topic)
+      end
 
       it "adds the user to topic_users" do
         invited_user = invite.redeem

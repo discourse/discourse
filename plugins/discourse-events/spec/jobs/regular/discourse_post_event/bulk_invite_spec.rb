@@ -226,6 +226,65 @@ describe Jobs::DiscoursePostEventBulkInvite do
               invitee_klass.statuses[:interested],
             )
           end
+
+          it "reports a failed invite for a new going attendee at capacity" do
+            post_event_1.update!(max_attendees: 1)
+            Fabricate(
+              :post_event_invitee,
+              event: post_event_1,
+              user: invitee_4,
+              status: DiscourseEvents::Events::Invitee.statuses[:going],
+            )
+
+            SystemMessage.expects(:create_from_system_user).with(
+              user_1,
+              :discourse_post_event_bulk_invite_failed,
+              processed: 1,
+              failed: 1,
+              logs:
+                "[#{Time.zone.now}] Skipping '#{invitee_3.username}' due to max attendees reached",
+            )
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: post_event_1.id,
+              invitees: [{ "identifier" => invitee_3.username, "attendance" => "going" }],
+              current_user_id: user_1.id,
+            )
+
+            expect(post_event_1.invitees.pluck(:user_id)).to contain_exactly(invitee_4.id)
+          end
+
+          it "updates recurrence scope when a going attendee is bulk invited again at capacity" do
+            post_event_1.update!(max_attendees: 1)
+            invitee_klass = DiscourseEvents::Events::Invitee
+            invitee_klass.create_attendance!(invitee_4.id, post_event_1.id, :going)
+
+            job_args = {
+              event_id: post_event_1.id,
+              invitees: [{ "identifier" => invitee_4.username, "attendance" => "going" }],
+              recurring: true,
+              current_user_id: user_1.id,
+            }
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(job_args)
+            expect(invitee_klass.find_by(user_id: invitee_4.id)).to be_recurring
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(job_args.merge(recurring: false))
+            expect(invitee_klass.find_by(user_id: invitee_4.id)).not_to be_recurring
+          end
+
+          it "does not mark non-going attendees as recurring" do
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: post_event_1.id,
+              invitees: [{ "identifier" => invitee_3.username, "attendance" => "interested" }],
+              recurring: true,
+              current_user_id: user_1.id,
+            )
+
+            expect(
+              DiscourseEvents::Events::Invitee.find_by(user_id: invitee_3.id),
+            ).not_to be_recurring
+          end
         end
       end
     end

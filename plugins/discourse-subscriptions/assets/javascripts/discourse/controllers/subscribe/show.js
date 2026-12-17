@@ -43,10 +43,6 @@ export default class SubscribeShowController extends Controller {
     return !this.currentUser;
   }
 
-  alert(path) {
-    this.dialog.alert(i18n(`discourse_subscriptions.${path}`));
-  }
-
   @computed("model.product.repurchaseable", "model.product.subscribed")
   get canPurchase() {
     if (
@@ -57,6 +53,10 @@ export default class SubscribeShowController extends Controller {
     }
 
     return true;
+  }
+
+  alert(path) {
+    this.dialog.alert(i18n(`discourse_subscriptions.${path}`));
   }
 
   createSubscription(plan) {
@@ -104,20 +104,12 @@ export default class SubscribeShowController extends Controller {
       });
   }
 
-  _advanceSuccessfulTransaction(plan) {
-    this.alert("plans.success");
-    this.set("loading", false);
-
-    this.router.transitionTo(
-      plan.type === "recurring"
-        ? "user.billing.subscriptions"
-        : "user.billing.payments",
-      this.currentUser.username.toLowerCase()
-    );
-  }
-
   @action
   changeCountry(country) {
+    if (country !== this.cardholderAddress.country) {
+      this.set("cardholderAddress.state", null);
+    }
+
     this.set("cardholderAddress.country", country);
     this.set("isCountryUS", country === "US");
     this.set("isCountryCA", country === "CA");
@@ -193,5 +185,17 @@ export default class SubscribeShowController extends Controller {
         );
         this.set("loading", false);
       });
+  }
+
+  _advanceSuccessfulTransaction(plan) {
+    this.alert("plans.success");
+    this.set("loading", false);
+
+    this.router.transitionTo(
+      plan.type === "recurring"
+        ? "user.billing.subscriptions"
+        : "user.billing.payments",
+      this.currentUser.username.toLowerCase()
+    );
   }
 }

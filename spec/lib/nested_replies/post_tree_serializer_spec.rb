@@ -79,5 +79,89 @@ RSpec.describe NestedReplies::PostTreeSerializer do
         expect(json).not_to have_key(:ignored_post_placeholder)
       end
     end
+
+    describe "avatar_color" do
+      it "uses the letter avatar colour when the author has no uploaded avatar" do
+        json = serializer_for(user).serialize_post(reply, {})
+
+        expect(json[:avatar_color]).to eq(
+          User.letter_avatar_color(User.normalize_username(ignored_user.username)),
+        )
+      end
+
+      it "uses the dominant colour of an uploaded avatar" do
+        upload = Fabricate(:image_upload, dominant_color: "a1b2c3")
+        ignored_user.update!(uploaded_avatar: upload)
+
+        json = serializer_for(user).serialize_post(reply.reload, {})
+
+        expect(json[:avatar_color]).to eq("a1b2c3")
+      end
+
+      it "is nil when the uploaded avatar has no dominant colour yet" do
+        upload = Fabricate(:image_upload)
+        upload.update_column(:dominant_color, nil)
+        ignored_user.update!(uploaded_avatar: upload)
+
+        json = serializer_for(user).serialize_post(reply.reload, {})
+
+        expect(json[:avatar_color]).to be_nil
+      end
+
+      it "is nil when custom default avatars are configured" do
+        SiteSetting.default_avatars = "https://example.com/avatar.png"
+
+        json = serializer_for(user).serialize_post(reply, {})
+
+        expect(json[:avatar_color]).to be_nil
+      end
+    end
+  end
+
+  describe "#serialize_tree" do
+    fab!(:root_post) { Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil) }
+    fab!(:child_post) do
+      Fabricate(:post, topic: topic, user: user, reply_to_post_number: root_post.post_number)
+    end
+    fab!(:grandchild_post) do
+      Fabricate(:post, topic: topic, user: user, reply_to_post_number: child_post.post_number)
+    end
+
+    it "serializes a normal tree unchanged" do
+      children_map = {
+        root_post.post_number => [child_post],
+        child_post.post_number => [grandchild_post],
+      }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:post_number]).to eq(root_post.post_number)
+      expect(json[:children].map { |child| child[:post_number] }).to eq([child_post.post_number])
+      expect(json[:children].first[:children].map { |child| child[:post_number] }).to eq(
+        [grandchild_post.post_number],
+      )
+      expect(json[:children].first[:children].first[:children]).to eq([])
+    end
+
+    it "drops a post that is its own parent" do
+      children_map = { root_post.post_number => [root_post] }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:post_number]).to eq(root_post.post_number)
+      expect(json[:children]).to eq([])
+    end
+
+    it "cuts off a multi-post cycle" do
+      children_map = {
+        root_post.post_number => [child_post],
+        child_post.post_number => [root_post],
+      }
+
+      json = serializer_for(user).serialize_tree(root_post, children_map, {})
+
+      expect(json[:children].map { |child| child[:post_number] }).to eq([child_post.post_number])
+      expect(json[:children].first[:children]).to eq([])
+    end
   end
 end

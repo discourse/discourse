@@ -1,62 +1,48 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import EmojiPicker from "discourse/components/emoji-picker";
+import CategoryNameStyle from "discourse/admin/components/upsert-category/name-style";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import {
   availableCategoryType,
   unavailableBadgeText,
 } from "discourse/lib/category-type-utils";
-import { AUTO_GROUPS, CATEGORY_TEXT_COLORS } from "discourse/lib/constants";
+import {
+  AUTO_GROUPS,
+  USER_OPTION_COMPOSITION_MODES,
+} from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
-import getURL from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
+import { deepEqual } from "discourse/lib/object";
 import { runOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   applyBehaviorTransformer,
   applyValueTransformer,
 } from "discourse/lib/transformer";
 import Category from "discourse/models/category";
-import Composer from "discourse/models/composer";
 import PermissionType from "discourse/models/permission-type";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
-import { eq, or } from "discourse/truth-helpers";
-import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
-import DIconGridPicker from "discourse/ui-kit/d-icon-grid-picker";
+import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
-import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dEmoji from "discourse/ui-kit/helpers/d-emoji";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 const DISCUSSION_TYPE_ID = "discussion";
+const RICH_EDITOR_MODE = USER_OPTION_COMPOSITION_MODES.rich;
 
 export default class UpsertCategoryGeneral extends Component {
-  @service appEvents;
+  @service router;
   @service site;
   @service siteSettings;
-  @service toasts;
-  @service composer;
-  @service store;
   @service categoryTypeChooser;
-
-  @tracked loadingDescription = false;
-  @tracked descriptionHtml = null;
-  @tracked descriptionExpanded = false;
-  @tracked descriptionOverflows = false;
 
   uncategorizedSiteSettingLink = getURL(
     "/admin/site_settings/category/all_results?filter=allow_uncategorized_topics"
@@ -77,129 +63,24 @@ export default class UpsertCategoryGeneral extends Component {
     }));
   }
 
-  @bind
-  mapCategoryTypeIdsToTypes(ids) {
-    if (!ids?.length) {
-      return [];
-    }
-
-    return ids
-      .map((id) => this.categoryTypes.find((type) => type.id === id))
-      .filter(Boolean);
-  }
-
-  @action
-  registerDescriptionListener() {
-    this.appEvents.on("composer:edited-post", this, this._refreshDescription);
-  }
-
-  @action
-  unregisterDescriptionListener() {
-    this.appEvents.off("composer:edited-post", this, this._refreshDescription);
-  }
-
-  @action
-  checkDescriptionOverflow(element) {
-    if (!this.descriptionExpanded) {
-      this.descriptionOverflows = element.scrollHeight > element.clientHeight;
-    }
-  }
-
-  @action
-  toggleDescriptionExpanded() {
-    this.descriptionExpanded = !this.descriptionExpanded;
-  }
-
-  async _refreshDescription() {
-    const category = this.args.category;
-    if (!category?.id) {
-      return;
-    }
-
-    const result = await Category.reloadById(category.id);
-    if (result?.category?.description) {
-      category.set("description", result.category.description);
-      this.descriptionHtml = result.category.description;
-
-      this.toasts.success({
-        duration: "short",
-        data: {
-          message: i18n("category.description_updated"),
-        },
-      });
-    }
-  }
-
-  get showDescription() {
-    const category = this.args.category;
-    return (
-      !category.isUncategorizedCategory && category.id && category.topic_url
+  get #permissionDefaults() {
+    return this.categoryTypeChooser.permissionDefaultsFor(
+      this.isEditingExistingCategory
+        ? []
+        : this.args.transientData.category_type_ids
     );
   }
 
-  get categoryDescription() {
-    const description = this.descriptionHtml ?? this.args.category.description;
-    if (description) {
-      return trustHTML(description);
-    }
-
-    return trustHTML(i18n("category.no_description"));
-  }
-
-  @action
-  async editCategoryDescription() {
-    this.loadingDescription = true;
-
-    try {
-      const topicData = await ajax(`${this.args.category.topic_url}.json`);
-      const firstPost = topicData.post_stream?.posts?.[0];
-      if (!firstPost) {
-        return;
-      }
-
-      this.composer.close();
-
-      const post = this.store.createRecord("post", firstPost);
-      const topic = this.store.createRecord("topic", topicData);
-      post.set("topic", topic);
-
-      await this.composer.open({
-        post,
-        topic,
-        action: Composer.EDIT,
-        draftKey: topicData.draft_key || `topic_${topicData.id}`,
-        draftSequence: topicData.draft_sequence ?? 0,
-        skipJumpOnSave: true,
-      });
-    } catch (e) {
-      popupAjaxError(e);
-    } finally {
-      this.loadingDescription = false;
-    }
-  }
-
-  // This needs to be dynamic because the name of the everyone group can be changed by admins
-  get #everyoneFullPermission() {
-    return {
-      group_id: AUTO_GROUPS.everyone.id,
-      group_name: this.site.groupsById[AUTO_GROUPS.everyone.id].name,
-      permission_type: PermissionType.FULL,
-    };
+  get #parentPermissions() {
+    const parentId = this.args.transientData.parent_category_id;
+    return parentId ? Category.findById(parentId)?.permissions : undefined;
   }
 
   get isParentRestricted() {
-    const parentId = this.args.transientData.parent_category_id;
-    if (!parentId) {
-      return false;
-    }
-
-    const parentCategory = Category.findById(parentId);
-    if (!parentCategory?.permissions?.length) {
-      return false;
-    }
-
-    return !parentCategory.permissions.some(
-      (p) => p.group_id === AUTO_GROUPS.everyone.id
+    const permissions = this.#parentPermissions;
+    return (
+      !!permissions?.length &&
+      !permissions.some((p) => p.group_id === AUTO_GROUPS.everyone.id)
     );
   }
 
@@ -232,72 +113,17 @@ export default class UpsertCategoryGeneral extends Component {
       return groups;
     }
 
-    const parentId = this.args.transientData.parent_category_id;
-    const parentCategory = Category.findById(parentId);
-    if (!parentCategory?.permissions) {
-      return groups;
-    }
-
     const parentGroupIds = new Set(
-      parentCategory.permissions.map((p) => p.group_id)
+      this.#parentPermissions.map((p) => p.group_id)
     );
 
     return groups.filter((g) => parentGroupIds.has(g.id));
-  }
-
-  @action
-  onChangeAccessGroups(groupIds) {
-    const existingPermissions = this.permissions || [];
-
-    const newPermissions = groupIds.map((groupId) => {
-      const existingPermission = existingPermissions.find(
-        (p) => p.group_id === groupId
-      );
-
-      if (existingPermission) {
-        return existingPermission;
-      }
-
-      return {
-        group_id: groupId,
-        group_name: this.site.groupsById[groupId]?.name,
-        permission_type: PermissionType.FULL,
-      };
-    });
-
-    this.#setFormPermissions(newPermissions);
   }
 
   get allowSubCategoriesAsParent() {
     // If max_category_nesting is 2, only top-level categories can be parents
     // If max_category_nesting is 3, subcategories can also be parents
     return this.siteSettings.max_category_nesting > 2;
-  }
-
-  get backgroundColors() {
-    const categories = this.site.get("categoriesList");
-    return uniqueItemsFromArray(
-      this.siteSettings.category_colors
-        .split("|")
-        .filter(Boolean)
-        .map((i) => i.toUpperCase())
-        .concat(categories.map((c) => c.color.toUpperCase()))
-    );
-  }
-
-  get usedBackgroundColors() {
-    const categories = this.site.get("categoriesList");
-    const categoryId = this.args.category.id;
-    const categoryColor = this.args.category.color;
-
-    return categories
-      .map((c) => {
-        return categoryId &&
-          categoryColor?.toUpperCase() === c.color.toUpperCase()
-          ? null
-          : c.color.toUpperCase();
-      })
-      .filter((item) => item != null);
   }
 
   get categoryVisibility() {
@@ -338,15 +164,94 @@ export default class UpsertCategoryGeneral extends Component {
     return trustHTML(i18n(key));
   }
 
+  get publicPermissionHintKey() {
+    const { typeId, permissions } = this.#permissionDefaults;
+    if (!typeId || !deepEqual(this.permissions, permissions)) {
+      return;
+    }
+
+    const key = `category_types.${typeId}.permission_hint`;
+    return I18n.findTranslationWithFallback(key, {}) ? key : undefined;
+  }
+
+  get #currentPermissionsArePrivate() {
+    const currentPermissions = this.permissions || [];
+    return (
+      currentPermissions.length > 0 &&
+      !currentPermissions.some((p) => p.group_id === AUTO_GROUPS.everyone.id)
+    );
+  }
+
+  get isEditingExistingCategory() {
+    return this.args.category.id != null;
+  }
+
+  get descriptionModeHelp() {
+    if (this.args.transientData.description_mode !== "topic") {
+      return;
+    }
+
+    if (this.args.category.topic_url) {
+      return i18n("category.description_mode.topic_help");
+    }
+
+    return this.isEditingExistingCategory
+      ? i18n("category.description_mode.topic_after_save")
+      : i18n("category.description_mode.topic_after_create");
+  }
+
+  get #typeDefaults() {
+    if (this.isEditingExistingCategory) {
+      return;
+    }
+
+    const { category_type_ids, parent_category_id } = this.args.transientData;
+    return this.categoryTypeChooser.defaultsFor(
+      category_type_ids.at(-1),
+      parent_category_id
+    );
+  }
+
+  @bind
+  mapCategoryTypeIdsToTypes(ids) {
+    if (!ids?.length) {
+      return [];
+    }
+
+    return ids
+      .map((id) => this.categoryTypes.find((type) => type.id === id))
+      .filter(Boolean);
+  }
+
   @action
-  buildTransientModel(transientData) {
-    return Category.create({
-      id: transientData.id,
-      name: transientData.name || i18n("category.untitled"),
-      color: transientData.color,
-      text_color: transientData.text_color,
-      parent_category_id: transientData.parent_category_id,
+  editAboutTopic() {
+    const transition = this.router.transitionTo(
+      withoutPrefix(this.args.category.topic_url)
+    );
+    transition.data.editFirstPost = true;
+  }
+
+  @action
+  onChangeAccessGroups(groupIds) {
+    const existingPermissions = this.permissions || [];
+
+    const newPermissions = groupIds.map((groupId) => {
+      const existingPermission = existingPermissions.find(
+        (p) => p.group_id === groupId
+      );
+
+      if (existingPermission) {
+        return existingPermission;
+      }
+
+      return {
+        group_id: groupId,
+        group_name: this.site.groupsById[groupId]?.name,
+        permission_type: PermissionType.FULL,
+      };
     });
+
+    this.#setFormPermissions(newPermissions);
   }
 
   @action
@@ -363,40 +268,6 @@ export default class UpsertCategoryGeneral extends Component {
         transientData: this.args.transientData,
       }
     );
-  }
-
-  #applyVisibilityChange(value) {
-    // Save current permissions before switching to public
-    if (value === "public" && this.isPrivateCategory) {
-      this.#previousPermissions = (this.permissions || []).map((p) => ({
-        ...p,
-      }));
-    }
-
-    this.args.form.set("visibility", value);
-
-    if (value === "public") {
-      this.#setFormPermissions([this.#everyoneFullPermission]);
-    } else if (value === "group_restricted") {
-      if (this.#previousPermissions?.length) {
-        this.#setFormPermissions(this.#previousPermissions);
-        this.#previousPermissions = null;
-      } else {
-        this.#setFormPermissions([]);
-      }
-    }
-  }
-
-  get #currentPermissionsArePrivate() {
-    const currentPermissions = this.permissions || [];
-    return (
-      currentPermissions.length > 0 &&
-      !currentPermissions.some((p) => p.group_id === AUTO_GROUPS.everyone.id)
-    );
-  }
-
-  get isEditingExistingCategory() {
-    return this.args.category.id != null;
   }
 
   @bind
@@ -429,7 +300,9 @@ export default class UpsertCategoryGeneral extends Component {
       return;
     }
 
-    field.set(nextTypes.map((type) => type.id));
+    const previousPermissions = this.#permissionDefaults.permissions;
+    await field.set(nextTypes.map((type) => type.id));
+    await this.#updateTypeDefaults(previousPermissions);
   }
 
   @action
@@ -437,10 +310,78 @@ export default class UpsertCategoryGeneral extends Component {
     this.typeSelectorDMenuApi = api;
   }
 
-  #parentPermissionsAllowEveryone(parentPermissions) {
-    return parentPermissions.some(
-      (p) => p.group_id === AUTO_GROUPS.everyone.id
-    );
+  @action
+  async onParentCategorySet(value, { set, name, index }) {
+    const wasInheritingPermissions =
+      !this.isEditingExistingCategory &&
+      this.isParentRestricted &&
+      deepEqual(this.permissions, this.#parentPermissions);
+
+    await set(name, value, { index });
+    if (
+      !this.isEditingExistingCategory &&
+      !this.args.transientData.nameEdited
+    ) {
+      await set("name", this.#typeDefaults.name);
+    }
+
+    if (value) {
+      try {
+        const result = await Category.reloadById(value);
+        this.site.updateCategory(result.category).setupGroupsAndPermissions();
+      } catch (error) {
+        popupAjaxError(error);
+        return;
+      }
+    }
+
+    if (!this.isParentRestricted) {
+      if (wasInheritingPermissions) {
+        this.#setFormPermissions(this.#permissionDefaults.permissions);
+      }
+      return;
+    }
+
+    this.args.form.set("visibility", null);
+    const permissions = this.#parentPermissions;
+    if (!this.#shouldRetainPermissionsForParent(permissions)) {
+      this.#setFormPermissions(
+        permissions.map((permission) => ({ ...permission }))
+      );
+    }
+  }
+
+  @action
+  goToSecurityTab(event) {
+    if (event.target.tagName === "A") {
+      event.preventDefault();
+      this.args.setSelectedTab?.("security");
+      if (!this.isEditingExistingCategory) {
+        this.router.transitionTo("newCategory.tabs", "security");
+      }
+    }
+  }
+
+  #applyVisibilityChange(value) {
+    // Save current permissions before switching to public
+    if (value === "public" && this.isPrivateCategory) {
+      this.#previousPermissions = (this.permissions || []).map((p) => ({
+        ...p,
+      }));
+    }
+
+    this.args.form.set("visibility", value);
+
+    if (value === "public") {
+      this.#setFormPermissions(this.#permissionDefaults.permissions);
+    } else if (value === "group_restricted") {
+      if (this.#previousPermissions?.length) {
+        this.#setFormPermissions(this.#previousPermissions);
+        this.#previousPermissions = null;
+      } else {
+        this.#setFormPermissions([]);
+      }
+    }
   }
 
   #currentPermissionsAreSubsetOf(parentPermissions) {
@@ -455,191 +396,68 @@ export default class UpsertCategoryGeneral extends Component {
       return false;
     }
 
-    if (this.#parentPermissionsAllowEveryone(parentPermissions)) {
-      return true;
-    }
-
     return (
       this.#currentPermissionsArePrivate &&
       this.#currentPermissionsAreSubsetOf(parentPermissions)
     );
   }
 
-  @action
-  async onParentCategoryChange(parentCategoryId) {
-    if (!parentCategoryId) {
-      this.args.form.set("visibility", null);
-      if (!this.isEditingExistingCategory) {
-        this.#setFormPermissions([this.#everyoneFullPermission]);
-      }
-      return;
-    }
-
-    try {
-      const result = await Category.reloadById(parentCategoryId);
-      const parentCategory = this.site.updateCategory(result.category);
-      parentCategory.setupGroupsAndPermissions();
-      const parentPermissions = parentCategory?.permissions;
-
-      if (parentPermissions?.length > 0) {
-        const parentIsPublic =
-          this.#parentPermissionsAllowEveryone(parentPermissions);
-
-        if (!parentIsPublic) {
-          this.args.form.set("visibility", null);
-        }
-
-        if (this.#shouldRetainPermissionsForParent(parentPermissions)) {
-          return;
-        }
-
-        if (parentIsPublic) {
-          this.#setFormPermissions([this.#everyoneFullPermission]);
-          return;
-        }
-
-        const newPermissions = parentPermissions.map((p) => ({
-          group_name: p.group_name,
-          group_id: p.group_id,
-          permission_type: p.permission_type,
-        }));
-
-        this.#setFormPermissions(newPermissions);
-      }
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
-  @action
-  async onParentCategorySet(value, { set, name, index }) {
-    await set(name, value, { index });
-    await this.onParentCategoryChange(value);
-  }
-
-  @action
-  async onBackgroundColorSet(value, { set }) {
-    const color = value?.replace(/^#/, "") ?? "";
-
-    await set("color", color);
-
-    if (color) {
-      const whiteDiff = this.#colorDifference(color, CATEGORY_TEXT_COLORS[0]);
-      const blackDiff = this.#colorDifference(color, CATEGORY_TEXT_COLORS[1]);
-      const colorIndex = whiteDiff > blackDiff ? 0 : 1;
-
-      this.args.form.set("text_color", CATEGORY_TEXT_COLORS[colorIndex]);
-    }
-  }
-
-  @action
-  onStyleTypeChange(value) {
-    this.args.form.set("style_type", value);
-  }
-
-  @action
-  validateEmoji(name, value, { addError, data }) {
-    if (data.style_type === "emoji" && !value) {
-      addError(name, {
-        title: i18n("category.emoji"),
-        message: i18n("category.validations.emoji_required"),
-      });
-    }
-  }
-
-  @action
-  validateIcon(name, value, { addError, data }) {
-    if (data.style_type === "icon" && !value) {
-      addError(name, {
-        title: i18n("category.icon"),
-        message: i18n("category.validations.icon_required"),
-      });
-    }
-  }
-
-  @action
-  goToSecurityTab(event) {
-    if (event.target.tagName === "A") {
-      event.preventDefault();
-      this.args.setSelectedTab?.("security");
-    }
-  }
-
-  #colorDifference(color1, color2) {
-    const r1 = parseInt(color1.substr(0, 2), 16);
-    const g1 = parseInt(color1.substr(2, 2), 16);
-    const b1 = parseInt(color1.substr(4, 2), 16);
-
-    const r2 = parseInt(color2.substr(0, 2), 16);
-    const g2 = parseInt(color2.substr(2, 2), 16);
-    const b2 = parseInt(color2.substr(4, 2), 16);
-
-    const rDiff = Math.max(r1, r2) - Math.min(r1, r2);
-    const gDiff = Math.max(g1, g2) - Math.min(g1, g2);
-    const bDiff = Math.max(b1, b2) - Math.min(b1, b2);
-
-    return rDiff + gDiff + bDiff;
-  }
-
-  @action
-  validateColor(name, color, { addError }) {
-    color = color.trim();
-
-    let title;
-    if (name === "color") {
-      title = i18n("category.background_color");
-    } else {
-      throw new Error(`unknown title for category attribute ${name}`);
-    }
-
-    if (!color) {
-      addError(name, {
-        title,
-        message: i18n("category.color_validations.cant_be_empty"),
-      });
-      return;
-    }
-
-    if (color.length !== 3 && color.length !== 6) {
-      addError(name, {
-        title,
-        message: i18n("category.color_validations.incorrect_length"),
-      });
-      return;
-    }
-
-    if (!/^[0-9A-Fa-f]+$/.test(color)) {
-      addError(name, {
-        title,
-        message: i18n("category.color_validations.non_hexdecimal"),
-      });
-    }
-  }
-
   #setFormPermissions(permissions) {
     this.args.form.set("permissions", permissions);
+  }
+
+  #updateTypeDefaults(previousPermissions) {
+    const next = this.#typeDefaults;
+    if (!next) {
+      return;
+    }
+
+    const data = this.args.transientData;
+    const changes = {};
+    if (deepEqual(this.permissions, previousPermissions)) {
+      changes.permissions = this.#permissionDefaults.permissions;
+    }
+
+    if (!data.nameEdited && data.name !== next.name) {
+      changes.name = next.name;
+    }
+
+    if (!data.styleEdited) {
+      changes.style_type = next.style_type;
+      changes.emoji = next.emoji;
+      changes.icon = next.icon;
+    }
+
+    if (!data.colorEdited) {
+      changes.color = next.color;
+      if (!data.textColorEdited) {
+        changes.text_color = next.text_color;
+      }
+    }
+
+    return this.args.form.setProperties(changes);
   }
 
   <template>
     {{#if (or this.isEditingExistingCategory @showAdvancedTabs)}}
       <@form.Field
-        @name="category_types"
-        @title={{i18n "category.category_types"}}
         @format="max"
-        @type="custom"
+        @name="category_type_ids"
         @showOptional={{false}}
+        @title={{i18n "category.category_types"}}
+        @type="custom"
         as |field|
       >
         <field.Control>
           <DMultiSelect
-            id={{field.id}}
-            @loadFn={{this.loadTypes}}
-            @onChange={{fn this.onChangeCategoryTypes field}}
-            @selection={{this.mapCategoryTypeIdsToTypes field.value}}
-            @onRegisterDMenuApi={{this.onRegisterTypeSelectorDMenuApi}}
-            @contentClass="category-type-selector__content"
-            @noResultsLabel={{i18n "category.category_types_no_results"}}
             class="category-type-selector"
+            id={{field.id}}
+            @contentClass="category-type-selector__content"
+            @loadFn={{this.loadTypes}}
+            @noResultsLabel={{i18n "category.category_types_no_results"}}
+            @onChange={{fn this.onChangeCategoryTypes field}}
+            @onRegisterDMenuApi={{this.onRegisterTypeSelectorDMenuApi}}
+            @selection={{this.mapCategoryTypeIdsToTypes field.value}}
           >
             <:result as |type|>
               <div
@@ -651,7 +469,11 @@ export default class UpsertCategoryGeneral extends Component {
               >
                 <div class="category-type-selector__name">
                   <span class="category-type-selector__icon">
-                    {{dEmoji type.icon}}
+                    {{#if type.svg_icon}}
+                      {{dIcon type.svg_icon}}
+                    {{else}}
+                      {{dEmoji type.icon alt="" skipTitle=true}}
+                    {{/if}}
                   </span>
 
                   {{type.name}}
@@ -688,7 +510,7 @@ export default class UpsertCategoryGeneral extends Component {
       }}
     >
       {{#if this.showWarning}}
-        <@form.Alert @type="warning" @icon="triangle-exclamation">
+        <@form.Alert @icon="triangle-exclamation" @type="warning">
           {{trustHTML
             (i18n
               "category.uncategorized_general_warning"
@@ -699,203 +521,78 @@ export default class UpsertCategoryGeneral extends Component {
         </@form.Alert>
       {{/if}}
 
+      <CategoryNameStyle
+        @category={{@category}}
+        @data={{@transientData}}
+        @form={{@form}}
+      />
+
       {{#unless @category.isUncategorizedCategory}}
         <@form.Field
-          @name="name"
-          @title={{i18n "category.name"}}
+          class="edit-category-page__description-mode"
           @format="max"
-          @validation="required"
-          @type="input"
+          @helpText={{this.descriptionModeHelp}}
+          @name="description_mode"
+          @showOptional={{false}}
+          @title={{i18n "category.description"}}
+          @type="radio-group"
           as |field|
         >
           <field.Control
-            placeholder={{i18n "category.name_placeholder"}}
-            @maxlength="50"
-            class="category-name"
-            data-1p-ignore
-          />
+            aria-labelledby={{field.labelId}}
+            class="--radio-cards"
+            as |group|
+          >
+            <div class="form-kit__inline-radio">
+              <group.Radio @value="simple" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.simple"}}
+                </radio.Title>
+              </group.Radio>
+              <group.Radio @value="topic" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.topic"}}
+                </radio.Title>
+              </group.Radio>
+            </div>
+          </field.Control>
         </@form.Field>
-      {{/unless}}
 
-      <@form.Field
-        @name="color"
-        @title={{i18n "category.background_color"}}
-        @format="max"
-        @validation="required"
-        @validate={{this.validateColor}}
-        @onSet={{this.onBackgroundColorSet}}
-        @type="color"
-        as |field|
-      >
-        <field.Control
-          @colors={{this.backgroundColors}}
-          @usedColors={{this.usedBackgroundColors}}
-          @collapseSwatches={{true}}
-          @collapseSwatchesLabel={{i18n "category.color_palette"}}
-          @fallbackValue={{@category.color}}
-        />
-      </@form.Field>
-
-      <@form.Field
-        @name="style_type"
-        @title={{i18n "category.style"}}
-        @format="max"
-        @type="custom"
-        as |styleField|
-      >
-        <styleField.Control>
-          <@form.ConditionalContent
-            @activeName={{or styleField.value @category.styleType "square"}}
-            @onChange={{this.onStyleTypeChange}}
-            as |cc|
+        {{#if (eq @transientData.description_mode "simple")}}
+          <@form.Field
+            @format="max"
+            @name="simple_description"
+            @showTitle={{false}}
+            @title={{i18n "category.description_mode.editor_label"}}
+            @type="composer"
+            as |field|
           >
-            <cc.Conditions as |Condition|>
-              <Condition @name="icon">
-                {{i18n "category.styles.icon"}}
-              </Condition>
-              <Condition @name="emoji">
-                {{i18n "category.styles.emoji"}}
-              </Condition>
-              <Condition @name="square">
-                {{i18n "category.styles.square"}}
-              </Condition>
-            </cc.Conditions>
+            <field.Control
+              @forceEditorMode={{RICH_EDITOR_MODE}}
+              @placeholder={{i18n "category.description_mode.placeholder"}}
+            />
+          </@form.Field>
+        {{else if @category.topic_url}}
+          <@form.Button
+            class="btn-default btn-small edit-category-description"
+            @action={{this.editAboutTopic}}
+            @icon="pencil"
+            @label="category.description_mode.edit_topic"
+          />
+        {{/if}}
 
-            <cc.Contents as |Content|>
-              <Content @name="icon">
-                <@form.Field
-                  @name="icon"
-                  @title={{i18n "category.icon"}}
-                  @showTitle={{false}}
-                  @format="max"
-                  @validate={{this.validateIcon}}
-                  @type="custom"
-                  as |field|
-                >
-                  <field.Control>
-                    <DIconGridPicker
-                      @value={{field.value}}
-                      @onChange={{field.set}}
-                      @showCaret={{true}}
-                      @showSelectedName={{true}}
-                      @iconColor={{concat "#" @transientData.color}}
-                    />
-                  </field.Control>
-                </@form.Field>
-              </Content>
-
-              <Content @name="emoji">
-                <@form.Field
-                  @name="emoji"
-                  @title={{i18n "category.emoji"}}
-                  @showTitle={{false}}
-                  @format="max"
-                  @validate={{this.validateEmoji}}
-                  @type="custom"
-                  as |field|
-                >
-                  <field.Control>
-                    <EmojiPicker
-                      @emoji={{field.value}}
-                      @didSelectEmoji={{field.set}}
-                      @modalForMobile={{false}}
-                      @btnClass="btn-default btn-emoji"
-                      @icon={{null}}
-                      @showCaret={{true}}
-                      @showSelectedName={{true}}
-                      @label={{unless
-                        field.value
-                        (i18n "category.select_emoji")
-                      }}
-                    />
-                  </field.Control>
-                </@form.Field>
-              </Content>
-
-              <Content @name="square">
-                {{trustHTML
-                  (dCategoryBadge
-                    (this.buildTransientModel @transientData)
-                    styleType="square"
-                    previewColor=true
-                  )
-                }}
-              </Content>
-            </cc.Contents>
-          </@form.ConditionalContent>
-        </styleField.Control>
-      </@form.Field>
-
-      {{#if this.showDescription}}
-        <div
-          {{didInsert this.registerDescriptionListener}}
-          {{willDestroy this.unregisterDescriptionListener}}
-        >
-          <@form.Container
-            @title={{i18n "category.description"}}
-            class="edit-category-description-container --full"
-          >
-            <div
-              class={{dConcatClass
-                "description-content"
-                (unless this.descriptionExpanded "--collapsed")
-                (if this.descriptionOverflows "--overflowing")
-              }}
-              {{didInsert this.checkDescriptionOverflow}}
-              {{didUpdate
-                this.checkDescriptionOverflow
-                this.categoryDescription
-              }}
-            >
-              <DDecoratedHtml
-                @html={{this.categoryDescription}}
-                @className="readonly-field"
-              />
-            </div>
-
-            <div class="description-actions">
-              {{#if @category.topic_url}}
-                <@form.Button
-                  @action={{this.editCategoryDescription}}
-                  @icon="pencil"
-                  @label="edit"
-                  @isLoading={{this.loadingDescription}}
-                  class="btn-default btn-small edit-category-description"
-                />
-              {{/if}}
-              {{#if this.descriptionOverflows}}
-                <@form.Button
-                  @action={{this.toggleDescriptionExpanded}}
-                  @label={{if
-                    this.descriptionExpanded
-                    "category.description_collapse"
-                    "category.description_expand"
-                  }}
-                  @icon={{if
-                    this.descriptionExpanded
-                    "chevron-up"
-                    "chevron-down"
-                  }}
-                  class="btn-flat btn-small toggle-description"
-                />
-              {{/if}}
-            </div>
-          </@form.Container>
-        </div>
-      {{/if}}
-
-      {{#unless @category.isUncategorizedCategory}}
         <@form.Field
-          @name="parent_category_id"
-          @title={{i18n "category.subcategory_of"}}
           @format="max"
+          @name="parent_category_id"
           @onSet={{this.onParentCategorySet}}
+          @title={{i18n "category.subcategory_of"}}
           @type="custom"
           as |field|
         >
           <field.Control>
             <CategoryChooser
-              @value={{@transientData.parent_category_id}}
               @onChange={{field.set}}
               @options={{hash
                 allowSubCategories=this.allowSubCategoriesAsParent
@@ -908,76 +605,109 @@ export default class UpsertCategoryGeneral extends Component {
                 caretDownIcon="chevron-down"
                 displayCategoryDescription=false
               }}
+              @value={{@transientData.parent_category_id}}
             />
           </field.Control>
         </@form.Field>
       {{/unless}}
 
-      <@form.Container
-        @title={{i18n "category.visibility.title"}}
-        class="--radio-cards"
-        @format="max"
-      >
-        <@form.ConditionalContent
-          @activeName={{this.categoryVisibility}}
-          @onChange={{this.onChangeVisibility}}
-          as |cc|
+      {{#if @category.is_special}}
+        <@form.Container
+          @format="max"
+          @title={{i18n "category.visibility.title"}}
         >
-          <cc.Conditions as |Condition|>
-            {{#if this.isParentRestricted}}
-              <DTooltip
-                @content={{i18n "category.subcategory_permissions_warning"}}
-              >
-                <:trigger>
-                  <Condition @name="public" @disabled={{true}}>
-                    {{dIcon "ban"}}
-                    {{i18n this.publicVisibilityLabel}}
-                  </Condition>
-                </:trigger>
-              </DTooltip>
+          <@form.Alert @type="warning">
+            {{#if @category.isUncategorizedCategory}}
+              {{i18n "category.uncategorized_security_warning"}}
             {{else}}
-              <Condition @name="public">
-                {{dIcon "check"}}
-                {{i18n this.publicVisibilityLabel}}
-              </Condition>
+              {{i18n "category.special_warning"}}
             {{/if}}
-            <Condition
-              @name="group_restricted"
-              @locked={{this.privateVisibilityLocked}}
-            >
-              {{#if this.privateVisibilityLocked}}
-                {{dIcon "lock"}}
-              {{else}}
-                {{dIcon "check"}}
-              {{/if}}
-              {{i18n "category.visibility.group_restricted"}}
-            </Condition>
-          </cc.Conditions>
-
-          <cc.Contents as |Content|>
-            <Content @name="group_restricted">
-              <@form.Container
-                @title={{i18n "category.visibility.which_groups_can_access"}}
-                @format="max"
-              >
-                <GroupChooser
-                  @content={{this.availableAccessGroups}}
-                  @value={{this.accessGroups}}
-                  @onChange={{this.onChangeAccessGroups}}
-                  @options={{hash disabled=this.isParentRestricted}}
-                />
-                {{! eslint-disable ember/template-no-invalid-interactive }}
-                <span
-                  class="category-permission-hint"
-                  {{on "click" this.goToSecurityTab}}
+          </@form.Alert>
+        </@form.Container>
+      {{else}}
+        <@form.Container
+          class="--radio-cards"
+          @format="max"
+          @title={{i18n "category.visibility.title"}}
+        >
+          <@form.ConditionalContent
+            @activeName={{this.categoryVisibility}}
+            @onChange={{this.onChangeVisibility}}
+            as |cc|
+          >
+            <cc.Conditions as |Condition|>
+              {{#if this.isParentRestricted}}
+                <DTooltip
+                  @content={{i18n "category.subcategory_permissions_warning"}}
                 >
-                  {{this.permissionHint}}
-                </span>
-              </@form.Container>
-            </Content>
-          </cc.Contents>
-        </@form.ConditionalContent>
-      </@form.Container>
+                  <:trigger>
+                    <Condition @disabled={{true}} @name="public">
+                      {{dIcon "ban"}}
+                      {{i18n this.publicVisibilityLabel}}
+                    </Condition>
+                  </:trigger>
+                </DTooltip>
+              {{else}}
+                <Condition @name="public">
+                  {{dIcon "check"}}
+                  {{i18n this.publicVisibilityLabel}}
+                </Condition>
+              {{/if}}
+              <Condition
+                @locked={{this.privateVisibilityLocked}}
+                @name="group_restricted"
+              >
+                {{#if this.privateVisibilityLocked}}
+                  {{dIcon "lock"}}
+                {{else}}
+                  {{dIcon "check"}}
+                {{/if}}
+                {{i18n "category.visibility.group_restricted"}}
+              </Condition>
+            </cc.Conditions>
+
+            <cc.Contents as |Content|>
+              {{#if this.publicPermissionHintKey}}
+                <Content @name="public">
+                  <span class="category-permission-hint">
+                    <DInterpolatedTranslation
+                      @key={{this.publicPermissionHintKey}}
+                      as |Placeholder|
+                    >
+                      <Placeholder @name="settings">
+                        <a
+                          href={{getURL "/new-category/security"}}
+                          {{on "click" this.goToSecurityTab}}
+                        >{{i18n "category.show_advanced"}}</a>
+                      </Placeholder>
+                    </DInterpolatedTranslation>
+                  </span>
+                </Content>
+              {{/if}}
+              <Content @name="group_restricted">
+                <@form.Container
+                  @format="max"
+                  @title={{i18n "category.visibility.which_groups_can_access"}}
+                >
+                  <GroupChooser
+                    @content={{this.availableAccessGroups}}
+                    @onChange={{this.onChangeAccessGroups}}
+                    @options={{hash disabled=this.isParentRestricted}}
+                    @value={{this.accessGroups}}
+                  />
+                  {{! eslint-disable ember/template-no-invalid-interactive }}
+                  <span
+                    class="category-permission-hint"
+                    {{on "click" this.goToSecurityTab}}
+                  >
+                    {{this.permissionHint}}
+                  </span>
+                </@form.Container>
+              </Content>
+            </cc.Contents>
+          </@form.ConditionalContent>
+        </@form.Container>
+      {{/if}}
     </@form.Section>
   </template>
 }

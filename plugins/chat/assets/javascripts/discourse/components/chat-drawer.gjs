@@ -1,11 +1,10 @@
-/* eslint-disable ember/no-classic-components, ember/no-observers */
-import Component from "@ember/component";
+import Component from "@glimmer/component";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { cancel, next, throttle } from "@ember/runloop";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import { cancel, next, schedule, throttle } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
-import { observes } from "@ember-decorators/object";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import bodyClass from "discourse/helpers/body-class";
 import htmlClass from "discourse/helpers/html-class";
@@ -14,31 +13,36 @@ import { bind } from "discourse/lib/decorators";
 import getURL from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import { escapeExpression } from "discourse/lib/utilities";
+import DAsyncContent from "discourse/ui-kit/d-async-content";
+import DSkeleton from "discourse/ui-kit/d-skeleton";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import ChatSkeleton from "discourse/plugins/chat/discourse/components/chat-skeleton";
 import chatResizableNode from "discourse/plugins/chat/discourse/modifiers/chat/resizable-node";
 
-@tagName("")
 export default class ChatDrawer extends Component {
+  @service appEvents;
   @service chat;
   @service router;
   @service chatDrawerSize;
   @service chatStateManager;
   @service chatDrawerRouter;
 
+  @tracked drawerStyle = null;
   loading = false;
   sizeTimer = null;
   rafTimer = null;
+  bodyResizeObserver = null;
+  bodyInlineSize = null;
   hasUnreadMessages = false;
-  drawerStyle = null;
 
-  didInsertElement() {
-    super.didInsertElement(...arguments);
+  constructor() {
+    super(...arguments);
 
     if (!this.chat.userCanChat && !this.chat.anonymousUserCanViewPublicChat) {
       return;
     }
 
-    this._checkSize();
+    schedule("afterRender", this._checkSize);
     this.appEvents.on("chat:open-url", this, "openURL");
     this.appEvents.on("chat:toggle-close", this, "close");
     this.appEvents.on("composer:closed", this, "_checkSize");
@@ -46,6 +50,7 @@ export default class ChatDrawer extends Component {
     this.appEvents.on("composer:resized", this, "_checkSize");
     this.appEvents.on("composer:div-resizing", this, "_dynamicCheckSize");
     window.addEventListener("resize", this._dynamicCheckSize);
+    this._observeBodyInlineSize();
     this.appEvents.on(
       "composer:resize-started",
       this,
@@ -56,14 +61,16 @@ export default class ChatDrawer extends Component {
     this.computeDrawerStyle();
   }
 
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
+  willDestroy() {
+    super.willDestroy(...arguments);
 
     if (!this.chat.userCanChat && !this.chat.anonymousUserCanViewPublicChat) {
       return;
     }
 
     window.removeEventListener("resize", this._dynamicCheckSize);
+    this.bodyResizeObserver?.disconnect();
+    this.bodyResizeObserver = null;
 
     if (this.appEvents) {
       this.appEvents.off("chat:open-url", this, "openURL");
@@ -92,16 +99,15 @@ export default class ChatDrawer extends Component {
     }
   }
 
-  @observes("chatStateManager.isDrawerActive")
-  _fireHiddenAppEvents() {
-    this.appEvents.trigger("chat:rerender-header");
-  }
-
-  computeDrawerStyle() {
-    const { width, height } = this.chatDrawerSize.size;
-    let style = `width: ${escapeExpression((width || "0").toString())}px;`;
-    style += `height: ${escapeExpression((height || "0").toString())}px;`;
-    this.set("drawerStyle", trustHTML(style));
+  // A retained route keeps the model and params it loaded with until the next route is ready.
+  @cached
+  get routeView() {
+    const { component, model, params } = this.chatDrawerRouter;
+    return component?.().then((RouteComponent) => ({
+      RouteComponent,
+      model,
+      params,
+    }));
   }
 
   get drawerActions() {
@@ -112,8 +118,57 @@ export default class ChatDrawer extends Component {
     };
   }
 
+  computeDrawerStyle() {
+    const { width, height } = this.chatDrawerSize.size;
+    let style = `width: ${escapeExpression((width || "0").toString())}px;`;
+    style += `height: ${escapeExpression((height || "0").toString())}px;`;
+    this.drawerStyle = trustHTML(style);
+  }
+
+  @action
+  openURL(url = null) {
+    this.chat.activeChannel = null;
+    this.chatDrawerRouter.stateFor(this._routeFromURL(url));
+    this.chatStateManager.didOpenDrawer(url);
+  }
+
+  @action
+  async openInFullPage() {
+    this.chatStateManager.storeAppURL();
+    this.chatStateManager.prefersFullPage();
+    this.chat.activeChannel = null;
+
+    await new Promise((resolve) => next(resolve));
+
+    return DiscourseURL.routeTo(this.chatStateManager.lastKnownChatURL);
+  }
+
+  @action
+  toggleExpand() {
+    this.computeDrawerStyle();
+    this.chatStateManager.didToggleDrawer();
+    this.appEvents.trigger(
+      "chat:toggle-expand",
+      this.chatStateManager.isDrawerExpanded
+    );
+  }
+
+  @action
+  close() {
+    this.computeDrawerStyle();
+    this.chatStateManager.didCloseDrawer();
+    this.chat.activeChannel = null;
+  }
+
+  @action
+  didResize(element, { width, height }) {
+    this.chatDrawerSize.size = { width, height };
+    this._checkSize();
+  }
+
   @bind
   _dynamicCheckSize() {
+    // skipped while closed; opening the drawer checks again
     if (!this.chatStateManager.isDrawerActive) {
       return;
     }
@@ -151,13 +206,28 @@ export default class ChatDrawer extends Component {
     this._checkSize();
   }
 
+  // a page inset pads the body without resizing the window, and moves the
+  // composer with it
+  _observeBodyInlineSize() {
+    this.bodyResizeObserver = new ResizeObserver(([entry]) => {
+      const inlineSize = entry.contentBoxSize[0].inlineSize;
+
+      if (inlineSize !== this.bodyInlineSize) {
+        this.bodyInlineSize = inlineSize;
+        this._dynamicCheckSize();
+      }
+    });
+    this.bodyResizeObserver.observe(document.body);
+  }
+
   @bind
   _checkSize() {
     this.sizeTimer = throttle(this, this._performCheckSize, 150);
   }
 
+  @bind
   _performCheckSize() {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -170,6 +240,15 @@ export default class ChatDrawer extends Component {
 
     const composer = document.getElementById("reply-control");
     const composerIsClosed = composer.classList.contains("closed");
+
+    // the stylesheet adds the page inset to --composer-right, so the drawer
+    // follows it as it changes; only a margin beyond it is measured here
+    const pageInset =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--d-page-inset-inline-end"
+        )
+      ) || 0;
     const minRightMargin = 15;
 
     const isPeekMode = document.body.classList.contains("peek-mode-active");
@@ -190,21 +269,16 @@ export default class ChatDrawer extends Component {
         composer.offsetLeft -
         composer.offsetWidth;
     const drawerWidth = this.chatDrawerSize.size.width || 400;
-    const aboveComposer = spaceToEnd < drawerWidth;
+    const spaceToInset = spaceToEnd - pageInset;
+    const aboveComposer = spaceToInset < drawerWidth;
 
     drawerContainer.style.setProperty(
       "--composer-right",
-      (aboveComposer ? Math.max(minRightMargin, spaceToEnd) : minRightMargin) +
-        "px"
+      (aboveComposer
+        ? Math.max(minRightMargin, spaceToInset)
+        : minRightMargin) + "px"
     );
     drawerContainer.classList.toggle("above-composer", aboveComposer);
-  }
-
-  @action
-  openURL(url = null) {
-    this.chat.activeChannel = null;
-    this.chatDrawerRouter.stateFor(this._routeFromURL(url));
-    this.chatStateManager.didOpenDrawer(url);
   }
 
   _routeFromURL(url) {
@@ -216,40 +290,6 @@ export default class ChatDrawer extends Component {
     }
 
     return route;
-  }
-
-  @action
-  async openInFullPage() {
-    this.chatStateManager.storeAppURL();
-    this.chatStateManager.prefersFullPage();
-    this.chat.activeChannel = null;
-
-    await new Promise((resolve) => next(resolve));
-
-    return DiscourseURL.routeTo(this.chatStateManager.lastKnownChatURL);
-  }
-
-  @action
-  toggleExpand() {
-    this.computeDrawerStyle();
-    this.chatStateManager.didToggleDrawer();
-    this.appEvents.trigger(
-      "chat:toggle-expand",
-      this.chatStateManager.isDrawerExpanded
-    );
-  }
-
-  @action
-  close() {
-    this.computeDrawerStyle();
-    this.chatStateManager.didCloseDrawer();
-    this.chat.activeChannel = null;
-  }
-
-  @action
-  didResize(element, { width, height }) {
-    this.chatDrawerSize.size = { width, height };
-    this._checkSize();
   }
 
   <template>
@@ -264,16 +304,17 @@ export default class ChatDrawer extends Component {
 
     {{#if this.chatStateManager.isDrawerActive}}
       <div
-        data-chat-channel-id={{this.chatDrawerRouter.model.channel.id}}
-        data-chat-thread-id={{this.chatDrawerRouter.model.channel.activeThread.id}}
         class={{dConcatClass
           "chat-drawer"
           (if
             this.chatStateManager.isDrawerExpanded "is-expanded" "is-collapsed"
           )
         }}
-        {{chatResizableNode ".chat-drawer-resizer" this.didResize}}
+        data-chat-channel-id={{this.chatDrawerRouter.model.channel.id}}
+        data-chat-thread-id={{this.chatDrawerRouter.model.channel.activeThread.id}}
         style={{this.drawerStyle}}
+        {{didInsert this._performCheckSize}}
+        {{chatResizableNode ".chat-drawer-resizer" this.didResize}}
       >
         <div class="chat-drawer-container">
           <div class="chat-drawer-resizer"></div>
@@ -285,15 +326,47 @@ export default class ChatDrawer extends Component {
             }}
           />
 
-          <this.chatDrawerRouter.component
-            @params={{this.chatDrawerRouter.params}}
-            @model={{this.chatDrawerRouter.model}}
-            @openURL={{this.openURL}}
-            @openInFullPage={{this.openInFullPage}}
-            @toggleExpand={{this.toggleExpand}}
-            @close={{this.close}}
-            @drawerActions={{this.drawerActions}}
-          />
+          {{#if this.chatDrawerRouter.component}}
+            <DAsyncContent
+              @asyncData={{this.routeView}}
+              @retainWhileReloading={{true}}
+            >
+              <:loading>
+                <div
+                  aria-busy="true"
+                  class="c-drawer-routes chat-drawer-loading"
+                >
+                  <div class="c-navbar-container">
+                    <nav class="c-navbar"></nav>
+                  </div>
+
+                  {{#if this.chatStateManager.isDrawerExpanded}}
+                    {{#if this.chatDrawerRouter.drawerRoute.showsMessages}}
+                      <ChatSkeleton />
+                    {{else}}
+                      <DSkeleton
+                        class="chat-drawer-loading__rows"
+                        @count={{5}}
+                        @height="2.5rem"
+                        @variant="rect"
+                      />
+                    {{/if}}
+                  {{/if}}
+                </div>
+              </:loading>
+              <:content as |view|>
+                <view.RouteComponent
+                  @close={{this.close}}
+                  @drawerActions={{this.drawerActions}}
+                  @model={{view.model}}
+                  @openInFullPage={{this.openInFullPage}}
+                  @openURL={{this.openURL}}
+                  @params={{view.params}}
+                  @toggleExpand={{this.toggleExpand}}
+                />
+              </:content>
+            </DAsyncContent>
+          {{/if}}
         </div>
       </div>
     {{/if}}

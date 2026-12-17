@@ -7,25 +7,28 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { autoUpdatingRelativeAge } from "discourse/lib/formatter";
+import { discoveryHomepageRoute } from "discourse/lib/homepage-router-overrides";
+import { showSidebarLinkMenu } from "discourse/lib/sidebar/helpers";
 import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import { defaultHomepage } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
-import AiBotSidebarEmptyState from "../components/ai-bot-sidebar-empty-state";
-import AiConversationSidebarContextMenu from "../components/ai-conversation-sidebar-context-menu";
+import AiBotSidebarEmptyState from "../components/ai-bot-sidebar-empty-state.gjs";
+import AiConversationSidebarContextMenu from "../components/ai-conversation-sidebar-context-menu.gjs";
 
 export const AI_CONVERSATIONS_PANEL = "ai-conversations";
+const AI_CONVERSATIONS_HOMEPAGE = "ai-conversations";
 const SCROLL_BUFFER = 100;
 const DEBOUNCE = 100;
 const TITLE_CHANNEL = `/discourse-ai/ai-bot/topic-titles`;
 
 export default class AiConversationsSidebarManager extends Service {
   @service appEvents;
+  @service currentUser;
   @service sidebarState;
   @service messageBus;
   @service routeHistory;
   @service router;
   @service menu;
-  @service capabilities;
 
   @tracked topics = [];
   @tracked sections = trackedArray();
@@ -37,7 +40,6 @@ export default class AiConversationsSidebarManager extends Service {
   page = 0;
   hasMore = true;
   _registered = new Set();
-  _hasScrollListener = false;
   _scrollElement = null;
   _didInit = false;
 
@@ -75,14 +77,17 @@ export default class AiConversationsSidebarManager extends Service {
     this.appEvents.on(
       "discourse-ai:conversations-sidebar-updated",
       this,
-      this._attachScrollListener
+      this.#attachScrollListener
     );
 
-    this._watchForTitleUpdates();
+    if (this.currentUser) {
+      this._watchForTitleUpdates();
+    }
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
+    this.#removeScrollListener();
     this.appEvents.off(
       "discourse-ai:bot-pm-created",
       this,
@@ -91,7 +96,7 @@ export default class AiConversationsSidebarManager extends Service {
     this.appEvents.off(
       "discourse-ai:conversations-sidebar-updated",
       this,
-      this._attachScrollListener
+      this.#attachScrollListener
     );
 
     this.messageBus.unsubscribe(TITLE_CHANNEL);
@@ -120,6 +125,12 @@ export default class AiConversationsSidebarManager extends Service {
     this.sidebarState.setSeparatedMode();
     this.sidebarState.hideSwitchPanelButtons();
 
+    // Anonymous visitors get the panel for its login prompt, but have no
+    // conversations to list.
+    if (!this.currentUser) {
+      return true;
+    }
+
     // don't render sidebar multiple times
     if (this._didInit) {
       this._rebuildSections();
@@ -135,32 +146,6 @@ export default class AiConversationsSidebarManager extends Service {
     });
 
     return true;
-  }
-
-  _attachScrollListener() {
-    const sections = document.querySelector(
-      ".sidebar-sections.ai-conversations-panel"
-    );
-    this._scrollElement = sections;
-
-    if (this._hasScrollListener || !this._scrollElement) {
-      return;
-    }
-
-    sections.addEventListener("scroll", this._debouncedScrollHandler);
-
-    this._hasScrollListener = true;
-  }
-
-  _removeScrollListener() {
-    if (this._hasScrollListener) {
-      this._scrollElement.removeEventListener(
-        "scroll",
-        this._debouncedScrollHandler
-      );
-      this._hasScrollListener = false;
-      this._scrollElement = null;
-    }
   }
 
   stopForcingCustomSidebar() {
@@ -185,16 +170,7 @@ export default class AiConversationsSidebarManager extends Service {
       this.appEvents.trigger("discourse-ai:stop-forcing-conversations-sidebar");
     }
 
-    this._removeScrollListener();
-  }
-
-  _captureLastKnownAppURL() {
-    const lastForumUrl = this.routeHistory.history.find((url) => {
-      return !url.startsWith("/discourse-ai");
-    });
-
-    this.lastKnownAppURL =
-      lastForumUrl || this.router.urlFor(`discovery.${defaultHomepage()}`);
+    this.#removeScrollListener();
   }
 
   async fetchMessages() {
@@ -235,14 +211,6 @@ export default class AiConversationsSidebarManager extends Service {
     }
   }
 
-  _handleNewBotPM(topic) {
-    this.topics = this._dedupeTopics([
-      { ai_conversation_starred: false, ...topic },
-      ...this.topics,
-    ]);
-    this._rebuildSections();
-  }
-
   async updateConversationStarred(topic, starred) {
     if (!topic) {
       return;
@@ -278,6 +246,52 @@ export default class AiConversationsSidebarManager extends Service {
       popupAjaxError(error);
       throw error;
     }
+  }
+
+  #attachScrollListener() {
+    const sections = document.querySelector(
+      ".sidebar-sections.ai-conversations-panel"
+    );
+
+    if (sections === this._scrollElement) {
+      return;
+    }
+
+    this.#removeScrollListener();
+    this._scrollElement = sections;
+    sections?.addEventListener("scroll", this._debouncedScrollHandler);
+  }
+
+  #removeScrollListener() {
+    this._scrollElement?.removeEventListener(
+      "scroll",
+      this._debouncedScrollHandler
+    );
+    this._scrollElement = null;
+  }
+
+  _captureLastKnownAppURL() {
+    // When conversations are the homepage, `/` is not a way back to the forum.
+    const conversationsIsHomepage =
+      defaultHomepage() === AI_CONVERSATIONS_HOMEPAGE;
+    const lastForumUrl = this.routeHistory.history.find((url) => {
+      if (conversationsIsHomepage && url.split(/[?#]/, 1)[0] === "/") {
+        return false;
+      }
+
+      return !url.startsWith("/discourse-ai");
+    });
+
+    this.lastKnownAppURL =
+      lastForumUrl || this.router.urlFor(discoveryHomepageRoute());
+  }
+
+  _handleNewBotPM(topic) {
+    this.topics = this._dedupeTopics([
+      { ai_conversation_starred: false, ...topic },
+      ...this.topics,
+    ]);
+    this._rebuildSections();
   }
 
   _dedupeTopics(topics) {
@@ -418,10 +432,6 @@ export default class AiConversationsSidebarManager extends Service {
             scheduleOnce("afterRender", this, this.triggerEvent);
           }
 
-          triggerEvent() {
-            this.events.trigger("discourse-ai:conversations-sidebar-updated");
-          }
-
           get name() {
             return sec.name;
           }
@@ -462,6 +472,10 @@ export default class AiConversationsSidebarManager extends Service {
               return AiBotSidebarEmptyState;
             }
           }
+
+          triggerEvent() {
+            this.events.trigger("discourse-ai:conversations-sidebar-updated");
+          }
         };
       }, AI_CONVERSATIONS_PANEL);
     }
@@ -476,7 +490,9 @@ export default class AiConversationsSidebarManager extends Service {
 
   _conversationLink(topic) {
     const isStarred = !!topic.ai_conversation_starred;
-    const canShowConversationMenu = !this.capabilities.isIpadOS;
+    const hoverTitle = i18n(
+      "discourse_ai.ai_bot.conversations.open_conversation_menu"
+    );
 
     return {
       key: topic.id,
@@ -492,25 +508,19 @@ export default class AiConversationsSidebarManager extends Service {
       suffixType: null,
       suffixValue: null,
       suffixCSSClass: null,
-      hoverType: canShowConversationMenu ? "icon" : null,
-      hoverValue: canShowConversationMenu ? "ellipsis-vertical" : null,
-      hoverTitle: canShowConversationMenu
-        ? i18n("discourse_ai.ai_bot.conversations.open_conversation_menu")
-        : null,
-      hoverAction: canShowConversationMenu
-        ? (event, onMenuClose) => {
-            event.preventDefault();
-            event.stopPropagation();
-
-            this.menu.show(event.target, {
-              identifier: "ai-conversation-menu",
-              component: AiConversationSidebarContextMenu,
-              placement: "right",
-              data: { topic, manager: this },
-              onClose: onMenuClose,
-            });
-          }
-        : null,
+      hoverType: "menu",
+      hoverValue: "ellipsis-vertical",
+      hoverTitle,
+      hoverAction: (event, onClose) =>
+        showSidebarLinkMenu(this.menu, event, {
+          identifier: "ai-conversation-menu",
+          ariaLabel: hoverTitle,
+          modalForMobile: true,
+          component: AiConversationSidebarContextMenu,
+          placement: "right",
+          data: { topic, manager: this },
+          onClose,
+        }),
     };
   }
 

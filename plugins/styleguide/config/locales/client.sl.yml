@@ -8,8 +8,19 @@ sl:
   js:
     styleguide:
       sections:
+        context_menu:
+          actions:
+            delete: "Izbriši"
+        reorderable_list:
+          policies_pinned: "Pripeto"
+          policies_required: "Zahtevano"
+          table_type: "Tip"
+          cross_list_primary: "Primarna"
         colors:
           title: "Barve"
+        design_variables:
+          type: "Tip"
+          default: "Privzeto"
         categories:
           title: "Kategorije"
         navigation:
@@ -22,6 +33,22 @@ sl:
           title: "Prispevek"
         more_topics:
           title: "Več tem"
+        roving_focus:
+          toolbar:
+            copy: "Kopiraj"
+          adjacent:
+            label: "Filtri"
+            field: "Išči"
+            open: "Odpri"
+            recent: "Nedavno"
+          combobox:
+            daily: "Dnevno"
+            weekly: "Tedensko"
+            monthly: "Mesečno"
+            never: "Nikoli"
+        pill:
+          neutral: "Jutri"
+          category_name: "Osebje"
         tooltips:
           description: "Opis"
           header: "Glava"

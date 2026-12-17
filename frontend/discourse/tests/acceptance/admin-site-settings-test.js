@@ -9,6 +9,7 @@ import { test } from "qunit";
 import siteSettingFixture from "discourse/tests/fixtures/site-settings";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Site Settings", function (needs) {
   let updatedTitle;
@@ -69,13 +70,13 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("setting isn't overridden");
 
     await fillIn(".form-kit__control-input", "Test");
-    await click("button.cancel");
+    await click(".setting-controls .btn-danger");
     assert
       .dom(".row.setting.overridden")
       .doesNotExist("canceling doesn't mark setting as overridden");
 
     await fillIn(".form-kit__control-input", "Test");
-    await click("button.ok");
+    await click(".setting-controls .btn-success");
     assert
       .dom(".row.setting.overridden")
       .exists("saving marks setting as overridden");
@@ -85,13 +86,13 @@ acceptance("Admin - Site Settings", function (needs) {
       .dom(".row.setting.overridden")
       .doesNotExist("setting isn't marked as overridden after undo");
 
-    await click("button.cancel");
+    await click(".setting-controls .btn-danger");
     assert
       .dom(".row.setting.overridden")
       .exists("setting is marked as overridden after cancel");
 
     await click("button.undo");
-    await click("button.ok");
+    await click(".setting-controls .btn-success");
     assert
       .dom(".row.setting.overridden")
       .doesNotExist("setting isn't marked as overridden after undo");
@@ -190,20 +191,21 @@ acceptance("Admin - Site Settings", function (needs) {
       )
       .doesNotExist("dependent setting does not render its own controls");
     assert
-      .dom('[data-setting="highlight_scope"] > .setting-controls__undo')
+      .dom(
+        '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+      )
       .exists("parent setting renders controls for an overridden dependent");
 
-    await click('[data-setting="highlight_scope"] > .setting-controls__undo');
+    await click(
+      '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+    );
 
     assert
       .dom('[data-setting="highlight_categories"] .form-kit__control-input')
       .hasValue("default", "parent controls reset the dependent setting");
     assert
       .dom(".setting-depends-on-notice")
-      .includesText(
-        "This setting only applies when Highlight scope is set to a compatible value.",
-        "value-based dependencies do not use enabled copy"
-      );
+      .doesNotExist("the parent already shows the dependency");
   });
 
   test("filtering by an inline dependent site setting shows its parent setting", async function (assert) {
@@ -355,7 +357,9 @@ acceptance("Admin - Site Settings", function (needs) {
       "do not save me"
     );
 
-    await click('[data-setting="highlight_scope"] > .setting-controls .ok');
+    await click(
+      '[data-setting="highlight_scope"] > .setting-controls .btn-success'
+    );
 
     assert.deepEqual(
       updatedSettings,
@@ -370,6 +374,76 @@ acceptance("Admin - Site Settings", function (needs) {
       currentURL(),
       "/admin/site_settings/category/basic?filter=menu"
     );
+  });
+
+  test("labels the MCP settings category and client policies", async function (assert) {
+    pretender.get("/admin/site_settings", () => {
+      return [
+        200,
+        { "Content-Type": "application/json" },
+        JSON.stringify({
+          site_settings: [
+            {
+              setting: "mcp_oauth_client_id_metadata_policy",
+              humanized_name: "MCP OAuth Client ID metadata policy",
+              description:
+                "Choose how OAuth clients can register with this site. Users must still approve the access requested by each client.",
+              default: "any_domain",
+              value: "any_domain",
+              category: "mcp",
+              preview: null,
+              secret: false,
+              type: "enum",
+              valid_values: [
+                {
+                  name: "mcp_oauth_client_id_metadata_policy.disabled",
+                  value: "disabled",
+                },
+                {
+                  name: "mcp_oauth_client_id_metadata_policy.approved_domains",
+                  value: "approved_domains",
+                },
+                {
+                  name: "mcp_oauth_client_id_metadata_policy.any_domain",
+                  value: "any_domain",
+                },
+              ],
+              translate_names: true,
+            },
+          ],
+        }),
+      ];
+    });
+
+    await visit("/admin/site_settings?filter=mcp%20client%20id%20metadata");
+
+    assert
+      .dom(".admin-site-settings-category-nav__item.mcp a")
+      .hasAttribute(
+        "title",
+        i18n("admin.site_settings.categories.mcp"),
+        "the MCP category has a translated label"
+      );
+    assert
+      .dom(
+        '[data-setting="mcp_oauth_client_id_metadata_policy"] .form-kit__control-select'
+      )
+      .hasValue("any_domain", "CIMD from any domain is selected by default");
+    assert
+      .dom(
+        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="disabled"]'
+      )
+      .hasText(i18n("mcp_oauth_client_id_metadata_policy.disabled"));
+    assert
+      .dom(
+        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="approved_domains"]'
+      )
+      .hasText(i18n("mcp_oauth_client_id_metadata_policy.approved_domains"));
+    assert
+      .dom(
+        '[data-setting="mcp_oauth_client_id_metadata_policy"] option[value="any_domain"]'
+      )
+      .hasText(i18n("mcp_oauth_client_id_metadata_policy.any_domain"));
   });
 
   test("shows all_results if current category has none", async function (assert) {
@@ -408,7 +482,7 @@ acceptance("Admin - Site Settings", function (needs) {
     await fillIn(".select-kit-filter input", "proper.com");
     await triggerKeyEvent(".select-kit-filter input", "keydown", "Enter");
 
-    await click("button.ok");
+    await click(".setting-controls .btn-success");
 
     assert.strictEqual(
       pretender.handledRequests.find((request) => request.method === "PUT")

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -34,7 +33,7 @@ export default class ShareReport extends Component {
 
   @action
   registerListeners(element) {
-    if (!element || this.isDestroying || this.isDestroyed) {
+    if (!element || this.isDestroying) {
       return;
     }
 
@@ -69,7 +68,7 @@ export default class ShareReport extends Component {
 
   <template>
     <div class="share-report">
-      <a href="#" {{on "click" this.open}} class="share-report-button">
+      <a class="share-report-button" href="#" {{on "click" this.open}}>
         {{dIcon "link"}}
         {{@group}}
       </a>
@@ -88,11 +87,11 @@ export default class ShareReport extends Component {
           />
 
           <DButton
-            @action={{this.close}}
-            @icon="xmark"
-            @aria-label="share.close"
-            @title="share.close"
             class="btn-flat close"
+            @action={{this.close}}
+            @aria-label="share.close"
+            @icon="xmark"
+            @title="share.close"
           />
         </div>
       {{/if}}

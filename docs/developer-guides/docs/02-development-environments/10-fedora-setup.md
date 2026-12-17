@@ -12,7 +12,7 @@ If you're looking to install Discourse for a **production environment**, prefer 
 
 ```sh
 sudo dnf update
-sudo dnf install -y "@development-tools" git rpm-build zlib-devel ruby-devel readline-devel libpq-devel ImageMagick sqlite sqlite-devel nodejs npm curl gcc g++ bzip2 openssl-devel libyaml-devel libffi-devel zlib-devel gdbm-devel ncurses-devel optipng pngquant jhead jpegoptim gifsicle oxipng
+sudo dnf install -y "@development-tools" git rpm-build zlib-devel ruby-devel readline-devel libpq-devel vips sqlite sqlite-devel nodejs npm curl gcc g++ bzip2 openssl-devel libyaml-devel libffi-devel zlib-devel gdbm-devel ncurses-devel optipng pngquant jpegoptim gifsicle oxipng
 ```
 
 **Install required npm packages**
@@ -84,11 +84,13 @@ bundle exec rake db:create db:migrate
 RAILS_ENV=test bundle exec rake db:create db:migrate
 ```
 
-**Test installation by running the tests**
+**Test installation by running one spec file**
 
 ```sh
-bundle exec rake autospec
+bin/rspec spec/models/user_field_spec.rb
 ```
+
+All the tests in the file should pass. The full suite takes a long time, so run only the spec files you are working on.
 
 **Run the application**
 

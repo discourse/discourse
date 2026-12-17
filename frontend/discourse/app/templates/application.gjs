@@ -14,6 +14,7 @@ import FooterNav from "discourse/components/footer-nav";
 import GlimmerSiteHeader from "discourse/components/glimmer-site-header";
 import GlobalNotice from "discourse/components/global-notice";
 import LoadingSliderFallbackSpinner from "discourse/components/loading-slider-fallback-spinner";
+import MobileTabBar from "discourse/components/mobile-tab-bar";
 import ModalContainer from "discourse/components/modal-container";
 import NotificationConsentBanner from "discourse/components/notification-consent-banner";
 import OfflineIndicator from "discourse/components/offline-indicator";
@@ -32,7 +33,6 @@ import DTooltips from "discourse/float-kit/components/d-tooltips";
 import bodyClass from "discourse/helpers/body-class";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
-import { eq } from "discourse/truth-helpers";
 import DCustomHtml from "discourse/ui-kit/d-custom-html";
 
 export default <template>
@@ -48,7 +48,6 @@ export default <template>
     <PageLoadingSlider />
     <PluginOutlet
       @name="above-site-header"
-      @connectorTagName="div"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
       }}
@@ -59,8 +58,8 @@ export default <template>
         @canSignUp={{@controller.canSignUp}}
         @showCreateAccount={{routeAction "showCreateAccount"}}
         @showLogin={{routeAction "showLogin"}}
-        @sidebarEnabled={{@controller.sidebarEnabled}}
         @showSidebar={{@controller.showSidebar}}
+        @sidebarEnabled={{@controller.sidebarEnabled}}
         @toggleSidebar={{@controller.toggleSidebar}}
       />
     {{/if}}
@@ -71,15 +70,10 @@ export default <template>
       <OfflineIndicator />
     {{/if}}
 
-    {{#if
-      (eq @controller.siteSettings.welcome_banner_location "below_site_header")
-    }}
-      <WelcomeBanner />
-    {{/if}}
+    <WelcomeBanner @location="below_site_header" />
 
     <PluginOutlet
       @name="below-site-header"
-      @connectorTagName="div"
       @outletArgs={{lazyHash
         currentPath=@controller.router._router.currentPath
       }}
@@ -89,7 +83,7 @@ export default <template>
       <BlockOutlet @name="hero-blocks" />
     {{/unless}}
 
-    <div id="main-outlet-wrapper" class="wrap" role="main">
+    <div class="wrap" id="main-outlet-wrapper" role="main">
       {{#if @controller.sidebarEnabled}}
         <SidebarWrapper
           @showSidebar={{@controller.showSidebar}}
@@ -103,23 +97,16 @@ export default <template>
 
       <div id="main-outlet">
         {{#unless @controller.shouldHideScrollableContentAbove}}
-          <PluginOutlet @name="above-main-container" @connectorTagName="div" />
+          <PluginOutlet @name="above-main-container" />
           {{#unless @controller.isCurrentAdminRoute}}
             <BlockOutlet @name="main-outlet-blocks" />
           {{/unless}}
 
           {{#if @controller.siteSettings.enable_site_owner_onboarding}}
-            <AdminOnboardingBanner />
+            <AdminOnboardingBanner @location="above_main_container" />
           {{/if}}
 
-          {{#if
-            (eq
-              @controller.siteSettings.welcome_banner_location
-              "above_topic_content"
-            )
-          }}
-            <WelcomeBanner />
-          {{/if}}
+          <WelcomeBanner @location="above_topic_content" />
 
           <div class="container" id="main-container">
             {{#if @controller.showTop}}
@@ -130,7 +117,6 @@ export default <template>
             <GlobalNotice />
             <PluginOutlet
               @name="top-notices"
-              @connectorTagName="div"
               @outletArgs={{lazyHash
                 currentPath=@controller.router._router.currentPath
               }}
@@ -154,36 +140,47 @@ export default <template>
       {{#if @controller.showPoweredBy}}
         <PoweredByDiscourse />
       {{/if}}
+
+      {{! Composer lives inside the grid so themes can place it in a grid
+      column (e.g. Horizon peek mode). It is position:fixed in its default
+      state, so its DOM location here does not affect normal positioning —
+      however this relies on #main-outlet-wrapper never establishing a containing
+      block (no transform/filter/contain/will-change/perspective). }}
+      {{#if @controller.siteSettings.enable_main_outlet_grid_layout_change}}
+        <ComposerContainer />
+      {{/if}}
     </div>
 
     <PluginOutlet
       @name="above-footer"
-      @connectorTagName="div"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />
     {{#if @controller.showFooter}}
       <DCustomHtml
+        class="custom-footer-content"
         @name="footer"
         @triggerAppEvent={{true}}
-        class="custom-footer-content"
       />
     {{/if}}
     <PluginOutlet
       @name="below-footer"
-      @connectorTagName="div"
       @outletArgs={{lazyHash showFooter=@controller.showFooter}}
     />
 
     <ModalContainer />
     <DesignWizardPanel />
     <DialogHolder />
-    <ComposerContainer />
+    {{#unless @controller.siteSettings.enable_main_outlet_grid_layout_change}}
+      <ComposerContainer />
+    {{/unless}}
     <RenderGlimmerContainer />
 
     {{#if @controller.showFooterNav}}
       <PluginOutlet @name="footer-nav">
         <FooterNav />
       </PluginOutlet>
+    {{else}}
+      <MobileTabBar />
     {{/if}}
   </DiscourseRoot>
 

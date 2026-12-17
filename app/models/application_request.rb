@@ -28,6 +28,25 @@ class ApplicationRequest < ActiveRecord::Base
 
   include CachedCounting
 
+  BROWSER_PAGEVIEW_TRANSPORTS = {
+    "page_view_anon_browser" => "page_view_anon_browser_beacon",
+    "page_view_anon_browser_mobile" => "page_view_anon_browser_mobile_beacon",
+    "page_view_logged_in_browser" => "page_view_logged_in_browser_beacon",
+    "page_view_logged_in_browser_mobile" => "page_view_logged_in_browser_mobile_beacon",
+  }.freeze
+
+  def self.browser_pageviews
+    where(
+      req_type:
+        req_types.values_at("page_view_anon_browser_beacon", "page_view_logged_in_browser_beacon"),
+    )
+  end
+
+  def self.stored_req_type_id(name)
+    name = name.to_s
+    req_types[BROWSER_PAGEVIEW_TRANSPORTS.fetch(name, name)]
+  end
+
   def self.disable
     @disabled = true
   end

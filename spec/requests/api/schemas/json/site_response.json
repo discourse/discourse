@@ -1,6 +1,12 @@
 {
   "additionalProperties": false,
   "properties": {
+    "tos_url": {
+      "type": "string"
+    },
+    "privacy_policy_url": {
+      "type": "string"
+    },
     "default_archetype": {
       "type": "string"
     },
@@ -155,7 +161,7 @@
         "suggested_edit_accepted": {
           "type": "integer"
         },
-        "resenha_invitation": {
+        "live_invitation": {
           "type": "integer"
         }
       },
@@ -517,6 +523,9 @@
     "can_create_tag": {
       "type": "boolean"
     },
+    "can_search": {
+      "type": "boolean"
+    },
     "can_tag_topics": {
       "type": "boolean"
     },
@@ -743,6 +752,10 @@
               "null"
             ]
           },
+          "description_mode": {
+            "type": "string",
+            "enum": ["topic", "simple"]
+          },
           "description_excerpt": {
             "type": [
               "string",
@@ -750,7 +763,7 @@
             ]
           },
           "topic_url": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "read_restricted": {
             "type": "boolean"
@@ -900,6 +913,7 @@
           "topic_count",
           "post_count",
           "position",
+          "description_mode",
           "topic_url",
           "read_restricted",
           "permission",
@@ -1027,6 +1041,12 @@
           "icon": {
             "type": "string"
           },
+          "svg_icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "available": {
             "type": "boolean"
           },
@@ -1044,6 +1064,7 @@
           "title",
           "description",
           "icon",
+          "svg_icon",
           "available",
           "visible",
           "configuration_schema"
@@ -1069,6 +1090,7 @@
     "post_action_types",
     "topic_flag_types",
     "can_create_tag",
+    "can_search",
     "can_tag_topics",
     "can_tag_pms",
     "tags_filter_regexp",

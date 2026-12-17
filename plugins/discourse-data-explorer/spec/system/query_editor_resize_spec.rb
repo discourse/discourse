@@ -23,7 +23,7 @@ RSpec.describe "Data explorer query editor resizing" do
     try_until_success { expect(query_runner.pane_overflow).to eq(0) }
   end
 
-  it "will not shrink the panes past the content they clip" do
+  it "does not shrink the panes past the content they clip" do
     in_the_stacked_layout do
       query_runner.visit_admin_query(query.id)
       expect(page).to have_css(".query-editor .panels-flex")
@@ -32,18 +32,7 @@ RSpec.describe "Data explorer query editor resizing" do
     end
   end
 
-  it "will not shrink past the shorter content left when the schema is hidden" do
-    in_the_stacked_layout do
-      query_runner.visit_admin_query(query.id)
-      expect(page).to have_css(".query-editor .panels-flex")
-      query_runner.collapse_schema
-      expect(page).to have_css(".query-editor.no-schema")
-
-      shrink_hard
-    end
-  end
-
-  it "asks less of the layout once the schema is out of it" do
+  it "lowers the minimum pane height when the schema is hidden without clipping the editor" do
     in_the_stacked_layout do
       query_runner.visit_admin_query(query.id)
       expect(page).to have_css(".query-editor .panels-flex")
@@ -54,7 +43,10 @@ RSpec.describe "Data explorer query editor resizing" do
 
       # Stacked, the floor is what the panes rest at, not just a drag limit. The
       # taller figure would leave the editor standing in space it cannot fill.
-      expect(query_runner.pane_floor).to be < with_schema
+      # Retried because DResizeSeparator refreshes aria-valuemin from a ResizeObserver.
+      try_until_success { expect(query_runner.pane_floor).to be < with_schema }
+
+      shrink_hard
     end
   end
 

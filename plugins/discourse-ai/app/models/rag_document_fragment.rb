@@ -8,14 +8,27 @@ class RagDocumentFragment < ActiveRecord::Base
   belongs_to :target, polymorphic: true
 
   class << self
-    def link_target_and_uploads(target, upload_ids)
+    def link_target_and_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if upload_ids.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
       UploadReference.ensure_exist!(upload_ids: upload_ids, target: target)
 
-      upload_ids.each do |upload_id|
+      id_type = UploadReference.type_for_attribute("upload_id")
+      digest_upload_ids =
+        upload_ids.compact_blank.filter_map { |id| id_type.serialize(id) }.uniq - already_queued
+      return if digest_upload_ids.empty?
+
+      status = indexing_status_for_upload_ids(target, digest_upload_ids)
+      incomplete_upload_ids =
+        digest_upload_ids.select do |upload_id|
+          upload_status = status[upload_id]
+          upload_status.nil? || upload_status[:total].to_i.zero? ||
+            upload_status[:left].to_i.positive?
+        end
+
+      incomplete_upload_ids.each do |upload_id|
         Jobs.enqueue(
           :digest_rag_upload,
           target_id: target.id,
@@ -25,21 +38,32 @@ class RagDocumentFragment < ActiveRecord::Base
       end
     end
 
-    def update_target_uploads(target, upload_ids)
+    def update_target_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
+      # Preserve pending fragments even when the saved list only includes the active upload.
+      pending_upload_ids =
+        RagDocumentSource.where(target:).where.not(pending_upload_id: nil).pluck(:pending_upload_id)
+
+      RagDocumentFragment
+        .where(target: target)
+        .where.not(upload_id: upload_ids.to_a + pending_upload_ids)
+        .destroy_all
+
       if upload_ids.blank?
-        RagDocumentFragment.where(target: target).destroy_all
         UploadReference.where(target: target).destroy_all
       else
-        RagDocumentFragment.where(target: target).where.not(upload_id: upload_ids).destroy_all
-        link_target_and_uploads(target, upload_ids)
+        link_target_and_uploads(target, upload_ids, already_queued:)
       end
     end
 
-    def indexing_status(agent, uploads)
-      embeddings_table = DiscourseAi::Embeddings::Schema.for(self).table
+    def indexing_status(target, uploads)
+      indexing_status_for_upload_ids(target, uploads.map(&:id))
+    end
+
+    def indexing_status_for_upload_ids(target, upload_ids)
+      schema = DiscourseAi::Embeddings::Schema.for(self)
 
       results =
         DB.query(
@@ -52,13 +76,16 @@ class RagDocumentFragment < ActiveRecord::Base
         FROM uploads
         LEFT OUTER JOIN rag_document_fragments rdf ON uploads.id = rdf.upload_id AND rdf.target_id = :target_id
           AND rdf.target_type = :target_type
-        LEFT OUTER JOIN #{embeddings_table} eft ON rdf.id = eft.rag_document_fragment_id
+        LEFT OUTER JOIN #{schema.table} eft ON rdf.id = eft.rag_document_fragment_id
+          AND eft.model_id = :model_id AND eft.strategy_id = :strategy_id
         WHERE uploads.id IN (:upload_ids)
         GROUP BY uploads.id
       SQL
-          target_id: agent.id,
-          target_type: agent.class.to_s,
-          upload_ids: uploads.map(&:id),
+          target_id: target.id,
+          target_type: target.class.to_s,
+          upload_ids: upload_ids,
+          model_id: schema.vector_def.id,
+          strategy_id: schema.vector_def.strategy_id,
         )
 
       results.reduce({}) do |acc, r|
@@ -79,18 +106,22 @@ class RagDocumentFragment < ActiveRecord::Base
       return [] if upload_ids.empty?
 
       query_vector = DiscourseAi::Embeddings::Vector.instance.vector_from(query)
+      phrase_pattern = "(^|[^[:alnum:]_])#{Regexp.escape(query.strip)}($|[^[:alnum:]_])"
       fragment_ids =
-        DiscourseAi::Embeddings::Schema
-          .for(self)
-          .asymmetric_similarity_search(query_vector, limit: limit, offset: 0) do |builder|
-            builder.join(<<~SQL, target_id: target_id, target_type: target_type)
-              rag_document_fragments ON
-                rag_document_fragments.id = rag_document_fragment_id AND
-                rag_document_fragments.target_id = :target_id AND
-                rag_document_fragments.target_type = :target_type
-            SQL
-          end
-          .map(&:rag_document_fragment_id)
+        ranked_fragment_ids(
+          query_vector,
+          target_id:,
+          target_type:,
+          upload_ids:,
+          limit:,
+          phrase_pattern:,
+        )
+
+      if fragment_ids.length < limit
+        semantic_fragment_ids =
+          ranked_fragment_ids(query_vector, target_id:, target_type:, upload_ids:, limit:)
+        fragment_ids = (fragment_ids + semantic_fragment_ids).uniq.take(limit)
+      end
 
       uploads_by_id = Upload.where(id: upload_ids).pluck(:id, :original_filename).to_h
       fragments =
@@ -148,6 +179,31 @@ class RagDocumentFragment < ActiveRecord::Base
     end
 
     private
+
+    def ranked_fragment_ids(
+      query_vector,
+      target_id:,
+      target_type:,
+      upload_ids:,
+      limit:,
+      phrase_pattern: nil
+    )
+      DiscourseAi::Embeddings::Schema
+        .for(self)
+        .asymmetric_similarity_search(query_vector, limit:, offset: 0) do |builder|
+          builder.join(<<~SQL, target_id:, target_type:)
+            rag_document_fragments ON
+              rag_document_fragments.id = rag_document_fragment_id AND
+              rag_document_fragments.target_id = :target_id AND
+              rag_document_fragments.target_type = :target_type
+          SQL
+          builder.where("rag_document_fragments.upload_id IN (:upload_ids)", upload_ids:)
+          if phrase_pattern
+            builder.where("rag_document_fragments.fragment ~* :phrase_pattern", phrase_pattern:)
+          end
+        end
+        .map(&:rag_document_fragment_id)
+    end
 
     def upload_ids_for(target_id:, target_type:, filenames: nil)
       upload_ids =

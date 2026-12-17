@@ -7,7 +7,6 @@ module DiscourseAi
         GEMINI_PROVIDER_KEY = :gemini
         GROUNDING_METADATA_KEYS = %i[webSearchQueries groundingChunks groundingSupports]
         THOUGHT_SIGNATURE_PROVIDER_KEY = :thought_signature_parts
-        THINKING_LEVELS = %w[minimal low medium high].freeze
         THINKING_LEVEL_BY_EFFORT = {
           "minimal" => "minimal",
           "low" => "low",
@@ -20,6 +19,21 @@ module DiscourseAi
           THINKING_LEVEL_BY_EFFORT.merge("minimal" => "low").freeze
         LOW_HIGH_THINKING_LEVEL_BY_EFFORT =
           THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT.merge("medium" => "high").freeze
+        LOW_XHIGH_THINKING_LEVEL_BY_EFFORT =
+          THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT.merge(
+            "xhigh" => "xhigh",
+            "max" => "xhigh",
+          ).freeze
+        THINKING_CONFIG_KEYS = [
+          :thinkingConfig,
+          :thinking_config,
+          "thinkingConfig",
+          "thinking_config",
+        ].freeze
+        SAMPLING_AND_BUDGET_PARAMS =
+          %i[temperature top_p topP top_k topK thinking_budget thinkingBudget]
+            .flat_map { |key| [key, key.to_s] }
+            .freeze
 
         def self.can_contact?(llm_model)
           llm_model.provider == "google"
@@ -62,6 +76,7 @@ module DiscourseAi
           end
 
           model_params.delete(:topP) if llm_model.lookup_custom_param("disable_top_p")
+          strip_sampling_and_budget_params!(model_params)
 
           model_params
         end
@@ -83,6 +98,19 @@ module DiscourseAi
           end
 
           if effort == "none"
+            # These models can't disable thinking and reject thinkingBudget: 0,
+            # so use the lowest level they support.
+            if requires_thinking_level? || gemini_3_5_flash_lite?
+              return(
+                DiscourseAi::Completions::ThinkingConfig.new(
+                  canonical_effort: effort,
+                  provider_effort: thinking_level_for_effort("minimal"),
+                  enabled: true,
+                  strip_temperature: true,
+                )
+              )
+            end
+
             # some Gemini 3 Pro-tier models can't run with thinking disabled at
             # all and reject a forced thinkingBudget: 0 outright — omit the
             # override entirely and let the model use its own default instead.
@@ -104,6 +132,10 @@ module DiscourseAi
         end
 
         private
+
+        def max_response_bytes
+          UploadEncoder::MAX_IMAGE_RESPONSE_BYTES if gemini_model_id.match?(/\bimage\b/)
+        end
 
         def model_uri
           url = llm_model.url
@@ -181,14 +213,27 @@ module DiscourseAi
           payload
         end
 
+        def apply_thinking_config_to_model_params(model_params)
+          result = super
+          # Gemini 4 shares its context window between input, thinking, and output.
+          if gemini_4_model?
+            result[:reserved_output_tokens] = enforce_max_output_tokens(
+              model_params[:max_tokens],
+            ) || 65_536
+          end
+          result
+        end
+
         def thinking_level_for_effort(effort)
           return if !THINKING_LEVEL_BY_EFFORT.key?(effort)
 
-          if gemini_3_pro_preview_model?
+          if gemini_model_id.match?(/gemini-4-(?:hydrogen|neon)\b/)
+            LOW_XHIGH_THINKING_LEVEL_BY_EFFORT[effort]
+          elsif gemini_3_pro_preview_model?
             LOW_HIGH_THINKING_LEVEL_BY_EFFORT[effort]
           elsif supports_minimal_thinking_level?
             THINKING_LEVEL_BY_EFFORT[effort]
-          elsif gemini_3_model?
+          elsif gemini_4_model? || gemini_3_model?
             THINKING_LEVEL_WITHOUT_MINIMAL_BY_EFFORT[effort]
           end
         end
@@ -199,7 +244,11 @@ module DiscourseAi
 
         def supports_minimal_thinking_level?
           gemini_model_id.include?("gemini-3-flash") ||
-            gemini_model_id.include?("gemini-3.1-flash-lite")
+            gemini_model_id.include?("gemini-3.1-flash-lite") || gemini_3_5_flash_lite?
+        end
+
+        def gemini_3_5_flash_lite?
+          gemini_model_id.include?("gemini-3.5-flash-lite")
         end
 
         def gemini_3_model?
@@ -212,6 +261,36 @@ module DiscourseAi
 
         def gemini_model_id
           @gemini_model_id ||= [llm_model.name, llm_model.url].compact.join(" ")
+        end
+
+        def gemini_3_8_flash?
+          gemini_model_id.include?("gemini-3.8-flash")
+        end
+
+        def gemini_4_model?
+          gemini_model_id.include?("gemini-4-")
+        end
+
+        def requires_thinking_level?
+          gemini_4_model? || gemini_3_8_flash?
+        end
+
+        def strip_sampling_and_budget_params!(model_params)
+          return unless requires_thinking_level?
+
+          model_params.except!(*SAMPLING_AND_BUDGET_PARAMS)
+          THINKING_CONFIG_KEYS.each do |key|
+            config = model_params[key]
+            next unless config.is_a?(Hash)
+
+            config =
+              config.except(:thinkingBudget, :thinking_budget, "thinkingBudget", "thinking_budget")
+            if config.empty?
+              model_params.delete(key)
+            else
+              model_params[key] = config
+            end
+          end
         end
 
         def legacy_thinking_config
@@ -229,6 +308,8 @@ module DiscourseAi
           end
 
           if llm_model.lookup_custom_param("enable_thinking")
+            return DiscourseAi::Completions::ThinkingConfig.disabled if requires_thinking_level?
+
             thinking_tokens = llm_model.lookup_custom_param("thinking_tokens").to_i.clamp(0, 24_576)
             return DiscourseAi::Completions::ThinkingConfig.explicit_none if thinking_tokens.zero?
 
@@ -247,8 +328,9 @@ module DiscourseAi
           if thinking_config.explicit_none?
             payload[:generationConfig][:thinkingConfig] = { thinkingBudget: 0 }
           elsif thinking_config.provider_effort.present?
+            level = thinking_config.provider_effort
             payload[:generationConfig][:thinkingConfig] = {
-              thinkingLevel: thinking_config.provider_effort,
+              thinkingLevel: gemini_4_model? ? level.upcase : level,
             }
           elsif thinking_config.thinking_token_budget
             payload[:generationConfig][:thinkingConfig] = {
@@ -268,7 +350,7 @@ module DiscourseAi
         def prepare_request(payload)
           headers = { "Content-Type" => "application/json" }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def retry_delay_from_response_body(body)
@@ -334,6 +416,7 @@ module DiscourseAi
             decoded =
               lines
                 .map do |line|
+                  line = line.sub(/\A[\r\n]+/, "")
                   if line.start_with?("data: {")
                     begin
                       JSON.parse(line[6..-1], symbolize_names: true)
@@ -360,9 +443,12 @@ module DiscourseAi
 
         def decode(chunk)
           json = JSON.parse(chunk, symbolize_names: true)
+          check_for_failure!(json)
           update_usage(json)
 
           candidate = json.dig(:candidates, 0)
+          @stop_reason =
+            candidate&.dig(:finishReason) || json.dig(:promptFeedback, :blockReason) || @stop_reason
           parts = candidate&.dig(:content, :parts)
           batch_token = current_batch_token_for(parts)
 
@@ -374,8 +460,12 @@ module DiscourseAi
           streaming_decoder
             .decode(chunk)
             .map do |parsed|
+              check_for_failure!(parsed)
               update_usage(parsed)
               candidate = parsed.dig(:candidates, 0)
+              @stop_reason =
+                candidate&.dig(:finishReason) || parsed.dig(:promptFeedback, :blockReason) ||
+                  @stop_reason
               parts = candidate&.dig(:content, :parts)
               batch_token = current_batch_token_for(parts)
               decode_parts(parts, batch_token:, streaming: true) +
@@ -383,6 +473,17 @@ module DiscourseAi
             end
             .flatten
             .compact
+        end
+
+        # Gemini reports errors and blocked prompts inside a successful (HTTP 200) response.
+        def check_for_failure!(parsed)
+          if (error = parsed[:error])
+            raise CompletionFailed, error[:message].presence || error.to_json
+          end
+
+          if (block_reason = parsed.dig(:promptFeedback, :blockReason))
+            Rails.logger.warn("#{self.class.name}: prompt blocked by provider: #{block_reason}")
+          end
         end
 
         def decode_parts(parts, batch_token:, streaming: false)
@@ -533,15 +634,45 @@ module DiscourseAi
             if prompt_token_count = usage[:promptTokenCount]
               @prompt_token_count = prompt_token_count
             end
+            @thought_token_count = usage[:thoughtsTokenCount] if usage.key?(:thoughtsTokenCount)
             if candidate_token_count = usage[:candidatesTokenCount]
               @candidate_token_count = candidate_token_count
             end
           end
         end
 
+        def output_stop_reason
+          @stop_reason
+        end
+
+        def output_limit_reached?
+          @stop_reason == "MAX_TOKENS"
+        end
+
+        def reported_reasoning_tokens
+          @thought_token_count
+        end
+
+        def reset_attempt_state!
+          super
+          @prompt_token_count = nil
+          @thought_token_count = nil
+          @candidate_token_count = nil
+          @stop_reason = nil
+          @tool_index = nil
+          @thought_summary = nil
+          @current_batch_token = nil
+          @thought_signature_parts = nil
+          @emitted_thought_signature_parts_count = nil
+          @emitted_grounding_metadata_thinking = nil
+          @emitted_url_context_metadata_thinking = nil
+        end
+
         def final_log_update(log)
           log.request_tokens = @prompt_token_count if @prompt_token_count
-          log.response_tokens = @candidate_token_count if @candidate_token_count
+          log.response_tokens =
+            @candidate_token_count.to_i + @thought_token_count.to_i if @candidate_token_count ||
+            @thought_token_count
         end
 
         def streaming_decoder

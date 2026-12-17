@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action, set } from "@ember/object";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -45,12 +44,12 @@ export default class Radio extends Component {
               @outletArgs={{lazyHash disabled=choice.disabled}}
             >
               <input
-                type="radio"
-                name={{@field.id}}
-                value={{choice.id}}
+                checked={{choice.selected}}
                 class="wizard-container__radio"
                 disabled={{choice.disabled}}
-                checked={{choice.selected}}
+                name={{@field.id}}
+                type="radio"
+                value={{choice.id}}
                 {{on "change" (withEventValue this.selectionChanged)}}
               />
               <span class="wizard-container__radio-label">

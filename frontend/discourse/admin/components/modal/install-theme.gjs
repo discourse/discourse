@@ -1,8 +1,6 @@
 /* eslint-disable ember/no-tracked-properties-from-args */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -13,7 +11,6 @@ import withEventValue from "discourse/helpers/with-event-value";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseLater from "discourse/lib/later";
-import { POPULAR_THEMES } from "discourse/lib/popular-themes";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
@@ -28,6 +25,16 @@ const CREATE_TYPES = [
   { name: i18n("admin.customize.theme.theme"), value: THEMES },
   { name: i18n("admin.customize.theme.component"), value: COMPONENTS },
 ];
+
+const TypeSelect = <template>
+  <div class="label">{{i18n "admin.customize.theme.create_type"}}</div>
+  <ComboBox
+    @content={{CREATE_TYPES}}
+    @onChange={{@onChange}}
+    @value={{@value}}
+    @valueProperty="value"
+  />
+</template>;
 
 export default class InstallThemeModal extends Component {
   @service store;
@@ -44,10 +51,16 @@ export default class InstallThemeModal extends Component {
   @tracked themeCannotBeInstalled;
   @tracked name;
   @tracked loadingTimePassed;
+  @tracked popularThemes = [];
 
   recordType = this.args.model.recordType || "theme";
   keyGenUrl = this.args.model.keyGenUrl || "/admin/themes/generate_key_pair";
   importUrl = this.args.model.importUrl || "/admin/themes/import";
+
+  constructor() {
+    super(...arguments);
+    this.#loadPopularThemes();
+  }
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -121,29 +134,21 @@ export default class InstallThemeModal extends Component {
   }
 
   get themes() {
-    const list = [];
-    POPULAR_THEMES.forEach((popularTheme) => {
-      if (
-        this.args.model.installedThemes.some((installedTheme) =>
-          this.themeHasSameUrl(installedTheme, popularTheme.value)
-        )
-      ) {
-        popularTheme.installed = true;
-      }
-
-      if (this.args.model.showComponentsOnly) {
-        if (popularTheme.component) {
-          list.push(popularTheme);
+    return this.popularThemes
+      .filter((popularTheme) => {
+        if (this.args.model.showComponentsOnly) {
+          return popularTheme.component;
+        } else if (this.args.model.showThemesOnly) {
+          return !popularTheme.component;
         }
-      } else if (this.args.model.showThemesOnly) {
-        if (!popularTheme.component) {
-          list.push(popularTheme);
-        }
-      } else {
-        list.push(popularTheme);
-      }
-    });
-    return list;
+        return true;
+      })
+      .map((popularTheme) => ({
+        ...popularTheme,
+        installed: this.args.model.installedThemes.some((installedTheme) =>
+          this.themeHasSameUrl(installedTheme, popularTheme.remote_url)
+        ),
+      }));
   }
 
   get installingMessage() {
@@ -207,6 +212,18 @@ export default class InstallThemeModal extends Component {
     return this.#installTheme({ placeholder: true });
   }
 
+  async #loadPopularThemes() {
+    try {
+      const result = await ajax("/admin/config/customize/popular-themes.json");
+      if (this.isDestroying) {
+        return;
+      }
+      this.popularThemes = result.popular_themes;
+    } catch (err) {
+      popupAjaxError(err);
+    }
+  }
+
   async #installTheme({ placeholder = false } = {}) {
     if (this.create) {
       return this.#createTheme();
@@ -240,6 +257,7 @@ export default class InstallThemeModal extends Component {
         remote: this.uploadUrl,
         branch: this.branch,
         public_key: this.publicKey,
+        component: this.component,
       };
 
       if (placeholder) {
@@ -280,7 +298,7 @@ export default class InstallThemeModal extends Component {
   #backgroundLoading() {
     if (this.loading) {
       discourseLater(() => {
-        if (this.isDestroying || this.isDestroyed) {
+        if (this.isDestroying) {
           return;
         }
 
@@ -306,34 +324,38 @@ export default class InstallThemeModal extends Component {
 
   <template>
     <DModal
-      @bodyClass="install-theme"
       class="admin-install-theme-modal --large"
-      @title={{i18n "admin.customize.theme.install"}}
+      @bodyClass="install-theme"
       @closeModal={{@closeModal}}
+      @title={{i18n "admin.customize.theme.install"}}
     >
       <:body>
         {{#unless this.directRepoInstall}}
           <div class="install-theme-items">
             <InstallThemeItem
-              @value="popular"
-              @selection={{this.selection}}
               @label="admin.customize.theme.install_popular"
+              @onChange={{fn (mut this.selection)}}
+              @selection={{this.selection}}
+              @value="popular"
             />
             <InstallThemeItem
-              @value="local"
-              @selection={{this.selection}}
               @label="admin.customize.theme.install_upload"
+              @onChange={{fn (mut this.selection)}}
+              @selection={{this.selection}}
+              @value="local"
             />
             <InstallThemeItem
-              @value="remote"
-              @selection={{this.selection}}
               @label="admin.customize.theme.install_git_repo"
+              @onChange={{fn (mut this.selection)}}
+              @selection={{this.selection}}
+              @value="remote"
             />
             <InstallThemeItem
-              @value="create"
-              @selection={{this.selection}}
               @label="admin.customize.theme.install_create"
+              @onChange={{fn (mut this.selection)}}
+              @selection={{this.selection}}
               @showIcon={{true}}
+              @value="create"
             />
           </div>
         {{/unless}}
@@ -384,15 +406,18 @@ export default class InstallThemeModal extends Component {
                       {{else}}
                         <DButton
                           class="btn-primary"
-                          @label="admin.customize.theme.install"
+                          @action={{fn
+                            this.installThemeFromList
+                            theme.remote_url
+                          }}
                           @disabled={{this.installDisabled}}
                           @icon="upload"
-                          @action={{fn this.installThemeFromList theme.value}}
+                          @label="admin.customize.theme.install"
                         />
 
-                        {{#if theme.preview}}
+                        {{#if theme.preview_url}}
                           <a
-                            href={{theme.preview}}
+                            href={{theme.preview_url}}
                             rel="noopener noreferrer"
                             target="_blank"
                           >
@@ -409,10 +434,10 @@ export default class InstallThemeModal extends Component {
             {{#if this.local}}
               <div class="inputs">
                 <input
-                  {{on "change" this.uploadLocaleFile}}
-                  type="file"
-                  id="file-input"
                   accept=".tar.gz,application/x-gzip,.zip,application/zip"
+                  id="file-input"
+                  type="file"
+                  {{on "change" this.uploadLocaleFile}}
                 />
                 <br />
                 <span class="description">
@@ -428,12 +453,12 @@ export default class InstallThemeModal extends Component {
                   </div>
                   <input
                     type="text"
-                    {{on "input" (withEventValue (fn (mut this.uploadUrl)))}}
                     value={{this.uploadUrl}}
+                    {{on "input" (withEventValue (fn (mut this.uploadUrl)))}}
                   />
                 </div>
                 <DButton
-                  class="btn-small advanced-repo"
+                  class="btn-default btn-small advanced-repo"
                   @action={{this.toggleAdvanced}}
                   @label="admin.customize.theme.import_web_advanced"
                 />
@@ -443,12 +468,12 @@ export default class InstallThemeModal extends Component {
                       {{i18n "admin.customize.theme.remote_branch"}}
                     </div>
                     <input
-                      type="text"
-                      {{on "input" (withEventValue (fn (mut this.branch)))}}
-                      value={{this.branch}}
                       placeholder={{i18n
                         "admin.customize.theme.remote_branch_placeholder"
                       }}
+                      type="text"
+                      value={{this.branch}}
+                      {{on "input" (withEventValue (fn (mut this.branch)))}}
                     />
                   </div>
                 {{/if}}
@@ -463,8 +488,8 @@ export default class InstallThemeModal extends Component {
                           <Placeholder @name="link">
                             <a
                               href="https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys#set-up-deploy-keys"
-                              target="_blank"
                               rel="noopener noreferrer"
+                              target="_blank"
                             >{{i18n
                                 "admin.customize.theme.deploy_key_instructions"
                               }}</a>
@@ -478,14 +503,23 @@ export default class InstallThemeModal extends Component {
                       <textarea
                         class="public-key-value"
                         readonly="true"
+                        value={{this.publicKey}}
                         {{on
                           "input"
                           (withEventValue (fn (mut this.publicKey)))
                         }}
-                        value={{this.publicKey}}
                         {{didInsert this.generatePublicKey}}
                       />
                       <DCopyButton @selector="textarea.public-key-value" />
+                    </div>
+                  </div>
+                  <div class="install-theme-content__placeholder-type">
+                    <TypeSelect
+                      @onChange={{this.updateSelectedType}}
+                      @value={{this.selectedType}}
+                    />
+                    <div class="install-theme-content__placeholder-type-tip">
+                      {{i18n "admin.customize.theme.placeholder_type_tip"}}
                     </div>
                   </div>
                 {{/if}}
@@ -498,19 +532,14 @@ export default class InstallThemeModal extends Component {
                   }}</div>
                 <input
                   class="install-theme-content__theme-name"
-                  type="text"
-                  {{on "input" (withEventValue (fn (mut this.name)))}}
-                  value={{this.name}}
                   placeholder={{this.placeholder}}
+                  type="text"
+                  value={{this.name}}
+                  {{on "input" (withEventValue (fn (mut this.name)))}}
                 />
-                <div class="label">{{i18n
-                    "admin.customize.theme.create_type"
-                  }}</div>
-                <ComboBox
-                  @valueProperty="value"
-                  @content={{CREATE_TYPES}}
-                  @value={{this.selectedType}}
+                <TypeSelect
                   @onChange={{this.updateSelectedType}}
+                  @value={{this.selectedType}}
                 />
               </div>
             {{/if}}
@@ -545,16 +574,16 @@ export default class InstallThemeModal extends Component {
             </div>
           {{/if}}
           <DButton
+            class={{if this.themeCannotBeInstalled "btn-default" "btn-primary"}}
             @action={{this.installTheme}}
             @disabled={{this.installDisabled}}
-            class={{if this.themeCannotBeInstalled "btn-default" "btn-primary"}}
             @label={{this.submitLabel}}
           />
           {{#if this.showStageButton}}
             <DButton
+              class="btn-default create-placeholder"
               @action={{this.stageTheme}}
               @disabled={{this.installDisabled}}
-              class="btn-default create-placeholder"
               @label="admin.customize.theme.create_placeholder"
             />
           {{/if}}

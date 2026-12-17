@@ -5,6 +5,35 @@
 # https://translate.discourse.org/
 
 et:
+  markdown_endpoints:
+    latest: "Värskeimad"
+    categories: "Liigid"
+    tags: "Sildid"
+    previous_page: "Eelmine leht"
+    next_page: "Järgmine leht"
+    replies: "Vastused"
+    event:
+      location: "Asukoht"
+  mcp:
+    errors:
+      category_not_found: "Kategooriat ei leitud"
+      draft_too_long: "Mustand on liiga pikk"
+      topic_not_found: "Teemat ei leitud"
+    oauth:
+      approve: "Autoriseeri"
+      cancel: "Loobu"
+  llms_txt:
+    sections:
+      optional: "Valikuline"
+    links:
+      search:
+        label: "Otsi"
+      categories:
+        label: "Liigid"
+      about:
+        label: "Teave"
+      guidelines:
+        label: "Juhised"
   dates:
     short_date_no_year: "D. MMMM"
     short_date: "D. MMMM, YYYY"
@@ -16,6 +45,7 @@ et:
       date_only: "%-d. %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B. %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -248,10 +278,6 @@ et:
       admins: "Adminnid"
       moderators: "Moderaatorid"
       staff: "Meeskond"
-  education:
-    until_posts:
-      one: "%{count} postitus"
-      other: "%{count} postitust"
   activerecord:
     attributes:
       category:
@@ -261,6 +287,8 @@ et:
         featured_link: "Põhiloo viide"
         category_id: "Foorum"
       post:
+        raw: "Sisu"
+      post_localization:
         raw: "Sisu"
       user_profile:
         bio_raw: "Minust"
@@ -312,7 +340,6 @@ et:
   staff_category_description: "Privaatfoorum meeskonnasisesteks aruteludeks. Teemad on nähtavad vaid adminnidele ja moderaatoritele."
   category:
     topic_prefix: "Liigist %{category}"
-    post_template: "%{replace_paragraph}\n\nKasuta järgnevaid lõikusid pikema kirjelduse jaoks või foorumi juhendi või reeglite jaoks:\n\n- Miks peaksid inimesed seda foorumit kasutama? Mille jaoks see on?\n\n- Mille poolest erineb see meie teistest foorumitest?\n\n- Mis infot peaksid selle foorumi teemad sisaldama?\n\n- Kas meil on seda foorumit vaja? Kas me saame seda foorumit ühendada teise foorumiga või alamfoorumiga?\n"
     errors:
       not_found: "Kategooriat ei leitud!"
       uncategorized_parent: "'Liigitamata' ei saa omada vanem-liiki"
@@ -441,6 +468,7 @@ et:
       windows: "Microsoft Windows"
       unknown: "tundmatu operatsioonisüsteem"
   admin_site_traffic_explorer:
+    unknown: "Teadmata"
     traffic_types:
       anonymous: "Anonüümne"
   change_email:
@@ -451,6 +479,8 @@ et:
     already_done: "Vabandust, see konto kinnitamise link ei kehti enam. Äkki on Teie konto juba aktiveeritud?"
     approval_required: "Enne, kui saate foorumit kasutada, peab moderaator Teie uue konto käsitsi kinnitama. Konto kinnitamise kohta tuleb teade meilile."
     missing_session: "Me ei saa kontrollida kas Teie konto on loodud, palun kontrolli et brauseris oleks küpsised lubatud."
+    admin_confirm:
+      cancel: "Loobu"
   reviewable_score_types:
     needs_approval:
       title: "Vajab kinnitust"
@@ -507,7 +537,7 @@ et:
     banner:
       title: "Teema Bänneriks"
   unsubscribe:
-    title: "Tühista tellimus"
+    unsubscribe: "Tühista tellimus"
     mailing_list_mode: "Lülita postiloendi režiim välja"
     log_out: "Logi välja"
     digest_frequency:
@@ -585,6 +615,11 @@ et:
         share: "Jaga"
       types:
         staff: "Meeskond"
+    posters_by_member_type_members:
+      labels:
+        user: "Kasutaja"
+        count: "Postitust"
+        share: "Jaga"
     trust_level_pipeline:
       description_link: "https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/"
       labels:
@@ -830,6 +865,8 @@ et:
     suppress_overlapping_tags_in_list: "Ära näita silti, kui see ühtib täpselt sõnaga teema päses"
     errors:
       invalid_integer: "Väärtuseks peab olema täisarv."
+    keywords:
+      company_url: "veebileht"
   search:
     within_post: "postituse nr%{post_number} tegi %{username}"
     types:
@@ -854,6 +891,15 @@ et:
   admin:
     email:
       sent_test: "saadetud!"
+  bot_roles:
+    timeframes:
+      day: "1 päev"
+      week: "1 nädal"
+      forever: "igavesti"
+    confirm:
+      cancel: "Loobu"
+    audit:
+      active: "aktiivne"
   flags_dispositions:
     agreed: "Täname, et teada andsite. Tegeleme sellega."
   system_messages:
@@ -1082,6 +1128,8 @@ et:
   design_wizard:
     palette_pairs:
       default: "Vaikimisi"
+      neutral: "Neutraalne"
+      summer: "Suvi"
   wizard:
     title: "Discourse sätted"
     step:
@@ -1095,13 +1143,24 @@ et:
               private:
                 label: "Privaatne"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Iga päev"
+        ordinals:
+          last: "viimane"
+        weekdays:
+          monday: "Esmaspäev"
     google_meet:
       meeting_code: "Kood:"
     github:
+      header:
+        success: "Korras"
       closed: "suletud"
-      status_date:
-        approved: "heakskiidetud"
-        closed: "suletud"
+      pr_status:
+        draft: "Mustand"
+        open: "Ava"
+        approved: "Heakskiidetud"
+        closed: "Suletud"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} mainis Sind teemas "%{topic}" - %{site_title}'
@@ -1126,6 +1185,10 @@ et:
         one: "%{count} sekund"
         other: "%{count} sekundit"
     actions:
+      answer_yes:
+        title: "Jah"
+      answer_no:
+        title: "Ei"
       agree:
         title: "Jah"
       delete:
@@ -1145,6 +1208,8 @@ et:
         title: "Jah"
       approve_post:
         title: "Jah"
+      deny_and_delete_post:
+        complete: "Postitus kustutatud."
       approve_post_closed:
         title: "Jah"
       reject_post_bundle:
@@ -1166,8 +1231,6 @@ et:
         title: "Jah"
       approve_and_unhide:
         title: "Jah"
-      delete_post:
-        complete: "Postitus kustutatud"
       delete_user:
         complete: "Kasutaja kustutatud"
   fallback_username: "kasutaja"

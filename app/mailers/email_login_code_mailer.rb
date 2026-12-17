@@ -5,12 +5,44 @@ class EmailLoginCodeMailer < ActionMailer::Base
 
   layout "email_template"
 
-  def send_code(email, code)
-    build_email(
-      email,
-      template: "email_login_code_mailer",
+  TEMPLATES = {
+    login: "email_login_code_mailer",
+    password_reset: "password_reset_code_mailer",
+    session_confirmation: "session_confirmation_code_mailer",
+  }.freeze
+
+  def send_code(
+    email,
+    code,
+    password_reset: false,
+    purpose: nil,
+    user: nil,
+    locale: nil,
+    preview_theme_id: nil
+  )
+    resolved_purpose =
+      if purpose
+        purpose.to_sym
+      elsif password_reset
+        :password_reset
+      else
+        :login
+      end
+
+    resolved_locale = locale.presence || user&.effective_locale
+    opts = {
+      template: TEMPLATES.fetch(resolved_purpose),
       code: code,
       minutes: EmailLoginCode::VALID_FOR.in_minutes.to_i,
-    )
+      locale: resolved_locale || I18n.locale,
+      preview_theme_id:,
+    }
+    opts[:recipient_user] = user if user
+
+    if resolved_locale
+      I18n.with_locale(resolved_locale) { build_email(email, opts) }
+    else
+      build_email(email, opts)
+    end
   end
 end

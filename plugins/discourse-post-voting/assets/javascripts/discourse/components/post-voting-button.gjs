@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -50,15 +49,15 @@ export default class PostVotingButton extends Component {
 
   <template>
     <DButton
-      {{on "click" this.onClick}}
-      @disabled={{this.disabled}}
-      @icon={{this.iconName}}
-      @title={{this.ariaLabel}}
-      @ariaLabel={{this.ariaLabel}}
       class={{dConcatClass
         "btn-transparent post-voting-button"
         this.buttonClasses
       }}
+      @ariaLabel={{this.ariaLabel}}
+      @disabled={{this.disabled}}
+      @icon={{this.iconName}}
+      @title={{this.ariaLabel}}
+      {{on "click" this.onClick}}
     />
   </template>
 }

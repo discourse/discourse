@@ -2,6 +2,7 @@ import { click, render, triggerEvent, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import UppyImageUploader from "discourse/components/uppy-image-uploader";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { centerOf } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 
 module("Integration | Component | UppyImageUploader", function (hooks) {
   setupRenderingTest(hooks);
@@ -10,10 +11,10 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
     await render(
       <template>
         <UppyImageUploader
-          @type="avatar"
           @id="uploader"
           @imageUrl="/images/avatar.png"
           @placeholderUrl="/not/used.png"
+          @type="avatar"
         />
       </template>
     );
@@ -34,7 +35,7 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
   test("without image", async function (assert) {
     await render(
       <template>
-        <UppyImageUploader @type="site_setting" @id="uploader" />
+        <UppyImageUploader @id="uploader" @type="site_setting" />
       </template>
     );
 
@@ -50,9 +51,9 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
     await render(
       <template>
         <UppyImageUploader
-          @type="composer"
           @id="uploader"
           @placeholderUrl="/images/avatar.png"
+          @type="composer"
         />
       </template>
     );
@@ -70,8 +71,8 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
   test("when dragging image", async function (assert) {
     await render(
       <template>
-        <UppyImageUploader @type="composer" @id="uploader1" />
-        <UppyImageUploader @type="composer" @id="uploader2" />
+        <UppyImageUploader @id="uploader1" @type="composer" />
+        <UppyImageUploader @id="uploader2" @type="composer" />
       </template>
     );
 
@@ -81,12 +82,13 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
         type: "image/png",
       });
       dataTransfer.items.add(file);
+      const options = { dataTransfer, ...centerOf(target) };
 
-      await triggerEvent(target, "dragenter", { dataTransfer });
-      await triggerEvent(target, "dragover", { dataTransfer });
+      await triggerEvent(target, "dragenter", options);
+      await triggerEvent(target, "dragover", options);
 
       return async () => {
-        await triggerEvent(target, "dragleave", { dataTransfer });
+        await triggerEvent(target, "dragleave", options);
       };
     };
 
@@ -101,7 +103,7 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
 
     await leave1();
 
-    await dropImage("#uploader2 .file-uploader__preview");
+    const leave2 = await dropImage("#uploader2 .file-uploader__preview");
 
     assert
       .dom("#uploader2 .file-uploader__preview")
@@ -109,12 +111,14 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
     assert
       .dom("#uploader1 .file-uploader__preview")
       .hasNoClass("uppy-is-drag-over");
+
+    await leave2();
   });
 
   test("accepts only images when allowVideo is unset", async function (assert) {
     await render(
       <template>
-        <UppyImageUploader @type="composer" @id="uploader-without-video" />
+        <UppyImageUploader @id="uploader-without-video" @type="composer" />
       </template>
     );
 
@@ -131,9 +135,9 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
     await render(
       <template>
         <UppyImageUploader
-          @type="composer"
-          @id="uploader-with-video"
           @allowVideo={{true}}
+          @id="uploader-with-video"
+          @type="composer"
         />
       </template>
     );
@@ -151,10 +155,10 @@ module("Integration | Component | UppyImageUploader", function (hooks) {
     await render(
       <template>
         <UppyImageUploader
-          @type="composer"
+          @allowVideo={{true}}
           @id="uploader"
           @imageUrl="/images/video.mp4"
-          @allowVideo={{true}}
+          @type="composer"
         />
       </template>
     );

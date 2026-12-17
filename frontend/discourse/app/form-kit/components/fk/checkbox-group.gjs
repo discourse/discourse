@@ -1,12 +1,11 @@
-import { hash } from "@ember/helper";
 import FKField from "discourse/form-kit/components/fk/field";
 import FKFieldset from "discourse/form-kit/components/fk/fieldset";
 
 const FKCheckboxGroup = <template>
   <FKFieldset
-    class="form-kit__checkbox-group"
-    @title={{@title}}
+    class="form-kit__checkbox-group --large"
     @description={{@description}}
+    @title={{@title}}
   >
     {{yield
       (hash

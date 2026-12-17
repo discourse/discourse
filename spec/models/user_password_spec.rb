@@ -3,6 +3,7 @@
 RSpec.describe UserPassword do
   describe "#ensure_password_is_hashed" do
     let(:password) { SecureRandom.hex }
+
     fab!(:user_password)
 
     it "ensures password_hash, password_salt, password_algorithm are saved correctly" do
@@ -40,6 +41,15 @@ RSpec.describe UserPassword do
           :password_expired_at,
         )
       end
+    end
+  end
+
+  describe "#matches_password?" do
+    it "rejects inputs longer than the maximum password length" do
+      credential = Fabricate(:user_password)
+      expect {
+        credential.matches_password?("x" * (UserPassword::MAX_PASSWORD_LENGTH + 1))
+      }.to raise_error(StandardError, "password is too long")
     end
   end
 
@@ -103,7 +113,7 @@ RSpec.describe UserPassword do
   end
 
   context "for validations" do
-    it "should validate presence of user_id" do
+    it "requires user_id" do
       user_password = Fabricate.build(:user_password, user: nil)
 
       expect(user_password).not_to be_valid

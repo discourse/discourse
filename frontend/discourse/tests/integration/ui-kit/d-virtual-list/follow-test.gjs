@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { trustHTML } from "@ember/template";
 import {
   find,
   render,
@@ -112,10 +113,10 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
-          @anchor="bottom"
           @overscan={{0}}
           as |item|
         >
@@ -133,6 +134,49 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
     );
   });
 
+  test("anchor=bottom keeps a short list at its end when a row grows past the viewport", async function (assert) {
+    const state = new State(buildRows(2));
+    const lastHeight = tracked(ROW_PX);
+    const rowStyle = (item) =>
+      trustHTML(`height: ${item.id === 1 ? lastHeight.value : ROW_PX}px`);
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 400px;
+            overflow-y: auto;
+          }
+        </style>
+        <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
+          @items={{state.items}}
+          @key="id"
+          as |item|
+        >
+          <div class="row" style={{rowStyle item}}>{{item.text}}</div>
+        </DVirtualList>
+      </template>
+    );
+    await settleScroll();
+    assert.strictEqual(
+      scroller().scrollTop,
+      0,
+      "precondition: the short list rests at offset 0, which is its end"
+    );
+
+    lastHeight.value = 600;
+    await settleScroll(ROW_PX + 600 - VIEWPORT_PX);
+
+    assert.strictEqual(
+      scroller().scrollTop,
+      ROW_PX + 600 - VIEWPORT_PX,
+      "the list stays at its live edge"
+    );
+  });
+
   test("anchor=bottom follows an append while resting at the end", async function (assert) {
     const state = new State(buildRows(INITIAL_ROWS));
 
@@ -146,10 +190,10 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
-          @anchor="bottom"
           @overscan={{0}}
           as |item|
         >
@@ -194,10 +238,10 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
-          @anchor="bottom"
           @overscan={{0}}
           as |item|
         >
@@ -234,12 +278,12 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
-          @anchor="bottom"
-          @scrollEndThreshold={{50}}
           @overscan={{0}}
+          @scrollEndThreshold={{50}}
           as |item|
         >
           <div class="row" style="height: 40px">{{item.text}}</div>
@@ -275,10 +319,10 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @anchor="bottom"
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
-          @anchor="bottom"
           @overscan={{0}}
           as |item|
         >
@@ -314,9 +358,9 @@ module("Integration | ui-kit | DVirtualList | follow", function (hooks) {
           }
         </style>
         <DVirtualList
+          @estimateSize={{estimate}}
           @items={{state.items}}
           @key="id"
-          @estimateSize={{estimate}}
           @overscan={{0}}
           as |item|
         >

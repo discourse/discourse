@@ -1,10 +1,14 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import {
-  addChatMessageDecorator,
-  resetChatMessageDecorators,
-} from "discourse/plugins/chat/discourse/components/chat-message";
 import { registerChatComposerButton } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
-import { removeChatComposerSecondaryActions } from "discourse/plugins/chat/discourse/lib/chat-message-interactor";
+import {
+  registerTranscriptSourceType,
+  resetTranscriptSourceTypes,
+} from "discourse/plugins/chat/discourse/lib/transcript-source-types";
+import {
+  registerChatSound,
+  resetChatSounds,
+  setDefaultChatSound,
+} from "discourse/plugins/chat/discourse/services/chat-audio-manager";
 import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/services/chat-state-manager";
 
 /**
@@ -16,9 +20,9 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  * Callback used to decorate a chat message
  *
  * @callback PluginApi~decorateChatMessageCallback
- * @param {ChatMessage} chatMessage - model
  * @param {HTMLElement} messageContainer - DOM node
- * @param {ChatChannel} chatChannel - model
+ * @param {Object} helper - decorated HTML helper
+ * @param {ChatMessage} chatMessage - model
  */
 
 /**
@@ -33,13 +37,17 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
 /**
  * Decorate a chat message
  *
+ * Registers the decorator on the `chat-message-decorate` behavior transformer. Decorators run in
+ * registration order, before the built-in decoration. The transformer context carries `element`,
+ * `helper`, `message` and `channel`.
+ *
  * @memberof PluginApi
  * @instance
  * @function decorateChatMessage
  * @param {PluginApi~decorateChatMessageCallback} decorator
  * @example
  *
- * api.decorateChatMessage((chatMessage, messageContainer) => {
+ * api.decorateChatMessage((messageContainer, _helper, chatMessage) => {
  *   messageContainer.dataset.foo = chatMessage.id;
  * });
  */
@@ -64,6 +72,8 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  * @param {string} [options.classNames] - Additional names to add to the button’s class attribute, eg: ["foo", "bar"]
  * @param {boolean} [options.displayed] - Hide or show the button
  * @param {boolean} [options.disabled] - Sets the disabled attribute on the button
+ * @param {boolean} [options.toggled] - Renders the dropdown entry as a switch in this state
+ * @param {string} [options.shortcut] - Keyboard shortcut shown beside a dropdown switch, eg: "mod+shift+f"
  * @param {number} [options.priority] - An integer defining the order of the buttons, higher comes first, eg: `700`
  * @param {Array.<string>} [options.dependentKeys] - List of property names which should trigger a refresh of the buttons when changed, eg: `["foo.bar", "bar.baz"]`
  * @example
@@ -116,6 +126,9 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
 /**
  * Removes secondary actions from the chat composer
  *
+ * Registers a `chat-message-secondary-actions` value transformer that drops the given ids. The
+ * transformer context carries `message` and `context`.
+ *
  * @memberof PluginApi
  * @instance
  * @function removeChatComposerSecondaryActions
@@ -123,6 +136,61 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  * @example
  *
  * api.removeChatComposerSecondaryActions("copyLink", "select");
+ */
+
+/**
+ * Registers how chat transcripts quoted in posts present a non-channel source,
+ * named by the transcript's `sourceType` attribute
+ *
+ * @memberof PluginApi
+ * @instance
+ * @function registerChatTranscriptSourceType
+ * @param {string} type - value of the `sourceType` attribute
+ * @param {Object} options
+ * @param {string} options.icon - icon shown before the source name
+ * @param {string} [options.label] - translation key for the header label
+ * @example
+ *
+ * api.registerChatTranscriptSourceType("meeting", {
+ *   icon: "users",
+ *   label: "my_plugin.meeting_transcript",
+ * });
+ */
+
+/**
+ * Registers a chat notification sound users can pick in their preferences.
+ * Registering a built-in name (eg: "classic") replaces that sound.
+ *
+ * @memberof PluginApi
+ * @instance
+ * @function registerChatSound
+ * @param {string} name - stored in the user's `chat_sound` option
+ * @param {Object} options
+ * @param {string|function} options.incoming - audio file URL, or a function receiving `(audioContext, startTime)` that schedules Web Audio nodes
+ * @param {string|function} [options.mention] - played for mentions, defaults to `incoming`
+ * @param {string} [options.label] - translation key for the preference option
+ * @param {string} [options.translatedLabel] - preference option text
+ * @example
+ *
+ * api.registerChatSound("ping", {
+ *   incoming: settings.theme_uploads.ping,
+ *   mention: settings.theme_uploads.ping_mention,
+ *   label: themePrefix("chat_sounds.ping"),
+ * });
+ */
+
+/**
+ * Sets the sound used when a user hasn't picked one for new messages in the
+ * open channel, or picked one that no longer exists. Users who haven't opted
+ * into notification sounds stay silent.
+ *
+ * @memberof PluginApi
+ * @instance
+ * @function setDefaultChatSound
+ * @param {string} name - a built-in or registered sound
+ * @example
+ *
+ * api.setDefaultChatSound("ping");
  */
 
 export default {
@@ -136,7 +204,13 @@ export default {
       if (!apiPrototype.hasOwnProperty("decorateChatMessage")) {
         Object.defineProperty(apiPrototype, "decorateChatMessage", {
           value(decorator) {
-            addChatMessageDecorator(decorator);
+            this.registerBehaviorTransformer(
+              "chat-message-decorate",
+              ({ next, context }) => {
+                decorator(context.element, context.helper, context.message);
+                next();
+              }
+            );
           },
         });
       }
@@ -174,13 +248,45 @@ export default {
         });
       }
 
+      if (!apiPrototype.hasOwnProperty("registerChatTranscriptSourceType")) {
+        Object.defineProperty(
+          apiPrototype,
+          "registerChatTranscriptSourceType",
+          {
+            value(type, options) {
+              registerTranscriptSourceType(type, options);
+            },
+          }
+        );
+      }
+
+      if (!apiPrototype.hasOwnProperty("registerChatSound")) {
+        Object.defineProperty(apiPrototype, "registerChatSound", {
+          value(name, options) {
+            registerChatSound(name, options);
+          },
+        });
+      }
+
+      if (!apiPrototype.hasOwnProperty("setDefaultChatSound")) {
+        Object.defineProperty(apiPrototype, "setDefaultChatSound", {
+          value(name) {
+            setDefaultChatSound(name);
+          },
+        });
+      }
+
       if (!apiPrototype.hasOwnProperty("removeChatComposerSecondaryActions")) {
         Object.defineProperty(
           apiPrototype,
           "removeChatComposerSecondaryActions",
           {
             value(...actionIds) {
-              removeChatComposerSecondaryActions(actionIds);
+              this.registerValueTransformer(
+                "chat-message-secondary-actions",
+                ({ value }) =>
+                  value.filter((button) => !actionIds.includes(button.id))
+              );
             },
           }
         );
@@ -189,6 +295,7 @@ export default {
   },
 
   teardown() {
-    resetChatMessageDecorators();
+    resetTranscriptSourceTypes();
+    resetChatSounds();
   },
 };

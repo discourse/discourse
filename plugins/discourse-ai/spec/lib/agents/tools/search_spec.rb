@@ -5,7 +5,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
   after { SearchIndexer.disable }
 
   fab!(:llm_model)
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   let(:progress_blk) { Proc.new {} }
 
@@ -37,12 +37,22 @@ RSpec.describe DiscourseAi::Agents::Tools::Search do
     c
   end
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#invoke" do
+    it "omits tags restricted to inaccessible categories from otherwise visible results" do
+      SiteSetting.tagging_enabled = true
+      Fabricate(:post, topic: topic_with_tags)
+      CategoryTag.create!(category: private_category, tag: tag_sad)
+      context = DiscourseAi::Agents::BotContext.new(user:)
+      options = { "search_private" => true }
+      search =
+        described_class.new({ order: "latest" }, bot_user:, llm:, context:, agent_options: options)
+
+      results = search.invoke(&progress_blk)
+      expect(results[:rows].first[results[:column_names].index("tags")]).to eq(tag_funny.name)
+    end
+
     it "can retrieve options from agent correctly" do
       agent_options = {
         "base_query" => "#funny",

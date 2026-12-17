@@ -5,6 +5,8 @@ require_relative "post_item_excerpt"
 class DraftSerializer < ApplicationSerializer
   include PostItemExcerpt
 
+  EXCERPT_SOURCE_LENGTH = 1_000
+
   attributes :created_at,
              :draft_key,
              :sequence,
@@ -24,7 +26,7 @@ class DraftSerializer < ApplicationSerializer
              :archived
 
   def cooked
-    object.parsed_data["reply"] || ""
+    (object.parsed_data["reply"] || "")[0, EXCERPT_SOURCE_LENGTH]
   end
 
   def draft_username
@@ -52,7 +54,7 @@ class DraftSerializer < ApplicationSerializer
   end
 
   def title
-    object.topic&.title
+    ContentLocalization.translated_topic_title(object.topic, scope) || object.topic&.title
   end
 
   def slug

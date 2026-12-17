@@ -156,6 +156,24 @@ RSpec.describe UserAction do
         expect(action.acting_user_id).to eq(admin.id)
         expect(action.action_type).to eq(UserAction::EDIT)
       end
+
+      it "excludes actions on topics whose category was deleted" do
+        log_test_action(
+          action_type: UserAction::NEW_TOPIC,
+          target_topic_id: public_topic.id,
+          target_post_id: public_post.id,
+        )
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        public_topic.update!(category: category)
+        category.destroy!
+
+        member_of_another_category = Fabricate(:user)
+        Fabricate(:private_category, group: Fabricate(:group, users: [member_of_another_category]))
+
+        expect(stream).to be_empty
+        expect(stream(member_of_another_category)).to be_empty
+        expect(stats_for_user).to be_empty
+      end
     end
 
     describe "assignments" do
@@ -170,7 +188,7 @@ RSpec.describe UserAction do
         private_post.save!
       end
 
-      it "should include the right attributes in the stream" do
+      it "includes the expected attributes in the stream" do
         expect(stream.count).to eq(1)
 
         user_action_row = stream.first
@@ -203,21 +221,25 @@ RSpec.describe UserAction do
         log_test_action(action_type: UserAction::WAS_LIKED)
       end
 
-      after { DiscoursePluginRegistry.clear_modifiers! }
-
       it "allows the plugin to modify the builder query" do
-        Plugin::Instance
-          .new
-          .register_modifier(:user_action_stream_builder) do |builder|
+        plugin = Plugin::Instance.new
+        modifier =
+          proc do |builder|
             expect(builder).to be_a(MiniSqlMultisiteConnection::CustomBuilder)
             builder.limit(1)
           end
+        plugin.register_modifier(:user_action_stream_builder, &modifier)
 
-        stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
-
-        expect(stream.count).to eq(1)
-
-        DiscoursePluginRegistry.clear_modifiers!
+        begin
+          stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
+          expect(stream.count).to eq(1)
+        ensure
+          DiscoursePluginRegistry.unregister_modifier(
+            plugin,
+            :user_action_stream_builder,
+            &modifier
+          )
+        end
 
         stream = UserAction.stream(user_id: user.id, guardian: user.guardian)
         expect(stream.count).to eq(2)
@@ -247,7 +269,7 @@ RSpec.describe UserAction do
 
       before { PostActionCreator.like(liker, post) }
 
-      it "should result in correct data assignment" do
+      it "assigns the expected data" do
         expect(liker_action).not_to eq(nil)
         expect(likee_action).not_to eq(nil)
         expect(likee.user_stat.reload.likes_received).to eq(1)
@@ -263,13 +285,23 @@ RSpec.describe UserAction do
         let(:likee) { post.topic.topic_allowed_users.first.user }
         let(:liker) { post.topic.topic_allowed_users.last.user }
 
-        it "should not increase user stats" do
+        it "does not increase user statistics" do
           expect(liker_action).not_to eq(nil)
           expect(liker.user_stat.reload.likes_given).to eq(0)
           expect(likee_action).not_to eq(nil)
           expect(likee.user_stat.reload.likes_received).to eq(0)
 
           PostActionDestroyer.destroy(liker, post, :like)
+          expect(liker.user_stat.reload.likes_given).to eq(0)
+          expect(likee.user_stat.reload.likes_received).to eq(0)
+        end
+
+        it "does not decrease user statistics when the message has been deleted" do
+          expect(liker_action).not_to eq(nil)
+          post.topic.trash!
+
+          PostDestroyer.new(Discourse.system_user, post.reload).destroy
+
           expect(liker.user_stat.reload.likes_given).to eq(0)
           expect(likee.user_stat.reload.likes_received).to eq(0)
         end
@@ -328,13 +360,13 @@ RSpec.describe UserAction do
     describe "topic action" do
       let(:action) { post.user.user_actions.find_by(action_type: UserAction::NEW_TOPIC) }
 
-      it "should exist" do
+      it "creates the user action" do
         expect(action).not_to eq(nil)
         expect(action.created_at).to eq_time(post.topic.created_at)
       end
     end
 
-    it "should not log a post user action" do
+    it "does not log a post user action" do
       expect(post.user.user_actions.find_by(action_type: UserAction::REPLY)).to eq(nil)
     end
 
@@ -353,7 +385,7 @@ RSpec.describe UserAction do
 
       before { PostAlerter.post_created(response) }
 
-      it "should log user actions correctly" do
+      it "logs user actions correctly" do
         expect(response.user.user_actions.find_by(action_type: UserAction::REPLY)).not_to eq(nil)
         expect(post.user.user_actions.find_by(action_type: UserAction::RESPONSE)).not_to eq(nil)
         expect(mentioned.user_actions.find_by(action_type: UserAction::MENTION)).not_to eq(nil)
@@ -362,7 +394,7 @@ RSpec.describe UserAction do
         ).to eq(1)
       end
 
-      it "should not log a double notification for a post edit" do
+      it "does not log two notifications for a post edit" do
         response.raw = "here it goes again"
         response.save!
         expect(response.user.user_actions.where(action_type: UserAction::REPLY).count).to eq(1)

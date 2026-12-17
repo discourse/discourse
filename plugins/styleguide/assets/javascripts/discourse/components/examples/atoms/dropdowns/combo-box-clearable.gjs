@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import ComboBox from "discourse/select-kit/components/combo-box";
 
@@ -21,11 +20,11 @@ export default class ComboBoxClearableExample extends Component {
 
   <template>
     <ComboBox
-      @content={{OPTIONS}}
       @clearable={{true}}
-      @value={{this.value}}
-      @options={{hash none="category.none"}}
+      @content={{OPTIONS}}
       @onChange={{this.onChange}}
+      @options={{hash none="category.none"}}
+      @value={{this.value}}
     />
   </template>
 }

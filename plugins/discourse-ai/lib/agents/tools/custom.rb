@@ -39,7 +39,7 @@ module DiscourseAi
 
           @has_custom_context = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool.script.include?("customContext")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_CONTEXT_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_context = runner.has_custom_context?
           end
@@ -53,7 +53,7 @@ module DiscourseAi
 
           @has_custom_system_message = false
           ai_tool = AiTool.find_by(id: tool_id)
-          if ai_tool&.script&.include?("customSystemMessage")
+          if ai_tool&.script&.include?(AiTool::CUSTOM_SYSTEM_MESSAGE_HOOK)
             runner = ai_tool.runner({}, llm: nil, bot_user: nil, context: nil)
             @has_custom_system_message = runner.has_custom_system_message?
           end
@@ -104,7 +104,15 @@ module DiscourseAi
                 blk.call(raw, true)
               end
             end
-          result = runner.invoke(progress_callback: callback)
+          result =
+            begin
+              runner.invoke(progress_callback: callback)
+            rescue MiniRacer::RuntimeError => error
+              @chain_next_response = true
+              self.custom_raw = nil
+              runner.custom_raw = nil
+              return { error: error.message }
+            end
 
           # IMPORTANT: Get custom_raw ONCE - calling it multiple times clears it!
           custom_raw_value = runner.custom_raw

@@ -21,6 +21,7 @@ register_service_worker "service-worker/chat-service-worker-extensions.js"
 register_svg_icon "comment-slash"
 register_svg_icon "comment-dots"
 register_svg_icon "lock"
+register_svg_icon "strikethrough"
 register_svg_icon "clipboard"
 register_svg_icon "file-audio"
 register_svg_icon "file-video"
@@ -33,6 +34,7 @@ register_svg_icon "thumbtack-slash"
 
 # route: /admin/plugins/chat
 add_admin_route "chat.admin.title", "chat", use_new_show_route: true
+use_horizontal_settings_form true
 
 GlobalSetting.add_default(:allow_unsecure_chat_uploads, false)
 
@@ -47,6 +49,14 @@ end
 
 require_relative "lib/chat/engine"
 after_initialize do
+  original_message_bus_group_ids_lookup = MessageBus.group_ids_lookup
+  MessageBus.group_ids_lookup do |env|
+    host = RailsMultisite::ConnectionManagement.host(env)
+    RailsMultisite::ConnectionManagement.with_hostname(host) do
+      Chat.message_bus_group_ids_for(original_message_bus_group_ids_lookup&.call(env))
+    end
+  end
+
   register_seedfu_fixtures(Rails.root.join("plugins/chat/db/fixtures"))
 
   UserNotifications.append_view_path(File.expand_path("../app/views", __FILE__))
@@ -91,6 +101,12 @@ after_initialize do
   UserUpdater::OPTION_ATTR.push(:ignore_channel_wide_mention)
   UserUpdater::OPTION_ATTR.push(:show_thread_title_prompts)
   UserUpdater::OPTION_ATTR.push(:chat_announce_new_messages)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_starred)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_dms)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_starred)
+  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_dms)
   UserUpdater::OPTION_ATTR.push(:chat_new_message_sound)
   UserUpdater::OPTION_ATTR.push(:chat_email_frequency)
   UserUpdater::OPTION_ATTR.push(:chat_header_indicator_preference)
@@ -112,31 +128,12 @@ after_initialize do
 
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
-      require_relative "lib/discourse_workflows/nodes/chat_channel_selection"
-      require_relative "lib/discourse_workflows/nodes/send_chat_message/v1"
-      require_relative "lib/discourse_workflows/nodes/chat_approval/v1"
-      require_relative "lib/discourse_workflows/nodes/chat_approval/v2"
-
       [
         DiscourseWorkflows::Nodes::SendChatMessage::V1,
         DiscourseWorkflows::Nodes::ChatApproval::V1,
         DiscourseWorkflows::Nodes::ChatApproval::V2,
-      ]
-    end
-
-    require_relative "lib/discourse_workflows/nodes/chat_message_created/v1"
-    DiscoursePluginRegistry.register_discourse_workflows_node(
-      DiscourseWorkflows::Nodes::ChatMessageCreated::V1,
-      self,
-    )
-
-    on(:chat_message_created) do |message, channel, user|
-      DiscourseWorkflows::EventListener.handle(
         DiscourseWorkflows::Nodes::ChatMessageCreated::V1,
-        message,
-        channel,
-        user,
-      )
+      ]
     end
 
     on(:chat_message_interaction) do |interaction|
@@ -178,6 +175,7 @@ after_initialize do
     Category.prepend Chat::CategoryExtension
     Reviewable.prepend Chat::ReviewableExtension
     Bookmark.prepend Chat::BookmarkExtension
+    Upload.prepend Chat::UploadExtension
     User.prepend Chat::UserExtension
     Group.prepend Chat::GroupExtension
     Plugin::Instance.prepend Chat::PluginInstanceExtension
@@ -193,6 +191,17 @@ after_initialize do
     Chat::InlineOneboxHandler.handle(url, route)
   end
 
+  register_modifier(:onebox_previews) do |previews, urls, guardian, block|
+    next previews if !Chat::MessageOneboxes.viewer_permissions? || !guardian.can_chat?
+
+    links = urls.uniq.map { |url| { url:, block: } }
+    previews.merge(Chat::MessageOneboxes.lookup(links, guardian).index_by { |onebox| onebox[:url] })
+  end
+
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
+  end
+
   register_upload_in_use do |upload|
     Chat::Message.where(
       "message LIKE ? OR message LIKE ?",
@@ -203,7 +212,7 @@ after_initialize do
         "data LIKE ? OR data LIKE ?",
         "%#{upload.sha1}%",
         "%#{upload.base62_sha1}%",
-      ).exists?
+      ).exists? || Chat::MessageHotlinkedMedia.where(upload_id: upload.id).exists?
   end
 
   add_to_serializer(:user_card, :can_chat_user) do
@@ -232,6 +241,10 @@ after_initialize do
       @can_chat = SiteSetting.chat_enabled && scope.can_chat?
     end,
   ) { true }
+
+  add_to_serializer(:user, :can_chat, include_condition: -> { include_can_edit? && can_edit }) do
+    object.guardian.can_chat?
+  end
 
   add_to_serializer(
     :current_user,
@@ -328,6 +341,46 @@ after_initialize do
 
   add_to_serializer(:user_option, :chat_announce_new_messages) { object.chat_announce_new_messages }
 
+  add_to_serializer(:user_option, :chat_channel_list_filter) { object.chat_channel_list_filter }
+
+  add_to_serializer(:current_user_option, :chat_channel_list_filter) do
+    object.chat_channel_list_filter
+  end
+
+  add_to_serializer(:user_option, :chat_channel_list_sort) { object.chat_channel_list_sort }
+
+  add_to_serializer(:current_user_option, :chat_channel_list_sort) { object.chat_channel_list_sort }
+
+  add_to_serializer(:user_option, :chat_channel_list_sort_starred) do
+    object.chat_channel_list_sort_starred
+  end
+
+  add_to_serializer(:current_user_option, :chat_channel_list_sort_starred) do
+    object.chat_channel_list_sort_starred
+  end
+
+  add_to_serializer(:user_option, :chat_channel_list_sort_dms) { object.chat_channel_list_sort_dms }
+
+  add_to_serializer(:current_user_option, :chat_channel_list_sort_dms) do
+    object.chat_channel_list_sort_dms
+  end
+
+  add_to_serializer(:user_option, :chat_channel_list_filter_starred) do
+    object.chat_channel_list_filter_starred
+  end
+
+  add_to_serializer(:current_user_option, :chat_channel_list_filter_starred) do
+    object.chat_channel_list_filter_starred
+  end
+
+  add_to_serializer(:user_option, :chat_channel_list_filter_dms) do
+    object.chat_channel_list_filter_dms
+  end
+
+  add_to_serializer(:current_user_option, :chat_channel_list_filter_dms) do
+    object.chat_channel_list_filter_dms
+  end
+
   add_to_serializer(:current_user_option, :chat_announce_new_messages) do
     object.chat_announce_new_messages
   end
@@ -405,6 +458,51 @@ after_initialize do
   on(:group_destroyed) do |group, _user_ids|
     Chat::AutoLeaveChannels.call(params: { group_id: group.id, event: :group_destroyed })
   end
+
+  homepage_channel = -> { Chat::Channel.find_by(id: SiteSetting.chat_homepage_channel.presence) }
+
+  register_modifier(:design_wizard_homepages) do |options|
+    next options if !SiteSetting.enable_public_channels
+
+    channel = Chat::CategoryChannel.find_by(chatable_id: SiteSetting.general_category_id)
+    next options if !channel || channel.archived? || channel.read_restricted?
+
+    options +
+      [
+        {
+          id: "chat",
+          name: I18n.t("chat.design_wizard_homepage_name"),
+          description: I18n.t("chat.design_wizard_homepage_description", channel: channel.title),
+          icon: "comments",
+          illustration: "conversation",
+          path: channel.relative_url.delete_prefix(Discourse.base_path),
+          settings: {
+            chat_homepage_channel: channel.id.to_s,
+          },
+        },
+      ]
+  end
+
+  register_homepage(
+    "chat",
+    name: "chat.homepage_option",
+    path: -> { homepage_channel.call&.relative_url&.delete_prefix(Discourse.base_path) || "/chat" },
+    route: "chat/chat#respond",
+    anonymous: true,
+    enabled: -> { SiteSetting.enable_public_channels },
+    available: ->(guardian:, request:) do
+      channel = homepage_channel.call
+      next false if channel.nil? || channel.archived? || !channel.public_channel?
+      next false if CrawlerDetection.crawler_layout_request?(request)
+
+      if guardian.anonymous?
+        guardian.can_preview_anonymous_public_chat_channel?(channel)
+      else
+        guardian.can_chat? && guardian.user.user_option&.chat_enabled &&
+          guardian.can_preview_chat_channel?(channel)
+      end
+    end,
+  )
 
   register_presence_channel_prefix("chat") do |channel_name|
     next if channel_name != "/chat/online"
@@ -559,7 +657,7 @@ after_initialize do
     {
       create_message: {
         actions: %w[chat/api/channel_messages#create],
-        params: %i[chat_channel_id],
+        path_params: %i[chat_channel_id],
       },
     },
   )
@@ -585,18 +683,39 @@ after_initialize do
 
   # Make sure to update spec/system/hashtag_autocomplete_spec.rb when changing this.
   register_hashtag_data_source(Chat::ChannelHashtagDataSource)
+  register_hashtag_content_store(Chat::MessageHashtagStore)
   register_hashtag_type_priority_for_context("channel", "chat-composer", 200)
   register_hashtag_type_priority_for_context("category", "chat-composer", 100)
   register_hashtag_type_priority_for_context("tag", "chat-composer", 50)
   register_hashtag_type_priority_for_context("channel", "topic-composer", 10)
 
   register_post_stripper do |nokogiri_fragment|
-    nokogiri_fragment.css(".chat-transcript .mention").remove
+    # A descendant selector rescans every nested transcript's subtree. Carry
+    # transcript state through a single walk instead.
+    removals = []
+    stack = nokogiri_fragment.element_children.map { |child| [child, false] }
+
+    until stack.empty?
+      node, in_transcript = stack.pop
+      classes = node["class"].to_s.split
+
+      if in_transcript && classes.include?("mention")
+        removals << node
+        next
+      end
+
+      below_transcript = in_transcript || classes.include?("chat-transcript")
+      node.element_children.each { |child| stack << [child, below_transcript] }
+    end
+
+    removals.each(&:remove)
   end
 
   Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features: Chat::Message::MARKDOWN_FEATURES,
+    limited_pretty_text_features:
+      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
     limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
+    onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
     hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
   }
 
@@ -610,6 +729,38 @@ after_initialize do
 
   register_bookmarkable(Chat::MessageBookmarkable)
 
+  register_notification_visibility_rule(
+    types: %i[chat_mention chat_invitation chat_watched_thread],
+  ) do |guardian|
+    channel_id = Notification::Feed.data_id("chat_channel_id")
+    channel =
+      Chat::ChannelFetcher.allowed_channels(guardian).where("chat_channels.id = #{channel_id}")
+
+    Notification::Feed.exists(channel)
+  end
+
+  register_notification_visibility_rule(types: %i[chat_watched_thread]) do |guardian|
+    thread_id = Notification::Feed.data_id("chat_thread_id")
+    original_messages =
+      Chat::Message.unscoped.where(
+        "chat_messages.id = (SELECT original_message_id FROM chat_threads WHERE id = #{thread_id})",
+      )
+
+    if !guardian.is_staff?
+      moderated_channels =
+        Chat::Channel.where(
+          chatable_type: Category.polymorphic_name,
+          chatable_id: guardian.moderated_category_ids.to_a,
+        )
+      original_messages =
+        original_messages.where(deleted_at: nil).or(
+          original_messages.where(chat_channel_id: moderated_channels.select(:id)),
+        )
+    end
+
+    Notification::Feed.exists(original_messages)
+  end
+
   # When we eventually allow secure_uploads in chat, this will need to be
   # removed. Depending on the channel, uploads may end up being secure.
   UploadSecurity.register_custom_public_type("chat-composer")
@@ -617,4 +768,58 @@ after_initialize do
   if Rails.env.local?
     DiscoursePluginRegistry.discourse_dev_populate_reviewable_types.add DiscourseDev::ReviewableMessage
   end
+
+  register_first_admin_bootstrap do |user|
+    # Don't want to greet new admins with the ugly channel retention reminder
+    user.user_option.update!(dismissed_channel_retention_reminder: true)
+  end
+end
+
+after_initialize do
+  require_relative "lib/chat/mcp_tools"
+
+  register_mcp_tool(
+    "chat_channel_list",
+    title: "List chat channels",
+    description:
+      "Lists chat channels followed by the authenticated user, including direct-message channels.",
+    implementation: Chat::McpTools::ListChannels,
+    input_schema: Chat::McpTools::ListChannels::INPUT_SCHEMA,
+    output_schema: Chat::McpTools::ListChannels::OUTPUT_SCHEMA,
+    required_scopes: Chat::McpTools::ListChannels::REQUIRED_SCOPES,
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+    },
+    availability: -> { SiteSetting.chat_enabled },
+  )
+  register_mcp_tool(
+    "discourse_get_chat_messages",
+    title: "Get chat messages",
+    description: "Reads a bounded page of messages from a visible chat channel.",
+    implementation: Chat::McpTools::ListMessages,
+    input_schema: Chat::McpTools::ListMessages::INPUT_SCHEMA,
+    output_schema: Chat::McpTools::ListMessages::OUTPUT_SCHEMA,
+    required_scopes: Chat::McpTools::ListMessages::REQUIRED_SCOPES,
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+    },
+    availability: -> { SiteSetting.chat_enabled },
+  )
+  register_mcp_tool(
+    "chat_message_create",
+    title: "Create chat message",
+    description: "Creates a message in a chat channel as the authenticated user.",
+    implementation: Chat::McpTools::CreateMessage,
+    input_schema: Chat::McpTools::CreateMessage::INPUT_SCHEMA,
+    output_schema: Chat::McpTools::CreateMessage::OUTPUT_SCHEMA,
+    required_scopes: Chat::McpTools::CreateMessage::REQUIRED_SCOPES,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+    },
+    risk: :write,
+    availability: -> { SiteSetting.chat_enabled },
+  )
 end

@@ -4,6 +4,7 @@ class Users::AssociateAccountsController < ApplicationController
   SERVER_SESSION_PREFIX = "omniauth_reconnect"
 
   before_action :ensure_logged_in
+  before_action { guardian.ensure_can_issue_independent_credentials! }
 
   def connect_info
     account_description = authenticator.description_for_auth_hash(auth_hash)
@@ -26,6 +27,15 @@ class Users::AssociateAccountsController < ApplicationController
     DiscourseEvent.trigger(:after_auth, authenticator, auth_result, session, cookies, request)
 
     server_session.delete(self.class.key(params[:token]))
+
+    if !auth_result.failed?
+      Jobs.enqueue(
+        :critical_user_email,
+        type: "account_associated",
+        user_id: current_user.id,
+        provider_name: authenticator.display_name,
+      )
+    end
 
     render json: success_json
   end

@@ -87,11 +87,19 @@ discourse_events:
   display_post_event_date_on_topic_title:
     default: true
     client: true
+  discourse_post_event_recurring_topic_mode:
+    type: enum
+    enum: "DiscourseEvents::Configuration::RecurringTopicMode"
+    default: reuse_topic
   use_local_event_date:
     default: false
     client: true
   discourse_post_event_max_bulk_invitees:
     default: 500
+    hidden: true
+  discourse_post_event_max_attendees_limit:
+    default: 1500
+    min: 1
     hidden: true
   discourse_post_event_edit_notifications_time_extension:
     default: 0
@@ -133,15 +141,18 @@ discourse_events:
     enum: "DiscourseEvents::Configuration::UpcomingEventsDefaultView"
     default: month
     client: true
-  enable_events_category_type_setup:
+  calendar_upcoming_events_default_category:
+    type: category
+    default: ""
+    client: true
+  enable_improved_event_reminders:
     default: false
     hidden: true
     client: true
     upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/401309"
-      requires_plugin_enabled: false
+      status: "stable"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/412427"
   livestream_allowed_hosts:
     type: host_list
     default: "youtube.com|youtu.be|twitch.tv|zoom.us|kick.com|tiktok.com|instagram.com|facebook.com"

@@ -6,6 +6,19 @@
 
 nb_NO:
   js:
+    dsa_notice:
+      choice_title: "Det er ulovlig"
+    code_editor:
+      search:
+        next: "Neste"
+        previous: "Forrige"
+        close: "Lukk"
+      fold:
+        to: "til"
+      liquid:
+        sections:
+          tags: "stikkord"
+          filters: "Filter"
     user_api_key:
       authorize: "Autoriser"
       deny: "Avbryt"
@@ -24,7 +37,9 @@ nb_NO:
     access_control:
       manage:
         access_permission_editor: "Tekstbehandler"
+        access_permission_owner: "Eier"
         access_permission_remove: "Fjern"
+        grantee_removed: "Fjernet %{name}"
     number:
       format:
         separator: "."
@@ -165,7 +180,6 @@ nb_NO:
       be:
         name: Hviterussisk
     share:
-      topic_html: 'Emne: <span class="topic-title">%{topicTitle}</span>'
       post: "innlegg #%{postNumber} av @%{username}"
       close: "lukk"
       facebook: "Del på Facebook"
@@ -212,12 +226,17 @@ nb_NO:
     topic_admin_menu: "emnehandlinger"
     skip_to_main_content: "Gå til hovedinnhold"
     skip_user_nav: "Gå til profilinnhold"
+    reorder:
+      removed: "Fjernet %{label}"
+      move_to: "gå til"
+      position: "%{position} av %{total}"
     emails_are_disabled: "All utgående e-post har blitt deaktivert globalt av en administrator. Ingen e-postvarslinger vil bli sendt."
     emails_are_disabled_non_staff: "Utgående e-post er deaktivert for brukere som ikke er blant staben."
     software_update_prompt:
       message: "Vi har oppdatert denne siden, <span>vennligst oppdater siden</span> for å sikre at alt fungerer som det skal."
       dismiss: "Avslå"
     back_button: "Forrige"
+    confirm_button: "Bekreft"
     welcome_banner:
       header:
         anonymous_members: "Velkommen til %{site_name}!"
@@ -306,9 +325,6 @@ nb_NO:
     max_of_count:
       one: "maksimum av %{count}"
       other: "maksimum av %{count}"
-    character_count:
-      one: "%{count} tegn"
-      other: "%{count} tegn"
     period_chooser:
       aria_label: "Filtrer etter periode"
     related_messages:
@@ -319,18 +335,13 @@ nb_NO:
       title: "Nye og uleste emner"
       pill: "Foreslåtte"
       pm_title: "Anbefalte meldinger"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Forrige"
     design_wizard:
       back: "Forrige"
       next: "Neste"
       sections:
-        theme: "Drakt"
         homepage: "Hjemmeside"
-      colors:
-        light: "Lys"
-        dark: "Mørk"
+      fonts:
+        base_font: "Body"
       homepage:
         topics: "Emner"
         categories: "Kategorier"
@@ -533,29 +544,14 @@ nb_NO:
       title:
         search: "Søk etter melding"
         placeholder: "Skriv tittel, URL eller ID her"
+    dsa_statements:
+      category: "Kategori"
     review:
       show_more: "Vis mer"
       show_less: "Vis mindre"
       order_by: "Sorter etter"
       date_filter: "Publisert mellom"
       in_reply_to: "i svar til"
-      explain:
-        why: "forklar hvorfor dette elementet ble plassert i køen"
-        formula: "Formel"
-        subtotal: "Delsum"
-        total: "Total"
-        min_score_visibility: "Minimal score for synlighet"
-        score_to_hide: "Score for å skjule innlegg"
-        take_action_bonus:
-          name: "gjorde handling"
-          title: "Når en administrator velger å gjøre en handling, får flagget en bonus."
-        user_accuracy_bonus:
-          name: "nøyaktighet for bruker"
-          title: "Brukere som historisk gir gode flagg får bonus."
-        trust_level_bonus:
-          name: "tillitsnivå"
-        type_bonus:
-          name: "type bonus"
       revise_and_reject_post:
         title: "Revider"
         reason: "Begrunnelse"
@@ -602,19 +598,6 @@ nb_NO:
         scrub_record:
           reason_placeholder: "Begrunnelse..."
           cancel_button: "Avbryt"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (av siste flagg)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (av siste %{count} flagg)"
-        agreed:
-          one: "%{count}% er enig"
-          other: "%{count}% er enig"
-        disagreed:
-          one: "%{count}% er uenig"
-          other: "%{count}% er uenig"
-        ignored:
-          one: "%{count}% ignorer"
-          other: "%{count}% ignorer"
       topics:
         topic: "Emne"
         reviewable_count: "Antall"
@@ -682,6 +665,8 @@ nb_NO:
       context_question:
         delimiter: "eller"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Rapportert innlegg"
           flagged_by: "Rapportert av"
@@ -703,6 +688,9 @@ nb_NO:
       user_label: "Bruker"
       timeline:
         target_deleted: "Post slettet"
+      author_penalty:
+        toast:
+          undo: "Angre"
       notes:
         delete: "Slett"
       topic_label: "Emne"
@@ -756,6 +744,8 @@ nb_NO:
       this_weekend: "Denne uken"
       start_of_next_business_week: "Mandag"
       start_of_next_business_week_alt: "Neste mandag"
+      start_of_next_business_week_saturday: "Lørdag"
+      start_of_next_business_week_sunday: "Søndag"
       next_week: "Neste uke"
       two_weeks: "To uker"
       next_month: "Neste måned"
@@ -1150,6 +1140,22 @@ nb_NO:
         rate_limit_error: "Kontoarkiver kan lastes ned én gang per dag, så prøv igjen i morgen."
       new_private_message: "Ny melding"
       private_message: "Melding"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besøk"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dager"
+        replies: "Svar"
+        more_groups: "+%{count} mer"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} likeklikk"
+          other: "%{formatted_number} likeklikk"
       private_messages: "Meldinger"
       upcoming_changes:
         for_user:
@@ -1283,7 +1289,6 @@ nb_NO:
       admin: "%{user} er en admin"
       moderator_tooltip: "Denne brukeren er en moderator"
       admin_tooltip: "Denne brukeren er en administrator"
-      silenced_tooltip: "Denne brukeren er dempet"
       suspended_notice: "Denne brukeren er utestengt til %{date}."
       suspended_permanently: "Denne brukeren er utestengt."
       suspended_reason: "Begrunnelse: "
@@ -1341,6 +1346,12 @@ nb_NO:
       tracked_topics_link: "Vis"
       automatically_unpin_topics: "Fjern feste for et emne automatisk når jeg når bunnen"
       apps: "Programmer"
+      mcp_authorizations:
+        details: "Detaljer"
+        never: "Aldri"
+        status: "Status"
+        statuses:
+          active: "Aktiv"
       revoke_access: "Trekk tilbake tilgang"
       undo_revoke_access: "Angre tilbaketrekking av tilgang"
       api_approved: "Godkjent:"
@@ -1507,9 +1518,6 @@ nb_NO:
         show_key_description: "Skriv inn manuelt"
         short_description: |
           Vern kontoen din med engangskoder eller fysiske sikkerhetsnøkler.
-        extended_description: |
-          To-faktor autentisering legger til ekstra sikkerhet på kontoen din ved å kreve en engangstoken i tillegg til passordet ditt. Tokens kan genereres på <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> og <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> enheter.
-        oauth_enabled_warning: "Vær oppmerksom på at sosiale login-metoder deaktiveres når tofaktor autentisering er aktivert på kontoen din."
         use: "Bruk Autentisering-appen"
         enforced_with_oauth_notice: "Du må aktivere totrinnsautentisering. Du vil bare bli bedt om å bruke den når du logger inn med et passord, ikke med ekstern autentisering eller sosiale innloggingsmetoder."
         enforced_notice: "Du må aktivere totrinnsautentisering før du får tilgang til dette nettstedet."
@@ -1561,7 +1569,6 @@ nb_NO:
         never_used: "Aldri brukt"
         not_allowed_error: "Tilgangsnøkkel-registreringsprosessen ble enten tidsavbrutt, kansellert, eller er ikke tillatt."
         already_added_error: "Du har allerede registrert denne tilgangsnøkkelen. Du trenger ikke å registrere den på nytt."
-        confirm_button: "eller bruk en tilgangsnøkkel"
       change_about:
         title: "Rediger om meg"
         error: "Det oppstod en feil ved endring av denne verdien."
@@ -1605,7 +1612,6 @@ nb_NO:
         upload_title: "Last opp bilde"
         image_is_not_a_square: "Vi har beskåret bildet ditt, høyde og bredde er ikke lik"
         logo_small: "Nettstedets lille logo. Brukes som standard."
-        use_custom: "Eller last opp en egendefinert avatar:"
       change_profile_background:
         title: "bakgrunns bildet"
         instructions: "Profiloverskrifter vil være sentrert og har en standardbredde på 1110 piksler."
@@ -1780,7 +1786,6 @@ nb_NO:
         after_10_minutes: "etter 10 minutt"
       notification_level_when_replying:
         do_nothing: "ikke gjør noe"
-      topics_unread_when_closed: "Betrakt emner som ulest når de er lukket"
       invited:
         title: "invitasjoner"
         pending_tab: "På vent"
@@ -1891,6 +1896,7 @@ nb_NO:
         cannot_send_password_reset_email: "Kunne ikke sende e-post om tilbakestilling av passord."
         instructions: "Vennligst bekreft identiteten din for å fullføre denne handlingen."
         fine_print: "Vi ber deg om å bekrefte identiteten din fordi dette er en potensielt sensitiv handling. Når du er autentisert, vil du bare bli bedt om å autentisere deg på nytt etter noen timers inaktivitet."
+        confirm_code: "Bekreft"
       password:
         title: "Passord"
         too_short:
@@ -2115,7 +2121,6 @@ nb_NO:
       hide_forever: "nei takk"
       hidden_for_session: "OK, vi vil spørre deg i morgen. Du kan alltid bruke «Logg inn» for å opprette en konto."
       intro: "Hei! Ser ut som du liker diskusjonen, men du har ikke registrert deg for en konto ennå."
-      value_prop: "Lei av å bla gjennom de samme innleggene? Når du oppretter en konto, kommer du alltid tilbake til hvor du slapp. Med en konto kan du også bli varslet om nye svar, lagre bokmerker og bruke likeklikk for å takke andre. Vi kan alle jobbe sammen for å gjøre dette fellesskapet flott :heart:"
     offline_indicator:
       no_internet: "Ingen internettforbindelse."
       refresh_page: "Oppdater siden"
@@ -2256,7 +2261,6 @@ nb_NO:
       not_allowed_from_ip_address: "Du kan ikke logge inn fra den IP-adressen."
       admin_not_allowed_from_ip_address: "Du kan ikke logge inn som administrator fra den IP-adressen."
       resend_activation_email: "Klikk her for å sende e-posten for aktivering igjen."
-      omniauth_disallow_totp: "Kontoen din har to-faktor autentisering aktivert. Vennligst logg inn med passordet ditt."
       activate_account: "Aktiver konto"
       resend_title: "Send aktivterings-e-post på nytt"
       change_email: "Endre e-postadresse"
@@ -2331,6 +2335,8 @@ nb_NO:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Angi"
+      delete: "Slett"
+      home: "Hjem"
     conditional_loading_section:
       loading: Laster…
     category_row:
@@ -2395,6 +2401,7 @@ nb_NO:
       default: Egendefinerte emoji-er
     filter_controls:
       reset: "Tilbakestill"
+      sort_label: "Sorter etter"
     shared_drafts:
       title: "Delte utkast"
       notice: "Dette emnet er kun synlig for de som kan publisere felles utkast."
@@ -2406,6 +2413,10 @@ nb_NO:
       emoji: "Emoji :)"
       more_emoji: "mer…"
       options: "Alternativer"
+      ai_content:
+        code: "Kode"
+        quote: "Sitat"
+        details: "Detaljer"
       whisper: "hvisk"
       unlist: "skjult"
       add_warning: "Dette er en offisiell advarsel."
@@ -2470,11 +2481,9 @@ nb_NO:
       create_whisper: "Hvisk"
       create_shared_draft: "Opprett delt utkast"
       edit_shared_draft: "Rediger delt utkast"
-      title: "Eller trykk %{modifier}Enter"
       discard: "Forkast"
       users_placeholder: "Legg til brukere eller grupper"
-      title_placeholder: "Oppsummert i en setning, hva handler denne diskusjonen om?"
-      title_placeholder_redesign: "Tittel"
+      title_placeholder: "Tittel"
       title_or_link_placeholder: "Skriv inn tittel eller lim inn en lenke her"
       edit_reason_placeholder: "Hvorfor endrer du?"
       topic_featured_link_placeholder: "Skriv inn lenke vist med tittel."
@@ -2743,10 +2752,9 @@ nb_NO:
       recent: "Nylige søk"
       clear_recent: "Fjern nylige søk"
       type:
-        default: "Emner/innlegg"
+        default: "Innlegg"
         users: "Brukere"
         categories: "Kategorier"
-        categories_and_tags: "Kategorier/stikkord"
       context:
         user: "Søk i innleggene av @%{username}"
         category: "Søk i kategorien #%{category}"
@@ -2759,7 +2767,6 @@ nb_NO:
         in: "filtrerer etter metadata (f.eks. in:title, in:personal, in:pinned)"
         status: "filtrerer etter emnestatus"
         full_search: "starter helsidesøk"
-        full_search_key: "%{modifier} + Enter"
         me: "viser bare innleggene dine"
       advanced:
         title: Avanserte filtre
@@ -2931,8 +2938,6 @@ nb_NO:
         actions: "Massehandlinger"
         move_messages_to_inbox: "Flytt til innboks"
         archive_messages: "Flytt til arkiv"
-        change_notification_level: "Endre varslingsnivå"
-        choose_new_category: "Velg den nye kategorien for emnene:"
         selected_count:
           one: "%{count} valgt"
           other: "%{count} valgt"
@@ -2998,6 +3003,13 @@ nb_NO:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastsatt"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
       no_replies: "Ingen svar ennå."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorert]"
@@ -3005,9 +3017,6 @@ nb_NO:
     share_target:
       new_message: "Ny melding"
     topic:
-      filter_to:
-        one: "%{count} innlegg i emnet"
-        other: "%{count} innlegg i emnet"
       create: "Nytt emne"
       create_long: "Opprett et nytt emne"
       open_draft: "Åpne utkast"
@@ -3139,7 +3148,7 @@ nb_NO:
         back_description: "Gå tilbake til forrige uleste innlegg"
         replies_short: "%{current} / %{total}"
       progress:
-        title: fremgang i emne
+        title: "fremgang i emne"
         jump_prompt_to_date: "til dato"
         jump_prompt_or: "eller"
       notifications:
@@ -3381,10 +3390,8 @@ nb_NO:
           label: "valgt"
           title: "Klikk for å fjerne innlegg fra utvalg"
         select_replies:
-          label: "velg +svar"
           title: "Legg til innlegg og alle dets svar i utvalg"
         select_below:
-          label: "velg +under"
           title: "Legg til innlegg og alle etter det til utvalget"
         delete: fjern valgte
         cancel: avbryt valg
@@ -3416,7 +3423,6 @@ nb_NO:
       reply_as_new_private_message: "Svar som ny melding til de samme mottakerne"
       continue_discussion: "Fortsetter diskusjonen fra %{postLink}:"
       follow_quote: "gå til det siterte innlegget"
-      show_full: "Vis hele innlegget"
       show_hidden: "Vis ignorert innhold."
       deleted_by_author_simple: "(innlegg slettet av forfatter)"
       collapse: "fold sammen"
@@ -3580,14 +3586,14 @@ nb_NO:
           one: "Er du sikker på at du vil slå sammen disse innleggene?"
           other: "Er du sikker på at du vil slå sammen disse %{count} innleggene?"
       revisions:
+        visibility:
+          hidden:
+            title: "Skjult"
         controls:
           first: "Første versjon"
           previous: "Forrige versjon"
           next: "Neste versjon"
           last: "Siste versjon"
-          hide: "Skjul versjon"
-          show: "Vis versjon"
-          destroy: "Slett versjoner"
           destroy_confirm: "Er du sikker på at du vil slette alle versjoner på dette innlegget? Denne handlingen er permanent."
           revert: "Gå tilbake til versjon %{revision}"
           edit_wiki: "Rediger wiki"
@@ -3652,7 +3658,7 @@ nb_NO:
     category:
       none: "(ingen kategori)"
       all: "Alle kategorier"
-      choose: "Kategori&hellip;"
+      choose: "Kategori…"
       edit: "Rediger"
       edit_title: "Rediger denne kategorien"
       edit_dialog_title: "Rediger: %{categoryName}"
@@ -3686,24 +3692,20 @@ nb_NO:
       save_error: Det oppstod en feil ved lagrinen av denne kategorien.
       validations:
         icon_required: "Velg et ikon."
+      description_mode:
+        simple: "Enkel modus"
+      icon_search_placeholder: "Søk…"
       description: "Beskrivelse"
-      icon: "Ikon"
-      emoji: "Emoji"
       background_color: "Farge"
       color_validations:
         cant_be_empty: "kan ikke være tom"
       styles:
         icon: "Ikon"
         emoji: "Emoji"
-        options:
-          icon: "Ikon"
-          emoji: "Emoji"
-      color_placeholder: "Vilkårlig nettfarge"
       delete_confirm: "Er du sikker på at du vil slette denne kategorien?"
       delete_error: "Det oppstod en feil ved å slette denne kategorien."
       no_description: "Legg til en beskrivelse for denne kategorien."
-      description_expand: "Vis mer"
-      description_collapse: "Vis mindre"
+      latest_topics: "Siste emner"
       already_used: "Denne fargen er i bruk av en annen kategori"
       security: "Sikkerhet"
       security_add_group: "Legg til gruppe"
@@ -3850,6 +3852,8 @@ nb_NO:
         left:
           one: "%{count} gjenstående"
           other: "%{count} gjenstående"
+    flagging_profile:
+      action: "Flagg"
     flagging_topic:
       title: "Takk for at du holder fellesskapet vårt sivilisert!"
       action: "Rapporter emne"
@@ -3926,6 +3930,7 @@ nb_NO:
       with_topics: "%{filter} emner"
       with_category: "%{filter} %{category} emner"
       filter:
+        reset: "tilbakestill"
         button:
           label: "Filtrer"
       latest:
@@ -4014,11 +4019,8 @@ nb_NO:
       image_load_error: '<a href="%url%">Bildet</a> kunne ikke lastes.'
     cannot_render_video: Denne videoen kan ikke lages fordi nettleseren din ikke støtter koden.
     keyboard_shortcuts_help:
-      shortcut_key_delimiter_comma: ", "
-      shortcut_key_delimiter_plus: "+"
       shortcut_delimiter_or: "%{shortcut1} eller %{shortcut2}"
       shortcut_delimiter_slash: "%{shortcut1}/%{shortcut2}"
-      shortcut_delimiter_space: "%{shortcut1} %{shortcut2}"
       title: "Tastatursnarveier"
       description_header: "Beskrivelse"
       search_aliases:
@@ -4068,9 +4070,6 @@ nb_NO:
       admin:
         title: "Admin"
     badges:
-      earned_n_times:
-        one: "Har gjort seg fortjent til dette merket"
-        other: "Har gjort seg fortjent til dette merket %{count} ganger"
       granted_on: "Tildelt %{date}"
       title: Merker
       allow_title: "Du kan bruke dette merket som tittel"
@@ -4216,6 +4215,15 @@ nb_NO:
       forward: "Videresend"
       share: "Del"
       dismiss: "Avslå"
+    mobile_tab_bar:
+      new_topic: "Nytt emne"
+      create: "Opprett"
+      more: "Mer"
+      back: "Forrige"
+      topics: "Emner"
+      drafts:
+        one: "Utkast (%{count})"
+        other: "Utkast (%{count})"
     safe_mode:
       enabled: "Sikkert modus er påskrudd, for å skru av sikkert modus, lukk dette nettleservinduet"
     image_removed: "(bilde fjernet)"
@@ -4321,24 +4329,44 @@ nb_NO:
         type_mismatch:
           default: "Skriv inn en gyldig verdi."
           email: "Oppgi en gyldig e-postadresse."
-    table_builder:
-      modal:
-        help:
-          enter_key: "Angi"
-      edit:
-        modal:
-          cancel: "avbryt"
-          create: "Lagre"
-          reason: "Hvorfor endrer du?"
-      spreadsheet:
-        show: "Vis"
-        about: "Om"
     filter:
       description:
         yesterday: "I går"
     discovery:
       headings:
         categories: "Alle kategorier"
+    command_center:
+      clear_input: "Tøm søk"
+      back_to_parent: "Forrige"
+      groups:
+        recent: "Nylig"
+        navigation: "Navigasjon"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "stikkord"
+        users: "Brukere"
+        groups: "Grupper"
+        topics: "Emner"
+        admin: "Admin"
+        reports: "Rapporter"
+        search: "Søk"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nytt emne"
+        log_out: "Logg ut"
+        reply_to_topic: "Svar på emnet"
+        tracking_watching: "Følger"
+        tracking_tracking: "Overvåkning"
+        tracking_regular: "Aktivt medlem"
+        tracking_muted: "Ignorert"
+      subtitles:
+        category: "Kategori"
+        user: "Bruker"
+        group: "Gruppe"
+        admin_page: "Admin"
+        admin_theme: "Drakt"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv for å filtrere…"
     settings: "Instillinger"
@@ -4358,6 +4386,11 @@ nb_NO:
         group_traffic: "Trafikk"
         group_members: "Medlemmer"
         group_other: "Annet"
+        related_items:
+          users:
+            title: "Brukere"
+          labels:
+            user: "Bruker"
       config_sections:
         account:
           title: "Konto"
@@ -4375,10 +4408,10 @@ nb_NO:
           title: "Utvidelser"
       upcoming_changes:
         name: "Navn"
-        enabled: "Aktivert"
+        enabled: "Aktivert?"
+        feedback: "Tilbakemelding"
+        settings: "Innstillinger"
         preview: "Forhåndsvis"
-        enabled_for_options:
-          everyone: "Alle"
         impact_roles:
           admins: "Adminer"
           moderators: "Moderatorer"
@@ -4393,9 +4426,67 @@ nb_NO:
           impact_role_admins: "Adminer"
           impact_role_moderators: "Moderatorer"
           impact_role_staff: "Stab"
+        sort:
+          status: "Status"
+          name: "Navn"
       config:
         developer:
           title: "Utvikler"
+        mcp:
+          tabs:
+            access: "Tilgang"
+            activity: "Aktivitet"
+          overview:
+            status: "Status"
+          access:
+            title: "Tilgang"
+            group: "Gruppe"
+            groups: "Grupper"
+            actions: "Handlinger"
+            edit: "Rediger"
+            delete: "Slett"
+          primitives:
+            group_by_options:
+              provider: "Tilbyder"
+              kind: "Type"
+            provider: "Tilbyder"
+            kind: "Type"
+          clients:
+            actions: "Handlinger"
+            block: "Blokker"
+            presets:
+              custom: "Egendefinert"
+            automatic: "Automatisk"
+          authorizations:
+            user: "Bruker"
+            status: "Status"
+            actions: "Handlinger"
+          activity:
+            time: "Tid"
+            user: "Bruker"
+            duration: "Varighet"
+          values:
+            server_status:
+              disabled: "Deaktivert"
+            client_trust:
+              approved: "Godkjent"
+            authorization_status:
+              active: "Aktiv"
+            activity_outcome:
+              success: "Suksess"
+              error: "Feil"
+            primitive_state:
+              enabled: "Aktivert"
+              disabled: "Deaktivert"
+            primitive_kind:
+              all: "Alle typer"
+            primitive_risk:
+              moderation: "Moderering"
+            filter:
+              all: "Alle"
+          never: "Aldri"
+          actions:
+            revoke: "Trekk tilbake"
         emojis:
           title: "Emoji"
         flags:
@@ -4438,8 +4529,6 @@ nb_NO:
           title: "Sikkerhet"
         spam:
           title: "Spam"
-        user_api:
-          title: "Bruker-API"
         dashboard:
           title: "Dashbord"
         users:
@@ -4487,8 +4576,6 @@ nb_NO:
           title: "Komponenter"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Forhåndsvis innholde i oppsummerings-e-postene som sendes til inaktive brukere"
             templates:
               title: "Maler"
         email_logs:
@@ -4533,29 +4620,13 @@ nb_NO:
           anonymous_human: "Anonym"
       dashboard:
         title: "Dashbord"
-        last_updated: "Dashbord oppdatert:"
-        discourse_last_updated: "Diskurs oppdatert:"
         version: "Versjon"
         up_to_date: "Du har den seneste versjonen!"
         updates_available: "Oppdateringer er tilgjengelige."
-        no_check_performed: "En sjekk for oppdateringer har ikke blitt utført. Verifiser at sidekiq kjører."
-        stale_data: "Det har ikke vært sjekket for oppdateringer på en stund. Sjekk at sidekiq kjører."
-        installed_version: "Installert"
-        github: "GitHub"
-        problems_found: "Noen råd basert på gjeldende sideinnstillinger"
         dismiss_notice: "Ignorer"
         new_features:
           learn_more: "Finn ut mer..."
-        last_checked: "Sist sjekket"
         refresh_problems: "Last inn siden på nytt"
-        no_problems: "Ingen problemer ble funnet."
-        moderators: "Moderatorer:"
-        admins: "Adminer:"
-        silenced: "Dempet:"
-        suspended: "Utestengt:"
-        private_messages_short: "Meldinger"
-        private_messages_title: "Meldinger"
-        mobile_title: "Mobil"
         space_used: "%{usedSize} brukt"
         space_used_and_free: "%{usedSize} (%{freeSize} er ledig)"
         uploads: "Opplastinger"
@@ -4564,20 +4635,7 @@ nb_NO:
           one: "%{count} sikkerhetskopi på %{location}"
           other: "%{count} sikkerhetskopier %{location}"
         lastest_backup: "Siste: %{date}"
-        traffic_short: "Trafikk"
-        traffic: "Applikasjon webforespørsler"
-        page_views: "Sidevisninger"
-        page_views_short: "Sidevisninger"
-        show_traffic_report: "Vis detaljert trafikkrapport"
-        community_health: Samfunnshelse
-        moderators_activity: Moderatoraktivitet
         whats_new_in_discourse: Hva er nytt i Discourse?
-        activity_metrics: Aktivitetsmåling
-        all_reports: "Alle rapporter"
-        general_tab: "Generelt"
-        moderation_tab: "Moderering"
-        security_tab: "Sikkerhet"
-        reports_tab: "Rapporter"
         report_filter_any: "alle"
         disabled: Deaktivert
         timeout_error: Beklager, spørringen tar for lang tid, vennligst velg et kortere tidsrom
@@ -4595,6 +4653,8 @@ nb_NO:
               share: "Del"
             whos_posting:
               staff: "Stab"
+              modal:
+                apply: "Lagre"
             trust_level_pipeline:
               trust_levels:
                 "0": "Ny"
@@ -4607,6 +4667,10 @@ nb_NO:
             table:
               searches: "Søk"
               status: "Status"
+          system:
+            title: "System"
+            status: "Status"
+            discourse_updated: "Diskurs oppdatert"
         reports_section:
           header_action: "Behandle"
           no_data: "Ingen data å vise"
@@ -4617,10 +4681,7 @@ nb_NO:
         site_traffic:
           series:
             anonymous: "Anonym"
-        period:
-          last_7_days: "Siste 7 dager"
-          last_30_days: "Siste 30 dager"
-          custom: "Egendefinert"
+          crawler_learn_more: "Finn ut mer"
         reports:
           trend_title: "%{percent} endring. Nåværende %{current}, var %{prev} i forrige periode."
           today: "I dag"
@@ -4644,9 +4705,13 @@ nb_NO:
           average_for_sample: "Gjennomsnitt for eksempel"
           total: "Totalt siden starten"
           no_data: "Ingen data å vise."
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">Logg for søk</a>'
-            disabled: 'Rapporten for trending av søk er deaktivert. Aktiver <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">logging av søkeord</a> for å samle inn data.'
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} bruker"
+              other: "%{count} brukere"
+            posts_count:
+              one: "%{count} innlegg"
+              other: "%{count} innlegg"
           sort_button: "Sorter etter %{column}"
           sort_ascending: "stigende"
           sort_descending: "synkende"
@@ -4719,7 +4784,6 @@ nb_NO:
         save: "Lagre"
         cancel: "Avbryt"
         continue: "Fortsett"
-        copy_key: "Kopier"
         revoke: "Trekk tilbake"
       api:
         generate_master: "Generer Master API-nøkkel"
@@ -4732,7 +4796,17 @@ nb_NO:
         revoke: "Trekk tilbake"
         show_details: Detaljer
         description: Beskrivelse
+        ip:
+          site: "Nettstedsstandard"
+          default_label: "Nettstedsstandard:"
         save: Lagre
+        expires: Utløper
+        expired: Utløpt
+        never_expires: Aldri
+        expiry:
+          title: Utløper
+          never: Aldri
+          until: "Til %{date}"
         continue: Fortsett
         scopes:
           action: Handling
@@ -4863,7 +4937,6 @@ nb_NO:
             title: "Flere valg"
         themes_and_components:
           breadcrumb_title: "Tilpasse"
-          install: "Installer"
           themes:
             title: "Drakter"
             install: "Installer"
@@ -4935,7 +5008,6 @@ nb_NO:
           title: "Last opp en sikkerhetskopi til denne instansen"
           uploading: "Laster opp…"
           success: "Opplastingen av '%{filename}' var vellykket. Filen blir nå bearbeidet og det vil ta opp til et minutt før den dukker opp i listen."
-          error: "Det oppstod en feil ved opplastingen av '%{filename}': %{message}"
         settings: "Instillinger"
         operations:
           failed: " %{operation} mislyktes. Undersøk loggene."
@@ -5012,9 +5084,6 @@ nb_NO:
           theme_name: "Navn på tema"
           component_name: "Komponent navn"
           themes_intro: "Velg et eksisterende tema eller installer et nytt for å komme i gang"
-          beginners_guide_title: "Begynner guide til å bruke Discourse tema"
-          developers_guide_title: "Utviklers guide til Discourse tema"
-          browse_themes: "Bla gjennom samfunnstemaer"
           customize_desc: "Skreddersy:"
           title: "Drakter"
           create: "Opprett"
@@ -5055,11 +5124,7 @@ nb_NO:
             one: "%{count} valgt"
             other: "%{count} valgt"
           cancel: "Avbryt"
-          broken_theme_tooltip: "Dette temaet har feil i CSS, HTML eller YAML"
-          disabled_component_tooltip: "Denne komponenten har blitt deaktivert"
-          default_theme_tooltip: "Dette temaet er nettstedets standardtema"
           updates_available_tooltip: "Oppdateringer er tilgjengelig for dette temaet"
-          collapse: Fold sammen
           uploads: "Opplastinger"
           no_uploads: "Du kan laste opp effekter tilknyttet din drakt, som skrifter og bilder"
           add_upload: "Legg til opplasting"
@@ -5071,6 +5136,7 @@ nb_NO:
             must_be_unique: "Ugyldig variabelnavn. Må være unikt."
           upload: "Last opp"
           discard: "Forkast"
+          leave: "Forlat"
           delete_upload_confirm: "Slett denne opplastingen? (Draktens CSS kan slutte å virke!)"
           import_web_tip: "Pakkebrønn inneholdende drakt"
           is_private: "Drakten er i et privat git repository"
@@ -5095,6 +5161,7 @@ nb_NO:
             text: "Etter hode"
           footer:
             text: "Fot"
+          email: "E-post"
           embedded_scss:
             text: "Innebygd CSS"
           all_filter: "Alle"
@@ -5176,7 +5243,10 @@ nb_NO:
         user: "Bruker"
         test_email_address: "e-postadresse å teste"
         sent_test: "sendt!"
-        preview_digest_desc: "Forhåndsvis innholde i oppsummerings-e-postene som sendes til inaktive brukere."
+        preview_types:
+          digest: "Sammendrag"
+        preview_default_theme: "Nettstedsstandard"
+        preview_subject: "Emne"
         refresh: "Refresh"
         send_digest_label: "Send dette resultatet til:"
         send_digest: "Send"
@@ -5184,7 +5254,6 @@ nb_NO:
         html: "html"
         text: "tekst"
         html_preview: "Forhåndsvisning av e-innhold"
-        no_result: "Ingen resultater funnet for oppsummering."
         incoming_emails:
           from_address: "Fra"
           to_addresses: "Til"
@@ -5251,6 +5320,8 @@ nb_NO:
           modal_title: "Detaljer"
           no_previous: "Det finnes ingen forrige verdi."
           deleted: "Ingen ny verdi. Posten ble slettet."
+          api_key_allowed_ips_default: "Nettstedsstandard"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             delete_user: "slett bruker"
             change_trust_level: "endre tillitsnivå"
@@ -5418,11 +5489,19 @@ nb_NO:
               key: "største"
             type:
               key: "type"
+        localizations:
+          title: "Oversettelser"
+          unknown_source_language: "Ukjent"
       impersonate:
         title: "Fremstå som"
         help: "Bruk dette verktøyet for å fremstå som en annen bruker for feilsøking. Du må logge ut når du er ferdig."
         not_found: "Den brukeren kunne ikke bli funnet."
         invalid: "Beklager, du kan ikke gi deg ut for å være den brukeren."
+      bot_roles:
+        timeframe:
+          custom: "Egendefinert dato og tid"
+          forever: "For alltid"
+        until: "Til %{date}"
       users:
         title: "Brukere"
         create: "Legg til admin-bruker"
@@ -5447,6 +5526,9 @@ nb_NO:
           silenced: "Dempet"
           staged: "Arrangert"
         approved: "Godkjent?"
+        bots:
+          name: "Navn"
+          username: "Brukernavn"
         titles:
           active: "Aktive brukere"
           pending: "Brukere som venter på evaluering"
@@ -5471,16 +5553,12 @@ nb_NO:
         suspend_reason: "Begrunnelse"
         suspend_reason_title: "Bannlysningsgrunn"
         suspend_message: "E-postmelding"
-        suspend_message_placeholder: "Alternativt, kan du detaljere bannlysningen og det vil bli sendt per e-post til brukeren."
         suspended_by: "Utestengt av"
         silence_reason: "Grunn"
         silenced_by: "Dempet av"
         silence_modal_title: "Demp bruker"
         silence_duration: "Hvor lenge skal brukeren dempes?"
-        silence_reason_label: "Hvorfor forstummer du denne brukeren?"
         silence_reason_placeholder: "Årsak til demping"
-        silence_message: "E-postmelding"
-        silence_message_placeholder: "(la stå tom for forvalgt melding)"
         suspended_until: "(til %{until})"
         cant_suspend: "Brukeren kan ikke utestenges."
         penalty_post_actions: "Hva ønsker du å gjøre med det assosierte innlegg"
@@ -5498,7 +5576,6 @@ nb_NO:
         admin: "Admin?"
         suspended: "Utestengt?"
         staged: "Arrangert?"
-        show_admin_profile: "Admin"
         show_public_profile: "Vis offentlig profil"
         action_logs: "Handlingslogger"
         ip_lookup: "IP Lookup"
@@ -5586,9 +5663,7 @@ nb_NO:
         suspend_modal_title: "Steng ute bruker"
         trust_level_2_users: "Brukere på tillitsnivå 2"
         trust_level_3_requirements: "Krav til tillitsnivå 3"
-        trust_level_locked_tip: "tillitsnivå er låst, systemet vil ikke forfremme eller degradere bruker"
-        lock_trust_level: "Lås tillitsnivå"
-        unlock_trust_level: "Lås opp tillitsnivå"
+        trust_level_automatic: "Automatisk"
         silenced_count: "Dempet"
         suspended_count: "Utestengt"
         other_matches_list:
@@ -5659,12 +5734,13 @@ nb_NO:
           confirm: "Bekreftelse"
           dropdown: "Nedtrekk"
       site_text:
-        search: "Søk etter tekst du ønsker å endre"
+        search_label: "Søk"
+        preview:
+          default: "Forvalg"
+        theme_disabled: "Deaktivert"
+        filters: "Filter"
         edit: "Endre"
-        revert: "Tilbakestill endringer"
         revert_confirm: "Er du sikker på at du ønsker å tilbakestille dine endringer?"
-        go_back: "Tilbake til søk"
-        recommended: "Skreddersøm av følgende tekst for å kle dine behov anbefales:"
         show_overriden: "Bare vis overstyrte"
         outdated:
           dismiss: "Avslå"
@@ -5677,6 +5753,33 @@ nb_NO:
       site_settings:
         nav_title: "Instillinger"
         no_results: "Ingen treff funnet."
+        sections:
+          ungrouped: "Annet"
+        units:
+          days:
+            one: "dag"
+            other: "dager"
+          hours:
+            one: "time"
+            other: "timer"
+          minutes:
+            one: "minutt"
+            other: "minutter"
+          months:
+            one: "måned"
+            other: "måneder"
+          percent:
+            one: "prosent"
+            other: "prosent"
+          posts:
+            one: "innlegg"
+            other: "innlegg"
+          topics:
+            one: "emne"
+            other: "emner"
+          users:
+            one: "bruker"
+            other: "brukere"
         clear_filter: "Tøm"
         add_url: "legg til URL"
         add_host: "legg til vert"
@@ -5738,7 +5841,7 @@ nb_NO:
           modal_title: Merkegrupper
         granted_by: Tildelt av
         granted_at: Tildelt
-        reason_help: (En lenke til et innlegg eller emne)
+        reason_help: En lenke til et innlegg eller emne
         save: Lagre
         delete: Slett
         delete_confirm: Er du sikker på at du vil slette dette merket?

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
@@ -44,21 +43,17 @@ export default class TopicTitle extends Component {
   <template>
     {{! eslint-disable ember/template-no-invalid-interactive }}
     <div
+      class="container"
+      id="topic-title"
       {{on "keydown" this.keyDown}}
       {{dObserveIntersection this.handleIntersectionChange}}
       {{willDestroy this.handleTitleDestroy}}
-      id="topic-title"
-      class="container"
     >
       <div class="title-wrapper">
         {{yield}}
       </div>
 
-      <PluginOutlet
-        @name="topic-title"
-        @connectorTagName="div"
-        @outletArgs={{lazyHash model=@model}}
-      />
+      <PluginOutlet @name="topic-title" @outletArgs={{lazyHash model=@model}} />
     </div>
   </template>
 }

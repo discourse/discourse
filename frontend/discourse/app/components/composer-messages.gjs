@@ -1,10 +1,8 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import EmberObject, { action, computed } from "@ember/object";
+import EmberObject, { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
-import { tagName } from "@ember-decorators/component";
+import { service } from "@ember/service";
 import ComposerMessage from "discourse/components/composer-message";
 import ShareTopic from "discourse/components/modal/share-topic";
 import { ajax } from "discourse/lib/ajax";
@@ -18,87 +16,151 @@ import LinkLookup from "discourse/lib/link-lookup";
 import { userPath } from "discourse/lib/url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
-import { autoTrackedArray } from "../lib/tracked-tools";
+import { autoTrackedArray } from "../lib/tracked-tools.ts";
 
 let _messagesCache = {};
-let _educationMessageShown = false;
 
 export function resetComposerMessagesCache() {
   _messagesCache = {};
-  _educationMessageShown = false;
 }
 
-function visibleMessages(messages) {
-  if (!_educationMessageShown) {
-    return messages?.content || [];
-  }
-
-  return messages?.content?.filter((msg) => msg.id !== "education") || [];
-}
-
-@tagName("")
+/**
+ * @typedef {import("discourse/models/rest").default & { id: number, topic: import("discourse/models/topic").default, blurb: string, created_at: string, url: string }} SimilarComposerTopic
+ * @typedef {EmberObject & { id?: string, templateName: string, extraClass?: string, title?: string, body?: string | import("@ember/template").TrustedHTML, wait_for_typing?: boolean, hide_if_whisper?: boolean, reply_username?: string | null, similarTopics?: SimilarComposerTopic[] }} ComposerPopupMessage
+ */
 export default class ComposerMessages extends Component {
+  @service appEvents;
+  @service currentUser;
+  @service siteSettings;
+
   @tracked showShareModal;
+
+  /** @type {SimilarComposerTopic[] | null} */
   @autoTrackedArray similarTopics = null;
+
+  /** @type {ComposerPopupMessage[] | null} */
   @autoTrackedArray messages = null;
 
   checkedMessages = false;
+
+  /** @type {Record<string, ComposerPopupMessage | undefined> | null} */
   messagesByTemplate = null;
+
+  /** @type {ComposerPopupMessage[] | null} */
   queuedForTyping = null;
+
+  /** @type {string | null} */
   usersNotSeen = null;
   recipientNames = [];
 
+  /** @type {string | null} */
   _lastSimilaritySearch = null;
+
+  /** @type {ComposerPopupMessage | null} */
   _similarTopicsMessage = null;
 
-  @computed("composer.viewOpenOrFullscreen")
-  get hidden() {
-    return !this.composer?.viewOpenOrFullscreen;
-  }
-
-  didInsertElement() {
-    super.didInsertElement(...arguments);
+  constructor() {
+    super(...arguments);
 
     this.appEvents.on("composer:typed-reply", this, this._typedReply);
     this.appEvents.on("composer:opened", this, this._findMessages);
     this.appEvents.on("composer:find-similar", this, this._findSimilar);
     this.appEvents.on("composer-messages:close", this, this._closeTop);
     this.appEvents.on("composer-messages:create", this, this._create);
-    this.appEvents.on("composer:saved", this, this._resetEducationMessageState);
     this.reset();
   }
 
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
+  willDestroy() {
+    super.willDestroy(...arguments);
 
     this.appEvents.off("composer:typed-reply", this, this._typedReply);
     this.appEvents.off("composer:opened", this, this._findMessages);
     this.appEvents.off("composer:find-similar", this, this._findSimilar);
     this.appEvents.off("composer-messages:close", this, this._closeTop);
     this.appEvents.off("composer-messages:create", this, this._create);
-    this.appEvents.off(
-      "composer:saved",
-      this,
-      this._resetEducationMessageState
-    );
+  }
+
+  get composer() {
+    return this.args.composer;
+  }
+
+  get hidden() {
+    return !this.composer?.viewOpenOrFullscreen;
+  }
+
+  get shareModalData() {
+    const { topic } = this.composer;
+    return {
+      topic,
+      category: topic.category,
+      allowInvites:
+        topic.details.can_invite_to &&
+        !topic.archived &&
+        !topic.closed &&
+        !topic.deleted,
+    };
+  }
+
+  // Resets all active messages.
+  // For example if composing a new post.
+  reset() {
+    this.messages = [];
+    this.messagesByTemplate = {};
+    this.queuedForTyping = [];
+    this.checkedMessages = false;
+    this.similarTopics = [];
+  }
+
+  @action
+  closeMessage(message, event) {
+    event?.preventDefault();
+    this._removeMessage(message);
+  }
+
+  @action
+  hideMessage(message) {
+    this._removeMessage(message);
+
+    // kind of hacky but the visibility depends on this
+    this.messagesByTemplate[message.templateName] = undefined;
+  }
+
+  @action
+  popup(message) {
+    if (this.messages.length) {
+      return;
+    }
+
+    if (!this.messagesByTemplate[message.templateName]) {
+      this.messages.push(message);
+      this.args.setMessageCount?.(this.messages.length);
+      this.messagesByTemplate[message.templateName] = message;
+    }
+  }
+
+  @action
+  switchPM(message) {
+    this.composer.set("action", "privateMessage");
+    this.composer.set("targetRecipients", message.reply_username);
+    this._removeMessage(message);
   }
 
   _closeTop() {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
     this.messages.pop();
-    this.set("messageCount", this.messages.length);
+    this.args.setMessageCount?.(this.messages.length);
   }
 
   _removeMessage(message) {
     removeValueFromArray(this.messages, message);
-    this.set("messageCount", this.messages.length);
+    this.args.setMessageCount?.(this.messages.length);
   }
 
   _create(info) {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -108,27 +170,11 @@ export default class ComposerMessages extends Component {
     });
   }
 
-  _resetEducationMessageState() {
-    _educationMessageShown = false;
-  }
-
-  // Resets all active messages.
-  // For example if composing a new post.
-  reset() {
-    this.setProperties({
-      messages: [],
-      messagesByTemplate: {},
-      queuedForTyping: [],
-      checkedMessages: false,
-      similarTopics: [],
-    });
-  }
-
   // Called after the user has typed a reply.
   // Some messages only get shown after being typed.
   @debounce(INPUT_DELAY)
   async _typedReply() {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -141,10 +187,6 @@ export default class ComposerMessages extends Component {
       }
 
       this.popup(msg);
-
-      if (msg.id === "education") {
-        _educationMessageShown = true;
-      }
     }
 
     if (this.composer.privateMessage) {
@@ -185,7 +227,7 @@ export default class ComposerMessages extends Component {
           }
         );
 
-        if (this.isDestroying || this.isDestroyed) {
+        if (this.isDestroying) {
           return;
         }
 
@@ -193,7 +235,7 @@ export default class ComposerMessages extends Component {
           response.user_count > 0 &&
           this.usersNotSeen !== response.usernames.join("-")
         ) {
-          this.set("usersNotSeen", response.usernames.join("-"));
+          this.usersNotSeen = response.usernames.join("-");
           this.messagesByTemplate["education"] = undefined;
 
           let usernames = [];
@@ -225,7 +267,7 @@ export default class ComposerMessages extends Component {
   }
 
   async _findSimilar() {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -269,7 +311,7 @@ export default class ComposerMessages extends Component {
       raw,
     });
 
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -285,7 +327,7 @@ export default class ComposerMessages extends Component {
 
   // Figure out if there are any messages that should be displayed above the composer.
   async _findMessages() {
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -312,7 +354,7 @@ export default class ComposerMessages extends Component {
       messages = _messagesCache.messages;
     } else {
       messages = await this.composer.store.find("composer-message", args);
-      if (this.isDestroying || this.isDestroyed) {
+      if (this.isDestroying) {
         return;
       }
 
@@ -322,68 +364,18 @@ export default class ComposerMessages extends Component {
     // Checking composer messages on replies can give us a list of links to check for
     // duplicates
     if (messages.extras?.duplicate_lookup) {
-      this.addLinkLookup(new LinkLookup(messages.extras.duplicate_lookup));
+      this.args.addLinkLookup(new LinkLookup(messages.extras.duplicate_lookup));
     }
 
-    this.set("checkedMessages", true);
+    this.checkedMessages = true;
 
-    visibleMessages(messages).forEach((msg) => {
+    (messages?.content || []).forEach((msg) => {
       if (msg.wait_for_typing) {
         addUniqueValueToArray(this.queuedForTyping, msg);
       } else {
         this.popup(msg);
-        if (msg.id === "education") {
-          _educationMessageShown = true;
-        }
       }
     });
-  }
-
-  @action
-  closeMessage(message, event) {
-    event?.preventDefault();
-    this._removeMessage(message);
-  }
-
-  @action
-  hideMessage(message) {
-    this._removeMessage(message);
-
-    // kind of hacky but the visibility depends on this
-    this.messagesByTemplate[message.templateName] = undefined;
-  }
-
-  @action
-  popup(message) {
-    if (this.messages.length) {
-      return;
-    }
-
-    if (!this.messagesByTemplate[message.templateName]) {
-      this.messages.push(message);
-      this.set("messageCount", this.messages.length);
-      this.messagesByTemplate[message.templateName] = message;
-    }
-  }
-
-  get shareModalData() {
-    const { topic } = this.composer;
-    return {
-      topic,
-      category: topic.category,
-      allowInvites:
-        topic.details.can_invite_to &&
-        !topic.archived &&
-        !topic.closed &&
-        !topic.deleted,
-    };
-  }
-
-  @action
-  switchPM(message) {
-    this.composer.set("action", "privateMessage");
-    this.composer.set("targetRecipients", message.reply_username);
-    this._removeMessage(message);
   }
 
   <template>
@@ -396,8 +388,8 @@ export default class ComposerMessages extends Component {
     >
       {{#each this.messages as |message|}}
         <ComposerMessage
-          @message={{message}}
           @closeMessage={{this.closeMessage}}
+          @message={{message}}
           @shareModal={{fn (mut this.showShareModal) true}}
           @switchPM={{this.switchPM}}
         />

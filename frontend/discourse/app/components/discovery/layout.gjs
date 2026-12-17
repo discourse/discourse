@@ -25,12 +25,12 @@ export default class Layout extends Component {
   }
 
   <template>
-    <ConditionalWrap @when={{this.hasSidebarLayout}} @class="discovery-layout">
+    <ConditionalWrap @class="discovery-layout" @when={{this.hasSidebarLayout}}>
       <DiscourseBanner />
 
       <ConditionalWrap
-        @when={{this.hasSidebarLayout}}
         @class="discovery-layout__category-header"
+        @when={{this.hasSidebarLayout}}
       >
         {{#if @model.category}}
           <CategoryReadOnlyBanner
@@ -42,20 +42,19 @@ export default class Layout extends Component {
 
       {{#if (has-block "aboveNavigation")}}
         <ConditionalWrap
-          @when={{this.hasSidebarLayout}}
           @class="discovery-layout__above-navigation"
+          @when={{this.hasSidebarLayout}}
         >
           {{yield to="aboveNavigation"}}
         </ConditionalWrap>
       {{/if}}
 
       <ConditionalWrap
-        @when={{this.hasSidebarLayout}}
         @class="discovery-layout__navigation"
+        @when={{this.hasSidebarLayout}}
       >
         <PluginOutlet
           @name="discovery-list-controls-above"
-          @connectorTagName="div"
           @outletArgs={{lazyHash
             category=@model.category
             tag=@model.tag
@@ -65,7 +64,6 @@ export default class Layout extends Component {
         <div class="list-controls">
           <PluginOutlet
             @name="discovery-navigation-bar-above"
-            @connectorTagName="div"
             @outletArgs={{lazyHash category=@model.category tag=@model.tag}}
           />
           <div class="container">
@@ -75,12 +73,11 @@ export default class Layout extends Component {
       </ConditionalWrap>
 
       <ConditionalWrap
-        @when={{this.hasSidebarLayout}}
         @class="discovery-layout__content"
+        @when={{this.hasSidebarLayout}}
       >
         <PluginOutlet
           @name="discovery-above"
-          @connectorTagName="div"
           @outletArgs={{lazyHash
             category=@model.category
             tag=@model.tag
@@ -89,8 +86,8 @@ export default class Layout extends Component {
         />
 
         <ConditionalWrap
-          @when={{this.hasSidebarLayout}}
           @class="discovery-layout__list"
+          @when={{this.hasSidebarLayout}}
         >
           <div class={{dConcatClass "container list-container" @listClass}}>
             <div class="row full-width">
@@ -118,11 +115,9 @@ export default class Layout extends Component {
                     tag=@model.tag
                     model=@model
                   }}
-                  @defaultGlimmer={{true}}
                 >
                   <PluginOutlet
                     @name="discovery-list-container-top"
-                    @connectorTagName="span"
                     @outletArgs={{lazyHash
                       category=@model.category
                       tag=@model.tag
@@ -146,7 +141,6 @@ export default class Layout extends Component {
 
         <PluginOutlet
           @name="discovery-below"
-          @connectorTagName="div"
           @outletArgs={{lazyHash category=@model.category tag=@model.tag}}
         />
       </ConditionalWrap>

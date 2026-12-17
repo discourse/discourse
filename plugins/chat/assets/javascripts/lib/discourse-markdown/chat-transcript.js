@@ -1,16 +1,15 @@
 import { performEmojiUnescape } from "pretty-text/emoji";
+import escape from "discourse/lib/escape";
 import { i18n } from "discourse-i18n";
 
 // NOTE: When updating this file you also must consider the ProseMirror rich editor extension
 // for chat transcripts, because it manually constructs the same HTML structure as this rule.
 
-let customMarkdownCookFn;
-
-const chatTranscriptRule = {
+const createChatTranscriptRule = (getCookFunction) => ({
   tag: "chat",
 
   replace: function (state, tagInfo, content) {
-    // Shouldn't really happen but we don't want to break rendering if it does
+    const customMarkdownCookFn = getCookFunction();
     if (!customMarkdownCookFn) {
       return;
     }
@@ -27,6 +26,9 @@ const chatTranscriptRule = {
     const channelId = tagInfo.attrs.channelId;
     const threadId = tagInfo.attrs.threadId;
     const threadTitle = tagInfo.attrs.threadTitle;
+    // names a transcript that didn't come from a chat channel; never linked
+    const source = tagInfo.attrs.source;
+    const sourceType = tagInfo.attrs.sourceType;
     const channelLink = channelId
       ? options.getURL(`/chat/c/-/${channelId}`)
       : null;
@@ -65,7 +67,7 @@ const chatTranscriptRule = {
 
       channelToken.content = i18n("chat.quote.original_channel", {
         channel: unescapedChannelName,
-        channelLink,
+        channelLink: channelLink && escape(channelLink),
       });
       state.push("div_chat_transcript_meta_close", "div", -1);
     }
@@ -145,6 +147,14 @@ const chatTranscriptRule = {
 
     if (channelId) {
       wrapperDivToken.attrs.push(["data-channel-id", channelId]);
+    }
+
+    if (source) {
+      wrapperDivToken.attrs.push(["data-source", source]);
+    }
+
+    if (sourceType) {
+      wrapperDivToken.attrs.push(["data-source-type", sourceType]);
     }
 
     if (multiQuote) {
@@ -338,9 +348,11 @@ const chatTranscriptRule = {
     state.push("div_chat_transcript_wrap_close", "div", -1);
     return true;
   },
-};
+});
 
 export function setup(helper) {
+  let customMarkdownCookFn;
+
   helper.allowList([
     "svg[class=fa d-icon d-icon-discourse-threads svg-icon svg-node]",
     "use[href=#discourse-threads]",
@@ -360,6 +372,8 @@ export function setup(helper) {
     "div[data-message-id]",
     "div[data-channel-name]",
     "div[data-channel-id]",
+    "div[data-source]",
+    "div[data-source-type]",
     "div[data-username]",
     "div[data-datetime]",
     "a.chat-transcript-channel",
@@ -374,7 +388,10 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     if (md.options.discourse.features["chat-transcript"]) {
-      md.block.bbcode.ruler.push("chat-transcript", chatTranscriptRule);
+      md.block.bbcode.ruler.push(
+        "chat-transcript",
+        createChatTranscriptRule(() => customMarkdownCookFn)
+      );
     }
   });
 
@@ -384,6 +401,7 @@ export function setup(helper) {
     }
 
     const chatAdditionalOpts = opts.discourse.additionalOptions.chat;
+    const featuresOverride = chatAdditionalOpts.limited_pretty_text_features;
 
     // We need to be able to quote images from chat, but the image rule is usually
     // banned for chat messages
@@ -392,7 +410,10 @@ export function setup(helper) {
 
     generateCookFunction(
       {
-        featuresOverride: chatAdditionalOpts.limited_pretty_text_features,
+        lazy: true,
+        featuresOverride: opts.discourse.enableEmojiShortcuts
+          ? featuresOverride.concat("emojiShortcuts")
+          : featuresOverride,
         markdownItRules,
         hashtagLookup: opts.discourse.hashtagLookup,
         hashtagTypesInPriorityOrder:

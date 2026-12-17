@@ -8,18 +8,14 @@ import { modifier } from "ember-modifier";
 import {
   isVirtualizationEnabled,
   keyFor,
+  type VirtualItem,
+  type VirtualKey,
+  type VirtualRange,
+  type VisibleRange,
 } from "discourse/ui-kit/-internals/windowing/virtualizer";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dElement from "discourse/ui-kit/helpers/d-element";
 import dVirtualizer from "discourse/ui-kit/modifiers/d-virtualizer";
-
-/** A single measured/positioned row as published by the engine. */
-interface VirtualItem {
-  key: number | string | bigint;
-  index: number;
-  start: number;
-  size: number;
-}
 
 /**
  * The positioning modifier, applied as `{{row.place row.start row.index}}`. Its
@@ -44,12 +40,13 @@ type PlaceModifier = ModifierLike<{
 interface RowContext<T> {
   item: T;
   index: number;
-  key: number | string | bigint;
+  key: VirtualKey;
   start: number;
   size: number;
   /**
-   * Positions the row (absolute + `translateY`) when windowing; inert in the
-   * render-all fallback. Apply with the row's offset and index:
+   * Positions leading sticky rows with `sticky` and other windowed rows with
+   * absolute positioning + `translateY`. Inert in the render-all fallback.
+   * Apply with the row's offset and index:
    * `{{row.place row.start row.index}}`.
    *
    * Apply it BEFORE {@link measure}. It stamps the `data-index` that measurement
@@ -61,7 +58,7 @@ interface RowContext<T> {
    * AFTER {@link place} — a row reached before its `data-index` is stamped cannot be
    * identified, so it is skipped and keeps rendering at `@estimateSize`.
    */
-  measure: ModifierLike<HTMLElement>;
+  measure: ModifierLike<{ Element: HTMLElement }>;
   /**
    * The row's `aria-posinset`, or undefined when `@itemRole` is not a role that
    * defines it. Meaningful only when every entry in `@items` is a real row: a
@@ -76,7 +73,9 @@ interface RowContext<T> {
 /** The imperative handle registered via `@onRegisterApi`. */
 export interface DVirtualListApi {
   /**
-   * Scroll a row into view.
+   * Scroll a row into view. Without an alignment, or with `"auto"`, the list moves
+   * only as far as the row needs, except that a row taller than the viewport less
+   * the gap below it shows from its start.
    *
    * @param index - Absolute index in `@items`.
    * @param opts - Placement within the viewport, and how to animate getting there.
@@ -159,16 +158,6 @@ export interface DVirtualListApi {
   readonly isScrolling: boolean;
 }
 
-interface VisibleRange {
-  startIndex: number;
-  endIndex: number;
-}
-
-interface VirtualRange extends VisibleRange {
-  overscan: number;
-  count: number;
-}
-
 /** The visible range plus the total item count, passed to an edge callback. */
 interface EdgeInfo extends VisibleRange {
   count: number;
@@ -229,8 +218,9 @@ interface DVirtualListSignature<T> {
      * A list container keeps its native markers unless it also carries a `@role`,
      * since suppressing them costs the implicit list semantics some screen readers
      * derive from the marker. The container's own box spacing is zeroed either
-     * way, so a consumer that wants visible markers owns both `list-style` and the
-     * indent they need.
+     * way, apart from the gap `--d-virtual-list-padding-block` adds before the
+     * first row and after the last, so a consumer that wants visible markers owns
+     * both `list-style` and the indent they need.
      */
     as?: string;
     /** Gives consumers a stable hook for sizing and styling the scroll viewport. */
@@ -274,7 +264,8 @@ interface DVirtualListSignature<T> {
     /**
      * Distance from the end, in px, that still counts as resting at the end.
      * Governs whether `@anchor="bottom"` follows an append, and whether a row
-     * resize preserves the at-end position.
+     * resize preserves the at-end position. A top-anchored list resting at its
+     * start stays there, even when it is short enough to also be at its end.
      *
      * Defaults to the engine's own 1px, which means "exactly at the end". A
      * bottom-anchored list almost always wants this higher, so that a reader
@@ -296,6 +287,14 @@ interface DVirtualListSignature<T> {
     /** Alignment for `@initialIndex` within the viewport. Default `"start"`. */
     initialAlign?: "start" | "center" | "end" | "auto";
     /**
+     * Number of leading rows kept mounted and sticky at the top while windowing.
+     * Rows must be contiguous from index zero; consumers supply their background.
+     * The render-all fallback keeps these rows in normal flow. Sticky rows are
+     * always kept mounted, so they need no `@keepMounted` entry. `@keepMounted`
+     * alone only keeps rows in the DOM; it never makes them visible.
+     */
+    stickyCount?: number;
+    /**
      * Extends the default window with extra absolute indices to keep mounted.
      *
      * REACTIVITY CONTRACT: pass a NEW function whenever any closed-over input
@@ -311,10 +310,10 @@ interface DVirtualListSignature<T> {
      *
      * This is also the mechanism for keeping a row mounted that must not be
      * destroyed while scrolled out of the window. A consumer managing focus or a
-     * roving tabindex has to pin the active index, or scrolling past it unmounts
+     * roving tabindex has to keep the active index mounted, or scrolling past it unmounts
      * the focused element and focus falls back to the document.
      */
-    pinnedIndices?: (
+    keepMounted?: (
       indices: readonly number[],
       range: VirtualRange
     ) => readonly number[];
@@ -401,6 +400,25 @@ interface DVirtualListSignature<T> {
  * The consumer must give the outer viewport a nonzero height. Without one,
  * windowing has no visible area and renders no rows.
  *
+ * For space before the first row and after the last, set
+ * `--d-virtual-list-padding-block` on the list, its viewport or an ancestor, in
+ * any length unit. A row revealed by scrolling or the keyboard stops that far
+ * from the viewport's edge too, except that one taller than the viewport less
+ * that gap shows from its start, one gap below the top edge. An empty list gets no gap, so space the `empty`
+ * block yourself.
+ *
+ * The token is read on mount and when the viewport's size changes. After
+ * changing it any other way, such as by toggling a class, call
+ * `remeasureViewport()`. Don't pad the viewport itself: its block padding is
+ * held at zero.
+ *
+ * `@stickyCount` keeps that many leading rows mounted and stacked at the top while
+ * scrolling. Put these rows first in `@items` and give them an opaque background.
+ * Their measured height reserves scroll padding so revealed rows remain below them.
+ * Leave the viewport room for the pinned rows, a row and the gap below it, or a
+ * revealed row's start can stay behind the pinned rows.
+ * The render-all fallback leaves every row in normal flow.
+ *
  * Simple consumers yield content and let the primitive wrap it in a measured,
  * `@itemRole`-stamped row. A consumer that needs native row elements passes
  * `@ownedRow` and renders the element itself, applying both
@@ -456,6 +474,7 @@ export default class DVirtualList<T> extends Component<
     }
     element.style.position = "relative";
   });
+
   /**
    * Registers a row for height measurement. Runs on insert and re-runs only when
    * the api handle arrives — NOT per-render, so it does not re-measure on every
@@ -467,6 +486,7 @@ export default class DVirtualList<T> extends Component<
   measureRow = modifier((element: HTMLElement) => {
     this._api?.measureElement(element);
   });
+
   /**
    * Positions one row: stamps `data-index` (the engine reads it to identify the
    * row) and, while windowing, positions the row absolutely at its virtual
@@ -487,8 +507,21 @@ export default class DVirtualList<T> extends Component<
         element.style.removeProperty("top");
         element.style.removeProperty("inset-inline");
         element.style.removeProperty("transform");
+        element.style.removeProperty("z-index");
         return;
       }
+      if (index < (this.args.stickyCount ?? 0)) {
+        element.style.position = "sticky";
+        // Row offsets include the gap before the list, but a pinned row sticks
+        // at the scroller's edge.
+        element.style.top = `${start - this._paddingStart}px`;
+        element.style.zIndex = "1";
+        element.style.removeProperty("transform");
+        element.style.removeProperty("inset-inline");
+        return;
+      }
+      element.style.removeProperty("top");
+      element.style.removeProperty("z-index");
       element.style.position = "absolute";
       // `top: 0` pins the translate base to the container origin; without it the
       // row translates from its browser-computed static position (nonzero for a
@@ -498,6 +531,21 @@ export default class DVirtualList<T> extends Component<
       element.style.transform = `translateY(${start}px)`;
     }
   );
+
+  /**
+   * The last published context of each mounted row. A row whose context is unchanged gets the
+   * same object back, so a publish caused by other rows never re-renders it: a block's markup
+   * stays the same nodes, and a click pressed on one still lands.
+   */
+  #rowContexts = new Map<VirtualKey, RowContext<T>>();
+
+  /**
+   * The gap before the first row, as last published. Tracked so pinned rows move
+   * when it changes, even if a row's `start` stays the same, as when the gap grows
+   * by exactly as much as a pinned row above shrinks.
+   */
+  @tracked _paddingStart = 0;
+
   @tracked _api: DVirtualListApi | null = null;
 
   @tracked _virtualItems: readonly VirtualItem[] = [];
@@ -512,52 +560,15 @@ export default class DVirtualList<T> extends Component<
   }
 
   get rows(): Array<RowContext<T>> {
-    if (!this.virtualizationActive) {
-      // Test / fallback path: render every item in normal flow, no windowing.
-      // `keyFor` is the SAME helper the modifier's `getItemKey` uses, so a row keys
-      // identically here and in the windowed path.
-      return this.args.items.map((item, index) => {
-        const key = keyFor(item, this.args.key);
-        return this.#rowContext(item, index, key, 0, 0);
-      });
+    const rows = this.#buildRows();
+    // Forget rows that left, so the cache stays the size of the mounted set.
+    const mounted = new Set(rows.map((row) => row.key));
+    for (const key of this.#rowContexts.keys()) {
+      if (!mounted.has(key)) {
+        this.#rowContexts.delete(key);
+      }
     }
-
-    // The window is published from the modifier's after-render flush, so during
-    // the render in which `@items` shrank it still describes the PREVIOUS list.
-    // Dropping the rows that no longer exist keeps `items[index]` from handing a
-    // consumer `undefined` for the one pass before the next flush lands.
-    return this._virtualItems
-      .filter((vi) => vi.index < this.args.items.length)
-      .map((vi) =>
-        this.#rowContext(
-          this.args.items[vi.index],
-          vi.index,
-          vi.key,
-          vi.start,
-          vi.size
-        )
-      );
-  }
-
-  #rowContext(
-    item: T,
-    index: number,
-    key: number | string | bigint,
-    start: number,
-    size: number
-  ): RowContext<T> {
-    return {
-      item,
-      index,
-      key,
-      start,
-      size,
-      // Absolute position in the full backing array, never the window offset.
-      posinset: this.positionAwareItems ? index + 1 : undefined,
-      setSize: this.setSize,
-      place: this.placeRow,
-      measure: this.measureRow,
-    };
+    return rows;
   }
 
   /** Whether `@itemRole` is one of the roles that defines position attributes. */
@@ -614,7 +625,11 @@ export default class DVirtualList<T> extends Component<
     virtualItems: readonly VirtualItem[];
     totalSize: number;
     range: VisibleRange | null;
+    paddingStart: number;
   }) {
+    if (state.paddingStart !== this._paddingStart) {
+      this._paddingStart = state.paddingStart;
+    }
     this._virtualItems = state.virtualItems;
   }
 
@@ -643,16 +658,77 @@ export default class DVirtualList<T> extends Component<
     this.args.onRegisterApi?.(api);
   }
 
+  #buildRows(): Array<RowContext<T>> {
+    if (!this.virtualizationActive) {
+      // Test / fallback path: render every item in normal flow, no windowing.
+      // `keyFor` is the SAME helper the modifier's `getItemKey` uses, so a row keys
+      // identically here and in the windowed path.
+      return this.args.items.map((item, index) => {
+        const key = keyFor(item, this.args.key);
+        return this.#rowContext(item, index, key, 0, 0);
+      });
+    }
+
+    // The window is published from the modifier's after-render flush, so during
+    // the render in which `@items` shrank it still describes the PREVIOUS list.
+    // Dropping the rows that no longer exist keeps `items[index]` from handing a
+    // consumer `undefined` for the one pass before the next flush lands.
+    return this._virtualItems
+      .filter((vi) => vi.index < this.args.items.length)
+      .map((vi) =>
+        this.#rowContext(
+          this.args.items[vi.index],
+          vi.index,
+          vi.key,
+          vi.start,
+          vi.size
+        )
+      );
+  }
+
+  /** Returns the row's previous context when nothing in it changed, so the row is not re-rendered. */
+  #rowContext(
+    item: T,
+    index: number,
+    key: VirtualKey,
+    start: number,
+    size: number
+  ): RowContext<T> {
+    const context: RowContext<T> = {
+      item,
+      index,
+      key,
+      start,
+      size,
+      // Absolute position in the full backing array, never the window offset.
+      posinset: this.positionAwareItems ? index + 1 : undefined,
+      setSize: this.setSize,
+      place: this.placeRow,
+      measure: this.measureRow,
+    };
+    const last = this.#rowContexts.get(key);
+    if (
+      last &&
+      (Object.keys(context) as Array<keyof RowContext<T>>).every((field) =>
+        Object.is(last[field], context[field])
+      )
+    ) {
+      return last;
+    }
+    this.#rowContexts.set(key, context);
+    return context;
+  }
+
   <template>
     {{! The outer viewport is the scroll element; the modifier drives it. The
         consumer's role and splattributes go on the inner container, so the
         semantic element owns them. This element takes a role only to carry its own
         name. Size this viewport from CSS. }}
     <div
-      class={{dConcatClass "d-virtual-list" @viewportClass}}
-      role={{this.viewportRole}}
       aria-label={{if @viewportLabel @viewportLabel}}
       aria-labelledby={{if @viewportLabelledBy @viewportLabelledBy}}
+      class={{dConcatClass "d-virtual-list" @viewportClass}}
+      role={{this.viewportRole}}
       tabindex={{this.viewportTabIndex}}
       {{dVirtualizer
         items=@items
@@ -661,7 +737,8 @@ export default class DVirtualList<T> extends Component<
         overscan=@overscan
         anchor=@anchor
         scrollEndThreshold=@scrollEndThreshold
-        pinnedIndices=@pinnedIndices
+        keepMounted=@keepMounted
+        stickyCount=@stickyCount
         onState=this.onState
         onRegisterApi=this.onRegisterApi
         onVisibleRangeChange=@onVisibleRangeChange
@@ -688,15 +765,13 @@ export default class DVirtualList<T> extends Component<
               {{#if @ownedRow}}
                 {{yield row.item row}}
               {{else}}
-                {{! The role is dynamic, so the linter only sees a bare div and
-                    assumes the generic role. Both position attributes are gated at
-                    runtime on the roles that define them, and omitted otherwise. }}
-                {{! eslint-disable-next-line ember/template-no-unsupported-role-attributes }}
+                {{! Both position attributes are gated at runtime on the roles
+                    that define them, and omitted otherwise. }}
                 <div
+                  aria-posinset={{row.posinset}}
+                  aria-setsize={{row.setSize}}
                   class="d-virtual-list__item"
                   role={{@itemRole}}
-                  aria-setsize={{row.setSize}}
-                  aria-posinset={{row.posinset}}
                   {{row.place row.start row.index}}
                   {{row.measure}}
                 >

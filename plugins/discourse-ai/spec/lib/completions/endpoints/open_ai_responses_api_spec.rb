@@ -7,6 +7,44 @@ RSpec.describe DiscourseAi::Completions::Endpoints::OpenAiResponses do
     Fabricate(:llm_model, provider: "open_ai", url: "https://api.openai.com/v1/responses")
   end
 
+  it "uses total Responses output once including invisible reasoning and tool arguments" do
+    response = {
+      output: [
+        { type: "reasoning", id: "reason", encrypted_content: "opaque" * 1000, summary: [] },
+        {
+          type: "function_call",
+          id: "function",
+          call_id: "call",
+          name: "echo",
+          arguments: '{"string":"result"}',
+        },
+      ],
+      usage: {
+        input_tokens: 150_000,
+        output_tokens: 120,
+        input_tokens_details: {
+          cached_tokens: 0,
+        },
+        output_tokens_details: {
+          reasoning_tokens: 100,
+        },
+      },
+    }
+    stub_request(:post, model.url).to_return(body: response.to_json)
+    execution =
+      DiscourseAi::Completions::ExecutionContext.new(
+        work_budget: DiscourseAi::Completions::TurnWorkBudget.new(limit: 4000),
+      )
+    model.to_llm.generate(
+      "Read",
+      user: Discourse.system_user,
+      output_thinking: true,
+      execution_context: execution,
+    )
+    expect(execution.work_budget.used).to eq(120)
+    expect(AiApiAuditLog.last.response_tokens).to eq(120)
+  end
+
   let(:prompt_with_tools) do
     prompt = DiscourseAi::Completions::Prompt.new("echo: Hello")
     prompt.tools = [
@@ -537,6 +575,54 @@ data: {"type":"response.reasoning_summary_part.added","sequence_number":3,"item_
     endpoint.perform_completion!(dialect, Discourse.system_user)
 
     expect(parsed_body[:reasoning]).to include(effort: "none", summary: "auto")
+  end
+
+  describe "GPT-6 reasoning" do
+    let(:prompt) { DiscourseAi::Completions::Prompt.new("Summarize the topic") }
+    let(:dialect) { DiscourseAi::Completions::Dialects::OpenAiResponses.new(prompt, model) }
+
+    def request_body(**params)
+      body = nil
+      stub_request(:post, model.url)
+        .with { |request| body = JSON.parse(request.body, symbolize_names: true) }
+        .to_return(body: { output: [] }.to_json)
+      described_class.new(model).perform_completion!(dialect, Discourse.system_user, params)
+      body
+    end
+
+    it "uses low instead of disabling reasoning for Sol and Astra, including dated snapshots" do
+      %w[gpt-6.1-sol gpt-6.2-sol gpt-6.3-astra gpt-6.3-astra-2026-12-11].each do |name|
+        model.update!(name:, provider_params: { reasoning_effort: "none" })
+
+        body = request_body(temperature: 0.7, top_p: 0.9)
+
+        expect(body).to include(model: name, reasoning: { effort: "low", summary: "auto" })
+        expect(body).not_to have_key(:temperature)
+        expect(body).not_to have_key(:top_p)
+      end
+    end
+
+    it "keeps reasoning disabled when explicitly requested for Luna" do
+      model.update!(name: "gpt-6-luna")
+
+      expect(request_body(thinking_effort: "none").dig(:reasoning, :effort)).to eq("none")
+    end
+
+    it "omits sampling controls when using Luna's default reasoning" do
+      model.update!(name: "gpt-6-luna")
+
+      body = request_body(temperature: 0.7, top_p: 0.9)
+
+      expect(body[:reasoning]).to eq(summary: "auto")
+      expect(body).not_to have_key(:temperature)
+      expect(body).not_to have_key(:top_p)
+    end
+
+    it "omits unsupported pro mode on GPT-6.3 Astra" do
+      model.update!(name: "gpt-6.3-astra", provider_params: { reasoning_mode: "pro" })
+
+      expect(request_body[:reasoning]).to eq(summary: "auto")
+    end
   end
 
   it "strips temperature and top_p when reasoning_effort is set" do

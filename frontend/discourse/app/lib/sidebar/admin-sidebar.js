@@ -34,6 +34,10 @@ export function clearAdditionalAdminSidebarSectionLinks() {
   additionalAdminSidebarSectionLinks = {};
 }
 
+export function getAdditionalAdminSidebarSectionLinks() {
+  return additionalAdminSidebarSectionLinks;
+}
+
 class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   constructor({
     adminSidebarNavLink,
@@ -380,6 +384,24 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   expandActiveSection = true;
   scrollActiveLinkIntoView = true;
 
+  get mobileTab() {
+    const currentUser = getOwnerWithFallback(this).lookup(
+      "service:current-user"
+    );
+
+    if (!currentUser?.staff) {
+      return null;
+    }
+
+    return {
+      label: i18n("admin_title"),
+      icon: "wrench",
+      url: "/admin/menu",
+      ownsRoute: (routeInfo) => routeInfo.name.startsWith("admin"),
+      isNestedRoute: (routeInfo) => routeInfo.name !== "adminMenu",
+    };
+  }
+
   @cached
   get sections() {
     const currentUser = getOwnerWithFallback(this).lookup(
@@ -389,7 +411,6 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       "service:site-settings"
     );
     const site = getOwnerWithFallback(this).lookup("service:site");
-    const store = getOwnerWithFallback(this).lookup("service:store");
     const router = getOwnerWithFallback(this).lookup("service:router");
     const session = getOwnerWithFallback(this).lookup("service:session");
     const designWizard = getOwnerWithFallback(this).lookup(
@@ -430,24 +451,6 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
           }))
         );
       }
-    }
-
-    // Mods cannot access themes
-    if (currentUser.admin) {
-      store.findAll("theme").then((themes) => {
-        this.adminSidebarStateManager.setLinkKeywords(
-          "admin_themes_and_components",
-          themes.content
-            .filter((theme) => !theme.component)
-            .map((theme) => theme.name)
-        );
-        this.adminSidebarStateManager.setLinkKeywords(
-          "admin_themes_and_components",
-          themes.content
-            .filter((theme) => theme.component)
-            .map((theme) => theme.name)
-        );
-      });
     }
 
     if (siteSettings.enable_form_templates) {
@@ -528,17 +531,23 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     return !currentUser.admin && currentUser.moderator;
   }
 
+  get onSearchClick() {
+    const owner = getOwnerWithFallback(this);
+    if (owner.lookup("service:site-settings")?.enable_command_center) {
+      owner.lookup("service:command-center").open({ scope: "admin" });
+      return;
+    }
+
+    owner
+      .lookup("service:modal")
+      .show(this.adminSidebarStateManager.modals.adminSearch);
+  }
+
   filterNoResultsDescription(filter) {
     const escapedFilter = escapeExpression(filter);
 
     i18n("sidebar.no_results.description_admin_search", {
       filter: escapedFilter,
     });
-  }
-
-  get onSearchClick() {
-    getOwnerWithFallback(this)
-      .lookup("service:modal")
-      .show(this.adminSidebarStateManager.modals.adminSearch);
   }
 }

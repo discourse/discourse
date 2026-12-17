@@ -1,87 +1,106 @@
-/* eslint-disable ember/no-classic-components */
-import { tracked } from "@glimmer/tracking";
-import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { action, get } from "@ember/object";
 import { service } from "@ember/service";
-import { tagName } from "@ember-decorators/component";
-import AceEditor from "discourse/components/ace-editor";
+import CodeEditor from "discourse/components/code-editor";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class EmailStylesEditor extends Component {
   @service dialog;
+  @service site;
+  @service siteSettings;
 
-  @tracked _editorIdOverride;
-
-  @computed("fieldName")
-  get editorId() {
-    if (this._editorIdOverride !== undefined) {
-      return this._editorIdOverride;
-    }
-    return this.fieldName;
+  get editorContents() {
+    return get(this.args.styles, this.args.fieldName);
   }
 
-  set editorId(value) {
-    this._editorIdOverride = value;
+  get language() {
+    return this.args.fieldName === "css" ? "scss" : this.args.fieldName;
   }
 
-  @computed("fieldName")
-  get currentEditorMode() {
-    return this.fieldName === "css" ? "scss" : this.fieldName;
+  get defaultTheme() {
+    return this.site.user_themes?.find((theme) => theme.default);
   }
 
-  @computed("fieldName", "styles.html", "styles.css")
-  get resetDisabled() {
+  get showThemeEmailFields() {
     return (
-      this.get(`styles.${this.fieldName}`) ===
-      this.get(`styles.default_${this.fieldName}`)
+      this.args.fieldName === "html" &&
+      this.defaultTheme?.theme_id > 0 &&
+      this.siteSettings.enable_email_theme_header_and_footer
     );
   }
 
-  @computed("styles", "fieldName")
-  get editorContents() {
-    return this.styles[this.fieldName];
+  get themePageUrl() {
+    return getURL(`/admin/customize/themes/${this.defaultTheme.theme_id}`);
   }
 
-  set editorContents(value) {
-    this.styles.setField(this.fieldName, value);
+  get resetDisabled() {
+    return (
+      get(this.args.styles, this.args.fieldName) ===
+      get(this.args.styles, `default_${this.args.fieldName}`)
+    );
+  }
+
+  @action
+  updateEditorContents(value) {
+    this.args.styles.setField(this.args.fieldName, value);
   }
 
   @action
   reset() {
     this.dialog.yesNoConfirm({
       message: i18n("admin.customize.email_style.reset_confirm", {
-        fieldName: i18n(`admin.customize.email_style.${this.fieldName}`),
+        fieldName: i18n(`admin.customize.email_style.${this.args.fieldName}`),
       }),
       didConfirm: () => {
-        this.styles.setField(
-          this.fieldName,
-          this.styles.get(`default_${this.fieldName}`)
+        this.updateEditorContents(
+          get(this.args.styles, `default_${this.args.fieldName}`)
         );
-        this.notifyPropertyChange("editorContents");
       },
     });
   }
 
   <template>
-    <div ...attributes>
-      <AceEditor
-        @content={{this.editorContents}}
-        @onChange={{fn (mut this.editorContents)}}
-        @mode={{this.currentEditorMode}}
-        @editorId={{this.editorId}}
-        @save={{@save}}
+    <div class="email-styles-editor" ...attributes>
+      {{#if this.showThemeEmailFields}}
+        <div class="email-styles-editor__theme-fields alert alert-info">
+          {{dIcon "circle-info"}}
+          <div class="email-styles-editor__theme-fields-copy">
+            <p>{{i18n
+                "admin.customize.email_style.theme_fields_description"
+              }}</p>
+            <p>{{i18n
+                "admin.customize.email_style.theme_fields_git_guidance"
+              }}</p>
+            <a
+              class="email-styles-editor__theme-fields-link"
+              href={{this.themePageUrl}}
+            >
+              {{i18n
+                "admin.customize.email_style.theme_fields_edit"
+                themeName=this.defaultTheme.name
+              }}
+            </a>
+          </div>
+        </div>
+      {{/if}}
+
+      <CodeEditor
+        @language={{this.language}}
+        @onChange={{this.updateEditorContents}}
+        @onSave={{@save}}
+        @value={{this.editorContents}}
       />
 
       <div class="admin-footer">
         <div class="buttons">
           <DButton
+            class="btn-default"
             @action={{this.reset}}
             @disabled={{this.resetDisabled}}
             @label="admin.customize.email_style.reset"
-            class="btn-default"
           />
         </div>
       </div>

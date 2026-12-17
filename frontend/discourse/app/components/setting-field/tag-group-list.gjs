@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { splitString } from "discourse/lib/utilities";
 import TagGroupChooser from "discourse/select-kit/components/tag-group-chooser";
@@ -19,12 +18,12 @@ export default class SettingFieldTagGroupList extends Component {
   <template>
     <@field.Control>
       <TagGroupChooser
-        @tagGroups={{this.selectedTagGroups}}
         @onChange={{this.onChange}}
         @options={{hash
           filterPlaceholder="category.required_tag_group.placeholder"
           disabled=@field.disabled
         }}
+        @tagGroups={{this.selectedTagGroups}}
       />
     </@field.Control>
   </template>

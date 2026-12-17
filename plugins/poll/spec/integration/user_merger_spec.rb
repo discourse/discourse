@@ -24,7 +24,7 @@ RSpec.describe UserMerger do
     Fabricate(:poll_option, poll: poll_ranked_choice, html: "Option C")
   end
 
-  it "will end up with no votes from source user" do
+  it "leaves no votes from the source user" do
     Fabricate(:poll_vote, poll: poll_regular, user: source_user, poll_option: poll_regular_option2)
     Fabricate(
       :poll_vote,
@@ -38,7 +38,7 @@ RSpec.describe UserMerger do
     expect(PollVote.where(user: source_user).count).to eq(0)
   end
 
-  it "will not use source user's vote if target_user already voted in the same poll" do
+  it "keeps the target user's vote when both users voted in the same poll" do
     Fabricate(:poll_vote, poll: poll_regular, user: target_user, poll_option: poll_regular_option1)
     Fabricate(:poll_vote, poll: poll_regular, user: source_user, poll_option: poll_regular_option2)
 
@@ -69,7 +69,7 @@ RSpec.describe UserMerger do
     )
   end
 
-  it "will use source user's vote if poll was the ranked choice type" do
+  it "uses the source user's vote for a ranked-choice poll" do
     Fabricate(
       :poll_vote,
       poll: poll_ranked_choice,
@@ -92,6 +92,24 @@ RSpec.describe UserMerger do
       PollVote.where(user: target_user),
       :count,
     ).from(0).to(1)
+  end
+
+  it "moves the source user's votes in polls where the target user has not voted" do
+    Fabricate(:poll_vote, poll: poll_regular, user: target_user, poll_option: poll_regular_option1)
+    Fabricate(:poll_vote, poll: poll_regular, user: source_user, poll_option: poll_regular_option2)
+    Fabricate(
+      :poll_vote,
+      poll: poll_multiple,
+      user: source_user,
+      poll_option: poll_multiple_optionB,
+    )
+
+    DiscourseEvent.trigger(:merging_users, source_user, target_user)
+
+    expect(PollVote.where(user: target_user).pluck(:poll_option_id)).to contain_exactly(
+      poll_regular_option1.id,
+      poll_multiple_optionB.id,
+    )
   end
 
   it "keeps any existing target_user votes" do

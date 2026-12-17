@@ -3,33 +3,33 @@
 RSpec.describe Statistics do
   def create_page_views_and_user_visit_records(date, users)
     freeze_time(date - 50.minutes) do
-      2.times { ApplicationRequest.increment!(:page_view_anon_browser) }
-      ApplicationRequest.increment!(:page_view_logged_in_browser)
+      2.times { ApplicationRequest.increment!(:page_view_anon_browser_beacon) }
+      ApplicationRequest.increment!(:page_view_logged_in_browser_beacon)
     end
 
     freeze_time(date - 3.days) do
-      ApplicationRequest.increment!(:page_view_anon_browser)
-      5.times { ApplicationRequest.increment!(:page_view_logged_in_browser) }
+      ApplicationRequest.increment!(:page_view_anon_browser_beacon)
+      5.times { ApplicationRequest.increment!(:page_view_logged_in_browser_beacon) }
     end
 
     freeze_time(date - 6.days) do
-      3.times { ApplicationRequest.increment!(:page_view_anon_browser) }
-      4.times { ApplicationRequest.increment!(:page_view_logged_in_browser) }
+      3.times { ApplicationRequest.increment!(:page_view_anon_browser_beacon) }
+      4.times { ApplicationRequest.increment!(:page_view_logged_in_browser_beacon) }
     end
 
     freeze_time(date - 8.days) do
-      ApplicationRequest.increment!(:page_view_anon_browser)
-      ApplicationRequest.increment!(:page_view_logged_in_browser)
+      ApplicationRequest.increment!(:page_view_anon_browser_beacon)
+      ApplicationRequest.increment!(:page_view_logged_in_browser_beacon)
     end
 
     freeze_time(date - 15.days) do
-      4.times { ApplicationRequest.increment!(:page_view_anon_browser) }
-      3.times { ApplicationRequest.increment!(:page_view_logged_in_browser) }
+      4.times { ApplicationRequest.increment!(:page_view_anon_browser_beacon) }
+      3.times { ApplicationRequest.increment!(:page_view_logged_in_browser_beacon) }
     end
 
     freeze_time(date - 31.days) do
-      ApplicationRequest.increment!(:page_view_anon_browser)
-      ApplicationRequest.increment!(:page_view_logged_in_browser)
+      ApplicationRequest.increment!(:page_view_anon_browser_beacon)
+      ApplicationRequest.increment!(:page_view_logged_in_browser_beacon)
     end
 
     UserVisit.create!(user_id: users[0].id, visited_at: date - 50.minutes)
@@ -335,6 +335,245 @@ RSpec.describe Statistics do
         expect(eu_visitors[:"7_days"]).to eq(0)
         expect(eu_visitors[:"30_days"]).to eq(0)
       end
+    end
+  end
+
+  describe "admin onboarding" do
+    fab!(:first_admin) { Fabricate(:admin, created_at: 10.days.ago) }
+
+    def complete_step(step, at:, acting_user: first_admin)
+      Fabricate(
+        :user_history,
+        action: UserHistory.actions[:admin_onboarding_step_completed],
+        acting_user: acting_user,
+        subject: step,
+        created_at: at,
+      )
+    end
+
+    def log_event(action, at:)
+      Fabricate(
+        :user_history,
+        action: UserHistory.actions[action],
+        acting_user: first_admin,
+        created_at: at,
+      )
+    end
+
+    describe ".onboarding_steps" do
+      it "counts each distinct step once" do
+        complete_step("select_theme", at: 9.days.ago)
+        complete_step("invite_collaborators", at: 8.days.ago)
+
+        expect(described_class.onboarding_steps).to eq(completed: 2)
+      end
+
+      it "doesn't count an AI agent connecting as a step" do
+        complete_step("connect_agent", at: 9.days.ago)
+
+        expect(described_class.onboarding_steps).to eq(completed: 0)
+      end
+
+      it "does not double count a step completed more than once" do
+        complete_step("select_theme", at: 9.days.ago)
+        complete_step("select_theme", at: 8.days.ago)
+
+        expect(described_class.onboarding_steps).to eq(completed: 1)
+      end
+
+      it "still counts steps the panel no longer offers" do
+        complete_step("select_theme", at: 9.days.ago)
+        complete_step("start_posting", at: 8.days.ago)
+
+        expect(described_class.onboarding_steps).to eq(completed: 2)
+      end
+
+      it "ignores subjects that are not onboarding steps" do
+        complete_step("not_a_step", at: 9.days.ago)
+
+        expect(described_class.onboarding_steps).to eq(completed: 0)
+      end
+
+      it "is zero when nothing has been completed" do
+        expect(described_class.onboarding_steps).to eq(completed: 0)
+      end
+    end
+
+    describe ".onboarding_panel" do
+      it "flags completion and dismissal separately" do
+        log_event(:admin_onboarding_completed, at: 9.days.ago)
+
+        expect(described_class.onboarding_panel).to eq(completed: 1, dismissed: 0)
+      end
+
+      it "can flag both when an admin dismisses the panel and finishes later" do
+        log_event(:admin_onboarding_dismissed, at: 9.days.ago)
+        log_event(:admin_onboarding_completed, at: 8.days.ago)
+
+        expect(described_class.onboarding_panel).to eq(completed: 1, dismissed: 1)
+      end
+
+      it "is zero for both when the panel was never touched" do
+        expect(described_class.onboarding_panel).to eq(completed: 0, dismissed: 0)
+      end
+    end
+
+    describe ".onboarding_agent" do
+      it "reports when an AI agent first used the setup guide" do
+        complete_step("connect_agent", at: first_admin.created_at + 90.minutes)
+        complete_step("connect_agent", at: first_admin.created_at + 2.days)
+
+        expect(described_class.onboarding_agent).to eq(connected: 1, minutes_to_connected: 90)
+      end
+
+      it "reports nothing when no agent has connected" do
+        expect(described_class.onboarding_agent).to eq(connected: 0, minutes_to_connected: nil)
+      end
+    end
+
+    describe ".onboarding_minutes_to" do
+      it "measures each step from the first admin signing up, across several days" do
+        complete_step("select_theme", at: first_admin.created_at + 30.minutes)
+        complete_step("invite_collaborators", at: first_admin.created_at + 2.days)
+        complete_step("create_category", at: first_admin.created_at + 4.days)
+        log_event(:admin_onboarding_completed, at: first_admin.created_at + 4.days + 1.minute)
+
+        expect(described_class.onboarding_minutes_to).to eq(
+          select_theme: 30,
+          invite_collaborators: 2880,
+          create_category: 5760,
+          start_posting: nil,
+          completed: 5761,
+        )
+      end
+
+      it "measures steps the panel no longer offers" do
+        complete_step("start_posting", at: first_admin.created_at + 45.minutes)
+
+        expect(described_class.onboarding_minutes_to[:start_posting]).to eq(45)
+      end
+
+      it "measures from the first completion when a step is repeated" do
+        complete_step("select_theme", at: first_admin.created_at + 30.minutes)
+        complete_step("select_theme", at: first_admin.created_at + 3.days)
+
+        expect(described_class.onboarding_minutes_to[:select_theme]).to eq(30)
+      end
+
+      it "reports nil for steps that never happened" do
+        complete_step("select_theme", at: first_admin.created_at + 30.minutes)
+
+        expect(described_class.onboarding_minutes_to).to eq(
+          select_theme: 30,
+          invite_collaborators: nil,
+          create_category: nil,
+          start_posting: nil,
+          completed: nil,
+        )
+      end
+
+      it "measures from the lowest-id human admin, not a later one" do
+        later_admin = Fabricate(:admin, created_at: 2.days.ago)
+        complete_step("select_theme", at: first_admin.created_at + 1.hour, acting_user: later_admin)
+
+        expect(described_class.onboarding_minutes_to[:select_theme]).to eq(60)
+      end
+
+      it "reports nil when a step predates the current first admin" do
+        # The admin who did the onboarding has since been deleted, leaving a
+        # replacement whose signup date says nothing about when onboarding began.
+        complete_step("select_theme", at: first_admin.created_at - 2.days)
+
+        expect(described_class.onboarding_minutes_to[:select_theme]).to be_nil
+      end
+
+      it "reports nil throughout when the site has no human admin" do
+        User.where(admin: true).human_users.update_all(admin: false)
+
+        expect(described_class.onboarding_minutes_to).to eq(
+          select_theme: nil,
+          invite_collaborators: nil,
+          create_category: nil,
+          start_posting: nil,
+          completed: nil,
+        )
+      end
+    end
+  end
+
+  describe "MCP" do
+    fab!(:admin)
+    fab!(:other_admin, :admin)
+
+    let(:client) do
+      McpOauthClient.create!(
+        client_id: "statistics-spec-client",
+        name: "Statistics spec client",
+        registration_type: "pre_registered",
+        trust_state: "approved",
+        redirect_uris: ["http://127.0.0.1/callback"],
+      )
+    end
+
+    def authorize(user)
+      DiscourseMcp::OAuth::AuthorizationGrant.create!(
+        user:,
+        client:,
+        redirect_uri: client.redirect_uris.first,
+        requested_scopes: %w[mcp:profile:read],
+      )
+    end
+
+    def log_tool_call(user:, outcome: "success", at: 1.hour.ago)
+      McpAuditLog.create!(
+        occurred_at: at,
+        user_id: user.id,
+        mcp_oauth_client_id: client.id,
+        method: "tools/call",
+        tool: "discourse_get_setup_guide",
+        outcome:,
+      )
+    end
+
+    it "reports whether the server is on and how many connections it has" do
+      SiteSetting.mcp_server_enabled = true
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_search", enabled: true)
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_create_topic", enabled: false)
+      authorize(admin)
+      authorize(other_admin)
+
+      expect(described_class.mcp_server).to eq(
+        enabled: 1,
+        exposed_tools: 1,
+        active_authorizations: 2,
+        authorized_users: 2,
+      )
+    end
+
+    it "reports the server as off" do
+      SiteSetting.mcp_server_enabled = false
+
+      expect(described_class.mcp_server).to include(enabled: 0)
+    end
+
+    it "counts successful and failed tool calls separately" do
+      log_tool_call(user: admin)
+      log_tool_call(user: admin, at: 3.days.ago)
+      log_tool_call(user: admin, at: 20.days.ago)
+      log_tool_call(user: admin, at: 40.days.ago)
+      log_tool_call(user: admin, outcome: "error", at: 2.days.ago)
+
+      expect(described_class.mcp_tool_calls).to eq(last_day: 1, "7_days": 2, "30_days": 3)
+      expect(described_class.mcp_tool_call_errors).to eq("7_days": 1, "30_days": 1)
+    end
+
+    it "counts users with a successful tool call" do
+      log_tool_call(user: admin)
+      log_tool_call(user: admin)
+      log_tool_call(user: other_admin, at: 10.days.ago)
+      log_tool_call(user: other_admin, outcome: "error")
+
+      expect(described_class.mcp_active_users).to eq("7_days": 1, "30_days": 2)
     end
   end
 end

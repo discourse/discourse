@@ -2,9 +2,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { cancel } from "@ember/runloop";
 import { trustHTML } from "@ember/template";
 import BackupCodes from "discourse/components/backup-codes";
-import { debounce } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import DModal from "discourse/ui-kit/d-modal";
@@ -20,6 +21,13 @@ export default class SecondFactorBackupEdit extends Component {
   remainingCodes =
     this.args.model.secondFactor.second_factor_remaining_backup_codes;
   @tracked backupCodes;
+
+  #hideCopyMessageTimer;
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    cancel(this.#hideCopyMessageTimer);
+  }
 
   @action
   copyBackupCode(successful) {
@@ -61,17 +69,19 @@ export default class SecondFactorBackupEdit extends Component {
       .finally(() => (this.loading = false));
   }
 
-  @debounce(2000)
   _hideCopyMessage() {
-    this.successMessage = null;
-    this.errorMessage = null;
+    cancel(this.#hideCopyMessageTimer);
+    this.#hideCopyMessageTimer = discourseLater(() => {
+      this.successMessage = null;
+      this.errorMessage = null;
+    }, 2000);
   }
 
   <template>
     <DModal
-      @title={{i18n "user.second_factor_backup.title"}}
-      @closeModal={{@closeModal}}
       class="second-factor-backup-edit-modal"
+      @closeModal={{@closeModal}}
+      @title={{i18n "user.second_factor_backup.title"}}
     >
       <:body>
         {{#if this.successMessage}}
@@ -91,8 +101,8 @@ export default class SecondFactorBackupEdit extends Component {
             <h3>{{i18n "user.second_factor_backup.codes.title"}}</h3>
             <p>{{i18n "user.second_factor_backup.codes.description"}}</p>
             <BackupCodes
-              @copyBackupCode={{this.copyBackupCode}}
               @backupCodes={{this.backupCodes}}
+              @copyBackupCode={{this.copyBackupCode}}
             />
           {{/if}}
         </DConditionalLoadingSection>
@@ -113,19 +123,19 @@ export default class SecondFactorBackupEdit extends Component {
           {{#if this.backupEnabled}}
             <DButton
               class="btn-primary"
-              @icon="arrow-rotate-right"
               @action={{this.generateSecondFactorCodes}}
-              @type="submit"
+              @icon="arrow-rotate-right"
               @isLoading={{this.loading}}
               @label="user.second_factor_backup.regenerate"
+              @type="submit"
             />
           {{else}}
             <DButton
               class="btn-primary"
               @action={{this.generateSecondFactorCodes}}
-              @type="submit"
               @disabled={{this.loading}}
               @label="user.second_factor_backup.enable"
+              @type="submit"
             />
           {{/if}}
         </div>

@@ -17,7 +17,7 @@ RSpec.describe SecondFactorManager do
   let(:user_backup) { user_second_factor_backup.user }
 
   describe "#totp" do
-    it "should return the right data" do
+    it "returns the generated TOTP data" do
       totp = nil
 
       expect do totp = another_user.create_totp(enabled: true) end.to change {
@@ -32,7 +32,7 @@ RSpec.describe SecondFactorManager do
   end
 
   describe "#create_totp" do
-    it "should create the right record" do
+    it "creates an enabled TOTP record" do
       second_factor = another_user.create_totp(enabled: true)
 
       expect(second_factor.method).to eq(UserSecondFactor.methods[:totp])
@@ -42,18 +42,20 @@ RSpec.describe SecondFactorManager do
   end
 
   describe "#totp_provisioning_uri" do
-    it "should return the right uri" do
+    it "returns the TOTP provisioning URI" do
       expect(user.user_second_factors.totps.first.totp_provisioning_uri).to eq(
         "otpauth://totp/#{SiteSetting.title}:#{ERB::Util.url_encode(user.email)}?secret=#{user_second_factor_totp.data}&issuer=#{SiteSetting.title}",
       )
     end
-    it "should handle a colon in the site title" do
+
+    it "removes a colon from the site title" do
       SiteSetting.title = "Spaceballs: The Discourse"
       expect(user.user_second_factors.totps.first.totp_provisioning_uri).to eq(
         "otpauth://totp/Spaceballs%20The%20Discourse:#{ERB::Util.url_encode(user.email)}?secret=#{user_second_factor_totp.data}&issuer=Spaceballs%20The%20Discourse",
       )
     end
-    it "should handle a two words before a colon in the title" do
+
+    it "preserves words before a colon in the site title" do
       SiteSetting.title = "Our Spaceballs: The Discourse"
       expect(user.user_second_factors.totps.first.totp_provisioning_uri).to eq(
         "otpauth://totp/Our%20Spaceballs%20The%20Discourse:#{ERB::Util.url_encode(user.email)}?secret=#{user_second_factor_totp.data}&issuer=Our%20Spaceballs%20The%20Discourse",
@@ -62,7 +64,7 @@ RSpec.describe SecondFactorManager do
   end
 
   describe "#authenticate_totp" do
-    it "should be able to authenticate a token" do
+    it "authenticates a token once" do
       freeze_time do
         expect(user.user_second_factors.totps.first.last_used).to eq(nil)
 
@@ -74,15 +76,43 @@ RSpec.describe SecondFactorManager do
       end
     end
 
+    describe "when the token matches a drift-ahead step" do
+      it "authenticates the token once and records the matched step" do
+        freeze_time(Time.zone.parse("2026-11-06 12:00:00")) do
+          token = user.user_second_factors.totps.first.totp_object.at(Time.zone.now + 30)
+
+          expect(user.authenticate_totp(token)).to eq(true)
+          expect(user.user_second_factors.totps.first.last_used).to eq_time(
+            Time.zone.parse("2026-11-06 12:00:30"),
+          )
+          expect(user.authenticate_totp(token)).to eq(false)
+        end
+      end
+
+      it "still rejects the token once the matched step becomes the current step" do
+        token = nil
+
+        freeze_time(Time.zone.parse("2026-11-06 12:00:00")) do
+          token = user.user_second_factors.totps.first.totp_object.at(Time.zone.now + 30)
+
+          expect(user.authenticate_totp(token)).to eq(true)
+        end
+
+        freeze_time(Time.zone.parse("2026-11-06 12:00:40")) do
+          expect(user.authenticate_totp(token)).to eq(false)
+        end
+      end
+    end
+
     describe "when token is blank" do
-      it "should be false" do
+      it "rejects the token" do
         expect(user.authenticate_totp(nil)).to eq(false)
         expect(user.user_second_factors.totps.first.last_used).to eq(nil)
       end
     end
 
     describe "when token is invalid" do
-      it "should be false" do
+      it "rejects the token" do
         expect(user.authenticate_totp("111111")).to eq(false)
         expect(user.user_second_factors.totps.first.last_used).to eq(nil)
       end
@@ -91,26 +121,26 @@ RSpec.describe SecondFactorManager do
 
   describe "#totp_enabled?" do
     describe "when user does not have a second factor record" do
-      it "should return false" do
+      it "returns false" do
         expect(another_user.totp_enabled?).to eq(false)
       end
     end
 
     describe "when user's second factor record is disabled" do
-      it "should return false" do
+      it "returns false" do
         disable_totp
         expect(user.totp_enabled?).to eq(false)
       end
     end
 
     describe "when user's second factor record is enabled" do
-      it "should return true" do
+      it "returns true" do
         expect(user.totp_enabled?).to eq(true)
       end
     end
 
     describe "when SSO is enabled" do
-      it "should return false" do
+      it "returns false" do
         SiteSetting.discourse_connect_url = "http://someurl.com"
         SiteSetting.discourse_connect_secret = "x" * 10
         SiteSetting.enable_discourse_connect = true
@@ -120,10 +150,19 @@ RSpec.describe SecondFactorManager do
     end
 
     describe "when local login is disabled" do
-      it "should return false" do
+      it "returns true when enforce_second_factor_on_external_auth is enabled" do
         SiteSetting.enable_local_logins = false
 
+        expect(user.totp_enabled?).to eq(true)
+        expect(user.security_keys_enabled?).to eq(true)
+      end
+
+      it "returns false when enforce_second_factor_on_external_auth is disabled" do
+        SiteSetting.enable_local_logins = false
+        SiteSetting.enforce_second_factor_on_external_auth = false
+
         expect(user.totp_enabled?).to eq(false)
+        expect(user.security_keys_enabled?).to eq(false)
       end
     end
   end
@@ -165,12 +204,10 @@ RSpec.describe SecondFactorManager do
   end
 
   describe "#passkeys_available_as_second_factor?" do
-    before do
-      SiteSetting.allow_passkeys_for_2fa = true
-      Fabricate(:passkey_with_random_credential, user: user)
-    end
+    before { Fabricate(:passkey_with_random_credential, user: user) }
 
-    it "is true when both setting flags are on" do
+    it "is true by default when enable_passkeys is on" do
+      expect(SiteSetting.allow_passkeys_for_2fa).to eq(true)
       expect(user.passkeys_available_as_second_factor?).to eq(true)
     end
 
@@ -181,6 +218,17 @@ RSpec.describe SecondFactorManager do
 
     it "is false when allow_passkeys_for_2fa is off" do
       SiteSetting.allow_passkeys_for_2fa = false
+      expect(user.passkeys_available_as_second_factor?).to eq(false)
+    end
+
+    it "is true when local logins are disabled and external auth 2FA is enabled" do
+      SiteSetting.enable_local_logins = false
+      expect(user.passkeys_available_as_second_factor?).to eq(true)
+    end
+
+    it "is false when local logins and external auth 2FA are both disabled" do
+      SiteSetting.enable_local_logins = false
+      SiteSetting.enforce_second_factor_on_external_auth = false
       expect(user.passkeys_available_as_second_factor?).to eq(false)
     end
 
@@ -213,17 +261,18 @@ RSpec.describe SecondFactorManager do
       end
 
       context "when the user has a passkey and allow_passkeys_for_2fa is enabled" do
-        # Login / email-login / password-reset flows call authenticate_second_factor
-        # without a second_factor_method. They don't advertise passkeys, so a
-        # passkey-only user must still pass through these flows; only the explicit
-        # 2FA endpoint (which submits a method) should require passkey validation.
+        # Login and email-login forms submit second_factor_method: totp by default
+        # even when no 2FA is enabled, so passkey-only users must pass through
+        # unless the passkey method is explicitly submitted.
         before do
           SiteSetting.allow_passkeys_for_2fa = true
           Fabricate(:passkey_with_random_credential, user: user)
         end
 
         it "returns OK when no second_factor_method is submitted" do
-          expect(user.authenticate_second_factor(params, server_session).ok).to eq(true)
+          result = user.authenticate_second_factor(params, server_session)
+          expect(result.ok).to eq(true)
+          expect(result.used_2fa_method).to eq(nil)
         end
 
         it "validates the credential when the passkey method is submitted" do
@@ -237,16 +286,28 @@ RSpec.describe SecondFactorManager do
           expect(result.ok).to eq(false)
         end
 
-        it "rejects the security key method because passkeys are not security keys" do
-          params_with_method = {
-            second_factor_method: UserSecondFactor.methods[:security_key],
-            second_factor_token: {
-              credentialId: "missing",
-            },
-          }
-          result = user.authenticate_second_factor(params_with_method, server_session)
-          expect(result.ok).to eq(false)
-          expect(result.error).to eq(I18n.t("login.not_enabled_second_factor_method"))
+        it "returns OK with nil used_2fa_method when a non-passkey method is submitted" do
+          %i[totp security_key].each do |method|
+            result =
+              user.authenticate_second_factor(
+                { second_factor_method: UserSecondFactor.methods[method] },
+                server_session,
+              )
+            expect(result.ok).to eq(true)
+            expect(result.used_2fa_method).to eq(nil)
+          end
+        end
+
+        it "only treats passkey as a valid second factor method for the user" do
+          expect(
+            user.valid_second_factor_method_for_user?(UserSecondFactor.methods[:passkey]),
+          ).to eq(true)
+
+          %i[totp security_key backup_codes].each do |method|
+            expect(
+              user.valid_second_factor_method_for_user?(UserSecondFactor.methods[method]),
+            ).to eq(false)
+          end
         end
       end
     end
@@ -330,6 +391,7 @@ RSpec.describe SecondFactorManager do
             second_factor_method: UserSecondFactor.methods[:security_key],
           }
         end
+
         it "returns OK" do
           expect(user.authenticate_second_factor(params, server_session).ok).to eq(true)
         end
@@ -353,6 +415,7 @@ RSpec.describe SecondFactorManager do
             second_factor_method: UserSecondFactor.methods[:security_key],
           }
         end
+
         it "returns not OK" do
           result = user.authenticate_second_factor(params, server_session)
           expect(result.ok).to eq(false)
@@ -372,6 +435,7 @@ RSpec.describe SecondFactorManager do
             second_factor_method: UserSecondFactor.methods[:totp],
           }
         end
+
         it "returns OK" do
           expect(user.authenticate_second_factor(params, server_session).ok).to eq(true)
         end
@@ -387,6 +451,7 @@ RSpec.describe SecondFactorManager do
         let(:params) do
           { second_factor_token: "blah", second_factor_method: UserSecondFactor.methods[:totp] }
         end
+
         it "returns not OK" do
           result = user.authenticate_second_factor(params, server_session)
           expect(result.ok).to eq(false)
@@ -434,6 +499,7 @@ RSpec.describe SecondFactorManager do
 
           context "when the user does not have TOTP enabled" do
             let(:token) { "test" }
+
             before { user.totps.destroy_all }
 
             it "returns an error" do
@@ -458,6 +524,7 @@ RSpec.describe SecondFactorManager do
           let(:params) do
             { second_factor_token: valid_security_key_auth_post_data, second_factor_method: method }
           end
+
           it "returns OK" do
             expect(user.authenticate_second_factor(params, server_session).ok).to eq(true)
           end
@@ -557,7 +624,7 @@ RSpec.describe SecondFactorManager do
 
   describe "backup codes" do
     describe "#generate_backup_codes" do
-      it "should generate and store 10 backup codes" do
+      it "generates and stores 10 backup codes" do
         backup_codes = user.generate_backup_codes
 
         expect(backup_codes.length).to be 10
@@ -570,7 +637,7 @@ RSpec.describe SecondFactorManager do
     end
 
     describe "#create_backup_codes" do
-      it "should create 10 backup code records" do
+      it "creates 10 backup-code records" do
         raw_codes = Array.new(10) { SecureRandom.hex(8) }
         backup_codes = another_user.create_backup_codes(raw_codes)
 
@@ -579,7 +646,7 @@ RSpec.describe SecondFactorManager do
     end
 
     describe "#authenticate_backup_code" do
-      it "should be able to authenticate a backup code" do
+      it "authenticates a backup code once" do
         backup_code = "iAmValidBackupCode"
 
         expect(user_backup.authenticate_backup_code(backup_code)).to eq(true)
@@ -587,13 +654,13 @@ RSpec.describe SecondFactorManager do
       end
 
       describe "when code is blank" do
-        it "should be false" do
+        it "rejects the code" do
           expect(user_backup.authenticate_backup_code(nil)).to eq(false)
         end
       end
 
       describe "when code is invalid" do
-        it "should be false" do
+        it "rejects the code" do
           expect(user_backup.authenticate_backup_code("notValidBackupCode")).to eq(false)
         end
       end
@@ -601,26 +668,26 @@ RSpec.describe SecondFactorManager do
 
     describe "#backup_codes_enabled?" do
       describe "when user does not have a second factor backup enabled" do
-        it "should return false" do
+        it "returns false" do
           expect(another_user.backup_codes_enabled?).to eq(false)
         end
       end
 
       describe "when user's second factor backup codes have been used" do
-        it "should return false" do
+        it "returns false" do
           user_backup.user_second_factors.backup_codes.update_all(enabled: false)
           expect(user_backup.backup_codes_enabled?).to eq(false)
         end
       end
 
       describe "when user's second factor code is available" do
-        it "should return true" do
+        it "returns true" do
           expect(user_backup.backup_codes_enabled?).to eq(true)
         end
       end
 
       describe "when SSO is enabled" do
-        it "should return false" do
+        it "returns false" do
           SiteSetting.discourse_connect_url = "http://someurl.com"
           SiteSetting.discourse_connect_secret = "x" * 10
           SiteSetting.enable_discourse_connect = true
@@ -630,8 +697,15 @@ RSpec.describe SecondFactorManager do
       end
 
       describe "when local login is disabled" do
-        it "should return false" do
+        it "returns true when enforce_second_factor_on_external_auth is enabled" do
           SiteSetting.enable_local_logins = false
+
+          expect(user_backup.backup_codes_enabled?).to eq(true)
+        end
+
+        it "returns false when enforce_second_factor_on_external_auth is disabled" do
+          SiteSetting.enable_local_logins = false
+          SiteSetting.enforce_second_factor_on_external_auth = false
 
           expect(user_backup.backup_codes_enabled?).to eq(false)
         end

@@ -29,6 +29,10 @@ module PageObjects
         find("input.suspend-reason").fill_in with: reason
       end
 
+      def has_suspend_reason?(reason)
+        has_field?(class: "suspend-reason", with: reason)
+      end
+
       def fill_in_silence_reason(reason)
         find("input.silence-reason").fill_in with: reason
       end
@@ -41,6 +45,10 @@ module PageObjects
 
       def perform
         find(".perform-penalize").click
+      end
+
+      def check_remove_profile_content
+        modal.find(".penalty-remove-profile-content input").check
       end
 
       def has_error_message?(message)

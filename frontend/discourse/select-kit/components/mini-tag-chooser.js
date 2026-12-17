@@ -9,12 +9,13 @@ import {
 import { makeArray } from "discourse/lib/helpers";
 import MultiSelectComponent from "discourse/select-kit/components/multi-select";
 import {
+  deprecateImplicitMutation,
   pluginApiIdentifiers,
   selectKitOptions,
 } from "discourse/select-kit/components/select-kit";
 import { i18n } from "discourse-i18n";
-import SelectKitRow from "./select-kit/select-kit-row";
-import TagRow from "./tag-row";
+import SelectKitRow from "./select-kit/select-kit-row.gjs";
+import TagRow from "./tag-row.gjs";
 
 @attributeBindings("selectKit.options.categoryId:category-id")
 @classNames("mini-tag-chooser")
@@ -68,31 +69,6 @@ export default class MiniTagChooser extends MultiSelectComponent {
     return makeArray(this.value);
   }
 
-  modifyComponentForRow(collection, item) {
-    if (typeof item?.onSelect === "function") {
-      return SelectKitRow;
-    }
-
-    if (this.getValue(item) === this.selectKit.filter && !item.count) {
-      return SelectKitRow;
-    }
-
-    return TagRow;
-  }
-
-  modifyNoSelection() {
-    if (this.selectKit.options.minimum > 0) {
-      return this.defaultItem(
-        null,
-        i18n("tagging.choose_for_topic_required", {
-          count: this.selectKit.options.minimum,
-        })
-      );
-    } else {
-      return this.defaultItem(null, i18n("tagging.choose_for_topic"));
-    }
-  }
-
   @computed("value.[]", "content.[]")
   get caretIcon() {
     const maximum = this.selectKit.options.maximum;
@@ -115,7 +91,7 @@ export default class MiniTagChooser extends MultiSelectComponent {
     }
     return tags.map((t) => {
       if (typeof t === "object" && t !== null) {
-        const item = this.defaultItem(t.id, t.name);
+        const item = this.defaultItem(t.id ?? t.name, t.name);
         if (t.isNew) {
           item.isNew = true;
         }
@@ -125,12 +101,40 @@ export default class MiniTagChooser extends MultiSelectComponent {
     });
   }
 
-  @action
-  _onChange(value, items) {
-    if (this.onChange) {
-      this.onChange(items);
+  getValue(item) {
+    if (
+      item &&
+      typeof item === "object" &&
+      item.id === undefined &&
+      item.name
+    ) {
+      return item.name;
+    }
+    return super.getValue(item);
+  }
+
+  modifyComponentForRow(collection, item) {
+    if (typeof item?.onSelect === "function") {
+      return SelectKitRow;
+    }
+
+    if (this.getValue(item) === this.selectKit.filter && !item.count) {
+      return SelectKitRow;
+    }
+
+    return TagRow;
+  }
+
+  modifyNoSelection() {
+    if (this.selectKit.options.minimum > 0) {
+      return this.defaultItem(
+        null,
+        i18n("tagging.choose_for_topic_required", {
+          count: this.selectKit.options.minimum,
+        })
+      );
     } else {
-      this.set("value", items);
+      return this.defaultItem(null, i18n("tagging.choose_for_topic"));
     }
   }
 
@@ -193,8 +197,27 @@ export default class MiniTagChooser extends MultiSelectComponent {
     );
   }
 
+  @action
+  _onChange(value, items) {
+    const tags = items.map((item) => {
+      const held = this.tags.find(
+        (tag) => this.getValue(tag) === this.getValue(item)
+      );
+      if (typeof held === "string") {
+        return { name: held };
+      }
+      return held && held.id == null ? { ...held } : item;
+    });
+    if (this.onChange) {
+      this.onChange(tags);
+    } else {
+      deprecateImplicitMutation();
+      this.set("value", tags);
+    }
+  }
+
   _transformJson(json, { skipSort = false } = {}) {
-    if (this.isDestroyed || this.isDestroying) {
+    if (this.isDestroying) {
       return [];
     }
 
@@ -205,7 +228,7 @@ export default class MiniTagChooser extends MultiSelectComponent {
 
     let results = skipSort
       ? json.results
-      : this.tagUtils.sortSearchResults(json.results);
+      : this.tagUtils.sortSearchResults(json.results, this.selectKit.filter);
 
     if (json.required_tag_group) {
       this.set(

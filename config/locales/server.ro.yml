@@ -5,6 +5,38 @@
 # https://translate.discourse.org/
 
 ro:
+  markdown_endpoints:
+    latest: "Ultimele"
+    categories: "Categorii"
+    tags: "Etichete"
+    previous_page: "Pagina precedentă"
+    next_page: "Pagina următoare"
+    replies: "Răspunsuri"
+    last_updated: "Ultima actualizare"
+    event:
+      location: "Locație"
+      link: "Legătură"
+  mcp:
+    errors:
+      topic_not_found: "Subiectul nu a fost găsit"
+    oauth:
+      authorize_title_html: 'Autorizează „%{client_name}”'
+      logged_in_as: "Autentificat ca"
+      permissions_header_html: 'Aceasta va permite „%{client_name}” să:'
+      approve: "Autorizează"
+      cancel: "Anulează"
+  llms_txt:
+    sections:
+      optional: "Opțional"
+    links:
+      search:
+        label: "Caută"
+      categories:
+        label: "Categorii"
+      about:
+        label: "Despre"
+      guidelines:
+        label: "Reguli generale"
   dates:
     short_date_no_year: "D MMM"
     short_date: "D-MMM-YYYY"
@@ -16,6 +48,7 @@ ro:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -343,11 +376,6 @@ ro:
       moderators: "Responsabil pentru a răspunde la semnalări, a modera discuțiile și a ajuta membrii cu conturile lor"
       trust_level_0: "Membrii noi cu abilități limitate, care învață normele și funcționalitatea comunității"
       trust_level_1: "Membri cu mai multă încredere, care au demonstrat un angajament inițial prin lectură și pot accesa acum mai multe funcții. Toți membrii acestui grup sunt, de asemenea, membri ai grupului trust_level_0."
-  education:
-    until_posts:
-      one: "o postare"
-      few: "%{count} postări"
-      other: "%{count} de postări"
   activerecord:
     attributes:
       category:
@@ -357,6 +385,8 @@ ro:
         featured_link: "Link promovat"
         category_id: "Categorie"
       post:
+        raw: "Corp"
+      post_localization:
         raw: "Corp"
       user_profile:
         bio_raw: "Despre mine"
@@ -418,6 +448,9 @@ ro:
             base:
               invalid_html: "HTML poate fi folosit doar pentru înlocuire"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "trebuie să fie în viitor."
           base:
             at_least_one_granular_scope: "trebuie selectat cel puțin unul"
       <<: *errors
@@ -429,7 +462,6 @@ ro:
   staff_category_description: "Categorie privată pentru discuțiile personalului. Subiectele sunt vizibile numai pentru admini și moderatori."
   category:
     topic_prefix: "Despre categoria %{category}"
-    post_template: "%{replace_paragraph}\n\nFolosește următoarele paragrafe pentru a scrie o descriere mai lungă sau pentru a seta regulile ori îndreptarul categoriei:\n\n- De ce să folosească lumea această categorie? Care e destinația ei?\n\n- Prin ce anume se deosebește de alte categorii pe care le avem deja?\n\n- Ce ar trebui să conțină, în general, subiectele din această categorie?\n\n- Chiar avem nevoie de aceasta categorie? N-am putea-o combina cu o altă categorie sau subcategorie deja existentă?\n"
     errors:
       uncategorized_parent: "Necategorizate nu pot avea categorie părinte"
       self_parent: "O subcategorie nu poate fi propriul ei părinte"
@@ -558,6 +590,7 @@ ro:
     success: "Ți-ai schimbat cu succes parola și acum ești autentificat."
     success_unapproved: "Ți-ai schimbat cu succes parola."
   admin_site_traffic_explorer:
+    unknown: "Necunoscută"
     traffic_types:
       anonymous: "Anonimi"
   change_email:
@@ -572,6 +605,7 @@ ro:
     admin_confirm:
       title: "Confirmă contul de Administrator"
       grant: "Acordă titlu de admin"
+      cancel: "Anulează"
       complete: "<b>%{target_username}</b> este administrator."
       back_to: "Întoarce-te la %{title}"
   reviewable_score_types:
@@ -642,7 +676,7 @@ ro:
   unsubscribed:
     topic_description: "Pentru a te abona din nou la %{link}, folosește controlul de notificări din partea dreaptă-jos a subiectului"
   unsubscribe:
-    title: "Dezabonare"
+    unsubscribe: "Dezabonare"
     stop_watching_topic: "Încetează să urmărești activ acest subiect, %{link}"
     mute_topic: "Setează pe silențios toate notificările cu privire la acest subiect, %{link}"
     unwatch_category: "Încetează să urmărești activ toate subiectele din categoria %{category}"
@@ -666,7 +700,6 @@ ro:
     otp_confirmation:
       confirm_title: Continuă la %{site_name}
       logging_in_as: Autentificare ca %{username}
-      confirm_button: Finalizează autentificarea
     no_trust_level: "Ne pare rău, nu ai nivelul de încredere necesar pentru a accesa API utilizator"
     generic_error: "Ne pare rău, nu putem să emitem chei API utilizator: această funcționalitate este probabil dezactivată din administrarea site-ului"
     scopes:
@@ -723,6 +756,11 @@ ro:
         share: "Partajează"
       types:
         staff: "Echipa"
+    posters_by_member_type_members:
+      labels:
+        user: "Utilizator"
+        count: "Articole"
+        share: "Partajează"
     trust_level_pipeline:
       description_link: "https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/"
       labels:
@@ -1003,7 +1041,6 @@ ro:
     disabled: "dezactivat"
     censored_words: "Cuvintele vor fi înlocuite automat cu &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "șterge automat toate postările ascunse care stau ascunse mai mult de 30 de zile."
-    allow_user_locale: "Permite utilizatorilor să-și aleagă singuri limba pentru interfață"
     set_locale_from_accept_language_header: "Setează limba interfeței pentru utilizatorii anonimi din anteturile de limbă ale navigatorului lor web"
     set_locale_from_cookie: "Permite setarea localei unui utilizator anonim prin intermediul localei din cookie-ului navigatorului"
     set_locale_from_param: "Permite setarea localei unui utilizator anonim prin parametrul URL „tl”, de exemplu ?tl=es"
@@ -1021,7 +1058,6 @@ ro:
     allow_uncategorized_topics: "Permite crearea de subiecte fără categorie. ATENȚIE: Dacă o să ai postări fără categorie, va trebui să le identifici înainte să poți dezactiva din nou această setare."
     allow_duplicate_topic_titles: "Permite subiecte cu titluri duplicat sau identice."
     unique_posts_mins: "Câte minute până ce un utilizator poate posta din nou o postare cu același conținut"
-    educate_until_posts: "Când utilizatorul începe să scrie primele (n) postări, arată panelul de instruire în spațiul pentru scris postarea."
     title: "Numele acestui site. Vizibil pentru toți vizitatorii, inclusiv utilizatorii anonimi. Reține că schimbarea acestui titlu poate trimite o solicitare utilizatorilor PWA, solicitându-le fie să actualizeze, fie să dezinstaleze aplicația."
     crawl_images: "Recuperează imaginile din URL-uri la distanță pentru a insera dimensiunile corecte de înălțime și lățime."
     download_remote_images_threshold: "Spațiul minim necesar pentru descărcarea imaginilor la distanță pe local (în procente)"
@@ -1262,7 +1298,6 @@ ro:
     enable_names: "Afișează numele întreg al utilizatorului în profilul său, în cardul utilizator și în emailuri. Dezactivează pentru ascunde numele peste tot."
     display_name_on_posts: "Arată atât numele complet cât și numele de utilizator în postări."
     show_time_gap_days: "Dacă două postări sunt create la acest număr de zile distantă una de alta, afișează decalajul în subiect."
-    short_progress_text_threshold: "După ce numărul de postări într-un subiect devine mai mare decât acest număr, bara de progres va afișa doar numărul postării curente. Dacă schiimbi lățimea barei de progres, va trebui să schimbi această valoare."
     highlighted_languages: "Reguli de evidențiere a sintaxei incluse. (Atenție: includerea prea multor limbi poate afecta performanța) consultă: <a href='https://highlightjs.org/demo/' target='_blank'>https://highlightjs.org/demo</a> pentru o demonstrație"
     embed_unlisted: "Subiectele încorporate vor fi nelistate până când un utilizator răspunde."
     allowed_href_schemes: "Alte tipuri de linkuri permise, în afară de http și https."
@@ -1344,16 +1379,24 @@ ro:
       pop3_polling_password_is_empty: "Trebuie să setezi „parola pe serverul POP3” înainte să poți activa retragerea de emailuri prin POP3."
       pop3_polling_authentication_failed: "Autentificarea POP3 a eșuat. Te rugăm să verifici datele de conectare POP3."
       reply_by_email_address_is_empty: "Trebuie să setezi o adresă pentru „răspunde prin email” înainte să poți activa răspunsul prin email."
-      user_locale_not_enabled: "Trebuie să activezi întâi „permite locale utilizator” înainte de activa această setare."
       invalid_regex: "Regex invalid sau nepermis."
       content_localization_locale_limit: "Numărul de locale acceptate nu poate depăși %{max}."
       mediaconvert_role_arn_required: "Rolul AWS IAM ARN este necesar atunci când utilizezi AWS MediaConvert pentru conversia video."
       s3_credentials_required_for_video_conversion: "Sunt necesare datele de conectare S3 pentru conversia video. Te rog să configurezi cheile de acces S3 sau să activezi profilul IAM."
     keywords:
+      about_page_extra_groups: "listare grup"
+      about_page_extra_groups_initial_members: "membri extinși"
+      about_page_extra_groups_order: "ordine sortare"
+      about_page_extra_groups_show_description: "include descriere"
       clean_up_inactive_users_after_days: "dezactivat|inactiv|neactivat"
+      company_url: "site web"
+      default_composition_mode: "rte|rich text|composer|markdown|rich editor"
+      large_icon: "pictograma pătrată"
+      logo: "logo principal"
+      logo_dark: "logo principal întunecat"
       navigation_menu: "bară laterală|listă derulantă din antet"
       purge_unactivated_users_grace_period_days: "dezactivat|inactiv|neactivat"
-      default_composition_mode: "rte|rich text|composer|markdown|rich editor"
+      short_site_description: "titlu comunitate"
   search:
     within_post: "#%{post_number} de %{username}:"
     types:
@@ -1380,8 +1423,6 @@ ro:
       tags_any: "Arată subiectele cu oricare dintre etichetele specificate (separate prin virgulă)"
       tags_all: "Arată subiectele cu toate etichetele specificate (separate prin virgulă)"
       exclude_tag: "Exclude subiectele cu o anumită etichetă"
-      exclude_tags_any: "Exclude subiectele cu oricare dintre etichetele specificate (separate prin virgulă)"
-      exclude_tags_all: "Exclude subiectele cu toate etichetele specificate (separate prin virgulă)"
       tag_group: "Arată subiectele cu etichete dintr-un anumit grup de etichete"
       exclude_tag_group: "Exclude subiectele cu etichete dintr-un anumit grup de etichete"
       activity_before: "Arată subiectele cu ultima activitate înainte de o dată (AAAA-LL-ZZ sau acum câteva zile)"
@@ -1520,6 +1561,7 @@ ro:
     password_too_long: "Parole sunt limitate la 200 caractere."
     email_too_long: "Adresa de email pe care ai introdus-o este prea lungă. Numele de căsuțe poștale nu trebuie să depășească 254 de caractere, și numele de domenii nu trebuie să depășească 253 de caractere."
     reserved_username: "Acest nume utilizator nu este permis."
+    missing_username: "Te rugăm să introduci un nume de utilizator"
     second_factor_title: "Autentificare în doi pași (2FA)"
     second_factor_description: "Introdu codul de autentificare din aplicația 2FA"
     invalid_second_factor_code: "Cod de autentificare invalid. Fiecare cod poate fi utilizat o singură dată."
@@ -1553,6 +1595,16 @@ ro:
     subject_template: "Confirmă că nu mai vrei să primești actualizări pe email de la %{site_title}"
   invite_password_instructions:
     subject_template: "Setează parolă pentru contul tău %{site_name}"
+  bot_roles:
+    timeframes:
+      forever: "pentru totdeanua"
+    confirm:
+      grant: "Acordă titlu de admin"
+      cancel: "Anulează"
+    audit:
+      active: "activ"
+      revoked: "revocat"
+      expired: "expirate"
   flag_reasons:
     off_topic: "Postarea ta a fost marcată cu marcaj de avertizare **în afara subiectului**: comunitatea simte că nu se potrivește subiectului, așa cum e el momentan definit de titlu și de prima postare."
     illegal: "Articolul tău a fost marcat ca fiind **ilegal**: comunitatea consideră că ar putea încălca legea."
@@ -1687,16 +1739,6 @@ ro:
     user_automatically_silenced_with_reason:
       title: "Utilizator redus automat la tăcere"
       subject_template: "Noul utilizator %{username} a fost redus la tăcere de semnalările comunității"
-      text_body_template: |
-        Acesta este un mesaj automat.
-
-        Noul utilizator [%{username}](%{user_url}) a fost redus automat la tăcere.
-
-        Motiv: %{reason}
-
-        Te rog să [revizuiești semnalările](%{base_url}/review). Dacă %{username} a fost redus la tăcere pe nedrept pentru a nu mai posta, dă clic pe butonul de reactivare de pe [pagina de administrare pentru acest utilizator](%{user_url}).
-
-        Acest prag poate fi modificat prin intermediul setărilor `silence_new_user` ale site-ului.
     spam_post_blocked:
       subject_template: "Utilizatorul nou %{username} are postările blocate datorită adreselor repetate"
     unsilenced:
@@ -2271,13 +2313,29 @@ ro:
               private:
                 label: "Privat"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "În fiecare zi"
+        ordinals:
+          last: "ultima"
+        weekdays:
+          sunday: "Duminică"
+          monday: "Luni"
+          tuesday: "Marți"
+          wednesday: "Miercuri"
+          thursday: "Joi"
+          friday: "Vineri"
+          saturday: "Sâmbătă"
     google_meet:
       meeting_code: "Cod:"
     github:
+      header:
+        success: "Succes"
       closed: "închis"
-      status_date:
-        approved: "aprobat"
-        closed: "închis"
+      pr_status:
+        open: "Deschide"
+        approved: "Aprobat"
+        closed: "Închis"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} te-a menționat în discuția "%{topic}" - %{site_title}'
@@ -2318,6 +2376,10 @@ ro:
       no_context:
         watched_word: "Această postare a inclus un cuvânt urmărit. Verifică %{link} pentru mai multe."
     actions:
+      answer_yes:
+        title: "Da"
+      answer_no:
+        title: "Nu"
       agree:
         title: "Da"
       agree_and_keep:
@@ -2364,6 +2426,8 @@ ro:
       approve_post:
         title: "Da"
         complete: "Postarea a fost aprobată."
+      deny_and_delete_post:
+        complete: "Postarea a fost ștearsă."
       approve_post_closed:
         title: "Da"
         confirm: "Acest subiect este închis. Vrei să creezi postarea oricum?"
@@ -2402,12 +2466,6 @@ ro:
       approve_and_unhide:
         title: "Da"
         complete: "Postare aprobată și afișată"
-      delete_post:
-        complete: "Postarea a fost ștearsă"
-      restore_post:
-        complete: "Postarea a fost restaurată"
-      user_actions:
-        bundle_title: "Ce vrei să faci cu utilizatorul?"
       silence_user:
         title: "Redu la tăcere utilizatorul"
         complete: "Utilizatorul a fost redus la tăcere"

@@ -17,12 +17,6 @@ el:
       llm_triage:
         notify_author_pm:
           subject: "Η ανάρτησή σας αφαιρέθηκε προσωρινά για έλεγχο."
-          body: |
-            Γεια σας @%{username},
-
-            Η ανάρτησή σας στο θέμα "%{topic_title}" αφαιρέθηκε προσωρινά και τοποθετήθηκε στην ουρά ελέγχου για να την εξετάσει ένας συντονιστής. Εάν εγκριθεί, θα αποκατασταθεί αυτόματα.
-
-            Παραπομπή: %{post_url}
   site_settings:
     ai_nsfw_flag_threshold_drawings: "Όριο για να θεωρηθεί ένα σχέδιο NSFW."
     ai_bot_debugging_allowed_groups: "Να επιτρέπεται σε αυτές τις ομάδες να βλέπουν ένα κουμπί αποσφαλμάτωσης σε αναρτήσεις που εμφανίζει το ακατέργαστο AI αίτημα και απάντηση"
@@ -30,8 +24,17 @@ el:
     overall_sentiment:
       yaxis: "Ημερομηνία"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Μόνο κατόπιν πρόσκλησης"
     unknown_model: "Άγνωστο μοντέλο AI"
     tools:
+      catalog_names:
+        create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
+        edit_category: "Ενημέρωση κατηγορίας"
+        list_categories: "Λίστα κατηγοριών"
+        list_tags: "Λίστα ετικετών"
       presets:
         image_generation_custom:
           name: "Προσαρμοσμένο"
@@ -40,8 +43,51 @@ el:
     spam_detection:
       flag_reason: "Αναφέρθηκε ως ανεπιθύμητο από <a href='%{url}'>Discourse AI</a>"
     ai_bot:
+      sources:
+        historical: "Discourse AI"
+        spam_detection: "Ανίχνευση spam"
+      navigation:
+        settings:
+          title: "Ρυθμίσεις ιστότοπου"
+        users:
+          title: "Χρήστες"
+        groups:
+          title: "Ομάδες"
+        review:
+          title: "Ουρά ελέγχου"
+        categories:
+          title: "Κατηγορίες"
+        tags:
+          title: "Ετικέτες"
+        themes:
+          title: "Θέματα"
+        backups:
+          title: "Αντίγραφα ασφαλέιας"
       read_post:
         unknown_post: "ανάρτηση"
+      chat_tool_approval:
+        topic_states:
+          open: "Άνοιγμα"
+          closed: "Κλειστή"
+          active: "Ενεργό"
+          deleted: "Διαγράφηκε"
+        solution_post: "Ανάρτηση #%{number}"
+        duration_label: "Διάρκεια:"
+        user_duration:
+          one: "%{count} ημέρα"
+          other: "%{count} ημέρες"
+        post_states:
+          locked: "Κλειδωμένη"
+        posts_label: "Αναρτήσεις"
+        category_label: "Κατηγορία"
+        category_fields:
+          name: "όνομα"
+          description: "περιγραφή"
+          color: "χρώμα"
+          text_color: "χρώμα κειμένου"
+        approve_label: "Ναι "
+        reject_label: "Όχι"
+        empty_value: "Κενό"
       agents:
         post_raw_translator:
           name: "Μεταφραστής ανάρτησης"
@@ -52,6 +98,9 @@ el:
         silence_user: "Σίγαση χρήστη"
         unlist_topic: "Κατάργηση καταχώρισης θέματος"
         edit_post: "Επεξεργασία ανάρτησης"
+        edit_tag: "Επεξεργασία ετικέτας"
+        create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
         assign: "Ανάθεση θέματος"
         search: "Αναζήτηση"
         time: "Ώρα"
@@ -59,13 +108,11 @@ el:
       tool_help:
         unlist_topic: "Καταχώριση ή κατάργηση καταχώρισης θέματος"
         delete_topic: "Διαγραφή θέματος"
+        create_category: "Δημιουργία νέας κατηγορίας"
       tool_description:
         web_browser: "Γίνεται ανάγνωση <a href='%{url}'>%{url}</a>"
         unlist_topic: "Κατάργηση καταχώρισης θέματος %{topic_id} (μη καταχωρισμένο: %{unlisted})"
         time: "Η ώρα στο %{timezone} είναι %{time}"
-      discoveries:
-        continue_conversation:
-          raw: "Στην αναζήτησή μου για %{query}, μου δείξατε τις ακόλουθες πληροφορίες:\n\n%{context}\n\nΑς συνεχίσουμε τη συζήτηση."
       close_topic:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
@@ -78,10 +125,22 @@ el:
       delete_topic:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
-      edit_tags:
+      change_topic_tags:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
       edit_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      get_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      set_category_permissions:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      delete_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
+      change_topic_category:
         errors:
           not_found: "Το θέμα δε βρέθηκε."
           category_not_found: "Η κατηγορία δεν βρέθηκε."
@@ -101,6 +160,21 @@ el:
         errors:
           action_failed: "Αποτυχία ενημέρωσης της κατάστασης επίλυσης."
         success: "Η κατάσταση επίλυσης ενημερώθηκε με επιτυχία."
+    appearance_authoring:
+      component_on: "Ενεργό"
+      component_off: "Ανενεργό"
+      default_theme: "Προεπιλεγμένο θέμα"
+      colors:
+        light:
+          header_background: "Header"
+      fonts:
+        heading_font: "Γραμματοσειρά επικεφαλίδας"
+    mcp_theme_access:
+      "on": "Ενεργό"
+      "off": "Ανενεργό"
+      none: "κανένα"
+    mcp_app_setup:
+      none: "κανένα"
     reviewables:
       ai_tool_action:
         approve:
@@ -113,3 +187,8 @@ el:
     translation:
       errors:
         all_posts_translated: "Όλες οι αναρτήσεις σε αυτό το θέμα είναι ήδη μεταφρασμένες."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Προβολές"
+          posts: "Αναρτήσεις"

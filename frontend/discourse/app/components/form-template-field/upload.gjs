@@ -1,31 +1,66 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import {
   autoTrackedArray,
   resettableTracked,
 } from "discourse/lib/tracked-tools";
-import { isAudio, isImage, isVideo } from "discourse/lib/uploads";
+import {
+  authorizedExtensions,
+  authorizesAllExtensions,
+  authorizesOneOrMoreExtensions,
+  isAudio,
+  isAuthorizedFile,
+  isImage,
+  isVideo,
+} from "discourse/lib/uploads";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+
+function matchesFieldType(file, types) {
+  const name = file.name.toLowerCase();
+  const mime = file.type.toLowerCase();
+
+  return types.some((type) => {
+    if (type.startsWith(".")) {
+      return name.endsWith(type);
+    }
+    if (type.endsWith("/*")) {
+      return mime.startsWith(type.slice(0, -1));
+    }
+    return mime === type;
+  });
+}
 
 export default class FormTemplateFieldUpload extends Component {
   @service appEvents;
+  @service composer;
+  @service currentUser;
+  @service dialog;
+  @service siteSettings;
 
   @resettableTracked uploadValue = this.args.value || "";
   @autoTrackedArray uploadedFiles = [];
   fileUploadElementId = `${dasherize(this.args.id.toString())}-uploader`;
 
-  uppyUpload = new UppyUpload(getOwner(this), {
+  uppyUpload = new UppyUpload(this, {
     id: this.args.id,
     type: "composer",
     uploadDone: this.uploadDone,
+    isUploadedFileAllowed: this.isUploadedFileAllowed,
+  });
+
+  registerWithComposer = modifier(() => {
+    if (this.args.uppyComposerUpload) {
+      return this.composer.registerFormTemplateUpload(this.uppyUpload);
+    }
   });
 
   constructor() {
@@ -36,6 +71,46 @@ export default class FormTemplateFieldUpload extends Component {
   willDestroy() {
     super.willDestroy(...arguments);
     this.appEvents.off("composer:replace-text", this, this.handleReplaceText);
+  }
+
+  get uploadStatusLabel() {
+    return this.uppyUpload.uploading || this.uppyUpload.processing
+      ? "form_templates.upload_field.uploading"
+      : "form_templates.upload_field.upload";
+  }
+
+  get disabled() {
+    return this.uppyUpload.uploading || this.uppyUpload.processing;
+  }
+
+  get fieldTypes() {
+    if (
+      !authorizesOneOrMoreExtensions(this.currentUser?.staff, this.siteSettings)
+    ) {
+      return [];
+    }
+
+    const configured = this.args.attributes?.file_types;
+    if (!configured) {
+      return null;
+    }
+
+    const types = String(configured)
+      .toLowerCase()
+      .split(",")
+      .map((type) => type.trim())
+      .filter(Boolean);
+    if (!types.length) {
+      return null;
+    }
+
+    return types.filter(
+      (type) => !type.startsWith(".") || this.siteAllowsFile(type)
+    );
+  }
+
+  get hasNoFieldTypes() {
+    return this.fieldTypes?.length === 0;
   }
 
   @action
@@ -57,41 +132,51 @@ export default class FormTemplateFieldUpload extends Component {
     });
   }
 
-  get uploadStatusLabel() {
-    return this.uppyUpload.uploading || this.uppyUpload.processing
-      ? "form_templates.upload_field.uploading"
-      : "form_templates.upload_field.upload";
-  }
-
-  get disabled() {
-    return this.uppyUpload.uploading || this.uppyUpload.processing;
-  }
-
-  /**
-   * The validation from PickFilesButton._filesPicked, where acceptedFormatsOverride
-   * is validated and displays a message, happens after the upload is complete.
-   *
-   * Overriding this method allows us to validate the file before the upload
-   *
-   * @param file
-   * @returns {boolean}
-   */
-  isUploadedFileAllowed(file) {
-    // same logic from PickFilesButton._hasAcceptedExtensionOrType
-    const fileTypes = this.args.attributes.file_types;
-    const extension = file.name.split(".").pop();
-
+  siteAllowsFile(name) {
+    const staff = this.currentUser.staff;
     return (
-      !fileTypes ||
-      fileTypes.includes(`.${extension}`) ||
-      fileTypes.includes(file.type)
+      authorizesAllExtensions(staff, this.siteSettings) ||
+      isAuthorizedFile(name, staff, this.siteSettings)
     );
+  }
+
+  @bind
+  isUploadedFileAllowed(file) {
+    const types = this.fieldTypes;
+    if (!types) {
+      return true;
+    }
+
+    if (this.siteAllowsFile(file.name) && matchesFieldType(file, types)) {
+      return true;
+    }
+
+    const fieldTypes = types.join(", ");
+    const restrictedMimeTypes =
+      types.some((type) => type.includes("/")) &&
+      !authorizesAllExtensions(this.currentUser.staff, this.siteSettings);
+    this.dialog.alert(
+      restrictedMimeTypes
+        ? i18n("form_templates.upload_field.type_and_extension_required", {
+            types: fieldTypes,
+            extensions: authorizedExtensions(
+              this.currentUser.staff,
+              this.siteSettings
+            )
+              .map((ext) => `.${ext}`)
+              .join(", "),
+          })
+        : i18n("pick_files_button.unsupported_file_picked", {
+            types: fieldTypes,
+          })
+    );
+    return false;
   }
 
   @bind
   uploadDone(upload) {
     // If re-uploading, clear the existing file if multiple aren't allowed
-    if (!this.args.attributes.allow_multiple && this.uploadValue) {
+    if (!this.args.attributes?.allow_multiple && this.uploadValue) {
       this.uploadedFiles = [];
       this.uploadValue = "";
     }
@@ -132,7 +217,11 @@ export default class FormTemplateFieldUpload extends Component {
   }
 
   <template>
-    <div class="control-group form-template-field" data-field-type="upload">
+    <div
+      class="control-group form-template-field"
+      data-field-type="upload"
+      {{this.registerWithComposer}}
+    >
       {{#if @attributes.label}}
         <label class="form-template-field__label">
           {{@attributes.label}}
@@ -148,19 +237,23 @@ export default class FormTemplateFieldUpload extends Component {
         </span>
       {{/if}}
 
-      <DPickFilesButton
-        @registerFileInput={{this.uppyUpload.setup}}
-        @fileInputClass="form-template-field__upload"
-        @fileInputId={{this.fileUploadElementId}}
-        @allowMultiple={{@attributes.allow_multiple}}
-        @showButton={{true}}
-        @onFilesPicked={{true}}
-        @icon="upload"
-        @label={{this.uploadStatusLabel}}
-        @fileInputDisabled={{this.disabled}}
-        @acceptedFormatsOverride={{@attributes.file_types}}
-        @acceptedFileTypesString={{@attributes.file_types}}
-      />
+      {{#if this.hasNoFieldTypes}}
+        <p class="form-template-field__upload-unavailable">
+          {{i18n "post.errors.no_uploads_authorized"}}
+        </p>
+      {{else}}
+        <DPickFilesButton
+          @acceptedFormatsOverride={{this.fieldTypes}}
+          @allowMultiple={{@attributes.allow_multiple}}
+          @fileInputClass="form-template-field__upload"
+          @fileInputDisabled={{this.disabled}}
+          @fileInputId={{this.fileUploadElementId}}
+          @icon="upload"
+          @label={{this.uploadStatusLabel}}
+          @registerFileInput={{this.uppyUpload.setup}}
+          @showButton={{true}}
+        />
+      {{/if}}
 
       {{#if this.uploadedFiles}}
         <ul class="form-template-field__uploaded-files">
@@ -169,8 +262,8 @@ export default class FormTemplateFieldUpload extends Component {
               {{dIcon "file"}}
               <a
                 href={{file.url}}
-                target="_blank"
                 rel="noopener noreferrer"
+                target="_blank"
               >{{file.file_name}}</a>
               <span>{{file.human_filesize}}</span>
             </li>
@@ -179,13 +272,13 @@ export default class FormTemplateFieldUpload extends Component {
       {{/if}}
 
       <input
-        type="text"
-        name={{@id}}
-        value={{this.uploadValue}}
-        required={{if @validations.required "required" ""}}
-        class="form-template-field__upload-hidden-input"
-        tabindex="-1"
         aria-hidden="true"
+        class="form-template-field__upload-hidden-input"
+        name={{@id}}
+        required={{if @validations.required "required" ""}}
+        tabindex="-1"
+        type="text"
+        value={{this.uploadValue}}
       />
     </div>
   </template>

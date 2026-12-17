@@ -5,6 +5,36 @@
 # https://translate.discourse.org/
 
 pt:
+  markdown_endpoints:
+    latest: "Mais Recente"
+    categories: "Categorias"
+    tags: "Etiquetas"
+    previous_page: "Página anterior"
+    next_page: "Próxima página"
+    replies: "Respostas"
+    last_updated: "Última atualização"
+    event:
+      location: "Localização"
+      link: "Hiperligação"
+  mcp:
+    errors:
+      topic_not_found: "Tópico não encontrado"
+    oauth:
+      scope_ids: "Escopos"
+      approve: "Autorizar"
+      cancel: "Cancelar"
+  llms_txt:
+    sections:
+      optional: "Opcional"
+    links:
+      search:
+        label: "Procurar"
+      categories:
+        label: "Categorias"
+      about:
+        label: "Sobre"
+      guidelines:
+        label: "Linhas Diretrizes"
   dates:
     short_date_no_year: "D MMM"
     short_date: "D MMM, YYYY"
@@ -16,6 +46,7 @@ pt:
       date_only: "%-d %B , %Y"
       long: "%-d %B , %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S , %Z"
   date:
     month_names:
     -
@@ -187,9 +218,7 @@ pt:
       s3_backup_requires_s3_settings: "Não pode utilizar S3 como local para cópia de segurança a não ser que providencie '%{setting_name}'."
       s3_bucket_reused: "Não pode utilizar o mesmo balde para 's3_upload_bucket' e 's3_backup_bucket'. Escolha um balde diferente ou use uma localização diferente para cada balde."
       share_quote_facebook_requirements: "Você tem de definir um ID de Aplicação do Facebook para ativar a partilha de citações para o Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Não pode forçar 2FA se logins locais estiver desativado."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Você não pode impor 2FA se o DiscourseConnect estiver habilitado."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Você não pode desabilitar o login local se 2FA for obrigatório. Desative o 2FA obrigatório antes de desativar os logins locais."
       cors_origins_should_not_have_trailing_slash: "Você não deve adicionar a barra final (/) às origins de CORS."
   word_connector:
     comma: ", "
@@ -296,11 +325,6 @@ pt:
   too_many_mentions_newuser:
     one: "Pedimos desculpa, novos utilizadores podem mencionar apenas %{count} outro utilizador numa mensagem."
     other: "Pedimos desculpa, novos utilizadores podem mencionar apenas %{count} utilizadores numa mensagem."
-  no_embedded_media_allowed_group: "Desculpe, você não pode incorporar itens de media num post."
-  no_embedded_media_allowed: "Pedimos desculpa, mas novos utilizadores não podem incorporar itens de media nos posts."
-  too_many_embedded_media:
-    one: "Sinto muito, novos usuários só podem colocar um item de mídia embutida por post."
-    other: "Sinto muito, novos usuários só podem colocar até %{count} ítens de mídia embutida por post."
   no_attachments_allowed: "Pedimos desculpa, novos utilizadores não podem colocar anexos nas mensagens."
   too_many_attachments:
     one: "Pedimos desculpa, novos utilizadores podem colocar apenas %{count} anexo numa mensagem."
@@ -399,10 +423,6 @@ pt:
       staff: "Pessoal"
     request_membership_pm:
       title: "Pedido de Adesão para @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} mensagem"
-      other: "%{count} mensagens"
   activerecord:
     attributes:
       category:
@@ -412,6 +432,8 @@ pt:
         featured_link: "Ligação em Destaque"
         category_id: "Categoria"
       post:
+        raw: "Corpo"
+      post_localization:
         raw: "Corpo"
       user_profile:
         bio_raw: "Sobre Mim"
@@ -475,6 +497,10 @@ pt:
               too_many: "Demasiadas palavras para essa ação"
             base:
               invalid_url: "A URL de substituição é inválida"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -484,7 +510,6 @@ pt:
   staff_category_description: "Categoria privada para discussões do pessoal. Os tópicos estão apenas visíveis para administradores e moderadores."
   category:
     topic_prefix: "Acerca da categoria %{category}"
-    post_template: "%{replace_paragraph}\n\nUtilize os seguintes parágrafos para uma descrição mais longa, ou para estabelecer orientações ou regras da categoria:\n\n- Porque devem as pessoas utilizar esta categoria? Para que serve?\n\n- No que difere ao certo em relação às outras categorias que já temos?\n\n- O que devem conter, de maneira geral, os tópicos desta categoria?\n\n- Precisamos desta categoria? Podemos uni-la com outra categoria, ou subcategoria?\n"
     errors:
       uncategorized_parent: "Sem categoria não podem ter categorias de nível superior"
       self_parent: "Uma subcategoria não pode ser superior a ela própria"
@@ -609,6 +634,7 @@ pt:
     os:
       android: "Android"
   admin_site_traffic_explorer:
+    unknown: "Desconhecido"
     traffic_types:
       anonymous: "Anónimo"
   change_email:
@@ -623,6 +649,7 @@ pt:
     admin_confirm:
       title: "Confirmar Conta de Administrador"
       grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> é agora um administrador."
       back_to: "Voltar para %{title}"
   reviewable_score_types:
@@ -692,7 +719,7 @@ pt:
   unsubscribed:
     topic_description: "Para re-subscrever a %{link}, use o controle de notificação no fundo ou à direita do tópico."
   unsubscribe:
-    title: "Cancelar subscrição"
+    unsubscribe: "Cancelar a Subscrição"
     stop_watching_topic: "Parar de vigiar este tópico, %{link}"
     mute_topic: "Silenciar todas as notificações para este tópico, %{link}"
     unwatch_category: "Deixar de seguir todos os tópicos em %{category}"
@@ -716,7 +743,6 @@ pt:
     otp_confirmation:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Fazendo login como %{username}
-      confirm_button: Concluir o Login
     no_trust_level: "Desculpe, não tem o nível de confiança requerido para aceder à API de utilizador"
     generic_error: "Desculpe, nós não conseguimos gerar as chaves de API do utilizador, esta funcionalidade poderá estar desativada pela administração do site"
     scopes:
@@ -779,6 +805,11 @@ pt:
         share: "Partilhar"
       types:
         staff: "Pessoal"
+    posters_by_member_type_members:
+      labels:
+        user: "Utilizador"
+        count: "Mensagens"
+        share: "Partilhar"
     trust_level_pipeline:
       description_link: "https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/"
       labels:
@@ -1034,7 +1065,6 @@ pt:
     disabled: "desativado"
     censored_words: "Palavras que serão automaticamente substituídas por &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Eliminar automaticamente quaisquer mensagens ocultas que permaneçam escondidas por mais de 30 dias."
-    allow_user_locale: "Permitir aos utilizadores escolherem a sua própria língua preferencial para a interface."
     max_post_length: "Tamanho máximo permitido por mensagem, em caracteres"
     show_topic_featured_link_in_digest: "Mostrar a hiperligação em destaque do tópico na mensagem de resumo."
     min_topic_title_length: "Tamanho mínimo permitido por título de cada tópico, em caracteres"
@@ -1048,7 +1078,6 @@ pt:
     allow_uncategorized_topics: "Permitir a criação de tópicos sem categoria. AVISO: Se houver quaisquer tópicos não categorizados, tem que re-categorizá-los antes de desligar isto."
     allow_duplicate_topic_titles: "Permitir tópicos com títulos idênticos e duplicados."
     unique_posts_mins: "Quantos minutos antes que um utilizador possa criar uma mensagem com o mesmo conteúdo outra vez?"
-    educate_until_posts: "Quando um utilizador começar a escrever as primeiras (n) novas mensagens, mostrar o painel pop-up de educação do novo utilizador no editor."
     crawl_images: "Recuperar imagens de URLs remotos para inserir o comprimento e largura corretos."
     download_remote_images_threshold: "Espaço mínimo necessário em disco para transferir as imagens remotas localmente (em percentagem)"
     disabled_image_download_domains: "As imagens remotas nunca serão transferidas destes domínios."
@@ -1253,7 +1282,6 @@ pt:
     enable_names: "Mostrar o nome completo do utilizador no seu perfil, cartão de utilizador, e emails. Desativar para esconder o nome completo em todos os locais."
     display_name_on_posts: "Mostrar o nome completo de um utilizador nas suas mensagens em adição ao seu @nome-de-utilizador."
     show_time_gap_days: "Se duas mensagens são feitas com todos estes dias de diferença, exibir a diferença de tempo no tópico."
-    short_progress_text_threshold: "Após o número de mensagens num tópico passar acima deste número, a barra de progresso irá apenas mostrar o número da mensagem atual. Se alterar a largura da barra de progresso, poderá ter que mudar este valor."
     allowed_href_schemes: "Esquemas permitidos nos links além de http e https."
     embed_post_limit: "Número máximo de mensagens a serem incorporadas."
     embed_username_required: "O nome de utilizador para a criação de tópico é necessário."
@@ -1310,8 +1338,12 @@ pt:
       pop3_polling_password_is_empty: "Deve configurar uma 'palavra-passe de polling pop3' antes de ativar o polling POP3."
       pop3_polling_authentication_failed: "Autenticação POP3 falhada. Por favor verifique as suas credenciais pop3."
       reply_by_email_address_is_empty: "É necessário definir um email para 'resposta por endereço de email' antes de ligar a resposta por email."
-      user_locale_not_enabled: "Tem de ligar 'permitir definições regionais do utilizador' antes de ligar esta configuração."
       invalid_regex: "A expressão regular não é válida ou permitida."
+    keywords:
+      company_url: "site"
+      large_icon: "ícone quadrado"
+      logo: "logótipo principal"
+      logo_small: "logótipo pequeno"
   search:
     within_post: "#%{post_number} por %{username}"
     types:
@@ -1401,6 +1433,7 @@ pt:
     password_too_long: "As palavras-passe estão limitadas a 200 caracteres."
     email_too_long: "O email fornecido é demasiado longo. Nomes de caixas de email não devem ter mais que 254 caracteres, e nomes de domínio não devem ter mais que 253 caracteres."
     reserved_username: "Esse nome de utilizador não é permitido."
+    missing_username: "Por favor introduza um nome de utilizador"
     second_factor_title: "Autenticação em Dois Passos"
     second_factor_backup_description: "Por favor introduza um dos seus códigos de reserva:"
     second_factor_toggle:
@@ -1440,6 +1473,16 @@ pt:
       (se *não* solicitou esta transferência, deveria ficar muito preocupado -- alguém tem acesso de administrador ao seu ''site''.)
     no_token: |
       Desculpe, esta hiperligação de transferência da cópia de segurança já foi utilizada ou expirou.
+  bot_roles:
+    timeframes:
+      forever: "para Sempre"
+    confirm:
+      grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "ativo"
+      revoked: "revogado"
+      expired: "expirado"
   admin_confirmation_mailer:
     subject_template: "[%{email_prefix}] Confirmar nova Conta de Administrador"
   new_version_mailer:
@@ -1465,16 +1508,6 @@ pt:
     queued_by_staff:
       title: "A Publicação Necessita de Aprovação"
       subject_template: "Publicação ocultada pelo pessoal, aguardando aprovação"
-      text_body_template: |
-        Olá,
-
-        Esta é uma mensagem automática de %{site_name} a dar-lhe conta de que a sua publicação foi ocultada.
-
-        <%{base_url}%{url}>
-
-        A sua publicação permanecerá oculta até que um membro do pessoal a reveja.
-
-        Para orientações adicionais, por favor consulte as nossas [regras da comunidade](%{base_url}/guidelines).
     welcome_user:
       title: "Bem-vindo Utilizador"
       preview: "Bem-vindo a %{site_name}!"
@@ -2097,13 +2130,28 @@ pt:
               private:
                 label: "Privado"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Diariamente"
+        ordinals:
+          last: "último"
+        weekdays:
+          sunday: "Domingo"
+          monday: "Segunda-feira"
+          tuesday: "Terça-feira"
+          wednesday: "Quarta-feira"
+          thursday: "Quinta-feira"
+          friday: "Sexta-feira"
+          saturday: "Sábado"
     google_meet:
       meeting_code: "Código:"
     github:
       closed: "fechado"
-      status_date:
-        approved: "aprovado"
-        closed: "fechado"
+      pr_status:
+        draft: "Rascunho"
+        open: "Abrir"
+        approved: "Aprovado"
+        closed: "Fechado"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} mencionou-o em "%{topic}" - %{site_title}'
@@ -2137,6 +2185,10 @@ pt:
         other: "%{count} segundos"
       queued_by_staff: "Um membro do pessoal considera que esta publicação necessita de ser revista. Ela permanecerá oculta até lá."
     actions:
+      answer_yes:
+        title: "Sim"
+      answer_no:
+        title: "Não"
       agree:
         title: "Sim"
       agree_and_silence:
@@ -2161,6 +2213,8 @@ pt:
         title: "Sim"
       approve_post:
         title: "Sim"
+      deny_and_delete_post:
+        complete: "Publicação eliminada."
       approve_post_closed:
         title: "Sim"
         complete: "Mensagem aprovada."
@@ -2185,8 +2239,6 @@ pt:
         title: "Sim"
       approve_and_unhide:
         title: "Sim"
-      delete_post:
-        complete: "Publicação eliminada"
       silence_user:
         title: "Silenciar utilizador"
       delete_user:

@@ -1,42 +1,27 @@
-/* eslint-disable ember/no-classic-components, ember/require-tagless-components */
-import Component from "@ember/component";
-import { hash } from "@ember/helper";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 
 export default class ComposerUserSelector extends Component {
-  _groups = [];
+  @service currentUser;
 
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-
-    if (this.focusTarget === "usernames") {
-      this.element.querySelector(".select-kit .select-kit-header").focus();
+  focusOnInsert = modifier((element) => {
+    if (this.#focusUsernames) {
+      element.querySelector("#private-message-users-header").focus();
     }
-  }
+  });
 
-  @computed("recipients")
+  #focusUsernames = this.args.focusTarget === "usernames";
+  #groups = [];
+
   get splitRecipients() {
-    if (Array.isArray(this.recipients)) {
-      return this.recipients;
+    const recipients = this.args.recipients;
+    if (Array.isArray(recipients)) {
+      return recipients;
     }
-    return this.recipients ? this.recipients.split(",").filter(Boolean) : [];
-  }
-
-  _updateGroups(selected, newGroups) {
-    const groups = new Set();
-    this._groups.forEach((existing) => {
-      if (selected.includes(existing)) {
-        groups.add(existing);
-      }
-    });
-    newGroups.forEach((newGroup) => {
-      groups.add(newGroup);
-    });
-    this.setProperties({
-      _groups: Array.from(groups),
-      hasGroups: groups.length > 0,
-    });
+    return recipients ? recipients.split(",").filter(Boolean) : [];
   }
 
   @action
@@ -44,22 +29,38 @@ export default class ComposerUserSelector extends Component {
     const newGroups = content
       .filter((group) => group.isGroup)
       .map((item) => item.id);
-    this._updateGroups(selected, newGroups);
-    this.set("recipients", selected.join(","));
+    this.#updateGroups(selected, newGroups);
+    this.args.setRecipients?.(selected.join(","));
+  }
+
+  #updateGroups(selected, newGroups) {
+    const groups = new Set();
+    this.#groups.forEach((existing) => {
+      if (selected.includes(existing)) {
+        groups.add(existing);
+      }
+    });
+    newGroups.forEach((newGroup) => {
+      groups.add(newGroup);
+    });
+    this.#groups = Array.from(groups);
+    this.args.setHasGroups?.(groups.size > 0);
   }
 
   <template>
-    <EmailGroupUserChooser
-      @id="private-message-users"
-      @value={{this.splitRecipients}}
-      @onChange={{this.updateRecipients}}
-      @options={{hash
-        topicId=this.topicId
-        none="composer.users_placeholder"
-        includeMessageableGroups=true
-        allowEmails=this.currentUser.can_send_private_email_messages
-        autoWrap=true
-      }}
-    />
+    <div ...attributes {{this.focusOnInsert}}>
+      <EmailGroupUserChooser
+        @id="private-message-users"
+        @onChange={{this.updateRecipients}}
+        @options={{hash
+          topicId=@topicId
+          none="composer.users_placeholder"
+          includeMessageableGroups=true
+          allowEmails=this.currentUser.can_send_private_email_messages
+          autoWrap=true
+        }}
+        @value={{this.splitRecipients}}
+      />
+    </div>
   </template>
 }

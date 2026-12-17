@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -27,6 +25,7 @@ import { VALIDATION_TYPES } from "discourse/form-kit/lib/constants";
 import FKFormData from "discourse/form-kit/lib/fk-form-data";
 import { headerOffset } from "discourse/lib/offset-calculator";
 import DButton from "discourse/ui-kit/d-button";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 class FKForm extends Component {
@@ -72,6 +71,20 @@ class FKForm extends Component {
     this.router.off("routeWillChange", this.checkIsDirty);
   }
 
+  get validateOn() {
+    return this.args.validateOn ?? VALIDATION_TYPES.submit;
+  }
+
+  get fieldValidationEvent() {
+    const { validateOn } = this;
+
+    if (validateOn === VALIDATION_TYPES.submit) {
+      return undefined;
+    }
+
+    return validateOn;
+  }
+
   @action
   async checkIsDirty(transition) {
     let triggerConfirm;
@@ -104,20 +117,6 @@ class FKForm extends Component {
     }
   }
 
-  get validateOn() {
-    return this.args.validateOn ?? VALIDATION_TYPES.submit;
-  }
-
-  get fieldValidationEvent() {
-    const { validateOn } = this;
-
-    if (validateOn === VALIDATION_TYPES.submit) {
-      return undefined;
-    }
-
-    return validateOn;
-  }
-
   @action
   componentFor(klass) {
     const instance = this;
@@ -127,6 +126,9 @@ class FKForm extends Component {
       },
       get data() {
         return instance.formData;
+      },
+      get layout() {
+        return instance.args.layout;
       },
       addError: instance.addError,
       set: instance.set,
@@ -358,8 +360,11 @@ class FKForm extends Component {
 
   <template>
     <form
+      class={{dConcatClass
+        "form-kit"
+        (if (eq @layout "horizontal") "--horizontal")
+      }}
       novalidate
-      class="form-kit"
       ...attributes
       {{on "submit" this.onSubmit}}
       {{on "reset" this.onReset}}
@@ -412,16 +417,17 @@ class FKForm extends Component {
 const Form = <template>
   {{#each (array @data) as |data|}}
     <FKForm
-      @data={{data}}
+      ...attributes
       @commitOnSubmit={{@commitOnSubmit}}
-      @onSubmit={{@onSubmit}}
-      @validate={{@validate}}
-      @validateOn={{@validateOn}}
+      @data={{data}}
+      @layout={{@layout}}
+      @onDirtyCheck={{@onDirtyCheck}}
       @onRegisterApi={{@onRegisterApi}}
       @onReset={{@onReset}}
       @onSet={{@onSet}}
-      @onDirtyCheck={{@onDirtyCheck}}
-      ...attributes
+      @onSubmit={{@onSubmit}}
+      @validate={{@validate}}
+      @validateOn={{@validateOn}}
       as |components draftData|
     >
       {{yield components draftData}}

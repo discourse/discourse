@@ -8,8 +8,8 @@ import discourseDebounce from "discourse/lib/debounce";
 import { authorizesOneOrMoreImageExtensions } from "discourse/lib/uploads";
 import { isNumeric } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
-import ImageNodeView from "../components/image-node-view";
-import { getChangedRanges } from "../lib/plugin-utils";
+import MediaNodeView from "../components/media-node-view.gjs";
+import { getChangedRanges } from "../lib/plugin-utils.js";
 
 const PLACEHOLDER_IMG = "/images/transparent.png";
 
@@ -29,11 +29,11 @@ const UPLOAD_TIMEOUT = 30_000;
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownItRules: ["image"],
   nodeViews: {
     image: {
-      component: ImageNodeView,
-      shouldRender: ({ node }) =>
-        node.attrs.extras !== "audio" && node.attrs.extras !== "video",
+      component: MediaNodeView,
+      shouldRender: ({ node }) => node.attrs.extras !== "audio",
     },
   },
 
@@ -119,6 +119,33 @@ const extension = {
             };
           },
         },
+        {
+          tag: "div[data-video-src]",
+          getAttrs(dom) {
+            const { origSrc, videoBase62Sha1, videoSrc } = dom.dataset;
+
+            return {
+              src: videoSrc,
+              originalSrc:
+                origSrc ||
+                (videoBase62Sha1 &&
+                  buildUploadShortUrl(videoBase62Sha1, videoSrc)),
+              extras: "video",
+            };
+          },
+        },
+        {
+          tag: "div.onebox-placeholder-container[data-orig-src]",
+          getAttrs(dom) {
+            return {
+              src: "/404",
+              alt: dom.dataset.alt || null,
+              originalSrc: dom.dataset.origSrc,
+              title: dom.dataset.title || null,
+              extras: "video",
+            };
+          },
+        },
       ],
       toDOM(node) {
         if (node.attrs.extras === "audio") {
@@ -134,7 +161,9 @@ const extension = {
             "div",
             {
               class: "onebox-placeholder-container",
+              "data-alt": node.attrs.alt,
               "data-orig-src": node.attrs.originalSrc,
+              "data-title": node.attrs.title,
             },
             ["span", { class: "placeholder-icon video" }],
           ];
@@ -377,6 +406,72 @@ const extension = {
         const pendingUploads = new Set();
         const processingDataURIs = new Set();
 
+        const fileNameFor = (dataURI) => {
+          const mimeMatch = dataURI.match(/data:image\/([^;]+)/);
+          let fileExtension = "png";
+          if (mimeMatch) {
+            const remap = { jpeg: "jpg" };
+            const ext = mimeMatch[1].toLowerCase();
+            fileExtension = remap[ext] || ext;
+          }
+
+          return `image-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
+        };
+
+        // A host with its own uploader takes all of a paste's images in one
+        // batch, as attachments, or declines them, leaving the same text as a
+        // disallowed image. Its uploader enforces its own limits.
+        const uploadToHost = async (dataURIs, view, uploadFiles) => {
+          dataURIs.forEach((dataURI) => processingDataURIs.add(dataURI));
+
+          try {
+            const results = await Promise.allSettled(
+              dataURIs.map(async (dataURI) => {
+                const blob = await (await fetch(dataURI)).blob();
+                return new File([blob], fileNameFor(dataURI), {
+                  type: blob.type,
+                });
+              })
+            );
+            if (view.isDestroyed) {
+              return;
+            }
+
+            const files = results
+              .filter(({ status }) => status === "fulfilled")
+              .map(({ value }) => value);
+            const accepted = files.length > 0 && uploadFiles(files) !== false;
+
+            const dataURIMap = dataImageUploader.getState(view.state);
+            const tr = view.state.tr;
+            dataURIs
+              .flatMap((dataURI, index) =>
+                [...(dataURIMap.get(dataURI) ?? [])].map((pos) => ({
+                  pos,
+                  uploaded: accepted && results[index].status === "fulfilled",
+                }))
+              )
+              .sort((a, b) => b.pos - a.pos)
+              .forEach(({ pos, uploaded }) => {
+                const end = pos + view.state.doc.nodeAt(pos).nodeSize;
+                if (uploaded) {
+                  tr.delete(pos, end);
+                } else {
+                  tr.replaceWith(
+                    pos,
+                    end,
+                    view.state.schema.text(i18n("composer.image"))
+                  );
+                }
+              });
+            if (tr.docChanged) {
+              view.dispatch(tr);
+            }
+          } finally {
+            dataURIs.forEach((dataURI) => processingDataURIs.delete(dataURI));
+          }
+        };
+
         const uploadDataImage = async (dataURI, view) => {
           if (
             processingDataURIs.has(dataURI) ||
@@ -385,9 +480,16 @@ const extension = {
             return;
           }
 
-          const staff = getContext().currentUser?.staff;
-          // stop earlier if image extensions aren't allowed
-          if (!authorizesOneOrMoreImageExtensions(staff, siteSettings)) {
+          const { currentUser, uploadFiles } = getContext();
+          // stop earlier if image extensions aren't allowed, or nothing is
+          // around to upload them
+          if (
+            !authorizesOneOrMoreImageExtensions(
+              currentUser?.staff,
+              siteSettings
+            ) ||
+            (!uploadFiles && !appEvents.has("composer:add-files"))
+          ) {
             const tr = view.state.tr;
             const dataURIMap = dataImageUploader.getState(view.state);
 
@@ -411,15 +513,7 @@ const extension = {
 
           processingDataURIs.add(dataURI);
 
-          const mimeMatch = dataURI.match(/data:image\/([^;]+)/);
-          let fileExtension = "png";
-          if (mimeMatch) {
-            const remap = { jpeg: "jpg" };
-            const ext = mimeMatch[1].toLowerCase();
-            fileExtension = remap[ext] || ext;
-          }
-
-          const fileName = `image-${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExtension}`;
+          const fileName = fileNameFor(dataURI);
 
           pendingUploads.add(fileName);
 
@@ -509,6 +603,20 @@ const extension = {
 
         const processQueuedUploads = (view) => {
           const dataURIMap = dataImageUploader.getState(view.state);
+
+          const { currentUser, uploadFiles } = getContext();
+          if (
+            uploadFiles &&
+            authorizesOneOrMoreImageExtensions(currentUser?.staff, siteSettings)
+          ) {
+            const queued = [...dataURIMap.keys()].filter(
+              (dataURI) => !processingDataURIs.has(dataURI)
+            );
+            if (queued.length) {
+              uploadToHost(queued, view, uploadFiles);
+            }
+            return;
+          }
 
           for (const dataURI of dataURIMap.keys()) {
             if (!processingDataURIs.has(dataURI)) {

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { splitString } from "discourse/lib/utilities";
@@ -13,7 +12,10 @@ export default class SettingFieldGroup extends Component {
 
     return (this.site.groups || [])
       .filter((group) => !disallowed.includes(group.id.toString()))
-      .map((group) => ({ name: group.name, id: group.id.toString() }));
+      .map((g) => {
+        const name = g.name === "everyone" ? "everyone (legacy)" : g.name;
+        return { name, id: g.id.toString() };
+      });
   }
 
   get groupId() {
@@ -28,10 +30,10 @@ export default class SettingFieldGroup extends Component {
   <template>
     <@field.Control>
       <ComboBox
-        @value={{this.groupId}}
         @content={{this.groupChoices}}
         @onChange={{this.onChange}}
         @options={{hash clearable=true disabled=@field.disabled}}
+        @value={{this.groupId}}
       />
     </@field.Control>
   </template>

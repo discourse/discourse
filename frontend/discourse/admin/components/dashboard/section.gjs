@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 
 const LAYOUTS = ["column", "row", "grid"];
@@ -20,10 +20,10 @@ export default class DashboardSection extends Component {
         {{#if @headerActionIcon}}
           <div class="db-section__header-action">
             <DButton
-              @icon={{@headerActionIcon}}
-              @action={{@headerAction}}
-              @label={{@headerActionLabel}}
               class="btn-default btn-small"
+              @action={{@headerAction}}
+              @icon={{@headerActionIcon}}
+              @label={{@headerActionLabel}}
             />
           </div>
         {{/if}}

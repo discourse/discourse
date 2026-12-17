@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-classic-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { fn } from "@ember/helper";
 import { computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
 import DButton from "discourse/ui-kit/d-button";
@@ -49,11 +48,11 @@ export default class SelectedCollection extends Component {
       <div class="mini-tag-chooser-selected-collection selected-tags">
         {{#each this.tags as |tag|}}
           <DButton
-            @translatedTitle={{tag.value}}
-            @icon="xmark"
-            @action={{fn this.selectKit.deselect tag.value}}
-            tabindex="0"
             class={{tag.classNames}}
+            tabindex="0"
+            @action={{fn this.selectKit.deselect tag.value}}
+            @icon="xmark"
+            @translatedTitle={{tag.value}}
           >
             {{dDiscourseTag tag.value noHref=true}}
           </DButton>

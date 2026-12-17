@@ -32,14 +32,27 @@ it:
           title: "Inserimenti Data/Ora"
         menus:
           title: "Menù"
+        context_menu:
+          actions:
+            duplicate: "Duplica"
+            delete: "Elimina"
         multi_select:
           title: "Selezione multipla"
+        reorderable_list:
+          policies_pinned: "Appuntato"
+          policies_required: "Obbligatorie"
+          table_field: "Campo"
+          table_type: "Tipo"
+          cross_list_primary: "Primario"
         toasts:
           title: "Toast"
         font_scale:
           title: "Sistema di caratteri"
         colors:
           title: "Colori"
+        design_variables:
+          type: "Tipo"
+          default: "Predefinito"
         icons:
           title: "Icone"
           full_list: "Vedi l'elenco completo delle icone Font Awesome"
@@ -91,6 +104,26 @@ it:
           title: "Altri argomenti"
         post_menu:
           title: "Menu Messaggio"
+        roving_focus:
+          toolbar:
+            copy: "Copia"
+          tags:
+            support: "Sostienici"
+          adjacent:
+            label: "Filtri"
+            field: "Cerca"
+            open: "Aperta"
+            recent: "Recenti"
+          listbox:
+            apple: "Apple"
+          combobox:
+            daily: "Giornaliero"
+            weekly: "Settimanale"
+            monthly: "Mensile"
+            never: "Mai"
+          tree:
+            components: "Componenti"
+            select: "Seleziona"
         modal:
           title: "Finestra Dialogo"
           header: "Titolo Finestra Dialogo"
@@ -101,6 +134,11 @@ it:
           title: "Icone Intestazione"
         spinners:
           title: "Icone di Caricamento"
+        pill:
+          neutral: "Domani"
+          success: "Consegnati"
+          locked: "Sola lettura"
+          category_name: "Staff"
         empty_state:
           title: "Stato Vuoto"
         tooltips:

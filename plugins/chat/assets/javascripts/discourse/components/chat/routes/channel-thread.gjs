@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import ThreadHeader from "discourse/plugins/chat/discourse/components/chat/thread/header";
 import Thread from "discourse/plugins/chat/discourse/components/chat-thread";
@@ -17,14 +16,14 @@ export default class ChatRoutesChannelThread extends Component {
     <div class="c-routes --channel-thread">
       {{#each (array @thread) as |thread|}}
         <ThreadHeader
-          @thread={{thread}}
           @showFullTitle={{this.showfullTitle}}
+          @thread={{thread}}
         />
 
         <Thread
-          @thread={{thread}}
-          @targetMessageId={{@targetMessageId}}
           @setFullTitle={{this.setFullTitle}}
+          @targetMessageId={{@targetMessageId}}
+          @thread={{thread}}
         />
       {{/each}}
     </div>

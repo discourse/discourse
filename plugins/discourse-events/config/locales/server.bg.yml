@@ -9,10 +9,15 @@ bg:
     currently_away:
       labels:
         username: Потребителско име
-  discourse_calendar:
+  discourse_events:
     category_type:
       default_calendar_view:
         day: "Ден"
         week: "Седмица"
         month: "Месец"
         year: "Година"
+      sort_categories_by_event_start_date_enabled:
+        event_date: "Дата на събитието"
+    calendar_subscriptions:
+      all_events_feed_name: "%{site_title} - Всички събития"
+      my_events_feed_name: "%{site_title} - Моите събития"

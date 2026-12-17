@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -23,11 +22,11 @@ export default class SafeModeButton extends Component {
 
   <template>
     <button
-      title={{i18n "dev_tools.toggle_safe_mode"}}
       class={{dConcatClass
         "toggle-safe-mode"
         (if this.safeModeActive "--active")
       }}
+      title={{i18n "dev_tools.toggle_safe_mode"}}
       {{on "click" this.toggleSafeMode}}
     >
       {{dIcon "truck-medical"}}

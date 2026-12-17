@@ -77,8 +77,7 @@ describe PrettyText do
           cooked = PrettyText.cook(post_1.raw)
           result = PrettyText.format_for_email(cooked, post_1)
 
-          expect(result).to include("(America/New_York)")
-          expect(result).to include("June 5, 2018 6:39 PM")
+          expect(result).to include("June 5, 2018 2:39 PM (America/New_York)")
         end
       end
 
@@ -258,6 +257,47 @@ describe PrettyText do
 
           expect(result).to include("The fourth Thursday of every month")
         end
+
+        it "labels a timed successor using its inherited monthly recurrence anchor" do
+          post =
+            create_post_with_event(user_1, 'recurrence="every_month"', Time.utc(2027, 4, 26, 17))
+          anchor = Time.utc(2027, 3, 29, 17)
+
+          post.topic.custom_fields[
+            DiscourseEvents::Events::Event::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+          ] = anchor.iso8601
+          post.topic.save_custom_fields
+
+          expect(post.reload.event.recurrence_anchor_starts_at).to eq_time(anchor)
+          result = PrettyText.format_for_email(PrettyText.cook(post.raw), post)
+
+          expect(result).to include("April 26, 2027 5:00 PM (UTC)")
+          expect(result).to include("The last Monday of every month")
+          expect(result).not_to include("The fourth Monday of every month")
+        end
+
+        it "labels an all-day successor using its inherited monthly recurrence anchor" do
+          post =
+            PostCreator.create!(
+              user_1,
+              title: "Last Monday all-day successor",
+              raw:
+                '[event start="2027-04-26" all-day="true" recurrence="every_month"]' + "\n[/event]",
+            ).reload
+          anchor = Time.utc(2027, 3, 29)
+
+          post.topic.custom_fields[
+            DiscourseEvents::Events::Event::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+          ] = anchor.iso8601
+          post.topic.save_custom_fields
+
+          expect(post.reload.event.recurrence_anchor_starts_at).to eq_time(anchor)
+          result = PrettyText.format_for_email(PrettyText.cook(post.raw), post)
+
+          expect(result).to include("April 26, 2027")
+          expect(result).to include("The last Monday of every month")
+          expect(result).not_to include("The fourth Monday of every month")
+        end
       end
 
       context "when the event is closed" do
@@ -339,12 +379,19 @@ describe PrettyText do
           ).reload
         end
 
-        it "does not display a stale date (matching the on-site card)" do
+        it "displays the last occurrence (matching the on-site card)" do
+          Fabricate(
+            :event_date,
+            event: post_1.event,
+            starts_at: Time.utc(2018, 5, 15, 10),
+            ends_at: Time.utc(2018, 5, 15, 11),
+            finished_at: Time.utc(2018, 5, 15, 11),
+          )
+
           cooked = PrettyText.cook(post_1.raw)
           result = PrettyText.format_for_email(cooked, post_1)
 
-          expect(result).not_to include("May 1, 2018")
-          expect(result).to include(">-</td>")
+          expect(result).to include("May 15, 2018 10:00 AM (UTC) → May 15, 2018 11:00 AM (UTC)")
         end
       end
 

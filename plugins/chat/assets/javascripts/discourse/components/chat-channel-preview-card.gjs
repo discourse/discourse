@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
@@ -8,7 +7,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ToggleChannelMembershipButton from "./toggle-channel-membership-button";
+import ToggleChannelMembershipButton from "./toggle-channel-membership-button.gjs";
 
 export default class ChatChannelPreviewCard extends Component {
   @service currentUser;
@@ -46,7 +45,6 @@ export default class ChatChannelPreviewCard extends Component {
           <PluginOutlet
             @name="chat-channel-preview-card-content"
             @outletArgs={{lazyHash channel=@channel context=@context}}
-            @defaultGlimmer={{true}}
           >
             <div class="chat-channel-preview-card__icon">
               {{dIcon "lock"}}
@@ -99,14 +97,14 @@ export default class ChatChannelPreviewCard extends Component {
 
         <div class="chat-channel-preview-card__actions">
           <DButton
+            class="btn-transparent --primary"
             @action={{this.showLogin}}
             @label="chat.channel.preview_card.log_in"
-            class="btn-transparent --primary"
           />
           <DButton
+            class="btn-primary"
             @action={{this.showCreateAccount}}
             @label="chat.channel.preview_card.sign_up"
-            class="btn-primary"
           />
         </div>
       </div>

@@ -1,12 +1,12 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
+import AccessNotice from "discourse/components/access-notice";
 import AuthTokenDropdown from "discourse/components/auth-token-dropdown";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserApiKeys from "discourse/components/user-preferences/user-api-keys";
+import UserMcpAuthorizations from "discourse/components/user-preferences/user-mcp-authorizations";
 import UserPasskeys from "discourse/components/user-preferences/user-passkeys";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { not } from "discourse/truth-helpers";
+import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -18,10 +18,10 @@ export default <template>
       <label class="control-label">{{i18n "user.password.title"}}</label>
       <div class="controls">
         <button
-          {{on "click" @controller.changePassword}}
-          disabled={{not @controller.canResetPassword}}
           class="btn btn-default"
+          disabled={{not @controller.canResetPassword}}
           id="change-password-button"
+          {{on "click" @controller.changePassword}}
         >
           {{dIcon "envelope"}}
           {{#if @controller.model.no_password}}
@@ -43,11 +43,11 @@ export default <template>
       {{#unless @controller.model.no_password}}
         <div class="controls">
           <button
-            {{on "click" @controller.removePassword}}
+            class="btn btn-danger"
             disabled={{not @controller.canRemovePassword}}
             hidden={{@controller.removePasswordInProgress}}
-            class="btn btn-danger"
             id="remove-password-link"
+            {{on "click" @controller.removePassword}}
           >
             {{dIcon "trash-can"}}
             {{i18n "user.change_password.remove"}}
@@ -61,31 +61,34 @@ export default <template>
         {{/unless}}
       {{/unless}}
     </div>
+  {{/if}}
 
-    {{#if @controller.canUsePasskeys}}
-      <UserPasskeys @model={{@model}} />
-    {{/if}}
+  {{#if @controller.canUsePasskeys}}
+    <UserPasskeys @logout={{routeAction "logout"}} @model={{@model}} />
+  {{/if}}
 
-    {{#if @controller.isCurrentUser}}
-      <div
-        class="control-group pref-second-factor"
-        data-setting-name="user-second-factor"
-      >
-        <label class="control-label">{{i18n "user.second_factor.title"}}</label>
-        <div class="instructions">
-          {{i18n "user.second_factor.short_description"}}
-        </div>
+  {{#if @controller.canUseSecondFactors}}
+    <div
+      class="control-group pref-second-factor"
+      data-setting-name="user-second-factor"
+    >
+      <label class="control-label">{{i18n "user.second_factor.title"}}</label>
+      <div class="instructions">
+        {{i18n "user.second_factor.short_description"}}
+      </div>
 
+      <AccessNotice @kind="self" @user={{@model}} as |disabled|>
         <div class="controls pref-second-factor">
           <DButton
+            class="btn-default btn-second-factor"
             @action={{@controller.manage2FA}}
+            @disabled={{disabled}}
             @icon="lock"
             @label="user.second_factor.enable"
-            class="btn-default btn-second-factor"
           />
         </div>
-      </div>
-    {{/if}}
+      </AccessNotice>
+    </div>
   {{/if}}
 
   <PluginOutlet @name="user-preferences-security-after-password" />
@@ -105,9 +108,10 @@ export default <template>
             <div class="auth-token-icon">{{dIcon token.icon}}</div>
             {{#unless token.is_active}}
               <AuthTokenDropdown
-                @token={{token}}
+                @isCurrentUser={{@model.isCurrent}}
                 @revokeAuthToken={{@controller.revokeAuthToken}}
                 @showToken={{@controller.showToken}}
+                @token={{token}}
               />
             {{/unless}}
             <div class="auth-token-first">
@@ -157,9 +161,9 @@ export default <template>
       {{/if}}
 
       <a
+        class="pull-right text-danger"
         href
         {{on "click" (fn @controller.revokeAuthToken null)}}
-        class="pull-right text-danger"
       >
         {{dIcon "right-from-bracket"}}
         <span>
@@ -170,11 +174,11 @@ export default <template>
   {{/if}}
 
   <UserApiKeys @model={{@model}} />
+  <UserMcpAuthorizations @model={{@model}} />
 
   <span>
     <PluginOutlet
       @name="user-preferences-security"
-      @connectorTagName="div"
       @outletArgs={{lazyHash model=@controller.model save=this.save}}
     />
   </span>
@@ -184,7 +188,6 @@ export default <template>
   <span>
     <PluginOutlet
       @name="user-custom-controls"
-      @connectorTagName="div"
       @outletArgs={{lazyHash model=@controller.model}}
     />
   </span>

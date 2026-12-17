@@ -32,14 +32,27 @@ hu:
           title: "Dátum/idő bemenetek"
         menus:
           title: "Menük"
+        context_menu:
+          actions:
+            duplicate: "Megkettőz"
+            delete: "Törlés"
         multi_select:
           title: "Több kijelölése"
+        reorderable_list:
+          policies_pinned: "Kiemelt"
+          policies_required: "Kötelező"
+          table_field: "Mező"
+          table_type: "Típus"
+          cross_list_primary: "Elsődleges"
         toasts:
           title: "Köszöntők"
         font_scale:
           title: "Betűtípus rendszer"
         colors:
           title: "Színek"
+        design_variables:
+          type: "Típus"
+          default: "Alapértelmezett"
         dialog:
           title: "Párbeszéd"
         drag_and_drop:
@@ -99,6 +112,27 @@ hu:
           title: "További témák"
         post_menu:
           title: "Bejegyzés menü"
+        roving_focus:
+          toolbar:
+            copy: "Másolás"
+          tags:
+            remove: "%{tag} eltávolítás"
+            design: "Dizájn"
+            support: "Támogatás"
+          adjacent:
+            label: "Szűrők"
+            field: "Keresés"
+            placeholder: "Témák keresése"
+            open: "Megnyitás"
+            recent: "Friss"
+          combobox:
+            daily: "Naponta"
+            weekly: "Hetente"
+            monthly: "Havonta"
+            never: "Soha"
+          tree:
+            components: "Összetevők"
+            select: "Kiválasztás"
         modal:
           title: "Párbeszédablak"
           header: "Párbeszédablak címe"
@@ -111,6 +145,11 @@ hu:
           title: "Forgók"
         otp:
           title: "Egyszeri jelszó"
+        pill:
+          neutral: "Holnap"
+          success: "Kézbesítve"
+          locked: "Csak olvasható"
+          category_name: "Stáb"
         empty_state:
           title: "Üres állapot"
         tooltips:

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { cancel } from "@ember/runloop";
 import { type TrustedHTML, trustHTML } from "@ember/template";
 import type { WithBoundArgs } from "@glint/template";
@@ -10,7 +9,6 @@ import { extractErrorInfo, popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { INPUT_DELAY } from "discourse/lib/environment";
-import { eq } from "discourse/truth-helpers";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 
@@ -36,6 +34,12 @@ type AsyncDataFn<T> = (
   }
 ) => T | Promise<T>;
 
+/**
+ * Decides the debounce for one re-evaluation from the `@context` it moves from and to. Returns
+ * what the static form of `@debounce` accepts.
+ */
+type DebounceFn = (previous: unknown, next: unknown) => boolean | number;
+
 interface DAsyncContentSignature<T> {
   Args: {
     /**
@@ -43,9 +47,11 @@ interface DAsyncContentSignature<T> {
      * - a `Promise` that resolves to the value;
      * - an already-constructed `TrackedAsyncData`, when the caller manages the
      *   async state itself;
-     * - an `AsyncDataFn` that produces the value on demand.
+     * - an `AsyncDataFn` that produces the value on demand;
+     * - `undefined`, when there is nothing to load yet; it renders like a value
+     *   that resolved empty.
      */
-    asyncData: Promise<T> | TrackedAsyncData<T> | AsyncDataFn<T>;
+    asyncData: Promise<T> | TrackedAsyncData<T> | AsyncDataFn<T> | undefined;
 
     /**
      * A value forwarded to the function form of `@asyncData`. It is tracked, so
@@ -69,8 +75,13 @@ interface DAsyncContentSignature<T> {
      * and changing it will not reload. Only an un-debounced evaluation tracks
      * such reads, so a source that is ever debounced must never rely on
      * autotracking: pass every reactive dependency it has through `@context`.
+     *
+     * A function decides per evaluation: it receives the previous and the next
+     * `@context` and returns what the static form accepts. It runs inside the
+     * tracked computation, so it must be pure, and it should be a stable (bound)
+     * reference, since a new function on each render re-evaluates the data.
      */
-    debounce?: boolean | number;
+    debounce?: boolean | number | DebounceFn;
 
     /**
      * Keep rendering the previously resolved value while a subsequent load is
@@ -94,8 +105,11 @@ interface DAsyncContentSignature<T> {
 
     /** Rendered once the data resolves. */
     content: [
-      /** The resolved value. */
-      value: T,
+      /**
+       * The resolved value. `undefined` when the data resolved empty and no
+       * `:empty` block was provided.
+       */
+      value: T | undefined,
     ];
 
     /** Rendered in place of `content` when the resolved value is falsy. */
@@ -127,6 +141,12 @@ export default class DAsyncContent<T> extends Component<
   // first evaluation can skip debouncing: there is no rapid input to coalesce yet, and a
   // delay there would only postpone the initial paint.
   #hasEvaluated = false;
+
+  /**
+   * The `@context` the function form last evaluated with, handed to a function `@debounce` as
+   * the context the next evaluation moves from.
+   */
+  #lastContext: unknown = undefined;
 
   // The value from the most recent resolution, kept so we can keep rendering it
   // while a *subsequent* load is pending (opt-in via `@retainWhileReloading`).
@@ -205,7 +225,7 @@ export default class DAsyncContent<T> extends Component<
     const asyncData = this.args.asyncData;
     const context = this.args.context;
 
-    if (this.isDestroying || this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
@@ -213,6 +233,8 @@ export default class DAsyncContent<T> extends Component<
       // An externally-managed instance produces nothing for a superseded promise to
       // adopt, so the scheduled call is simply dropped and its promise settled.
       this.#cancelPendingDebounce();
+      /* eslint-disable-next-line ember/no-side-effects */
+      this.#lastContext = undefined;
       return asyncData;
     }
 
@@ -232,8 +254,10 @@ export default class DAsyncContent<T> extends Component<
 
     if (this.#isPromise(asyncData)) {
       value = asyncData;
+      /* eslint-disable-next-line ember/no-side-effects */
+      this.#lastContext = undefined;
     } else if (typeof asyncData === "function") {
-      const debounceDelay = this.#debounceDelay;
+      const debounceDelay = this.#debounceDelayFor(context);
 
       value = debounceDelay
         ? this.#scheduleDebounced(asyncData, context, signal, debounceDelay)
@@ -241,8 +265,10 @@ export default class DAsyncContent<T> extends Component<
 
       // Untracked, like the retained-value fields above: it only gates the *next*
       // evaluation, so it never needs to drive its own invalidation.
-      /* eslint-disable-next-line ember/no-side-effects */
+      /* eslint-disable ember/no-side-effects */
       this.#hasEvaluated = true;
+      this.#lastContext = context;
+      /* eslint-enable ember/no-side-effects */
     }
 
     superseded?.(value as T | Promise<T>);
@@ -252,26 +278,15 @@ export default class DAsyncContent<T> extends Component<
     // a source renders content with no pending/loading phase; a promise resolves
     // asynchronously as usual.
     //
-    // The branch analysis above is exhaustive for the supported `@asyncData`
-    // shapes, so `value` is always assigned; the cast drops the never-hit
-    // `Promise<void>`/`undefined` members and pins the resolved type to `T`.
+    // An `undefined` `@asyncData` matches neither branch above, so `value` stays
+    // `undefined` and resolves at once, rendering the empty state like any other
+    // falsy value. The cast drops the never-hit `Promise<void>` member and pins the
+    // resolved type to `T`.
     return new TrackedAsyncData(value as T | Promise<T>);
   }
 
   get errorMode(): ErrorMode {
     return this.args.errorMode ?? DEFAULT_ERROR_MODE;
-  }
-
-  // Resolved at evaluation time rather than recorded as a side effect of the previous
-  // resolve, so a changed `@debounce` reaches the very next evaluation instead of the
-  // one after it.
-  get #debounceDelay(): number | undefined {
-    if (!this.#hasEvaluated) {
-      return undefined;
-    }
-
-    const { debounce } = this.args;
-    return debounce === true ? INPUT_DELAY : debounce || undefined;
   }
 
   @bind
@@ -283,6 +298,22 @@ export default class DAsyncContent<T> extends Component<
     if (this.errorMode && !ERROR_MODES.includes(this.errorMode)) {
       throw `@errorMode must be one of \`${ERROR_MODES.join("`, `")}\``;
     }
+  }
+
+  /**
+   * Resolved at evaluation time rather than recorded as a side effect of the previous
+   * resolve, so a changed `@debounce` reaches the very next evaluation instead of the
+   * one after it.
+   */
+  #debounceDelayFor(context: unknown): number | undefined {
+    if (!this.#hasEvaluated) {
+      return undefined;
+    }
+
+    const { debounce: arg } = this.args;
+    const debounce =
+      typeof arg === "function" ? arg(this.#lastContext, context) : arg;
+    return debounce === true ? INPUT_DELAY : debounce || undefined;
   }
 
   #isPromise(value: unknown): value is Promise<T> {

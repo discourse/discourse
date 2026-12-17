@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
@@ -24,8 +23,6 @@ const SUPPORTED_TYPES = [
 ];
 
 export default class FKControlInput extends FKBaseControl {
-  static controlType = "input";
-
   @service siteSettings;
 
   constructor(owner, args) {
@@ -43,12 +40,6 @@ export default class FKControlInput extends FKBaseControl {
           args.type
         }", must be one of ${SUPPORTED_TYPES.join(", ")}!`
       );
-    }
-
-    // Legacy path: when @type is not set on <form.Field />,
-    // set the specific input type (e.g. "input-number") on the field.
-    if (!args.field.hasExplicitType) {
-      args.field.type = "input-" + (args.type ?? "text");
     }
   }
 
@@ -115,20 +106,20 @@ export default class FKControlInput extends FKBaseControl {
       {{/if}}
 
       <input
-        type={{this.type}}
-        dir={{this.dir}}
-        value={{this.displayValue}}
+        aria-describedby={{@field.describedBy}}
+        aria-invalid={{if @field.error "true"}}
         class={{dConcatClass
           "form-kit__control-input"
           (if @before "has-prefix")
           (if @after "has-suffix")
         }}
+        dir={{this.dir}}
         disabled={{@field.disabled}}
         id={{@field.id}}
         name={{@field.name}}
-        aria-invalid={{if @field.error "true"}}
-        aria-describedby={{@field.describedBy}}
         placeholder={{@field.placeholder}}
+        type={{this.type}}
+        value={{this.displayValue}}
         ...attributes
         {{on "focus" this.handleFocus}}
         {{on "blur" this.handleBlur}}

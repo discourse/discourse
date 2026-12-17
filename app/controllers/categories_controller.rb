@@ -17,8 +17,6 @@ class CategoriesController < ApplicationController
                  ]
 
   before_action :fetch_category, only: %i[show update destroy visible_groups convert_nested_replies]
-  before_action :initialize_staff_action_logger, only: %i[create update destroy]
-
   skip_before_action :check_xhr,
                      only: %i[
                        index
@@ -38,10 +36,11 @@ class CategoriesController < ApplicationController
   MAX_CATEGORIES_LIMIT = 25
   MAX_CATEGORY_SEARCH_TERM_LENGTH = 250
   MAX_CATEGORY_SEARCH_WORDS = 25
+  MAX_CATEGORY_SEARCH_IDS = 5_000
 
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
-    redirect_to path("/c/#{params[:path]}")
+    redirect_to path(UrlHelper.encode("/c/#{params[:path]}"))
   end
 
   def index
@@ -71,6 +70,14 @@ class CategoriesController < ApplicationController
       end
 
       format.json { render_serialized(@category_list, CategoryListSerializer) }
+      format.md do
+        render_markdown(
+          MarkdownEndpoint::DirectoryRenderer.new.categories(
+            @category_list,
+            params.permit(:page, :parent_category_id, :include_subcategories, :tag).to_h,
+          ),
+        )
+      end
     end
   end
 
@@ -135,9 +142,11 @@ class CategoriesController < ApplicationController
     # NOTE: Keep in mind types may not be visible if their visible? method relies
     # on an upcoming change, and that upcoming change's plugin is not configurable,
     # as is the case with some discourse hosted sites.
+    types = Categories::TypeRegistry.list(only_visible: true, guardian:)
     render json: {
-             types: Categories::TypeRegistry.list(only_visible: true, guardian:),
+             types:,
              counts: counts_by_type,
+             name_conflicts: Categories::TypeRegistry.name_conflicts(types, guardian:),
            }
   end
 
@@ -151,37 +160,35 @@ class CategoriesController < ApplicationController
     render_serialized(@category, CategorySerializer)
   end
 
-  MAX_DESCRIPTION_PARAM_LENGTH = 1000
+  def evaluate_permissions
+    Category::EvaluatePermissions.call(service_params) do
+      on_success { render json: success_json.merge(current_user_will_lose_access: false) }
+      on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
+      on_failed_policy(:user_will_have_access) do
+        render_json_error(
+          I18n.t("category.errors.self_lockout"),
+          extras: {
+            current_user_will_lose_access: true,
+          },
+        )
+      end
+    end
+  end
+
+  MAX_DESCRIPTION_PARAM_LENGTH = CategoryCreator::MAX_DESCRIPTION_LENGTH
+
   def create
     guardian.ensure_can_create!(Category)
     position = category_params.delete(:position)
     category_type = params[:category_type]
-
-    if category_params[:description].present? &&
-         category_params[:description].size > MAX_DESCRIPTION_PARAM_LENGTH
-      render json: {
-               errors: [
-                 I18n.t(
-                   "category.errors.description_too_long",
-                   count: MAX_DESCRIPTION_PARAM_LENGTH,
-                 ),
-               ],
-             },
-             status: :unprocessable_entity
-      return
-    end
-
-    @category =
-      begin
-        Category.new(required_create_params.merge(user: current_user))
-      rescue ArgumentError => e
-        return render json: { errors: [e.message] }, status: :unprocessable_entity
-      end
+    category_attributes = required_create_params
 
     configure_error = nil
 
     Category.transaction do
-      if @category.save
+      @category = CategoryCreator.create(guardian, category_attributes)
+
+      if @category.persisted?
         @category.move_to(position.to_i) if position
 
         if category_type.present?
@@ -236,10 +243,7 @@ class CategoriesController < ApplicationController
     end
 
     if @category.persisted?
-      Scheduler::Defer.later "Log staff action create category" do
-        @staff_action_logger.log_category_creation(@category)
-      end
-
+      Category.set_permission!(guardian, @category)
       render_serialized(@category, CategorySerializer)
     else
       render_json_error(@category)
@@ -250,7 +254,7 @@ class CategoriesController < ApplicationController
     guardian.ensure_can_edit!(@category)
 
     json_result(@category, serializer: CategorySerializer) do |cat|
-      old_category_params = category_params.dup
+      category_params_for_log = category_params.dup
 
       cat.move_to(category_params[:position].to_i) if category_params[:position]
       category_params.delete(:position)
@@ -291,17 +295,16 @@ class CategoriesController < ApplicationController
       old_permissions = cat.permissions_params
       old_permissions = { Group[:everyone].name => 1 } if old_permissions.empty?
 
-      if result = cat.update(category_params)
+      if result =
+           CategoryUpdater.update(
+             guardian,
+             cat,
+             category_params,
+             log_attributes: category_params_for_log,
+             old_permissions:,
+             old_custom_fields:,
+           )
         Category.preload_user_fields!(guardian, [cat])
-
-        Scheduler::Defer.later "Log staff action change category settings" do
-          @staff_action_logger.log_category_settings_change(
-            @category,
-            old_category_params,
-            old_permissions: old_permissions,
-            old_custom_fields: old_custom_fields,
-          )
-        end
       end
 
       result
@@ -346,10 +349,11 @@ class CategoriesController < ApplicationController
   end
 
   def set_notifications
-    category_id = params[:category_id].to_i
+    category = Category.find(params[:category_id].to_i)
+    guardian.ensure_can_see!(category)
     notification_level = params[:notification_level].to_i
 
-    CategoryUser.set_notification_level_for_category(current_user, notification_level, category_id)
+    CategoryUser.set_notification_level_for_category(current_user, notification_level, category.id)
     render json:
              success_json.merge(
                {
@@ -360,13 +364,7 @@ class CategoriesController < ApplicationController
   end
 
   def destroy
-    guardian.ensure_can_delete!(@category)
-    @category.destroy
-    Discourse.cache.delete(Categories::TypeRegistry::COUNTS_CACHE_KEY)
-
-    Scheduler::Defer.later "Log staff action delete category" do
-      @staff_action_logger.log_category_deletion(@category)
-    end
+    CategoryDestroyer.destroy(guardian, @category)
 
     render json: success_json
   end
@@ -472,12 +470,8 @@ class CategoriesController < ApplicationController
           true
         end
       )
-    if params[:select_category_ids].is_a?(Array)
-      select_category_ids = params[:select_category_ids].map(&:presence)
-    end
-    if params[:reject_category_ids].is_a?(Array)
-      reject_category_ids = params[:reject_category_ids].map(&:presence)
-    end
+    select_category_ids = category_search_ids(:select_category_ids)
+    reject_category_ids = category_search_ids(:reject_category_ids)
     include_subcategories =
       if params[:include_subcategories].present?
         ActiveModel::Type::Boolean.new.cast(params[:include_subcategories])
@@ -512,12 +506,12 @@ class CategoriesController < ApplicationController
         break if words.size >= MAX_CATEGORY_SEARCH_WORDS
       end
 
+      # Wildcards are escaped after normalization, which can turn a character into `%` or `_`.
+      literal_pattern =
+        "'%' || replace(replace(replace(#{Category.normalize_sql("?")}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'"
       words.each do |word|
         categories =
-          categories.where(
-            "#{Category.normalize_sql("name")} ILIKE #{Category.normalize_sql("?")}",
-            "%#{word}%",
-          )
+          categories.where("#{Category.normalize_sql("name")} ILIKE #{literal_pattern}", word)
       end
     end
 
@@ -584,6 +578,15 @@ class CategoriesController < ApplicationController
   end
 
   private
+
+  def category_search_ids(key)
+    return if !params[key].is_a?(Array)
+
+    ids = params[key].flatten
+    raise Discourse::InvalidParameters.new(key) if ids.size > MAX_CATEGORY_SEARCH_IDS
+
+    ids.map(&:presence)
+  end
 
   def merge_pending_custom_fields!(category, pending_custom_fields)
     pending_custom_fields&.each do |key, value|
@@ -715,7 +718,11 @@ class CategoriesController < ApplicationController
 
   def required_create_params
     required_param_keys.each { |key| params.require(key) }
-    category_params
+    return category_params if category_params.key?(:permissions)
+
+    types = [params[:category_type], *Array(params[:category_types])].compact_blank.uniq
+    permissions = Categories::TypeRegistry.default_permissions(types)
+    permissions ? category_params.to_h.merge(permissions:) : category_params
   end
 
   def category_params
@@ -772,6 +779,8 @@ class CategoriesController < ApplicationController
           :topic_template,
           :topic_title_placeholder,
           :description,
+          :description_mode,
+          :simple_description,
           :sort_order,
           :sort_ascending,
           :topic_featured_link_allowed,
@@ -870,6 +879,7 @@ class CategoriesController < ApplicationController
       parent_category_id: parent_category&.id,
       include_topics: include_topics,
       include_subcategories: include_subcategories,
+      include_pagination: request.format.md?,
       tag: params[:tag],
       page: params[:page].try(:to_i) || 1,
     }
@@ -906,23 +916,17 @@ class CategoriesController < ApplicationController
 
     case style
     when "categories_and_latest_topics", "categories_and_latest_topics_created_date"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_latest
+      @topic_list = build_topic_query(topic_options).list_latest
       @topic_list.more_topics_url = url_for(latest_path(sort: topic_options[:order]))
     when "categories_and_top_topics"
       @topic_list =
-        TopicQuery.new(current_user, topic_options).list_top_for(
-          SiteSetting.top_page_default_timeframe.to_sym,
-        )
+        build_topic_query(topic_options).list_top_for(SiteSetting.top_page_default_timeframe.to_sym)
       @topic_list.more_topics_url = url_for(top_path)
     when "categories_and_hot_topics"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_hot
+      @topic_list = build_topic_query(topic_options).list_hot
       @topic_list.more_topics_url = url_for(hot_path)
     end
 
     @topic_list
-  end
-
-  def initialize_staff_action_logger
-    @staff_action_logger = StaffActionLogger.new(current_user)
   end
 end

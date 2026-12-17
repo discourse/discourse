@@ -20,6 +20,7 @@ import type { EditorView, NodeViewConstructor } from "prosemirror-view";
 import type DialogService from "discourse/dialog-holder/services/dialog";
 import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
+import type TooltipService from "discourse/float-kit/services/tooltip";
 import type Session from "discourse/models/session";
 import type Site from "discourse/models/site";
 import type A11yService from "discourse/services/a11y";
@@ -27,7 +28,7 @@ import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
 import type GlimmerNodeView from "discourse/static/prosemirror/lib/glimmer-node-view";
-import type { ToolbarBase } from "./toolbar";
+import type { ToolbarBase } from "./toolbar.ts";
 
 export interface MarkdownOptions {
   /** Avatar template of a post in the host editor's topic. */
@@ -35,6 +36,14 @@ export interface MarkdownOptions {
     postNumber: number,
     topicId: number
   ) => string | undefined;
+  /**
+   * The only markdown features the host cooks with. Extensions that need
+   * another feature are left out, so the editor can't author what the host
+   * won't render.
+   */
+  featuresOverride?: string[];
+  /** The only markdown-it rules the host cooks with; see `featuresOverride`. */
+  markdownItRules?: string[];
   [key: string]: unknown;
 }
 
@@ -43,12 +52,22 @@ export interface PluginContext {
   placeholder?: string;
   /** ID of the topic being edited. */
   topicId?: number;
+  /** Mentions that address everyone and need no lookup, besides the site's here mention. */
+  globalMentions?: string[];
+  /** Displays a mention warning in the owning composer. */
+  onMentionWarning?: (body: string) => void;
+  /** The `hashtag_configurations` entry whose type order resolves hashtags. */
+  hashtagContext?: string;
   /** ID of the category being edited. */
   categoryId?: number;
+  /** Whether the host enables post composer image descriptions. */
+  composerImageDescriptions?: boolean;
   /** Current application session. */
   session: Session;
   /** Service used to show contextual menus. */
   menu: MenuService;
+  /** Service for hints on controls outside the editable content. */
+  tooltip: TooltipService;
   /** Browser capability information. */
   capabilities: CapabilitiesService;
   /** Service used to show modal components. */
@@ -69,6 +88,10 @@ export interface PluginContext {
   replaceToolbar?: (toolbar: ToolbarBase | null, owner?: ToolbarBase) => void;
   /** Markdown cook options provided by the host editor. */
   markdownOptions?: MarkdownOptions;
+  /** Whether an empty paragraph is kept after a trailing non-paragraph block. */
+  trailingParagraph?: boolean;
+  /** Uploads files as attachments, for hosts that don't upload inline; returns false when it can't take them. */
+  uploadFiles?: (files: File[]) => boolean | void;
   /** Registers a rendered component-backed node view. */
   addGlimmerNodeView: (nodeView: GlimmerNodeView) => void;
   /** Unregisters a rendered component-backed node view. */
@@ -151,15 +174,16 @@ export type StateFunction = (
 ) => Record<string, unknown>;
 
 type RichPluginValue = Plugin | PluginSpec<unknown>;
-export type RichPlugin =
+type RichPluginFactory = (
+  params: PluginParams
+) =>
   | RichPluginValue
   | RichPluginValue[]
-  | ((
-      params: PluginParams
-    ) =>
-      | RichPluginValue
-      | RichPluginValue[]
-      | Promise<RichPluginValue | RichPluginValue[]>);
+  | Promise<RichPluginValue | RichPluginValue[]>;
+export type RichPlugin =
+  | RichPluginValue
+  | RichPluginFactory
+  | (RichPluginValue | RichPluginFactory)[];
 
 export type ParseFunction = (
   state: unknown,
@@ -234,6 +258,8 @@ export type DiscourseMarkdownSerializerState = MarkdownSerializerState & {
   inTable?: boolean;
   inAutolink?: boolean;
   linkMarkup?: string;
+  linkifyEnd?: number;
+  out: string;
 };
 
 export type SerializeNodeFn = (
@@ -331,7 +357,13 @@ export type RichKeymap = KeymapSpec | ((params: PluginParams) => KeymapSpec);
 type RichCommand = (...args: unknown[]) => Command;
 
 export interface RichEditorExtension {
-  /** ProseMirror node specifications keyed by node name. */
+  /**
+   * ProseMirror node specifications keyed by node name.
+   *
+   * Beyond ProseMirror's own keys, a spec may set `duplicable: false` to keep
+   * the shared "duplicate" action off that node, for a node whose attributes
+   * have to be unique within a post.
+   */
   nodeSpec?: Record<string, NodeSpec>;
   /** ProseMirror mark specifications keyed by mark name. */
   markSpec?: Record<string, MarkSpec>;
@@ -362,6 +394,10 @@ export interface RichEditorExtension {
   commands?: (params: PluginParams) => Record<string, RichCommand>;
   /** Custom toolbar state contributed by the extension. */
   state?: StateFunction;
+  /** Markdown features the extension's markup needs; see `MarkdownOptions.featuresOverride`. */
+  markdownFeatures?: string[];
+  /** markdown-it rules the extension's markup needs; see `MarkdownOptions.markdownItRules`. */
+  markdownItRules?: string[];
   /** Entries this extension adds to a block's drag-handle menu. */
   nodeActions?: NodeActionsSpec;
 }
@@ -409,6 +445,29 @@ export async function resetRichEditorExtensions() {
  */
 export function getExtensions(): RichEditorExtension[] {
   return registeredExtensions;
+}
+
+/**
+ * The extensions whose markup the host cooks, given its markdown options.
+ * Without `featuresOverride` or `markdownItRules`, every extension qualifies.
+ */
+export function extensionsCookedBy(
+  extensions: RichEditorExtension[],
+  options: MarkdownOptions | undefined
+): RichEditorExtension[] {
+  const { featuresOverride, markdownItRules } = options ?? {};
+
+  return extensions.filter(
+    (extension) =>
+      (!featuresOverride ||
+        (extension.markdownFeatures ?? []).every((feature) =>
+          featuresOverride.includes(feature)
+        )) &&
+      (!markdownItRules ||
+        (extension.markdownItRules ?? []).every((rule) =>
+          markdownItRules.includes(rule)
+        ))
+  );
 }
 
 /**

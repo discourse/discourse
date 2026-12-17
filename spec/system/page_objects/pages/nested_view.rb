@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class NestedView < PageObjects::Pages::Base
+      ACTIVITY_LOG_BUTTON = "#topic-footer-button-activity-log"
+
       def visit_nested(topic, query: nil)
         url = "/t/#{topic.slug}/#{topic.id}"
         url += "?#{query}" if query
@@ -19,7 +21,7 @@ module PageObjects
 
       def reload_with_pending_pagination
         # Capybara's refresh waits for AJAX to settle, but pagination is intentionally held open.
-        page.driver.with_playwright_page(&:reload)
+        page.driver.with_browser_page(&:reload)
         self
       end
 
@@ -119,7 +121,69 @@ module PageObjects
       end
 
       def has_highlighted_post?(post)
-        has_css?(".nested-post--highlighted [data-post-number='#{post.post_number}']", wait: 5)
+        has_css?(
+          ".nested-post[data-highlighted] > .nested-post__main > [data-post-number='#{post.post_number}']",
+          wait: 5,
+        )
+      end
+
+      def has_no_highlighted_post?(post)
+        has_no_css?(
+          ".nested-post[data-highlighted] > .nested-post__main > [data-post-number='#{post.post_number}']",
+          wait: 5,
+        )
+      end
+
+      def remember_highlighted_post(post)
+        page.execute_script(<<~JS)
+          window.previousHighlightedPost = document
+            .querySelector(".nested-post[data-highlighted] [data-post-number='#{post.post_number}']")
+            .closest(".nested-post");
+        JS
+      end
+
+      def previous_post_highlighted?
+        page.evaluate_script("window.previousHighlightedPost.hasAttribute('data-highlighted')")
+      end
+
+      def enable_highlight_animations
+        page.execute_script(<<~JS)
+          // Override Capybara's zero duration while retaining the production animation and selector.
+          const style = document.createElement("style");
+          style.textContent = ".nested-post[data-highlighted] { animation-duration: 2s !important; }";
+          document.head.appendChild(style);
+        JS
+      end
+
+      def force_highlight_restart(post)
+        page.evaluate_async_script(<<~JS)
+          const done = arguments[0];
+          const post = document.querySelector(".nested-post [data-post-number='#{post.post_number}']").closest(".nested-post");
+          const original = post.getAnimations().find(animation => animation.animationName === "nested-post-highlight");
+          if (!original) {
+            done({ hadAnimation: false });
+            return;
+          }
+          original.pause();
+          original.currentTime = 1000;
+
+          const observer = new MutationObserver(() => {
+            if (!post.hasAttribute("data-highlighted")) {
+              return;
+            }
+            observer.disconnect();
+            const restarted = post.getAnimations().find(animation => animation.animationName === "nested-post-highlight");
+            done({
+              hadAnimation: true,
+              sameElement: post === document.querySelector(".nested-post [data-post-number='#{post.post_number}']").closest(".nested-post"),
+              newAnimation: !!restarted && restarted !== original,
+              startsAtBeginning: !!restarted && restarted.currentTime === 0,
+              previousAnimationCancelled: original.playState === "idle",
+            });
+          });
+          observer.observe(post, { attributes: true, attributeFilter: ["data-highlighted"] });
+          Discourse.__container__.lookup("service:app-events").trigger("nested:scroll-to-target");
+        JS
       end
 
       def has_reply_button_for?(post)
@@ -273,10 +337,10 @@ module PageObjects
       def user_scroll_by(distance:)
         start_position = current_scroll_position
 
-        page.driver.with_playwright_page do |playwright_page|
-          viewport = playwright_page.viewport_size
-          playwright_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
-          playwright_page.mouse.wheel(0, distance)
+        page.driver.with_browser_page do |browser_page|
+          viewport = browser_page.viewport_size
+          browser_page.mouse.move(viewport[:width] * 0.65, viewport[:height] * 0.5)
+          browser_page.mouse.wheel(0, distance)
         end
 
         page.evaluate_async_script(<<~JS, start_position)
@@ -372,12 +436,24 @@ module PageObjects
         has_css?(".nested-view__topic-actions + .nested-view__controls")
       end
 
-      def has_activity_log_link?
-        has_css?(".nested-view__activity-link", wait: 10)
+      def has_topic_actions_above_roots?
+        has_css?(".nested-view__topic-actions + .nested-view__roots")
       end
 
-      def has_no_activity_log_link?
-        has_no_css?(".nested-view__activity-link")
+      def has_activity_log_button?
+        has_css?(ACTIVITY_LOG_BUTTON, wait: 10)
+      end
+
+      def has_no_activity_log_button?
+        has_no_css?(ACTIVITY_LOG_BUTTON)
+      end
+
+      def has_controls_bar?
+        has_css?(".nested-view__controls")
+      end
+
+      def has_no_controls_bar?
+        has_no_css?(".nested-view__controls")
       end
 
       def has_share_topic_action?
@@ -397,35 +473,51 @@ module PageObjects
       end
 
       def has_floating_reply_button?
-        has_css?(".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply")
+        has_css?(
+          ".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply, .nested-minimap-rail__footer-controls:not(.--hidden) .nested-view__floating-reply",
+        )
       end
 
       def has_no_floating_reply_button?
-        has_no_css?(".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply")
+        has_no_css?(
+          ".nested-view__floating-actions:not(.--hidden) .nested-view__floating-reply, .nested-minimap-rail__footer-controls:not(.--hidden) .nested-view__floating-reply",
+        )
       end
 
       def has_floating_actions?
-        has_css?(".nested-view__floating-actions:not(.--hidden)")
+        has_css?(
+          ".nested-view__floating-actions:not(.--hidden), .nested-minimap-rail__footer-controls:not(.--hidden)",
+        )
       end
 
       def has_no_floating_actions?
-        has_no_css?(".nested-view__floating-actions:not(.--hidden)")
+        has_no_css?(
+          ".nested-view__floating-actions:not(.--hidden), .nested-minimap-rail__footer-controls:not(.--hidden)",
+        )
       end
 
       def has_notification_button?
-        has_css?(".nested-view__floating-actions .topic-notifications-button")
+        has_css?(
+          ".nested-view__floating-actions .topic-notifications-button, .nested-minimap-rail .topic-notifications-button",
+        )
       end
 
       def has_no_notification_button?
-        has_no_css?(".nested-view__floating-actions .topic-notifications-button")
+        has_no_css?(
+          ".nested-view__floating-actions .topic-notifications-button, .nested-minimap-rail .topic-notifications-button",
+        )
       end
 
       def has_admin_menu_button?
-        has_css?(".nested-view__floating-actions .toggle-admin-menu")
+        has_css?(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        )
       end
 
       def has_no_admin_menu_button?
-        has_no_css?(".nested-view__floating-actions .toggle-admin-menu")
+        has_no_css?(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        )
       end
 
       # ── Actions ───────────────────────────────────────────────────
@@ -436,7 +528,7 @@ module PageObjects
       end
 
       def open_activity_log
-        find(".nested-view__activity-link").click
+        find(ACTIVITY_LOG_BUTTON).click
         self
       end
 
@@ -451,7 +543,7 @@ module PageObjects
       end
 
       def fill_in_topic_title(title)
-        find(".edit-topic-title input#edit-title").fill_in(with: title)
+        find(".edit-topic-title #edit-title").fill_in(with: title)
         self
       end
 
@@ -512,11 +604,29 @@ module PageObjects
       end
 
       def scroll_post_near_top(post, offset: 80)
-        page.execute_script(<<~JS)
-          const post = document.querySelector("[data-post-number='#{post.post_number}']");
-          post.scrollIntoView();
-          window.scrollBy(0, -#{offset});
-        JS
+        # If the target post or an ancestor is currently cloaked off-screen,
+        # scroll to the cloaked placeholder so it uncloaks before aligning.
+        5.times do
+          found = page.evaluate_script(<<~JS)
+            (() => {
+              const post = document.querySelector("[data-post-number='#{post.post_number}']");
+              if (post) {
+                post.scrollIntoView();
+                window.scrollBy(0, -#{offset});
+                return true;
+              }
+              const cloaked =
+                document.querySelector("[data-cloaked-post-number='#{post.post_number}']") ||
+                document.querySelector(".nested-post--cloaked");
+              if (cloaked) {
+                cloaked.scrollIntoView();
+              }
+              return false;
+            })()
+          JS
+          break if found
+          has_css?("[data-post-number='#{post.post_number}']", wait: 1)
+        end
         self
       end
 
@@ -539,6 +649,11 @@ module PageObjects
 
       def click_depth_line(post)
         find(depth_line_selector(post)).click
+        self
+      end
+
+      def click_header_collapse(post)
+        within(post_container(post)) { find(".nested-post__header-collapse").click }
         self
       end
 
@@ -570,7 +685,9 @@ module PageObjects
       end
 
       def open_admin_menu
-        find(".nested-view__floating-actions .toggle-admin-menu").click
+        find(
+          ".nested-view__floating-actions .toggle-admin-menu, .nested-minimap-rail .toggle-admin-menu",
+        ).click
         self
       end
 
@@ -588,7 +705,7 @@ module PageObjects
 
       def change_notification_level(level)
         find(
-          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn",
+          ".nested-view__floating-actions .topic-notifications-button .notifications-tracking-trigger-btn, .nested-minimap-rail .topic-notifications-button .notifications-tracking-trigger-btn",
         ).click
         find(".notifications-tracking-btn[data-level-id='#{level}']").click
         self

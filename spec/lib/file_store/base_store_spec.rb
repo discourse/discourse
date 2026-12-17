@@ -6,6 +6,29 @@ RSpec.describe FileStore::BaseStore do
     Fabricate(:upload, id: 9999, sha1: Digest::SHA1.hexdigest("9999"))
   end
 
+  describe "#get_path_for" do
+    it "uses only the file name of the sha1 and extension" do
+      store = described_class.new
+      expect(store.get_path_for("original", 1, "a/b/x", ".png")).to eq("original/1X/x.png")
+    end
+  end
+
+  describe ".temporary_upload_path" do
+    it "keeps a short alphanumeric extension" do
+      expect(described_class.temporary_upload_path("file.png")).to match(
+        %r{\Atemp/\h{32}/\h{32}\.png\z},
+      )
+    end
+
+    it "drops an extension that is too long or not alphanumeric" do
+      ["file.#{"a" * 11}", "file.png?x=1"].each do |file_name|
+        expect(described_class.temporary_upload_path(file_name)).to match(
+          %r{\Atemp/\h{32}/\h{32}\z},
+        )
+      end
+    end
+  end
+
   describe "#get_path_for_upload" do
     def expect_correct_path(expected_path)
       expect(described_class.new.get_path_for_upload(upload)).to eq(expected_path)
@@ -14,19 +37,19 @@ RSpec.describe FileStore::BaseStore do
     context "with empty URL" do
       before { upload.update!(url: "") }
 
-      it "should return the right path" do
+      it "builds the original upload path from its SHA1" do
         expect_correct_path("original/2X/4/4170ac2a2782a1516fe9e13d7322ae482c1bd594.png")
       end
 
       describe "when Upload#extension has not been set" do
-        it "should return the right path" do
+        it "infers the extension when building the upload path" do
           upload.update!(extension: nil)
           expect_correct_path("original/2X/4/4170ac2a2782a1516fe9e13d7322ae482c1bd594.png")
         end
       end
 
       describe "when id is negative" do
-        it "should return the right depth" do
+        it "uses a single directory level" do
           upload.update!(id: -999)
           expect_correct_path("original/1X/4170ac2a2782a1516fe9e13d7322ae482c1bd594.png")
         end
@@ -110,14 +133,14 @@ RSpec.describe FileStore::BaseStore do
     let!(:optimized_path) { "optimized/1X/#{upload.sha1}_1_100x200.png" }
 
     context "with empty URL" do
-      it "should return the right path" do
+      it "builds the optimized image path" do
         optimized = Fabricate.build(:optimized_image, upload: upload, version: 1)
         expect(FileStore::BaseStore.new.get_path_for_optimized_image(optimized)).to eq(
           optimized_path,
         )
       end
 
-      it "should return the right path for `nil` version" do
+      it "defaults a nil version to version 1 in the image path" do
         optimized = Fabricate.build(:optimized_image, upload: upload, version: nil)
         expect(FileStore::BaseStore.new.get_path_for_optimized_image(optimized)).to eq(
           optimized_path,
@@ -185,7 +208,7 @@ RSpec.describe FileStore::BaseStore do
     let(:upload_s3) { Fabricate(:upload_s3) }
     let(:store) { FileStore::BaseStore.new }
 
-    it "should return consistent encodings for fresh and cached downloads" do
+    it "returns consistent encodings for fresh and cached downloads" do
       first_encoding = File.read(store.download(upload_s3)).encoding
       second_encoding = File.read(store.download(upload_s3)).encoding
 
@@ -193,14 +216,30 @@ RSpec.describe FileStore::BaseStore do
       expect(second_encoding).to eq(Encoding::UTF_8)
     end
 
-    it "should return a file path" do
+    it "returns the store path of local uploads only when the file exists" do
+      local_store = FileStore::LocalStore.new
+      upload = Fabricate(:upload, url: "#{local_store.relative_base_url}/original/1X/a.png")
+      path = local_store.path_for(upload)
+      FileHelper.expects(:download).never
+
+      expect(local_store.download(upload)).to be_nil
+
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "a")
+
+      expect(local_store.download(upload)).to eq(path)
+    ensure
+      FileUtils.rm_f(path)
+    end
+
+    it "returns a file path" do
       path = store.download(upload_s3)
 
       expect(path).to be_a(String)
       expect(File.exist?(path)).to eq(true)
     end
 
-    it "should return the path when s3 cdn enabled" do
+    it "returns the path when the S3 CDN is enabled" do
       SiteSetting.s3_cdn_url = "https://cdn.s3.#{SiteSetting.s3_region}.amazonaws.com"
       stub_request(:get, Discourse.store.cdn_url(upload_s3.url)).to_return(
         status: 200,
@@ -213,7 +252,7 @@ RSpec.describe FileStore::BaseStore do
       expect(File.exist?(path)).to eq(true)
     end
 
-    it "should return the path when secure uploads are enabled" do
+    it "returns the path when secure uploads are enabled" do
       SiteSetting.login_required = true
       SiteSetting.secure_uploads = true
 
@@ -229,7 +268,7 @@ RSpec.describe FileStore::BaseStore do
     end
 
     it "returns nil when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download(upload_s3)).to eq(nil)
     end
@@ -245,9 +284,15 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "raises DownloadError when download fails" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect { store.download!(upload_s3) }.to raise_error(FileStore::DownloadError)
+    end
+
+    it "raises DownloadError when the file is missing" do
+      expect { FileStore::LocalStore.new.download!(Fabricate(:upload)) }.to raise_error(
+        FileStore::DownloadError,
+      )
     end
 
     it "returns a file path" do
@@ -255,6 +300,14 @@ RSpec.describe FileStore::BaseStore do
 
       expect(path).to be_a(String)
       expect(File.exist?(path)).to eq(true)
+    end
+  end
+
+  describe "#get_cache_path_for" do
+    it "uses a per-site directory and only the file name" do
+      expect(described_class.new.get_cache_path_for("a/b/c.png")).to eq(
+        File.join(FileStore::BaseStore::CACHE_DIR, "default", "c.png"),
+      )
     end
   end
 
@@ -289,7 +342,7 @@ RSpec.describe FileStore::BaseStore do
         end
       end
 
-      remaining = Dir.glob("#{cache_dir}*")
+      remaining = Dir.glob(File.join(cache_dir, "*", "*"))
       expect(remaining.length).to eq(5)
       expect(File.exist?(store.get_cache_path_for("cached_0.tmp"))).to eq(false)
       expect(File.exist?(store.get_cache_path_for("cached_1.tmp"))).to eq(false)
@@ -308,7 +361,7 @@ RSpec.describe FileStore::BaseStore do
     let(:store) { FileStore::BaseStore.new }
 
     it "delegates to #download and emits a deprecation warning" do
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("400 error", anything))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("400 error", status: 400))
 
       expect(store.download_safe(upload_s3)).to eq(nil)
     end

@@ -1,6 +1,6 @@
 import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
-import { classNames } from "@ember-decorators/component";
+import { attributeBindings, classNames } from "@ember-decorators/component";
 import IgnoreDurationModal from "discourse/components/modal/ignore-duration-with-username";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
@@ -8,19 +8,33 @@ import { selectKitOptions } from "discourse/select-kit/components/select-kit";
 import { i18n } from "discourse-i18n";
 
 @classNames("user-notifications", "user-notifications-dropdown")
+@attributeBindings("headerLabel:title")
 @selectKitOptions({
   headerIcon: "userNotificationIcon",
+  headerAriaLabel: "headerLabel",
   showCaret: true,
+  showFullTitle: false,
 })
 export default class UserNotificationsDropdown extends DropdownSelectBox {
   @service modal;
 
+  /** @returns {string | null} */
   @computed("mainCollection.[]", "value")
   get userNotificationIcon() {
     return (
       this.mainCollection &&
       this.mainCollection.find((row) => row.id === this.value).icon
     );
+  }
+
+  @computed("content.[]", "value", "user.username")
+  get headerLabel() {
+    const level = this.content.find((row) => row.id === this.value);
+
+    return i18n("user.user_notifications.notification_level_for_user", {
+      username: this.user?.username,
+      level: level?.name,
+    });
   }
 
   @computed
@@ -78,5 +92,6 @@ export default class UserNotificationsDropdown extends DropdownSelectBox {
     // hack but model.ignored/muted is not
     // getting updated after updateNotificationLevel
     this.set("value", level);
+    this.selectKit.options.set("headerAriaLabel", this.headerLabel);
   }
 }

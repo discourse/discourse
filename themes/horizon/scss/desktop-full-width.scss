@@ -107,12 +107,13 @@ $sidebar-width: 17em;
         // at wide widths, when 1fr > 0
         // we want the panel to be the same width as the sidebar
         // this way we can get more accurate centering
+        // (the panel still grows past it when its icons need more room)
         grid-template-columns:
           calc(var(--d-sidebar-width) - 11px) // 11px is wrap padding
           1fr
           minmax(0, calc(var(--d-max-width)))
           1fr
-          minmax(0, calc(var(--d-sidebar-width) - 11px));
+          minmax(max-content, calc(var(--d-sidebar-width) - 11px));
         gap: 1em;
 
         // at narrower widths, when 1fr = 0

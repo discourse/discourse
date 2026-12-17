@@ -3,10 +3,8 @@
 class User::Silence
   include Service::Base
 
-  params do
+  params base_class: User::PenaltyReasonContract do
     attribute :user_id, :integer
-    attribute :reason, :string
-    attribute :message, :string
     attribute :silenced_till, :datetime
     attribute :other_user_ids, :array
     attribute :post_id, :integer
@@ -15,7 +13,6 @@ class User::Silence
     attribute :reviewable_id, :integer
 
     validates :user_id, presence: true
-    validates :reason, presence: true, length: { maximum: 300 }
     validates :silenced_till, presence: true
     validates :other_user_ids, length: { maximum: User::MAX_SIMILAR_USERS }
     validates :post_action,
@@ -23,6 +20,11 @@ class User::Silence
                 in: %w[delete delete_replies edit none],
               },
               allow_blank: true
+  end
+
+  options do
+    attribute :raise_on_failure, :boolean, default: false
+    attribute :community_rule
   end
 
   model :user
@@ -47,15 +49,27 @@ class User::Silence
     users.all? { guardian.can_silence_user?(it) }
   end
 
-  def silence(guardian:, users:, params:)
-    context[:full_reason] = User::Action::SilenceAll.call(users:, actor: guardian.user, params:)
+  def silence(guardian:, users:, params:, options:)
+    context[:full_reason] = User::Action::SilenceAll.call(
+      users:,
+      actor: guardian.user,
+      params:,
+      raise_on_failure: options.raise_on_failure,
+      community_rule: options.community_rule,
+    )
   end
 
-  def fetch_post(params:)
-    Post.find_by(id: params.post_id)
+  def fetch_post(users:, params:)
+    Post.find_by(id: params.post_id, user_id: users.map(&:id))
   end
 
-  def perform_post_action(guardian:, post:, params:)
-    User::Action::TriggerPostAction.call(guardian:, post:, params:)
+  def perform_post_action(guardian:, post:, params:, options:)
+    User::Action::TriggerPostAction.call(
+      guardian:,
+      post:,
+      params:,
+      raise_on_failure: options.raise_on_failure,
+      community_rule: options.community_rule,
+    )
   end
 end

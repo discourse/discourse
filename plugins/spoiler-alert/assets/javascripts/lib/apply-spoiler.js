@@ -1,3 +1,4 @@
+import { REVEAL_EVENT } from "discourse/lib/highlight-html";
 import { i18n } from "discourse-i18n";
 
 const INTERACTIVE_SELECTOR = [
@@ -90,12 +91,21 @@ function toggleSpoiler(event, element) {
   }
 }
 
+export function decorateSpoilers(element) {
+  element.querySelectorAll(".spoiler").forEach((spoiler) => {
+    spoiler.classList.replace("spoiler", "spoiled");
+    applySpoiler(spoiler);
+  });
+}
+
 export default function applySpoiler(element) {
   _setSpoilerHidden(element);
 
   element.addEventListener("click", (event) => {
     toggleSpoiler(event, element);
   });
+
+  element.addEventListener(REVEAL_EVENT, () => _setSpoilerVisible(element));
 
   element.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {

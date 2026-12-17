@@ -3,180 +3,277 @@
 module DiscourseEvents
   module Events
     class Validator
-      VALID_RECURRENCES = %w[
-        every_month
-        every_week
-        every_two_weeks
-        every_four_weeks
-        every_day
-        every_weekday
-      ]
+      MAX_LENGTHS = {
+        description: Event::MAX_DESCRIPTION_LENGTH,
+        url: Event::MAX_URL_LENGTH,
+        location: Event::MAX_LOCATION_LENGTH,
+        recording: Event::MAX_URL_LENGTH,
+      }
 
-      def initialize(post)
+      def initialize(post, authorization_user: nil)
         @post = post
+        @authorization_user = authorization_user || post.acting_user
       end
 
       def validate_event
-        extracted_events = DiscourseEvents::Events::Parser.extract_events(@post)
+        extracted_events = Parser.extract_events(@post)
 
-        return false if extracted_events.count == 0
+        if extracted_events.empty?
+          validate_event_removal
+          return
+        end
 
-        if extracted_events.count > 1
-          @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.only_one_event"))
-          return false
+        if extracted_events.size > 1
+          add_error("only_one_event")
+          return
         end
 
         if !@post.is_first_post?
-          @post.errors.add(
-            :base,
-            I18n.t("discourse_post_event.errors.models.event.must_be_in_first_post"),
-          )
-          return false
+          add_error("must_be_in_first_post")
+          return
         end
 
         extracted_event = extracted_events.first
+        attributes =
+          Event::Action::AttributesFromRaw.new(
+            raw_event: extracted_event,
+            current_status: @post.event&.status || Event.statuses[:standalone],
+          )
 
-        return false unless can_invite_groups?(extracted_event)
+        group_names = attributes.raw_invitees.to_a
+        invitees = group_names - [Event::PUBLIC_GROUP]
 
-        if @post.acting_user && @post.event
-          if !@post.acting_user.guardian.can_act_on_discourse_post_event?(@post.event)
-            @post.errors.add(
-              :base,
-              I18n.t(
-                "discourse_post_event.errors.models.event.acting_user_not_allowed_to_act_on_this_event",
-              ),
-            )
-            return false
+        if attributes.status == Event.statuses[:private] && invitees.size > Event::MAX_RAW_INVITEES
+          add_error("raw_invitees_length", count: Event::MAX_RAW_INVITEES)
+          return
+        end
+
+        return unless can_invite_groups?(group_names)
+        return unless valid_hosts?(extracted_event)
+
+        if @authorization_user && @post.event
+          if !@authorization_user.guardian.can_act_on_discourse_post_event?(@post.event)
+            add_error("acting_user_not_allowed_to_act_on_this_event")
+            return
           end
         else
-          if !@post.acting_user.guardian.can_create_discourse_post_event?
-            @post.errors.add(
-              :base,
-              I18n.t(
-                "discourse_post_event.errors.models.event.acting_user_not_allowed_to_create_event",
-              ),
-            )
-            return false
+          if !@authorization_user.guardian.can_create_discourse_post_event?
+            add_error("acting_user_not_allowed_to_create_event")
+            return
           end
         end
 
-        if extracted_event[:start].blank? ||
-             (
-               begin
-                 DateTime.parse(extracted_event[:start])
-               rescue StandardError
-                 nil
-               end
-             ).nil?
-          @post.errors.add(
-            :base,
-            I18n.t(
-              "discourse_post_event.errors.models.event.start_must_be_present_and_a_valid_date",
-            ),
-          )
-          return false
+        if !can_establish_recurrence?(extracted_event, attributes)
+          add_error("acting_user_not_allowed_to_establish_recurring_topic")
+          return
         end
 
-        if extracted_event[:end].present? &&
-             (
-               begin
-                 DateTime.parse(extracted_event[:end])
-               rescue StandardError
-                 nil
-               end
-             ).nil?
-          @post.errors.add(
-            :base,
-            I18n.t("discourse_post_event.errors.models.event.end_must_be_a_valid_date"),
-          )
-          return false
+        if extracted_event[:timezone].present? &&
+             ActiveSupport::TimeZone[extracted_event[:timezone]].nil?
+          add_error("invalid_timezone", timezone: extracted_event[:timezone])
+          return
         end
 
-        if extracted_event[:start].present? && extracted_event[:end].present?
-          if Time.parse(extracted_event[:start]) > Time.parse(extracted_event[:end])
-            @post.errors.add(
-              :base,
-              I18n.t("discourse_post_event.errors.models.event.ends_at_before_starts_at"),
-            )
-            return false
+        starts_at = parse_date { attributes.starts_at }
+
+        if starts_at.nil?
+          add_error("start_must_be_present_and_a_valid_date")
+          return
+        end
+
+        ends_at = parse_date { attributes.ends_at }
+
+        if extracted_event[:end].present? && ends_at.nil?
+          add_error("end_must_be_a_valid_date")
+          return
+        end
+
+        if ends_at && ends_at <= starts_at
+          add_error("ends_at_before_starts_at")
+          return
+        end
+
+        if extracted_event[:name].present? &&
+             !(Event::MIN_NAME_LENGTH..Event::MAX_NAME_LENGTH).cover?(extracted_event[:name].length)
+          add_error("name.length", minimum: Event::MIN_NAME_LENGTH, maximum: Event::MAX_NAME_LENGTH)
+          return
+        end
+
+        MAX_LENGTHS.each do |field, maximum|
+          if extracted_event[field].present? && extracted_event[field].length > maximum
+            add_error("#{field}.length", maximum:)
           end
         end
 
-        if extracted_event[:name].present?
-          if !(Event::MIN_NAME_LENGTH..Event::MAX_NAME_LENGTH).cover?(extracted_event[:name].length)
-            @post.errors.add(
-              :base,
-              I18n.t(
-                "discourse_post_event.errors.models.event.name.length",
-                minimum: Event::MIN_NAME_LENGTH,
-                maximum: Event::MAX_NAME_LENGTH,
-              ),
-            )
-            return false
+        # Limits are only enforced on changed values, so events saved before a limit
+        # existed (or before it was lowered) can still have their post edited.
+        if extracted_event[:"max-attendees"].present?
+          max_attendees = extracted_event[:"max-attendees"].to_i
+          max_attendees_limit = SiteSetting.discourse_post_event_max_attendees_limit
+          over_limit =
+            max_attendees > max_attendees_limit && max_attendees != @post.event&.max_attendees
+
+          if max_attendees < 1 || over_limit
+            add_error("invalid_max_attendees", maximum: max_attendees_limit)
           end
         end
 
-        if extracted_event[:recurrence].present?
-          if !VALID_RECURRENCES.include?(extracted_event[:recurrence].to_s)
-            @post.errors.add(
-              :base,
-              I18n.t("discourse_post_event.errors.models.event.invalid_recurrence"),
-            )
+        if extracted_event[:"recurrence-until"].present? &&
+             parse_date { attributes.recurrence_until }.nil?
+          add_error("recurrence_until_must_be_a_valid_date")
+        end
+
+        if extracted_event[:reminders].present?
+          valid_reminders, invalid_reminders =
+            extracted_event[:reminders].split(",").partition { |r| Event.valid_reminder?(r) }
+
+          if invalid_reminders.any?
+            add_error("invalid_reminders", reminders: invalid_reminders.join(", "))
+          end
+
+          # Reminder limits are also only re-evaluated and enforced on changed values.
+          if extracted_event[:reminders] != @post.event&.reminders
+            reminder_counts = valid_reminders.map { |reminder| Event.reminder_type(reminder) }.tally
+            Event::MAX_REMINDERS_PER_TYPE.each do |type, maximum|
+              if reminder_counts.fetch(type, 0) > maximum
+                add_error("too_many_reminders.#{type.underscore}", count: maximum)
+              end
+            end
           end
         end
 
-        if extracted_event[:timezone].present?
-          if !ActiveSupport::TimeZone[extracted_event[:timezone]].present?
-            @post.errors.add(
-              :base,
-              I18n.t(
-                "discourse_post_event.errors.models.event.invalid_timezone",
-                timezone: extracted_event[:timezone],
-              ),
-            )
-          end
+        if extracted_event[:recurrence].present? &&
+             !RRuleConfigurator::RECURRENCES.include?(extracted_event[:recurrence].to_s)
+          add_error("invalid_recurrence", recurrences: RRuleConfigurator::RECURRENCES.join(", "))
         end
 
-        if !Parser.valid_url?(extracted_event[:url])
-          @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.invalid_url"))
-        end
-
-        true
+        add_error("invalid_url") if !Parser.valid_url?(extracted_event[:url])
+        add_error("invalid_recording_url") if !Parser.valid_web_url?(extracted_event[:recording])
       end
 
       private
 
-      def can_invite_groups?(event)
-        return true unless event[:"allowed-groups"]
+      def validate_event_removal
+        return if !SiteSetting.discourse_events_enabled || !@post.persisted? || !@post.acting_user
 
-        event[:"allowed-groups"]
-          .split(",")
-          .each do |group_name|
-            group =
-              begin
-                Group.lookup_group(group_name.to_sym)
-              rescue ArgumentError
-                nil
-              end
+        event = Event.find_by(id: @post.id)
+        return if !event
 
-            if !group || !@post.acting_user.guardian.can_see_group?(group)
-              @post.errors.add(
-                :base,
-                I18n.t("discourse_post_event.errors.models.event.invalid_allowed_groups"),
-              )
-              return false
-            end
+        event.post = @post
+        return if @post.acting_user.guardian.can_act_on_discourse_post_event?(event)
 
-            if !@post.acting_user.guardian.can_see_group_members?(group)
-              @post.errors.add(
-                :base,
-                I18n.t(
-                  "discourse_post_event.errors.models.event.acting_user_not_allowed_to_invite_these_groups",
-                ),
-              )
-              return false
-            end
+        add_error("acting_user_not_allowed_to_act_on_this_event")
+      end
+
+      def add_error(key, **args)
+        @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
+      end
+
+      def can_establish_recurrence?(event, attributes)
+        return true if SiteSetting.discourse_post_event_recurring_topic_mode != "create_next_topic"
+        return true if event[:recurrence].blank?
+        return true if @authorization_user.is_system_user?
+
+        existing = @post.event
+
+        if existing&.recurrence.present?
+          # Established series retain their authorization while active,
+          # including while their final occurrence awaits completion.
+          return true if !existing.expired? || existing.event_dates.pending.exists?
+
+          # Editing historical content must not require topic-create
+          # permission, but changing a completed series' schedule does.
+          proposed_start = parse_date { attributes.starts_at }
+          proposed_end = parse_date { attributes.ends_at }
+          proposed_until = parse_date { attributes.recurrence_until }
+
+          if existing.recurrence == event[:recurrence] &&
+               existing.original_starts_at == proposed_start &&
+               existing.original_ends_at == proposed_end &&
+               existing.recurrence_until == proposed_until &&
+               existing.timezone == event[:timezone] &&
+               existing.all_day == (event[:"all-day"] == "true") &&
+               existing.show_local_time == (event[:"show-local-time"] == "true")
+            return true
           end
+        end
+
+        topic = @post.topic
+        return true if topic&.archetype != Archetype.default || topic.shared_draft?
+
+        @authorization_user.guardian.can_create_topic_on_category?(topic.category)
+      end
+
+      def valid_hosts?(event)
+        usernames = extract_hosts(event)
+        return true if usernames.empty?
+
+        if usernames.length > Event::MAX_HOSTS
+          add_error("too_many_hosts", count: Event::MAX_HOSTS)
+          return false
+        end
+
+        hosts = User.human_users.where(username_lower: usernames).to_a
+        if hosts.length != usernames.length
+          add_error("invalid_hosts")
+          return false
+        end
+
+        # Only newly added hosts are held to the eligibility bar, so an event
+        # keeps hosts that were valid when they were named.
+        existing_ids = @post.event ? @post.event.host_user_ids : []
+        added = hosts.reject { |host| existing_ids.include?(host.id) }
+        return true if added.empty?
+
+        return true if added.all? { |host| eligible_host?(host) }
+
+        add_error("invalid_hosts")
+        false
+      end
+
+      def eligible_host?(host)
+        return false if !host.active? || host.suspended?
+
+        category = @post.topic&.category
+        return true if category.blank?
+
+        host.guardian.can_see_category?(category)
+      end
+
+      def extract_hosts(event)
+        event[:hosts]
+          .to_s
+          .split(",")
+          .map { |username| username.strip.downcase }
+          .reject(&:blank?)
+          .uniq
+      end
+
+      def parse_date
+        yield
+      rescue StandardError
+        nil
+      end
+
+      def can_invite_groups?(group_names)
+        group_names.each do |group_name|
+          group =
+            begin
+              Group.lookup_group(group_name.to_sym)
+            rescue ArgumentError
+              nil
+            end
+
+          if !group || !@authorization_user.guardian.can_see_group?(group)
+            add_error("invalid_allowed_groups")
+            return false
+          end
+
+          if !@authorization_user.guardian.can_see_group_members?(group)
+            add_error("acting_user_not_allowed_to_invite_these_groups")
+            return false
+          end
+        end
 
         true
       end

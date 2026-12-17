@@ -117,7 +117,7 @@ RSpec.describe PostSerializer do
       expect(notify_user_action).to be_blank
     end
 
-    it "should not allow user to flag post and notify non human user" do
+    it "prevents flagging a post to notify a non-human user" do
       post.update!(user: Discourse.system_user)
 
       serializer = PostSerializer.new(post, scope: Guardian.new(actor), root: false)
@@ -199,7 +199,7 @@ RSpec.describe PostSerializer do
     before { post.user.update!(locale: "ja") }
 
     it "includes the author's locale for admins only when user locale is enabled" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
 
       expect(described_class.new(post, scope: Guardian.new(admin), root: false).as_json).to include(
         user_locale: "ja",
@@ -219,7 +219,7 @@ RSpec.describe PostSerializer do
     end
 
     it "omits the author's locale when user locale is disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.allowed_user_locales = ""
 
       expect(described_class.new(post, scope: Guardian.new(admin), root: false).as_json).not_to(
         have_key(:user_locale),
@@ -304,12 +304,12 @@ RSpec.describe PostSerializer do
         revisor.revise!(post.user, raw: "Hello, everyone!")
       end
 
-      it "will not leak version to users" do
+      it "hides the real version from regular users" do
         json = PostSerializer.new(post, scope: Guardian.new(user), root: false).as_json
         expect(json[:version]).to eq(1)
       end
 
-      it "will show real version to staff" do
+      it "shows the real version to staff" do
         json = PostSerializer.new(post, scope: Guardian.new(Fabricate(:admin)), root: false).as_json
         expect(json[:version]).to eq(2)
       end
@@ -474,6 +474,20 @@ RSpec.describe PostSerializer do
           expect(serialized.as_json[:bookmark_reminder_at]).to eq(bookmark.reminder_at.iso8601)
         end
       end
+    end
+  end
+
+  context "without a bookmark or reviewable" do
+    fab!(:moderator)
+
+    it "queries bookmarks and reviewables only once" do
+      queries =
+        track_sql_queries do
+          PostSerializer.new(post, scope: moderator.guardian, root: false).as_json
+        end
+
+      expect(queries.count { |q| q.include?('FROM "bookmarks"') }).to eq(1)
+      expect(queries.count { |q| q.include?('FROM "reviewables"') }).to eq(1)
     end
   end
 
@@ -1018,7 +1032,7 @@ RSpec.describe PostSerializer do
   end
 
   describe "#can_localize_post" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:admin)
     fab!(:group)
@@ -1052,7 +1066,7 @@ RSpec.describe PostSerializer do
   end
 
   describe "post_localizations_count" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:group)
     fab!(:post_localization) { Fabricate(:post_localization, post: author_post, locale: "ja") }

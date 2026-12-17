@@ -34,7 +34,7 @@ module Stylesheet
         file += "@import \"#{asset}\";\n"
 
         case asset.to_s
-        when "embed", "publish"
+        when *Importer::FONT_TARGETS
           file += importer.font
         when "wizard"
           file += importer.wizard_fonts
@@ -62,6 +62,7 @@ module Stylesheet
           stylesheet,
           filename: filename,
           style: :compressed,
+          charset: false,
           source_map_file: source_map_file,
           source_map_contents: true,
           load_paths: load_paths,

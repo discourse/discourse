@@ -118,6 +118,18 @@ RSpec.describe UserNotificationsHelper do
     it "handles when there's only a lightboxed image" do
       expect(helper.email_excerpt("#{lightbox_image}")).to eq(expected_lightbox_image)
     end
+
+    it "returns an empty excerpt when the HTML exceeds Nokogiri's tree depth limit" do
+      cooked = "<div>" * 399 + "This is too deep to excerpt." + "</div>" * 399
+
+      expect(helper.email_excerpt(cooked)).to eq("")
+    end
+
+    it "excerpts HTML that is deep but within Nokogiri's tree depth limit" do
+      cooked = "<div>" * 390 + "This is deep but still excerptable." + "</div>" * 390
+
+      expect(helper.email_excerpt(cooked)).to include("This is deep but still excerptable.")
+    end
   end
 
   describe "#logo_url" do
@@ -126,7 +138,7 @@ RSpec.describe UserNotificationsHelper do
 
       before { SiteSetting.logo = upload }
 
-      it "should return the right URL" do
+      it "returns the local upload URL" do
         expect(helper.logo_url).to eq(
           "http://test.localhost/#{upload_path}/original/1X/somesha1.png",
         )
@@ -137,7 +149,7 @@ RSpec.describe UserNotificationsHelper do
           GlobalSetting.expects(:cdn_url).returns("https://some.localcdn.com").at_least_once
         end
 
-        it "should return the right URL" do
+        it "returns the local CDN upload URL" do
           expect(helper.logo_url).to eq(
             "https://some.localcdn.com/#{upload_path}/original/1X/somesha1.png",
           )
@@ -147,7 +159,7 @@ RSpec.describe UserNotificationsHelper do
       describe "when logo is an SVG" do
         let(:upload) { Fabricate(:upload, extension: "svg") }
 
-        it "should return nil" do
+        it "returns nil" do
           expect(helper.logo_url).to eq(nil)
         end
       end
@@ -161,14 +173,14 @@ RSpec.describe UserNotificationsHelper do
         SiteSetting.logo = upload
       end
 
-      it "should return the right URL" do
+      it "returns the S3 upload URL" do
         expect(helper.logo_url).to eq(
           "http://s3-upload-bucket.s3.dualstack.#{SiteSetting.s3_region}.amazonaws.com/original/1X/somesha1.png",
         )
       end
 
       describe "when global cdn path is configured" do
-        it "should return the right url" do
+        it "preserves the S3 upload URL when a global CDN is configured" do
           GlobalSetting.stubs(:cdn_url).returns("https://some.cdn.com/cluster")
 
           expect(helper.logo_url).to eq(
@@ -180,7 +192,7 @@ RSpec.describe UserNotificationsHelper do
       describe "when cdn path is configured" do
         before { SiteSetting.s3_cdn_url = "https://some.cdn.com" }
 
-        it "should return the right url" do
+        it "returns the S3 CDN upload URL" do
           expect(helper.logo_url).to eq("https://some.cdn.com/original/1X/somesha1.png")
         end
       end

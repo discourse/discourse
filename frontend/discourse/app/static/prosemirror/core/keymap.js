@@ -8,7 +8,9 @@ import {
 import { redo, undo } from "prosemirror-history";
 import { undoInputRule } from "prosemirror-inputrules";
 import { splitListItem } from "prosemirror-schema-list";
-import { atBlockStart, inNode } from "../lib/plugin-utils";
+import { TextSelection } from "prosemirror-state";
+import { atBlockStart, inNode } from "../lib/plugin-utils.js";
+import { cellAround } from "../lib/table/grid.js";
 
 const BACKSPACE_UNSET_NODES = ["heading", "code_block"];
 
@@ -84,7 +86,7 @@ export function buildKeymap(
 
   const schema = params.schema;
 
-  chainWithExisting("Shift-Enter", exitCode, (state, dispatch) => {
+  const insertHardBreak = (state, dispatch) => {
     if (dispatch) {
       dispatch(
         state.tr
@@ -93,11 +95,17 @@ export function buildKeymap(
       );
     }
     return true;
-  });
+  };
+
+  chainWithExisting("Shift-Enter", exitCode, insertHardBreak);
 
   const doubleSpaceHardBreak = (state, dispatch) => {
-    const { $from } = state.selection;
-    if ($from.parent.type.spec.code || inNode(state, schema.nodes.code_block)) {
+    const { $from, empty } = state.selection;
+    if (
+      !empty ||
+      $from.parent.type.spec.code ||
+      inNode(state, schema.nodes.code_block)
+    ) {
       return false;
     }
 
@@ -116,6 +124,13 @@ export function buildKeymap(
     return false;
   };
 
+  // Cells are isolating, so the default Enter chain cannot split them.
+  const cellBreak = (state, dispatch) =>
+    state.selection instanceof TextSelection &&
+    !!cellAround(state.selection.$from) &&
+    (doubleSpaceHardBreak(state, dispatch) || insertHardBreak(state, dispatch));
+  keys.Enter = keys.Enter ? chainCommands(cellBreak, keys.Enter) : cellBreak;
+
   chainWithExisting(
     "Enter",
     doubleSpaceHardBreak,
@@ -123,14 +138,16 @@ export function buildKeymap(
     splitListItem(schema.nodes.list_item)
   );
 
-  chainWithExisting("Mod-Shift-_", (state, dispatch) => {
-    dispatch?.(
-      state.tr
-        .replaceSelectionWith(schema.nodes.horizontal_rule.create())
-        .scrollIntoView()
-    );
-    return true;
-  });
+  if (schema.nodes.horizontal_rule) {
+    chainWithExisting("Mod-Shift-_", (state, dispatch) => {
+      dispatch?.(
+        state.tr
+          .replaceSelectionWith(schema.nodes.horizontal_rule.create())
+          .scrollIntoView()
+      );
+      return true;
+    });
+  }
 
   return keys;
 }

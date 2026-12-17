@@ -191,7 +191,7 @@ RSpec.describe CategoryList do
       let(:topic) { Fabricate(:topic, category: topic_category) }
       let(:category) { category_list.categories.find { |c| c.id == topic_category.id } }
 
-      it "should return the category" do
+      it "returns the topic's category" do
         expect(category).to be_present
         expect(category.id).to eq(topic_category.id)
         expect(category.featured_topics.include?(topic)).to eq(true)
@@ -524,6 +524,16 @@ RSpec.describe CategoryList do
       cl = CategoryList.new(Guardian.new)
       cat = cl.categories.find { |c| c.id == category.id }
       expect(cat.description).to eq("最初の段落")
+    end
+
+    it "uses the full localized description for simple mode" do
+      category.update!(description_mode: :simple, simple_description: "Original description")
+      category_localization.update!(description: "最初の段落\n\n- 一つ\n- 二つ")
+
+      localized_category =
+        CategoryList.new(Guardian.new).categories.find { |row| row.id == category.id }
+
+      expect(localized_category.description).to include("最初の段落", "<li>一つ</li>", "<li>二つ</li>")
     end
 
     it "keeps the untranslated description when the localized description has no paragraph" do

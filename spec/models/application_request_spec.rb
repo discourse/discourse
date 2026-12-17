@@ -16,6 +16,17 @@ RSpec.describe ApplicationRequest do
     ApplicationRequest.increment!(key)
   end
 
+  describe ".stored_req_type_id" do
+    it "maps browser pageview names to their beacon request types" do
+      expect(described_class.stored_req_type_id(:page_view_anon_browser)).to eq(
+        described_class.req_types[:page_view_anon_browser_beacon],
+      )
+      expect(described_class.stored_req_type_id(:page_view_logged_in_browser_mobile)).to eq(
+        described_class.req_types[:page_view_logged_in_browser_mobile_beacon],
+      )
+    end
+  end
+
   it "can log app requests" do
     freeze_time
     d1 = Time.now.utc.to_date

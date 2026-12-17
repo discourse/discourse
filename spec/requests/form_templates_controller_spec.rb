@@ -11,7 +11,7 @@ RSpec.describe FormTemplatesController do
     context "when logged in as a user" do
       before { sign_in(user) }
 
-      it "should return all form templates ordered by its ids" do
+      it "returns all form templates ordered by ID" do
         get "/form-templates.json"
         expect(response.status).to eq(200)
         json = response.parsed_body
@@ -57,7 +57,7 @@ RSpec.describe FormTemplatesController do
     end
 
     context "when you are not logged in" do
-      it "should deny access" do
+      it "denies access" do
         get "/form-templates.json"
         expect(response.status).to eq(403)
       end
@@ -69,7 +69,7 @@ RSpec.describe FormTemplatesController do
         SiteSetting.enable_form_templates = false
       end
 
-      it "should not work if you are a logged in user" do
+      it "rejects a logged-in user" do
         get "/form-templates.json"
         expect(response.status).to eq(403)
       end
@@ -82,7 +82,7 @@ RSpec.describe FormTemplatesController do
     context "when logged in as a user" do
       before { sign_in(user) }
 
-      it "should return a single template" do
+      it "returns one template" do
         get "/form-templates/#{form_template.id}.json"
         expect(response.status).to eq(200)
         json = response.parsed_body
@@ -151,7 +151,7 @@ RSpec.describe FormTemplatesController do
           sign_in(user)
         end
 
-        it "should return a single template with the correct data" do
+        it "returns one template with the expected data" do
           get "/form-templates/#{tag_groups_form_template.id}.json"
           expect(response.status).to eq(200)
           json = response.parsed_body
@@ -186,7 +186,7 @@ RSpec.describe FormTemplatesController do
           )
         end
 
-        it "should return a single template with the correct data in order" do
+        it "returns one template with ordered data" do
           new_tag = Fabricate(:tag, description: "Custom Tag")
           tag_group1.tags = [tag3, tag1, new_tag]
           tag_group1.save
@@ -209,7 +209,7 @@ RSpec.describe FormTemplatesController do
     end
 
     context "when you are not logged in" do
-      it "should deny access" do
+      it "denies access" do
         get "/form-templates/#{form_template.id}.json"
         expect(response.status).to eq(403)
       end
@@ -221,10 +221,309 @@ RSpec.describe FormTemplatesController do
         SiteSetting.enable_form_templates = false
       end
 
-      it "should not work if you are a logged in user" do
+      it "rejects a logged-in user" do
         get "/form-templates/#{form_template.id}.json"
         expect(response.status).to eq(403)
       end
+    end
+
+    context "with content localization enabled" do
+      fab!(:french_user) { Fabricate(:user, locale: "fr") }
+      fab!(:bug_report_template) { Fabricate(:form_template, locale: "en", template: <<~YAML) }
+            - type: dropdown
+              id: browser
+              attributes:
+                label: Browser
+                none_label: Select one
+              choices: [Firefox, Chrome]
+            - type: input
+              id: version
+              attributes:
+                placeholder: Version number
+          YAML
+      let(:overlay) do
+        {
+          "browser" => {
+            "label" => "Navigateur",
+            "none_label" => "Sélectionnez",
+            "choices" => {
+              "Firefox" => "Autre",
+              "Chrome" => "Autre",
+            },
+          },
+          "version" => {
+            "placeholder" => "Numéro de version",
+          },
+        }
+      end
+      let!(:french_localization) { localize("fr", overlay) }
+
+      # Stores each text as translated from the current source text.
+      def localize(locale, overlay, name: nil)
+        localization =
+          FormTemplateLocalization.new(
+            form_template: bug_report_template,
+            translations: {
+            },
+            locale:,
+          )
+        items = FormTemplate::TranslationItems.new(bug_report_template)
+        items.each do |item|
+          text =
+            if item.name?
+              name
+            elsif item.choice?
+              overlay.dig(item.field_id, "choices", item.choice)
+            else
+              overlay.dig(item.field_id, item.attribute)
+            end
+          localization.store(item, text:, source: item.source) if text
+        end
+        localization.tap(&:save!)
+      end
+
+      before { SiteSetting.content_localization_enabled = true }
+
+      it "returns canonical YAML and a separate overlay in one localization query" do
+        sign_in(french_user)
+
+        queries = track_sql_queries { get "/form-templates/#{bug_report_template.id}.json" }
+
+        expect(response.status).to eq(200)
+        served = response.parsed_body.fetch("form_template")
+        expect(served.keys).to contain_exactly("id", "name", "template", "field_translations")
+        expect(YAML.safe_load(served["template"])).to eq(bug_report_template.parsed_fields)
+        expect(served["field_translations"]).to eq(overlay)
+        expect(queries.grep(/form_template_localizations/).length).to eq(1)
+      end
+
+      it "prefers exact locale and falls back to a normalized match" do
+        localize("pt_BR", { "browser" => { "label" => "Navegador brasileiro" } })
+        reader = Fabricate(:user, locale: "pt")
+        sign_in(reader)
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(
+          response.parsed_body.dig("form_template", "field_translations", "browser", "label"),
+        ).to eq("Navegador brasileiro")
+
+        portuguese = { "browser" => { "label" => "Navegador" } }
+        localize("pt", portuguese)
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.dig("form_template", "field_translations")).to eq(portuguese)
+      end
+
+      it "does not substitute the site default locale when the viewer has no match" do
+        SiteSetting.default_locale = "fr"
+        SiteSetting.content_localization_use_default_locale_when_unsupported = true
+        sign_in(Fabricate(:user, locale: "es"))
+
+        get "/form-templates/#{bug_report_template.id}.json"
+
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+      end
+
+      it "omits the overlay in the source locale, with unknown source, or when disabled" do
+        sign_in(user)
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+
+        sign_in(french_user)
+        bug_report_template.update!(locale: nil)
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+
+        bug_report_template.update!(locale: "en")
+        SiteSetting.content_localization_enabled = false
+        get "/form-templates/#{bug_report_template.id}.json"
+        expect(response.parsed_body.fetch("form_template")).not_to have_key("field_translations")
+      end
+
+      it "lists templates with their translated names in one localization query" do
+        french_localization.destroy!
+        localize("fr", overlay, name: "Rapport de bug")
+        sign_in(french_user)
+
+        queries = track_sql_queries { get "/form-templates.json" }
+
+        expect(response.status).to eq(200)
+        served =
+          response
+            .parsed_body
+            .fetch("form_templates")
+            .find { |row| row["id"] == bug_report_template.id }
+        expect(served).to eq(
+          bug_report_template.slice(:id, :template).merge("name" => "Rapport de bug"),
+        )
+        expect(queries.grep(/form_template_localizations/).length).to eq(1)
+
+        bug_report_template.update!(name: "Bug report form")
+        get "/form-templates.json"
+        served =
+          response
+            .parsed_body
+            .fetch("form_templates")
+            .find { |row| row["id"] == bug_report_template.id }
+        expect(served["name"]).to eq("Bug report form")
+      end
+    end
+  end
+
+  describe "#render_output" do
+    fab!(:render_user) { Fabricate(:user, trust_level: 2) }
+    fab!(:category)
+    fab!(:render_template) do
+      Fabricate(
+        :form_template,
+        template: [
+          {
+            id: "description",
+            type: "composer",
+            attributes: {
+              label: "Details",
+            },
+            validations: {
+              required: true,
+            },
+          },
+          {
+            id: "seats",
+            type: "input",
+            attributes: {
+              label: "Seats",
+            },
+            validations: {
+              type: "number",
+            },
+          },
+        ].as_json.to_yaml,
+      )
+    end
+
+    before do
+      category.form_templates << render_template
+      sign_in(render_user)
+    end
+
+    it "renders the default output and preserves original numeric spelling" do
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: {
+               id: render_template.id,
+               answers: {
+                 description: "**Hello**\n\nWorld",
+                 seats: "1e2",
+               },
+             }.to_json,
+           }
+      expect(response.status).to eq(200), response.body
+      expect(response.parsed_body["raw"]).to eq("### Details\n**Hello**\n\nWorld\n\n### Seats\n1e2")
+    end
+
+    it "renders existing input fields with scalar validations" do
+      render_template.update_column(:template, "- type: input\n  id: seats\n  validations: false")
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: { id: render_template.id, answers: { seats: "two" } }.to_json,
+           }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["raw"]).to eq("### seats\ntwo")
+    end
+
+    it "previews incomplete answers through the same custom renderer" do
+      render_template.update!(output_template: "## Invitation\n{{ answers.description }}")
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: { id: render_template.id, answers: {} }.to_json,
+           }
+      expect(response.status).to eq(200), response.body
+      expect(response.parsed_body["raw"]).to eq("## Invitation\n")
+    end
+
+    it "does not log previews the output template fails to render" do
+      render_template.update!(output_template: "{{ 1 | join }}")
+      Discourse.expects(:warn_exception).never
+
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: { id: render_template.id, answers: {} }.to_json,
+           }
+
+      expect(response.status).to eq(422)
+    end
+
+    it "rejects output that exceeds the post length limit" do
+      SiteSetting.max_post_length = 10
+      render_template.update!(output_template: "{{ answers.description }}")
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: {
+               id: render_template.id,
+               answers: {
+                 description: "x" * 100,
+               },
+             }.to_json,
+           }
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to include(I18n.t("form_templates.output_unavailable"))
+    end
+
+    it "rejects templates that do not belong to the selected category" do
+      post "/form-templates/render.json",
+           params: {
+             category_id: Fabricate(:category).id,
+             form_template_data: { id: render_template.id, answers: {} }.to_json,
+           }
+      expect(response.status).to eq(404)
+    end
+
+    it "rejects inaccessible categories" do
+      private_category = Fabricate(:private_category, group: Fabricate(:group))
+      private_category.form_templates << render_template
+      post "/form-templates/render.json",
+           params: {
+             category_id: private_category.id,
+             form_template_data: { id: render_template.id, answers: {} }.to_json,
+           }
+      expect(response.status).to eq(403)
+    end
+
+    it "rejects malformed payloads and answers that do not match the fields" do
+      ["not json", { id: render_template.id, answers: { seats: 1 } }.to_json].each do |payload|
+        post "/form-templates/render.json",
+             params: {
+               category_id: category.id,
+               form_template_data: payload,
+             }
+        expect(response.status).to eq(400)
+      end
+    end
+
+    it "requires authentication and enabled form templates" do
+      SiteSetting.enable_form_templates = false
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: "{}",
+           }
+      expect(response.status).to eq(403)
+      SiteSetting.enable_form_templates = true
+      reset!
+      post "/form-templates/render.json",
+           params: {
+             category_id: category.id,
+             form_template_data: "{}",
+           }
+      expect(response.status).to eq(403)
     end
   end
 end

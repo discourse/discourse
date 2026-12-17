@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe DiscourseDataExplorer::QueryController do
+RSpec.describe DiscourseDataExplorer::QueryController do
   def response_json
     response.parsed_body
   end
@@ -15,6 +15,7 @@ describe DiscourseDataExplorer::QueryController do
         sql: sql,
         hidden: opts[:hidden] || false,
       )
+    DiscourseDataExplorer::QueryTag.sync!(query:, names: opts[:tags]) if opts[:tags]
     group_ids.each { |group_id| query.query_groups.create!(group_id: group_id) }
     query
   end
@@ -23,6 +24,31 @@ describe DiscourseDataExplorer::QueryController do
     fab!(:admin)
 
     before { sign_in(admin) }
+
+    def run_query(id, params = {}, explain = false)
+      params = params.transform_values(&:to_s)
+      post "/admin/plugins/discourse-data-explorer/queries/#{id}/run.json",
+           params: {
+             params: params.to_json,
+             explain: explain,
+           }
+    end
+
+    shared_context "with synchronized default queries" do
+      fab!(:group)
+
+      let!(:existing_query) do
+        Fabricate(:query, id: -1, name: "Old definition", hidden:, last_run_at: 2.days.ago)
+      end
+      let(:hidden) { false }
+      let(:definition) { DiscourseDataExplorer::Queries.default.fetch("-1") }
+
+      before do
+        existing_query.groups = [group]
+        DiscourseDataExplorer::QueryTag.sync!(query: existing_query, names: ["staff"])
+        DiscourseDataExplorer::DefaultQuerySync.execute
+      end
+    end
 
     describe "when disabled" do
       before { SiteSetting.data_explorer_enabled = false }
@@ -52,40 +78,131 @@ describe DiscourseDataExplorer::QueryController do
     end
 
     describe "#index" do
+      def all_listed_queries
+        queries = []
+        loop do
+          expect(response.status).to eq(200)
+          page_queries = response_json.fetch("queries")
+          expect(queries.pluck("id") & page_queries.pluck("id")).to be_empty
+          queries.concat(page_queries)
+
+          next_page = response_json["load_more_queries"]
+          break unless next_page
+
+          expect(page_queries).not_to be_empty
+          get next_page
+        end
+        queries
+      end
+
+      context "when default queries are synchronized" do
+        include_context "with synchronized default queries"
+
+        fab!(:custom_queries) { Fabricate.times(4, :query) }
+
+        let(:query_parameters) { { order: "name", ascending: "true" } }
+        let(:query_ids) do
+          DiscourseDataExplorer::Query.where(hidden: false).order(:name).pluck(:id)
+        end
+        let(:first_page) { response_json }
+        let(:second_page) { response_json }
+        let(:first_page_ids) { first_page.fetch("queries").map { it["id"] } }
+        let(:second_page_ids) { second_page.fetch("queries").map { it["id"] } }
+
+        before do
+          get "/admin/plugins/discourse-data-explorer/queries.json", params: query_parameters
+        end
+
+        it "paginates default and custom queries together", :aggregate_failures do
+          expect(first_page_ids.size).to eq(50)
+          expect(first_page.fetch("total_rows_queries")).to eq(query_ids.size)
+
+          get first_page.fetch("load_more_queries")
+
+          expect(first_page_ids + second_page_ids).to eq(query_ids)
+          expect(second_page).not_to have_key("load_more_queries")
+        end
+
+        context "when the request filters by automatic and local tags" do
+          let(:query_parameters) { super().merge(tags: "default,staff") }
+
+          it "returns the matching default query" do
+            expect(first_page_ids).to contain_exactly(existing_query.id)
+          end
+        end
+
+        context "when queries use the default order" do
+          let(:query_parameters) { super().except(:order, :ascending) }
+          let(:query_ids) do
+            DiscourseDataExplorer::Query.order(last_run_at: :desc, id: :asc).pluck(:id)
+          end
+
+          it "paginates queries with the same last run time" do
+            get first_page.fetch("load_more_queries")
+
+            expect(first_page_ids + second_page_ids).to eq(query_ids)
+          end
+        end
+
+        context "when a default query is hidden" do
+          let(:hidden) { true }
+
+          it "excludes the query from the list" do
+            expect(first_page_ids).not_to include(existing_query.id)
+          end
+        end
+      end
+
       it "behaves nicely with no user created queries" do
         DiscourseDataExplorer::Query.destroy_all
         get "/admin/plugins/discourse-data-explorer/queries.json"
         expect(response.status).to eq(200)
-        expect(response_json["queries"].count).to eq(DiscourseDataExplorer::Queries.default.count)
+        expect(all_listed_queries.size).to eq(DiscourseDataExplorer::Queries.default.count)
       end
 
       it "shows all available queries sorted by name when requested" do
         DiscourseDataExplorer::Query.destroy_all
-        make_query("SELECT 1 as value", name: "B")
-        make_query("SELECT 1 as value", name: "A")
+        query_b = make_query("SELECT 1 as value", name: "B")
+        query_a = make_query("SELECT 1 as value", name: "A")
         get "/admin/plugins/discourse-data-explorer/queries.json",
             params: {
               order: "name",
               ascending: "true",
             }
-        expect(response.status).to eq(200)
-        expect(response_json["queries"].length).to eq(
-          DiscourseDataExplorer::Queries.default.count + 2,
+        expected_count = DiscourseDataExplorer::Queries.default.count + 2
+        expect(response_json["total_rows_queries"]).to eq(expected_count)
+        queries = all_listed_queries
+        expect(queries.length).to eq(expected_count)
+        expect(queries.pluck("id") & [query_a.id, query_b.id]).to eq([query_a.id, query_b.id])
+      end
+
+      it "includes the query creator" do
+        DiscourseDataExplorer::Query.destroy_all
+        query = make_query("SELECT 1 as value")
+        query.update!(user: admin)
+
+        get "/admin/plugins/discourse-data-explorer/queries.json"
+
+        serialized = all_listed_queries.find { |candidate| candidate["id"] == query.id }
+        expect(serialized).to include(
+          "user" =>
+            include(
+              "id" => admin.id,
+              "username" => admin.username,
+              "avatar_template" => admin.avatar_template,
+            ),
         )
-        expect(response_json["queries"][0]["name"]).to eq("A")
-        expect(response_json["queries"][1]["name"]).to eq("B")
       end
 
       it "doesn't show hidden/deleted queries" do
         DiscourseDataExplorer::Query.destroy_all
-        make_query("SELECT 1 as value", name: "A", hidden: false)
+        visible_query = make_query("SELECT 1 as value", name: "A", hidden: false)
         make_query("SELECT 1 as value", name: "B", hidden: true)
         make_query("SELECT 1 as value", name: "C", hidden: true)
         get "/admin/plugins/discourse-data-explorer/queries.json"
-        expect(response.status).to eq(200)
-        expect(response_json["queries"].length).to eq(
-          DiscourseDataExplorer::Queries.default.count + 1,
-        )
+
+        default_ids = DiscourseDataExplorer::Queries.default.keys.map(&:to_i)
+        expect(all_listed_queries.pluck("id")).to contain_exactly(*default_ids, visible_query.id)
       end
 
       it "merges default query data with persisted last_run_at and groups" do
@@ -102,8 +219,9 @@ describe DiscourseDataExplorer::QueryController do
         get "/admin/plugins/discourse-data-explorer/queries.json"
         expect(response.status).to eq(200)
 
-        expect(response_json["queries"].count).to eq(DiscourseDataExplorer::Queries.default.count)
-        default_in_response = response_json["queries"].find { |q| q["id"] == -1 }
+        queries = all_listed_queries
+        expect(queries.size).to eq(DiscourseDataExplorer::Queries.default.count)
+        default_in_response = queries.find { |query| query["id"] == -1 }
         expect(default_in_response).to be_present
         expect(Time.parse(default_in_response["last_run_at"])).to eq_time(3.days.ago)
         expect(default_in_response["group_ids"]).to eq([group.id])
@@ -115,45 +233,449 @@ describe DiscourseDataExplorer::QueryController do
 
         get "/admin/plugins/discourse-data-explorer/queries.json"
         expect(response.status).to eq(200)
-        expect(response_json["queries"].count).to eq(DiscourseDataExplorer::Queries.default.count)
+        expect(all_listed_queries.size).to eq(DiscourseDataExplorer::Queries.default.count)
+      end
+
+      it "filters by tag and applies text search within the active tag" do
+        DiscourseDataExplorer::Query.destroy_all
+        make_query("SELECT 1", name: "Monthly staff report", tags: ["Staff"])
+        make_query("SELECT 2", name: "Daily staff report", tags: %w[Staff Daily])
+        make_query("SELECT 3", name: "Monthly member report", tags: ["Members"])
+
+        get "/admin/plugins/discourse-data-explorer/queries.json",
+            params: {
+              tag: "Staff",
+              filter: "monthly",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"].map { |query| query["name"] }).to eq(
+          ["Monthly staff report"],
+        )
+        expect(response_json["extras"]["tags"]).to include(
+          "custom",
+          "daily",
+          "default",
+          "members",
+          "staff",
+        )
+      end
+
+      it "matches every selected tag" do
+        DiscourseDataExplorer::Query.destroy_all
+        make_query("SELECT 1", name: "Shared report", tags: %w[Staff Daily])
+        make_query("SELECT 2", name: "Staff report", tags: ["Staff"])
+        make_query("SELECT 3", name: "Daily report", tags: ["Daily"])
+
+        get "/admin/plugins/discourse-data-explorer/queries.json", params: { tags: "staff,daily" }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"].map { |query| query["name"] }).to eq(["Shared report"])
+      end
+
+      it "matches a persisted default query by its virtual and additional tags" do
+        DiscourseDataExplorer::Query.destroy_all
+        query = DiscourseDataExplorer::Query.find(-1)
+        query.save!
+        DiscourseDataExplorer::QueryTag.sync!(query:, names: ["Staff"])
+
+        get "/admin/plugins/discourse-data-explorer/queries.json", params: { tags: "default,staff" }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"].map { |result| result["id"] }).to eq([query.id])
+      end
+
+      it "returns the default tag for bundled queries" do
+        DiscourseDataExplorer::Query.destroy_all
+
+        get "/admin/plugins/discourse-data-explorer/queries.json", params: { tag: "default" }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"]).to be_present
+        expect(response_json["queries"].map { |query| query["tags"] }).to all(include("default"))
+      end
+
+      it "filters user-created queries by the custom tag" do
+        DiscourseDataExplorer::Query.destroy_all
+        DiscourseDataExplorer::Query.find(-1).save!
+        user_query = make_query("SELECT 1")
+
+        get "/admin/plugins/discourse-data-explorer/queries.json", params: { tag: "custom" }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"].map { |query| query["id"] }).to eq([user_query.id])
+        expect(response_json["queries"].first["tags"]).to eq(["custom"])
+      end
+
+      it "filters bundled queries by their automatic tags, persisted or not" do
+        DiscourseDataExplorer::Query.destroy_all
+        DiscourseDataExplorer::Query.find(-20).save!
+
+        get "/admin/plugins/discourse-data-explorer/queries.json", params: { tag: "traffic" }
+
+        expect(response.status).to eq(200)
+        expect(response_json["queries"].map { |query| query["id"] }).to contain_exactly(
+          -20,
+          -42,
+          -43,
+          -44,
+        )
+        expect(response_json["queries"].map { |query| query["tags"] }).to all(
+          eq(%w[default traffic]),
+        )
+      end
+    end
+
+    describe "#tags" do
+      it "returns tags from visible queries and bundled defaults" do
+        make_query("SELECT 1", tags: %w[Staff Monthly])
+        make_query("SELECT 2", tags: ["Hidden"], hidden: true)
+
+        get "/admin/plugins/discourse-data-explorer/queries/tags.json"
+
+        expect(response.status).to eq(200)
+        expect(response_json).to include("custom", "default", "monthly", "staff", "traffic")
+        expect(response_json).not_to include("hidden")
+        expect(response_json).to eq(response_json.sort)
+      end
+    end
+
+    describe "#create" do
+      subject(:create_query) do
+        post "/admin/plugins/discourse-data-explorer/queries.json", params: request_parameters
+      end
+
+      fab!(:group)
+
+      let(:query_parameters) do
+        {
+          name: "My query",
+          description: "A description",
+          sql: "SELECT 1",
+          group_ids: [group.id, group.id],
+          tags: [" Staff ", "0012", "Staff", "custom"],
+        }
+      end
+      let(:request_parameters) { { query: query_parameters } }
+      let(:query) { DiscourseDataExplorer::Query.find(response_json.dig("query", "id")) }
+
+      before { freeze_time(Time.current.change(usec: 0)) }
+
+      it "creates the query with its tags and group access", :aggregate_failures do
+        expect { create_query }.to change(DiscourseDataExplorer::Query, :count).by(1)
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json.dig("query", "group_ids")).to contain_exactly(group.id)
+        expect(response_json.dig("query", "tags")).to contain_exactly("custom", "0012", "staff")
+        expect(query).to have_attributes(user_id: admin.id, last_run_at: Time.current)
+      end
+
+      context "when only a name is supplied" do
+        let(:query_parameters) { super().slice(:name) }
+
+        it "uses the creation defaults", :aggregate_failures do
+          create_query
+
+          expect(response).to have_http_status(:ok)
+          expect(query).to have_attributes(sql: "SELECT 1", description: nil, user_id: admin.id)
+          expect(response_json.dig("query", "group_ids")).to be_empty
+        end
+      end
+
+      context "when fields appear outside the query object" do
+        let(:query_parameters) { super().slice(:name) }
+        let(:request_parameters) do
+          super().merge(sql: "SELECT 99", description: "Ignore this", group_ids: [group.id])
+        end
+
+        it "ignores the outer fields", :aggregate_failures do
+          create_query
+
+          expect(response).to have_http_status(:ok)
+          expect(query).to have_attributes(sql: "SELECT 1", description: nil)
+          expect(query.groups).to be_empty
+        end
+      end
+
+      context "when the name is omitted" do
+        let(:query_parameters) { super().except(:name) }
+
+        it "returns a bad request response", :aggregate_failures do
+          expect { create_query }.not_to change(DiscourseDataExplorer::Query, :count)
+          expect(response).to have_http_status(:bad_request)
+        end
+      end
+
+      context "when a group does not exist" do
+        let(:query_parameters) { super().merge(group_ids: [Group.maximum(:id).next]) }
+
+        it "returns a not found response" do
+          create_query
+
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "when a tag is reserved" do
+        let(:query_parameters) { super().merge(tags: ["Default"]) }
+
+        it "rejects the tag" do
+          create_query
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+      end
+
+      context "when the service fails for an unknown reason" do
+        before { allow(DiscourseDataExplorer::Query).to receive(:create).and_return(nil) }
+
+        it "returns a failure response", :aggregate_failures do
+          create_query
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response_json).to eq("failed" => "FAILED")
+        end
       end
     end
 
     describe "#update" do
-      fab!(:user2, :user)
-      fab!(:group2) { Fabricate(:group, users: [user2]) }
-
-      it "allows group to access system query" do
-        query = DiscourseDataExplorer::Query.find(-4)
-        put "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json",
-            params: {
-              "query" => {
-                "name" => query.name,
-                "description" => query.description,
-                "sql" => query.sql,
-                "user_id" => query.user_id,
-                "created_at" => query.created_at,
-                "group_ids" => [group2.id],
-                "last_run_at" => query.last_run_at,
-              },
-              "id" => query.id,
-            }
-
-        expect(response.status).to eq(200)
+      subject(:update_query) do
+        put "/admin/plugins/discourse-data-explorer/queries/#{query_id}.json", **request_options
       end
 
-      it "returns a proper json error for invalid updates" do
-        query = DiscourseDataExplorer::Query.find(-4)
-        put "/admin/plugins/discourse-data-explorer/queries/#{query.id}",
-            params: {
-              "query" => {
-                "name" => "",
-              },
-              "id" => query.id,
-            }
+      fab!(:other_user, :user)
+      fab!(:target_group) { Fabricate(:group, users: [other_user]) }
+      fab!(:query) { Fabricate(:query, user: admin) }
 
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to eq(["Name can't be blank"])
+      let(:query_id) { query.id }
+      let(:query_parameters) { { tags: %w[Staff Monthly] } }
+      let(:request_parameters) { { query: query_parameters } }
+      let(:request_options) { { params: request_parameters } }
+
+      before do
+        query.groups = [target_group]
+        DiscourseDataExplorer::QueryTag.sync!(query:, names: ["Staff"])
+      end
+
+      it "updates tags without changing omitted group access", :aggregate_failures do
+        update_query
+
+        expect(response).to have_http_status(:ok)
+        expect(query.reload.tag_names).to eq(%w[custom monthly staff])
+        expect(query.group_ids).to contain_exactly(target_group.id)
+      end
+
+      context "when the query is hidden" do
+        fab!(:query) { Fabricate(:query, user: admin, hidden: true) }
+
+        let(:query_parameters) { { name: "Restored", hidden: true } }
+
+        it "restores the query", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:ok)
+          expect(response_json.fetch("query")).to include(
+            "id" => query.id,
+            "name" => "Restored",
+            "hidden" => false,
+          )
+          expect(query.reload).not_to be_hidden
+        end
+      end
+
+      context "when fields appear outside the query object" do
+        fab!(:other_query, :query)
+
+        let(:query_parameters) { { id: other_query.id, name: "Renamed", user_id: other_user.id } }
+        let(:request_parameters) { super().merge(sql: "SELECT 99", id: other_query.id) }
+
+        it "ignores the outer and read-only fields", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:ok)
+          expect(response_json.fetch("query")).to include(
+            "id" => query.id,
+            "name" => "Renamed",
+            "sql" => query.sql,
+            "user_id" => admin.id,
+          )
+        end
+      end
+
+      context "when the query does not exist" do
+        let(:query_id) { 999_999 }
+        let(:query_parameters) { { name: "Missing" } }
+
+        it "returns not found" do
+          update_query
+
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+
+      context "without a query object" do
+        let(:request_parameters) { { name: "Ignored" } }
+
+        it "returns a bad request" do
+          update_query
+
+          expect(response).to have_http_status(:bad_request)
+        end
+      end
+
+      context "when the name is blank" do
+        let(:query_parameters) { { name: "" } }
+
+        it "returns the validation error", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response.parsed_body).to eq(
+            "errors" => ["Name can't be blank"],
+            "error_type" => "record_invalid",
+          )
+        end
+      end
+
+      context "when tags are cleared" do
+        let(:query_parameters) { { tags_present: true } }
+
+        it "removes the additional tags without changing group access", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:ok)
+          expect(response_json.dig("query", "tags")).to eq(["custom"])
+          expect(query.reload.tags).to be_empty
+          expect(query.group_ids).to contain_exactly(target_group.id)
+        end
+      end
+
+      context "when group access is cleared" do
+        let(:query_parameters) { { group_ids_present: false } }
+        let(:request_options) { super().merge(as: :json) }
+
+        it "removes group access", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:ok)
+          expect(response_json.dig("query", "group_ids")).to be_empty
+          expect(query.reload.groups).to be_empty
+        end
+      end
+
+      context "when the query is a persisted default" do
+        let(:stored_definition) do
+          { "name" => "Stored report", "description" => "Stored description", "sql" => "SELECT 17" }
+        end
+        let(:query) { Fabricate(:query, id: -1, **stored_definition.symbolize_keys) }
+        let(:stored_query) { DiscourseDataExplorer::Query.find_by(id: query.id) }
+        let(:query_parameters) do
+          {
+            name: "Submitted report",
+            description: "Submitted description",
+            sql: "SELECT 99",
+            tags: ["Staff"],
+            group_ids: target_group.id,
+          }
+        end
+
+        before { DiscourseDataExplorer::QueryTag.sync!(query:, names: ["Monthly"]) }
+
+        it "preserves the stored definition", :aggregate_failures do
+          update_query
+
+          expect(response).to have_http_status(:ok)
+          expect(response_json.fetch("query")).to include(stored_definition)
+          expect(stored_query.attributes).to include(stored_definition)
+        end
+
+        it "updates group access and tags", :aggregate_failures do
+          update_query
+
+          expect(response_json.fetch("query")).to include(
+            "group_ids" => [target_group.id],
+            "tags" => %w[default users staff],
+          )
+          expect(stored_query.groups).to contain_exactly(target_group)
+          expect(stored_query.tag_names).to contain_exactly("default", "users", "staff")
+        end
+
+        context "when tags are cleared" do
+          let(:query_parameters) { { tags_present: true } }
+
+          it "removes additional tags without removing automatic tags", :aggregate_failures do
+            update_query
+
+            expect(response).to have_http_status(:ok)
+            expect(response_json.dig("query", "tags")).to eq(%w[default users])
+            expect(stored_query.tag_names).to eq(%w[default users])
+          end
+        end
+      end
+    end
+
+    describe "#show" do
+      context "when default queries are synchronized" do
+        include_context "with synchronized default queries"
+
+        before { get "/admin/plugins/discourse-data-explorer/queries/#{existing_query.id}.json" }
+
+        it "serves the current definition with local query state" do
+          expect(response_json.fetch("query")).to include(
+            "id" => existing_query.id,
+            "name" => definition.fetch("name"),
+            "sql" => definition.fetch("sql"),
+            "group_ids" => [group.id],
+            "last_run_at" => existing_query.last_run_at.as_json,
+            "tags" => %w[default users staff],
+          )
+        end
+
+        context "when a default query is hidden" do
+          let(:hidden) { true }
+
+          it "returns not found for the query" do
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+      end
+
+      it "reports whether the query can be, and is, on the admin dashboard" do
+        query = make_query("SELECT 1 as value")
+
+        get "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response_json["query"]["dashboard_mountable"]).to eq(true)
+        expect(response_json["query"]["dashboard_mounted"]).to eq(false)
+
+        AdminDashboardReport.create!(source: "data_explorer_query", identifier: query.id.to_s)
+
+        get "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json"
+
+        expect(response_json["query"]["dashboard_mounted"]).to eq(true)
+      end
+
+      it "flags a query with a required parameter as not mountable" do
+        query = make_query("-- [params]\n-- int :num\nSELECT :num")
+
+        get "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response_json["query"]["dashboard_mountable"]).to eq(false)
+      end
+
+      it "returns automatic tags so the editor can lock them" do
+        user_query = make_query("SELECT 1", tags: ["Staff"])
+
+        get "/admin/plugins/discourse-data-explorer/queries/-42.json"
+
+        expect(response.status).to eq(200)
+        expect(response_json["query"]["automatic_tags"]).to eq(%w[default traffic])
+
+        get "/admin/plugins/discourse-data-explorer/queries/#{user_query.id}.json"
+
+        expect(response_json["query"]["automatic_tags"]).to eq(["custom"])
       end
     end
 
@@ -171,16 +693,41 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.status).to eq(200)
         expect(query.reload.hidden).to eq(true)
       end
+
+      it "frees the query's dashboard slot so another report can take it" do
+        query = make_query("SELECT 1 as value")
+        AdminDashboardReport.create!(source: "data_explorer_query", identifier: query.id.to_s)
+        (AdminDashboardReport::VISIBLE_CAP - AdminDashboardReport.count).times do |i|
+          AdminDashboardReport.create!(source: "data_explorer_query", identifier: "-#{i + 1}")
+        end
+        other_query = make_query("SELECT 2 as value")
+
+        delete "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json"
+
+        expect(
+          AdminDashboardReport.exists?(source: "data_explorer_query", identifier: query.id.to_s),
+        ).to eq(false)
+
+        post "/admin/dashboard/reports/mount.json",
+             params: {
+               source: "data_explorer_query",
+               identifier: other_query.id.to_s,
+             }
+
+        expect(response.status).to eq(201)
+      end
     end
 
     describe "#run" do
-      def run_query(id, params = {}, explain = false)
-        params = Hash[params.map { |a| [a[0], a[1].to_s] }]
-        post "/admin/plugins/discourse-data-explorer/queries/#{id}/run.json",
-             params: {
-               params: params.to_json,
-               explain: explain,
-             }
+      context "when default queries are synchronized" do
+        include_context "with synchronized default queries"
+
+        it "runs a persisted default query", :aggregate_failures do
+          run_query existing_query.id
+
+          expect(response).to have_http_status(:ok)
+          expect(existing_query.reload.last_run_at).to be_within(1.second).of(Time.current)
+        end
       end
 
       it "can run queries" do
@@ -486,7 +1033,7 @@ describe DiscourseDataExplorer::QueryController do
           create_post
         end
 
-        it "should limit the results in JSON response" do
+        it "limits the results in the JSON response" do
           SiteSetting.data_explorer_query_result_limit = 2
           query = make_query <<~SQL
             SELECT id FROM posts
@@ -508,7 +1055,7 @@ describe DiscourseDataExplorer::QueryController do
           expect(response.status).to eq(400)
         end
 
-        it "should limit the results in CSV download" do
+        it "limits the results in the CSV download" do
           query = make_query <<~SQL
             SELECT id FROM posts
           SQL
@@ -578,21 +1125,13 @@ describe DiscourseDataExplorer::QueryController do
     end
 
     describe "result caching" do
-      def run_query(id, params = {})
-        params = Hash[params.map { |a| [a[0], a[1].to_s] }]
-        post "/admin/plugins/discourse-data-explorer/queries/#{id}/run.json",
-             params: {
-               params: params.to_json,
-             }
-      end
-
       it "caches results after running a query" do
         query = make_query("SELECT 23 as my_value")
 
         run_query query.id
         expect(response.status).to eq(200)
 
-        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil)
+        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin)
         expect(cached).to be_present
         expect(cached[:rows]).to eq([[23]])
       end
@@ -606,6 +1145,15 @@ describe DiscourseDataExplorer::QueryController do
         expect(response_json["query"]["cached_result"]).to be_present
         expect(response_json["query"]["cached_result"]["rows"]).to eq([[23]])
         expect(response_json["query"]["cached_result"]["cached_at"]).to be_present
+      end
+
+      it "does not return results cached for another user" do
+        query = make_query("SELECT 23 as my_value")
+        DiscourseDataExplorer::QueryRunner.run(query, nil, current_user: Fabricate(:user))
+
+        get "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json"
+        expect(response.status).to eq(200)
+        expect(response_json["query"]["cached_result"]).to be_nil
       end
 
       it "returns no cached_result on cache miss" do
@@ -642,7 +1190,7 @@ describe DiscourseDataExplorer::QueryController do
              }
         expect(response.status).to eq(200)
 
-        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil)
+        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin)
         expect(cached).to be_nil
       end
 
@@ -652,7 +1200,7 @@ describe DiscourseDataExplorer::QueryController do
         run_query query.id
         expect(response.status).to eq(200)
 
-        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil)
+        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin)
         expect(cached).to be_nil
       end
 
@@ -660,7 +1208,9 @@ describe DiscourseDataExplorer::QueryController do
         query = make_query("SELECT 1 as old_value")
         run_query query.id
 
-        expect(DiscourseDataExplorer::QueryRunner.cached_result(query, nil)).to be_present
+        expect(
+          DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin),
+        ).to be_present
 
         put "/admin/plugins/discourse-data-explorer/queries/#{query.id}.json",
             params: {
@@ -672,7 +1222,9 @@ describe DiscourseDataExplorer::QueryController do
             }
         expect(response.status).to eq(200)
 
-        expect(DiscourseDataExplorer::QueryRunner.cached_result(query, nil)).to be_nil
+        expect(
+          DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin),
+        ).to be_nil
       end
 
       it "does not invalidate cache when only name changes" do
@@ -689,7 +1241,9 @@ describe DiscourseDataExplorer::QueryController do
             }
         expect(response.status).to eq(200)
 
-        expect(DiscourseDataExplorer::QueryRunner.cached_result(query, nil)).to be_present
+        expect(
+          DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin),
+        ).to be_present
       end
 
       it "returns cached result on reload when run with no explicit params" do
@@ -710,7 +1264,7 @@ describe DiscourseDataExplorer::QueryController do
              }
         expect(response.status).to eq(200)
 
-        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil)
+        cached = DiscourseDataExplorer::QueryRunner.cached_result(query, nil, current_user: admin)
         expect(cached).to be_nil
       end
 
@@ -827,6 +1381,7 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.parsed_body["success"]).to eq(true)
         expect(response.parsed_body["columns"]).to eq(["value"])
         expect(response.parsed_body["rows"]).to eq([[1828]])
+        expect(response.parsed_body.keys).not_to include("column_schema", "truncated")
       end
 
       it "does not include post relations the user cannot see" do
@@ -982,6 +1537,15 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.status).to eq(200)
       end
 
+      it "does not expose admin dashboard state" do
+        query = make_query("SELECT 1 as value", {}, [group.id.to_s])
+
+        get "/g/#{group.name}/reports/#{query.id}.json"
+        expect(response.status).to eq(200)
+        expect(response_json["query"]).not_to have_key("dashboard_mountable")
+        expect(response_json["query"]).not_to have_key("dashboard_mounted")
+      end
+
       it "return a 404 when the query is hidden" do
         query = make_query("SELECT 1 as value", { hidden: true }, [group.id.to_s])
 
@@ -1000,6 +1564,93 @@ describe DiscourseDataExplorer::QueryController do
         expect(response.parsed_body["success"]).to eq(true)
         expect(response.parsed_body["columns"]).to eq(["value"])
         expect(response.parsed_body["rows"]).to eq([[1828]])
+      end
+
+      it "describes the ordered types of a parameterized query with no rows" do
+        group.add(user)
+        query = make_query(<<~SQL, {}, [group.id])
+            -- [params]
+            -- int :value
+            SELECT CAST(:value AS bigint) AS id, 12.345::numeric(12,3) AS amount,
+                   NULL::date AS reported_on, SUM(1) OVER ()::numeric AS total
+          SQL
+
+        get "/data-explorer/queries/#{query.id}/run.json",
+            params: {
+              typed: true,
+              limit: 0,
+              params: { value: "42" }.to_json,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include(
+          "columns" => %w[id amount reported_on total],
+          "column_schema" => [
+            { "name" => "id", "type" => "int8" },
+            { "name" => "amount", "type" => "numeric", "precision" => 12, "scale" => 3 },
+            { "name" => "reported_on", "type" => "date" },
+            { "name" => "total", "type" => "numeric" },
+          ],
+          "rows" => [],
+          "result_count" => 0,
+        )
+      end
+
+      it "preserves the textual values and SQL nulls in typed rows" do
+        group.add(user)
+        query = make_query(<<~SQL, {}, [group.id])
+            SELECT 12345.123456789123456789::numeric(38,18) AS amount,
+                   '2025-11-30 10:30:00.123456'::timestamp AS observed_at,
+                   '{"value":1}'::json AS payload, NULL::int AS count
+          SQL
+
+        get "/data-explorer/queries/#{query.id}/run.json", params: { typed: true }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["rows"]).to eq(
+          [["12345.123456789123456789", "2025-11-30 10:30:00.123456", '{"value":1}', nil]],
+        )
+      end
+
+      it "reports truncation only when there are more rows than the requested limit" do
+        group.add(user)
+        query =
+          make_query("SELECT id FROM generate_series(1, 2) AS ids(id) ORDER BY id", {}, [group.id])
+
+        get "/data-explorer/queries/#{query.id}/run.json", params: { typed: true, limit: 2 }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include(
+          "rows" => [["1"], ["2"]],
+          "result_count" => 2,
+          "truncated" => false,
+        )
+
+        get "/data-explorer/queries/#{query.id}/run.json", params: { typed: true, limit: 1 }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include(
+          "rows" => [["1"]],
+          "result_count" => 1,
+          "truncated" => true,
+        )
+      end
+
+      it "rejects the download parameter for typed JSON" do
+        group.add(user)
+        query = make_query("SELECT 1 AS value", {}, [group.id.to_s])
+
+        get "/data-explorer/queries/#{query.id}/run.json", params: { typed: true, download: true }
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body.fetch("errors").join).to include("download")
+      end
+
+      it "rejects negative limits in CSV downloads" do
+        query = make_query("SELECT 1 AS value", {}, [group.id.to_s])
+
+        get "/data-explorer/queries/#{query.id}/run.csv", params: { download: 1, limit: -1 }
+
+        expect(response.status).to eq(400)
+        expect(response.body).to include("You supplied invalid parameters to the request: limit")
       end
 
       it "returns 404 when the user does not have access" do
@@ -1155,7 +1806,7 @@ describe DiscourseDataExplorer::QueryController do
     end
   end
 
-  describe "Admin" do
+  describe "Admin AI query generation" do
     fab!(:admin)
 
     before do

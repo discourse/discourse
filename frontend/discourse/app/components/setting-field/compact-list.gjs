@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import { makeArray } from "discourse/lib/helpers";
@@ -9,6 +8,7 @@ import ListSetting from "discourse/select-kit/components/list-setting";
 const TOKEN_SEPARATOR = "|";
 
 export default class SettingFieldCompactList extends Component {
+  /** @type {Array<string | { name: string, value: string }> | null} */
   @tracked createdChoices = null;
 
   get hasEnumChoices() {
@@ -57,15 +57,15 @@ export default class SettingFieldCompactList extends Component {
   <template>
     <@field.Control>
       <ListSetting
-        @value={{this.settingValue}}
         @choices={{this.choices}}
-        @settingName={{@definition.key}}
+        @mandatoryValues={{@definition.mandatory_values}}
         @nameProperty={{if this.hasEnumChoices "name"}}
-        @valueProperty={{if this.hasEnumChoices "value"}}
         @onChange={{this.onChange}}
         @onChangeChoices={{this.onChangeChoices}}
-        @options={{hash allowAny=this.allowAny}}
-        @mandatoryValues={{@definition.mandatory_values}}
+        @options={{hash allowAny=this.allowAny disabled=@field.disabled}}
+        @settingName={{@definition.key}}
+        @value={{this.settingValue}}
+        @valueProperty={{if this.hasEnumChoices "value"}}
       />
     </@field.Control>
   </template>

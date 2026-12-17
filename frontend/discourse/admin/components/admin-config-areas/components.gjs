@@ -1,8 +1,7 @@
 /* eslint-disable ember/no-tracked-properties-from-args */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array, concat, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -19,7 +18,6 @@ import downloadBlob from "discourse/lib/download-blob";
 import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import getURL from "discourse/lib/get-url";
-import { descriptionForRemoteUrl } from "discourse/lib/popular-themes";
 import { searchParamsFromPath } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -113,7 +111,8 @@ export default class AdminConfigAreasComponents extends Component {
     return {
       selectedType: COMPONENTS,
       userId: null,
-      content: [],
+      content:
+        /** @type {import("discourse/admin/models/theme").default[]} */ ([]),
       installedThemes: this.components,
       addTheme: this.addComponent,
       updateSelectedType: () => {},
@@ -242,11 +241,11 @@ export default class AdminConfigAreasComponents extends Component {
 
   <template>
     <DPageSubheader
-      @titleLabel={{i18n
-        "admin.config_areas.themes_and_components.components.title"
-      }}
       @descriptionLabel={{i18n
         "admin.config_areas.themes_and_components.components.description"
+      }}
+      @titleLabel={{i18n
+        "admin.config_areas.themes_and_components.components.title"
       }}
     >
       <:actions as |actions|>
@@ -255,8 +254,8 @@ export default class AdminConfigAreasComponents extends Component {
           @outletArgs={{lazyHash actions=actions}}
         >
           <actions.Primary
-            @label="admin.config_areas.themes_and_components.components.install"
             @action={{this.installModal}}
+            @label="admin.config_areas.themes_and_components.components.install"
           />
         </PluginOutlet>
       </:actions>
@@ -265,21 +264,21 @@ export default class AdminConfigAreasComponents extends Component {
       {{#if this.hasComponents}}
         <DFilterControls
           @array={{this.components}}
-          @dropdownOptions={{STATUS_FILTER_OPTIONS}}
-          @initialTextFilter={{this.nameFilter}}
-          @dropdownValue={{this.statusFilter}}
-          @textFilterQueryParam="filter"
           @dropdownFilterQueryParam="status"
+          @dropdownOptions={{STATUS_FILTER_OPTIONS}}
+          @dropdownValue={{this.statusFilter}}
+          @initialTextFilter={{this.nameFilter}}
           @inputPlaceholder={{i18n
             "admin.config_areas.themes_and_components.components.search_components"
           }}
+          @loading={{this.loading}}
           @noResultsMessage={{i18n
             "admin.config_areas.themes_and_components.components.no_components_found"
           }}
-          @onTextFilterChange={{this.onNameFilterChange}}
           @onDropdownFilterChange={{this.onStatusFilterChange}}
           @onResetFilters={{this.onResetFilters}}
-          @loading={{this.loading}}
+          @onTextFilterChange={{this.onNameFilterChange}}
+          @textFilterQueryParam="filter"
         >
           <:content>
             <DLoadMore
@@ -382,12 +381,8 @@ class ComponentRow extends Component {
     }
   }
 
-  get description() {
-    const remoteUrl = this.args.component.remote_theme?.remote_url;
-    return (
-      this.args.component.description ??
-      (remoteUrl && descriptionForRemoteUrl(remoteUrl))
-    );
+  get exportAction() {
+    return attachmentDownloadStrategy() === "native" ? undefined : this.export;
   }
 
   @action
@@ -456,10 +451,6 @@ class ComponentRow extends Component {
     }
   }
 
-  get exportAction() {
-    return attachmentDownloadStrategy() === "native" ? undefined : this.export;
-  }
-
   @action
   async export() {
     try {
@@ -526,15 +517,15 @@ class ComponentRow extends Component {
 
   <template>
     <tr
-      data-component-id={{@component.id}}
       class="d-table__row admin-config-components__component-row
         {{if this.hasUpdates 'has-update'}}"
+      data-component-id={{@component.id}}
     >
       <td class="d-table__cell --overview">
         <LinkTo
           class="d-table__overview-link"
-          @route="adminCustomizeThemes.show"
           @models={{array "themes" @component.id}}
+          @route="adminCustomizeThemes.show"
         >
           <div class="d-table__overview-name">{{@component.name}}</div>
         </LinkTo>
@@ -546,11 +537,11 @@ class ComponentRow extends Component {
               (hash name=@component.remote_theme.authors)
             }}</div>
         {{/if}}
-        {{#if this.description}}
+        {{#if @component.description}}
           <div
             class="d-table__overview-about admin-config-components__description"
           >
-            {{this.description}}
+            {{@component.description}}
             {{#if @component.remote_theme.about_url}}
               <a href={{@component.remote_theme.about_url}}>{{i18n
                   "admin.config_areas.themes_and_components.components.learn_more"
@@ -594,9 +585,9 @@ class ComponentRow extends Component {
           {{i18n "admin.config_areas.themes_and_components.components.enabled"}}
         </div>
         <DToggleSwitch
-          @state={{this.enabled}}
           class="admin-config-components__toggle"
           disabled={{this.disableToggle}}
+          @state={{this.enabled}}
           {{on "click" this.toggleEnabled}}
         />
       </td>
@@ -609,10 +600,10 @@ class ComponentRow extends Component {
             @routeModels={{array "themes" @component.id}}
           />
           <DMenu
+            @class="admin-config-components__more-actions"
+            @icon="ellipsis"
             @identifier="component-menu"
             @title={{i18n "admin.config_areas.flags.more_options.title"}}
-            @icon="ellipsis"
-            @class="admin-config-components__more-actions"
             @triggerClass="btn-default"
           >
             <:content>
@@ -620,13 +611,13 @@ class ComponentRow extends Component {
                 <dropdown.item>
                   <DButton
                     class="btn-transparent admin-config-components__preview"
-                    target="_blank"
                     rel="noopener noreferrer"
-                    @label="admin.config_areas.themes_and_components.components.preview"
-                    @icon="desktop"
+                    target="_blank"
                     @href={{getURL
                       (concat "/admin/themes/" @component.id "/preview")
                     }}
+                    @icon="desktop"
+                    @label="admin.config_areas.themes_and_components.components.preview"
                   />
                 </dropdown.item>
                 {{#if @component.remote_theme.is_git}}
@@ -634,18 +625,18 @@ class ComponentRow extends Component {
                     {{#if this.hasUpdates}}
                       <DButton
                         class="btn-transparent admin-config-components__update"
-                        @label="admin.config_areas.themes_and_components.components.update"
-                        @icon="cloud-arrow-down"
                         @action={{this.updateToLatest}}
+                        @icon="cloud-arrow-down"
                         @isLoading={{this.updating}}
+                        @label="admin.config_areas.themes_and_components.components.update"
                       />
                     {{else}}
                       <DButton
                         class="btn-transparent admin-config-components__check-updates"
-                        @label="admin.config_areas.themes_and_components.components.check_update"
-                        @icon="arrows-rotate"
                         @action={{this.checkForUpdates}}
+                        @icon="arrows-rotate"
                         @isLoading={{this.checkingForUpdates}}
+                        @label="admin.config_areas.themes_and_components.components.check_update"
                       />
                     {{/if}}
                   </dropdown.item>
@@ -653,22 +644,22 @@ class ComponentRow extends Component {
                 <dropdown.item>
                   <DButton
                     class="btn-transparent admin-config-components__export"
-                    @label="admin.config_areas.themes_and_components.components.export"
-                    @icon="download"
+                    @action={{this.exportAction}}
                     @href={{getURL
                       (concat
                         "/admin/customize/themes/" @component.id "/export"
                       )
                     }}
-                    @action={{this.exportAction}}
+                    @icon="download"
+                    @label="admin.config_areas.themes_and_components.components.export"
                   />
                 </dropdown.item>
                 <dropdown.item>
                   <DButton
                     class="btn-danger admin-config-components__delete"
-                    @label="admin.config_areas.themes_and_components.components.delete"
-                    @icon="trash-can"
                     @action={{this.delete}}
+                    @icon="trash-can"
+                    @label="admin.config_areas.themes_and_components.components.delete"
                   />
                 </dropdown.item>
               </DDropdownMenu>

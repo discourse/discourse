@@ -33,6 +33,15 @@ RSpec.describe ServerSession do
       expect(session[:my_hash]).to eq(hash)
     end
 
+    context "when the value is HTML-safe text" do
+      let(:hash) { "<strong>hello</strong>".html_safe }
+
+      it "preserves the text and its HTML safety", :aggregate_failures do
+        expect(session[:my_hash]).to eq(hash)
+        expect(session[:my_hash]).to be_html_safe
+      end
+    end
+
     context "when key is a string" do
       it "returns the proper value" do
         expect(session["my_hash"]).to eq(hash)
@@ -51,6 +60,21 @@ RSpec.describe ServerSession do
       it "returns the old value" do
         expect(session[:oldvalue]).to eq("non-serialized value")
       end
+    end
+  end
+
+  describe "#compare_and_set" do
+    it "only replaces or removes the value that was read, preserving its expiry" do
+      session.set(:action, { nonce: "first" }, expires: 2.minutes)
+      first = session[:action]
+      second = { nonce: "second" }
+      expect(session.compare_and_set(:action, expected: first, replacement: second)).to eq(true)
+      expect(session.ttl(:action)).to be_within(1.second).of(2.minutes)
+      expect(session.compare_and_set(:action, expected: first, replacement: nil)).to eq(false)
+      expect(session[:action]).to eq(second)
+      expect(session.compare_and_set(:action, expected: second, replacement: nil)).to eq(true)
+      expect(session.compare_and_set(:action, expected: second, replacement: nil)).to eq(false)
+      expect(session[:action]).to be_nil
     end
   end
 

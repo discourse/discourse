@@ -4,11 +4,15 @@ import {
   settled,
   triggerEvent,
   visit,
+  waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import discoveryFixtures from "discourse/tests/fixtures/discovery-fixtures";
 import topicFixtures from "discourse/tests/fixtures/topic";
+import pretender, {
+  response as pretenderResponse,
+} from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
@@ -146,6 +150,14 @@ function setupPostVoting(needs) {
       return helper.response(postVotingEnabledTopicResponse());
     });
 
+    server.get("/t/280/2.json", () => {
+      const response = cloneJSON(postVotingEnabledTopicResponse());
+      response.post_stream.posts = response.post_stream.posts.filter(
+        (post) => post.post_number !== 1
+      );
+      return helper.response(response);
+    });
+
     server.get("/post_voting/comments", () => {
       return helper.response({
         comments: [
@@ -215,6 +227,29 @@ function setupPostVoting(needs) {
   });
 }
 
+acceptance("anon user on mobile", function (needs) {
+  setupPostVoting(needs);
+  needs.mobileView();
+
+  test("deep linking past the first post keeps the topic class and removes it on navigation", async function (assert) {
+    await visit("/t/internationalization-localization/280/2");
+
+    assert.dom("#post_1").doesNotExist("the first post is not loaded");
+    assert
+      .dom("#post_2 .post-voting-post")
+      .exists("the answer has voting controls");
+    assert
+      .dom(document.body)
+      .hasClass("post-voting-topic", "keeps the mobile content offset enabled");
+
+    await visit("/t/130");
+
+    assert
+      .dom(document.body)
+      .doesNotHaveClass("post-voting-topic", "removes the voting topic class");
+  });
+});
+
 acceptance("anon user", function (needs) {
   setupPostVoting(needs);
 
@@ -273,6 +308,27 @@ acceptance("anon user", function (needs) {
 acceptance("logged in user", function (needs) {
   setupPostVoting(needs);
   needs.user();
+
+  test("disables a comment's vote button while the vote saves", async function (assert) {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    pretender.post("/post_voting/vote/comment", async () => {
+      await held;
+      return pretenderResponse({});
+    });
+    const button = "#post_2 #post-voting-comment-2 .post-voting-button";
+
+    await visit("/t/280");
+    const voted = click(button);
+    await waitFor(`${button}:disabled`);
+
+    assert.dom(button).isDisabled();
+
+    release();
+    await voted;
+
+    assert.dom(button).isNotDisabled();
+  });
 
   test("Post Voting features do not leak into non-Post Voting topics", async function (assert) {
     await visit("/t/130");

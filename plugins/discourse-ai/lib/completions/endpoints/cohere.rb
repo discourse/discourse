@@ -22,6 +22,16 @@ module DiscourseAi
           AiApiAuditLog::Provider::Cohere
         end
 
+        protected
+
+        def reset_attempt_state!
+          super
+          @tool_idx = nil
+          @has_tool = nil
+          @input_tokens = nil
+          @output_tokens = nil
+        end
+
         private
 
         def model_uri
@@ -46,7 +56,7 @@ module DiscourseAi
             "Authorization" => "Bearer #{llm_model.api_key}",
           }
 
-          Net::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
+          FinalDestination::HTTP::Post.new(model_uri, headers).tap { |r| r.body = payload }
         end
 
         def decode(response_raw)

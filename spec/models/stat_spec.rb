@@ -6,6 +6,37 @@ RSpec.describe Stat do
       expect(Stat.all_stats.keys).to include(:topics_30_days, :likes_30_days)
     end
 
+    it "groups the onboarding stats under their stat type" do
+      expect(Stat.all_stats[:onboarding].keys).to include(
+        :steps_completed,
+        :panel_completed,
+        :panel_dismissed,
+        :minutes_to_select_theme,
+        :agent_connected,
+        :agent_minutes_to_connected,
+      )
+    end
+
+    it "counts the categories of each configured type" do
+      Categories::TypeRegistry.stubs(:configured_counts).returns({ support: 2, ideas: 1 })
+
+      expect(Stat.all_stats[:category_types]).to eq(categories_support: 2, categories_ideas: 1)
+    end
+
+    it "keeps the site setup stats out of the public API stats" do
+      expect(Stat.api_stats.keys).not_to include(:onboarding, :category_types, :mcp)
+    end
+
+    it "groups the MCP stats under their stat type" do
+      expect(Stat.all_stats[:mcp].keys).to include(
+        :server_enabled,
+        :server_active_authorizations,
+        :tool_calls_7_days,
+        :tool_call_errors_30_days,
+        :active_users_30_days,
+      )
+    end
+
     context "when display_eu_visitor_stats is enabled" do
       before { SiteSetting.display_eu_visitor_stats = true }
 

@@ -3,11 +3,16 @@ import { highlightPlugin } from "prosemirror-highlightjs";
 import { schema as markdownSchema } from "prosemirror-markdown";
 import { TextSelection } from "prosemirror-state";
 import { ensureHighlightJs } from "discourse/lib/highlight-syntax";
+import { createAiBadge } from "../lib/ai-badge.js";
+import { getCodeFenceInfo } from "../lib/markdown-it.js";
 
 const INDENT = "  ";
 
-// cached hljs instance with custom plugins/languages
-let hljs;
+const PLAIN_TEXT_LANGS = ["auto", "text", "pre", "plain"];
+
+function isAiGenerated(params) {
+  return getCodeFenceInfo(params)?.attributes.ai === "true";
+}
 
 function selectedCodeLines(state) {
   const { selection } = state;
@@ -77,9 +82,24 @@ function indentCodeBlock(outdent = false) {
 }
 
 class CodeBlockWithLangSelectorNodeView {
-  #selectAdded = false;
+  #aiBadge;
+  #select;
 
-  constructor(node, view, getPos) {
+  #changeLanguage = (event) => {
+    const { params } = this.node.attrs;
+    const options =
+      getCodeFenceInfo(params)?.options ?? params.trim().replace(/^\S+\s*/, "");
+    const language =
+      event.target.value ||
+      (options && !isAiGenerated(` ${options}`) ? "auto" : "");
+    this.view.dispatch(
+      this.view.state.tr.setNodeMarkup(this.getPos(), null, {
+        params: options ? `${language} ${options}` : language,
+      })
+    );
+  };
+
+  constructor(node, view, getPos, highlightJsPath) {
     this.node = node;
     this.view = view;
     this.getPos = getPos;
@@ -91,59 +111,87 @@ class CodeBlockWithLangSelectorNodeView {
     this.dom = pre;
     this.contentDOM = code;
 
-    this.appendSelect();
+    this.#renderAiLabel();
+    // Plain code may not get a node view update when highlighting loads.
+    ensureHighlightJs(highlightJsPath).then((hljs) => {
+      if (this.getPos() !== undefined) {
+        this.#appendSelect(hljs);
+      }
+    });
   }
 
-  changeListener(e) {
-    this.view.dispatch(
-      this.view.state.tr.setNodeMarkup(this.getPos(), null, {
-        params: e.target.value,
-      })
+  update(node) {
+    if (node.type !== this.node.type) {
+      return false;
+    }
+
+    const markupChanged = !this.node.sameMarkup(node);
+    this.node = node;
+    if (markupChanged) {
+      this.#renderAiLabel();
+      this.#updateLanguage();
+    }
+    return true;
+  }
+
+  destroy() {
+    this.#select?.removeEventListener("change", this.#changeLanguage);
+  }
+
+  ignoreMutation(mutation) {
+    return (
+      mutation.type !== "selection" &&
+      !this.contentDOM.contains(mutation.target)
     );
-
-    if (e.target.firstChild.textContent) {
-      e.target.firstChild.textContent = "";
-    }
   }
 
-  appendSelect() {
-    if (!hljs || this.#selectAdded) {
-      return;
-    }
-
-    this.#selectAdded = true;
-
+  #appendSelect(hljs) {
     const select = document.createElement("select");
     select.contentEditable = false;
-    select.addEventListener("change", (e) => this.changeListener(e));
+    select.addEventListener("change", this.#changeLanguage);
     select.classList.add("code-language-select");
 
     const languages = hljs.listLanguages().sort((a, b) => a.localeCompare(b));
-
-    const empty = document.createElement("option");
-    empty.textContent = languages.includes(this.node.attrs.params)
-      ? ""
-      : this.node.attrs.params;
-    select.appendChild(empty);
+    select.appendChild(document.createElement("option"));
 
     languages.forEach((lang) => {
       const option = document.createElement("option");
       option.textContent = lang;
-      option.selected = lang === this.node.attrs.params;
       select.appendChild(option);
     });
 
+    this.#select = select;
+    this.#updateLanguage();
     this.dom.appendChild(select);
   }
 
-  update(node) {
-    this.appendSelect();
-
-    return node.type === this.node.type;
+  #renderAiLabel() {
+    if (isAiGenerated(this.node.attrs.params)) {
+      this.dom.setAttribute("data-code-ai", "true");
+      if (!this.#aiBadge) {
+        this.#aiBadge = createAiBadge();
+        this.dom.prepend(this.#aiBadge);
+      }
+    } else if (this.#aiBadge) {
+      this.dom.removeAttribute("data-code-ai");
+      this.#aiBadge.remove();
+      this.#aiBadge = undefined;
+    }
   }
 
-  destroy() {
-    this.dom.removeEventListener("change", (e) => this.changeListener(e));
+  #updateLanguage() {
+    if (!this.#select) {
+      return;
+    }
+
+    const { params } = this.node.attrs;
+    const language = getCodeFenceInfo(params)?.tag ?? params;
+    this.#select.firstChild.textContent = "";
+    this.#select.value = language;
+    if (this.#select.selectedIndex === -1) {
+      this.#select.firstChild.textContent = language;
+      this.#select.selectedIndex = 0;
+    }
   }
 }
 
@@ -162,9 +210,11 @@ function convertCodeBlockToParagraphs(schema) {
       const endPos = editorState.selection.$from.end() + 1;
 
       // Create paragraph nodes
-      const paragraphNodes = paragraphs.map((text) =>
-        schema.nodes.paragraph.create(null, schema.text(text))
-      );
+      const paragraphNodes = paragraphs.length
+        ? paragraphs.map((text) =>
+            schema.nodes.paragraph.create(null, schema.text(text))
+          )
+        : [schema.nodes.paragraph.create()];
 
       const tr = editorState.tr.replaceWith(startPos, endPos, paragraphNodes);
 
@@ -195,12 +245,68 @@ function isBlockLevelSelection(selection) {
   return hasMultipleBlocks || isFullBlockSelection;
 }
 
+const LANGUAGE_CLASS = /^lang(?:uage)?-(.+)$/;
+
+function codeBlockLanguage(...elements) {
+  for (const element of elements) {
+    for (const className of element.classList) {
+      const language = className.match(LANGUAGE_CLASS)?.[1];
+      // `auto` is a request to autodetect, not a language
+      if (language && language !== "auto") {
+        return language;
+      }
+    }
+  }
+}
+
+export function normalizeCodeBlocks(doc) {
+  let changed = false;
+
+  for (const code of doc.querySelectorAll("pre > code")) {
+    const pre = code.parentElement;
+
+    if (!pre.hasAttribute("data-params")) {
+      const language = codeBlockLanguage(code, pre, pre.parentElement);
+      if (language) {
+        pre.setAttribute("data-params", language);
+        changed = true;
+      }
+    }
+
+    const lines = [...code.childNodes];
+    if (
+      !lines.length ||
+      !lines.every(
+        (line) => line.nodeName === "DIV" && line.lastChild?.nodeName === "BR"
+      )
+    ) {
+      continue;
+    }
+
+    // The final break ends the last line; keeping it would add a blank one.
+    lines.at(-1).lastChild.remove();
+
+    // Each line already has an explicit break; block wrappers would split the code block.
+    for (const line of lines) {
+      line.replaceWith(...line.childNodes);
+    }
+    changed = true;
+  }
+
+  return changed;
+}
+
 function convertSelectionToCodeBlock(schema) {
   return (editorState, dispatch) => {
     const { from, to } = editorState.selection;
     // Extract plain text with proper block separators
     const textContent =
-      editorState.doc.textBetween(from, to, "\n\n", "\n") || "code";
+      editorState.doc.textBetween(
+        from,
+        to,
+        "\n\n",
+        (node) => node.type.spec.leafText?.(node) ?? "\n"
+      ) || "code";
 
     const codeBlock = schema.nodes.code_block.create(
       {},
@@ -223,13 +329,50 @@ function convertSelectionToCodeBlock(schema) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownItRules: ["fence"],
   nodeSpec: {
     code_block: {
       createGapCursor: true,
       ...markdownSchema.nodes.code_block.spec,
+      parseDOM: [
+        {
+          tag: "pre",
+          preserveWhitespace: "full",
+          getAttrs(dom) {
+            let params = dom.getAttribute("data-params") || "";
+            if (
+              dom.getAttribute("data-code-ai") === "true" &&
+              !isAiGenerated(params)
+            ) {
+              params = params.trim();
+              params += /\s/.test(params) ? ",ai" : " ai";
+            }
+            return { params };
+          },
+        },
+      ],
+      toDOM(node) {
+        const spec = markdownSchema.nodes.code_block.spec.toDOM(node);
+        if (isAiGenerated(node.attrs.params)) {
+          spec[1]["data-code-ai"] = "true";
+        }
+        return spec;
+      },
     },
   },
-  nodeViews: { code_block: CodeBlockWithLangSelectorNodeView },
+  nodeViews: {
+    code_block: ({ getContext }) => {
+      const { session } = getContext();
+      return (node, view, getPos) =>
+        new CodeBlockWithLangSelectorNodeView(
+          node,
+          view,
+          getPos,
+          session.highlightJsPath
+        );
+    },
+  },
+  transformParsedHTML: normalizeCodeBlocks,
   keymap: () => ({
     Tab: indentCodeBlock(),
     "Shift-Tab": indentCodeBlock(true),
@@ -253,8 +396,15 @@ const extension = {
           return command(state, dispatch);
         }
 
-        // Case 3: Selection spans multiple blocks OR covers entire block content
-        if (isBlockLevelSelection(selection)) {
+        // Case 3: Block selection or a selection containing a line break
+        if (
+          isBlockLevelSelection(selection) ||
+          state.doc
+            .textBetween(selection.from, selection.to, "\n", (node) =>
+              node.type === schema.nodes.hard_break ? "\n" : ""
+            )
+            .includes("\n")
+        ) {
           return convertSelectionToCodeBlock(schema)(state, dispatch);
         }
 
@@ -263,22 +413,37 @@ const extension = {
       };
     },
   }),
-  async plugins({ getContext }) {
-    return highlightPlugin(
-      (hljs = await ensureHighlightJs(getContext().session.highlightJsPath)),
-      ["code_block", "html_block", "preview_source"],
+  plugins: [
+    ({ pmState: { Plugin } }) =>
+      new Plugin({
+        props: {
+          transformPastedHTML(html) {
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            return normalizeCodeBlocks(doc) ? doc.body.innerHTML : html;
+          },
+        },
+      }),
+    async ({ getContext }) => {
+      const { session, siteSettings } = getContext();
 
-      // NOTE: If the language has not been set with the code block, we default to plain
-      // text rather than autodetecting. This is to work around an infinite loop issue
-      // in prosemirror-highlightjs when autodetecting which hangs the browser sometimes
-      // for > 10 seconds, for example:
-      //
-      // https://github.com/b-kelly/prosemirror-highlightjs/issues/21
-      //
-      // We can remove this if we find some other workaround.
-      (node) => node.attrs.params || "text"
-    );
-  },
+      // Autodetection can hang the browser (https://github.com/b-kelly/prosemirror-highlightjs/issues/21)
+      const { default_code_lang } = siteSettings;
+      const defaultCodeLang =
+        !default_code_lang || PLAIN_TEXT_LANGS.includes(default_code_lang)
+          ? "text"
+          : default_code_lang;
+
+      return highlightPlugin(
+        await ensureHighlightJs(session.highlightJsPath),
+        ["code_block", "html_block", "preview_source"],
+        (node) =>
+          node.type.name === "code_block"
+            ? (getCodeFenceInfo(node.attrs.params)?.tag ?? node.attrs.params) ||
+              defaultCodeLang
+            : node.attrs.params || "text"
+      );
+    },
+  ],
 };
 
 export default extension;

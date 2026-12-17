@@ -1,27 +1,38 @@
+import { cancel } from "@ember/runloop";
 import { NodeSelection } from "prosemirror-state";
 import NodeMenu from "discourse/components/composer/node-menu";
 import { nodeActionsFor } from "discourse/lib/composer/rich-editor-extensions";
 import { iconElement } from "discourse/lib/icon-library";
+import discourseLater from "discourse/lib/later";
+import { formatShortcut } from "discourse/lib/shortcut-format";
 import { registerPointerDrag } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { i18n } from "discourse-i18n";
-import dragAutoscroll from "../lib/drag-autoscroll";
+import dragAutoscroll from "../lib/drag-autoscroll.js";
 
 const MENU_IDENTIFIER = "composer-node-menu";
 
 const DESKTOP_HANDLE_OFFSET_REM = 0.5;
+const DESKTOP_HANDLE_GAP = 4;
 const DRAG_THRESHOLD = 4;
-const POINTER_RELEASE_DELAY = 200;
+const RETARGET_DELAY = 40;
+const SCROLL_SETTLE_DELAY = 100;
 const TOUCH_HANDLE_GAP = 6;
 
 let handleSequence = 0;
 
 // macOS has neither a ContextMenu key nor F-keys that reach the page by
-// default, so Alt+Enter carries the same meaning there.
-function opensMenu(event) {
+// default, so Alt+Enter carries the same meaning there. An iPad keyboard
+// reports neither Command nor Control, so the composer submits on Alt+Enter
+// and this cannot have it.
+function opensMenu(event, { isIpadOS }) {
   return (
     event.key === "ContextMenu" ||
     (event.key === "F10" && event.shiftKey) ||
-    (event.key === "Enter" && event.altKey && !event.ctrlKey && !event.metaKey)
+    (event.key === "Enter" &&
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !isIpadOS)
   );
 }
 
@@ -31,17 +42,34 @@ function opensMenu(event) {
  *
  * The handle lives outside the editable element, so it captures the pointer and
  * moves the selected block directly when the pointer is released.
+ *
+ * It stays beside the last block the pointer rested on rather than coming and
+ * going with every movement: it changes block only once the pointer has settled
+ * on another, steps aside while the document is being typed into or scrolled,
+ * and follows the indentation of nested items.
  */
 class DragHandleView {
   #view;
   #pluginParams;
   #NodeSelection;
   #touchFirst;
+  #shortcuts;
   #previousAriaKeyShortcuts;
   #pointerTarget = null;
-  #pointerReleaseTimer = null;
+  #pendingTarget = null;
+  #retargetTimer = null;
+  #pointerAt = null;
+  #quiet = false;
+  #quietAt = null;
+  #scrolling = false;
+  #scrollTimer = null;
+  #applying = false;
+  #placedDom = null;
   #caretTarget = null;
   #target = null;
+  #tooltip;
+  #preview;
+  #previousSelection;
   #menu = null;
   #openingMenu = false;
   #dragOffsetY = null;
@@ -53,28 +81,24 @@ class DragHandleView {
   #cleanupPointerDrag;
   #destroyed = false;
 
-  // The handle lives outside the editable element, so reaching for it fires
-  // `pointerleave` on the editor. Dropping the target there would make the
-  // handle impossible to click.
-  #releasePointer = (event) => {
-    const to = event?.relatedTarget;
-    if (
-      to instanceof Node &&
-      (this.handle.contains(to) || this.#view.dom.contains(to))
-    ) {
-      this.#cancelPointerRelease();
-      return;
+  // Also what leaving the editor does: a block the pointer only passed over on
+  // its way out is not one it rested on.
+  #cancelRetarget = () => {
+    if (this.#retargetTimer) {
+      cancel(this.#retargetTimer);
+      this.#retargetTimer = null;
     }
-
-    this.#cancelPointerRelease();
-    this.#pointerReleaseTimer = window.setTimeout(() => {
-      this.#pointerReleaseTimer = null;
-      this.#pointerTarget = null;
-      this.#render();
-    }, POINTER_RELEASE_DELAY);
+    this.#pendingTarget = null;
   };
 
-  #holdPointer = () => this.#cancelPointerRelease();
+  // Touch has no pointer to move, so tapping into the editor is what brings the
+  // handle back after an edit.
+  #onFocus = () => {
+    if (this.#touchFirst) {
+      this.#quiet = false;
+    }
+    this.#render();
+  };
 
   #releaseFocus = (event) => {
     if (event.relatedTarget === this.handle) {
@@ -89,13 +113,39 @@ class DragHandleView {
       return;
     }
 
-    this.#cancelPointerRelease();
+    const at = { x: event.clientX, y: event.clientY };
+    if (this.#quiet) {
+      // Content shifting under a pointer at rest is reported as a move too.
+      if (at.x === this.#quietAt?.x && at.y === this.#quietAt?.y) {
+        return;
+      }
+      this.#quiet = false;
+      this.#pointerTarget = null;
+    }
+    this.#pointerAt = at;
+
     if (this.#pointerInTargetCorridor(event)) {
+      this.#cancelRetarget();
       return;
     }
 
-    this.#pointerTarget = this.#blockAt(event);
-    this.#render();
+    const candidate = this.#blockAt(event);
+    if (!candidate || candidate.dom === this.#pointerTarget?.dom) {
+      this.#cancelRetarget();
+      return;
+    }
+    if (this.#retargetTimer && candidate.dom === this.#pendingTarget?.dom) {
+      return;
+    }
+
+    this.#cancelRetarget();
+    this.#pendingTarget = candidate;
+    this.#retargetTimer = discourseLater(() => {
+      this.#retargetTimer = null;
+      this.#pointerTarget = this.#pendingTarget;
+      this.#pendingTarget = null;
+      this.#render();
+    }, RETARGET_DELAY);
   };
 
   #onViewportChange = () => {
@@ -105,9 +155,19 @@ class DragHandleView {
       return;
     }
 
-    this.#cancelPointerRelease();
-    this.#pointerTarget = null;
+    // Chasing a scrolling block would trail it by a frame, so the handle steps
+    // aside and comes back once the scroll has settled.
+    this.#cancelRetarget();
     this.#hideDropIndicator();
+    this.#scrolling = true;
+    if (this.#scrollTimer) {
+      cancel(this.#scrollTimer);
+    }
+    this.#scrollTimer = discourseLater(() => {
+      this.#scrollTimer = null;
+      this.#scrolling = false;
+      this.#render();
+    }, SCROLL_SETTLE_DELAY);
     this.#render();
   };
 
@@ -121,12 +181,15 @@ class DragHandleView {
       return;
     }
 
-    const target = this.#view.editable
-      ? (this.#pointerTarget ??
-        (this.#touchFirst || this.handle.matches(":focus")
-          ? this.#caretTarget
-          : null))
-      : null;
+    const target =
+      this.#view.editable && !this.#quiet && !this.#scrolling
+        ? this.#resolve(
+            this.#pointerTarget ??
+              (this.#touchFirst || this.handle.matches(":focus")
+                ? this.#caretTarget
+                : null)
+          )
+        : null;
 
     this.#target = target;
 
@@ -140,12 +203,21 @@ class DragHandleView {
     this.#place(target);
   };
 
+  #cancelOnEscape = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#finishDrag();
+    }
+  };
+
   #onDragStart = (event) => {
     if (!this.#view.editable || !this.#target) {
       return false;
     }
 
-    this.#cancelPointerRelease();
+    this.#cancelRetarget();
+    this.#dismissHint();
     const bounds = this.handle.getBoundingClientRect();
     this.#dragTarget = this.#target;
     this.#dragOffsetY = event.clientY - bounds.top;
@@ -157,20 +229,35 @@ class DragHandleView {
     }
 
     if (!this.handle.classList.contains("is-dragging")) {
-      this.#select(this.#dragTarget);
+      const source = this.#select(this.#dragTarget);
+      if (!source) {
+        this.#finishDrag();
+        return;
+      }
+      this.#preview = document.createElement("div");
+      this.#preview.className = "composer-drag-handle__preview";
+      this.#preview.setAttribute("aria-hidden", "true");
+      this.#preview.dir = "auto";
+      this.#preview.textContent =
+        source.node
+          .textBetween(
+            0,
+            source.node.content.size,
+            " ",
+            (leaf) => leaf.attrs.alt || ""
+          )
+          .trim()
+          .slice(0, 160) || i18n("composer.node.preview");
+      this.handle.after(this.#preview);
+      window.addEventListener("keydown", this.#cancelOnEscape, true);
       this.#view.dom.classList.add("is-dragging-block");
       this.handle.classList.add("is-dragging", "--visible");
-      this.#pointerTarget = null;
-      this.#dragAutoscroll = dragAutoscroll(
-        this.#view.dom.parentElement ?? this.#view.dom,
-        "Y",
-        () => {
-          if (this.#lastDragEvent) {
-            this.#placeDraggedHandle(this.#lastDragEvent);
-            this.#showDropIndicator(this.#lastDragEvent);
-          }
+      this.#dragAutoscroll = dragAutoscroll(this.#view.dom, "Y", () => {
+        if (this.#lastDragEvent) {
+          this.#placeDraggedHandle(this.#lastDragEvent);
+          this.#showDropIndicator(this.#lastDragEvent);
         }
-      );
+      });
     }
 
     this.#lastDragEvent = event;
@@ -180,11 +267,14 @@ class DragHandleView {
   };
 
   #onDragEnd = (event, info) => {
-    if (info.moved) {
-      this.#moveTo(this.#dropAt(event));
-      this.#dragEndedAt = event.timeStamp;
+    try {
+      if (info.moved) {
+        this.#moveTo(this.#dropAt(event));
+        this.#dragEndedAt = event.timeStamp;
+      }
+    } finally {
+      this.#finishDrag();
     }
-    this.#finishDrag();
   };
 
   #onDragCancel = () => {
@@ -208,14 +298,18 @@ class DragHandleView {
     this.#view = view;
     this.#pluginParams = pluginParams;
     this.#NodeSelection = pluginParams.pmState.NodeSelection;
-    this.#touchFirst = this.#pluginParams.getContext().capabilities.touchFirst;
+
+    const { capabilities, tooltip } = this.#pluginParams.getContext();
+    this.#touchFirst = capabilities.touchFirst;
+    this.#shortcuts = capabilities.isIpadOS
+      ? ["Shift+F10"]
+      : ["Alt+Enter", "Shift+F10"];
     this.#previousAriaKeyShortcuts = view.dom.getAttribute("aria-keyshortcuts");
 
     const editorShortcuts = new Set(
       (this.#previousAriaKeyShortcuts ?? "").split(/\s+/).filter(Boolean)
     );
-    editorShortcuts.add("Alt+Enter");
-    editorShortcuts.add("Shift+F10");
+    this.#shortcuts.forEach((shortcut) => editorShortcuts.add(shortcut));
     view.dom.setAttribute("aria-keyshortcuts", [...editorShortcuts].join(" "));
 
     this.handle = document.createElement("button");
@@ -223,12 +317,26 @@ class DragHandleView {
     this.handle.className = "composer-drag-handle";
     this.handle.tabIndex = -1;
     this.handle.setAttribute("aria-label", i18n("composer.node.handle"));
-    this.handle.setAttribute("aria-keyshortcuts", "Alt+Enter Shift+F10");
+    this.handle.setAttribute("aria-keyshortcuts", this.#shortcuts.join(" "));
     this.handle.setAttribute("aria-expanded", "false");
     this.handle.setAttribute("aria-hidden", "true");
     this.handle.id = `${MENU_IDENTIFIER}-trigger-${++handleSequence}`;
     this.handle.classList.toggle("--touch", this.#touchFirst);
     this.handle.appendChild(iconElement("grip-vertical"));
+
+    if (this.#touchFirst) {
+      view.dom.classList.add("has-touch-drag-handle");
+    } else {
+      this.#tooltip = tooltip.register(this.handle, {
+        identifier: "composer-block-hint",
+        content: i18n("composer.node.hint", {
+          shortcut: formatShortcut(this.#shortcuts[0].toLowerCase()).label,
+        }),
+        triggers: ["delayed-hover"],
+        untriggers: ["hover"],
+        hoverGracePeriod: 80,
+      });
+    }
 
     this.#dropIndicator = document.createElement("div");
     this.#dropIndicator.className = "composer-drag-handle__drop-indicator";
@@ -243,14 +351,18 @@ class DragHandleView {
       threshold: DRAG_THRESHOLD,
     }));
 
-    view.dom.parentElement?.append(this.handle, this.#dropIndicator);
+    // One level above the scrollport: that clips horizontally, and the handle
+    // floats past the editor's edge. Positioned within whatever contains it
+    // rather than the viewport, so a transformed ancestor cannot displace it.
+    const host =
+      view.dom.parentElement?.parentElement ?? view.dom.parentElement;
+    host?.append(this.handle, this.#dropIndicator);
     view.dom.addEventListener("pointermove", this.#track);
-    view.dom.addEventListener("pointerleave", this.#releasePointer);
+    view.dom.addEventListener("pointerleave", this.#cancelRetarget);
     view.dom.addEventListener("blur", this.#releaseFocus);
-    view.dom.addEventListener("focus", this.#render);
+    view.dom.addEventListener("focus", this.#onFocus);
     this.handle.addEventListener("blur", this.#render);
-    this.handle.addEventListener("pointerenter", this.#holdPointer);
-    this.handle.addEventListener("pointerleave", this.#releasePointer);
+    this.handle.addEventListener("pointerenter", this.#cancelRetarget);
     window.addEventListener("scroll", this.#onViewportChange, {
       capture: true,
       passive: true,
@@ -265,17 +377,15 @@ class DragHandleView {
       return;
     }
 
+    this.#dismissHint();
     this.#openingMenu = true;
 
     try {
-      if (fromCaret) {
-        this.#target = this.#caretTarget;
+      if (fromCaret || !this.#target) {
+        this.#target = this.#resolve(this.#caretTarget);
         if (this.#target) {
           this.#place(this.#target);
         }
-      } else if (!this.#target && this.#caretTarget) {
-        this.#target = this.#caretTarget;
-        this.#place(this.#target);
       }
 
       const target = this.#select();
@@ -301,10 +411,18 @@ class DragHandleView {
 
       const context = this.#pluginParams.getContext();
       let closed = false;
+      const rtl = getComputedStyle(this.#view.dom).direction === "rtl";
       const menu = await context.menu.show(this.handle, {
         identifier: MENU_IDENTIFIER,
         component: NodeMenu,
-        placement: "bottom-start",
+        placement: rtl ? "right-start" : "left-start",
+        fallbackPlacements: [
+          "bottom-start",
+          "top-start",
+          rtl ? "left-start" : "right-start",
+        ],
+        constrainHeightToViewport: true,
+        crossAxisShift: false,
         contentRole: "none",
         modalForMobile: true,
         autofocus: true,
@@ -314,15 +432,28 @@ class DragHandleView {
           if (!this.#destroyed) {
             this.handle.setAttribute("aria-expanded", "false");
             this.#menu = null;
+            this.#endSelection();
             this.#view.focus();
+            this.#render();
           }
         },
         data: {
           className: MENU_IDENTIFIER,
           items,
           run: (item) => {
+            this.#endSelection(false);
             this.#menu?.close();
-            item.action?.();
+            this.#applying = true;
+            try {
+              item.action?.();
+            } finally {
+              this.#applying = false;
+            }
+            // An action that rebuilds its block leaves the old element behind;
+            // the block it selected is where the handle belongs now.
+            if (this.#pointerTarget && !this.#resolve(this.#pointerTarget)) {
+              this.#pointerTarget = this.#caretTarget;
+            }
             if (item.announcement) {
               context.a11y.announce(item.announcement);
             }
@@ -343,6 +474,9 @@ class DragHandleView {
       );
     } finally {
       this.#openingMenu = false;
+      if (!this.#menu?.expanded) {
+        this.#endSelection();
+      }
       if (!this.#destroyed) {
         this.#render();
       }
@@ -350,9 +484,21 @@ class DragHandleView {
   }
 
   /** The current block used by touch placement and keyboard commands. */
-  syncCaret() {
-    if (this.#openingMenu || this.#menu?.expanded) {
-      return;
+  syncCaret({ docChanged = false } = {}) {
+    if (docChanged && !this.#applying) {
+      // An open menu's items carry the positions the document had when it
+      // opened, and an edit from elsewhere moves them: closing is the honest
+      // answer. The handle itself stays out of the way of whoever is typing,
+      // until the pointer moves again.
+      if (this.#menu?.expanded) {
+        this.#menu.close();
+      }
+      this.#cancelRetarget();
+      this.#quiet = true;
+      this.#quietAt = this.#pointerAt;
+    } else if (!docChanged && this.#touchFirst) {
+      // As does placing the caret.
+      this.#quiet = false;
     }
 
     const { selection } = this.#view.state;
@@ -371,20 +517,24 @@ class DragHandleView {
 
   destroy() {
     this.#destroyed = true;
-    this.#cancelPointerRelease();
+    this.#cancelRetarget();
+    if (this.#scrollTimer) {
+      cancel(this.#scrollTimer);
+    }
     this.#finishDrag();
     this.#cleanupPointerDrag();
+    this.#tooltip?.destroy();
+    this.#view.dom.classList.remove("has-touch-drag-handle");
     this.#menu?.destroy?.();
     this.handle.remove();
     this.#dropIndicator.remove();
     this.handle.removeEventListener("click", this.#onClick);
     this.#view.dom.removeEventListener("pointermove", this.#track);
-    this.#view.dom.removeEventListener("pointerleave", this.#releasePointer);
+    this.#view.dom.removeEventListener("pointerleave", this.#cancelRetarget);
     this.#view.dom.removeEventListener("blur", this.#releaseFocus);
-    this.#view.dom.removeEventListener("focus", this.#render);
+    this.#view.dom.removeEventListener("focus", this.#onFocus);
     this.handle.removeEventListener("blur", this.#render);
-    this.handle.removeEventListener("pointerenter", this.#holdPointer);
-    this.handle.removeEventListener("pointerleave", this.#releasePointer);
+    this.handle.removeEventListener("pointerenter", this.#cancelRetarget);
     window.removeEventListener("scroll", this.#onViewportChange, true);
     window.removeEventListener("resize", this.#onViewportChange);
     if (this.#previousAriaKeyShortcuts === null) {
@@ -397,7 +547,18 @@ class DragHandleView {
     }
   }
 
+  #dismissHint() {
+    this.#tooltip?.onDelayedHoverLeave();
+    if (this.#tooltip?.expanded) {
+      this.#tooltip.close();
+    }
+  }
+
   #finishDrag() {
+    window.removeEventListener("keydown", this.#cancelOnEscape, true);
+    this.#preview?.remove();
+    this.#preview = null;
+    this.#endSelection();
     this.#dragAutoscroll?.stop();
     this.#dragAutoscroll = null;
     this.#lastDragEvent = null;
@@ -429,16 +590,9 @@ class DragHandleView {
     return this.#nearestBlockAt(event.clientX, event.clientY);
   }
 
-  #cancelPointerRelease() {
-    if (this.#pointerReleaseTimer !== null) {
-      window.clearTimeout(this.#pointerReleaseTimer);
-      this.#pointerReleaseTimer = null;
-    }
-  }
-
   #dropAt(event) {
-    const source = this.#dragTarget;
-    const target = this.#blockAt(event);
+    const source = this.#resolve(this.#dragTarget);
+    let target = this.#blockAt(event);
     if (!source || !target) {
       return null;
     }
@@ -449,39 +603,123 @@ class DragHandleView {
       return null;
     }
 
+    // Where the block cannot go beside what the pointer is over, it goes
+    // beside whatever contains that: a heading held over a list item lands
+    // before or after the list.
+    for (; target; target = this.#enclosing(target)) {
+      const drop = this.#dropBeside(source, target, event);
+      if (drop !== null) {
+        return drop || null;
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * A drop before or after `target`: `null` when the block has no place there,
+   * `false` when the place is the one it already has.
+   */
+  #dropBeside(source, target, event) {
+    // An item holding a list of its own is as tall as all of it, so the side is
+    // read off its own line. Below the middle of that line is among its items,
+    // as the first of them, rather than after the last.
+    const firstNested = this.#firstNestedItem(target);
+    const row = (
+      firstNested ? target.dom.firstElementChild : target.dom
+    ).getBoundingClientRect();
+    const after = event.clientY >= row.top + row.height / 2;
+
+    return after && firstNested
+      ? this.#dropAtEdge(source, firstNested, false)
+      : this.#dropAtEdge(source, target, after);
+  }
+
+  #dropAtEdge(source, target, after) {
     const { doc } = this.#view.state;
-    const sourceParent = doc.resolve(source.pos).parent;
     const $target = doc.resolve(target.pos);
-    const targetBounds = target.dom.getBoundingClientRect();
-    const after = event.clientY >= targetBounds.top + targetBounds.height / 2;
-    const targetIndex = $target.index() + (after ? 1 : 0);
-    if (
-      !$target.parent.canReplaceWith(
-        targetIndex,
-        targetIndex,
-        source.node.type,
-        source.node.marks
-      )
-    ) {
+    const bounds = target.dom.getBoundingClientRect();
+    const index = $target.index() + (after ? 1 : 0);
+    const content = this.#fitted(source.node, $target.parent, index);
+    if (!content) {
       return null;
     }
 
     const insertPos = target.pos + (after ? target.node.nodeSize : 0);
-    let projectedInsertPos = insertPos;
-
-    if (sourceParent === $target.parent && projectedInsertPos > source.pos) {
-      projectedInsertPos -= source.node.nodeSize;
-    }
-    if (sourceParent === $target.parent && projectedInsertPos === source.pos) {
-      return null;
+    if (
+      content.firstChild === source.node &&
+      doc.resolve(source.pos).parent === $target.parent &&
+      (insertPos === source.pos ||
+        insertPos === source.pos + source.node.nodeSize)
+    ) {
+      return false;
     }
 
     return {
       insertPos,
-      left: targetBounds.left,
-      top: after ? targetBounds.bottom : targetBounds.top,
-      width: targetBounds.width,
+      content,
+      left: bounds.left,
+      top: after ? bounds.bottom : bounds.top,
+      width: bounds.width,
     };
+  }
+
+  /** The first item of the list a list item holds, if it holds one. */
+  #firstNestedItem(target) {
+    const { schema } = this.#view.state;
+    if (
+      target.node.type !== schema.nodes.list_item ||
+      !(target.dom.firstElementChild instanceof HTMLElement)
+    ) {
+      return null;
+    }
+
+    let nested = null;
+    target.node.forEach((child, offset, index) => {
+      if (
+        !nested &&
+        index > 0 &&
+        (child.type === schema.nodes.bullet_list ||
+          child.type === schema.nodes.ordered_list)
+      ) {
+        nested = this.#resolveAt(target.pos + 1 + offset + 1);
+      }
+    });
+
+    return nested;
+  }
+
+  /**
+   * What to insert for `node` at `index` of `parent`, or null when nothing
+   * fits. A block takes the shape of where it lands: a list item leaving its
+   * list becomes what it held, and a paragraph entering a list becomes an item.
+   */
+  #fitted(node, parent, index) {
+    const { Fragment } = this.#pluginParams.pmModel;
+    const { list_item: listItem, paragraph } = this.#view.state.schema.nodes;
+    const fits = (content) => parent.canReplace(index, index, content);
+
+    const asIs = Fragment.from(node);
+    if (fits(asIs)) {
+      return asIs;
+    }
+    if (node.type === listItem && fits(node.content)) {
+      return node.content;
+    }
+    if (node.type === paragraph && listItem) {
+      const item = Fragment.from(listItem.create(null, node));
+      if (fits(item)) {
+        return item;
+      }
+    }
+
+    return null;
+  }
+
+  #enclosing(target) {
+    const $pos = this.#view.state.doc.resolve(target.pos);
+
+    return $pos.depth > 0 ? this.#resolveAt($pos.before($pos.depth)) : null;
   }
 
   #hideDropIndicator() {
@@ -489,28 +727,63 @@ class DragHandleView {
   }
 
   #hideHandle() {
+    this.#dismissHint();
     this.handle.classList.remove("--visible");
     this.handle.tabIndex = -1;
     this.handle.setAttribute("aria-hidden", "true");
   }
 
+  /**
+   * Viewport coordinates rebased onto the handle's containing block, which is
+   * what its `position: absolute` offsets are read against.
+   */
+  #toHost({ top, left }) {
+    const origin = this.#hostOrigin();
+
+    return { top: top - origin.top, left: left - origin.left };
+  }
+
+  /** The viewport position of the containing block's padding box. */
+  #hostOrigin() {
+    const host = this.handle.offsetParent;
+    if (!host) {
+      return { top: 0, left: 0 };
+    }
+
+    const bounds = host.getBoundingClientRect();
+
+    return {
+      top: bounds.top + host.clientTop,
+      left: bounds.left + host.clientLeft,
+    };
+  }
+
   #place(target) {
-    const anchor = this.#placementAnchor(target);
-    const block = anchor.dom.getBoundingClientRect();
+    const anchor = this.#anchorOf(target);
+    const block = anchor.getBoundingClientRect();
     const editor = this.#view.dom.getBoundingClientRect();
-    const isRoot = this.#view.state.doc.resolve(target.pos).depth === 0;
     const direction = getComputedStyle(this.#view.dom).direction;
 
     // Aligned to the block's first line rather than its middle, so a tall block
     // does not park the handle halfway down the page.
-    const style = getComputedStyle(anchor.dom);
+    const style = getComputedStyle(anchor);
     const line =
       parseFloat(style.lineHeight) ||
       parseFloat(style.fontSize) * 1.2 ||
       block.height;
 
-    const top = block.top + Math.max(line - this.handle.offsetHeight, 0) / 2;
     const viewport = this.#visibleEditorBounds(editor);
+    const center = block.top + line / 2;
+    const top =
+      this.#touchFirst && center >= viewport.top && center <= viewport.bottom
+        ? Math.max(
+            viewport.top,
+            Math.min(
+              center - this.handle.offsetHeight / 2,
+              viewport.bottom - this.handle.offsetHeight
+            )
+          )
+        : block.top + Math.max(line - this.handle.offsetHeight, 0) / 2;
     if (
       top < viewport.top ||
       top + this.handle.offsetHeight > viewport.bottom
@@ -519,50 +792,30 @@ class DragHandleView {
       return;
     }
 
-    this.handle.style.top = `${top}px`;
     const left = this.#touchFirst
       ? direction === "rtl"
-        ? Math.max(block.left, editor.left) + TOUCH_HANDLE_GAP
-        : Math.min(block.right, editor.right) -
-          this.handle.offsetWidth -
-          TOUCH_HANDLE_GAP
-      : this.#desktopHandleLeft({ anchor, block, direction, editor, isRoot });
+        ? editor.left + TOUCH_HANDLE_GAP
+        : editor.right - this.handle.offsetWidth - TOUCH_HANDLE_GAP
+      : this.#desktopHandleLeft({ anchor, direction, editor });
 
-    this.handle.style.left = `${left}px`;
+    // It glides from one block to the next, but appears in place and follows
+    // its own block without lagging behind it.
+    this.handle.classList.toggle(
+      "--gliding",
+      this.handle.classList.contains("--visible") &&
+        this.#placedDom !== null &&
+        this.#placedDom !== anchor
+    );
+    this.#placedDom = anchor;
+
+    const local = this.#toHost({ top, left });
+    this.handle.style.top = `${local.top}px`;
+    this.handle.style.left = `${local.left}px`;
     this.handle.classList.add("--visible");
   }
 
-  #desktopHandleLeft({ anchor, block, direction, editor, isRoot }) {
-    const offset = this.#desktopHandleOffset();
-
-    if (anchor.listItem) {
-      const markerInset = this.#listMarkerInset(anchor.listItem, direction);
-
-      return direction === "rtl"
-        ? block.right + markerInset + offset
-        : block.left - markerInset - this.handle.offsetWidth - offset;
-    }
-
-    return direction === "rtl"
-      ? (isRoot ? editor.right : block.right) - this.handle.offsetWidth + offset
-      : (isRoot ? editor.left : block.left) - offset;
-  }
-
-  #listMarkerInset(listItem, direction) {
-    const list = listItem.parentElement;
-    if (!list) {
-      return 0;
-    }
-
-    const style = getComputedStyle(list);
-    const padding = parseFloat(
-      direction === "rtl" ? style.paddingRight : style.paddingLeft
-    );
-
-    return padding || parseFloat(style.fontSize) * 1.25 || 0;
-  }
-
-  #placementAnchor(target) {
+  /** The element whose first line the handle lines up with. */
+  #anchorOf(target) {
     const { schema } = this.#view.state;
     const isList =
       target.node.type === schema.nodes.bullet_list ||
@@ -570,16 +823,8 @@ class DragHandleView {
     const firstItem = isList
       ? Array.from(target.dom.children).find((child) => child.matches("li"))
       : null;
-    const dom = firstItem instanceof HTMLElement ? firstItem : target.dom;
 
-    return {
-      dom,
-      listItem:
-        dom.matches("li") &&
-        (isList || target.node.type === schema.nodes.list_item)
-          ? dom
-          : null,
-    };
+    return firstItem instanceof HTMLElement ? firstItem : target.dom;
   }
 
   #pointerInTargetCorridor(event) {
@@ -587,15 +832,17 @@ class DragHandleView {
       return false;
     }
 
-    const anchor = this.#placementAnchor(this.#pointerTarget);
-    const block = anchor.dom.getBoundingClientRect();
-    const style = getComputedStyle(anchor.dom);
+    const anchor = this.#anchorOf(this.#pointerTarget);
+    const block = anchor.getBoundingClientRect();
+    const style = getComputedStyle(anchor);
     const line =
       parseFloat(style.lineHeight) ||
       parseFloat(style.fontSize) * 1.2 ||
       block.height;
-    const handleLeft = parseFloat(this.handle.style.left);
-    const handleTop = parseFloat(this.handle.style.top);
+    // Back into viewport coordinates, which is what the event carries.
+    const origin = this.#hostOrigin();
+    const handleLeft = parseFloat(this.handle.style.left) + origin.left;
+    const handleTop = parseFloat(this.handle.style.top) + origin.top;
     const contentEdge =
       getComputedStyle(this.#view.dom).direction === "rtl"
         ? block.right
@@ -634,7 +881,50 @@ class DragHandleView {
       Math.max(editor.top, editor.bottom - handle.height)
     );
 
-    this.handle.style.top = `${top}px`;
+    this.handle.style.top = `${this.#toHost({ top, left: 0 }).top}px`;
+
+    const preview = this.#preview;
+    const viewport = this.#visibleEditorBounds(editor);
+    const gap = this.#touchFirst ? 48 : 16;
+    const left = Math.max(
+      editor.left,
+      Math.min(event.clientX + 12, editor.right - preview.offsetWidth)
+    );
+    const above = event.clientY - gap - preview.offsetHeight;
+    const local = this.#toHost({
+      left,
+      top:
+        above >= viewport.top
+          ? above
+          : Math.min(
+              event.clientY + gap,
+              viewport.bottom - preview.offsetHeight
+            ),
+    });
+    preview.style.left = `${local.left}px`;
+    preview.style.top = `${local.top}px`;
+  }
+
+  /**
+   * Just before the block at its own depth, so the handle shows which level it
+   * holds, and never further out than the gutter along the editor's edge.
+   */
+  #desktopHandleLeft({ anchor, direction, editor }) {
+    const offset = this.#desktopHandleOffset();
+    // a list item's marker hangs in its list's padding, outside its own box
+    const edge = (
+      anchor.matches("li") ? anchor.parentElement : anchor
+    ).getBoundingClientRect();
+
+    return direction === "rtl"
+      ? Math.min(
+          editor.right - this.handle.offsetWidth + offset,
+          edge.right + DESKTOP_HANDLE_GAP
+        )
+      : Math.max(
+          editor.left - offset,
+          edge.left - this.handle.offsetWidth - DESKTOP_HANDLE_GAP
+        );
   }
 
   #desktopHandleOffset() {
@@ -645,7 +935,7 @@ class DragHandleView {
   }
 
   #moveTo(dropTarget) {
-    const source = this.#dragTarget;
+    const source = this.#resolve(this.#dragTarget);
     if (!source || !dropTarget) {
       return;
     }
@@ -661,19 +951,25 @@ class DragHandleView {
     const insertPos = tr.mapping.map(dropTarget.insertPos);
     const $insert = tr.doc.resolve(insertPos);
     if (
-      !$insert.parent.canReplaceWith(
+      !$insert.parent.canReplace(
         $insert.index(),
         $insert.index(),
-        source.node.type,
-        source.node.marks
+        dropTarget.content
       )
     ) {
       return;
     }
 
-    tr.insert(insertPos, source.node);
+    tr.insert(insertPos, dropTarget.content);
     tr.setSelection(this.#NodeSelection.create(tr.doc, insertPos));
-    this.#view.dispatch(tr.scrollIntoView());
+    this.#applying = true;
+    try {
+      this.#view.dispatch(tr.scrollIntoView());
+    } finally {
+      this.#applying = false;
+    }
+    this.#endSelection(false);
+    this.#pointerTarget = this.#resolveAt(insertPos);
     this.#view.focus();
   }
 
@@ -684,8 +980,9 @@ class DragHandleView {
       return;
     }
 
-    this.#dropIndicator.style.left = `${dropTarget.left}px`;
-    this.#dropIndicator.style.top = `${dropTarget.top}px`;
+    const local = this.#toHost(dropTarget);
+    this.#dropIndicator.style.left = `${local.left}px`;
+    this.#dropIndicator.style.top = `${local.top}px`;
     this.#dropIndicator.style.width = `${dropTarget.width}px`;
     this.#dropIndicator.classList.add("--visible");
   }
@@ -761,16 +1058,73 @@ class DragHandleView {
     return node && dom instanceof HTMLElement ? { node, pos, dom } : null;
   }
 
+  /**
+   * A target read against the document as it is now.
+   *
+   * A target's position is only true of the document it was read from, and the
+   * document moves on without the pointer: a resolving onebox or a finished
+   * upload rewrites it, as does typing anywhere above the block. The element is
+   * the stable half, so the position is taken from it again at every use.
+   */
+  #resolve(target) {
+    if (!target) {
+      return null;
+    }
+
+    const pos = this.#posOf(target.dom);
+    const node = pos === null ? null : this.#view.state.doc.nodeAt(pos);
+
+    return node ? { node, pos, dom: target.dom } : null;
+  }
+
+  /** The position before an element's node, or null once it leaves the doc. */
+  #posOf(dom) {
+    const parent = dom?.parentNode;
+    if (!dom.isConnected || !parent || !this.#view.dom.contains(dom)) {
+      return null;
+    }
+
+    const index = Array.prototype.indexOf.call(parent.childNodes, dom);
+    const pos = this.#view.posAtDOM(parent, index);
+
+    return pos < 0 ? null : pos;
+  }
+
   #select(target = this.#target) {
-    if (!this.#view.editable || !target) {
+    const resolved = this.#view.editable ? this.#resolve(target) : null;
+    if (!resolved) {
       return null;
     }
 
     const { state, dispatch } = this.#view;
-    dispatch(
-      state.tr.setSelection(this.#NodeSelection.create(state.doc, target.pos))
-    );
-    return target;
+    const selection = this.#NodeSelection.create(state.doc, resolved.pos);
+    this.#previousSelection = { state, selection };
+    this.#view.dom.classList.add("has-block-actions");
+    dispatch(state.tr.setSelection(selection));
+    return resolved;
+  }
+
+  #endSelection(restore = true) {
+    const previous = this.#previousSelection;
+    if (!previous) {
+      return;
+    }
+    this.#previousSelection = null;
+    this.#view.dom.classList.remove("has-block-actions");
+    const { state } = this.#view;
+    // A click elsewhere or an intervening edit owns the new selection.
+    if (
+      restore &&
+      !this.#destroyed &&
+      state.doc === previous.state.doc &&
+      state.selection.eq(previous.selection)
+    ) {
+      this.#view.dispatch(
+        state.tr
+          .setSelection(previous.state.selection)
+          .setStoredMarks(previous.state.storedMarks)
+      );
+    }
   }
 }
 
@@ -799,8 +1153,10 @@ function sharedNodeActions(params) {
     });
   }
 
-  actions.push(
-    {
+  // A node whose attributes have to be unique in a post cannot be offered as a
+  // copy: the copy would be rejected on save.
+  if (node.type.spec.duplicable !== false) {
+    actions.push({
       icon: "copy",
       label: i18n("composer.node.duplicate"),
       className: "composer-node-menu__duplicate",
@@ -811,7 +1167,10 @@ function sharedNodeActions(params) {
           view.focus();
         }
       },
-    },
+    });
+  }
+
+  actions.push(
     { divider: true },
     {
       icon: "trash-can",
@@ -877,11 +1236,15 @@ const extension = {
         // focused". This extension registers last, so a node with a menu of its
         // own — a table cell, say — answers first and this never fires there.
         handleKeyDown: (view, event) => {
-          if (!view.editable || !opensMenu(event) || !handle) {
+          const { capabilities } = pluginParams.getContext();
+          if (!view.editable || !opensMenu(event, capabilities) || !handle) {
             return false;
           }
 
+          // ProseMirror only calls preventDefault for a handled key, and the
+          // composer's own submit shortcuts read the bubbled event.
           event.preventDefault();
+          event.stopPropagation();
           handle.openMenu({ fromCaret: true });
           return true;
         },
@@ -891,7 +1254,10 @@ const extension = {
         handle = new DragHandleView(view, pluginParams);
 
         return {
-          update: () => handle.syncCaret(),
+          update: (updatedView, previousState) =>
+            handle.syncCaret({
+              docChanged: previousState.doc !== updatedView.state.doc,
+            }),
           destroy: () => {
             handle.destroy();
             handle = null;

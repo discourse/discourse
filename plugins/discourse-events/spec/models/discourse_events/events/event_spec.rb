@@ -1,11 +1,83 @@
 # frozen_string_literal: true
 
-describe DiscourseEvents::Events::Event do
+RSpec.describe DiscourseEvents::Events::Event do
   before do
     freeze_time DateTime.parse("2020-04-24 14:10")
     Jobs.run_immediately!
     SiteSetting.discourse_events_enabled = true
     SiteSetting.discourse_post_event_enabled = true
+  end
+
+  describe "#each_recurring_occurrence" do
+    def occurrences_from_series_start(event, after, before)
+      event
+        .send(:recurrence_rule)
+        .each(floor_date: after)
+        .lazy
+        .drop_while { |starts_at| starts_at < after }
+        .take_while { |starts_at| starts_at < before }
+        .map { |starts_at| { starts_at:, ends_at: event.send(:derive_next_ends_at, starts_at) } }
+        .to_a
+    end
+
+    it "preserves wall times when a seek lands in a skipped local hour or date" do
+      [
+        ["America/New_York", [2026, 2, 22, 2, 30], [2026, 3, 8], [2026, 4, 1]],
+        ["Pacific/Apia", [2011, 12, 2, 9], [2011, 12, 31], [2012, 3, 1]],
+      ].each do |timezone, original, lower, upper|
+        zone = Time.find_zone!(timezone)
+        event =
+          described_class.new(
+            original_starts_at: zone.local(*original),
+            recurrence: "every_two_weeks",
+            timezone:,
+          )
+        after = zone.local(*lower)
+        before = zone.local(*upper)
+
+        expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+          occurrences_from_series_start(event, after, before),
+        )
+      end
+    end
+
+    it "includes an original start outside the rule when it is the lower bound" do
+      saturday = Time.utc(2026, 5, 2)
+      event =
+        described_class.new(
+          original_starts_at: saturday,
+          recurrence: "every_weekday",
+          timezone: "UTC",
+        )
+
+      expect(
+        event.each_recurring_occurrence(after: saturday, before: saturday + 3.days).pluck(
+          :starts_at,
+        ),
+      ).to eq([saturday, saturday + 2.days])
+    end
+
+    it "preserves recurrence dates and durations when seeking old series across DST" do
+      %w[UTC America/New_York].each do |timezone|
+        zone = Time.find_zone!(timezone)
+        DiscourseEvents::Events::RRuleConfigurator::RECURRENCES.each do |recurrence|
+          event =
+            described_class.new(
+              original_starts_at: zone.local(2000, 1, 1, 9),
+              original_ends_at: zone.local(2000, 1, 1, 11),
+              recurrence:,
+              timezone:,
+              recurrence_until: zone.local(2026, 10, 1),
+            )
+          after = zone.local(2026, 1, 1)
+          before = zone.local(2027, 1, 1)
+
+          expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
+            occurrences_from_series_start(event, after, before),
+          )
+        end
+      end
+    end
   end
 
   it do
@@ -18,6 +90,48 @@ describe DiscourseEvents::Events::Event do
     is_expected.to validate_length_of(:name).is_at_least(
       DiscourseEvents::Events::Event::MIN_NAME_LENGTH,
     ).is_at_most(DiscourseEvents::Events::Event::MAX_NAME_LENGTH)
+  end
+
+  it do
+    is_expected.to validate_length_of(:location).is_at_most(
+      DiscourseEvents::Events::Event::MAX_LOCATION_LENGTH,
+    )
+  end
+
+  it do
+    is_expected.to validate_length_of(:url).is_at_most(
+      DiscourseEvents::Events::Event::MAX_URL_LENGTH,
+    )
+  end
+
+  it do
+    is_expected.to validate_numericality_of(:max_attendees)
+      .only_integer
+      .is_greater_than(0)
+      .allow_nil
+  end
+
+  it "reinitializes a stale recurrence anchor when creating a new event" do
+    post = Fabricate(:post)
+    field = described_class::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+    previous_anchor = Time.utc(2027, 3, 29, 12, 0)
+    new_start = Time.utc(2027, 5, 3, 12, 0)
+
+    post.topic.custom_fields[field] = previous_anchor.iso8601
+    post.topic.save_custom_fields
+
+    event =
+      Fabricate(
+        :event,
+        post:,
+        recurrence: "every_month",
+        original_starts_at: new_start,
+        original_ends_at: new_start + 1.hour,
+        timezone: "UTC",
+      )
+
+    expect(event.recurrence_anchor_starts_at).to eq_time(new_start)
+    expect(post.topic.reload.custom_fields[field]).to eq(new_start.iso8601)
   end
 
   describe "#warm_livestream_onebox" do
@@ -38,15 +152,11 @@ describe DiscourseEvents::Events::Event do
       ) { Fabricate(:event, post: post, livestream: true, location: livestream_url) }
     end
 
-    it "skips onebox warming when the onebox is cached" do
-      Discourse.cache.write(
-        Oneboxer.onebox_cache_key(livestream_url),
-        { onebox: "<aside>cached</aside>" },
-      )
+    it "skips onebox warming once the host is no longer allowed" do
+      event = Fabricate(:event, post: post, livestream: true, location: livestream_url)
+      SiteSetting.livestream_allowed_hosts = "twitch.tv"
 
-      expect_not_enqueued_with(job: :warm_livestream_onebox) do
-        Fabricate(:event, post: post, livestream: true, location: livestream_url)
-      end
+      expect_not_enqueued_with(job: :warm_livestream_onebox) { event.warm_livestream_onebox }
     end
 
     it "skips onebox warming for events that are not livestreams" do
@@ -77,6 +187,31 @@ describe DiscourseEvents::Events::Event do
       event = Fabricate(:event, post: post, livestream: true, location: livestream_url)
 
       expect_not_enqueued_with(job: :warm_livestream_onebox) { event.update!(name: "Renamed") }
+    end
+  end
+
+  describe "#warm_recording_onebox" do
+    fab!(:topic) { Fabricate(:topic, category: nil) }
+    fab!(:post) { Fabricate(:post, topic: topic) }
+
+    before { Jobs.run_later! }
+
+    it "enqueues onebox warming when a recording is added" do
+      event = Fabricate(:event, post: post)
+
+      expect_enqueued_with(
+        job: :warm_recording_onebox,
+        args: {
+          event_id: event.id,
+          url: "https://youtu.be/abc",
+        },
+      ) { event.update!(recording_url: "youtu.be/abc") }
+    end
+
+    it "does not warm the onebox when an unrelated attribute changes" do
+      event = Fabricate(:event, post: post, recording_url: "https://youtu.be/abc")
+
+      expect_not_enqueued_with(job: :warm_recording_onebox) { event.update!(name: "Renamed") }
     end
   end
 
@@ -158,6 +293,79 @@ describe DiscourseEvents::Events::Event do
       SiteSetting.livestream_zoom_enabled = false
 
       expect(event_for("https://zoom.us/j/123456789")).not_to be_is_zoom_livestream
+    end
+  end
+
+  describe "#reopen_livestream_chat_channel" do
+    fab!(:category)
+    fab!(:topic) { Fabricate(:topic, category:) }
+    fab!(:post) { Fabricate(:post, topic:) }
+
+    before do
+      SiteSetting.chat_enabled = true
+      Jobs.run_later!
+    end
+
+    let!(:event) do
+      Fabricate(
+        :event,
+        post:,
+        livestream: true,
+        location: "https://www.youtube.com/live/abc123",
+        original_starts_at: 2.days.ago,
+        original_ends_at: 2.days.ago + 1.hour,
+      )
+    end
+    let(:topic_chat_channel) { DiscourseEvents::Livestream::TopicChatChannel.find_by(topic:) }
+    let(:chat_channel) { topic_chat_channel.chat_channel }
+
+    before do
+      chat_channel.closed!(Discourse.system_user)
+      topic_chat_channel.update!(closed_on_event_end: true)
+    end
+
+    it "reopens the chat the event closed once it is moved into the future" do
+      event.update!(original_starts_at: 1.day.from_now, original_ends_at: 1.day.from_now + 1.hour)
+
+      expect(chat_channel.reload).to be_open
+      expect(topic_chat_channel.reload.closed_on_event_end).to eq(false)
+    end
+
+    it "reopens the chat once the event is made recurring" do
+      event.update!(recurrence: "every_week")
+
+      expect(chat_channel.reload).to be_open
+    end
+
+    it "reopens the chat once a finished recurring series is extended" do
+      event.update_columns(recurrence: "every_week", recurrence_until: 1.day.ago)
+
+      event.update!(recurrence_until: 1.month.from_now)
+
+      expect(chat_channel.reload).to be_open
+    end
+
+    it "keeps the chat closed when the series cutoff falls after its last occurrence" do
+      event.update_columns(recurrence: "every_week", recurrence_until: 2.days.from_now)
+
+      event.update!(name: "Renamed event")
+
+      expect(chat_channel.reload).to be_closed
+    end
+
+    it "keeps the chat closed while the event is still over" do
+      event.update!(name: "Renamed event")
+
+      expect(chat_channel.reload).to be_closed
+    end
+
+    it "keeps a status moderators set since the event closed the chat" do
+      chat_channel.open!(Discourse.system_user)
+      chat_channel.closed!(Discourse.system_user)
+
+      event.update!(original_starts_at: 1.day.from_now, original_ends_at: 1.day.from_now + 1.hour)
+
+      expect(chat_channel.reload).to be_closed
     end
   end
 
@@ -367,10 +575,10 @@ describe DiscourseEvents::Events::Event do
   end
 
   describe "topic custom fields callback" do
-    let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
-    let!(:notified_user) { Fabricate(:user) }
-    let(:topic) { Fabricate(:topic, user: user) }
-    let!(:first_post) { Fabricate(:post, topic: topic) }
+    fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+    fab!(:notified_user, :user)
+    fab!(:topic) { Fabricate(:topic, user: user) }
+    fab!(:first_post) { Fabricate(:post, topic: topic) }
     let(:second_post) { Fabricate(:post, topic: topic) }
     let!(:starts_at) { Time.zone.parse("2020-04-24 14:15:00") }
     let!(:ends_at) { Time.zone.parse("2020-04-24 16:15:00") }
@@ -440,6 +648,7 @@ describe DiscourseEvents::Events::Event do
             expect(second_post.topic.custom_fields).to be_blank
           end
         end
+
         describe "notify an user" do
           describe "before the event starts" do
             it "does notify the user" do
@@ -448,6 +657,7 @@ describe DiscourseEvents::Events::Event do
               }.by(1)
             end
           end
+
           describe "after the event starts" do
             it "doesn't notify the user" do
               expect { late_event.create_notification!(notified_user, first_post) }.not_to change {
@@ -531,6 +741,48 @@ describe DiscourseEvents::Events::Event do
             second_event_date.update_columns(finished_at: Time.current)
             expect(post_event.starts_at).to eq_time(alt_starts_at)
             expect(post_event.ends_at).to eq_time(alt_ends_at)
+          end
+
+          it "preserves going invitees and resets other responses when the date changes" do
+            going_user = Fabricate(:user)
+            interested_user = Fabricate(:user)
+            invitee_klass = DiscourseEvents::Events::Invitee
+
+            post_event.create_invitees(
+              [
+                {
+                  user_id: going_user.id,
+                  status: invitee_klass.statuses[:going],
+                  notified: true,
+                  recurring: false,
+                },
+                {
+                  user_id: interested_user.id,
+                  status: invitee_klass.statuses[:interested],
+                  notified: true,
+                  recurring: false,
+                },
+              ],
+            )
+
+            post_event.update_with_params!(
+              original_starts_at: alt_starts_at,
+              original_ends_at: alt_ends_at,
+            )
+
+            going_invitee = post_event.invitees.find_by(user_id: going_user.id)
+            interested_invitee = post_event.invitees.find_by(user_id: interested_user.id)
+
+            expect(going_invitee).to have_attributes(
+              status: invitee_klass.statuses[:going],
+              notified: true,
+              recurring: false,
+            )
+            expect(interested_invitee).to have_attributes(
+              status: nil,
+              notified: true,
+              recurring: false,
+            )
           end
         end
 
@@ -646,9 +898,9 @@ describe DiscourseEvents::Events::Event do
   end
 
   describe "#ongoing?" do
-    let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
-    let(:topic) { Fabricate(:topic, user: user) }
-    let!(:first_post) { Fabricate(:post, topic: topic) }
+    fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+    fab!(:topic) { Fabricate(:topic, user: user) }
+    fab!(:first_post) { Fabricate(:post, topic: topic) }
 
     context "with ends_at" do
       context "with starts_at < current date" do
@@ -731,10 +983,50 @@ describe DiscourseEvents::Events::Event do
     end
   end
 
+  describe "#livestream_chat_active?" do
+    before { Jobs.run_later! }
+
+    # Not `fab!`: the dates must be relative to the time frozen for this file.
+    let!(:event) do
+      Fabricate(
+        :event,
+        livestream: true,
+        location: "https://www.youtube.com/live/abc123",
+        original_starts_at: 1.hour.from_now,
+        original_ends_at: 2.hours.from_now,
+      )
+    end
+
+    it "is true for an upcoming livestream" do
+      expect(event.livestream_chat_active?).to eq(true)
+    end
+
+    it "is false once the livestream has ended" do
+      freeze_time 3.hours.from_now
+
+      expect(event.livestream_chat_active?).to eq(false)
+    end
+
+    it "is false for events that aren't livestreams" do
+      event.update_columns(livestream: false)
+
+      expect(event.livestream_chat_active?).to eq(false)
+    end
+
+    it "is only true around each occurrence of a recurring livestream" do
+      event.update_columns(recurrence: "every_week")
+
+      expect(event.livestream_chat_active?).to eq(false)
+
+      freeze_time 50.minutes.from_now
+      expect(event.livestream_chat_active?).to eq(true)
+    end
+  end
+
   describe "#currently_within_event_timeframe?" do
-    let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
-    let(:topic) { Fabricate(:topic, user: user) }
-    let!(:first_post) { Fabricate(:post, topic: topic) }
+    fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+    fab!(:topic) { Fabricate(:topic, user: user) }
+    fab!(:first_post) { Fabricate(:post, topic: topic) }
 
     def event_with(starts_at:, ends_at: nil, all_day: false)
       DiscourseEvents::Events::Event.create!(
@@ -821,9 +1113,9 @@ describe DiscourseEvents::Events::Event do
   end
 
   describe "#expired?" do
-    let(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
-    let(:topic) { Fabricate(:topic, user: user) }
-    let!(:first_post) { Fabricate(:post, topic: topic) }
+    fab!(:user) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+    fab!(:topic) { Fabricate(:topic, user: user) }
+    fab!(:first_post) { Fabricate(:post, topic: topic) }
 
     context "with ends_at" do
       context "when starts_at < current date" do
@@ -972,8 +1264,115 @@ describe DiscourseEvents::Events::Event do
     end
   end
 
+  describe "#parsed_reminders" do
+    fab!(:post_1, :post)
+
+    def event_with_reminders(reminders)
+      Fabricate(:event, post: post_1, reminders: reminders)
+    end
+
+    it "parses type, value and unit" do
+      event = event_with_reminders("notification.15.minutes,bumpTopic.3.days")
+
+      expect(event.parsed_reminders).to eq(
+        [
+          { type: "notification", value: 15, unit: "minutes" },
+          { type: "bumpTopic", value: 3, unit: "days" },
+        ],
+      )
+    end
+
+    it "defaults the type to notification for legacy reminders without one" do
+      event = event_with_reminders("15.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 15, unit: "minutes" }])
+    end
+
+    it "keeps negative values used for reminders after the event" do
+      event = event_with_reminders("notification.-30.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: -30, unit: "minutes" }])
+    end
+
+    it "strips padding and plus signs" do
+      event = event_with_reminders("notification.15.minutes, bumpTopic.+3.days")
+
+      expect(event.parsed_reminders).to eq(
+        [
+          { type: "notification", value: 15, unit: "minutes" },
+          { type: "bumpTopic", value: 3, unit: "days" },
+        ],
+      )
+    end
+
+    it "skips reminders with an unknown unit" do
+      event = event_with_reminders("notification.1.fortnights,notification.1.hours")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 1, unit: "hours" }])
+    end
+
+    it "is empty without reminders" do
+      expect(event_with_reminders(nil).parsed_reminders).to eq([])
+    end
+
+    it "deduplicates reminders with the same type, value, and unit" do
+      event = event_with_reminders("notification.15.minutes,notification.15.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 15, unit: "minutes" }])
+    end
+
+    it "deduplicates reminders with the same overall time value regardless of unit" do
+      event = event_with_reminders("notification.1.hour,notification.60.minutes")
+
+      expect(event.parsed_reminders).to eq([{ type: "notification", value: 60, unit: "minutes" }])
+    end
+
+    it "keeps at most the allowed number of reminders per type" do
+      event =
+        event_with_reminders(
+          "notification.1.minutes,notification.2.minutes,notification.3.minutes," \
+            "bumpTopic.1.hours,bumpTopic.2.hours,bumpTopic.3.hours",
+        )
+
+      expect(event.parsed_reminders).to eq(
+        [
+          { type: "notification", value: 1, unit: "minutes" },
+          { type: "notification", value: 2, unit: "minutes" },
+          { type: "bumpTopic", value: 1, unit: "hours" },
+          { type: "bumpTopic", value: 2, unit: "hours" },
+        ],
+      )
+    end
+  end
+
+  describe ".valid_reminder?" do
+    it "accepts singular units with explicit and legacy reminder types" do
+      %w[minute hour day week].each do |unit|
+        expect(described_class.valid_reminder?("notification.1.#{unit}")).to eq(true)
+        expect(described_class.valid_reminder?("bumpTopic.-1.#{unit}")).to eq(true)
+        expect(described_class.valid_reminder?("1.#{unit}")).to eq(true)
+      end
+    end
+
+    it "accepts known types, legacy type-less reminders, padding and signed values" do
+      expect(described_class.valid_reminder?("notification.15.minutes")).to eq(true)
+      expect(described_class.valid_reminder?("bumpTopic.1.days")).to eq(true)
+      expect(described_class.valid_reminder?("15.minutes")).to eq(true)
+      expect(described_class.valid_reminder?(" notification.+15.minutes ")).to eq(true)
+      expect(described_class.valid_reminder?("notification.-30.minutes")).to eq(true)
+    end
+
+    it "rejects unknown units, types, non-numeric values and wrong arity" do
+      expect(described_class.valid_reminder?("notification.1.fortnights")).to eq(false)
+      expect(described_class.valid_reminder?("notification.abc.minutes")).to eq(false)
+      expect(described_class.valid_reminder?("foo.1.minutes")).to eq(false)
+      expect(described_class.valid_reminder?("15")).to eq(false)
+      expect(described_class.valid_reminder?("a.notification.15.minutes")).to eq(false)
+    end
+  end
+
   describe "#duration" do
-    let!(:post_1) { Fabricate(:post) }
+    fab!(:post_1, :post)
 
     context "when event has both starts_at and ends_at" do
       it "returns duration in HH:MM:SS format" do
@@ -1015,8 +1414,8 @@ describe DiscourseEvents::Events::Event do
   end
 
   describe "#update_with_params!" do
-    let!(:post_1) { Fabricate(:post) }
-    let!(:user_1) { Fabricate(:user) }
+    fab!(:post_1, :post)
+    fab!(:user_1, :user)
     let(:group_1) do
       Fabricate(:group).tap do |g|
         g.add(user_1)
@@ -1025,6 +1424,84 @@ describe DiscourseEvents::Events::Event do
     end
 
     before { freeze_time }
+
+    context "when changing recurring event dates" do
+      subject(:update_dates) do
+        event.update_with_params!(
+          original_starts_at: 2.days.ago,
+          original_ends_at: 2.days.ago + 1.hour,
+        )
+      end
+
+      fab!(:user, :user)
+
+      let(:event) do
+        Fabricate(
+          :event,
+          recurrence: "every_week",
+          original_starts_at: 1.day.ago,
+          original_ends_at: 1.day.ago + 1.hour,
+        )
+      end
+      let(:status) { DiscourseEvents::Events::Invitee.statuses[:going] }
+      let(:recurring) { true }
+      let!(:invitee) { Fabricate(:invitee, event:, user:, status:, notified: true) }
+      let(:reset_attendance) { { "status" => nil, "notified" => false, "recurring" => false } }
+
+      before do
+        # Preserve stored combinations that the invitee save callback would normalize.
+        invitee.update_columns(recurring:)
+      end
+
+      context "with a going recurring invitee" do
+        it "preserves attendance and notification state" do
+          expect { update_dates }.not_to change {
+            invitee.reload.attributes.slice("status", "notified", "recurring")
+          }
+        end
+      end
+
+      context "with a going invitee without recurring attendance" do
+        let(:recurring) { false }
+
+        it "resets attendance and notification state" do
+          expect { update_dates }.to change {
+            invitee.reload.attributes.slice("status", "notified", "recurring")
+          }.to(reset_attendance)
+        end
+      end
+
+      context "with a declined recurring invitee" do
+        let(:status) { DiscourseEvents::Events::Invitee.statuses[:not_going] }
+
+        it "resets attendance and notification state" do
+          expect { update_dates }.to change {
+            invitee.reload.attributes.slice("status", "notified", "recurring")
+          }.to(reset_attendance)
+        end
+      end
+
+      context "with a NULL status and recurring attendance" do
+        let(:status) { nil }
+
+        it "preserves attendance and notification state" do
+          expect { update_dates }.not_to change {
+            invitee.reload.attributes.slice("status", "notified", "recurring")
+          }
+        end
+      end
+
+      context "with a NULL status without recurring attendance" do
+        let(:status) { nil }
+        let(:recurring) { false }
+
+        it "resets notification state" do
+          expect { update_dates }.to change {
+            invitee.reload.attributes.slice("status", "notified", "recurring")
+          }.to(reset_attendance)
+        end
+      end
+    end
 
     context "with a private event" do
       let!(:event_1) do
@@ -1113,11 +1590,11 @@ describe DiscourseEvents::Events::Event do
   end
 
   describe "#missing_users" do
-    let!(:post_1) { Fabricate(:post) }
-    let!(:user_1) { Fabricate(:user) }
-    let!(:user_2) { Fabricate(:user) }
-    let!(:user_3) { Fabricate(:user) }
-    let!(:group_1) do
+    fab!(:post_1, :post)
+    fab!(:user_1, :user)
+    fab!(:user_2, :user)
+    fab!(:user_3, :user)
+    fab!(:group_1) do
       Fabricate(:group).tap do |g|
         g.add(user_1)
         g.add(user_2)
@@ -1125,13 +1602,13 @@ describe DiscourseEvents::Events::Event do
         g.save!
       end
     end
-    let!(:group_2) do
+    fab!(:group_2) do
       Fabricate(:group).tap do |g|
         g.add(user_2)
         g.save!
       end
     end
-    let!(:event_1) do
+    fab!(:event_1) do
       Fabricate(
         :event,
         post: post_1,
@@ -1195,49 +1672,20 @@ describe DiscourseEvents::Events::Event do
   describe "#starts_at and #ends_at for expired recurring events" do
     context "when recurring event has expired (past recurrence_until)" do
       let(:expired_recurring_event) do
-        event =
-          Fabricate(
-            :event,
-            recurrence: "every_week",
-            recurrence_until: 1.day.ago,
-            original_starts_at: 1.week.ago,
-            original_ends_at: 1.week.ago + 2.hours,
-          )
-        event
+        Fabricate(
+          :event,
+          recurrence: "every_week",
+          recurrence_until: 1.day.ago,
+          original_starts_at: 1.week.ago,
+          original_ends_at: 1.week.ago + 2.hours,
+        )
       end
 
-      it "returns nil for starts_at since no future dates can be computed" do
-        expect(expired_recurring_event.starts_at).to be_nil
-      end
-
-      it "returns nil for ends_at since no future dates can be computed" do
-        expect(expired_recurring_event.ends_at).to be_nil
-      end
-
-      it "serializer handles nil starts_at correctly" do
-        serializer =
-          DiscourseEvents::Events::EventSerializer.new(
-            expired_recurring_event,
-            scope: Guardian.new,
-            root: false,
-          )
-        json = JSON.parse(serializer.to_json)
-
-        expect(json["starts_at"]).to be_nil
-        expect(json["ends_at"]).to be_nil
-      end
-
-      it "basic serializer handles expired recurring events correctly" do
-        serializer =
-          DiscourseEvents::Events::BasicEventSerializer.new(
-            expired_recurring_event,
-            root: false,
-            scope: Guardian.new,
-          )
-        json = JSON.parse(serializer.to_json)
-
-        expect(json["starts_at"]).to be_nil
-        expect(json["ends_at"]).to be_nil
+      it "keeps the last known dates" do
+        expect(expired_recurring_event.starts_at).to eq_time(
+          expired_recurring_event.original_starts_at,
+        )
+        expect(expired_recurring_event.ends_at).to eq_time(expired_recurring_event.original_ends_at)
       end
     end
 
@@ -1552,6 +2000,36 @@ describe DiscourseEvents::Events::Event, "#capacity" do
     event.create_invitees(
       [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
     )
+    expect(event.at_capacity?).to eq(true)
+  end
+
+  it "uses the site setting limit when max_attendees is not set" do
+    SiteSetting.discourse_post_event_max_attendees_limit = 1
+    creator = Fabricate(:user)
+    post = Fabricate(:post, user: creator, topic: Fabricate(:topic, user: creator))
+    event = Fabricate(:event, post: post, max_attendees: nil)
+
+    expect(event.at_capacity?).to eq(false)
+
+    event.create_invitees(
+      [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
+    )
+
+    expect(event.at_capacity?).to eq(true)
+  end
+
+  it "uses the site setting limit when max_attendees is above it" do
+    creator = Fabricate(:user)
+    post = Fabricate(:post, user: creator, topic: Fabricate(:topic, user: creator))
+    event = Fabricate(:event, post: post, max_attendees: 2)
+    event.create_invitees(
+      [{ user_id: creator.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
+    )
+
+    expect(event.at_capacity?).to eq(false)
+
+    SiteSetting.discourse_post_event_max_attendees_limit = 1
+
     expect(event.at_capacity?).to eq(true)
   end
 end

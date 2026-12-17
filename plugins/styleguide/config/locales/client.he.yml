@@ -32,14 +32,27 @@ he:
           title: "קלטי תאריך/שעה"
         menus:
           title: "תפריטים"
+        context_menu:
+          actions:
+            duplicate: "שכפול"
+            delete: "מחיקה"
         multi_select:
           title: "בחירה במרוכז"
+        reorderable_list:
+          policies_pinned: "נעוץ"
+          policies_required: "נדרש"
+          table_field: "שדה"
+          table_type: "סוג"
+          cross_list_primary: "ראשית"
         toasts:
           title: "חלוניות מידע"
         font_scale:
           title: "מערכת גופנים"
         colors:
           title: "צבעים"
+        design_variables:
+          type: "סוג"
+          default: "ברירת מחדל"
         dialog:
           title: "חלונית"
         drag_and_drop:
@@ -95,6 +108,30 @@ he:
           title: "נושאים נוספים"
         post_menu:
           title: "תפריט פוסט"
+        roving_focus:
+          toolbar:
+            bold: "מודגש"
+            italic: "נטוי"
+            copy: "העתקה"
+          tags:
+            remove: "הסרת %{tag}"
+            design: "עיצוב"
+            support: "תמיכה"
+          adjacent:
+            label: "מסננים"
+            field: "חיפוש"
+            open: "פתוח"
+            recent: "לאחרונה"
+          listbox:
+            apple: "Apple"
+          combobox:
+            daily: "יומי"
+            weekly: "שבועי"
+            monthly: "חודשי"
+            never: "לעולם לא"
+          tree:
+            components: "רכיבים"
+            select: "בחירה"
         modal:
           title: "מודאלי"
           header: "כותרת מודאלי"
@@ -105,6 +142,11 @@ he:
           title: "סמלי כותרת עליונה"
         spinners:
           title: "שבשבות"
+        pill:
+          neutral: "מחר"
+          success: "נמסר"
+          locked: "לקריאה בלבד"
+          category_name: "סגל"
         empty_state:
           title: "מצב ריק"
         tooltips:

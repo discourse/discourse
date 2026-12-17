@@ -3,12 +3,15 @@
     "plugins": [{
       "name": "@glint/tsserver-plugin"
     }],
-    "target": "es2022",
+    "target": "es2023",
     "module": "es2022",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "experimentalDecorators": true,
     "allowJs": true,
     "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedSideEffectImports": false,
     "noEmit": false,
     "noEmitOnError": false,
     "declaration": true,

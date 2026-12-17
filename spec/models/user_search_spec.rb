@@ -36,6 +36,145 @@ RSpec.describe UserSearch do
     UserSearch.new(*args).search.map(&:username)
   end
 
+  it "orders last-seen suggestions by visible activity with stable ties" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    mr_blue.user_option.update!(hide_profile: true)
+    mr_brown.update!(last_seen_at: mr_pink.last_seen_at)
+    ids = [mr_b, mr_blue, mr_pink, mr_brown, mr_orange].map(&:id)
+
+    expect(search_for("", user_ids: ids, last_seen_users: true)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_b, mr_blue].map(&:username),
+    )
+    expect(search_for("", user_ids: ids, last_seen_users: true, searching_user: admin)).to eq(
+      [mr_pink, mr_brown, mr_orange, mr_blue, mr_b].map(&:username),
+    )
+  end
+
+  it "keeps hidden exact matches prioritized independently of last-seen activity" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    mr_b.user_option.update!(hide_profile: true)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    [2.days.ago, 2.years.ago, nil].each do |last_seen_at|
+      mr_b.update!(last_seen_at: last_seen_at)
+
+      expect(search_for("mrb", topic_id: topic.id).first).to eq(mr_b.username)
+      expect(search_for("mrb", category_id: topic.category_id).first).to eq(mr_b.username)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, searching_user: admin).first).to eq(
+      mr_blue.username,
+    )
+  end
+
+  it "fills mention results without counting exact matches again in later stages" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_b, mr_blue].each do |user|
+      user.user_option.update!(hide_profile: true)
+      user.update!(last_seen_at: 2.years.ago)
+    end
+
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
+
+    Fabricate(:post, topic: topic, user: mr_b)
+    Fabricate(:post, topic: topic, user: mr_blue)
+
+    expect(search_for("mrb", topic_id: topic.id, user_ids: [mr_b.id, mr_blue.id], limit: 2)).to eq(
+      [mr_b.username, mr_blue.username],
+    )
+  end
+
+  describe "#search with a scoped users modifier" do
+    let(:plugin_instance) { Plugin::Instance.new }
+    let(:modifier) { ->(users, _context) { users.where(id: [mr_blue.id, mr_brown.id]) } }
+
+    before { plugin_instance.register_modifier(:user_search_scoped_users, &modifier) }
+
+    after do
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin_instance,
+        :user_search_scoped_users,
+        &modifier
+      )
+    end
+
+    it "filters exact and partial matches before applying the result limit" do
+      expect(search_for("mrb", limit: 2)).to contain_exactly(mr_blue.username, mr_brown.username)
+    end
+
+    it "filters topic participants before applying the result limit" do
+      Fabricate(:post, topic: topic, user: mr_b)
+      Fabricate(:post, topic: topic, user: mr_blue)
+
+      expect(search_for("", topic_id: topic.id, limit: 1)).to eq([mr_blue.username])
+    end
+  end
+
+  describe "#search modifier context" do
+    fab!(:searching_user, :user)
+    fab!(:selected_category, :category)
+
+    it "passes the selected category, topic, guardian, and search context" do
+      plugin_instance = Plugin::Instance.new
+      contexts = []
+      modifier = ->(users, context) do
+        contexts << context
+        users
+      end
+      plugin_instance.register_modifier(:user_search_scoped_users, &modifier)
+
+      search_for(
+        "mrb",
+        topic_id: topic.id,
+        category_id: selected_category.id,
+        searching_user: searching_user,
+        search_context: "mention",
+      )
+
+      expect(contexts).to be_present
+      contexts.each do |context|
+        expect(context.except(:guardian)).to eq(
+          category: selected_category,
+          topic: topic,
+          search_context: "mention",
+        )
+        expect(context[:guardian].user).to eq(searching_user)
+      end
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin_instance,
+        :user_search_scoped_users,
+        &modifier
+      )
+    end
+
+    it "leaves the category unset when only a topic is supplied" do
+      plugin_instance = Plugin::Instance.new
+      categories = []
+      modifier = ->(users, context) do
+        categories << context[:category]
+        users
+      end
+      plugin_instance.register_modifier(:user_search_scoped_users, &modifier)
+
+      search_for("mrb", topic_id: topic.id)
+
+      expect(categories.uniq).to eq([nil])
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin_instance,
+        :user_search_scoped_users,
+        &modifier
+      )
+    end
+  end
+
   context "with a secure category" do
     fab!(:user)
     fab!(:searching_user, :user)
@@ -55,7 +194,7 @@ RSpec.describe UserSearch do
       expect(results).to eq [user.username]
     end
 
-    it "will lookup the category from the topic id" do
+    it "finds the category from the topic ID" do
       topic = Fabricate(:topic, category: category)
       Fabricate(:post, user: topic.user, topic: topic)
 
@@ -64,13 +203,29 @@ RSpec.describe UserSearch do
       expect(results).to eq [topic.user, user].map(&:username)
     end
 
-    it "will raise an error if the user cannot see the category" do
+    it "raises an error when the user cannot see the category" do
       expect do
         search_for("", searching_user: Fabricate(:user), category_id: category.id)
       end.to raise_error(Discourse::InvalidAccess)
     end
 
-    it "will respect the group member visibility setting" do
+    it "only suggests members of a group with a public roster if the group itself is visible" do
+      group.update!(
+        visibility_level: Group.visibility_levels[:owners],
+        members_visibility_level: Group.visibility_levels[:public],
+      )
+      topic = Fabricate(:topic, category: category)
+
+      expect(search_for("", searching_user: searching_user, category_id: category.id)).to be_empty
+      expect(search_for("", searching_user: searching_user, topic_id: topic.id)).to be_empty
+
+      group.add_owner(searching_user)
+      expect(search_for("", searching_user: searching_user, category_id: category.id)).to eq(
+        [user.username],
+      )
+    end
+
+    it "respects the group member visibility setting" do
       group.update(members_visibility_level: Group.visibility_levels[:owners])
       results = search_for("", searching_user: searching_user, category_id: category.id)
       expect(results).to be_blank
@@ -112,6 +267,39 @@ RSpec.describe UserSearch do
 
     results = search_for("sam", groups: [group_1, group_2])
     expect(results).to eq [sam, samantha].map(&:username)
+  end
+
+  it "counts users in multiple matching groups only once before limiting results" do
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+
+    expect(search_for("mrb", groups: [group_1, group_2], limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
+  end
+
+  it "counts reviewers in multiple moderation groups only once before limiting results" do
+    SiteSetting.enable_category_group_moderation = true
+    SiteSetting.allow_users_to_hide_profile = true
+    SiteSetting.hide_new_user_profiles = false
+    [mr_blue, mr_brown].each { |user| user.user_option.update!(hide_profile: true) }
+    group_1 = Fabricate(:group)
+    group_2 = Fabricate(:group)
+    group_1.add(mr_blue)
+    group_2.add(mr_blue)
+    group_2.add(mr_brown)
+    CategoryModerationGroup.create!(category: topic.category, group: group_1)
+    CategoryModerationGroup.create!(category: topic2.category, group: group_2)
+
+    expect(search_for("mrb", can_review: true, limit: 2)).to eq(
+      [mr_blue.username, mr_brown.username],
+    )
   end
 
   it "raises when filtering by a group the user cannot see, even if its members are public" do
@@ -164,6 +352,13 @@ RSpec.describe UserSearch do
     ).to eq(["mixedmember"])
   end
 
+  it "allows restricting results to a set of users" do
+    expect(search_for("mrb", user_ids: User.where(id: mr_blue.id).select(:id))).to eq(
+      [mr_blue.username],
+    )
+    expect(search_for("mrb", user_ids: [])).to eq([])
+  end
+
   it "does not let membership in one group grant visibility into a co-filtered hidden group" do
     searcher = Fabricate(:user)
     visible_group = Fabricate(:group, visibility_level: Group.visibility_levels[:public])
@@ -186,7 +381,10 @@ RSpec.describe UserSearch do
     fab!(:post7) { Fabricate :post, user: staged, topic: topic4 }
     fab!(:post8) { Fabricate :post, user: mr_brown, topic: topic2, post_type: Post.types[:whisper] }
 
-    before { mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now) }
+    before do
+      mr_white.update(suspended_at: 1.day.ago, suspended_till: 1.year.from_now)
+      SiteSetting.hide_new_user_profiles = false
+    end
 
     it "can search by name and username" do
       # normal search

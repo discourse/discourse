@@ -21,7 +21,7 @@ class Reviewable < ActiveRecord::Base
     end
   end
 
-  attr_accessor :created_new
+  attr_accessor :created_new, :reopened
   validates :type, :status, :created_by_id, presence: true
   belongs_to :target, polymorphic: true
   belongs_to :created_by, class_name: "User"
@@ -34,6 +34,10 @@ class Reviewable < ActiveRecord::Base
   has_many :reviewable_histories, dependent: :destroy
   has_many :reviewable_scores, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :reviewable_notes, -> { order(created_at: :asc) }, dependent: :destroy
+  has_many :dsa_statement_of_records
+  # Declared on the base class: an association added only to a subclass gives it its own copy of
+  # the reflections, hiding associations that plugins add to Reviewable after it has loaded.
+  has_many :upload_references, as: :target, dependent: :delete_all
 
   enum :status, { pending: 0, approved: 1, rejected: 2, ignored: 3, deleted: 4 }
 
@@ -58,6 +62,21 @@ class Reviewable < ActiveRecord::Base
   # Can be used if several actions are equivalent
   def self.action_aliases
     {}
+  end
+
+  # Approval-style reviewables hold something back until a reviewer lets it
+  # through, so approving one means no problem was found. Otherwise the
+  # reviewable reports a problem, and approving it confirms the problem.
+  def self.approval_style?
+    false
+  end
+
+  def self.approval_style_types
+    types.select(&:approval_style?)
+  end
+
+  def self.consistent_answers_for?(guardian)
+    !!guardian.user&.upcoming_change_enabled?(:review_queue_consistent_answers)
   end
 
   # This number comes from looking at forums in the wild and what numbers work.
@@ -85,7 +104,13 @@ class Reviewable < ActiveRecord::Base
   end
 
   def self.types
-    [ReviewableFlaggedPost, ReviewableQueuedPost, ReviewableUser, ReviewablePost]
+    [
+      ReviewableFlaggedPost,
+      ReviewableFlaggedProfile,
+      ReviewableQueuedPost,
+      ReviewableUser,
+      ReviewablePost,
+    ]
   end
 
   def self.scrubbable_types
@@ -114,14 +139,22 @@ class Reviewable < ActiveRecord::Base
     (@reviewable_filter_type_options || []) | DiscoursePluginRegistry.reviewable_filter_type_options
   end
 
-  def self.custom_reason_filter_options
+  def self.reason_filter_options(user)
+    ReviewableScore
+      .types
+      .except(:notify_user)
+      .map { |type, id| { id:, name: ReviewableScore.type_title(type) } } +
+      custom_reason_filter_options(user).map { |option| option.slice(:id, :name) }
+  end
+
+  def self.custom_reason_filter_options(user = nil)
     registrations =
       (@reviewable_reason_filter_options || []) |
         DiscoursePluginRegistry.reviewable_filter_reason_registrations
 
     registrations.flat_map do |registration|
       options = registration[:options]
-      options = options.call if options.respond_to?(:call)
+      options = options.arity == 1 ? options.call(user) : options.call if options.respond_to?(:call)
 
       Array(options).map { |option| option.merge(filter: registration[:filter]) }
     end
@@ -148,6 +181,18 @@ class Reviewable < ActiveRecord::Base
 
   def set_type_source
     self.type_source = Reviewable.source_for(type)
+  end
+
+  def title_for_notification(user)
+    topic&.title.presence || payload&.dig("title").presence ||
+      I18n.t(
+        topic_id ? "js.review.topics.deleted" : "js.review.title",
+        locale: user.effective_locale,
+      )
+  end
+
+  def scores_for_decision
+    reviewable_scores
   end
 
   def created_new!
@@ -184,19 +229,23 @@ class Reviewable < ActiveRecord::Base
       )
     reviewable.created_new!
 
-    if target.blank? || !Reviewable.where(target: target, type: reviewable.type).exists?
-      # If there is no target, or no existing reviewable with matching target and type, there's no chance of a conflict
-      reviewable.save!
-    else
-      # In this case, a reviewable might already exist for this (type, target_id) index.
-      # ActiveRecord can only validate indexes using a SELECT before the INSERT which
-      # is not safe under concurrency. Instead, we perform an UPDATE on the status, and return
-      # the previous value. We then know:
-      #
-      #   a) if a previous row existed
-      #   b) if it was changed
-      #
-      # And that allows us to complete our logic.
+    return reviewable.tap(&:save!) if target.blank?
+
+    # Avoid a database error on the normal path where the reviewable already exists.
+    reuse_existing = Reviewable.where(target: target, type: reviewable.type).exists?
+    insert_conflict = nil
+
+    loop do
+      if !reuse_existing
+        begin
+          transaction(requires_new: true) { reviewable.save! }
+          return reviewable
+        rescue ActiveRecord::RecordNotUnique => error
+          constraint = error.cause.try(:result)&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
+          raise if constraint != "index_reviewables_on_type_and_target_id"
+          insert_conflict = error
+        end
+      end
 
       update_args = {
         status: statuses[:pending],
@@ -222,20 +271,22 @@ class Reviewable < ActiveRecord::Base
       old_status = row[0]
 
       if old_status.blank?
-        reviewable.save!
+        raise insert_conflict if insert_conflict
+        reuse_existing = false
       else
         reviewable = find_by(target: target)
 
         if old_status != statuses[:pending]
           # If we're transitioning back from reviewed to pending, we should recalculate
           # the score to prevent posts from being hidden.
-          reviewable.recalculate_score
-          reviewable.log_history(:transitioned, created_by)
+          reviewable.recalculate_score(event: :skip)
+          reviewable.log_history(:transitioned, Discourse.system_user)
+          reviewable.reopened = true
         end
+
+        return reviewable
       end
     end
-
-    reviewable
   end
 
   def add_score(
@@ -280,7 +331,11 @@ class Reviewable < ActiveRecord::Base
     # Used flags cannot be deleted or update by admins, only disabled.
     Flag.reset_flag_settings! if PostActionType.notify_flag_type_ids.include?(reviewable_score_type)
 
-    DiscourseEvent.trigger(:reviewable_score_updated, self)
+    if reopened && !take_action
+      DiscourseEvent.trigger(:reviewable_transitioned_to, :pending, self)
+    else
+      DiscourseEvent.trigger(:reviewable_score_updated, self)
+    end
 
     rs
   end
@@ -342,10 +397,23 @@ class Reviewable < ActiveRecord::Base
     )
   end
 
+  def self.preload_author_penalties(reviewables)
+    histories = reviewables.flat_map(&:author_penalties).filter_map(&:history)
+    return if histories.empty?
+
+    ActiveRecord::Associations::Preloader.new(records: histories, associations: :acting_user).call
+  end
+
+  def author_penalties
+    @author_penalties ||= AuthorPenalty.all_for(target_created_by, target_post:, reviewable_id: id)
+  end
+
   def actions_for(guardian, args = nil)
     args ||= {}
-    built_actions =
-      Actions.new(self, guardian).tap { |actions| build_actions(actions, guardian, args) }
+    built_actions = Actions.new(self, guardian)
+    return built_actions if !can_review_target?(guardian)
+
+    build_actions(built_actions, guardian, args)
 
     # Empty bundles can cause big issues on the client side, so we remove them
     # here. It's not valid anyway to have a bundle with no actions, but you can
@@ -373,6 +441,11 @@ class Reviewable < ActiveRecord::Base
 
   def update_fields(params, performed_by, version: nil)
     return true if params.blank?
+    raise Discourse::InvalidAccess if !can_review_target?(performed_by.guardian)
+    if params[:category_id].present? &&
+         !performed_by.guardian.can_move_topic_to_category?(params[:category_id])
+      raise Discourse::InvalidAccess
+    end
 
     (params[:payload] || {}).each { |k, v| payload[k] = v }
     self.category_id = params[:category_id] if params.has_key?(:category_id)
@@ -406,6 +479,7 @@ class Reviewable < ActiveRecord::Base
     result = nil
     update_count = false
     Reviewable.transaction do
+      yield if block_given?
       increment_version!(args[:version])
       result = public_send(perform_method, performed_by, args)
 
@@ -414,6 +488,29 @@ class Reviewable < ActiveRecord::Base
       update_count = transition_to(result.transition_to, performed_by) if result.transition_to
       update_flag_stats(**result.update_flag_stats) if result.update_flag_stats
       recalculate_score if result.recalculate_score
+
+      if SiteSetting.dsa_reporting_enabled
+        attributes =
+          dsa_statement_attributes(
+            action_id:,
+            result:,
+            automated_detection: dsa_automated_detection,
+            automated_decision:
+              dsa_automated_decision(
+                performed_by:,
+                decision_automation: args[:decision_automation],
+              ),
+          )
+
+        if attributes
+          DsaStatementOfRecord.record!(
+            reviewable: self,
+            attributes:,
+            performed_by:,
+            classification: args[:dsa_classification],
+          )
+        end
+      end
     end
 
     result.after_commit.call if result && result.after_commit
@@ -422,37 +519,58 @@ class Reviewable < ActiveRecord::Base
       result.affected_reviewable_ids |= resolved_reviewable_ids(affected_candidate_ids)
     end
 
-    unless status == :pending
-      if update_count || result.remove_reviewable_ids.present?
-        Jobs.enqueue(
-          :notify_reviewable,
-          reviewable_id: id,
-          performing_username: performed_by.username,
-          updated_reviewable_ids: result.remove_reviewable_ids,
-        )
-      end
+    # An action that leaves the reviewable pending didn't resolve it, so it stays in the queue.
+    result.remove_reviewable_ids -= [id] if pending?
 
-      notify_users(result, guardian)
+    if update_count || result.remove_reviewable_ids.present?
+      Jobs.enqueue(
+        :notify_reviewable,
+        reviewable_id: id,
+        performing_username: performed_by.username,
+        updated_reviewable_ids: result.remove_reviewable_ids,
+      )
     end
+
+    notify_users(result, guardian)
 
     result
   end
 
-  # Includes pending scores plus disagreed ones, so re-approving a previously
-  # rejected reviewable correctly flips those scores back to "agreed".
   def updatable_reviewable_scores
+    return reviewable_scores.pending if !rejected?
+
     reviewable_scores.pending.or(reviewable_scores.disagreed)
   end
 
+  def ignore_with_note(note_key)
+    reviewable_notes.create!(
+      user: Discourse.system_user,
+      content: I18n.t(note_key, locale: SiteSetting.default_locale),
+    )
+    transition_to(:ignored, Discourse.system_user)
+  end
+
   def transition_to(status_symbol, performed_by)
+    # Claims are held per topic, so one left behind would claim the topic's next reviewable.
+    # Released while still pending so the unclaim is recorded on this reviewable's timeline.
+    if topic_id && pending? && status_symbol.to_sym != :pending
+      ReviewableClaimedTopic.release_manual_claim(topic_id, performed_by)
+    end
+
+    scores = updatable_reviewable_scores
     self.status = status_symbol
     save!
 
     log_history(:transitioned, performed_by)
-    DiscourseEvent.trigger(:reviewable_transitioned_to, status_symbol, self)
+    DiscourseEvent.trigger(
+      :reviewable_transitioned_to,
+      status_symbol,
+      self,
+      acting_user: performed_by,
+    )
 
     if score_status = ReviewableScore.score_transitions[status_symbol]
-      updatable_reviewable_scores.update_all(
+      scores.update_all(
         status: score_status,
         reviewed_by_id: performed_by.id,
         reviewed_at: Time.zone.now,
@@ -469,8 +587,13 @@ class Reviewable < ActiveRecord::Base
       .each { |r| r.perform(performed_by, action, args) }
   end
 
+  def self.with_deleted_content
+    Post.unscoped { Topic.unscoped { PostAction.unscoped { yield } } }
+  end
+
   def self.viewable_by(user, order: nil, preload: true)
     return none if user.blank?
+    return none if !user.staff? && !user.category_group_moderator?
 
     result = self.order(order || "reviewables.score desc, reviewables.created_at desc")
 
@@ -502,31 +625,48 @@ class Reviewable < ActiveRecord::Base
           )
           .includes(reviewable_scores: { user: :user_stat, meta_topic: :posts })
           .includes(reviewable_notes: { user: :user_stat })
+      result = DiscoursePluginRegistry.apply_modifier(:reviewable_preload_relation, result, user)
     end
     return result if user.admin?
 
     group_ids =
       SiteSetting.enable_category_group_moderation? ? user.group_users.pluck(:group_id) : []
 
-    result =
-      result
-        .left_joins(category: :category_moderation_groups)
-        .where(
-          "(reviewables.reviewable_by_moderator AND :moderator) OR (category_moderation_groups.group_id IN (:group_ids))",
-          moderator: user.moderator?,
-          group_ids: group_ids,
-        )
-        .where(
-          "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
-          Guardian.new(user).allowed_category_ids,
-        )
+    result = result.where(<<~SQL, moderator: user.moderator?, group_ids: group_ids)
+      (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
+        SELECT 1
+        FROM category_moderation_groups
+        WHERE category_moderation_groups.category_id = reviewables.category_id
+          AND category_moderation_groups.group_id IN (:group_ids)
+      )
+    SQL
 
-    exclude_private_messages_hidden_from(result, user)
+    result =
+      result.where(
+        "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
+        user.guardian.allowed_category_ids,
+      )
+
+    result = exclude_private_messages_hidden_from(result, user)
+    visible_target =
+      user.guardian.reviewable_post_scope.where("posts.id = reviewable_target.id").select(1)
+
+    result.where(<<~SQL)
+      NOT EXISTS (
+        SELECT 1 FROM posts reviewable_target
+        WHERE reviewables.target_type = 'Post'
+          AND reviewable_target.id = reviewables.target_id
+          AND NOT EXISTS (#{visible_target.to_sql})
+      )
+    SQL
   end
 
   def self.exclude_private_messages_hidden_from(result, user)
-    visible_private_message_ids =
-      Guardian.new(user).private_message_topic_scope(Topic.unscoped).select(:id)
+    visible_private_message =
+      user
+        .guardian
+        .private_message_topic_scope(Topic.unscoped.where("topics.id = private_message.id"))
+        .select(1)
 
     result.where(<<~SQL, private_message: Archetype.private_message)
         NOT EXISTS (
@@ -534,11 +674,59 @@ class Reviewable < ActiveRecord::Base
           FROM topics private_message
           WHERE private_message.id = reviewables.topic_id
             AND private_message.archetype = :private_message
-            AND private_message.id NOT IN (#{visible_private_message_ids.to_sql})
+            AND NOT EXISTS (#{visible_private_message.to_sql})
         )
       SQL
   end
   private_class_method :exclude_private_messages_hidden_from
+
+  def self.created_solely_by(user)
+    reporter_deletion_candidates(user).where(
+      <<~SQL,
+        NOT EXISTS (
+          SELECT 1 FROM reviewable_scores AS score
+          WHERE score.reviewable_id = reviewables.id AND score.user_id <> :user_id
+            AND (score.status = :pending_score OR reviewables.type = :profile_type)
+        ) AND NOT EXISTS (
+          SELECT 1 FROM dsa_statement_of_records AS statement
+          WHERE statement.reviewable_id = reviewables.id AND statement.status = :pending_statement
+        )
+      SQL
+      user_id: user.id,
+      pending_score: ReviewableScore.statuses[:pending],
+      profile_type: ReviewableFlaggedProfile.sti_name,
+      pending_statement: DsaStatementOfRecord.statuses[:pending],
+    )
+  end
+
+  def self.reporter_deletion_candidates(user)
+    flagged_profiles =
+      ReviewableFlaggedProfile.pending.where(
+        id: user.reviewable_scores.pending.select(:reviewable_id),
+      )
+    where(created_by_id: user.id).or(where(id: flagged_profiles.select(:id)))
+  end
+  private_class_method :reporter_deletion_candidates
+
+  def self.delete_all_created_solely_by(user)
+    transaction do
+      # Recheck the remaining reporters and statements after concurrent flags or decisions finish.
+      locked_ids = reporter_deletion_candidates(user).order(:id).lock.pluck(:id)
+      ids = created_solely_by(user).where(id: locked_ids).pluck(:id)
+      UploadReference.where(target_type: polymorphic_name, target_id: ids).delete_all
+      ReviewableNote.where(reviewable_id: ids).delete_all
+      where(id: ids).delete_all
+
+      ReviewableFlaggedProfile
+        .pending
+        .where(id: locked_ids - ids)
+        .find_each do |report|
+          report.remove_pending_flags_by!(user)
+          ids << report.id if report.ignored?
+        end
+      ids
+    end
+  end
 
   def self.pending_count(user)
     list_for(user).count
@@ -594,7 +782,8 @@ class Reviewable < ActiveRecord::Base
     if type
       custom_type = custom_filter_type_options.find { |option| option[:id].to_s == type.to_s }
       if custom_type
-        result = apply_custom_filter(result, custom_type[:filter], custom_type[:value])
+        filter = custom_filters.assoc(custom_type[:filter])&.last
+        result = apply_custom_filter(result, filter, custom_type[:value], user:, status:)
       else
         result = result.where("reviewables.type = ?", Reviewable.sti_class_for(type).sti_name)
       end
@@ -617,9 +806,10 @@ class Reviewable < ActiveRecord::Base
 
     if score_type
       custom_score_type =
-        custom_reason_filter_options.find { |option| option[:id].to_s == score_type.to_s }
+        custom_reason_filter_options(user).find { |option| option[:id].to_s == score_type.to_s }
       if custom_score_type
-        result = apply_custom_filter(result, custom_score_type[:filter], custom_score_type[:value])
+        filter = custom_filters.assoc(custom_score_type[:filter])&.last
+        result = apply_custom_filter(result, filter, custom_score_type[:value], user:, status:)
       else
         score_type = score_type.to_i
         result = result.where(<<~SQL, score_type: score_type)
@@ -658,21 +848,13 @@ class Reviewable < ActiveRecord::Base
 
     min_score = min_score_for_priority(priority)
 
-    if min_score > 0 && status == :pending
+    if min_score > 0
       result = result.where("reviewables.score >= ? OR reviewables.force_review", min_score)
-    elsif min_score > 0
-      result = result.where("reviewables.score >= ?", min_score)
     end
 
-    if !custom_filters.empty?
-      result =
-        custom_filters.reduce(result) do |memo, filter|
-          key = filter.first
-          filter_query = filter.last
-
-          next(memo) unless additional_filters[key]
-          filter_query.call(memo, additional_filters[key])
-        end
+    custom_filters.each do |key, callback|
+      next unless additional_filters[key]
+      result = apply_custom_filter(result, callback, additional_filters[key], user:, status:)
     end
 
     # If a reviewable doesn't have a target, allow us to filter on who created that reviewable.
@@ -698,9 +880,11 @@ class Reviewable < ActiveRecord::Base
     result
   end
 
-  def self.apply_custom_filter(result, key, value)
-    filter = custom_filters.find { |registered_filter| registered_filter.first == key }
-    filter ? filter.last.call(result, value) : result
+  def self.apply_custom_filter(result, filter, value, user:, status:)
+    return result unless filter
+    return filter.call(result, value, { user:, status: }) if filter.arity == 3
+
+    filter.call(result, value)
   end
   private_class_method :apply_custom_filter
 
@@ -713,7 +897,7 @@ class Reviewable < ActiveRecord::Base
   end
 
   def self.user_menu_list_for(user, limit: 30)
-    list_for(user, limit: limit, status: :pending, include_claimed_by_others: false).to_a
+    list_for(user, limit:, status: :pending, include_claimed_by_others: false, preload: false).to_a
   end
 
   def self.basic_serializers_for_list(reviewables, user)
@@ -759,6 +943,7 @@ class Reviewable < ActiveRecord::Base
     end
 
     data = ReviewablePerformResultSerializer.new(result, root: false, scope: guardian).as_json
+    data[:reviewable_id] = id
 
     MessageBus.publish("/reviewable_action", data, group_ids: group_ids.to_a)
   end
@@ -805,7 +990,7 @@ class Reviewable < ActiveRecord::Base
     SQL
   end
 
-  def recalculate_score
+  def recalculate_score(event: :trigger)
     # pending/agreed scores count
     sql = <<~SQL
       UPDATE reviewables
@@ -847,8 +1032,9 @@ class Reviewable < ActiveRecord::Base
     )
 
     self.score = result[0].score
+    clear_attribute_changes([:score])
 
-    DiscourseEvent.trigger(:reviewable_score_updated, self)
+    DiscourseEvent.trigger(:reviewable_score_updated, self) if event == :trigger
 
     score
   end
@@ -860,37 +1046,40 @@ class Reviewable < ActiveRecord::Base
     target_type == "User" ? target : target_created_by
   end
 
-  def delete_user_actions(actions, bundle = nil, require_reject_reason: false)
-    bundle ||=
-      actions.add_bundle(
-        "#{id}-reject_user",
-        icon: "user-xmark",
-        label: "reviewables.actions.reject_user.title",
-      )
+  def delete_user_actions(
+    actions,
+    bundle = nil,
+    require_reject_reason: false,
+    dsa_classification_required: false,
+    bundle_label: "reviewables.actions.reject_user.title"
+  )
+    bundle ||= actions.add_bundle("#{id}-reject_user", icon: "user-xmark", label: bundle_label)
 
     # The reject reason modal already acts as a confirmation step, so only ask
     # for a separate confirmation when it isn't shown.
     username = target_user&.username
     confirmable = !require_reject_reason && username.present?
 
-    actions.add(:delete_user, bundle: bundle) do |a|
+    actions.add(:delete_user, bundle: bundle, dsa_classification_required:) do |a|
       a.icon = "user-xmark"
       a.label = "reviewables.actions.reject_user.delete.title"
       a.description = "reviewables.actions.reject_user.delete.description"
       a.require_reject_reason = require_reject_reason
       if confirmable
+        a.confirm_title = "reviewables.actions.reject_user.delete.confirm_title"
         a.confirm_message = "reviewables.actions.reject_user.delete.confirm"
         a.confirm_message_args = { username: username }
         a.confirm_destructive = true
       end
     end
 
-    actions.add(:delete_user_block, bundle: bundle) do |a|
+    actions.add(:delete_user_block, bundle: bundle, dsa_classification_required:) do |a|
       a.icon = "ban"
       a.label = "reviewables.actions.reject_user.block.title"
       a.require_reject_reason = require_reject_reason
       a.description = "reviewables.actions.reject_user.block.description"
       if confirmable
+        a.confirm_title = "reviewables.actions.reject_user.block.confirm_title"
         a.confirm_message = "reviewables.actions.reject_user.block.confirm"
         a.confirm_message_args = { username: username }
         a.confirm_destructive = true
@@ -926,15 +1115,36 @@ class Reviewable < ActiveRecord::Base
     end
   end
 
-  def self.by_status(partial_result, status)
-    return partial_result if status == :all
+  # Filters that group resolved reviewables by what the reviewer concluded,
+  # since the same status means opposite things for approval-style types.
+  OUTCOME_STATUSES = %i[problem_confirmed no_problem_found]
 
-    if status == :reviewed
+  def self.by_status(partial_result, status)
+    case status
+    when :all
+      partial_result
+    when :reviewed
       partial_result.where(status: statuses.except(:pending).values)
+    when :problem_confirmed
+      by_outcome(partial_result, approval_style_status: :rejected, other_status: :approved)
+    when :no_problem_found
+      by_outcome(partial_result, approval_style_status: :approved, other_status: :rejected)
     else
       partial_result.where(status: statuses[status])
     end
   end
+
+  def self.by_outcome(partial_result, approval_style_status:, other_status:)
+    # Status leads each branch so the (status, type) index can serve the filter.
+    partial_result.where(
+      "(reviewables.status = :approval_style_status AND reviewables.type IN (:approval_style_types)) OR " \
+        "(reviewables.status = :other_status AND reviewables.type NOT IN (:approval_style_types))",
+      approval_style_types: approval_style_types.map(&:sti_name),
+      approval_style_status: statuses[approval_style_status],
+      other_status: statuses[other_status],
+    )
+  end
+  private_class_method :by_outcome
 
   def self.find_by_flagger_or_queued_post_creator(id:, user_id:)
     Reviewable.find_by(
@@ -960,6 +1170,149 @@ class Reviewable < ActiveRecord::Base
   end
 
   private
+
+  # Returns the DSA statement attributes for a successfully completed action.
+  #
+  # Override in subclasses to declare each action's decision and subject metadata.
+  # Return nil when the action should not produce a statement.
+  #
+  # Called inside the moderation transaction after the action and reviewable updates
+  # succeed, when the dsa_reporting_enabled site setting is enabled. A hash creates
+  # one pending statement.
+  # Failure to save the statement rolls back the transaction.
+  #
+  # Keys must be symbols. Each hash must include :content_type, :content_date,
+  # :automated_detection, :automated_decision, :decision_facts, and at least one
+  # decision field.
+  #
+  # * :decision_facts [String] Required. Facts and circumstances known when the action
+  #   succeeds. Maximum 5000 characters. Core actions use fixed English wording.
+  #
+  # Decision fields:
+  #
+  # * :decision_visibility [Array<String>] One or more of:
+  #   * DECISION_VISIBILITY_CONTENT_REMOVED
+  #   * DECISION_VISIBILITY_CONTENT_DISABLED
+  #   * DECISION_VISIBILITY_CONTENT_DEMOTED
+  #   * DECISION_VISIBILITY_CONTENT_AGE_RESTRICTED
+  #   * DECISION_VISIBILITY_CONTENT_INTERACTION_RESTRICTED
+  #   * DECISION_VISIBILITY_CONTENT_LABELLED
+  #   * DECISION_VISIBILITY_OTHER
+  # * :decision_visibility_other [String] Required for DECISION_VISIBILITY_OTHER.
+  #   Maximum 500 characters.
+  # * :decision_account [String] One of:
+  #   * DECISION_ACCOUNT_SUSPENDED
+  #   * DECISION_ACCOUNT_TERMINATED
+  # * :decision_provision [String] One of:
+  #   * DECISION_PROVISION_PARTIAL_SUSPENSION
+  #   * DECISION_PROVISION_TOTAL_SUSPENSION
+  #   * DECISION_PROVISION_PARTIAL_TERMINATION
+  #   * DECISION_PROVISION_TOTAL_TERMINATION
+  # * :decision_monetary [String] One of:
+  #   * DECISION_MONETARY_SUSPENSION
+  #   * DECISION_MONETARY_TERMINATION
+  #   * DECISION_MONETARY_OTHER
+  # * :decision_monetary_other [String] Required for DECISION_MONETARY_OTHER.
+  #   Maximum 500 characters.
+  #
+  # Subject fields:
+  #
+  # * :content_type [Array<String>] Required. One or more of:
+  #   * CONTENT_TYPE_APP
+  #   * CONTENT_TYPE_AUDIO
+  #   * CONTENT_TYPE_IMAGE
+  #   * CONTENT_TYPE_PRODUCT
+  #   * CONTENT_TYPE_SYNTHETIC_MEDIA
+  #   * CONTENT_TYPE_TEXT
+  #   * CONTENT_TYPE_VIDEO
+  #   * CONTENT_TYPE_OTHER
+  # * :content_type_other [String] Required when :content_type includes
+  #   CONTENT_TYPE_OTHER. Maximum 500 characters. Use "User account" for accounts.
+  # * :content_date [String] Required. Subject creation date in YYYY-MM-DD format,
+  #   on or after 2000-01-01. Use the account creation date for account subjects.
+  # * :content_language [String] Optional. Uppercase ISO 639-1 language code.
+  #
+  # Restriction expiry fields, in YYYY-MM-DD format:
+  #
+  # * :end_date_visibility_restriction [String]
+  # * :end_date_account_restriction [String]
+  # * :end_date_service_restriction [String]
+  # * :end_date_monetary_restriction [String]
+  #
+  # These fields are optional. Omit them for an indefinite restriction.
+  # Each expiry must be on or after the application date.
+  #
+  # Automation fields:
+  #
+  # * :automated_detection [String] Required. "Yes" or "No", indicating whether
+  #   automated means identified the content.
+  # * :automated_decision [String] Required. One of:
+  #   * AUTOMATED_DECISION_FULLY
+  #   * AUTOMATED_DECISION_PARTIALLY
+  #   * AUTOMATED_DECISION_NOT_AUTOMATED
+  #
+  # Multiple decision fields may describe the same action. Reviewable#perform
+  # supplies :application_date, :territorial_scope, :source_type, and :decision_ground.
+  # The decision ground is DECISION_GROUND_INCOMPATIBLE_CONTENT.
+  # Pending statements receive their contractual ground, category, and supporting
+  # explanation during human classification.
+  #
+  # @param action_id [Symbol] Requested action ID, before alias resolution.
+  # @param result [Reviewable::PerformResult] Successful action result, including
+  #   :deleted_user or :removed_avatar when returned by the action.
+  # @param automated_detection [String] Computed detection value: "Yes" or "No".
+  # @param automated_decision [String] Computed AUTOMATED_DECISION_* value.
+  # @return [Hash{Symbol => String, Array<String>}, nil] Statement attributes,
+  #   or nil when no statement applies.
+  # @example Report a human decision on a manually flagged post
+  #   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
+  #     return unless action_id == :agree_and_edit
+  #
+  #     {
+  #       decision_visibility: ["DECISION_VISIBILITY_OTHER"],
+  #       decision_visibility_other: "Content edited",
+  #       decision_facts: "The flagged post was edited.",
+  #       content_type: ["CONTENT_TYPE_TEXT"],
+  #       content_date: post.created_at.to_date.iso8601,
+  #       automated_detection:,
+  #       automated_decision:,
+  #     }
+  #   end
+  def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
+    nil
+  end
+
+  def dsa_automated_detection
+    automated =
+      reviewable_scores.where(
+        user_id: Discourse::SYSTEM_USER_ID,
+        reason: %w[watched_word fast_typer auto_silence_regex email_spam suspect_user],
+      ).exists?
+
+    if DiscoursePluginRegistry.apply_modifier(:reviewable_automated_detection, automated, self)
+      "Yes"
+    else
+      "No"
+    end
+  end
+
+  def dsa_automated_decision(performed_by:, decision_automation:)
+    return "AUTOMATED_DECISION_PARTIALLY" if decision_automation == :partial
+    return "AUTOMATED_DECISION_FULLY" if decision_automation == :full || !performed_by.human?
+
+    "AUTOMATED_DECISION_NOT_AUTOMATED"
+  end
+
+  def can_review_target?(guardian)
+    post = target_post
+    !post || guardian.can_review_post?(post)
+  end
+
+  def target_post
+    return if target_type != "Post"
+
+    @post ||= target || Post.with_deleted.find_by(id: target_id)
+  end
 
   def delete_user_action?(action_id)
     resolved_action = (aliases[action_id] || action_id).to_sym
@@ -998,11 +1351,11 @@ class Reviewable < ActiveRecord::Base
     end
   end
 
-  def update_flag_stats(status:, user_ids:)
+  def update_flag_stats(status:, user_ids:, flagged_user_id: post&.user_id)
     return if %i[agreed disagreed ignored].exclude?(status)
 
     # Don't count self-flags
-    user_ids -= [post&.user_id]
+    user_ids -= [flagged_user_id]
     return if user_ids.blank?
 
     result = DB.query(<<~SQL, user_ids: user_ids)
@@ -1048,7 +1401,7 @@ end
 #
 # Indexes
 #
-#  idx_reviewables_score_desc_created_at_desc                  (score,created_at)
+#  idx_reviewables_score_desc_created_at_desc                  (score DESC,created_at DESC)
 #  index_reviewables_on_reviewable_by_group_id                 (reviewable_by_group_id)
 #  index_reviewables_on_status_and_created_at                  (status,created_at)
 #  index_reviewables_on_status_and_score                       (status,score)

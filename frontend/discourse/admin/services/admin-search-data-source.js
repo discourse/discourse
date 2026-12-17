@@ -1,4 +1,3 @@
-import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ADMIN_SEARCH_RESULT_TYPES } from "discourse/admin/lib/constants";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
@@ -22,6 +21,53 @@ const SEARCH_SCORES = {
   pageBonusScore: 20,
 };
 
+/**
+ * @typedef {object} AdminNavLink
+ * @property {string} [name]
+ * @property {string} [route]
+ * @property {unknown[]} [routeModels]
+ * @property {string} [href]
+ * @property {string} [label] Translation key, used when `text` is absent.
+ * @property {string} [text]
+ * @property {string} [keywords] Translation key for `|`-separated keywords.
+ * @property {string} [description] Translated text, or a translation key.
+ */
+
+/**
+ * @typedef {object} AdminNavSection
+ * @property {string} [label] Translation key, used when `text` is absent.
+ * @property {string} [text]
+ */
+
+/**
+ * @typedef {object} AdminSearchSetting
+ * @property {string} setting
+ * @property {string} [humanized_name]
+ * @property {string} [description]
+ * @property {string[]} [keywords]
+ * @property {string} [plugin]
+ * @property {string | null} [primary_area]
+ * @property {string} [category]
+ */
+
+/**
+ * @typedef {object} AdminSearchPlugin
+ * @property {{ label?: string, location: string, use_new_show_route?: boolean }} admin_route
+ */
+
+/**
+ * @typedef {object} AdminSettingPageMap
+ * @property {Record<string, string>} categories URL of each settings category page.
+ * @property {Record<string, string>} areas URL of each config area page.
+ */
+
+/**
+ * @typedef {object} AdminSearchUpcomingChange
+ * @property {string} setting
+ * @property {string} humanized_name
+ * @property {string} description
+ */
+
 function labelOrText(obj, fallback = "") {
   return obj.text || (obj.label ? i18n(obj.label) : fallback);
 }
@@ -41,10 +87,10 @@ function buildKeywords(...keywords) {
 export class PageLinkFormatter {
   /**
    * @param {DiscourseRouter} router - The ember router service
-   * @param {Object} navMapSection - The section of the admin nav map that the link belongs to,
+   * @param {AdminNavSection | null} navMapSection - The section of the admin nav map that the link belongs to,
    *                                 used for the parent label.
-   * @param {Object} link - The link object from the admin nav map, with name/route/label etc.
-   * @param {String} parentLabel - The parent label of the link, if any, this should be translated.
+   * @param {AdminNavLink} link - The link object from the admin nav map, with name/route/label etc.
+   * @param {string | null} [parentLabel] - The parent label of the link, if any, this should be translated.
    */
   constructor(router, navMapSection, link, parentLabel = null) {
     this.router = router;
@@ -86,7 +132,7 @@ export class PageLinkFormatter {
     const description = this.link.description
       ? this.link.description.includes(" ")
         ? this.link.description
-        : i18n(this.link.description)
+        : i18n(this.link.description, { basePath: getURL("") })
       : "";
 
     keywords = buildKeywords(
@@ -103,9 +149,9 @@ export class PageLinkFormatter {
 export class SettingLinkFormatter {
   /**
    * @param {DiscourseRouter} router - The ember router service
-   * @param {Object} setting - The setting object from the site settings API
-   * @param {Object} plugins - The plugins object built from the visible plugins in preload store
-   * @param {Object} settingPageMap - The setting page map object with categories and areas.
+   * @param {AdminSearchSetting} setting - The setting object from the site settings API
+   * @param {Record<string, AdminSearchPlugin>} plugins - The plugins object built from the visible plugins in preload store
+   * @param {AdminSettingPageMap} settingPageMap - The setting page map object with categories and areas.
    *                                 This points to the URL of the relevant setting page
    */
   constructor(router, setting, plugins, settingPageMap) {
@@ -205,7 +251,7 @@ export class SettingLinkFormatter {
 
 export class UpcomingChangeLinkFormatter {
   /**
-   * @param {Object} upcomingChange - The upcoming change object from the upcoming changes API
+   * @param {AdminSearchUpcomingChange} upcomingChange - The upcoming change object from the upcoming changes API
    */
   constructor(upcomingChange) {
     this.upcomingChange = upcomingChange;
@@ -243,32 +289,18 @@ export default class AdminSearchDataSource extends Service {
     categories: {},
     areas: {},
   };
+  #mapPromise;
   #settingLinkDataCached = false;
-  @tracked _mapCached = false;
 
-  async buildMap() {
-    if (this._mapCached) {
-      return;
-    }
-
-    this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
-      navMapSection.links.forEach((link) => {
-        let parentLabel = this.#addPageLink(navMapSection, link);
-
-        link.links?.forEach((subLink) => {
-          this.#addPageLink(navMapSection, subLink, parentLabel);
-        });
-      });
+  buildMap() {
+    this.#mapPromise ??= this.#buildMap().catch((error) => {
+      for (const type of ADMIN_SEARCH_RESULT_TYPES) {
+        this[`${type}DataSourceItems`] = [];
+      }
+      this.#mapPromise = null;
+      throw error;
     });
-
-    this.plugins = this.buildPluginsMap();
-
-    const allItems = await ajax("/admin/search/all.json");
-    this.#processSettings(allItems.settings);
-    this.#processThemesAndComponents(allItems.themes_and_components);
-    this.#processReports(allItems.reports);
-    this.#processUpcomingChanges(allItems.upcoming_changes);
-    this._mapCached = true;
+    return this.#mapPromise;
   }
 
   buildPluginsMap() {
@@ -364,6 +396,41 @@ export default class AdminSearchDataSource extends Service {
     return filteredResults.sort((a, b) => b.score - a.score);
   }
 
+  urlForSetting({ setting, primaryArea, category, plugin }) {
+    this.#ensureSettingLinkData();
+
+    return new SettingLinkFormatter(
+      this.router,
+      { setting, plugin, primary_area: primaryArea, category },
+      this.plugins,
+      this.settingPageMap
+    ).buildURL();
+  }
+
+  async #buildMap() {
+    const allItems = await ajax("/admin/search/all.json", {
+      ignoreUnsent: false,
+    });
+
+    this.adminNavManager.filteredNavMap.forEach((navMapSection) => {
+      navMapSection.links.forEach((link) => {
+        let parentLabel = this.#addPageLink(navMapSection, link);
+
+        link.links?.forEach((subLink) => {
+          this.#addPageLink(navMapSection, subLink, parentLabel);
+        });
+      });
+    });
+
+    this.plugins = this.buildPluginsMap();
+    this.#settingLinkDataCached = true;
+
+    this.#processSettings(allItems.settings);
+    this.#processThemesAndComponents(allItems.themes_and_components);
+    this.#processReports(allItems.reports);
+    this.#processUpcomingChanges(allItems.upcoming_changes);
+  }
+
   #addPageLink(navMapSection, link, parentLabel = null) {
     const formattedPageLink = new PageLinkFormatter(
       this.router,
@@ -388,22 +455,11 @@ export default class AdminSearchDataSource extends Service {
     return formattedPageLink.label;
   }
 
-  urlForSetting({ setting, primaryArea, category, plugin }) {
-    this.#ensureSettingLinkData();
-
-    return new SettingLinkFormatter(
-      this.router,
-      { setting, plugin, primary_area: primaryArea, category },
-      this.plugins,
-      this.settingPageMap
-    ).buildURL();
-  }
-
   // Builds just the data needed to resolve a setting's config page URL (the
   // area/category -> page map and the plugins map) without the network request
   // that buildMap performs for the full admin search index.
   #ensureSettingLinkData() {
-    if (this._mapCached || this.#settingLinkDataCached) {
+    if (this.#settingLinkDataCached) {
       return;
     }
 

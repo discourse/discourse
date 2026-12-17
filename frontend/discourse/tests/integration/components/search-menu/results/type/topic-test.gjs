@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -21,8 +20,8 @@ module(
       await render(
         <template>
           <TopicResultComponent
-            @result={{hash topic=pmTopic}}
             @isPMOnly={{false}}
+            @result={{hash topic=pmTopic}}
           />
         </template>
       );
@@ -43,8 +42,8 @@ module(
       await render(
         <template>
           <TopicResultComponent
-            @result={{hash topic=pmTopic}}
             @isPMOnly={{true}}
+            @result={{hash topic=pmTopic}}
           />
         </template>
       );
@@ -65,8 +64,8 @@ module(
       await render(
         <template>
           <TopicResultComponent
-            @result={{hash topic=regularTopic}}
             @isPMOnly={{false}}
+            @result={{hash topic=regularTopic}}
           />
         </template>
       );

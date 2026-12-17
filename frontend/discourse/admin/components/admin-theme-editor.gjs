@@ -1,17 +1,14 @@
 /* eslint-disable ember/no-classic-components */
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { array, concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action, computed } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { tagName } from "@ember-decorators/component";
-import AceEditor from "discourse/components/ace-editor";
+import CodeEditor from "discourse/components/code-editor";
 import { isDocumentRTL } from "discourse/lib/text-direction";
-import { gt } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -34,75 +31,16 @@ const ADVANCED_FIELDS = [
   "body_tag",
 ];
 
+const COLOR_VARS_REGEX =
+  /\$(primary|secondary|tertiary|quaternary|header_background|header_primary|highlight|danger|success|love)(\s|;|-(low|medium|high))/g;
+
 @tagName("")
 export default class AdminThemeEditor extends Component {
   @service router;
+  @service siteSettings;
 
   @tracked showAdvanced;
   currentTargetName;
-
-  warning = null;
-
-  @computed("fieldName", "currentTargetName")
-  get editorId() {
-    return `${this.fieldName}|${this.currentTargetName}`;
-  }
-
-  get visibleTargets() {
-    return this.theme.targets.filter((target) => {
-      if (target.edited) {
-        return true;
-      }
-      if (!this.showAdvanced && ADVANCED_TARGETS.includes(target.name)) {
-        return false;
-      }
-      return true;
-    });
-  }
-
-  @computed("currentTargetName", "showAdvanced", "theme.fields")
-  get visibleFields() {
-    let fields = this.theme.fields[this.currentTargetName];
-    if (!this.showAdvanced) {
-      fields = fields.filter(
-        (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
-      );
-    }
-    return fields;
-  }
-
-  @computed("currentTargetName", "fieldName", "theme.fields")
-  get currentField() {
-    return this.theme.fields[this.currentTargetName].find(
-      (field) => field.name === this.fieldName
-    );
-  }
-
-  @computed("currentTargetName", "fieldName")
-  get activeSectionMode() {
-    if (this.fieldName === "color_definitions") {
-      return "scss";
-    }
-    if (this.fieldName === "js") {
-      return "javascript";
-    }
-    return this.fieldName && this.fieldName.includes("scss") ? "scss" : "html";
-  }
-
-  @computed("currentTargetName", "fieldName")
-  get placeholder() {
-    if (this.fieldName && this.fieldName === "color_definitions") {
-      const example =
-        ":root {\n" +
-        "  --mytheme-tertiary-or-highlight: #{dark-light-choose($tertiary, $highlight)};\n" +
-        "}";
-
-      return i18n("admin.customize.theme.color_definitions.placeholder", {
-        example: isDocumentRTL() ? `<div dir="ltr">${example}</div>` : example,
-      });
-    }
-    return "";
-  }
 
   @computed("fieldName", "currentTargetName", "theme")
   get activeSection() {
@@ -121,6 +59,124 @@ export default class AdminThemeEditor extends Component {
       value = "";
     }
     this.theme.setField(this.currentTargetName, this.fieldName, value);
+  }
+
+  /**
+   * Lines using a theme color variable directly, which the color scheme
+   * cannot override. `color_definitions` is where they are meant to be
+   * declared, so it is exempt.
+   */
+  @cached
+  get colorVariableWarnings() {
+    if (
+      this.activeSectionMode !== "scss" ||
+      this.fieldName?.startsWith("color_definitions")
+    ) {
+      return [];
+    }
+
+    return (this.activeSection || "")
+      .split("\n")
+      .map((line, index) =>
+        line.match(COLOR_VARS_REGEX)
+          ? {
+              line: index + 1,
+              message: i18n("admin.customize.theme.scss_warning_inline"),
+            }
+          : null
+      )
+      .filter(Boolean);
+  }
+
+  get warning() {
+    return this.colorVariableWarnings.length
+      ? i18n("admin.customize.theme.scss_color_variables_warning")
+      : null;
+  }
+
+  @computed("currentTargetName", "fieldName")
+  get navigationFieldName() {
+    return this.currentTargetName === "email" ? "scss" : this.fieldName;
+  }
+
+  @computed(
+    "showAdvanced",
+    "siteSettings.enable_email_theme_header_and_footer",
+    "theme.component",
+    "theme.id",
+    "theme.targets"
+  )
+  get visibleTargets() {
+    return this.theme.targets.filter((target) => {
+      if (target.name === "email") {
+        return (
+          this.siteSettings.enable_email_theme_header_and_footer &&
+          this.theme.id > 0 &&
+          !this.theme.component
+        );
+      }
+      if (target.edited) {
+        return true;
+      }
+      if (!this.showAdvanced && ADVANCED_TARGETS.includes(target.name)) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  @computed("currentTargetName", "showAdvanced", "theme.fields")
+  get visibleFields() {
+    let fields = this.theme.fields[this.currentTargetName];
+    if (!this.showAdvanced && this.currentTargetName !== "email") {
+      fields = fields.filter(
+        (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
+      );
+    }
+    return fields;
+  }
+
+  @computed("currentTargetName", "fieldName", "theme.fields")
+  get currentField() {
+    return this.theme.fields[this.currentTargetName].find(
+      (field) => field.name === this.fieldName
+    );
+  }
+
+  @computed("currentTargetName", "fieldName")
+  get activeSectionMode() {
+    if (
+      this.currentTargetName === "email" &&
+      this.fieldName.endsWith("_text")
+    ) {
+      return "text";
+    }
+    if (this.fieldName === "color_definitions") {
+      return "scss";
+    }
+    if (this.fieldName === "js") {
+      return "javascript";
+    }
+    return this.fieldName && this.fieldName.includes("scss") ? "scss" : "html";
+  }
+
+  @computed("currentTargetName", "fieldName")
+  get placeholder() {
+    if (this.fieldName && this.fieldName === "color_definitions") {
+      const example =
+        ":root {\n" +
+        "  --mytheme-tertiary-or-highlight: #{dark-light-choose($tertiary, $highlight)};\n" +
+        "}";
+
+      return trustHTML(
+        i18n("admin.customize.theme.color_definitions.placeholder", {
+          example: isDocumentRTL()
+            ? `<div dir="ltr">${example}</div>`
+            : example,
+        })
+      );
+    }
+    return "";
   }
 
   @computed("maximized")
@@ -143,20 +199,17 @@ export default class AdminThemeEditor extends Component {
   @action
   toggleMaximize() {
     this.toggleProperty("maximized");
-    next(() => this.appEvents.trigger("ace:resize"));
-  }
-
-  @action
-  setWarning(message) {
-    this.set("warning", message);
   }
 
   @action
   toggleShowAdvanced() {
     this.showAdvanced = !this.showAdvanced;
+
     if (
-      !this.visibleTargets.some((t) => t.name === this.currentTargetName) ||
-      !this.visibleFields.some((f) => f.name === this.fieldName)
+      !this.visibleTargets.some(
+        (target) => target.name === this.currentTargetName
+      ) ||
+      !this.visibleFields.some((field) => field.name === this.fieldName)
     ) {
       this.router.replaceWith(
         this.editRouteName,
@@ -172,19 +225,19 @@ export default class AdminThemeEditor extends Component {
       <div class="editor-information">
         <div class="editor-information__title">
           <DButton
-            @title="go_back"
+            class="btn-default btn-small editor-back-button"
             @action={{this.goBack}}
             @icon="chevron-left"
-            class="btn-default btn-small editor-back-button"
+            @title="go_back"
           />
 
           <span class="editor-theme-name-wrapper">
             {{i18n "admin.customize.theme.edit_css_html"}}
             <LinkTo
-              @route={{this.showRouteName}}
+              class="editor-theme-name"
               @model={{this.theme.id}}
               @replace={{true}}
-              class="editor-theme-name"
+              @route={{this.showRouteName}}
             >
               {{this.theme.name}}
             </LinkTo>
@@ -193,16 +246,16 @@ export default class AdminThemeEditor extends Component {
 
         <div class="editor-information__admin-actions">
           <DToggleSwitch
-            @state={{this.showAdvanced}}
             @label="admin.customize.theme.show_advanced"
+            @state={{this.showAdvanced}}
             {{on "click" this.toggleShowAdvanced}}
           />
 
           <DButton
+            class="btn-transparent theme-editor-maximize"
             @action={{this.toggleMaximize}}
             @icon={{this.maximizeIcon}}
             @title={{this.maximizeTitle}}
-            class="btn-transparent theme-editor-maximize"
           />
         </div>
       </div>
@@ -213,11 +266,17 @@ export default class AdminThemeEditor extends Component {
             {{#each this.visibleTargets as |target|}}
               <li>
                 <LinkTo
-                  @route={{this.editRouteName}}
-                  @models={{array this.theme.id target.name this.fieldName}}
-                  @replace={{true}}
-                  title={{this.field.title}}
                   class={{if target.edited "edited" "blank"}}
+                  title={{this.field.title}}
+                  @models={{array
+                    this.theme.id
+                    target.name
+                    (if
+                      (eq target.name "email") "header" this.navigationFieldName
+                    )
+                  }}
+                  @replace={{true}}
+                  @route={{this.editRouteName}}
                 >
                   {{#if target.error}}{{dIcon "triangle-exclamation"}}{{/if}}
                   {{#if target.icon}}{{dIcon target.icon}}{{/if}}
@@ -229,20 +288,20 @@ export default class AdminThemeEditor extends Component {
         </div>
       {{/if}}
 
-      <div class="admin-controls">
+      <div class="admin-controls theme-editor__fields">
         <DHorizontalOverflowNav @className="fields">
           {{#each this.visibleFields as |field|}}
             <li>
               <LinkTo
-                @route={{this.editRouteName}}
+                class={{if field.edited "edited" "blank"}}
+                title={{field.title}}
                 @models={{array
                   this.theme.id
                   this.currentTargetName
                   field.name
                 }}
                 @replace={{true}}
-                title={{field.title}}
-                class={{if field.edited "edited" "blank"}}
+                @route={{this.editRouteName}}
               >
                 {{#if field.error}}{{dIcon "triangle-exclamation"}}{{/if}}
                 {{#if field.icon}}{{dIcon field.icon}}{{/if}}
@@ -265,16 +324,15 @@ export default class AdminThemeEditor extends Component {
         {{this.currentField.title}}
       </div>
 
-      <AceEditor
-        @content={{this.activeSection}}
+      <CodeEditor
+        class="theme-editor__code"
+        @autofocus={{true}}
+        @language={{this.activeSectionMode}}
+        @lineWarnings={{this.colorVariableWarnings}}
         @onChange={{fn (mut this.activeSection)}}
-        @editorId={{this.editorId}}
-        @mode={{this.activeSectionMode}}
-        @autofocus="true"
+        @onSave={{this.save}}
         @placeholder={{this.placeholder}}
-        @htmlPlaceholder={{true}}
-        @save={{this.save}}
-        @setWarning={{this.setWarning}}
+        @value={{this.activeSection}}
       />
     </div>
   </template>

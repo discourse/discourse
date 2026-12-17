@@ -18,7 +18,7 @@ RSpec.describe Chat::Api::ChannelThreadMessagesController do
       fab!(:message_1) { Fabricate(:chat_message, thread: thread, chat_channel: thread.channel) }
       fab!(:message_2) { Fabricate(:chat_message, chat_channel: thread.channel) }
 
-      it "works" do
+      it "returns the thread's messages" do
         get "/chat/api/channels/#{thread.channel.id}/threads/#{thread.id}/messages"
 
         expect(response.status).to eq(200)
@@ -51,6 +51,20 @@ RSpec.describe Chat::Api::ChannelThreadMessagesController do
 
         it "returns 404 when the thread original message is deleted" do
           thread.original_message.trash!
+
+          get "/chat/api/channels/#{thread.channel.id}/threads/#{thread.id}/messages"
+
+          expect(response.status).to eq(404)
+          expect(response.parsed_body["error_type"]).to eq("not_found")
+        end
+
+        it "returns 404 when the thread original message was purged by retention" do
+          SiteSetting.chat_channel_retention_days = 30
+          thread.original_message.update_columns(created_at: 40.days.ago)
+          thread.original_message.trash!
+          Jobs::Chat::DeleteOldMessages.new.execute({})
+
+          expect(Chat::Message.with_deleted.exists?(thread.original_message_id)).to eq(false)
 
           get "/chat/api/channels/#{thread.channel.id}/threads/#{thread.id}/messages"
 

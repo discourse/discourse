@@ -1,11 +1,10 @@
 /* eslint-disable ember/no-tracked-properties-from-args */
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { bind } from "discourse/lib/decorators";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import EnumInfo from "./enum-info";
+import EnumInfo from "./enum-info.gjs";
 
 export default class OneTable extends Component {
   @tracked open = this.args.table.open;

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { Textarea } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -60,14 +59,14 @@ export default class FormTemplateFieldTextarea extends Component {
       {{/if}}
 
       <Textarea
-        name={{@id}}
-        @value={{this.value}}
         class="form-template-field__textarea"
-        placeholder={{@attributes.placeholder}}
-        pattern={{@validations.pattern}}
-        minlength={{@validations.minimum}}
         maxlength={{@validations.maximum}}
+        minlength={{@validations.minimum}}
+        name={{@id}}
+        pattern={{@validations.pattern}}
+        placeholder={{@attributes.placeholder}}
         required={{if @validations.required "required" ""}}
+        @value={{this.value}}
         {{on "input" this.onInput}}
       />
     </div>

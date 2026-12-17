@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { computed } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { tagName } from "@ember-decorators/component";
@@ -12,9 +10,16 @@ import { i18n } from "discourse-i18n";
 @tagName("")
 @selectKitPropUtils
 export default class SelectedChoice extends Component {
+  /** @type {unknown} */
   item = null;
+
+  /** @type {import("discourse/select-kit/components/select-kit").SelectKitState | null} */
   selectKit = null;
+
+  /** @type {string | null | undefined} */
   extraClass = null;
+
+  /** @type {string | null} */
   id = null;
 
   init() {
@@ -61,13 +66,13 @@ export default class SelectedChoice extends Component {
       >{{this.itemName}}</button>
     {{else}}
       <button
-        {{on "click" (fn this.selectKit.deselect this.item)}}
         aria-label={{i18n "select_kit.delete_item" name=this.itemName}}
-        data-value={{this.itemValue}}
-        data-name={{this.itemName}}
-        type="button"
-        id="{{this.id}}-choice"
         class="btn btn-default selected-choice tag-choice {{this.extraClass}}"
+        data-name={{this.itemName}}
+        data-value={{this.itemValue}}
+        id="{{this.id}}-choice"
+        type="button"
+        {{on "click" (fn this.selectKit.deselect this.item)}}
       >
         {{dIcon "xmark"}}
         {{#if (has-block)}}

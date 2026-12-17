@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
-import { showShareConversationModal } from "../lib/ai-bot-helper";
+import { showShareConversationModal } from "../lib/ai-bot-helper.js";
 
 export default class AiConversationSidebarContextMenu extends Component {
   @service currentUser;
@@ -55,35 +55,35 @@ export default class AiConversationSidebarContextMenu extends Component {
   }
 
   @action
-  share() {
+  async share() {
     if (!this.canShare || !this.topic) {
       return;
     }
 
+    await this.args.close();
     showShareConversationModal(this.modal, this.topic.id);
-    this.args.close();
   }
 
   <template>
     <DDropdownMenu class="ai-conversation-sidebar-link-menu" as |dropdown|>
       <dropdown.item>
         <DButton
+          class="ai-conversation-sidebar-link-menu__star-conversation"
           @action={{this.toggleStarred}}
           @disabled={{this.isTogglingStarred}}
           @icon={{this.starIcon}}
           @label={{this.starLabel}}
           @title={{this.starLabel}}
-          class="ai-conversation-sidebar-link-menu__star-conversation"
         />
       </dropdown.item>
       {{#if this.canShare}}
         <dropdown.item>
           <DButton
+            class="ai-conversation-sidebar-link-menu__share-conversation"
             @action={{this.share}}
             @icon="share-nodes"
             @label="discourse_ai.ai_bot.share_ai_conversation.name"
             @title="discourse_ai.ai_bot.share_ai_conversation.title"
-            class="ai-conversation-sidebar-link-menu__share-conversation"
           />
         </dropdown.item>
       {{/if}}

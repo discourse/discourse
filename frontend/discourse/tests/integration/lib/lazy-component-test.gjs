@@ -1,0 +1,120 @@
+import { tracked } from "@glimmer/tracking";
+import { render, rerender, settled } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import lazyComponent from "discourse/lib/lazy-component";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+
+const Greeting = <template>
+  <p class="greeting" ...attributes>Hello {{@name}}</p>
+</template>;
+
+function deferredLoader() {
+  let resolve;
+  let calls = 0;
+  const promise = new Promise((r) => (resolve = r));
+  return {
+    loader: () => {
+      calls++;
+      return promise;
+    },
+    resolve: () => resolve({ default: Greeting }),
+    get calls() {
+      return calls;
+    },
+  };
+}
+
+module("Integration | Lib | lazy-component", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("shows a delayed spinner, then renders the component with its arguments and attributes", async function (assert) {
+    const deferred = deferredLoader();
+    const LazyGreeting = lazyComponent(deferred.loader);
+
+    const renderPromise = render(
+      <template><LazyGreeting class="extra" @name="Sam" /></template>
+    );
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.dom(".loading-container.--delayed .spinner").exists();
+    assert.dom(".greeting").doesNotExist();
+
+    deferred.resolve();
+    await renderPromise;
+
+    assert.dom(".spinner").doesNotExist();
+    assert.dom(".greeting.extra").hasText("Hello Sam");
+  });
+
+  test("renders nothing while loading when `loading` is null", async function (assert) {
+    const deferred = deferredLoader();
+    const LazyGreeting = lazyComponent(deferred.loader, { loading: null });
+
+    const renderPromise = render(
+      <template>
+        <div class="host"><LazyGreeting @name="Sam" /></div>
+      </template>
+    );
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.dom(".host").hasNoText();
+    assert.dom(".spinner").doesNotExist();
+
+    deferred.resolve();
+    await renderPromise;
+
+    assert.dom(".greeting").hasText("Hello Sam");
+  });
+
+  test("renders a custom loading component", async function (assert) {
+    const deferred = deferredLoader();
+    const Loading = <template><span class="custom-loading" /></template>;
+    const LazyGreeting = lazyComponent(deferred.loader, { loading: Loading });
+
+    const renderPromise = render(<template><LazyGreeting /></template>);
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.dom(".custom-loading").exists();
+
+    deferred.resolve();
+    await renderPromise;
+
+    assert.dom(".custom-loading").doesNotExist();
+  });
+
+  test("keeps arguments reactive", async function (assert) {
+    const deferred = deferredLoader();
+    const LazyGreeting = lazyComponent(deferred.loader);
+    deferred.resolve();
+
+    const name = tracked("Sam");
+
+    await render(<template><LazyGreeting @name={{name.value}} /></template>);
+    assert.dom(".greeting").hasText("Hello Sam");
+
+    name.value = "Alex";
+    await settled();
+    assert.dom(".greeting").hasText("Hello Alex");
+  });
+
+  test("loads once and renders straight away after that", async function (assert) {
+    const deferred = deferredLoader();
+    const LazyGreeting = lazyComponent(deferred.loader);
+    deferred.resolve();
+
+    const show = tracked(true);
+
+    await render(
+      <template>{{#if show.value}}<LazyGreeting @name="Sam" />{{/if}}</template>
+    );
+
+    show.value = false;
+    await settled();
+    show.value = true;
+    await rerender();
+
+    assert.dom(".spinner").doesNotExist();
+    assert.dom(".greeting").hasText("Hello Sam");
+    assert.strictEqual(deferred.calls, 1, "calls the loader once");
+  });
+});

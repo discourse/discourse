@@ -59,21 +59,48 @@ module Chat
       SQL
     end
 
+    def self.allowed_channels(guardian)
+      return Chat::Channel.none if !guardian.can_chat?
+
+      categories =
+        DiscoursePluginRegistry.apply_modifier(
+          :chat_channel_fetcher_category_channels_query,
+          allowed_categories(guardian).secured(guardian).where(
+            "categories.id = chat_channels.chatable_id",
+          ),
+          guardian,
+        )
+      direct_messages =
+        Chat::DirectMessageUser.where(user_id: guardian.user&.id).where(
+          "direct_message_users.direct_message_channel_id = chat_channels.chatable_id",
+        )
+
+      Chat::Channel.where(<<~SQL)
+        (chat_channels.chatable_type = 'Category' AND #{Notification::Feed.exists(categories)})
+        OR (chat_channels.chatable_type = 'DirectMessage' AND #{Notification::Feed.exists(direct_messages)})
+      SQL
+    end
+
+    def self.allowed_categories(guardian)
+      if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
+        Category.secured(guardian)
+      else
+        Category.post_create_allowed(guardian)
+      end
+    end
+
     def self.generate_allowed_channel_ids_sql(guardian, exclude_dm_channels: false)
-      category_scope =
-        if guardian.anonymous? && Chat.anonymous_public_channel_access_allowed?
-          Category.secured(guardian)
-        else
-          Category.post_create_allowed(guardian)
-        end
+      category_channel_sql =
+        allowed_categories(guardian).joins(
+          "INNER JOIN chat_channels ON chat_channels.chatable_id = categories.id AND chat_channels.chatable_type = 'Category'",
+        ).select("chat_channels.id")
 
       category_channel_sql =
-        category_scope
-          .joins(
-            "INNER JOIN chat_channels ON chat_channels.chatable_id = categories.id AND chat_channels.chatable_type = 'Category'",
-          )
-          .select("chat_channels.id")
-          .to_sql
+        DiscoursePluginRegistry.apply_modifier(
+          :chat_channel_fetcher_category_channels_query,
+          category_channel_sql,
+          guardian,
+        ).to_sql
 
       dm_channel_sql = ""
 
@@ -143,7 +170,8 @@ module Chat
 
       channels = channels.where(status: options[:status]) if options[:status].present?
 
-      if options[:chatable_id].present? && options[:chatable_type].present?
+      if options[:chatable_id].present? &&
+           Chat::Channel.public_channel_chatable_types.include?(options[:chatable_type])
         filter_chatable = options[:chatable_type].constantize&.find_by_id(options[:chatable_id])
         if filter_chatable.present? && guardian.can_see_chatable?(filter_chatable)
           chatable_ids =
@@ -261,7 +289,7 @@ module Chat
           options.merge(include_archives: true, filter_on_category_name: true),
         )
 
-      channels = channels.includes(:pinned_messages) if SiteSetting.chat_pinned_messages
+      channels = channels.includes(:pinned_messages)
       channels = channels.to_a
       preload_custom_fields_for(channels)
       channels
@@ -308,7 +336,7 @@ module Chat
           )
 
       query = query.includes(chatable: [{ users: :user_status }]) if SiteSetting.enable_user_status
-      query = query.includes(:pinned_messages) if SiteSetting.chat_pinned_messages
+      query = query.includes(:pinned_messages)
 
       if options[:filter]
         filter_term = options[:filter].downcase

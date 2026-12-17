@@ -2,6 +2,7 @@
 
 describe DiscourseAi::Translation::PostLocaleDetector do
   before { enable_current_plugin }
+
   describe ".detect_locale" do
     fab!(:post) { Fabricate(:post, cooked: "Hello world", locale: nil) }
 
@@ -30,6 +31,16 @@ describe DiscourseAi::Translation::PostLocaleDetector do
       expect { described_class.detect_locale(post) }.to change { post.reload.locale }.from(nil).to(
         "zh_CN",
       )
+    end
+
+    it "destroys localizations in the detected language" do
+      language_detector_stub({ text: post.cooked, locale: "zh_CN", post: })
+      Fabricate(:post_localization, post:, locale: "zh_TW")
+      ja_localization = Fabricate(:post_localization, post:, locale: "ja")
+
+      described_class.detect_locale(post)
+
+      expect(post.localizations.reload).to contain_exactly(ja_localization)
     end
 
     it "returns site default locale if post is empty" do

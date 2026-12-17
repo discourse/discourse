@@ -7,7 +7,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ThemesGridCard from "./themes-grid-card";
+import ThemesGridCard from "./themes-grid-card.gjs";
 
 const FILTER_MINIMUM = 8;
 
@@ -19,6 +19,9 @@ export default class ThemesGrid extends Component {
         return -1;
       } else if (b.get("default")) {
         return 1;
+      }
+      if (a.id < 0 && b.id < 0) {
+        return a.id - b.id;
       }
       if (a.id < 0) {
         return a.id;
@@ -38,11 +41,10 @@ export default class ThemesGrid extends Component {
   }
 
   get showInstallMoreThemesCard() {
-    if (this.args.themes.length !== 2) {
-      return false;
-    }
-
-    return this.args.themes.every((theme) => theme.system);
+    return (
+      this.args.themes.length > 0 &&
+      this.args.themes.every((theme) => theme.system)
+    );
   }
 
   get dropdownOptions() {
@@ -63,16 +65,16 @@ export default class ThemesGrid extends Component {
   <template>
     <DFilterControls
       @array={{this.sortedThemes}}
-      @minItemsForFilter={{FILTER_MINIMUM}}
-      @searchableProps={{this.searchableProps}}
       @dropdownOptions={{this.dropdownOptions}}
       @inputPlaceholder={{this.inputPlaceholder}}
+      @minItemsForFilter={{FILTER_MINIMUM}}
       @noResultsMessage={{i18n "admin.customize.theme.no_themes_found"}}
+      @searchableProps={{this.searchableProps}}
     >
       <:content as |themes|>
         <div class="themes-cards-container">
           {{#each themes as |theme|}}
-            <ThemesGridCard @theme={{theme}} @allThemes={{@themes}} />
+            <ThemesGridCard @allThemes={{@themes}} @theme={{theme}} />
           {{/each}}
           {{#if this.showInstallMoreThemesCard}}
             <AdminConfigAreaCard class="theme-card --install-more">
@@ -93,9 +95,9 @@ export default class ThemesGrid extends Component {
                 <div class="theme-card__footer">
                   <DButton
                     class="btn-primary theme-card__install-button"
-                    @label="admin.config_areas.themes_and_components.themes.install"
-                    @icon="upload"
                     @action={{@openInstallModal}}
+                    @icon="upload"
+                    @label="admin.config_areas.themes_and_components.themes.install"
                   />
                 </div>
               </:content>

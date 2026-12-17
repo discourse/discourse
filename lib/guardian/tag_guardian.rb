@@ -3,6 +3,7 @@
 module TagGuardian
   def can_see_tag?(tag)
     return false if !SiteSetting.tagging_enabled
+    return false if !tag
     return false if hidden_tag_names.include?(tag.name)
     true
   end
@@ -16,7 +17,7 @@ module TagGuardian
   end
 
   def can_edit_tag?(tag)
-    can_edit_tag_names? && can_see_tag?(tag)
+    can_edit_tag_names? && can_see_tag?(tag) && tag_in_accessible_category?(tag)
   end
 
   def can_tag_topics?
@@ -35,6 +36,10 @@ module TagGuardian
     is_staff? && SiteSetting.tagging_enabled
   end
 
+  def can_delete_tag?(tag)
+    can_admin_tags? && tag_in_accessible_category?(tag)
+  end
+
   def can_admin_tag_groups?
     is_staff? && SiteSetting.tagging_enabled
   end
@@ -50,5 +55,14 @@ module TagGuardian
       else
         []
       end
+  end
+
+  private
+
+  # A tag restricted to categories can only be changed by users who can see one of them.
+  def tag_in_accessible_category?(tag)
+    return true if is_admin?
+
+    DiscourseTagging.filter_visible_in_accessible_categories(Tag.where(id: tag.id), self).exists?
   end
 end

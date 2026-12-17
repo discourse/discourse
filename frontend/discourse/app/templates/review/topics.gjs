@@ -1,25 +1,13 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
+import ReviewableNav from "discourse/components/reviewable/nav";
 import ReviewableClaimedTopic from "discourse/components/reviewable-claimed-topic";
 import TopicStatus from "discourse/components/topic-status";
-import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
-import DNavItem from "discourse/ui-kit/d-nav-item";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <DHorizontalOverflowNav @ariaLabel="Review" class="reviewable-title">
-    <DNavItem @route="review.index" @label="review.view_all" />
-    <DNavItem @route="review.topics" @label="review.grouped_by_topic" />
-    {{#if @controller.currentUser.admin}}
-      <DNavItem
-        @route="review.settings"
-        @label="review.settings.title"
-        @icon="wrench"
-      />
-    {{/if}}
-  </DHorizontalOverflowNav>
+  <ReviewableNav />
 
   {{#if @controller.reviewableTopics.content}}
     <table class="reviewable-topics">
@@ -50,14 +38,14 @@ export default <template>
             </td>
             <td class="reviewable-details">
               <ReviewableClaimedTopic
-                @topicId={{rt.id}}
                 @claimedBy={{rt.claimed_by}}
                 @onClaim={{fn (mut rt.claimed_by)}}
+                @topicId={{rt.id}}
               />
               <LinkTo
-                @route="review.index"
-                @query={{hash topic_id=rt.id}}
                 class="btn btn-primary btn-small"
+                @query={{hash topic_id=rt.id}}
+                @route="review.index"
               >
                 {{dIcon "list"}}
                 <span>{{i18n "review.topics.details"}}</span>

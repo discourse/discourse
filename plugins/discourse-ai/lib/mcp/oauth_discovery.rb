@@ -23,6 +23,12 @@ module DiscourseAi
               default_well_known_url(server.url, "oauth-protected-resource")
 
           resource_metadata = get_json!(server, resource_metadata_url)
+          resource = resource_metadata["resource"].presence
+          if resource.present? && resource != server.url
+            raise DiscourseAi::Mcp::Client::Error,
+                  I18n.t("discourse_ai.mcp_servers.errors.oauth_discovery_failed")
+          end
+
           issuer =
             Array(resource_metadata["authorization_servers"]).first ||
               resource_metadata["authorization_server"]
@@ -51,7 +57,7 @@ module DiscourseAi
           validate_discovered_url!(registration_endpoint) if registration_endpoint.present?
 
           Result.new(
-            resource: resource_metadata["resource"].presence || server.url,
+            resource: server.url,
             resource_metadata_url: resource_metadata_url,
             issuer: auth_server_metadata["issuer"].presence || issuer,
             authorization_endpoint: authorization_endpoint,
@@ -109,8 +115,8 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: true,
-            open_timeout: server.timeout_seconds,
             read_timeout: server.timeout_seconds,
+            total_timeout: server.timeout_seconds,
           ) do |http|
             request = FinalDestination::HTTP::Get.new(uri.request_uri)
             request["Accept"] = "application/json"
@@ -140,7 +146,7 @@ module DiscourseAi
           end
 
           AiMcpServer.validate_hostname_public!(uri.hostname)
-        rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+        rescue SocketError, Timeout::Error, URI::InvalidURIError
           raise DiscourseAi::Mcp::Client::Error,
                 I18n.t("discourse_ai.mcp_servers.errors.oauth_discovery_failed")
         end

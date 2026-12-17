@@ -137,6 +137,10 @@
   background: var(--d-content-background);
   padding-bottom: 60px;
 
+  .user-profile-flagged-notice {
+    display: block;
+  }
+
   .about {
     width: 100%;
     margin-bottom: 0;
@@ -301,38 +305,19 @@
       }
 
       @include viewport.from(md) {
-        align-self: center;
-        max-width: 13.5em;
+        align-self: start;
         margin-left: 0.5em;
-
-        .btn {
-          min-width: 9em;
-          width: 100%;
-        }
       }
 
-      ul {
+      .user-profile-controls {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5em;
         list-style-type: none;
         margin: 0 0 0.5em 0;
 
-        @include viewport.until(md) {
-          li,
-          > span {
-            display: flex;
-            flex: 1 1 45%;
-
-            button,
-            a {
-              width: 100%;
-            }
-
-            .select-kit.dropdown-select-box.user-notifications-dropdown {
-              width: 100%;
-            }
-          }
+        @include viewport.until(sm) {
+          justify-content: center;
         }
       }
     }
@@ -364,7 +349,7 @@
             max-width: unset;
             flex: 1 2 min-content;
 
-            > ul {
+            .user-profile-controls {
               flex-wrap: wrap;
               margin-left: auto;
               justify-content: end;
@@ -424,10 +409,6 @@
         .avatar-flair {
           bottom: 8px;
           right: 2px;
-
-          .d-icon {
-            font-size: var(--font-0);
-          }
         }
       }
     }
@@ -475,15 +456,15 @@
   }
 
   .warnings-received {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .deleted-posts {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .silencings {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .suspensions {
@@ -563,11 +544,27 @@
 }
 
 .avatar-selector {
-  --label-max-width: 300px;
+  --avatar-choice-size: 48px;
+
+  &__placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--avatar-choice-size);
+    height: var(--avatar-choice-size);
+    border-radius: 50%;
+    background: var(--primary-low);
+    color: var(--primary-medium);
+  }
+
+  .selectable-avatar[aria-current="true"] {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+  }
 
   .avatar-choice {
     display: grid;
-    grid-template-columns: 2em 1fr auto;
+    grid-template-columns: 2em minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
     align-items: center;
 
@@ -584,7 +581,7 @@
     }
 
     button {
-      margin-left: auto;
+      margin-inline-start: auto;
     }
 
     label a {
@@ -595,22 +592,34 @@
   label.radio {
     display: flex;
     align-items: center;
-    max-width: var(--label-max-width);
-    margin: 0 0.5em 0 0;
+    gap: 0.75em;
+    min-width: 0;
+    margin: 0;
+    margin-inline-end: 0.5em;
     padding: 0;
 
-    .avatar {
+    .avatar,
+    .avatar-placeholder {
       flex: 0 0 auto;
-      margin: 0 0.75em 0 0;
     }
+
+    .avatar-placeholder {
+      width: var(--avatar-choice-size);
+    }
+  }
+
+  .avatar-uploader {
+    display: contents;
+  }
+
+  .error,
+  .warning {
+    margin: 0;
+    grid-column: 2 / -1;
   }
 
   .error {
     color: var(--danger);
-    margin: 0;
-    max-width: calc(var(--label-max-width) - 20px);
-    grid-column-start: 2;
-    grid-column-end: 3;
   }
 }
 
@@ -637,7 +646,7 @@
   margin-bottom: 2em;
 }
 
-.stats-title {
+:where(body:not(.uc-user-profile-redesign)) .stats-title {
   text-transform: uppercase;
   margin-bottom: 10px;
   width: 100%;
@@ -780,6 +789,10 @@
     .control-group {
       margin-bottom: 2em;
     }
+
+    fieldset.control-group {
+      min-inline-size: 0;
+    }
   }
 
   #control-chat_quick_reactions_custom .form-kit__control-custom {
@@ -794,6 +807,10 @@
   input.user-selector,
   .user-chooser {
     width: 100%;
+  }
+
+  .select-kit.multi-select {
+    max-width: 100%;
   }
 
   textarea {
@@ -1422,7 +1439,8 @@
 .control-group[data-setting-name="user-user-fields"] {
   .user-field.text,
   .user-field.textarea,
-  .user-field.date {
+  .user-field.date,
+  .user-field.number {
     .controls {
       display: flex;
       flex-direction: column;

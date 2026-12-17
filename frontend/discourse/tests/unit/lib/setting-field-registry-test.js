@@ -1,4 +1,7 @@
+import "discourse/admin/lib/setting-field-types";
 import { module, test } from "qunit";
+import ColorListControl from "discourse/admin/components/setting-field/color-list";
+import IpAddressListControl from "discourse/admin/components/setting-field/ip-address-list";
 import CategoryControl from "discourse/components/setting-field/category";
 import CategoryListControl from "discourse/components/setting-field/category-list";
 import CompactListControl from "discourse/components/setting-field/compact-list";
@@ -69,6 +72,19 @@ module("Unit | Lib | setting-field-registry", function () {
           .renderer,
         CompactListControl
       );
+      assert.strictEqual(
+        resolveSettingFieldType({ type: "list", list_type: "ip_address" })
+          .renderer,
+        IpAddressListControl
+      );
+    });
+
+    test("a color list resolves to the admin color list control", function (assert) {
+      const resolved = resolveSettingFieldType({
+        type: "list",
+        list_type: "color",
+      });
+      assert.strictEqual(resolved.renderer, ColorListControl);
     });
 
     test("resolves a first-class list type without a list_type discriminator", function (assert) {
@@ -86,35 +102,6 @@ module("Unit | Lib | setting-field-registry", function () {
       assert.strictEqual(
         resolveSettingFieldType({ type: "group" }).renderer,
         GroupControl
-      );
-    });
-
-    test("the converted types are admin-ready, the fallback never is", function (assert) {
-      for (const type of [
-        "string",
-        "float",
-        "username",
-        "email",
-        "textarea",
-        "password",
-        "enum",
-        "locale_enum",
-        "category",
-        "group",
-        "tag_list",
-        "tag_group_list",
-        "icon",
-      ]) {
-        assert.true(
-          resolveSettingFieldType({ type }).adminReady,
-          `${type} renders with FormKit on the admin page`
-        );
-      }
-
-      assert.strictEqual(
-        resolveSettingFieldType({ type: "not_a_real_type" }).adminReady,
-        undefined,
-        "types without an explicit entry keep their legacy control instead of degrading to a bare text input"
       );
     });
   });

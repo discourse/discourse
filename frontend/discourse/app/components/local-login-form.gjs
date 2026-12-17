@@ -1,14 +1,11 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
-import ForgotPassword from "discourse/components/modal/forgot-password";
 import SecondFactorForm from "discourse/components/second-factor-form";
 import SecurityKeyForm from "discourse/components/security-key-form";
 import valueEntered from "discourse/helpers/value-entered";
@@ -24,8 +21,6 @@ import { i18n } from "discourse-i18n";
 
 export default class LocalLoginForm extends Component {
   @service login;
-  @service modal;
-  @service siteSettings;
 
   @tracked maskPassword = true;
   @tracked processingEmailLink = false;
@@ -125,10 +120,9 @@ export default class LocalLoginForm extends Component {
   }
 
   @action
-  loginOnEnter(event) {
-    if (event.key === "Enter") {
-      this.args.login();
-    }
+  submit(event) {
+    event.preventDefault();
+    this.args.login();
   }
 
   @action
@@ -141,28 +135,6 @@ export default class LocalLoginForm extends Component {
   showCodeLogin(event) {
     event?.preventDefault();
     this.args.onShowCodeLogin();
-  }
-
-  @action
-  handleForgotPassword(event) {
-    event?.preventDefault();
-
-    let filledLoginName = this.args.loginName;
-
-    // no spaces, at least one dot, one @ with one or more characters before & after
-    const likelyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-      filledLoginName?.trim()
-    );
-
-    if (this.siteSettings.hide_email_address_taken && !likelyEmail) {
-      filledLoginName = null;
-    }
-
-    this.modal.show(ForgotPassword, {
-      model: {
-        emailOrUsername: filledLoginName,
-      },
-    });
   }
 
   @action
@@ -182,23 +154,22 @@ export default class LocalLoginForm extends Component {
   }
 
   <template>
-    <form id="login-form" method="post">
-      <div id="credentials" class={{this.credentialsClass}}>
+    <form id="login-form" method="post" novalidate {{on "submit" this.submit}}>
+      <div class={{this.credentialsClass}} id="credentials">
         <div class="input-group" {{didInsert this.passkeyConditionalLogin}}>
           <Input
-            {{on "focusin" this.scrollInputIntoView}}
-            @value={{@loginName}}
-            @type="email"
-            id="login-account-name"
-            class={{valueEntered @loginName}}
+            autocapitalize="off"
             autocomplete={{if @canUsePasskeys "username webauthn" "username"}}
             autocorrect="off"
-            autocapitalize="off"
-            disabled={{@showSecondFactor}}
             autofocus="autofocus"
-            tabindex="1"
+            class={{valueEntered @loginName}}
+            disabled={{@showSecondFactor}}
+            id="login-account-name"
+            inputmode="email"
+            @type="text"
+            @value={{@loginName}}
+            {{on "focusin" this.scrollInputIntoView}}
             {{on "input" @loginNameChanged}}
-            {{on "keydown" this.loginOnEnter}}
           />
           <label class="alt-placeholder" for="login-account-name">
             {{i18n "login.email_placeholder"}}
@@ -206,8 +177,8 @@ export default class LocalLoginForm extends Component {
           {{#if @canLoginLocalWithEmail}}
             {{#if @onShowCodeLogin}}
               <a
+                aria-disabled={{if @loginDisabled "true"}}
                 href
-                tabindex="3"
                 id="one-time-code-link"
                 {{on "click" this.showCodeLogin}}
               >
@@ -215,9 +186,8 @@ export default class LocalLoginForm extends Component {
               </a>
             {{else}}
               <a
-                href
                 class={{if @loginName "" "no-login-filled"}}
-                tabindex="3"
+                href
                 id="email-login-link"
                 {{on "click" this.emailLogin}}
               >
@@ -228,18 +198,16 @@ export default class LocalLoginForm extends Component {
         </div>
         <div class="input-group">
           <DPasswordField
-            {{on "focusin" this.scrollInputIntoView}}
-            {{on "keydown" this.loginOnEnter}}
-            {{on "input" @loginPasswordChanged}}
+            autocomplete="current-password"
+            class={{valueEntered @loginPassword}}
+            disabled={{this.disableLoginFields}}
+            id="login-account-password"
+            maxlength="200"
+            type={{if this.maskPassword "password" "text"}}
             value={{@loginPassword}}
             @capsLockOn={{this.capsLockOn}}
-            type={{if this.maskPassword "password" "text"}}
-            disabled={{this.disableLoginFields}}
-            autocomplete="current-password"
-            maxlength="200"
-            tabindex="1"
-            id="login-account-password"
-            class={{valueEntered @loginPassword}}
+            {{on "focusin" this.scrollInputIntoView}}
+            {{on "input" @loginPasswordChanged}}
           />
           <label class="alt-placeholder" for="login-account-password">
             {{i18n "login.password"}}
@@ -248,15 +216,13 @@ export default class LocalLoginForm extends Component {
             <DTogglePasswordMask
               @maskPassword={{this.maskPassword}}
               @togglePasswordMask={{this.togglePasswordMask}}
-              tabindex="3"
             />
           {{/if}}
           <div class="login__password-links">
             <a
               href
               id="forgot-password-link"
-              tabindex="2"
-              {{on "click" this.handleForgotPassword}}
+              {{on "click" @handleForgotPassword}}
             >
               {{i18n "forgot_password.action"}}
             </a>
@@ -268,31 +234,30 @@ export default class LocalLoginForm extends Component {
       </div>
       {{#if this.showSecondFactorForm}}
         <SecondFactorForm
+          @backupEnabled={{@backupEnabled}}
+          @isLogin={{true}}
           @secondFactorMethod={{@secondFactorMethod}}
           @secondFactorToken={{@secondFactorToken}}
-          @backupEnabled={{@backupEnabled}}
           @totpEnabled={{@totpEnabled}}
-          @isLogin={{true}}
         >
           {{#if @showSecurityKey}}
             <SecurityKeyForm
-              @setShowSecurityKey={{fn (mut @showSecurityKey)}}
-              @setShowSecondFactor={{fn (mut @showSecondFactor)}}
-              @setSecondFactorMethod={{fn (mut @secondFactorMethod)}}
-              @backupEnabled={{@backupEnabled}}
-              @totpEnabled={{@totpEnabled}}
-              @otherMethodAllowed={{@otherMethodAllowed}}
               @action={{this.authenticateSecurityKey}}
+              @backupEnabled={{@backupEnabled}}
+              @otherMethodAllowed={{@otherMethodAllowed}}
+              @setSecondFactorMethod={{fn (mut @secondFactorMethod)}}
+              @setShowSecondFactor={{fn (mut @showSecondFactor)}}
+              @setShowSecurityKey={{fn (mut @showSecurityKey)}}
+              @totpEnabled={{@totpEnabled}}
             />
           {{else}}
             <DSecondFactorInput
-              {{on "keydown" this.loginOnEnter}}
-              {{on "focusin" this.scrollInputIntoView}}
+              id="login-second-factor"
+              value={{@secondFactorToken}}
               @onChange={{fn (mut @secondFactorToken)}}
               @onFill={{this.filledSecondFactorToken}}
               @secondFactorMethod={{@secondFactorMethod}}
-              value={{@secondFactorToken}}
-              id="login-second-factor"
+              {{on "focusin" this.scrollInputIntoView}}
             />
           {{/if}}
         </SecondFactorForm>

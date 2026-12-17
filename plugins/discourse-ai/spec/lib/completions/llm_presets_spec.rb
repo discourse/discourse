@@ -4,97 +4,143 @@ RSpec.describe DiscourseAi::Completions::LlmPresets do
   before { described_class.reset_cache! }
   after { described_class.reset_cache! }
 
-  describe ".find_model" do
-    it "carries provider_params through for models that need them, e.g. adaptive thinking" do
-      model = described_class.find_model("anthropic", "claude-opus-4-7")
+  describe ".find_provider" do
+    it "configures adaptive thinking and base pricing for the Claude presets" do
+      models = described_class.find_provider("anthropic")[:models]
 
-      expect(model[:provider_params]).to eq(enable_reasoning: true, adaptive_thinking: true)
-    end
-
-    it "omits provider_params for models that don't need any" do
-      model = described_class.find_model("anthropic", "claude-sonnet-4-6")
-
-      expect(model).not_to have_key(:provider_params)
-    end
-
-    it "uses the Gemini Interactions API for all Google models" do
-      preset = described_class.find_provider("google")
-
-      expect(preset).to include(
-        provider: "gemini_interactions",
-        endpoint: "https://generativelanguage.googleapis.com/v1/interactions",
+      expect(models).to all(
+        include(
+          tokens: 1_000_000,
+          max_output_tokens: 128_000,
+          vision_enabled: true,
+          provider_params: {
+            enable_reasoning: true,
+            adaptive_thinking: true,
+          },
+        ),
       )
-      expect(preset[:models].pluck(:name)).to eq(%w[gemini-3.1-pro-preview gemini-3.6-flash])
-      expect(preset[:models].first[:endpoint]).to eq(
-        "https://generativelanguage.googleapis.com/v1beta/interactions",
-      )
-      expect(preset[:models].last).not_to have_key(:endpoint)
-    end
-
-    it "includes a Google Vertex AI preset" do
-      preset = described_class.find_provider("google_vertex_ai")
-      model = preset[:models].first
-
-      expect(preset[:provider]).to eq("google_vertex_ai")
-      expect(preset[:tokenizer]).to eq(DiscourseAi::Tokenizer::GeminiTokenizer)
-      expect(model).to include(
-        name: "google/gemini-3-flash",
-        display_name: "Gemini 3 Flash (Vertex)",
-      )
-      expect(model[:provider_params]).to include(region: "global")
-    end
-
-    it "includes the current GPT-5.6 family with pricing and capabilities" do
-      preset = described_class.find_provider("open_ai")
-
-      expect(preset[:models]).to eq(
+      expect(
+        models.pluck(:name, :input_cost, :cached_input_cost, :cache_write_cost, :output_cost),
+      ).to eq(
         [
-          {
-            name: "gpt-5.6-sol",
-            tokens: 1_050_000,
-            display_name: "GPT-5.6 Sol",
-            max_output_tokens: 128_000,
-            input_cost: 5.0,
-            cached_input_cost: 0.50,
-            cache_write_cost: 6.25,
-            output_cost: 30.0,
-            vision_enabled: true,
-            endpoint: "https://api.openai.com/v1/responses",
-          },
-          {
-            name: "gpt-5.6-terra",
-            tokens: 1_050_000,
-            display_name: "GPT-5.6 Terra",
-            max_output_tokens: 128_000,
-            input_cost: 2.50,
-            cached_input_cost: 0.25,
-            cache_write_cost: 3.125,
-            output_cost: 15.0,
-            vision_enabled: true,
-            endpoint: "https://api.openai.com/v1/responses",
-          },
-          {
-            name: "gpt-5.6-luna",
-            tokens: 1_050_000,
-            display_name: "GPT-5.6 Luna",
-            max_output_tokens: 128_000,
-            input_cost: 1.0,
-            cached_input_cost: 0.10,
-            cache_write_cost: 1.25,
-            output_cost: 6.0,
-            vision_enabled: true,
-            endpoint: "https://api.openai.com/v1/responses",
-          },
+          ["claude-sonnet-5-5", 2.0, 0.10, 2.50, 10.0],
+          ["claude-haiku-5-5", 0.10, 0.01, 0.125, 0.50],
+          ["claude-opus-5-5", 4.0, 0.20, 5.0, 20.0],
+          ["claude-fable-5-2", 8.0, 0.20, 10.0, 40.0],
         ],
       )
     end
 
-    it "marks every Anthropic model known to require adaptive-only thinking" do
-      %w[claude-opus-4-7 claude-opus-4-8 claude-sonnet-5].each do |name|
-        model = described_class.find_model("anthropic", name)
-        expect(model[:provider_params]).to eq(enable_reasoning: true, adaptive_thinking: true),
-        "expected #{name} preset to require adaptive thinking"
-      end
+    it "uses the beta Gemini Interactions API for all Google models" do
+      preset = described_class.find_provider("google")
+
+      expect(preset).to include(
+        provider: "gemini_interactions",
+        endpoint: "https://generativelanguage.googleapis.com/v1beta/interactions",
+      )
+      expect(preset[:models]).to all(
+        include(tokens: 1_048_576, max_output_tokens: 65_536, vision_enabled: true),
+      )
+      expect(preset[:models].pluck(:name, :input_cost, :cached_input_cost, :output_cost)).to eq(
+        [
+          ["gemini-4-hydrogen", 1.50, 0.075, 7.50],
+          ["gemini-3.5-flash-lite", 0.30, 0.03, 2.50],
+          ["gemini-4-neon", 3.0, 0.15, 15.0],
+          ["gemini-4-carbon", 4.0, 0.20, 20.0],
+        ],
+      )
+      expect(preset[:models]).to all(satisfy { |model| !model.key?(:endpoint) })
+    end
+
+    it "uses Gemini 4 Hydrogen with global Vertex AI pricing" do
+      preset = described_class.find_provider("google_vertex_ai")
+      model = preset[:models].sole
+
+      expect(preset[:provider]).to eq("google_vertex_ai")
+      expect(preset[:tokenizer]).to eq(DiscourseAi::Tokenizer::GeminiTokenizer)
+      expect(model).to include(
+        name: "google/gemini-4-hydrogen",
+        display_name: "Gemini 4 Hydrogen (Vertex)",
+        tokens: 1_048_576,
+        max_output_tokens: 65_536,
+        vision_enabled: true,
+        input_cost: 1.50,
+        cached_input_cost: 0.075,
+        output_cost: 7.50,
+      )
+      expect(model[:provider_params]).to include(region: "global")
+    end
+
+    it "uses the Responses API and standard base rates for GPT-6 models" do
+      models = described_class.find_provider("open_ai")[:models]
+
+      expect(models).to all(
+        include(
+          tokens: 1_050_000,
+          max_output_tokens: 128_000,
+          vision_enabled: true,
+          endpoint: "https://api.openai.com/v1/responses",
+        ),
+      )
+      expect(
+        models.pluck(
+          :name,
+          :display_name,
+          :input_cost,
+          :cached_input_cost,
+          :cache_write_cost,
+          :output_cost,
+        ),
+      ).to eq(
+        [
+          ["gpt-6.2-sol", "GPT-6.2 Sol", 2.0, 0.10, 2.50, 10.0],
+          ["gpt-6-luna", "GPT-6 Luna", 0.10, 0.01, 0.125, 0.50],
+          ["gpt-6.3-astra", "GPT-6.3 Astra", 8.0, 0.40, 10.0, 40.0],
+        ],
+      )
+    end
+
+    it "includes the selected OpenRouter models with limits and pricing" do
+      models = described_class.find_provider("open_router")[:models]
+
+      expect(models).to all(include(vision_enabled: true))
+      expect(
+        models.pluck(
+          :name,
+          :tokens,
+          :max_output_tokens,
+          :input_cost,
+          :cached_input_cost,
+          :output_cost,
+        ),
+      ).to eq(
+        [
+          ["z-ai/glm-5.3-flash", 1_048_576, 131_072, 0.074, 0.020, 0.24],
+          ["deepseek/deepseek-v4.1-flash-1214", 1_048_576, 393_216, 0.15, 0.003, 0.60],
+          ["moonshotai/kimi-k3.1-pro", 770_000, 693_000, 0.21, 0.18, 8.10],
+          ["tencent/hy4-flash", 1_048_576, 65_536, 0.07, 0.003, 0.281],
+          ["minimax/minimax-m3.1-flash", 1_048_576, 524_288, 0.075, 0.0075, 0.30],
+        ],
+      )
+    end
+  end
+
+  describe ".find_model" do
+    it "omits provider parameters for models that do not need any" do
+      model = described_class.find_model("google", "gemini-4-carbon")
+      expect(model).not_to have_key(:provider_params)
+    end
+  end
+
+  describe ".all" do
+    it "matches the English model description keys" do
+      keys = I18n.t("js.discourse_ai.llms.model_description", locale: :en).keys.map(&:to_s)
+      model_keys =
+        described_class.all.flat_map do |preset|
+          preset[:models].map { |model| "#{preset[:id]}-#{model[:name]}".gsub(%r{[./:]}, "-") }
+        end
+
+      expect(keys).to match_array(["none", *model_keys])
     end
   end
 end

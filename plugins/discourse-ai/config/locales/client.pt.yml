@@ -16,6 +16,12 @@ pt:
         categories:
           discourse_ai: "Discourse AI"
       dashboard:
+        ask_ai:
+          reports:
+            retry_questions: "Tentar novamente"
+          date: "Data"
+          outcomes:
+            failed: "Falhado"
         emotion:
           title: "Emoção"
         reports:
@@ -67,14 +73,38 @@ pt:
               label: "Responder"
     discourse_ai:
       title: "IA"
+      review_assessment:
+        outcome_spam: "Lixo Eletrónico"
+      review_bulk:
+        refresh: "Atualizar"
+        columns:
+          user: "Utilizador"
+          reason: "Motivo"
+          created: "Criado"
+          status: "Estado"
+      review_scan:
+        pagination:
+          previous: "Anterior"
+          next: "Próximo"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
         error: "Erro"
         response: "Resposta"
+      post_image_captions:
+        image_descriptions:
+          apply: "Aplicar"
       discourse_workflows:
         ai_agent:
           mode: "Modo"
+        ai_tool:
+          list_item: "Item da Lista"
+        classify:
+          text: "Texto"
+          upload_ids: "Imagens"
+          name: "Nome"
+          type: "Tipo"
+          type_score: "Pontuação"
       ai_tool_approval:
         loading: "A carregar..."
         tool: "Ação"
@@ -83,25 +113,24 @@ pt:
         reject: "Rejeitar"
         approved: "Aprovado"
         rejected: "Rejeitado"
-      default_llm:
-        title: "Modelo de LLM Predefinido"
       llm_selector:
         none: "Nenhuma"
       features:
         short_title: "Funcionalidades"
-        disabled: "(desativado)"
-        groups: "Grupos:"
-        llm:
-          one: "LLM:"
-          other: "LLMs:"
+        table:
+          status: "Estado"
+          enabled: "Ativado"
+          feature: "Funcionalidade"
+          llm: "LLM"
+          groups: "Grupos"
+        chatbot:
+          column: "Robô de Conversação"
+          places:
+            none: "Indisponível"
         no_llm: "Nenhum LLM selecionado"
         no_agent: "Não definido"
         no_groups: "Nenhuma"
         edit: "Configurações"
-        expand_list:
-          one: "(%{count} mais)"
-          other: "(%{count} mais)"
-        collapse_list: "(mostrar menos)"
         bot:
           bot: "Robô de Conversação"
           name: "Robô"
@@ -109,19 +138,19 @@ pt:
         nav:
           enabled: "Ativado"
         filters:
-          all: "Todos"
           reset: "Repor"
+        sentiment:
+          emotion: "Emoção"
+          enabled: "Ativado"
+          setting_groups:
+            emotion: "Emoção"
         summarization:
           name: "Resumos"
           topic_summaries: "Resumos de tópico"
         search:
           name: "Pesquisar"
-          discoveries: "Descobertas"
-        embeddings:
-          hyde: "HyDE"
         discord:
           name: "Integração do Discord"
-          description: "Adiciona a capacidade para procurar canais no Discord"
           search: "Procura no Discord"
         ai_helper:
           description: "Auxilia os utilizadores na interação com a comunidade, como criar tópicos, escrever artigos, e ler conteúdo"
@@ -134,6 +163,9 @@ pt:
           markdown_tables: "Gerar tabela de Marcação"
           custom_prompt: "Janela personalizada"
           translator: "Tradutor"
+        review_queue:
+          setting_groups:
+            settings: "Configurações"
         image_caption:
           setting_groups:
             settings: "Configurações"
@@ -150,7 +182,19 @@ pt:
         select_option: "Selecione uma opção..."
       translations:
         title: "Traduções"
-        category_scope: "Categorias"
+        sections:
+          advanced: "Avançado"
+        settings:
+          ai_translation_category_scope:
+            label: "Categorias"
+          ai_translation_personal_messages:
+            choices:
+              none: "Nenhuma"
+              all: "Todos"
+          content_localization_language_switcher:
+            choices:
+              none: "Ninguém"
+              all: "Todos"
         model_progress:
           detail:
             retry: "Tentar novamente"
@@ -167,6 +211,8 @@ pt:
               title: "Categorias"
             tag:
               title: "Etiquetas"
+        admin_actions:
+          enabled: "Ativado"
         stats:
           title: "Estatísticas da tradução"
           eta_minutes:
@@ -189,6 +235,8 @@ pt:
         short_title: "Spam"
         title: "Configurar manipulação do lixo eletrónico"
         select_llm: "Selecionar LLM"
+        no_llm_selected: "Nenhuma"
+        no_decision_model_selected: "Nenhuma"
         last_seven_days: "Últimos 7 Dias"
         enable: "Ativar"
         test_modal:
@@ -211,8 +259,6 @@ pt:
         successful: "Sucesso"
         failed: "Falhado"
         unknown: "Desconhecido"
-        topic_id: "Id. do Tópico"
-        post_id: "Id. da Publicação"
         time: "Hora"
         when: "Quando"
         feature: "Funcionalidade"
@@ -226,8 +272,7 @@ pt:
         post_short: "Publicação %{id}"
         duration: "Duração"
         actions: "Ações"
-        filters:
-          title: "Filtros"
+        view_details: "Detalhes"
         periods:
           day: "Últimas 24 horas"
           week: "Últimos 7 Dias"
@@ -242,6 +287,38 @@ pt:
           deleted_stage: "Eliminado"
           save: "Guardar"
       ai_agent:
+        external:
+          replies: "Respostas:"
+          bot: "Robô"
+          access: "Acesso"
+          title_model: "Modelo"
+          status: "Estado"
+          no_groups: "Nenhuma"
+          list_status:
+            disabled: "Desativado"
+            active: "Ativo"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador"
+        tool_groups:
+          moderation: "Moderação"
+          appearance: "Aparência"
+          users: "Utilizadores"
+        tool_summary:
+          more: "+%{count} mais"
+          fewer: "Mostrar menos"
+        tools_modal:
+          configured_status: "Configurada"
+          description: "Descrição"
+          group: "Grupo"
+          selected: "(%{count}) selecionados"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "selecionado"
+          mcp_server_assigned: "Atribuído(a)"
+          mcp_server_unassigned: "Não atribuído(a)"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -250,9 +327,6 @@ pt:
         user: Utilizador
         save: "Guardar"
         enabled: "Ativado?"
-        mcp_tools_modal:
-          select_all: "Selecionar tudo"
-          clear_all: "Limpar tudo"
         allowed_groups: "Grupos permitidos"
         delete: "Eliminar"
         thinking_effort_options:
@@ -282,6 +356,8 @@ pt:
         name: "Nome"
         description: "Descrição"
         summary: "Resumo"
+        select_credential: "selecionar"
+        done: "Concluído"
         save: "Guardar"
         remove_parameter: "Remover"
         parameter_required: "Necessário"
@@ -297,6 +373,51 @@ pt:
         edit: "Editar"
         delete: "Eliminar"
         embedding: "Incorporação"
+      concepts:
+        edit: "Editar"
+        seed:
+          refresh: "Atualizar"
+        delete: "Eliminar"
+        columns:
+          status: "Estado"
+          topics: "Tópicos"
+          posts: "Mensagens"
+        statuses:
+          active: "Ativo"
+        form:
+          name: "Nome"
+          description: "Descrição"
+          status: "Estado"
+        shared_topics_count:
+          one: "%{count} tópico"
+          other: "%{count} tópicos"
+        tagged_topics: "Tópicos etiquetados"
+        topic_columns:
+          topic: "Tópico"
+          primary: "Principal"
+          relevance: "Relevância"
+        primary_badge: "Principal"
+        activity:
+          views: "Visualizações"
+          posts: "Mensagens"
+          topics: "Tópicos"
+          top_topics: "Melhores tópicos"
+          participant_posts:
+            one: "%{count} mensagem"
+            other: "%{count} mensagens"
+        hierarchy:
+          topics_count:
+            one: "%{count} tópico"
+            other: "%{count} tópicos"
+          tree:
+            preset_label: "Mostrar"
+      decision_models:
+        no_preset: "Nenhuma"
+        display_name: "Nome"
+        model: "Modelo"
+        provider: "Provedor"
+        edit: "Editar"
+        delete: "Eliminar"
       mcp_servers:
         name: "Nome"
         description: "Descrição"
@@ -308,6 +429,16 @@ pt:
         delete: "Eliminar"
         tools_modal:
           required: "Necessário"
+      models:
+        name: "Nome"
+        type: "Tipo"
+        provider: "Provedor"
+        edit: "Editar"
+        select_type: "Selecionar"
+        types:
+          embedding: "Incorporação"
+        filters:
+          all: "Todos os tipos"
       llms:
         display_name: "Nome"
         provider: "Provedor"
@@ -331,8 +462,6 @@ pt:
         usage:
           ai_summarization: "Resumir"
           ai_spam: "Spam"
-        model_description:
-          anthropic-claude-opus-4-7: "O modelo mais inteligente da Anthropic"
         next:
           title: "Próximo"
         tests:
@@ -361,8 +490,16 @@ pt:
         providers:
           google: "Google"
           fake: "Personalizar"
+      ai_artifact:
+        editor:
+          version: "Versão"
+          default: "Predefinição"
+          apply: "Aplicar"
+        share: "Partilhar"
+        create_link: "Criar ligação"
+        copy_link: "Copiar hiperligação"
+        filter_all: "Todos"
       ai_bot:
-        llm: "Modelo:"
         debug_ai_modal:
           duration_label: "Duração:"
           request: "Pedido"
@@ -374,6 +511,7 @@ pt:
         share_modal:
           copy: "Copiar"
         conversations:
+          tab_label: "IA"
           today: "Hoje"
           last_7_days: "Últimos 7 Dias"
           last_30_days: "Últimos 30 Dias"
@@ -388,12 +526,24 @@ pt:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Resumir"
+          panel_title: "Resumo"
         topic:
           regenerate_summaries_option: "Resumos de tópico"
+      ai_search:
+        related_replies:
+          one: "%{count} resposta"
+          other: "%{count} respostas"
+        tabs:
+          topics: "Tópicos"
+          messages: "Mensagens"
       discobot_discoveries:
-        regular_results: "Tópicos"
-        collapse: "Colapsar"
-        tooltip:
-          actions:
-            disable: "Desativar"
+        legacy:
+          regular_results: "Tópicos"
+          collapse: "Colapsar"
+          tooltip:
+            actions:
+              disable: "Desativar"
+        search_placeholder: "Pesquisar ou perguntar à IA"
+        search_type: "IA"
+        search_messages: "Mensagens"
+        ask_ai: "IA"

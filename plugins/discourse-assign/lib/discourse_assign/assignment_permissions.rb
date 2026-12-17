@@ -5,45 +5,46 @@ module DiscourseAssign
     CATEGORY_ADDITIONAL_ASSIGN_ALLOWED_GROUPS = "additional_assign_allowed_on_groups"
 
     class << self
-      def allowed_user_ids_for_target(target)
-        ids = Set.new(admin_user_ids)
-        ids.merge(user_ids_in_groups(global_group_ids))
-        ids.merge(user_ids_in_groups(scoped_group_ids_for_category(category_id_for(target))))
-        ids.to_a
-      end
-
-      def allowed_group_ids_for_target(user, target)
-        ids = Set.new(Group.assignable(user).pluck(:id))
-        ids.merge(scoped_group_ids_for_category(category_id_for(target)))
-        ids.to_a
-      end
-
-      def assign_allowed_groups_for_target(user, target)
-        Group.visible_groups(user).where(
-          id: global_group_ids | scoped_group_ids_for_category(category_id_for(target)),
-        )
-      end
-
-      def assign_allowed_groups_for_user(user)
+      # Without a target, these are the users the assigner may assign anywhere.
+      def assignable_user_ids(target, assigner: nil)
         group_ids =
-          if user&.guardian&.can_assign_globally?
-            global_group_ids | all_scoped_group_ids
+          if target
+            global_group_ids | scoped_group_ids_for_category(category_id_for(target))
+          elsif assigner&.guardian&.can_assign_globally?
+            all_assign_allowed_group_ids
           else
-            global_group_ids | scoped_group_ids_for_user(user)
+            global_group_ids | scoped_group_ids_for_user(assigner)
           end
 
-        Group.visible_groups(user).where(id: group_ids)
+        admin_ids = User.human_users.admins.select(:id)
+        member_ids = GroupUser.where(group_id: group_ids).select(:user_id)
+        User.from("(#{admin_ids.to_sql} UNION #{member_ids.to_sql}) AS users").select(:id)
       end
 
-      def assignable_user_ids_for_user(user)
-        group_ids =
-          if user&.guardian&.can_assign_globally?
-            global_group_ids | all_scoped_group_ids
-          else
-            global_group_ids | scoped_group_ids_for_user(user)
-          end
+      def assignment_audience(target, topic:)
+        assignable_users = assignable_user_ids(target)
+        public_topic =
+          topic.regular? && topic.visible? && !topic.shared_draft? && !topic.trashed? &&
+            topic.category.present? && !topic.category.read_restricted?
+        public_target =
+          target.is_a?(Topic) ||
+            (target.post_type == Post.types[:regular] && !target.hidden? && !target.trashed?)
+        return assignable_users.pluck(:id) if public_topic && public_target
 
-        (admin_user_ids | user_ids_in_groups(group_ids)).uniq
+        User
+          .where(id: assignable_users)
+          .find_each
+          .filter_map do |user|
+            guardian = user.guardian
+            user.id if guardian.can_discover_topic?(topic) && guardian.can_see?(target)
+          end
+      end
+
+      def assignable_groups(target, assigner:)
+        groups = Group.assignable(assigner)
+        return groups if !target
+
+        groups.or(Group.where(id: scoped_group_ids_for_category(category_id_for(target))))
       end
 
       def all_assign_allowed_group_ids
@@ -76,7 +77,15 @@ module DiscourseAssign
       def scoped_group_ids_for_user(user)
         return [] if user.blank?
 
-        all_scoped_group_ids & group_ids_for(user)
+        all_scoped_group_ids & user.group_ids
+      end
+
+      def scoped_group_ids_for_categories(category_ids)
+        CategoryCustomField
+          .where(category_id: category_ids, name: CATEGORY_ADDITIONAL_ASSIGN_ALLOWED_GROUPS)
+          .pluck(:category_id, :value)
+          .to_h
+          .transform_values { |value| group_ids_from_value(value) }
       end
 
       def scoped_group_ids_for_category(category_id)
@@ -91,20 +100,6 @@ module DiscourseAssign
       end
 
       private
-
-      def group_ids_for(user)
-        user.group_ids
-      end
-
-      def admin_user_ids
-        User.human_users.admins.pluck(:id)
-      end
-
-      def user_ids_in_groups(group_ids)
-        return [] if group_ids.blank?
-
-        GroupUser.where(group_id: group_ids).pluck(:user_id)
-      end
 
       def group_ids_from_value(value)
         value.to_s.split("|").map(&:to_i).reject(&:zero?)

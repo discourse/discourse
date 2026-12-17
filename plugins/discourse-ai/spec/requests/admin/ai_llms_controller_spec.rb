@@ -343,15 +343,16 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         expect(history.subject).to eq(valid_attrs[:display_name]) # Verify subject is set to display_name
       end
 
-      it "creates a companion user when LLM is in ai_bot_enabled_llms setting" do
-        post "/admin/plugins/discourse-ai/ai-llms.json", params: { ai_llm: valid_attrs }
+      it "creates an LLM without a user while bot conversations are configured" do
+        selectable_model = Fabricate(:llm_model)
+        SiteSetting.ai_bot_enabled = true
+        SiteSetting.ai_bot_enabled_llms = selectable_model.id.to_s
 
-        created_model = LlmModel.last
+        expect do
+          post "/admin/plugins/discourse-ai/ai-llms.json", params: { ai_llm: valid_attrs }
+        end.not_to change { User.count }
 
-        SiteSetting.ai_bot_enabled_llms = created_model.id.to_s
-        created_model.toggle_companion_user
-
-        expect(created_model.reload.user_id).to be_present
+        expect(LlmModel.last.user_id).to be_nil
       end
 
       it "stores provider-specific config params" do
@@ -827,22 +828,22 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         expect(response.status).to eq(404)
       end
 
-      it "creates a companion user when LLM is added to ai_bot_enabled_llms setting" do
+      it "does not create a user when an LLM becomes selectable" do
         SiteSetting.ai_bot_enabled_llms = llm_model.id.to_s
 
-        put "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}.json",
-            params: {
-              ai_llm: update_attrs,
-            }
+        expect do
+          put "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}.json",
+              params: {
+                ai_llm: update_attrs,
+              }
+        end.not_to change { User.count }
 
-        expect(llm_model.reload.user_id).to be_present
+        expect(llm_model.reload.user_id).to be_nil
       end
 
-      it "removes the companion user when LLM is removed from ai_bot_enabled_llms setting" do
-        SiteSetting.ai_bot_enabled_llms = llm_model.id.to_s
-        llm_model.toggle_companion_user
-        expect(llm_model.reload.user_id).to be_present
-
+      it "preserves a legacy user when an LLM is no longer selectable" do
+        legacy_user = Fabricate(:user)
+        llm_model.update_columns(user_id: legacy_user.id)
         SiteSetting.ai_bot_enabled_llms = ""
 
         put "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}.json",
@@ -850,7 +851,8 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
               ai_llm: update_attrs,
             }
 
-        expect(llm_model.reload.user_id).to be_nil
+        expect(llm_model.reload.user_id).to eq(legacy_user.id)
+        expect(legacy_user.reload).to be_active
       end
     end
 
@@ -1037,6 +1039,82 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
       expect(response.parsed_body["errors"].join).to include(dependent.display_name)
     end
 
+    it "switches an agent to the site default when deleting the last model" do
+      SiteSetting.ai_bot_enabled = false
+      llm_model.destroy!
+      site_default = assign_fake_provider_to(:ai_default_llm_model)
+      expect(LlmModel.ids).to eq([site_default.id])
+      agent = Fabricate(:ai_agent, default_llm: site_default)
+      model_path = "/admin/plugins/discourse-ai/ai-llms/#{site_default.id}"
+
+      get "#{model_path}/deletion.json"
+
+      expect(response.parsed_body).to include(
+        "clear_site_default" => true,
+        "agent_names" => [agent.name],
+      )
+
+      delete "#{model_path}.json"
+
+      expect(response).to have_http_status(:conflict)
+      expect(SiteSetting.ai_default_llm_model).to eq(site_default.id.to_s)
+
+      delete "#{model_path}.json", params: { clear_site_default: true }
+      expect(response).to have_http_status(:conflict)
+      expect(agent.reload.default_llm_id).to eq(site_default.id)
+
+      delete "#{model_path}.json", params: { clear_site_default: true, reassign_agents: true }
+
+      expect(response).to have_http_status(:no_content)
+      expect(SiteSetting.ai_default_llm_model).to eq("")
+      expect(agent.reload.default_llm_id).to be_nil
+      expect(SiteSetting.history_for(:ai_default_llm_model).last.acting_user_id).to eq(admin.id)
+      expect(LlmModel.exists?(site_default.id)).to eq(false)
+    end
+
+    it "keeps the default when reassigning an agent would leave it without a model" do
+      SiteSetting.ai_bot_enabled = false
+      site_default = assign_fake_provider_to(:ai_default_llm_model)
+      agent = Fabricate(:ai_agent, enabled: true, default_llm: site_default)
+      model_path = "/admin/plugins/discourse-ai/ai-llms/#{site_default.id}"
+
+      get "#{model_path}/deletion.json"
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("discourse_ai.llm.delete_site_default_in_use")],
+      )
+      expect(agent.reload.default_llm_id).to eq(site_default.id)
+      expect(SiteSetting.ai_default_llm_model).to eq(site_default.id.to_s)
+    end
+
+    it "preserves the site default if a feature starts using it after confirmation is shown" do
+      SiteSetting.ai_bot_enabled = false
+      site_default = assign_fake_provider_to(:ai_default_llm_model)
+      model_path = "/admin/plugins/discourse-ai/ai-llms/#{site_default.id}"
+      get "#{model_path}/deletion.json"
+      expect(response.parsed_body).to eq("clear_site_default" => true)
+
+      SiteSetting.ai_ask_ai_enabled = true
+      delete "#{model_path}.json", params: { clear_site_default: true }
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("discourse_ai.llm.delete_site_default_in_use")],
+      )
+      expect(SiteSetting.ai_default_llm_model).to eq(site_default.id.to_s)
+      expect(LlmModel.exists?(site_default.id)).to eq(true)
+    end
+
+    it "blocks deletion of a model used to read images from agent uploads" do
+      llm_model.update!(vision_enabled: true)
+      agent = Fabricate(:ai_agent, rag_llm_model: llm_model)
+
+      get "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}/deletion.json"
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body["errors"].join).to include(agent.name)
+    end
+
     context "with llms configured" do
       fab!(:ai_agent) { Fabricate(:ai_agent, default_llm_id: llm_model.id) }
 
@@ -1045,16 +1123,52 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
         expect(response.status).to eq(409)
         expect(llm_model.reload).to eq(llm_model)
       end
+
+      it "switches the agents using the model when deletion is confirmed" do
+        assign_fake_provider_to(:ai_default_llm_model)
+        model_path = "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}"
+        get "#{model_path}/deletion.json"
+        expect(response.parsed_body["agent_names"]).to eq([ai_agent.name])
+
+        added_agent = Fabricate(:ai_agent, default_llm: llm_model)
+        delete "#{model_path}.json", params: { reassign_agents: true }
+
+        expect(response).to have_http_status(:no_content)
+        expect(ai_agent.reload.default_llm_id).to be_nil
+        expect(added_agent.reload.default_llm_id).to be_nil
+        expect(LlmModel.exists?(llm_model.id)).to eq(false)
+      end
+
+      it "keeps the model and agent selections when an agent cannot use the site default" do
+        model = Fabricate(:gemini_model)
+        ai_agent.update!(default_llm: model)
+        tool_agent =
+          Fabricate(
+            :ai_agent,
+            default_llm: model,
+            force_default_llm: true,
+            tools: ["native-web_search"],
+          )
+        delete "/admin/plugins/discourse-ai/ai-llms/#{model.id}.json",
+               params: {
+                 reassign_agents: true,
+               }
+
+        expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body["errors"].join).to include(tool_agent.name)
+        expect(ai_agent.reload.default_llm_id).to eq(model.id)
+        expect(LlmModel.exists?(model.id)).to eq(true)
+      end
     end
 
-    it "cleans up companion users before deleting the model" do
-      SiteSetting.ai_bot_enabled_llms = llm_model.id.to_s
-      llm_model.toggle_companion_user
-      companion_user = llm_model.user
+    it "preserves a legacy user when deleting the model" do
+      legacy_user = Fabricate(:user)
+      llm_model.update_columns(user_id: legacy_user.id)
 
       delete "/admin/plugins/discourse-ai/ai-llms/#{llm_model.id}.json"
 
-      expect { companion_user.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(response).to have_http_status(:no_content)
+      expect(legacy_user.reload).to be_present
     end
   end
 end

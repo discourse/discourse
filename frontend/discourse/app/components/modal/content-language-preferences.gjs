@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -10,6 +9,7 @@ import {
   AUTOMATICALLY_TRANSLATE_COOKIE,
   AUTOMATICALLY_TRANSLATE_COOKIE_EXPIRY,
   automaticallyTranslate,
+  interfaceLanguageOptions,
   languageSwitcherEnabled,
   LOCALE_COOKIE,
   LOCALE_COOKIE_EXPIRY,
@@ -58,15 +58,24 @@ export default class ContentLanguagePreferencesModal extends Component {
       languageSwitcherEnabled(this.siteSettings)
     ) {
       return this.#toOptions(
-        this.siteSettings.available_content_localization_locales
+        interfaceLanguageOptions(
+          this.siteSettings,
+          this.siteSettings.available_content_localization_locales
+        )
       );
     }
 
-    return this.allLanguageOptions;
+    return this.#toOptions(
+      interfaceLanguageOptions(
+        this.siteSettings,
+        this.siteSettings.available_locales,
+        this.currentUser?.effective_locale
+      )
+    );
   }
 
   get canChangeInterfaceLanguage() {
-    if (!this.siteSettings.allow_user_locale) {
+    if (!this.siteSettings.allowed_user_locales) {
       return false;
     }
 
@@ -83,14 +92,6 @@ export default class ContentLanguagePreferencesModal extends Component {
 
   get loginPath() {
     return getURL("/login");
-  }
-
-  #toOptions(locales) {
-    return (locales ?? []).map(({ value }) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
-      id: value,
-    }));
   }
 
   @action
@@ -123,11 +124,14 @@ export default class ContentLanguagePreferencesModal extends Component {
           data.understoodLanguages
         );
 
+        const interfaceLanguageChanged =
+          this.canChangeInterfaceLanguage &&
+          data.interfaceLanguage !== this.data.interfaceLanguage;
         const preferences = {
           automatically_translate: data.automaticallyTranslate,
           understood_languages: understoodLanguages,
         };
-        if (this.canChangeInterfaceLanguage) {
+        if (interfaceLanguageChanged) {
           preferences.locale = data.interfaceLanguage;
         }
 
@@ -136,7 +140,7 @@ export default class ContentLanguagePreferencesModal extends Component {
           contentType: "application/json",
           data: JSON.stringify(preferences),
         });
-        if (this.canChangeInterfaceLanguage) {
+        if (interfaceLanguageChanged) {
           this.currentUser.set("locale", data.interfaceLanguage);
           this.currentUser.set("effective_locale", data.interfaceLanguage);
         }
@@ -169,28 +173,36 @@ export default class ContentLanguagePreferencesModal extends Component {
     }
   }
 
+  #toOptions(locales) {
+    return (locales ?? []).map(({ value }) => ({
+      name: this.languageNameLookup.getLanguageName(value),
+      value,
+      id: value,
+    }));
+  }
+
   <template>
     <DModal
-      @title={{i18n "content_localization.preferences.title"}}
+      class="content-language-preferences-modal"
       @closeModal={{@closeModal}}
       @inline={{@inline}}
-      class="content-language-preferences-modal"
+      @title={{i18n "content_localization.preferences.title"}}
     >
       <:body>
         <Form
           @data={{this.data}}
-          @onSubmit={{this.save}}
           @onRegisterApi={{this.registerFormApi}}
+          @onSubmit={{this.save}}
           as |form|
         >
           <form.Field
-            @name="interfaceLanguage"
-            @type="select"
-            @title={{i18n "user.locale.title"}}
-            @validation="required"
-            @format="full"
-            @onSet={{this.setInterfaceLanguage}}
             @disabled={{this.interfaceLanguageReadOnly}}
+            @format="full"
+            @name="interfaceLanguage"
+            @onSet={{this.setInterfaceLanguage}}
+            @title={{i18n "user.locale.title"}}
+            @type="select"
+            @validation="required"
             as |field|
           >
             <field.Control as |select|>
@@ -204,25 +216,25 @@ export default class ContentLanguagePreferencesModal extends Component {
 
           {{#if this.currentUser}}
             <form.Field
-              @name="understoodLanguages"
-              @type="custom"
-              @title={{i18n "user.content_languages.understood"}}
               @description={{i18n
                 "user.content_languages.understood_description"
               }}
-              @showOptional={{false}}
               @format="full"
+              @name="understoodLanguages"
               @onSet={{this.setUnderstoodLanguages}}
+              @showOptional={{false}}
+              @title={{i18n "user.content_languages.understood"}}
+              @type="custom"
               as |field|
             >
               <field.Control>
                 <MultiSelect
-                  @valueProperty="value"
-                  @langProperty="value"
                   @content={{this.allLanguageOptions}}
-                  @value={{field.value}}
+                  @langProperty="value"
                   @onChange={{field.set}}
                   @options={{hash filterable=true}}
+                  @value={{field.value}}
+                  @valueProperty="value"
                 />
               </field.Control>
             </form.Field>
@@ -236,10 +248,10 @@ export default class ContentLanguagePreferencesModal extends Component {
           {{/if}}
 
           <form.Field
-            @name="automaticallyTranslate"
-            @type="checkbox"
-            @title={{i18n "user.automatically_translate"}}
             @format="full"
+            @name="automaticallyTranslate"
+            @title={{i18n "user.automatically_translate"}}
+            @type="checkbox"
             as |field|
           >
             <field.Control data-test-automatically-translate />
@@ -249,10 +261,10 @@ export default class ContentLanguagePreferencesModal extends Component {
 
       <:footer>
         <DButton
-          @label="save"
+          class="btn-primary"
           @action={{this.submit}}
           @disabled={{this.saving}}
-          class="btn-primary"
+          @label="save"
         />
         <DModalCancel @close={{@closeModal}} />
       </:footer>

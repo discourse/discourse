@@ -238,51 +238,6 @@ RSpec.describe AssetProcessor do
       context&.dispose
     end
 
-    it "can import the source of a template-only module" do
-      sources = {
-        "discourse/components/tmpl.hbs" => "<div>Hello {{name}}</div>",
-        "discourse/initializers/example-source.js" => <<~JS,
-          import exampleSource from "../components/tmpl.hbs?source=file";
-
-          globalThis.exampleSource = exampleSource;
-        JS
-      }
-
-      result =
-        AssetProcessor.new.rollup(
-          sources,
-          { entrypoints: { main: { modules: ["discourse/initializers/example-source.js"] } } },
-        )
-
-      context = MiniRacer::Context.new
-      code = entrypoint(result, "main")["code"].sub(/export \{.*\};\s*\z/, "")
-      context.eval(code)
-
-      expect(context.eval("globalThis.exampleSource")).to eq("<div>Hello {{name}}</div>")
-    ensure
-      context&.dispose
-    end
-
-    it "rejects source imports it cannot read" do
-      # `discourse-colocation` resolves a .js id for a component that only exists as a
-      # colocated .hbs, so this reaches the source plugin with nothing behind it.
-      sources = {
-        "discourse/components/colocated.hbs" => "<div>Example</div>",
-        "discourse/initializers/example-source.js" => <<~JS,
-          import exampleSource from "../components/colocated.js?source=file";
-
-          globalThis.exampleSource = exampleSource;
-        JS
-      }
-
-      expect do
-        AssetProcessor.new.rollup(
-          sources,
-          { entrypoints: { main: { modules: ["discourse/initializers/example-source.js"] } } },
-        )
-      end.to raise_error(AssetProcessor::TranspileError, /ENOENT/)
-    end
-
     it "rejects source imports from outside the bundle" do
       sources = { "discourse/initializers/example-source.js" => <<~JS }
           import exampleSource from "discourse/components/external.gjs?source=file";
@@ -354,7 +309,7 @@ RSpec.describe AssetProcessor do
           { themeId: 22, entrypoints: { main: { modules: ["discourse/initializers/foo.gjs"] } } },
         )
       expect(entrypoint(result, "main")["code"]).to include(
-        'window.moduleBroker.lookup("discourse/lib/theme-settings-store")',
+        'window.moduleBroker.lookup("discourse/lib/theme-settings-store", false, ["getObjectForTheme"])',
       )
     end
 
@@ -404,6 +359,32 @@ RSpec.describe AssetProcessor do
       expect(code).not_to include('"discourse/plugins/styleguide"')
     end
 
+    it "routes plugin uses of the loader globals through deprecating wrappers" do
+      script = <<~JS.chomp
+        export default function foo() {
+          return require("discourse/plugins/styleguide/discourse/components/example").default;
+        }
+      JS
+
+      result =
+        AssetProcessor.new.rollup(
+          { "discourse/components/foo.js" => script },
+          {
+            pluginName: "chat",
+            entrypoints: {
+              main: {
+                modules: ["discourse/components/foo.js"],
+              },
+            },
+          },
+        )
+
+      code = entrypoint(result, "main")["code"]
+      expect(code).to include('"discourse/lib/-internals/loader-globals"')
+      expect(code).to include('deprecatedLoaderGlobal("require")')
+      expect(code).not_to include('deprecatedLoaderGlobal("define")')
+    end
+
     it "can use themePrefix not in a template" do
       script = <<~JS.chomp
         export default function foo() {
@@ -417,107 +398,9 @@ RSpec.describe AssetProcessor do
           { themeId: 22, entrypoints: { main: { modules: ["discourse/initializers/foo.js"] } } },
         )
       expect(entrypoint(result, "main")["code"]).to include(
-        'window.moduleBroker.lookup("discourse/lib/theme-settings-store")',
+        'window.moduleBroker.lookup("discourse/lib/theme-settings-store", false, ["getObjectForTheme"])',
       )
     end
-  end
-
-  it "can compile hbs" do
-    template = <<~HBS.chomp
-      {{log "hello world"}}
-    HBS
-
-    result =
-      AssetProcessor.new.rollup(
-        { "discourse/connectors/outlet-name/foo.hbs" => template },
-        {
-          themeId: 22,
-          entrypoints: {
-            main: {
-              modules: ["discourse/connectors/outlet-name/foo.hbs"],
-            },
-          },
-        },
-      )
-    code = entrypoint(result, "main")["code"]
-    expect(code).to include("createTemplateFactory")
-    expect(code).to include("deprecated(")
-    expect(code).to include('id: "discourse.hbs-extension"')
-  end
-
-  it "handles colocation" do
-    js = <<~JS.chomp
-      import Component from "@glimmer/component";
-      export default class MyComponent extends Component {}
-    JS
-
-    template = <<~HBS.chomp
-      {{log "hello world"}}
-    HBS
-
-    onlyTemplate = <<~HBS.chomp
-      {{log "hello galaxy"}}
-    HBS
-
-    result =
-      AssetProcessor.new.rollup(
-        {
-          "discourse/components/foo.js" => js,
-          "discourse/components/foo.hbs" => template,
-          "discourse/components/bar.hbs" => onlyTemplate,
-        },
-        {
-          themeId: 22,
-          entrypoints: {
-            main: {
-              modules: %w[discourse/components/foo.js discourse/components/bar.hbs],
-            },
-          },
-        },
-      )
-
-    expect(entrypoint(result, "main")["code"]).to include("setComponentTemplate")
-    expect(entrypoint(result, "main")["code"]).to include(
-      "bar = setComponentTemplate(__COLOCATED_TEMPLATE__, templateOnly());",
-    )
-  end
-
-  it "handles colocation of connectors" do
-    js = <<~JS.chomp
-      export default {
-        setupComponent(args, component) {
-          console.log("hello world");
-        }
-      }
-    JS
-
-    template = <<~HBS.chomp
-      {{log "hello world"}}
-    HBS
-
-    result =
-      AssetProcessor.new.rollup(
-        {
-          "discourse/templates/connectors/foo.js" => js,
-          "discourse/templates/connectors/foo.hbs" => template,
-        },
-        {
-          themeId: 22,
-          entrypoints: {
-            main: {
-              modules: %w[
-                discourse/templates/connectors/foo.js
-                discourse/templates/connectors/foo.hbs
-              ],
-            },
-          },
-        },
-      )
-
-    expect(entrypoint(result, "main")["code"]).to include(
-      '"discourse/templates/connectors/foo":',
-    ).once
-    expect(entrypoint(result, "main")["code"]).to include('"discourse/connectors/foo":').once
   end
 
   it "handles relative imports from one module to another" do
@@ -649,7 +532,13 @@ RSpec.describe AssetProcessor do
     expect(AssetProcessor.ember_version).to match(/\A\d+\.\d+\.\d+\z/)
   end
 
-  it "errors on missing relative imports" do
+  it "identifies the loaded processor source by the digest in its bundle path" do
+    expect(AssetProcessor::BUNDLE.path.basename.to_s).to eq(
+      "asset-processor-#{AssetProcessor.digest}.js",
+    )
+  end
+
+  it "errors on missing relative imports for a plugin without a hyphenated name" do
     mod_1 = <<~JS.chomp
       import SomeModule from "../some-module";
       console.log(SomeModule);

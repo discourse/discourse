@@ -9,7 +9,7 @@ module DiscourseAi
             {
               name: name,
               description:
-                "Will search topics in the current discourse instance, when rendering always prefer to link to the topics you find",
+                "Searches meta.discourse.org for general Discourse knowledge. Do not use for official Discourse hosting pricing or billing, or for questions about the current site's configuration and content.",
               parameters: [
                 {
                   name: "search_query",
@@ -97,7 +97,7 @@ module DiscourseAi
 
           url = "https://meta.discourse.org/search.json?q=#{CGI.escape(search_string)}"
 
-          json = JSON.parse(Net::HTTP.get(URI(url)))
+          json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
 
           # let's be frugal with tokens, 50 results is too much and stuff gets cut off
           max_results = calculate_max_results(llm)
@@ -157,7 +157,7 @@ module DiscourseAi
           return @categories if defined?(@categories)
 
           url = "https://meta.discourse.org/site.json"
-          json = JSON.parse(Net::HTTP.get(URI(url)))
+          json = JSON.parse(FinalDestination::HTTP.get_response(URI(url)).body)
           @categories =
             json["categories"]
               .map do |c|

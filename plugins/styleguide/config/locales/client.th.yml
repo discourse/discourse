@@ -8,8 +8,18 @@ th:
   js:
     styleguide:
       sections:
+        context_menu:
+          actions:
+            delete: "ลบ"
+        reorderable_list:
+          policies_pinned: "ปักหมุดแล้ว"
+          policies_required: "ต้องการ"
+          table_type: "ชนิด"
         colors:
           title: "สี"
+        design_variables:
+          type: "ชนิด"
+          default: "ค่าเริ่มต้น"
         categories:
           title: "หมวดหมู่"
         navigation:
@@ -20,6 +30,20 @@ th:
           title: "โพสต์"
         more_topics:
           title: "กระทู้อื่น"
+        roving_focus:
+          toolbar:
+            copy: "คัดลอก"
+          adjacent:
+            field: "ค้นหา"
+            open: "เปิด"
+          combobox:
+            daily: "วัน"
+            weekly: "รายสัปดาห์"
+            monthly: "รายเดือน"
+            never: "ไม่เคย"
+        pill:
+          neutral: "พรุ่งนี้"
+          category_name: "ทีมงาน"
         tooltips:
           description: "รายละเอียด"
           header: "Header"

@@ -9,6 +9,10 @@ class StaticController < ApplicationController
 
   before_action :apply_cdn_headers, only: %i[cdn_asset enter favicon service_worker_asset]
 
+  # `enter` is the post-login redirect helper; it performs no writes and must
+  # work on archived sites so login can complete.
+  allow_when_archived :enter
+
   PAGES_WITH_EMAIL_PARAM = %w[login password_reset signup]
   MODAL_PAGES = %w[password_reset signup]
   DEFAULT_PAGES = {
@@ -42,7 +46,7 @@ class StaticController < ApplicationController
     return false if uri.path.blank?
     return false if uri.path.starts_with?("#{Discourse.base_path}/login")
     return false if uri.host.present? && uri.host != URI(Discourse.base_url).host
-    return false if !uri.path.match?(%r{\A/[^\.\s]*\z})
+    return false if !uri.path.match?(%r{\A/(?!/)[^\.\s]*\z})
 
     true
   end
@@ -180,8 +184,6 @@ class StaticController < ApplicationController
     redirect_to(destination, allow_other_host:)
   end
 
-  FAVICON = -"favicon"
-
   # We need to be able to draw our favicon on a canvas, this happens when you enable the feature
   # that draws the notification count on top of favicon (per user default off)
   #
@@ -200,29 +202,11 @@ class StaticController < ApplicationController
       data =
         DistributedMemoizer.memoize("FAVICON#{SiteIconManager.favicon_url}", 60 * 30) do
           favicon = SiteIconManager.favicon
-          next "" unless favicon
+          next "" if !favicon || (!favicon.local? && !Discourse.store.external?)
 
-          if Discourse.store.external?
-            begin
-              file =
-                FileHelper.download(
-                  Discourse.store.cdn_url(favicon.url),
-                  max_file_size: favicon.filesize,
-                  tmp_file_name: FAVICON,
-                  follow_redirect: true,
-                )
-
-              file&.read || ""
-            rescue => e
-              ProblemCheckTracker[:bad_favicon_url].problem!
-              Rails.logger.debug("Failed to fetch favicon #{favicon.url}: #{e}\n#{e.backtrace}")
-              ""
-            ensure
-              file&.unlink
-            end
-          else
-            File.read(Rails.public_path.join(favicon.url[1..-1]))
-          end
+          path = Discourse.store.download(favicon, max_file_size_kb: favicon.filesize)
+          ProblemCheckTracker[:bad_favicon_url].problem! if !path && Discourse.store.external?
+          path ? File.read(path) : ""
         end
 
       if data.bytesize == 0
@@ -234,14 +218,21 @@ class StaticController < ApplicationController
         response.headers["Expires"] = 1.year.from_now.httpdate
         response.headers["Content-Length"] = data.bytesize.to_s
         response.headers["Last-Modified"] = Time.new(2000, 01, 01).httpdate
-        render body: data, content_type: "image/png"
+        content_type =
+          MiniMime.lookup_by_filename(SiteIconManager.favicon_url)&.content_type || "image/png"
+        render body: data, content_type: content_type
       end
     end
   end
 
   def llms_txt
     upload = SiteSetting.llms_txt
-    return head(:not_found) if upload.blank?
+
+    if upload.blank?
+      return head(:not_found) if !UpcomingChanges.enabled?(:enable_generated_llms_txt)
+
+      return render plain: LlmsTxt.generate, content_type: "text/plain; charset=utf-8"
+    end
 
     if Discourse.store.external?
       content =
@@ -256,8 +247,8 @@ class StaticController < ApplicationController
 
       render plain: content, content_type: "text/plain"
     else
-      path = Discourse.store.path_for(upload)
-      return head(:not_found) if path.blank? || !File.exist?(path)
+      path = Discourse.store.download(upload) if upload.local?
+      return head(:not_found) if !path
 
       send_file(path, type: "text/plain", disposition: "inline")
     end

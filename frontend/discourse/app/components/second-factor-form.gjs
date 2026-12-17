@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { tagName } from "@ember-decorators/component";
@@ -86,8 +85,8 @@ export default class SecondFactorForm extends Component {
       {{#if this.showToggleMethodLink}}
         <p>
           <a
-            href
             class="toggle-second-factor-method"
+            href
             {{on "click" this.toggleSecondFactorMethod}}
           >{{i18n this.linkText}}</a>
         </p>

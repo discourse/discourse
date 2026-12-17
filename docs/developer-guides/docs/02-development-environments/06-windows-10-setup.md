@@ -34,8 +34,8 @@ You will need the following packages on your system:
 - [Redis][redis_link]
 - [Node.js][node_link]
 - [pnpm][pnpm_link]
+- [libvips][libvips_link]
 - [MailHog][mh_link]\*\*
-- [ImageMagick][imagemagick_link]\*\*
 
 _\*\* optional_
 
@@ -94,13 +94,13 @@ bundle exec rake db:migrate
 RAILS_ENV=test bundle exec rake db:create db:migrate
 ```
 
-Try running the specs:
+To check that your test setup works, run one spec file:
 
 ```sh
-bundle exec rake autospec
+bin/rspec spec/models/user_field_spec.rb
 ```
 
-All the tests should pass.
+All the tests in the file should pass. The full suite takes a long time, so run only the spec files you are working on.
 
 Start rails server:
 
@@ -511,6 +511,6 @@ _Last Reviewed by @SaraDev on [date=2022-06-15 time=19:00:00 timezone="America/L
 [pg_link]: http://www.postgresql.org/
 [sqlite_link]: https://sqlite.org/
 [redis_link]: http://redis.io/
-[imagemagick_link]: http://www.imagemagick.org/
+[libvips_link]: https://github.com/libvips/libvips/wiki#building-and-installing
 [pnpm_link]: https://pnpm.io/
 [mh_link]: https://github.com/mailhog/MailHog

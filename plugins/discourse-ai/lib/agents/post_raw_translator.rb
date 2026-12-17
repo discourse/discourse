@@ -7,6 +7,10 @@ module DiscourseAi
         false
       end
 
+      def thinking_effort
+        "none"
+      end
+
       def system_prompt
         <<~PROMPT.strip
           You are a friendly and very skilled human linguist and translator. Your goal is to produce translations that read naturally to native speakers, as if originally written in the target language — indistinguishable from content written by a human. Follow these instructions strictly:
@@ -29,6 +33,8 @@ module DiscourseAi
 
           The text to translate will be provided in JSON format with the following structure:
           {"content": "Text to translate", "target_locale": "Target language code"}
+
+          The JSON may also include "markup_errors_in_previous_translation". It lists markup that an earlier translation of the same content lost, added or changed, as the count expected from the content against the count found in that translation. Translate the content again so that none of those errors remain.
 
           Format your response as a JSON object with a single key named "output", which has the translation as the value.
           Your output should be in the following format:

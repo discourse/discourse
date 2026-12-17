@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class Category < PageObjects::Pages::Base
+      TOPIC_TITLE_PLACEHOLDER_ID = "category-topic-title-placeholder"
+
       def visit(category)
         page.visit("/c/#{category.id}")
         self
@@ -30,6 +32,14 @@ module PageObjects
       def visit_edit_template(category)
         page.visit("/c/#{category.slug}/edit/topic-template")
         self
+      end
+
+      def fill_topic_title_placeholder(value)
+        fill_in TOPIC_TITLE_PLACEHOLDER_ID, with: value
+      end
+
+      def has_topic_title_placeholder?(value)
+        has_field?(TOPIC_TITLE_PLACEHOLDER_ID, with: value)
       end
 
       def visit_edit_localizations(category)
@@ -71,9 +81,22 @@ module PageObjects
         self
       end
 
+      def set_style_color(color)
+        find(".category-style-trigger").click
+        find(".category-style-content input[name='color']").fill_in(with: color)
+        find(".category-style-trigger").click
+      end
+
+      def has_style_icon?(name, color: nil)
+        selector = ".category-style-trigger .d-icon-#{name}"
+        return has_css?(selector) unless color
+
+        has_css?(selector, style: { "color" => color })
+      end
+
       def save_settings
-        if page.has_css?(".admin-changes-banner", wait: 0)
-          find(".admin-changes-banner .btn-primary").click
+        if page.has_css?(".d-floating-control-bar", wait: 0)
+          find(".d-floating-control-bar .btn-primary").click
         else
           find("#save-category").click
         end
@@ -133,6 +156,11 @@ module PageObjects
         find("#create-topic")
       end
 
+      def create_first_topic
+        find(".empty-state__cta button").click
+        self
+      end
+
       def category_box(category)
         find(".category-boxes .category-box[data-category-id='#{category.id}']")
       end
@@ -182,6 +210,21 @@ module PageObjects
       def has_no_setting_tab?(tab_name)
         tab_css = ".edit-category-#{tab_name}"
         page.has_no_css?(tab_css)
+      end
+
+      def has_changes_banner?
+        page.has_css?(".d-floating-control-bar")
+      end
+
+      def has_powered_by_discourse?
+        page.has_css?(".powered-by-discourse")
+      end
+
+      def changes_banner_is_clear_of_powered_by_discourse?
+        page.evaluate_script(<<~JS)
+          document.querySelector(".d-floating-control-bar").getBoundingClientRect().bottom <=
+            document.querySelector(".powered-by-discourse").getBoundingClientRect().top
+        JS
       end
 
       def has_category_title?(title)

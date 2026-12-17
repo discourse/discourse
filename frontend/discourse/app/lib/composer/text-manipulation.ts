@@ -4,6 +4,40 @@ import type {
   Meta,
   MinimalRequiredUppyFile,
 } from "@uppy/utils";
+import type { MarkdownOptions } from "discourse/lib/composer/rich-editor-extensions";
+
+/** Arguments every editor component accepts, so a host can swap one for another. */
+export interface EditorArgs {
+  /** Markdown content displayed in the editor. */
+  value?: string;
+  /** Placeholder displayed when the editor is empty. */
+  placeholder?: string;
+  /** Id set on the editable element. */
+  id?: string;
+  /** Class added to the editable element. */
+  class?: string;
+  /** Whether the editor is read-only. */
+  disabled?: boolean;
+  /**
+   * Additional keyboard shortcuts keyed by shortcut expression. A handler
+   * returning false consumes the key.
+   */
+  keymap?: Record<string, (event: KeyboardEvent) => boolean | void>;
+  /** Called when the markdown changes. */
+  change?: (value: { target: { value: string } }) => void;
+  /** Called when the editor receives focus. */
+  focusIn?: () => void;
+  /** Called when the editor loses focus. */
+  focusOut?: () => void;
+  /** Called with the editor's text operations after setup; may return a teardown. */
+  onSetup?: (textManipulation: TextManipulation) => undefined | (() => void);
+  /** Markdown cook options from the host. */
+  markdownOptions?: MarkdownOptions;
+  /** Called to submit, on Mod+Enter and, with `submitOnEnter`, on Enter. */
+  onSubmit?: () => void;
+  /** Whether a plain Enter submits. */
+  submitOnEnter?: boolean;
+}
 
 export interface ToolbarState {
   /** Whether the selection has strong emphasis. */
@@ -16,6 +50,8 @@ export interface ToolbarState {
   inBulletList?: boolean;
   /** Whether the selection is inside an ordered list. */
   inOrderedList?: boolean;
+  /** Whether the selection has strikethrough formatting. */
+  inStrikethrough?: boolean;
   /** Whether the selection has inline code formatting. */
   inCode?: boolean;
   /** Whether the selection is inside a code block. */
@@ -28,6 +64,8 @@ export interface ToolbarState {
   inHeadingLevel?: number;
   /** Whether the selection is inside a paragraph. */
   inParagraph?: boolean;
+  /** Whether the selection includes an inline onebox. */
+  inOnebox?: boolean;
   /** Whether the selection has small text formatting. */
   inSmall?: boolean;
 }
@@ -37,8 +75,10 @@ export interface SelectedText {
   start: number;
   /** End offset of the selection. */
   end: number;
-  /** Selected text. */
+  /** Selected Markdown. */
   value: string;
+  /** Plain text of the selection when it differs from the editor’s Markdown representation. */
+  plainText?: string;
   /** Text before the selection. */
   pre: string;
   /** Text after the selection. */
@@ -71,21 +111,31 @@ export interface ReplaceTextOptions {
 }
 
 export interface SurroundOptions {
-  /** Apply formatting independently across multiple lines. */
+  /** Apply the delimiters independently to each selected line. */
   multiline?: boolean;
-  /** Put multiline content on lines between the delimiters. */
+  /**
+   * Separate multiline content from the delimiters with newlines when wrapping
+   * the whole selection. This controls spacing; it does not force a block node.
+   */
   useBlockMode?: boolean;
   /** Apply formatting to empty lines. */
   applyEmptyLines?: boolean;
-  /** Leave the leading marker outside the restored selection. */
+  /** Leave the leading marker outside the restored selection (plain-text editor only). */
   excludeHeadInSelection?: boolean;
-  /** Expand the selection to whole lines before applying. */
+  /** Expand the selection to whole lines before applying (plain-text editor only). */
   wholeLine?: boolean;
 }
 
 export interface AddTextOptions {
   /** Add separating whitespace when adjacent text requires it. */
   ensureSpace?: boolean;
+}
+
+export interface InsertBlockOptions {
+  /** Place the cursor on the first line inside a multiline block. */
+  moveCursorInside?: boolean;
+  /** Replace the captured selection instead of the current selection. */
+  selected?: SelectedText;
 }
 
 export type AutocompleteOptions = Record<string, unknown> | "destroy";
@@ -101,6 +151,10 @@ export type UppyFile = MinimalRequiredUppyFile<Meta, Body> & {
  * Text operations shared by the plain-text and rich composer editors.
  */
 export interface TextManipulation {
+  /** The element the user types into. */
+  readonly element: HTMLElement;
+  /** The editor content as markdown. */
+  readonly value: string;
   /** Current toolbar-active state. */
   readonly state: ToolbarState & Record<string, unknown>;
   /** Whether this editor supports a rendered preview. */
@@ -128,7 +182,10 @@ export interface TextManipulation {
   ): SelectedText;
   /** Selects a text range. */
   selectText(from: number, length: number, options?: SelectTextOptions): void;
-  /** Surrounds a supplied selection with formatting text. */
+  /**
+   * Applies delimiters to a selection. The rich editor parses the markup;
+   * use extension commands for node-specific toggling.
+   */
   applySurround(
     selected: SelectedText,
     head: string | ((previous?: string) => string),
@@ -165,10 +222,12 @@ export interface TextManipulation {
   ): void;
   /** Handles pasted content. */
   paste(event?: ClipboardEvent): void | Promise<void>;
-  /** Inserts a standalone block. */
-  insertBlock(block: string): void;
+  /** Inserts a standalone block in place of the supplied or current selection. */
+  insertBlock(block: string, options?: InsertBlockOptions): void;
   /** Inserts text at the current selection. */
   insertText(text: string, options?: AddTextOptions): void;
+  /** Inserts text at the current selection as if typed, without parsing markdown. */
+  insertTypedText(text: string): void;
   /** Surrounds the current selection with formatting text. */
   applySurroundSelection(
     head: string | ((previous?: string) => string),

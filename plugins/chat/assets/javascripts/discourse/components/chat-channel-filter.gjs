@@ -9,12 +9,11 @@ import closeOnEscape from "discourse/float-kit/modifiers/close-on-escape";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY } from "discourse/lib/environment";
-import { gt } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
 import { i18n } from "discourse-i18n";
+import { CHAT_INPUT_DELAY } from "discourse/plugins/chat/discourse/lib/chat-constants";
 
 export default class ChatChannelFilter extends Component {
   @service capabilities;
@@ -32,7 +31,9 @@ export default class ChatChannelFilter extends Component {
 
   @action
   clearInput() {
-    this.currentChannelFilter = "";
+    cancel(this.debouncedSearch);
+    this.searchRequest?.abort?.();
+    this.clearFilteringState();
   }
 
   @action
@@ -91,10 +92,7 @@ export default class ChatChannelFilter extends Component {
     this.currentChannelFilter = event.target.value;
 
     if (isBlank(this.currentChannelFilter)) {
-      cancel(this, this.performSearch);
-      this.searchRequest?.abort?.();
-      this.clearFilteringState();
-      cancel(this.debouncedSearch);
+      this.clearInput();
       return;
     }
 
@@ -104,7 +102,7 @@ export default class ChatChannelFilter extends Component {
       this.currentChannelFilter,
       // given we have to blur on iOS, we give more time to the user
       // to avoid bluring in the middle of a query
-      this.capabilities.isIOS ? INPUT_DELAY * 2 : INPUT_DELAY
+      this.capabilities.isIOS ? CHAT_INPUT_DELAY * 2 : CHAT_INPUT_DELAY
     );
   }
 
@@ -150,13 +148,13 @@ export default class ChatChannelFilter extends Component {
       >
         <div>
           <DFilterInput
-            {{dAutoFocus}}
-            {{closeOnEscape @onToggleFilter}}
-            @value={{this.currentChannelFilter}}
+            class="no-blur"
             placeholder={{i18n "chat.search.title"}}
             @filterAction={{this.loadSearchResults}}
-            class="no-blur"
             @onClearInput={{this.clearInput}}
+            @value={{this.currentChannelFilter}}
+            {{dAutoFocus}}
+            {{closeOnEscape @onToggleFilter}}
           />
 
           {{#if this.channelFilterResults.length}}
@@ -172,21 +170,21 @@ export default class ChatChannelFilter extends Component {
 
             {{#if (gt this.channelFilterResults.length 1)}}
               <DButton
+                class="btn-small btn-flat chat-channel__prev-result"
                 @action={{this.navigateToPreviousResult}}
                 @icon="chevron-up"
-                class="btn-small btn-flat chat-channel__prev-result"
               />
               <DButton
+                class="btn-small btn-flat chat-channel__next-result"
                 @action={{this.navigateToNextResult}}
                 @icon="chevron-down"
-                class="btn-small btn-flat chat-channel__next-result"
               />
             {{/if}}
           {{/if}}
 
           <DButton
-            @action={{@onToggleFilter}}
             class="btn-small btn-flat"
+            @action={{@onToggleFilter}}
             @label="done"
           />
         </div>

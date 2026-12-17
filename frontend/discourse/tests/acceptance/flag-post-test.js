@@ -1,6 +1,7 @@
 import { click, fillIn, triggerEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
@@ -55,6 +56,8 @@ acceptance(`flagging`, function (needs) {
         membership_request_template: "Please add me",
         can_be_deleted: true,
         can_delete_all_posts: true,
+        email: "help&copy;@example.com",
+        ip_address: "192.0.2.1",
       });
     });
     server.get("/admin/users/5.json", () => {
@@ -139,6 +142,35 @@ acceptance(`flagging`, function (needs) {
     assert.dom(".d-modal__body").doesNotExist();
   });
 
+  test("Take action hides the post once the flag is created", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    await openFlagModal();
+    await click("#radio_inappropriate");
+    await selectKit(".reviewable-action-dropdown").expand();
+    await click("[data-value='agree_and_hide']");
+
+    assert
+      .dom(".topic-post[data-post-number='1']")
+      .hasClass("post--hidden", "hides the flagged post");
+  });
+
+  test("Take action leaves the post visible when the flag is rejected", async function (assert) {
+    pretender.post("/post_actions", () =>
+      response(422, { errors: ["The flag was rejected"] })
+    );
+
+    await visit("/t/internationalization-localization/280");
+    await openFlagModal();
+    await click("#radio_inappropriate");
+    await selectKit(".reviewable-action-dropdown").expand();
+    await click("[data-value='agree_and_hide']");
+
+    assert.dom(".dialog-body").exists("shows the error");
+    assert
+      .dom(".topic-post[data-post-number='1']")
+      .doesNotHaveClass("post--hidden", "does not hide the post");
+  });
+
   test("Message appears in penalty modal", async function (assert) {
     this.siteSettings.penalty_include_post_message = true;
     await visit("/t/internationalization-localization/280");
@@ -176,6 +208,18 @@ acceptance(`flagging`, function (needs) {
     await click("#radio_spam");
 
     assert.dom(".delete-spammer").exists();
+
+    await click(".delete-spammer");
+
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "help&copy;@example.com",
+        "preserves the email address as text"
+      );
+    assert
+      .dom(".dialog-body")
+      .includesText("192.0.2.1", "preserves the IP address");
   });
 
   test("Gets dismissable warning from canceling incomplete silence from take action", async function (assert) {

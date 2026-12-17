@@ -33,14 +33,27 @@ vi:
           title: "Ngày/giờ nhập"
         menus:
           title: "Trình đơn (Menus)"
+        context_menu:
+          actions:
+            duplicate: "Nhân bản"
+            delete: "Xóa"
         multi_select:
           title: "Chọn nhiều mục"
+        reorderable_list:
+          policies_pinned: "Đã ghim"
+          policies_required: "Bắt buộc"
+          table_field: "Trường"
+          table_type: "Loại"
+          cross_list_primary: "Chính"
         toasts:
           title: "Thông báo nổi (Toasts)"
         font_scale:
           title: "Hệ thống phông chữ"
         colors:
           title: "Màu sắc"
+        design_variables:
+          type: "Loại"
+          default: "Mặc định"
         dialog:
           title: "Hộp thoại thông báo"
         drag_and_drop:
@@ -100,6 +113,28 @@ vi:
           title: "Thêm chủ đề"
         post_menu:
           title: "Menu tút"
+        roving_focus:
+          toolbar:
+            copy: "Sao chép"
+          tags:
+            remove: "Xóa %{tag}"
+            design: "Thiết kế"
+          adjacent:
+            label: "Bộ lọc"
+            field: "Tìm"
+            placeholder: "Tìm kiếm chủ đề"
+            open: "Mở"
+            recent: "Gân đây"
+          listbox:
+            apple: "Apple"
+          combobox:
+            daily: "Theo ngày"
+            weekly: "Theo tuần"
+            monthly: "Theo tháng"
+            never: "Không bao giờ"
+          tree:
+            components: "Các thành phần"
+            select: "Chọn"
         docked_composer:
           title: "Khung soạn thảo đính kèm"
         modal:
@@ -115,6 +150,11 @@ vi:
           title: "Con quay"
         otp:
           title: "Mã xác thực một lần (OTP)"
+        pill:
+          neutral: "Ngày mai"
+          success: "Đã giao"
+          locked: "Chỉ đọc"
+          category_name: "Nhân viên"
         empty_state:
           title: "Trạng thái trống"
         tooltips:

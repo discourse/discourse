@@ -1,8 +1,9 @@
-/* eslint-disable ember/no-classic-components */
-import Component, { Input } from "@ember/component";
-import { action, computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { Input } from "@ember/component";
+import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { tagName } from "@ember-decorators/component";
+import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import ShareSource from "discourse/components/share-source";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -17,64 +18,35 @@ import DCopyButton from "discourse/ui-kit/d-copy-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class ShareTopicModal extends Component {
-  @computed("model.topic")
-  get topic() {
-    return this.model?.topic;
-  }
+  @service site;
+  @service siteSettings;
 
-  @computed("model.post")
-  get post() {
-    return this.model?.post;
-  }
+  @tracked flash;
+  @tracked flashType;
 
-  @computed("model.category")
-  get category() {
-    return this.model?.category;
-  }
-
-  @computed("model.allowInvites")
-  get allowInvites() {
-    return this.model?.allowInvites;
-  }
-
-  didInsertElement() {
+  constructor() {
+    super(...arguments);
     this._showRestrictedGroupWarning();
     this._selectUrl();
-    super.didInsertElement();
   }
 
-  @afterRender
-  _showRestrictedGroupWarning() {
-    if (!this.category) {
-      return;
-    }
-
-    Category.fetchVisibleGroups(this.category.id).then((result) => {
-      if (result.groups.length > 0) {
-        this.setProperties({
-          flash: i18n("topic.share.restricted_groups", {
-            count: result.groups.length,
-            groupNames: result.groups.join(", "),
-          }),
-          flashType: "warning",
-        });
-      }
-    });
+  get topic() {
+    return this.args.model?.topic;
   }
 
-  @afterRender
-  _selectUrl() {
-    const input = document.querySelector("input.invite-link");
-    if (input && this.site.desktopView) {
-      // if the input is auto-focused on mobile, iOS requires two taps of the copy button
-      input.setSelectionRange(0, this.url.length);
-      input.focus();
-    }
+  get post() {
+    return this.args.model?.post;
   }
 
-  @computed("post.shareUrl", "topic.shareUrl")
+  get category() {
+    return this.args.model?.category;
+  }
+
+  get allowInvites() {
+    return this.args.model?.allowInvites;
+  }
+
   get url() {
     if (this.post?.shareUrl) {
       return getAbsoluteURL(this.post?.shareUrl);
@@ -83,7 +55,6 @@ export default class ShareTopicModal extends Component {
     }
   }
 
-  @computed("post.created_at", "post.wiki", "post.last_wiki_edit")
   get displayDate() {
     const date =
       this.post?.wiki && this.post?.last_wiki_edit
@@ -92,7 +63,6 @@ export default class ShareTopicModal extends Component {
     return longDateNoYear(new Date(date));
   }
 
-  @computed("topic.{isPrivateMessage,invisible,category.read_restricted}")
   get sources() {
     const privateContext =
       this.siteSettings.login_required ||
@@ -124,27 +94,52 @@ export default class ShareTopicModal extends Component {
   }
 
   @action
-  replyAsNewTopic() {
-    const postStream = this.topic.postStream;
-    const postId = this.post?.id || postStream.findPostIdForPostNumber(1);
-    const post = postStream.findLoadedPost(postId);
+  async replyAsNewTopic() {
+    const post = this.post || (await this.topic.firstPost());
     const topicController = getOwner(this).lookup("controller:topic");
     topicController.actions.replyAsNewTopic.call(topicController, post);
-    this.closeModal();
+    this.args.closeModal();
+  }
+
+  @afterRender
+  _showRestrictedGroupWarning() {
+    if (!this.category) {
+      return;
+    }
+
+    Category.fetchVisibleGroups(this.category.id).then((result) => {
+      if (result.groups.length > 0) {
+        this.flash = i18n("topic.share.restricted_groups", {
+          count: result.groups.length,
+          groupNames: result.groups.join(", "),
+        });
+        this.flashType = "warning";
+      }
+    });
+  }
+
+  @afterRender
+  _selectUrl() {
+    const input = document.querySelector("input.invite-link");
+    if (input && this.site.desktopView) {
+      // if the input is auto-focused on mobile, iOS requires two taps of the copy button
+      input.setSelectionRange(0, this.url.length);
+      input.focus();
+    }
   }
 
   <template>
     <DModal
+      class="share-topic-modal"
+      @closeModal={{@closeModal}}
+      @flash={{this.flash}}
+      @flashType={{this.flashType}}
+      @subtitle={{if this.post this.displayDate}}
       @title={{if
         this.post
         (i18n "post.share.title" post_number=this.post.post_number)
         (i18n "topic.share.title")
       }}
-      @subtitle={{if this.post this.displayDate}}
-      @closeModal={{@closeModal}}
-      @flash={{this.flash}}
-      @flashType={{this.flashType}}
-      class="share-topic-modal"
     >
       <form>
         <div class="input-group invite-link">
@@ -157,50 +152,50 @@ export default class ShareTopicModal extends Component {
           </label>
           <div class="link-share-container">
             <Input
+              class="invite-link"
               id="invite-link"
               name="invite-link"
-              class="invite-link"
-              @value={{this.url}}
               readonly={{true}}
               size="200"
+              @value={{this.url}}
             />
-            <DCopyButton @selector="input.invite-link" @ariaLabel="share.url" />
+            <DCopyButton @ariaLabel="share.url" @selector="input.invite-link" />
           </div>
         </div>
 
         <div class="link-share-actions">
           <div class="sources">
             {{#each this.sources as |source|}}
-              <ShareSource @source={{source}} @action={{this.share}} />
+              <ShareSource @action={{this.share}} @source={{source}} />
             {{/each}}
 
             {{#if this.allowInvites}}
               <DButton
-                @label="topic.share.invite_users"
-                @icon="user-plus"
-                @action={{this.inviteUsers}}
                 class="btn-default invite"
+                @action={{this.inviteUsers}}
+                @icon="user-plus"
+                @label="topic.share.invite_users"
               />
             {{/if}}
 
             {{#if this.topic.details.can_reply_as_new_topic}}
               {{#if this.topic.isPrivateMessage}}
                 <DButton
-                  @action={{this.replyAsNewTopic}}
-                  @icon="plus"
-                  @ariaLabel="post.reply_as_new_private_message"
-                  @title="post.reply_as_new_private_message"
-                  @label="user.new_private_message"
                   class="btn-default new-topic"
+                  @action={{this.replyAsNewTopic}}
+                  @ariaLabel="post.reply_as_new_private_message"
+                  @icon="plus"
+                  @label="user.new_private_message"
+                  @title="post.reply_as_new_private_message"
                 />
               {{else}}
                 <DButton
-                  @action={{this.replyAsNewTopic}}
-                  @icon="plus"
-                  @ariaLabel="post.reply_as_new_topic"
-                  @title="post.reply_as_new_topic"
-                  @label="topic.create"
                   class="btn-default new-topic"
+                  @action={{this.replyAsNewTopic}}
+                  @ariaLabel="post.reply_as_new_topic"
+                  @icon="plus"
+                  @label="topic.create"
+                  @title="post.reply_as_new_topic"
                 />
               {{/if}}
             {{/if}}

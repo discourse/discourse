@@ -30,3 +30,7 @@ lt:
           edit: "Redaguoti"
           tabs:
             settings: "Nustatymai"
+        dfp_settings:
+          category: "Kategorija"
+          not_set: "Nenustatyta"
+          save: "Saugoti"

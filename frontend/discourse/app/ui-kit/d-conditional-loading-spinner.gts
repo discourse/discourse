@@ -1,7 +1,6 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { eq } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 interface DConditionalLoadingSpinnerSignature {
@@ -11,6 +10,9 @@ interface DConditionalLoadingSpinnerSignature {
 
     /** The spinner size. */
     size?: string;
+
+    /** Whether to wait a moment before showing the spinner, so fast loads show nothing. */
+    delayed?: boolean;
   };
 
   Element: HTMLDivElement;
@@ -25,14 +27,14 @@ const DConditionalLoadingSpinner: TemplateOnlyComponent<DConditionalLoadingSpinn
   <template>
     <PluginOutlet
       @name="conditional-loading-spinner"
-      @defaultGlimmer={{true}}
-      @outletArgs={{lazyHash condition=@condition size=@size}}
+      @outletArgs={{lazyHash condition=@condition size=@size delayed=@delayed}}
     >
       <div
         class={{dConcatClass
           "loading-container"
           (if @condition "visible")
           (if (eq @size "small") "inline-spinner")
+          (if @delayed "--delayed")
         }}
         data-loading={{@condition}}
         ...attributes

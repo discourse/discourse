@@ -2,7 +2,7 @@
 
 RSpec.describe DiscourseHub do
   describe ".discourse_version_check" do
-    it "should return just return the json that the hub returns" do
+    it "returns the JSON received from the hub" do
       hub_response = { "success" => "OK", "latest_version" => "0.8.1" }
 
       stub_request(
@@ -18,7 +18,7 @@ RSpec.describe DiscourseHub do
   end
 
   describe ".discover_enrollment" do
-    it "should trigger a POST request to hub" do
+    it "sends a POST request to the hub" do
       stub_request(
         :post,
         (ENV["HUB_BASE_URL"] || "http://local.hub:3000/api") + "/discover/enroll",
@@ -34,7 +34,7 @@ RSpec.describe DiscourseHub do
   end
 
   describe ".discover_enrollment_payload" do
-    it "should return the correct payload" do
+    it "returns the configured payload" do
       payload = DiscourseHub.discover_enrollment_payload
       expect(payload[:forum_url]).to eq(Discourse.base_url)
       expect(payload[:forum_title]).to eq(SiteSetting.title)
@@ -44,7 +44,7 @@ RSpec.describe DiscourseHub do
 
   describe ".version_check_payload" do
     describe "when Discourse Hub has not fetched stats since past 7 days" do
-      it "should include stats" do
+      it "includes site statistics" do
         DiscourseHub.stats_fetched_at = 8.days.ago
         json = JSON.parse(DiscourseHub.version_check_payload.to_json)
 
@@ -70,7 +70,7 @@ RSpec.describe DiscourseHub do
     end
 
     describe "when Discourse Hub has fetched stats in past 7 days" do
-      it "should not include stats" do
+      it "omits site statistics" do
         DiscourseHub.stats_fetched_at = 2.days.ago
         json = JSON.parse(DiscourseHub.version_check_payload.to_json)
 
@@ -87,7 +87,7 @@ RSpec.describe DiscourseHub do
 
     describe "when send_anonymize_stats is disabled" do
       describe "when Discourse Hub has not fetched stats for the past year" do
-        it "should not include stats" do
+        it "omits site statistics" do
           DiscourseHub.stats_fetched_at = 1.year.ago
           SiteSetting.share_anonymized_statistics = false
           json = JSON.parse(DiscourseHub.version_check_payload.to_json)
@@ -105,6 +105,28 @@ RSpec.describe DiscourseHub do
     end
   end
 
+  describe ".get" do
+    it "reaches a Hub on a private address" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+          client.close
+        end
+      WebMock.enable!(except: [:final_destination])
+      FinalDestination::SSRFDetector.stubs(:lookup_ips).returns(%w[127.0.0.1])
+      DiscourseHub.stubs(:hub_base_url).returns("http://hub.test:#{server.addr[1]}/api")
+
+      expect(DiscourseHub.get("/test")).to eq({})
+    ensure
+      WebMock.enable!
+      responder&.kill
+      server&.close
+    end
+  end
+
   describe ".collection_action" do
     let(:fake_logger) { FakeLogger.new }
 
@@ -112,7 +134,7 @@ RSpec.describe DiscourseHub do
 
     after { Rails.logger.stop_broadcasting_to(fake_logger) }
 
-    it "should log correctly on error" do
+    it "logs errors from the hub request" do
       stub_request(:get, (ENV["HUB_BASE_URL"] || "http://local.hub:3000/api") + "/test").to_return(
         status: 500,
         body: "",
@@ -124,7 +146,7 @@ RSpec.describe DiscourseHub do
 
       expect(fake_logger.warnings).to eq([DiscourseHub.response_status_log_message("/test", 500)])
 
-      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message("")])
+      expect(fake_logger.errors).to eq([DiscourseHub.response_body_log_message])
     end
 
     context "when raise_on_error is true" do

@@ -5,13 +5,12 @@ describe DiscourseDataExplorer::Tools::FindQueries do
   fab!(:admin)
   fab!(:user)
 
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
   before do
     SiteSetting.discourse_ai_enabled = true
     SiteSetting.data_explorer_enabled = true
-    SiteSetting.ai_bot_enabled = true
   end
 
   def invoke_with(user:, search: "warehouse unicorn", limit: nil)

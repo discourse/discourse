@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import ListSetting from "discourse/select-kit/components/list-setting";
@@ -47,14 +46,14 @@ export default class AiLlmAttachmentTypes extends Component {
 
   <template>
     <ListSetting
-      @value={{this.currentValue}}
-      @settingName="allowed_attachment_types"
+      @allowAny={{true}}
       @choices={{this.settingChoices}}
       @onChange={{this.handleChange}}
-      @allowAny={{true}}
       @options={{hash
         noneLabel=(i18n "discourse_ai.llms.attachment_types_placeholder")
       }}
+      @settingName="allowed_attachment_types"
+      @value={{this.currentValue}}
     />
   </template>
 }

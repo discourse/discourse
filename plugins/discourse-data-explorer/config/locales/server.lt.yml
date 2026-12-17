@@ -5,3 +5,7 @@
 # https://translate.discourse.org/
 
 lt:
+  discourse_data_explorer:
+    mcp:
+      query_failed: "Užklausos paleisti nepavyko: %{message}"
+      query_not_found: "Užklausa nerasta"

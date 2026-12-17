@@ -5,6 +5,37 @@
 # https://translate.discourse.org/
 
 hr:
+  markdown_endpoints:
+    latest: "Posljednje"
+    categories: "Kategorije"
+    tags: "Oznake"
+    previous_page: "Prethodna stranica"
+    next_page: "Slijedeća stranica"
+    replies: "Odgovori"
+    last_updated: "Posljednje ažuriranje"
+    event:
+      location: "Lokacija"
+      link: "Veza"
+  mcp:
+    errors:
+      category_not_found: "Kategorija nije pronađena"
+      topic_not_found: "Tema nije pronađena"
+    oauth:
+      scope_ids: "Opsezi"
+      approve: "Odobriti"
+      cancel: "Odustani"
+  llms_txt:
+    sections:
+      optional: "Neobvezno"
+    links:
+      search:
+        label: "Pretraživanje"
+      categories:
+        label: "Kategorije"
+      about:
+        label: "O nama"
+      guidelines:
+        label: "Vodić za uporabu"
   dates:
     short_date_no_year: "D MMM"
     short_date: "D MMM, GGGG"
@@ -16,6 +47,7 @@ hr:
       date_only: "%B %Y %-d"
       long: "%B %Y %H:%M %-d"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Z %Y-%m-%d"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -317,12 +349,6 @@ hr:
     one: "Žao nam je, novi korisnici mogu spomenuti samo jednog korisnika u objavi."
     few: "Žao nam je, novi korisnici mogu spomenuti samo %{count} korisnika u objavi."
     other: "Žao nam je, novi korisnici mogu spomenuti samo %{count} korisnika u objavi."
-  no_embedded_media_allowed_group: "Nažalost, ne možete ugraditi medijske stavke u post."
-  no_embedded_media_allowed: "Nažalost, novi korisnici ne mogu ugraditi medijske stavke u objave."
-  too_many_embedded_media:
-    one: "Žao nam je, novi korisnici mogu dodati samo jedan prilog u objavu."
-    few: "Žao nam je, novi korisnici mogu dodati najviše %{count} priloga u objavu."
-    other: "Žao nam je, novi korisnici mogu dodati najviše %{count} priloga u objavu."
   no_attachments_allowed: "Žao nam je novi korisnici ne mogu stavljati privitke u objave."
   too_many_attachments:
     one: "Žao nam je, novi korisnici mogu dodati samo jedan prilog u objavu."
@@ -436,17 +462,6 @@ hr:
     default_descriptions:
       admins: "Odgovorni za konfiguriranje i održavanje ove stranice, s pristupom svim podacima o članovima i aktivnostima"
       moderators: "Odgovorni za odgovaranje na oznake, moderiranje rasprava i pomoć članovima s njihovim računima"
-  education:
-    until_posts:
-      one: "%{count} objava"
-      few: "%{count} objava"
-      other: "%{count} objava"
-    "new-topic": |
-      Hvala na doprinosu u %{site_name}!
-
-      Prije nego što objavite, odaberite kategoriju ili oznaku kako biste grupirali ovu temu s povezanim raspravama kako bi je drugi lakše pronašli.
-
-      Za više savjeta i uputa o sudjelovanju u našoj zajednici, [pogledajte naše smjernice zajednice](%{base_path}/smjernice).
   activerecord:
     attributes:
       category:
@@ -455,6 +470,8 @@ hr:
         title: "Naslov"
         category_id: "Kategorija"
       post:
+        raw: "Tijelo"
+      post_localization:
         raw: "Tijelo"
       user_profile:
         bio_raw: "O meni"
@@ -506,6 +523,10 @@ hr:
           attributes:
             execute_at:
               in_the_past: "mora biti u budućnosti."
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "mora biti u budućnosti."
       <<: *errors
   uncategorized_category_name: "Nekategorizirano"
   general_category_name: "Općenito"
@@ -530,7 +551,6 @@ hr:
       > Ako vam je potrebna pomoć ili imate prijedlog, slobodno pitajte u %{feedback_category} ili [kontaktirajte administratore](%{base_path}/about).
   category:
     topic_prefix: "O %{category} kategoriji"
-    post_template: "%{replace_paragraph}\n\nKoristite sljedeće odlomke za dulji opis ili za postavljanje smjernica ili pravila kategorije:\n\n- Zašto bi ljudi trebali koristiti ovu kategoriju? Čemu služi?\n\n- Po čemu se točno ovo razlikuje od ostalih kategorija koje već imamo?\n\n- Što bi teme u ovoj kategoriji općenito trebale sadržavati?\n\n- Trebamo li ovu kategoriju? Možemo li se spojiti s drugom kategorijom ili potkategorijom?\n"
     errors:
       not_found: "Kategorija nije pronađena!"
       uncategorized_parent: "Nekategorizirano ne može imati nadkategoriju"
@@ -726,6 +746,7 @@ hr:
       windows: "Microsoft Windows"
       unknown: "nepoznati operacijski sustav"
   admin_site_traffic_explorer:
+    unknown: "Nepoznato"
     traffic_types:
       anonymous: "Anonimno"
   change_email:
@@ -745,6 +766,7 @@ hr:
     admin_confirm:
       title: "Potvrdite račun administratora."
       grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
       complete: "<b>%{target_username}</b> je sada administrator."
       back_to: "Vratite se na %{title}"
   reviewable_score_types:
@@ -822,7 +844,7 @@ hr:
     topic_description: "Za ponovno pretplatu na %{link}, upotrijebite kontrolu obavijesti pri dnu ili desno od teme."
     private_topic_description: "Da biste se ponovno pretplatili, koristite kontrolu obavijesti pri dnu ili desno od teme."
   unsubscribe:
-    title: "Odjava"
+    unsubscribe: "Odjava"
     stop_watching_topic: "Prestanite pratiti ovu temu, %{link}"
     mute_topic: "Prigušite sve obavijesti za ovu temu, %{link}"
     unwatch_category: "Prestani pratiti sve teme u %{category}"
@@ -855,7 +877,6 @@ hr:
     otp_confirmation:
       confirm_title: Nastavite na %{site_name}
       logging_in_as: Prijava kao %{username}
-      confirm_button: Završi prijavu
     no_trust_level: "Nažalost, nemate potrebnu razinu povjerenja za pristup korisničkom API-ju"
     generic_error: "Žao nam je, ne možemo izdati korisničke API ključeve, ovu je značajku možda onemogućio administrator stranice"
     scopes:
@@ -943,6 +964,11 @@ hr:
         share: "Podijeli"
       types:
         staff: "Osoblje"
+    posters_by_member_type_members:
+      labels:
+        user: "Korisnik"
+        count: "Postovi"
+        share: "Podijeli"
     trust_level_pipeline:
       description_link: "https://blog.discourse.org/2018/06/understanding-discourse-trust-levels/"
       labels:
@@ -1220,7 +1246,6 @@ hr:
       unreachable_themes: "Nismo uspjeli provjeriti ima li ažuriranja sljedećih tema:%{themes_list}"
   site_settings:
     disabled: "onemogućen"
-    allow_user_locale: "Dopustite korisnicima da odaberu vlastite postavke jezika sučelja"
     support_mixed_text_direction: "Podržava mješoviti smjer teksta slijeva nadesno i zdesna nalijevo"
     prevent_uploads_only_posts: "Ne uračunavaj kod za markdown prilikom provjere minimalne duljine objave"
     min_personal_message_post_length: "Minimalna dopuštena duljina objave u znakovima za poruke (i prvu objavu i odgovore)"
@@ -1244,7 +1269,6 @@ hr:
     allow_uncategorized_topics: "Dopusti stvaranje tema bez kategorije. UPOZORENJE: Ako postoje nekategorizirane teme, morate ih ponovno kategorizirati prije nego što ovo isključite."
     allow_duplicate_topic_titles: "Dopusti teme s identičnim, dvostrukim naslovima."
     unique_posts_mins: "Koliko minuta prije nego što korisnik može ponovno objaviti objavu s istim sadržajem"
-    educate_until_posts: "Kada korisnik počne tipkati svojih prvih (n) novih postova, prikaži skočnu ploču za obrazovanje novog korisnika u sastavljaču."
     site_description: "Opišite ovo mjesto jednom rečenicom. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     short_site_description: "Kratak opis u nekoliko riječi. Vidljivo svim posjetiteljima uključujući anonimne korisnike."
     contact_email: "Adresa e-pošte ključnog kontakta odgovornog za ovu stranicu. Koristi se za kritične obavijesti, a također se prikazuje na <a href='%{base_path}/about' target='_blank'>/oko</a>. Vidljivo anonimnim korisnicima na javnim stranicama."
@@ -1300,6 +1324,7 @@ hr:
     cors_origins: "Dopušteni izvori za zahtjeve s različitim izvorima (CORS). Svako podrijetlo mora sadržavati http:// ili https://. Varijabla env DISCOURSE_ENABLE_CORS mora biti postavljena na true da bi se omogućio CORS."
     blocked_ip_blocks: "Popis privatnih IP blokova koje Discourse nikada ne bi trebao indeksirati"
     allowed_internal_hosts: "Popis internih hostova koje diskurs može sigurno indeksirati za oneboxing i druge svrhe"
+    site_contact_group_name: "Grupa koja je pozvana na sve automatski poslane osobne poruke."
     version_checks: "Pingaj Discourse Hub za dostupna ažuriranja i prikaži obavijesti o novim verzijama na <a href='%{base_path}/admin' target='_blank'>/admin</a> nadzornoj ploči"
     min_username_length: "Minimalna duljina korisničkog imena u znakovima. UPOZORENJE: ako bilo koji postojeći korisnik ili grupa ima imena kraća od ovoga, vaša stranica će se pokvariti!"
     max_username_length: "Maksimalna duljina korisničkog imena u znakovima. UPOZORENJE: ako postojeći korisnici ili grupe imaju imena duža od ovog, vaša će stranica pokvariti!"
@@ -1496,24 +1521,32 @@ hr:
     heading_font: "Font koji se koristi za naslove na stranici. Teme se mogu nadjačati putem CSS prilagođenog svojstva `--heading-font-family`."
     enable_sitemap: "Generirajte kartu web stranice za svoju web stranicu i uključite je u datoteku robots.txt."
     sitemap_page_size: "Broj URL-ova koje treba uključiti u svaku stranicu karte web-lokacije. Najviše 50.000"
-    dashboard_hidden_reports: "Omogućuje skrivanje navedenih izvješća s nadzorne ploče."
-    dashboard_visible_tabs: "Odaberite koje su kartice nadzorne ploče vidljive."
-    dashboard_general_tab_activity_metrics: "Odaberite izvješća koja će se prikazivati kao metrika aktivnosti na kartici općenito."
     share_quote_buttons: "Odredite koje se stavke pojavljuju u widgetu za dijeljenje ponuda i kojim redoslijedom."
     share_quote_visibility: "Odredite kada prikazati gumbe za dijeljenje ponuda: nikada, samo anonimnim korisnicima ili svim korisnicima. "
     allow_changing_staged_user_tracking: "Dopustite korisniku administratoru da promijeni postavke obavijesti o kategorijama i oznakama postupnog korisnika."
-    suggest_weekends_in_date_pickers: "Uključite vikende (subota i nedjelja) u prijedloge za odabir datuma (onemogućite ovo ako Discourse koristite samo radnim danima, od ponedjeljka do petka)."
     errors:
       invalid_css_color: "Nevažeća boja. Unesite naziv boje ili hex vrijednost."
       invalid_email: "Nevažeća adresa e-pošte."
       invalid_username: "Ne postoji korisnik s tim korisničkim imenom."
       valid_username: "Postoji korisnik s tim korisničkim imenom."
-      invalid_group: "Ne postoji grupa s tim nazivom."
       invalid_integer_min_max: "Vrijednost mora biti između %{min} i %{max}."
       invalid_integer_min: "Vrijednost mora biti %{min} ili veća."
       invalid_integer_max: "Vrijednost ne može biti veća od %{max}."
       invalid_integer: "Vrijednost mora biti cijeli broj."
       regex_mismatch: "Vrijednost ne odgovara potrebnom formatu."
+    keywords:
+      about_banner_image: "slika bannera"
+      about_page_extra_groups_order: "redoslijed sortiranja"
+      company_url: "web stranica"
+      extended_site_description: "opis zajednice"
+      large_icon: "kvadratna ikona"
+      logo: "primarni logotip"
+      logo_dark: "primarni logotip taman"
+      logo_small: "mali logotip"
+      logo_small_dark: "mali tamni logotip"
+      short_site_description: "naslov zajednice"
+      site_description: "sažetak zajednice"
+      title: "naziv zajednice"
   search:
     within_post: "#%{post_number} od %{username}"
     types:
@@ -1656,6 +1689,7 @@ hr:
     errors: "%{errors}"
     not_available: "Nije dostupno. Pokušajte %{suggestion}?"
     omniauth_confirm_button: "Nastavi"
+    missing_username: "Unesite korisničko ime"
     second_factor_title: "Dvofaktorska autentifikacija"
     second_factor_backup_description: "Unesite jedan od vaših rezervnih kodova:"
     second_factor_toggle:
@@ -1796,6 +1830,16 @@ hr:
       (Ako *niste* zatražili ovo preuzimanje, trebali biste biti ozbiljno zabrinuti - netko ima administratorski pristup vašoj stranici.)
     no_token: |
       Nažalost, ova veza za preuzimanje sigurnosne kopije već je korištena ili je istekla.
+  bot_roles:
+    timeframes:
+      forever: "zauvijek"
+    confirm:
+      grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
+    audit:
+      active: "aktivno"
+      revoked: "opoziv"
+      expired: "isteklo"
   system_messages:
     reviewables_reminder:
       subject_template: "U redu za pregled postoje stavke koje je potrebno pregledati"
@@ -1808,20 +1852,6 @@ hr:
     post_hidden:
       title: "Skrivena objava"
       subject_template: "Objava skrivena zbog prijava članova zajednice"
-      text_body_template: |
-        Pozdrav,
-
-        Ovo je automatska poruka od %{site_name} kojom vas obavještavamo da je vaša objava skrivena.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Ova je objava skrivena zbog prijava članova zajednice, stoga razmislite o tome kako možete prilagoditi svoju objavu na temelju njihovih povratnih informacija. **Možete urediti svoju objavu nakon %{edit_delay} minuta i automatski će se ponoviti prikazivanje.**
-
-        Međutim, ako zajednica drugi put prijavi objavu, ona će ostati skrivena dok je ne obradi osoblje.
-
-        Za dodatne upute pogledajte naše [smjernice zajednice](%{base_url}/smjernice).
     reviewable_queued_post_revise_and_reject:
       title: "Povratne informacije o vašoj objavi"
       subject_template: "Povratne informacije o vašoj objavi u %{topic_title}"
@@ -1831,31 +1861,9 @@ hr:
     post_hidden_again:
       title: "Objava je opet skrivena"
       subject_template: "Objava skrivena zbog prijava članova zajednice, osoblje obaviješteno"
-      text_body_template: |
-        Pozdrav,
-
-        Ovo je automatska poruka %{site_name}a kojom vas obavještavamo da je vaša objava ponovno skrivena.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Članovi zajednica su prijavili ovu objavu i sada je skrivena. **Budući da je ova objava skrivena više puta, vaša će objava ostati skrivena dok je ne obradi član osoblja.**
-
-        Za dodatne upute pogledajte naše [smjernice zajednice](%{base_url}/smjernice).
     queued_by_staff:
       title: "Objava zahtijeva odobrenje"
       subject_template: "Osoblje sakrilo objavu, čeka odobrenje"
-      text_body_template: |
-        Pozdrav,
-
-        Ovo je automatska poruka od %{site_name} kojom vas obavještavamo da je vaša objava skrivena.
-
-        <%{base_url}%{url}>
-
-        Vaša će objava ostati skrivena dok je ne pregleda član osoblja.
-
-        Za dodatne upute pogledajte naše [smjernice zajednice](%{base_url}/smjernice).
     flags_disagreed:
       title: "Osoblje vratilo prijavljenu objavu"
       subject_template: "Osoblje vratilo prijavljenu objavu"
@@ -2218,31 +2226,9 @@ hr:
     account_suspended:
       title: "Korisnički račun je suspendiran"
       subject_template: "[%{email_prefix}] Vaš račun je suspendiran"
-      text_body_template: |
-        Suspendirani ste s foruma do %{suspended_till}.
-
-        Razlog - %{reason}
     account_suspended_forever:
       title: "Korisnički račun je suspendiran"
       subject_template: "[%{email_prefix}] Vaš korisnički račun je suspendiran"
-      text_body_template: |
-        Suspendirani ste s foruma.
-
-        Razlog - %{reason}
-    account_silenced:
-      title: "Korisnički račun je utišan"
-      subject_template: "[%{email_prefix}] Vaš korisnički račun je utišan"
-      text_body_template: |
-        Utišani ste s foruma do %{silenced_till}.
-
-        Razlog - %{reason}
-    account_silenced_forever:
-      title: "Korisnički račun je utišan"
-      subject_template: "[%{email_prefix}] Vaš korisnički račun je utišan"
-      text_body_template: |
-        Utišani ste s foruma.
-
-        Razlog - %{reason}
     account_exists:
       title: "Korisnički račun već postoji"
       subject_template: "[%{email_prefix}] Korisnički račun već postoji"
@@ -2394,7 +2380,7 @@ hr:
         Član osoblja odobrio je vaš korisnički račun na %{site_name}.
 
         Sada možete pristupiti svom novom korisničkom računu tako da se prijavite na:
-        %{base_url}
+        %{login_url}
 
         Ako gornju poveznicu ne možete kliknuti, pokušajte je kopirati i zalijepiti u adresnu traku vaš web preglednik.
 
@@ -2405,10 +2391,6 @@ hr:
         Uživajte u boravku!
     signup_after_reject:
       subject_template: "Odbijeni ste na %{site_name}"
-      text_body_template: |
-        Član osoblja odbio je vaš korisnički račun na %{site_name}.
-
-        %{reject_reason}
     signup:
       title: "Registracija"
       subject_template: "[%{email_prefix}] Potvrdite svoj novi korisnički račun"
@@ -2742,6 +2724,11 @@ hr:
       long_description: |
         Ova značka se dodjeljuje za posjet 100 uzastopnih dana. To je više od tri mjeseca!
     badge_title_metadata: "%{display_name} značka na %{site_title}"
+  watched_words:
+    upload_too_many_csv_entries:
+      one: "Previše unosa u CSV datoteci. Molimo vas da dostavite CSV datoteku s najviše %{count} unosom."
+      few: "Previše unosa u CSV datoteci. Molimo vas da dostavite CSV datoteku s najviše %{count} unosa."
+      other: "Previše unosa u CSV datoteci. Molimo vas da dostavite CSV datoteku s najviše %{count} unosa."
   tags:
     title: "Oznake"
   finish_installation:
@@ -2771,13 +2758,30 @@ hr:
               private:
                 label: "Privatno"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Svaki dan"
+        ordinals:
+          last: "zadnji"
+        weekdays:
+          sunday: "nedjelja"
+          monday: "ponedjeljak"
+          tuesday: "utorak"
+          wednesday: "srijeda"
+          thursday: "četvrtak"
+          friday: "petak"
+          saturday: "subota"
     google_meet:
       meeting_code: "Šifra:"
     github:
+      header:
+        success: "Uspjeh"
       closed: "zatvoreno"
-      status_date:
-        approved: "odobrio/la"
-        closed: "zatvoreno"
+      pr_status:
+        draft: "Skica"
+        open: "Otvori"
+        approved: "Odobrio/la"
+        closed: "🔐"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} vas je spomenuo u "%{topic}" - %{site_title}'
@@ -2811,6 +2815,10 @@ hr:
         few: "%{count} sekundi"
         other: "%{count} sekundi"
     actions:
+      answer_yes:
+        title: "Da"
+      answer_no:
+        title: "Ne"
       agree:
         title: "Da"
       delete:
@@ -2836,6 +2844,8 @@ hr:
       approve_post:
         title: "Da"
         complete: "Objava odobrena."
+      deny_and_delete_post:
+        complete: "Post izbrisan."
       approve_post_closed:
         title: "Da"
         complete: "Objava odobrena."
@@ -2863,9 +2873,6 @@ hr:
         title: "Da"
       approve_and_unhide:
         title: "Da"
-      delete_post:
-        title: "Izbrišite objavu"
-        complete: "Post izbrisan"
       delete_user:
         complete: "Korisnik izbrisan"
   fallback_username: "korisnik"

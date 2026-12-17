@@ -5,7 +5,7 @@ en:
     support:
       name: "Support"
       title: "support"
-      description: "Where members can ask questions and mark replies as solutions."
+      description: "Ask questions and mark replies as solutions."
 
   discourse_solved:
     category_type:
@@ -45,9 +45,7 @@ en:
     solved_add_schema_markup: "Add QAPage schema markup to HTML."
     enable_solved_tags: "Tags that will allow users to select solutions."
     prioritize_solved_topics_in_search: "Prioritize solved topics in search results."
-    enable_support_category_type_setup: "Enables the Support category type option during category creation setup."
     enable_solved_shared_issues: "Adds a “Me too” button to unsolved topics in support categories, letting members signal they’re experiencing the same issue and opt-in to notifications about the topic's solution."
-    enable_solved_badges: "Enables the Solved badges awarded to members when they provide solutions to others’ questions."
     show_who_marked_solved: "Show who marked the topic as solved. This is indicated in the topic's first post, and the answer post in a tooltip."
 
     keywords:
@@ -103,3 +101,7 @@ en:
       - The solution doesn't work for you
 
       If you have an unrelated issue, please [start a new topic](%{base_url}/new-topic) instead.
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Mark and unmark solutions"

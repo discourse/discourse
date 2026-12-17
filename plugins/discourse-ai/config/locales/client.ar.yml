@@ -19,9 +19,18 @@ ar:
         categories:
           discourse_ai: "Discourse AI"
       dashboard:
+        sections:
+          ask_ai:
+            title: "اسأل الذكاء الاصطناعي"
+        ask_ai:
+          title: "اسأل الذكاء الاصطناعي"
+          reports:
+            retry_questions: "إعادة المحاولة"
+          date: "التاريخ"
+          outcomes:
+            failed: "فشل"
         emotion:
           title: "العاطفة"
-          description: "يعرض الجدول عدد المنشورات المصنَّفة وفقًا لمشاعر محدَّدة. وبناءً على طريقة تصنيف المشاعر المختارة، تُصنَّف المنشورات إما باستخدام نموذج تصنيف المشاعر المُهيَّأ ('SamLowe/roberta-base-go_emotions') أو باستخدام وكيل تصنيف المشاعر المُهيَّأ."
         reports:
           filters:
             group_by:
@@ -55,6 +64,7 @@ ar:
         requires_ai: "يتطلَّب تفعيل المكوِّن الإضافي للذكاء الاصطناعي"
       nodes:
         "action:ai_agent": "وكيل الذكاء الاصطناعي"
+        "action:ai_tool": "أداة الذكاء الاصطناعي"
       node_descriptions:
         "action:ai_agent": "تشغيل وكيل ذكاء اصطناعي لمعالجة البيانات أو توليد المحتوى"
     discourse_automation:
@@ -233,6 +243,23 @@ ar:
               description: "السماح بوضع الوسوم على المنشورات التي ينشئها مستخدم النظام."
     discourse_ai:
       title: "الذكاء الاصطناعي"
+      review_assessment:
+        custom_instructions: "التعليمات المُخصَّصة"
+        outcome_not_spam: "غير عشوائي"
+        outcome_spam: "عشوائي"
+      review_bulk:
+        refresh: "تحديث"
+        columns:
+          user: "المستخدم"
+          reason: "السبب"
+          created: "تاريخ الإنشاء"
+          status: "الحالة"
+      dsa_classification:
+        suggest: "الاقتراح باستخدام الذكاء الاصطناعي"
+      review_scan:
+        pagination:
+          previous: "السابق"
+          next: "التالي"
       copied: "تم النسخ"
       ai_decoded_transcript:
         thinking: "التفكير"
@@ -242,11 +269,9 @@ ar:
         error: "خطأ"
         response: "الرد"
       post_image_captions:
-        edit: "تعديل تعليق الذكاء الاصطناعي على الصورة"
-        title: "تعديل تعليق الذكاء الاصطناعي على الصورة"
-        description: "التعليق"
-        save: "حفظ التعليق"
         saved: "تم حفظ تعليق الذكاء الاصطناعي على الصورة"
+        image_descriptions:
+          apply: "تطبيق"
       discourse_workflows:
         ai_agent:
           agent_id: "الوكيل"
@@ -259,9 +284,24 @@ ar:
           runner_username: "التشغيل باسم"
           runner_username_tooltip: "المستخدم الذي يتم استخدام صلاحياته للتحكُّم في الملفات المحمَّلة التي تكون مرئية وما يمكن لأدوات وكيل الذكاء الاصطناعي فعله. استخدم system للأتمتة التابعة لسير العمل."
           upload_ids: "معرِّفات التحميل"
-          upload_ids_tooltip: "معرِّفات تحميل اختيارية لإرفاقها بالأمر. يتم تضمين الصور التي تم تحميلها عند تفعيل رؤية الملفات المحمَّلة للوكيل؛ ويتم تضمين المستندات التي تم تحميلها إذا كان نموذج اللغة الكبير (LLM) يدعم نوع ملفاتها."
           upload_ids_placeholder: "={{ $json.post.upload_ids }}"
           select_agent: "حدِّد وكيلًا..."
+        ai_tool:
+          tool_ref: "أداة"
+          llm_model_id: "نموذج اللغة الكبير (LLM)"
+          arguments: "الوسيطات"
+          list_item: "إدراج عنصر"
+          add_list_item: "إضافة عنصر"
+        mcp_tool:
+          mcp_server_id: "خادم MCP"
+          tool_name: "أداة"
+          arguments: "الوسيطات"
+        classify:
+          text: "النص"
+          upload_ids: "الصور"
+          name: "الاسم"
+          type: "النوع"
+          type_score: "النقاط"
       bot_chats:
         tab_label: "دردشات الروبوت"
       ai_tool_approval:
@@ -276,44 +316,36 @@ ar:
         rejected: "تم الرفض"
         awaiting_staff: "في انتظار موافقة فريق العمل"
       default_llm:
-        title: "نموذج اللغة الكبير الافتراضي"
-        description: "نموذج اللغة الكبير الافتراضي المستخدم لجميع ميزات الذكاء الاصطناعي. سيتم استخدامه إذا لم يتم تحديد نموذج آخر في إعدادات الميزة أو الوكيل. وإذا لم يُحدد نموذج افتراضي، سيتم استخدام آخر نموذج تم إنشاؤه."
+        title: "نموذج اللغة الافتراضي"
       llm_selector:
         none: "لا يوجد"
-        saved: "تم تحديث النموذج اللغوي الكبير الافتراضي بنجاح"
       features:
         short_title: "الميزات"
-        description: "تمثل هذه الميزات وظائف الذكاء الاصطناعي المتاحة لزوار موقعك. ويمكن تكوينها لاستخدام وكلاء ونماذج لغة كبيرة محدَّدة، كما يمكن التحكم في الوصول إليها وفقًا للمجموعات."
         back: "العودة إلى ميزات الذكاء الاصطناعي"
         settings_save_error: "تعذّر حفظ بعض الإعدادات."
-        disabled: "(متوقفة)"
-        agent:
-          zero: "الوكلاء:"
-          one: "الوكيل:"
-          two: "الوكيلان:"
-          few: "الوكلاء:"
-          many: "الوكلاء:"
-          other: "الوكلاء:"
-        groups: "المجموعات:"
-        llm:
-          zero: "نماذج اللغة الكبيرة:"
-          one: "نموذج اللغة الكبيرة:"
-          two: "نموذجا اللغة الكبيران:"
-          few: "نماذج اللغة الكبيرة:"
-          many: "نماذج اللغة الكبيرة:"
-          other: "نماذج اللغة الكبيرة:"
+        table:
+          status: "الحالة"
+          enabled: "مفعَّلة"
+          feature: "الميزة"
+          agent: "الوكيل"
+          llm: "نموذج اللغة الكبير"
+          groups: "المجموعات"
+        who_can_use:
+          no_one: "لا أحد"
+        chatbot:
+          column: "روبوت الدردشة"
+          new_agent: "وكيل جديد"
+          manage_agents: "إدارة الوكلاء"
+          places:
+            personal_messages: "الرسائل الشخصية"
+            chat_direct_messages: "رسائل الدردشة"
+            none: "غير متاح"
+        toggle: "تفعيل %{name}"
+        set_up: "إعداد"
         no_llm: "لم يتم تحديد نموذج اللغة الكبير (LLM)"
         no_agent: "غير معيَّن"
         no_groups: "لا يوجد"
         edit: "الإعدادان"
-        expand_list:
-          zero: "(%{count} أكثر)"
-          one: "(%{count} أكثر)"
-          two: "(%{count} أكثر)"
-          few: "(%{count} أكثر)"
-          many: "(%{count} أكثر)"
-          other: "(%{count} أكثر)"
-        collapse_list: "(عرض أقل)"
         bot:
           bot: "روبوت الدردشة"
           name: "روبوت"
@@ -327,14 +359,19 @@ ar:
           enabled: "مفعَّلة"
           not_enabled: "غير مفعَّل"
         filters:
-          all: "الكل"
-          text: "ابحث عن الميزات، أو الوكلاء، أو نماذج اللغة الكبيرة، أو المجموعات..."
           no_results: "لا توجد ميزات تتوافق مع معايير التصفية المحدَّدة."
           reset: "إعادة التعيين"
         no_automations: "لا يوجد أتمتة حتى الآن"
+        sentiment:
+          sentiment: "المشاعر"
+          emotion: "العاطفة"
+          enabled: "مفعَّلة"
+          agent: "الوكيل"
+          setting_groups:
+            sentiment: "المشاعر"
+            emotion: "العاطفة"
         summarization:
           name: "الملخصات"
-          description: "يتيح زرًا للتلخيص يمكن للزوار استخدامه لتلخيص الموضوعات"
           topic_summaries: "ملخصات الموضوع"
           gists: "ملخصات قصيرة لقائمة الموضوعات"
           setting_groups:
@@ -344,13 +381,14 @@ ar:
         search:
           name: "البحث"
           description: "يحسّن تجربة البحث من خلال تقديم إجابات مولّدة بواسطة الذكاء الاصطناعي للاستفسارات"
-          discoveries: "الاكتشافات"
+          ask_ai: "اسأل الذكاء الاصطناعي"
           setting_groups:
             settings: "الإعدادات الأساسية"
+            agents: "الوكلاء"
+            access_control: "التحكم في الوصول"
         embeddings:
           name: "التضمينات"
-          description: "يدعم ميزات مثل الموضوعات ذات الصلة والبحث بالذكاء الاصطناعي عن طريق إنشاء تمثيلات دلالية للنصوص"
-          hyde: "HyDE"
+          related_topics: "الموضوعات ذات الصلة"
           setting_groups:
             model_settings: "إعدادات النموذج"
             related_topics: "الموضوعات ذات الصلة"
@@ -363,17 +401,12 @@ ar:
             settings: "الإعدادات الأساسية"
         discord:
           name: "التكامل مع Discord"
-          description: "يُمكّن من إجراء عمليات البحث داخل قنوات Discord"
           search: "البحث في Discord"
           setting_groups:
             settings: "الإعدادات الأساسية"
             discord_configuration: "إعدادات Discord"
-        inference:
-          name: "المفاهيم المستنتجة"
+        concepts:
           description: "يصنّف الموضوعات والمنشورات ضمن مجالات الاهتمام أو التصنيفات."
-          generate_concepts: "استنتاج المفاهيم"
-          match_concepts: "مطابقة المفاهيم"
-          deduplicate_concepts: "إزالة التكرارات بين المفاهيم"
           setting_groups:
             settings: "الإعدادات الأساسية"
             topic_criteria: "معايير الموضوع"
@@ -399,6 +432,10 @@ ar:
             enabled_features: "الميزات المُفعّلة"
             automation: "الأتمتة"
             agents: "الوكلاء"
+        review_queue:
+          ai_reviewable_action_custom_instructions: "التعليمات المُخصَّصة"
+          setting_groups:
+            settings: "الإعدادان"
         image_caption:
           name: "التعليق على الصور"
           description: "إنشاء تعليقات بالذكاء الاصطناعي لصور المنشورات وجعلها متاحة لقارئات الشاشة والتكنولوجيا المساعدة"
@@ -421,10 +458,6 @@ ar:
             many: "الترجمة المجدولة لعدد %{count} منشورًا غير مترجم."
             other: "الترجمة المجدولة لعدد %{count} منشور غير مترجم."
           schedule_topic_error: "فشل جدولة الترجمات. الرجاء المحاولة مرة أخرى."
-          setting_groups:
-            settings: "الإعدادات الأساسية"
-            agents: "الوكلاء"
-            backfill_and_limits: "الملء الرجعي والحدود"
         spam:
           name: "عشوائي"
           description: "يحدِّد المحتوى العشوائي المُحتمَل باستخدام نموذج اللغة الكبير المُحدَّد، ويبلغ عنه مشرفو الموقع لفحصه في قائمة انتظار المراجعة"
@@ -443,9 +476,20 @@ ar:
       translations:
         title: "الترجمات"
         description: "تفعيل الترجمة التلقائية لجميع محتويات المنتدى وفقًا للغة المفضلة لدى كل مستخدم"
-        supported_locales: "اللغات المدعومة"
-        category_scope: "الفئات"
-        category_scope_description: "اختيار ما إذا كانت الترجمات التلقائية تنطبق على المحتوى في جميع الفئات أو الفئات العامة أو الفئات المحدَّدة."
+        sections:
+          advanced: "متقدمة"
+        settings:
+          ai_translation_category_scope:
+            label: "الفئات"
+          ai_translation_personal_messages:
+            label: "الرسائل الشخصية"
+            choices:
+              none: "لا يوجد"
+              all: "الكل"
+          content_localization_language_switcher:
+            choices:
+              none: "لا أحد"
+              all: "الجميع"
         cached_results_notice: "يتم عرض النتائج المخزَّنة مؤقتًا منذ %{relative_time}."
         model_progress:
           loading: "جارٍ تحميل تقدُّم الترجمة"
@@ -587,9 +631,7 @@ ar:
                 many: "تمت ترجمة جميع الوسوم وعددها %{count} بالكامل."
                 other: "تمت ترجمة جميع الوسوم وعددها %{count} بالكامل."
         admin_actions:
-          translation_settings: "إعدادات الذكاء الاصطناعي"
-          localization_settings: "إعدادات لغة التطبيق"
-          enable_translations: "تفعيل الترجمات الآلية"
+          enabled: "مفعَّلة"
         stats:
           title: "إحصائيات الترجمة"
           backfill_disabled: "تم إيقاف ميزة الترجمة الرجعية، وستتم ترجمة المنشورات الجديدة فقط."
@@ -644,6 +686,8 @@ ar:
         short_title: "عشوائي"
         title: "إعدادات التعامل مع المحتوى العشوائي"
         select_llm: "تحديد نموذج اللغة الكبير"
+        no_llm_selected: "لا يوجد"
+        no_decision_model_selected: "لا يوجد"
         select_agent: "اختر الوكيل"
         custom_instructions: "التعليمات المُخصَّصة"
         custom_instructions_help: "تعليمات مُخصَّصة خاصة بموقعك للمساعدة على توجيه الذكاء الاصطناعي في تحديد المحتوى العشوائي؛ على سبيل المثال، \"كُن أكثر شراسة في مسح المنشورات غير المكتوبة باللغة العربية\"."
@@ -740,8 +784,6 @@ ar:
         successful: "نجح"
         failed: "فشل"
         unknown: "غير معروف"
-        topic_id: "معرِّف الموضوع"
-        post_id: "معرِّف المنشور"
         time: "الوقت"
         when: "التوقيت"
         outcome: "النتيجة"
@@ -757,9 +799,7 @@ ar:
         duration: "المدة"
         cost: "التكلفة"
         actions: "الإجراءات"
-        filters:
-          title: "المرشحات"
-          period: "الفترة الزمنية"
+        view_details: "التفاصيل"
         periods:
           hour: "آخر ساعة"
           day: "آخر 24 ساعة"
@@ -776,34 +816,50 @@ ar:
           deleted_stage: "تم الحذف"
           save: "حفظ"
       ai_agent:
+        external:
+          replies: "الردود:"
+          bot: "روبوت"
+          access: "الوصول"
+          title_model: "النموذج"
+          status: "الحالة"
+          no_groups: "لا يوجد"
+          list_status:
+            disabled: "متوقفة"
+            active: "نشطة"
+          setup:
+            roles:
+              title:
+                admin: "مسؤول"
+                moderator: "مشرف"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "الأدوات"
+        tool_groups:
+          content: "المحتوى"
+          categories_tags: "الفئات والوسوم"
+          moderation: "الإشراف"
+          site_settings: "إعدادات الموقع"
+          appearance: "المظهر"
+          users: "المستخدمون"
+        tool_summary:
+          more: "+%{count} أكثر"
+          fewer: "عرض أقل"
+        tools_modal:
+          configured_status: "مُهيأ"
+          description: "الوصف"
+          group: "المجموعة"
+          tool: "أداة"
+          selected: "المحدَّدة (%{count})"
+          all_groups: "جميع المجموعات"
+          group_count: "‏%{name} ‏(%{count})"
+          selected_count_label: "محدَّد"
+          mcp_server_assigned: "تم التعيين"
+          mcp_server_unassigned: "غير معيَّنة"
+          configure: "التكوين"
+          back: "العودة إلى الأدوات"
         native_tools_help: "تظهر الأدوات الأصلية لمقدِّم الخدمة، مثل البحث على الويب أو جلب الصفحة، عند تمكين \"استخدام نموذج اللغة الافتراضي دائمًا\" وعندما يدعم نموذج اللغة الافتراضي المحدَّد هذه الأدوات."
         mcp_servers: "خوادم MCP"
-        mcp_server_tools_help: "تُظهر خوادم MCP المحدَّدة جميع أدواتها افتراضيًا. حدِّد نطاقها لكل وكيل لتقليل استهلاك الرموز والحفاظ على تركيز اختيار الأدوات."
-        mcp_server_tool_count:
-          zero: "%{count} من الأدوات"
-          one: "أداة واحدة (%{count})"
-          two: "أداتان (%{count})"
-          few: "%{count} أدوات"
-          many: "%{count} أداة"
-          other: "%{count} أداة"
-        mcp_server_enabled_tool_count:
-          zero: "تم تفعيل %{count} من الأدوات"
-          one: "تم تفعيل أداة واحدة (%{count})"
-          two: "تم تفعيل أداتين (%{count})"
-          few: "تم تفعيل %{count} أدوات"
-          many: "تم تفعيل %{count} أداة"
-          other: "تم تفعيل %{count} أداة"
-        mcp_server_all_tools_enabled: "جميع الأدوات مفعّلة"
-        mcp_server_enabled_tools:
-          zero: "تم تفعيل %{count} من الأدوات من أصل %{total}"
-          one: "تم تفعيل أداة واحدة (%{count}) من أصل %{total}"
-          two: "تم تفعيل أداتين (%{count}) من أصل %{total}"
-          few: "تم تفعيل %{count} أدوات من أصل %{total}"
-          many: "تم تفعيل %{count} أداة من أصل %{total}"
-          other: "تم تفعيل %{count} أداة من أصل %{total}"
-        mcp_server_choose_tools: "اختر الأدوات"
-        mcp_server_edit_tools: "تعديل الأدوات"
         tool_strategies:
           all: "التطبيق على كل الردود"
           replies:
@@ -823,10 +879,6 @@ ar:
         description: "الوصف"
         no_llm_selected: "لم يتم تحديد نموذج لغة"
         use_parent_llm: "استخدم نموذج اللغة الخاص بالوكيل"
-        max_turn_tokens: "الحد الأقصى لرموز الدور"
-        max_turn_tokens_help: "الحد الأقصى لإجمالي الرموز (المدخلات + المخرجات) المُستهلَكة عبر جميع استدعاءات نموذج اللغة الكبير (LLM) خلال رد واحد للروبوت. اترك الحقل فارغًا لاستخدام نصف نافذة سياق النموذج بشكلٍ افتراضي."
-        compression_threshold: "حدّ الضغط"
-        compression_threshold_help: "النسبة المئوية لاستخدام السياق (من 20 إلى 99) التي يبدأ عندها الضغط التلقائي. تؤدي القيم الأقل إلى بدء الضغط في وقت أبكر، ما يحافظ على مساحة أكبر."
         vision_enabled: تضمين تحميل الصور
         vision_max_pixels: الحد الأقصى لحجم الصورة
         vision_max_pixel_sizes:
@@ -841,7 +893,6 @@ ar:
         create_user: إنشاء مستخدم
         create_user_help: يمكنك اختياريًا ربط مستخدم بهذا الوكيل. إذا فعلت ذلك، سيعتمد الذكاء الاصطناعي على هذا المستخدم للرد على الطلبات.
         default_llm: نموذج اللغة الافتراضي
-        default_llm_help: نموذج اللغة الافتراضي المُستخدم لهذه الوكيل. يُعدّ هذا الإعداد مطلوبًا إذا كنت ترغب في الإشارة إلى الوكيل في منشورات عامة.
         system_prompt: رسالة مطالبة النظام
         forced_tool_strategy: استراتيجية الأداة الإجبارية
         allow_chat_direct_messages: "السماح بالرسائل المباشرة في الدردشة"
@@ -859,10 +910,6 @@ ar:
         saved: "تم حفظ الوكيل"
         enabled: "مفعَّلة؟"
         tools: "الأدوات المفعَّلة"
-        tokens: "الرموز"
-        context_cost: "تكلفة السياق"
-        token_usage: "استخدام الرموز"
-        tool_count: "عدد الأدوات"
         tool_count_value:
           zero: "%{count} من الأدوات"
           one: "أداة واحدة (%{count})"
@@ -870,7 +917,6 @@ ar:
           few: "%{count} أدوات"
           many: "%{count} أداة"
           other: "%{count} أداة"
-        tool_tokens_total: "نحو %{tokens} رمز"
         mcp_server_cost_name: "%{name} (خادم MCP)"
         mcp_server_cost_value:
           zero: "نحو %{tokens} رمز، %{count} من الأدوات"
@@ -880,23 +926,6 @@ ar:
           many: "نحو %{tokens} رمز، %{count} أداة"
           other: "نحو %{tokens} رمز، %{count} أداة"
         mcp_server_tokens_only: "نحو %{tokens} رمز"
-        mcp_tools_modal:
-          title: "أدوات %{name}"
-          summary: "يتمكن هذا الوكيل افتراضيًا من استخدام جميع أدوات هذا الخادم. اختر مجموعة أصغر لتقييد الوصول وتقليل تكلفة المطالبة."
-          filter_placeholder: "تصفية الأدوات"
-          select_all: "تحديد الكل"
-          clear_all: "مسح الكل"
-          selection_summary:
-            zero: "تم اختيار %{count} من الأدوات من أصل %{total}"
-            one: "تم اختيار أداة واحدة (%{count}) من أصل %{total}"
-            two: "تم اختيار أداتين (%{count}) من أصل %{total}"
-            few: "تم اختيار %{count} أدوات من أصل %{total}"
-            many: "تم اختيار %{count} أداة من أصل %{total}"
-            other: "تم اختيار %{count} أداة من أصل %{total}"
-          empty: "لا توجد أدوات تتوافق مع معايير التصفية."
-        tool_severity_medium: "سعة متوسطة"
-        tool_severity_high: "سعة عالية"
-        tool_severity_too_many: "عدد كبير جدًا من الأدوات"
         tool_tokens_warning: "تؤدي كثرة الأدوات إلى تراجع أداء الذكاء الاصطناعي نتيجة استهلاك مساحة قيمة من ذاكرة المحادثة. يُنصح بإزالة الأدوات غير الأساسية."
         tool_count_warning: "تُرسل تعريفات جميع الأدوات إلى النموذج مع كل طلب. يؤدي وجود عدد كبير من الأدوات إلى زيادة استهلاك الرموز وقد يربك النموذج، ما ينعكس سلبًا على اختيار الأدوات. يُنصح بالاحتفاظ فقط بالأدوات التي يحتاجها هذا الوكيل فعليًا."
         forced_tools: "الأدوات الإجبارية"
@@ -997,15 +1026,14 @@ ar:
         overwrite: "استبدال"
         no_tools: "لم تُنشئ أي أدوات بعد"
         name: "الاسم"
-        name_help: "سيظهر الاسم في واجهة مستخدم Discourse، وهو المعرف القصير الذي ستستخدمه للعثور على الأداة في الإعدادات المختلفة. يجب أن يكون مميزًا (هذا مطلوب)"
         new: "أداة جديدة"
         tool_name: "اسم الأداة"
-        tool_name_help: "يُعرَض اسم الأداة على نموذج اللغة الكبير. لا يشترط أن يكون فريدًا على مستوى النظام، لكنه يجب أن يكون مميزًا لكل وكيل على حدة. (يتحقق الوكيل من صحة ذلك عند الحفظ)"
         description: "الوصف"
         description_help: "وصف واضح لغرض الأداة بالنسبة إلى نموذج اللغة"
         subheader_description: "تعمل الأدوات وخوادم MCP على تعزيز قدرات وكلاء الذكاء الاصطناعي."
         summary: "الملخص"
-        summary_help: "ملخص الغرض من الأدوات لعرضه للمستخدمين النهائيين"
+        select_credential: "تحديد"
+        done: "تم"
         script: "البرنامج النصي"
         parameters: "المعلمات"
         save: "حفظ"
@@ -1014,13 +1042,9 @@ ar:
         add_parameter: "إضافة معلمة"
         remove_parameter: "إزالة"
         parameter_required: "مطلوب"
-        parameter_enum: "تعداد"
         parameter_name: "اسم المعلمة"
         parameter_description: "وصف المعلمة"
-        enum_value: "قيمة التعداد"
-        add_enum_value: "إضافة قيمة التعداد"
         secret_alias: "الاسم المستعار لبيانات الاعتماد"
-        secret_alias_help: "تتم الإشارة إلى الاسم المستعار من البرامج النصية عبر secrets.get(\"alias_name\"). استخدم الحروف والأرقام والشرطات السفلية."
         secret_credential: "بيانات الاعتماد"
         add_secret_contract: "إضافة بيانات الاعتماد"
         remove_secret_contract: "إزالة بيانات الاعتماد"
@@ -1031,12 +1055,10 @@ ar:
         saved: "تم حفظ الأداة"
         confirm_delete: "هل تريد بالتأكيد حذف هذه الأداة؟"
         test_modal:
-          title: "اختبار أداة الذكاء الاصطناعي"
           run: "تشغيل الاختبار"
           result: "نتيجة الاختبار"
       secrets:
         short_title: "بيانات الاعتماد"
-        description: "إدارة بيانات اعتماد المصادقة المشتركة عبر أنظمة إدارة التعلم، والتضمينات، والأدوات."
         name: "الاسم"
         secret: "القيمة"
         select_secret: "اختيار بيانات اعتماد..."
@@ -1061,6 +1083,86 @@ ar:
         mcp_server_oauth_client_secret: "سر عميل OAuth لخادم MCP"
         modal:
           title: "إنشاء بيانات اعتماد جديدة"
+      concepts:
+        edit: "تعديل"
+        seed:
+          refresh: "تحديث"
+        delete: "حذف"
+        columns:
+          status: "الحالة"
+          topics: "الموضوعات"
+          posts: "المنشورات"
+        statuses:
+          all: "جميع الحالات"
+          active: "نشطة"
+        form:
+          name: "الاسم"
+          description: "الوصف"
+          aliases: "الأسماء المستعارة"
+          status: "الحالة"
+        shared_topics_count:
+          zero: "%{count} موضوع"
+          one: "موضوع واحد"
+          two: "%{count} موضوع"
+          few: "%{count} موضوع"
+          many: "%{count} موضوع"
+          other: "%{count} موضوعًا"
+        tagged_topics: "الموضوعات الموسومة"
+        topic_columns:
+          topic: "الموضوع"
+          primary: "أساسي"
+          relevance: "مدى الصلة بالموضوع"
+        primary_badge: "أساسي"
+        promote_to_tag:
+          tag_name: "اسم الوسم"
+        views:
+          list: "إدراج"
+        activity:
+          views: "مرات العرض"
+          posts: "المنشورات"
+          topics: "الموضوعات"
+          negative: "سلبية"
+          neutral: "محايدة"
+          positive: "إيجابية"
+          top_topics: "الموضوعات الأكثر نشاطًا"
+          participant_posts:
+            zero: "منشوران %{count})"
+            one: "منشور %{count}"
+            two: "منشوران %{count})"
+            few: "منشوران %{count})"
+            many: "منشوران %{count})"
+            other: "منشوران %{count})"
+          participant_reactions:
+            zero: "%{count} تفاعلات"
+            one: "تفاعل واحد (%{count})"
+            two: "%{count} تفاعلات"
+            few: "تفاعلان (%{count})"
+            many: "تفاعلان (%{count})"
+            other: "%{count} تفاعلات"
+        hierarchy:
+          topics_count:
+            zero: "%{count} موضوع"
+            one: "موضوع واحد"
+            two: "%{count} موضوع"
+            few: "%{count} موضوع"
+            many: "%{count} موضوع"
+            other: "%{count} موضوعًا"
+          columns:
+            level: "المستوى"
+          tree:
+            preset_label: "إظهار"
+      decision_models:
+        no_preset: "لا يوجد"
+        display_name: "الاسم"
+        model: "النموذج"
+        provider: "مقدِّم الخدمة"
+        api_key: "بيانات الاعتماد"
+        vision_enabled: "يدعم إدخال الصور"
+        edit: "تعديل"
+        delete: "حذف"
+        test: "تشغيل الاختبار"
+        providers:
+          CDCK: "CDCK"
       mcp_servers:
         short_title: "خوادم MCP"
         new: "خادم MCP جديد"
@@ -1154,6 +1256,19 @@ ar:
           few: "تم العثور على %{count} أدوات باستخدام البروتوكول %{version}"
           many: "تم العثور على %{count} أداة باستخدام البروتوكول %{version}"
           other: "تم العثور على %{count} أداة باستخدام البروتوكول %{version}"
+      models:
+        new: "نموذج جديد"
+        name: "الاسم"
+        type: "النوع"
+        provider: "مقدِّم الخدمة"
+        edit: "تعديل"
+        seeded_warning: "تم تكوين هذا مسبقًا على موقعك ولا يمكن تعديله."
+        select_type: "تحديد"
+        types:
+          embedding: "التضمين"
+        filters:
+          all: "كل الأنواع"
+          reset: "إعادة تعيين عوامل التصفية"
       llms:
         short_title: "نماذج اللغة الكبيرة"
         no_llms: "لا توجد نماذج لغة كبيرة بعد"
@@ -1229,19 +1344,6 @@ ar:
           other: "هذا النموذج مُستخدَم حاليًا من قِبل %{settings}. إذا تم تكوينه بشكلٍ خاطئ، فلن تعمل الميزات كما هو متوقَّع. "
         model_description:
           none: "الإعدادات العامة التي تعمل مع معظم نماذج اللغة"
-          anthropic-claude-opus-4-7: "النموذج الأكثر ذكاءً لدى Anthropic"
-          anthropic-claude-sonnet-4-6: "التوازن الأمثل بين السرعة والتكلفة"
-          anthropic-claude-haiku-4-5: "سريع وفعَّال من حيث التكلفة"
-          google-gemini-3-1-pro-preview: "النموذج الأكثر ذكاءً لدى Google"
-          open_ai-gpt-5-6-sol: "نموذج OpenAI الرائد للأعمال المهنية المعقَّدة"
-          open_ai-gpt-5-6-terra: "موازنة الذكاء والتكلفة لمتطلبات العمل الشاقة"
-          open_ai-gpt-5-6-luna: "محسَّن للأعمال ذات الحجم الكبير والحساسة للتكلفة"
-          open_router-moonshotai-kimi-k2-6: "نموذج Moonshot متعدد الوسائط القادر على الرؤية"
-          open_router-deepseek-deepseek-v4-flash: "أحدث نموذج عالي الأداء من DeepSeek مع سياق يصل إلى 1 مليون رمز"
-          open_router-minimax-minimax-m2-7: "نموذج MiniMax مع سياق كبير"
-          open_router-x-ai-grok-4-1-fast: "نموذج xAI السريع متعدد الوسائط مع سياق كبير جدًا"
-          open_router-z-ai-glm-5-1: "نموذج Z-AI الذي يركز على الاستدلال المنطقي"
-          open_router-qwen-qwen3-6-plus: "نموذج Qwen متعدد الوسائط مع سياق بطول 1 مليون رمز"
         preseeded_model_description: "نموذج مفتوح المصدر تم تكوينه مسبقًا باستخدام %{model}"
         configured:
           title: "تم تكوين نماذج اللغة الكبيرة (LLM)"
@@ -1314,7 +1416,6 @@ ar:
           enable_reasoning: "تفعيل الاستدلال المنطقي (ينطبق فقط على نماذج الاستدلال)"
           adaptive_thinking: "تفعيل التفكير التكيفي (موصى به لنماذج Claude 4.6)"
           enable_thinking: "تفعيل ميزة التفكير (نماذج Gemini 2.5 — تستخدم ميزانية الرموز)"
-          thinking_level: "مستوى التفكير (نماذج Gemini 3 — يتحكم في عمق الاستدلال المنطقي)"
           thinking_tokens: "عدد الرموز المستخدمة في التفكير"
           reasoning_tokens: "عدد الرموز المُستخدَمة في الاستدلال المنطقي"
           disable_temperature: "إيقاف ميزة الحرارة (بعض نماذج التفكير لا تدعم هذه الميزة)"
@@ -1404,7 +1505,6 @@ ar:
         presets: "حدِّد إعدادًا مسبقًا..."
         configure_manually: "التكوين يدويًا"
         edit: "تعديل"
-        seeded_warning: "تم تكوين هذا مسبقًا على موقعك ولا يمكن تعديله."
         tests:
           title: "تشغيل الاختبار"
           running: "جارٍ تشغيل الاختبار..."
@@ -1436,22 +1536,16 @@ ar:
           open_ai: "OpenAI"
           google: "Google"
           cloudflare: "Cloudflare"
+          aws_bedrock: "AWS Bedrock"
           CDCK: "CDCK"
           fake: "مخصَّصة"
         provider_fields:
           model_name: "اسم النموذج"
         semantic_search: "الموضوعات (دلالية)"
-        semantic_search_results:
-          toggle: "نتائج الذكاء الاصطناعي"
-          unavailable: "نتائج الذكاء الاصطناعي غير متوفرة"
-          zero_results_expanded: "لم نعثر على نتائج، لذلك نعرض لك %{count} من نتائج الذكاء الاصطناعي"
         semantic_search_tooltips:
           results_explanation: "عند التفعيل، سيتم إضافة نتائج بحث الذكاء الاصطناعي الإضافية أدناه."
-          invalid_sort: "يجب فرز نتائج البحث حسب الصلة لعرض نتائج الذكاء الاصطناعي"
           not_submitted: "أرسل طلب بحث لتفعيل نتائج الذكاء الاصطناعي"
           no_results: "لم يتم العثور على نتائج للذكاء الاصطناعي لهذا البحث"
-        semantic_search_unavailable_tooltip: "يجب فرز نتائج البحث حسب الصلة لعرض نتائج الذكاء الاصطناعي"
-        ai_generated_result: "تم العثور على نتيجة بحث باستخدام الذكاء الاصطناعي"
         ai_results_notice:
           no_results: "لا توجد نتائج مطابقة تمامًا، ولكن هذه بعض النتائج ذات الصلة."
           few_results:
@@ -1464,13 +1558,25 @@ ar:
         quick_search:
           suffix: "في كل الموضوعات والمنشورات بالذكاء الاصطناعي"
       ai_artifact:
+        editor:
+          version: "الإصدار"
+          default: "افتراضي"
+          apply: "تطبيق"
         expand_view_label: "توسيع العرض"
         collapse_view_label: "الخروج من وضع الشاشة الكاملة (ESC أو زر الرجوع)"
         click_to_run_label: "تشغيل أداة الويب"
+        share: "المشاركة"
+        create_link: "إنشاء رابط"
+        copied: "تم النسخ إلى الحافظة"
+        copy_link: "نسخ الرابط"
+        copy_embed: "نسخ الرابط المضمّن"
+        new_tab: "عرض في تبويب جديد"
+        filter_all: "الكل"
+        filter_standalone: "مستقل"
+        filter_conversation: "المحادثة"
       ai_bot:
         title: "روبوت الذكاء الاصطناعي"
-        agent: "الوكيل:"
-        llm: "النموذج:"
+        agent_menu_heading: "الوكيل"
         pm_warning: "تتم مراقبة رسائل روبوت دردشة الذكاء الاصطناعي بانتظام من قِبل المشرفين."
         cancel_streaming: "إيقاف الرد"
         try_again: "إعادة المحاولة"
@@ -1533,9 +1639,9 @@ ar:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "الذكاء الاصطناعي"
           header: "بماذا يمكنني المساعدة؟"
           submit: "إرسال السؤال"
-          disclaimer: "يمكن للذكاء الاصطناعي التوليدي ارتكاب أخطاء. تحقق من المعلومات المهمة."
           placeholder: "اطرح سؤالًا..."
           new: "سؤال جديد"
           min_input_length_message:
@@ -1561,10 +1667,7 @@ ar:
           streaming_below: "محتوى جديد بالأسفل"
           editing_post: "تعديل المنشور"
       sentiments:
-        dashboard:
-          title: "المشاعر"
         sidebar:
-          overview: "نظرة عامة على المشاعر"
           analysis: "تحليل المشاعر"
         sentiment_analysis:
           share_chart: "نسخ الرابط إلى الرسم البياني"
@@ -1581,9 +1684,8 @@ ar:
             total_count: "الإجمالي"
       summarization:
         chat:
-          title: "تلخيص الرسائل"
-          description: "حدِّد خيارًا أدناه لتلخيص المحادثة المُرسَلة خلال الإطار الزمني المطلوب."
-          summarize: "تلخيص"
+          title: "التلخيص باستخدام الذكاء الاصطناعي"
+          panel_title: "الملخص"
           since:
             zero: "آخر %{count} من الساعات"
             one: "آخر ساعة"
@@ -1620,21 +1722,44 @@ ar:
             compact: "مضغوط"
             expanded: "موسَّع"
             expanded_description: "مع ملخصات الذكاء الاصطناعي"
+      ai_search:
+        related_topics: "الموضوعات ذات الصلة"
+        related_replies:
+          zero: "%{count} من الردود"
+          one: "رد واحد (%{count})"
+          two: "%{count} من الردود"
+          few: "%{count} من الردود"
+          many: "%{count} من الردود"
+          other: "%{count} من الردود"
+        tabs:
+          ask: "اسأل الذكاء الاصطناعي"
+          topics: "الموضوعات"
+          messages: "الرسائل"
       discobot_discoveries:
-        main_title: "استكشافات Discobot"
-        regular_results: "الموضوعات"
-        tell_me_more: "أخبرني المزيد..."
-        continue_convo: "متابعة المحادثة..."
+        main_title: "اسأل الذكاء الاصطناعي"
         loading_convo: "تحميل المحادثة"
-        collapse: "طي"
-        timed_out: "يتعذر على Discobot العثور على أي استكشافات. هناك خطأ ما."
+        create_topic: "إنشاء موضوع"
         user_setting: "فعّل ميزة اكتشاف نتائج بحث مدعومة بالذكاء الاصطناعي"
-        tooltip:
-          header: "البحث المدعوم بالذكاء الاصطناعي"
-          content: "البحث باللغة الطبيعية مدعوم بواسطة %{model}"
-          actions:
-            info: "كيف يعمل؟"
-            disable: "إيقاف"
+        legacy:
+          main_title: "استكشافات Discobot"
+          regular_results: "الموضوعات"
+          tell_me_more: "أخبرني المزيد..."
+          continue_convo: "متابعة المحادثة..."
+          loading_convo: "تحميل المحادثة"
+          collapse: "طي"
+          timed_out: "يتعذر على Discobot العثور على أي استكشافات. هناك خطأ ما."
+          tooltip:
+            header: "البحث المدعوم بالذكاء الاصطناعي"
+            content: "البحث باللغة الطبيعية مدعوم بواسطة %{model}"
+            actions:
+              info: "كيف يعمل؟"
+              disable: "إيقاف"
+        search_type: "الذكاء الاصطناعي"
+        search_all_topics: "كل الموضوعات"
+        search_messages: "الرسائل"
+        ask_ai: "الذكاء الاصطناعي"
+        sources:
+          related_discussions: "الموضوعات ذات الصلة"
       user_preferences:
         empty: "ليست هناك أي إعدادات متاحة ذات صلة في الوقت الحالي"
     review:

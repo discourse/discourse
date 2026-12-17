@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import EmptyCategory from "discourse/components/discovery/empty-category";
 import DiscoveryTopicsList from "discourse/components/discovery-topics-list";
 import EmptyTopicFilter from "discourse/components/empty-topic-filter";
 import NewListHeaderControlsWrapper from "discourse/components/new-list-header-controls-wrapper";
@@ -12,14 +11,16 @@ import List from "discourse/components/topic-list/list";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isEmptyCategoryList } from "discourse/lib/empty-category";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
-import { or } from "discourse/truth-helpers";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+
+export const LOAD_MORE_ROOT_MARGIN = "0px 0px 600px 0px";
 
 export default class DiscoveryTopics extends Component {
   @service documentTitle;
@@ -67,26 +68,6 @@ export default class DiscoveryTopics extends Component {
     return filterTypeForMode(this.args.model.filter) === "unread";
   }
 
-  // Show newly inserted topics
-  @action
-  async showInserted(event) {
-    event?.preventDefault();
-
-    if (this.args.model.loadingBefore) {
-      return; // Already loading
-    }
-
-    const { topicTrackingState } = this;
-
-    try {
-      const topicIds = [...topicTrackingState.newIncoming];
-      await this.args.model.loadBefore(topicIds, true);
-      topicTrackingState.clearIncoming(topicIds);
-    } catch (e) {
-      popupAjaxError(e);
-    }
-  }
-
   get showTopicsAndRepliesToggle() {
     return this.new && this.currentUser?.unified_new_enabled;
   }
@@ -123,10 +104,23 @@ export default class DiscoveryTopics extends Component {
     return !this.new || this.currentUser?.unified_new_enabled;
   }
 
+  get showEmptyCategory() {
+    return isEmptyCategoryList({
+      category: this.args.category,
+      tag: this.args.tag,
+      list: this.args.model,
+    });
+  }
+
   get showEmptyFilterEducationInFooter() {
     const topicsLength = this.args.model.get("topics.length");
 
-    if (!this.allLoaded || topicsLength > 0 || !this.currentUser) {
+    if (
+      !this.allLoaded ||
+      topicsLength > 0 ||
+      !this.currentUser ||
+      this.showEmptyCategory
+    ) {
       return false;
     }
 
@@ -147,6 +141,26 @@ export default class DiscoveryTopics extends Component {
 
   get showBottomDismissButtons() {
     return this.allLoaded && !this.site.mobileView;
+  }
+
+  // Show newly inserted topics
+  @action
+  async showInserted(event) {
+    event?.preventDefault();
+
+    if (this.args.model.loadingBefore) {
+      return; // Already loading
+    }
+
+    const { topicTrackingState } = this;
+
+    try {
+      const topicIds = [...topicTrackingState.newIncoming];
+      await this.args.model.loadBefore(topicIds, true);
+      topicTrackingState.clearIncoming(topicIds);
+    } catch (e) {
+      popupAjaxError(e);
+    }
   }
 
   @action
@@ -191,55 +205,55 @@ export default class DiscoveryTopics extends Component {
 
     {{#if @model.sharedDrafts}}
       <List
+        class="shared-drafts"
+        @category={{@category}}
+        @discoveryList={{true}}
+        @hideCategory="true"
+        @listContext="discovery"
         @listTitle="shared_drafts.title"
         @top={{this.top}}
-        @hideCategory="true"
-        @category={{@category}}
         @topics={{@model.sharedDrafts}}
-        @discoveryList={{true}}
-        @listContext="discovery"
-        class="shared-drafts"
       />
     {{/if}}
 
     <DiscoveryTopicsList
-      @model={{@model}}
-      @incomingCount={{this.topicTrackingState.incomingCount}}
       @bulkSelectHelper={{@bulkSelectHelper}}
+      @incomingCount={{this.topicTrackingState.incomingCount}}
+      @model={{@model}}
     >
       {{#if this.renderNewListHeaderControls}}
         <NewListHeaderControlsWrapper
+          @changeNewListSubset={{@changeNewListSubset}}
           @current={{@model.params.subset}}
           @newRepliesCount={{this.newRepliesCount}}
           @newTopicsCount={{this.newTopicsCount}}
-          @changeNewListSubset={{@changeNewListSubset}}
         />
       {{/if}}
       {{#if this.top}}
         <div class="top-lists">
           <PeriodChooser
-            @period={{@period}}
             @action={{@changePeriod}}
             @fullDay={{false}}
+            @period={{@period}}
           />
         </div>
       {{else}}
         {{#if (or this.topicTrackingState.hasIncoming @model.loadingBefore)}}
           <div class="show-more {{if this.hasTopics 'has-topics'}}">
             <a
-              tabindex="0"
-              href
-              {{on "click" this.showInserted}}
               class="alert alert-info clickable
                 {{if @model.loadingBefore 'loading'}}"
+              href
+              tabindex="0"
+              {{on "click" this.showInserted}}
             >
               <DCountI18n
-                @key="topic_count_"
-                @suffix={{this.topicTrackingState.filter}}
                 @count={{or
                   @model.loadingBefore
                   this.topicTrackingState.incomingCount
                 }}
+                @key="topic_count_"
+                @suffix={{this.topicTrackingState.filter}}
               />
               {{#if @model.loadingBefore}}
                 {{dLoadingSpinner size="small"}}
@@ -251,7 +265,6 @@ export default class DiscoveryTopics extends Component {
       <span>
         <PluginOutlet
           @name="before-topic-list"
-          @connectorTagName="div"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
       </span>
@@ -259,33 +272,45 @@ export default class DiscoveryTopics extends Component {
       {{#if this.hasTopics}}
         <List
           @ariaLabelledby="topic-list-heading"
-          @highlightLastVisited={{true}}
-          @top={{this.top}}
-          @hot={{this.hot}}
-          @showTopicPostBadges={{this.showTopicPostBadges}}
-          @showPosters={{true}}
-          @canBulkSelect={{@canBulkSelect}}
-          @bulkSelectHelper={{@bulkSelectHelper}}
-          @changeSort={{@changeSort}}
-          @hideCategory={{@model.hideCategory}}
-          @order={{this.order}}
           @ascending={{this.ascending}}
-          @expandGloballyPinned={{this.expandGloballyPinned}}
-          @expandAllPinned={{this.expandAllPinned}}
+          @bulkSelectHelper={{@bulkSelectHelper}}
+          @canBulkSelect={{@canBulkSelect}}
           @category={{@category}}
-          @topics={{@model.topics}}
+          @changeSort={{@changeSort}}
           @discoveryList={{true}}
+          @expandAllPinned={{this.expandAllPinned}}
+          @expandGloballyPinned={{this.expandGloballyPinned}}
           @focusLastVisitedTopic={{true}}
+          @hideCategory={{@model.hideCategory}}
+          @highlightLastVisited={{true}}
+          @hot={{this.hot}}
           @listContext="discovery"
+          @order={{this.order}}
+          @showPosters={{true}}
+          @showTopicPostBadges={{this.showTopicPostBadges}}
+          @top={{this.top}}
+          @topics={{@model.topics}}
         />
 
-        <DLoadMore @action={{this.loadMore}} />
+        <DLoadMore
+          @action={{this.loadMore}}
+          @enabled={{@model.canLoadMore}}
+          @isLoading={{@model.loadingMore}}
+          @rootMargin={{LOAD_MORE_ROOT_MARGIN}}
+        />
+      {{/if}}
+
+      {{#if this.showEmptyCategory}}
+        <EmptyCategory
+          @category={{@category}}
+          @createTopic={{@createTopic}}
+          @createTopicDisabled={{@createTopicDisabled}}
+        />
       {{/if}}
 
       <span class="after-topic-list-plugin-outlet-wrapper">
         <PluginOutlet
           @name="after-topic-list"
-          @connectorTagName="div"
           @outletArgs={{lazyHash
             category=@category
             tag=@tag
@@ -311,27 +336,27 @@ export default class DiscoveryTopics extends Component {
         >
           {{#if this.showBottomDismissButtons}}
             <TopicDismissButtons
-              @position="bottom"
-              @selectedTopics={{@bulkSelectHelper.selected}}
-              @model={{@model}}
-              @showResetNew={{@showResetNew}}
-              @showNewDismissCombo={{this.showTopicsAndRepliesToggle}}
-              @showDismissRead={{@showDismissRead}}
-              @resetNew={{@resetNew}}
               @dismissRead={{@dismissRead}}
+              @model={{@model}}
+              @position="bottom"
+              @resetNew={{@resetNew}}
+              @selectedTopics={{@bulkSelectHelper.selected}}
+              @showDismissRead={{@showDismissRead}}
+              @showNewDismissCombo={{this.showTopicsAndRepliesToggle}}
+              @showResetNew={{@showResetNew}}
             />
           {{/if}}
 
           {{#if this.showEmptyFilterEducationInFooter}}
             <EmptyTopicFilter
+              @changeNewListSubset={{@changeNewListSubset}}
               @newFilter={{this.new}}
-              @unreadFilter={{this.unread}}
+              @newListSubset={{@model.params.subset}}
               @trackingCounts={{hash
                 newTopics=this.newTopicsCount
                 newReplies=this.newRepliesCount
               }}
-              @changeNewListSubset={{@changeNewListSubset}}
-              @newListSubset={{@model.params.subset}}
+              @unreadFilter={{this.unread}}
             />
           {{/if}}
         </PluginOutlet>

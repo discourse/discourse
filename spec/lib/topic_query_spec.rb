@@ -44,6 +44,63 @@ RSpec.describe TopicQuery do
     )
   end
 
+  describe "#list_filter" do
+    it "exposes the filter fragments it could not parse" do
+      topic_query = TopicQuery.new(nil, q: "status:nonsense")
+      topic_query.list_filter
+
+      expect(topic_query.invalid_filters).to eq(["status:nonsense"])
+    end
+  end
+
+  describe "keyword search statement timeout" do
+    let(:timeout_error) { I18n.t("search.keyword_search_timeout") }
+    let(:slow_topics) { Topic.where("(SELECT true FROM pg_sleep(0.3))") }
+
+    it "limits only the keyword filter when reusing a topic query" do
+      query = TopicQuery.new(nil, q: "keyword")
+
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        slow_topics.scoping do
+          expect { query.list_filter }.to raise_error(Discourse::InvalidParameters, timeout_error)
+          expect { query.list_latest }.not_to raise_error
+        end
+      end
+    end
+
+    it "lets a slow filter without keywords finish" do
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        slow_topics.scoping { TopicQuery.new(nil, q: "status:open").list_filter }
+      end
+    end
+
+    it "bounds both the topic list and unified New membership inside an existing transaction" do
+      SiteSetting.enable_unified_new = true
+      SearchIndexer.enable
+      post = Fabricate(:post, raw: "cartography")
+      candidates = TopicTrackingState.report(user)
+      TopicTrackingState.stubs(:report).with(user).returns(candidates)
+      DB.exec("SET LOCAL statement_timeout = 0")
+
+      list =
+        Topic
+          .where("current_setting('statement_timeout') <> '0'")
+          .scoping { TopicQuery.new(user, q: "cartography").list_filter }
+
+      expect(list.topics.map(&:id)).to contain_exactly(post.topic_id)
+      expect(list.filter_new_topic_ids).to contain_exactly(post.topic_id)
+      expect(DB.query_single("SHOW statement_timeout")).to eq(["0"])
+    end
+
+    it "keeps a stricter database timeout for keyword searches on the latest list" do
+      DB.exec("SET LOCAL statement_timeout = 100")
+
+      expect {
+        slow_topics.scoping { TopicQuery.new(nil, search: "keyword").list_latest }
+      }.to raise_error(Discourse::InvalidParameters, timeout_error)
+    end
+  end
+
   describe "secure category" do
     it "filters categories out correctly" do
       category = Fabricate(:category_with_definition)
@@ -69,6 +126,15 @@ RSpec.describe TopicQuery do
       group.save
 
       expect(TopicQuery.new(user).list_latest.topics.count).to eq(2)
+    end
+
+    it "excludes topics whose category was deleted" do
+      category = Fabricate(:private_category, group: Fabricate(:group))
+      Fabricate(:topic, category: category)
+      category.destroy!
+
+      expect(TopicQuery.new(nil).list_latest.topics).to be_empty
+      expect(TopicQuery.new(user).list_latest.topics).to be_empty
     end
   end
 
@@ -366,17 +432,22 @@ RSpec.describe TopicQuery do
       group.add(group_moderator)
       category = Fabricate(:category)
       Fabricate(:category_moderation_group, category:, group:)
-      _topic = Fabricate(:topic, category: category, deleted_at: 1.year.ago)
+      deleted_topic = Fabricate(:topic, category: category, deleted_at: 1.year.ago)
+      child_category = Fabricate(:category, parent_category: category)
+      deleted_child_topic = Fabricate(:topic, category: child_category, deleted_at: 1.year.ago)
 
-      expect(TopicQuery.new(admin, status: "deleted").list_latest.topics.size).to eq(1)
-      expect(TopicQuery.new(moderator, status: "deleted").list_latest.topics.size).to eq(1)
+      [admin, moderator].each do |staff|
+        expect(
+          TopicQuery.new(staff, status: "deleted").list_latest.topics.map(&:id),
+        ).to contain_exactly(deleted_topic.id, deleted_child_topic.id)
+      end
       expect(
         TopicQuery
           .new(group_moderator, status: "deleted", category: category.id)
           .list_latest
           .topics
-          .size,
-      ).to eq(1)
+          .map(&:id),
+      ).to contain_exactly(deleted_topic.id)
       expect(TopicQuery.new(user, status: "deleted").list_latest.topics.size).to eq(0)
       expect(TopicQuery.new(nil, status: "deleted").list_latest.topics.size).to eq(0)
     end
@@ -446,8 +517,8 @@ RSpec.describe TopicQuery do
 
       # Not used in assertions but fabricated to ensure we're not leaking topics
       # across categories
-      let!(:_category) { Fabricate(:category_with_definition) }
-      let!(:_subcategory) { Fabricate(:category_with_definition, parent_category_id: _category.id) }
+      fab!(:_category, :category_with_definition)
+      fab!(:_subcategory) { Fabricate(:category_with_definition, parent_category_id: _category.id) }
 
       it "works with subcategories" do
         expect(
@@ -780,12 +851,12 @@ RSpec.describe TopicQuery do
 
     before { SiteSetting.mute_all_categories_by_default = true }
 
-    it "should remove all topics from new and latest lists by default" do
+    it "removes all topics from new and latest lists by default" do
       expect(topic_query.list_new.topics.map(&:id)).not_to include(topic.id)
       expect(topic_query.list_latest.topics.map(&:id)).not_to include(topic.id)
     end
 
-    it "should include tracked category topics in new and latest lists" do
+    it "includes tracked-category topics in new and latest lists" do
       topic = Fabricate(:topic, category: category)
       CategoryUser.create!(
         user_id: user.id,
@@ -796,17 +867,17 @@ RSpec.describe TopicQuery do
       expect(topic_query.list_latest.topics.map(&:id)).to include(topic.id)
     end
 
-    it "should include default watched category topics in latest list for anonymous users" do
+    it "includes default watched-category topics for anonymous users" do
       SiteSetting.default_categories_watching = category.id.to_s
       expect(TopicQuery.new.list_latest.topics.map(&:id)).to include(topic.id)
     end
 
-    it "should include default regular category topics in latest list for anonymous users" do
+    it "includes default regular-category topics for anonymous users" do
       SiteSetting.default_categories_normal = category.id.to_s
       expect(TopicQuery.new.list_latest.topics.map(&:id)).to include(topic.id)
     end
 
-    it "should include topics when filtered by category" do
+    it "includes topics when filtered by category" do
       topic_query = TopicQuery.new(user, category: topic.category_id)
       expect(topic_query.list_latest.topics.map(&:id)).to include(topic.id)
     end
@@ -1150,6 +1221,7 @@ RSpec.describe TopicQuery do
   describe "categorized" do
     fab!(:category, :category_with_definition)
     let(:topic_category) { category.topic }
+
     fab!(:topic_no_cat, :topic)
     fab!(:topic_in_cat1) do
       Fabricate(:topic, category: category, bumped_at: 10.minutes.ago, created_at: 10.minutes.ago)
@@ -1189,7 +1261,7 @@ RSpec.describe TopicQuery do
         expect(topic_ids - [topic_category.id]).to eq([topic_in_cat1.id, topic_in_cat2.id])
       end
 
-      it "should apply default sort order to latest and unseen filters only" do
+      it "applies the default sort order only to latest and unseen filters" do
         category.update!(sort_order: "created", sort_ascending: true)
 
         topic1 =
@@ -1590,11 +1662,11 @@ RSpec.describe TopicQuery do
       let(:topic) { Fabricate(:topic) }
       let!(:new_topic) { Fabricate(:post, user: creator).topic }
 
-      it "should return the new topic" do
+      it "returns the new topic" do
         expect(TopicQuery.new.list_suggested_for(topic).topics).to eq([new_topic])
       end
 
-      it "should return the nothing when random topics excluded" do
+      it "returns nothing when random topics are excluded" do
         expect(TopicQuery.new.list_suggested_for(topic, include_random: false).topics).to eq([])
       end
     end
@@ -1606,7 +1678,7 @@ RSpec.describe TopicQuery do
       let!(:archived_topic) { Fabricate(:topic, user: creator, archived: true) }
       let!(:invisible_topic) { Fabricate(:topic, user: creator, visible: false) }
 
-      it "should omit the closed/archived/invisible topics from suggested" do
+      it "omits closed, archived, and invisible topics from suggestions" do
         expect(TopicQuery.new.list_suggested_for(topic).topics).to eq([regular_topic])
       end
     end
@@ -1635,7 +1707,7 @@ RSpec.describe TopicQuery do
 
       let(:plugin) { plugin_class.new }
 
-      it "should return suggested defined by the custom provider" do
+      it "returns suggestions from the custom provider" do
         DiscoursePluginRegistry.register_list_suggested_for_provider(
           plugin_class.method(:custom_suggested_topics),
           plugin,
@@ -1655,7 +1727,7 @@ RSpec.describe TopicQuery do
       after { clear_cache! }
 
       context "when there are no new topics for user" do
-        it "should return random topics excluding topics that are muted by user and not older than `suggested_topics_max_days_old` site setting" do
+        it "returns recent random topics that are not muted by the user" do
           topic2 = Fabricate(:topic, user: user)
           topic3 = Fabricate(:topic, user: user)
           _topic4 = Fabricate(:topic, user: user, created_at: 8.days.ago)
@@ -1738,7 +1810,7 @@ RSpec.describe TopicQuery do
 
         before { topic.update!(category:) }
 
-        it "should return new topics for user ordered by topics that user has created first, in the same category as the topic and then topic's bumped at" do
+        it "orders new topics by authorship, category, and bumped_at" do
           expect(
             topic_query.list_suggested_for(topic, include_random: false).topics.map(&:id),
           ).to eq(
@@ -1783,7 +1855,7 @@ RSpec.describe TopicQuery do
         suggested_for(tt)
       end
 
-      it "should return empty results when there is nothing to find" do
+      it "returns empty results when nothing matches" do
         expect(suggested_topics).to be_blank
       end
 
@@ -1859,7 +1931,7 @@ RSpec.describe TopicQuery do
         context "as user not part of group" do
           let!(:user) { Fabricate(:user) }
 
-          it "should not return topics by the group user" do
+          it "does not return topics by the group user" do
             expect(suggested_topics).to eq([private_message.id])
           end
         end
@@ -1867,7 +1939,7 @@ RSpec.describe TopicQuery do
         context "as user part of group" do
           let!(:user) { group_user }
 
-          it "should return the group topics" do
+          it "returns the group's topics" do
             expect(suggested_topics).to match_array([private_group_topic.id, private_message.id])
           end
 
@@ -1876,7 +1948,7 @@ RSpec.describe TopicQuery do
               SiteSetting.personal_message_enabled_groups = Group::AUTO_GROUPS[:trust_level_4]
             end
 
-            it "should not return topics by the group user" do
+            it "does not return topics by the group user" do
               expect(suggested_topics).to eq(nil)
             end
           end
@@ -1886,13 +1958,22 @@ RSpec.describe TopicQuery do
           let(:tag) { Fabricate(:tag) }
           let!(:user) { group_user }
 
-          it "should return only tagged topics" do
+          it "returns only tagged topics" do
             Fabricate(:topic_tag, topic: private_message, tag: tag)
             Fabricate(:topic_tag, topic: private_group_topic)
 
             expect(
               TopicQuery.new(user, tags: [tag.name]).list_private_messages_tag(user).topics,
             ).to eq([private_message])
+          end
+
+          it "returns nothing for a tag hidden from the user" do
+            Fabricate(:topic_tag, topic: private_message, tag: tag)
+            create_hidden_tags([tag.name])
+
+            expect(
+              TopicQuery.new(user, tags: [tag.name]).list_private_messages_tag(user).topics,
+            ).to be_empty
           end
         end
       end
@@ -1970,13 +2051,13 @@ RSpec.describe TopicQuery do
   describe "#list_group_topics" do
     fab!(:group)
 
-    let(:user) do
+    fab!(:user) do
       user = Fabricate(:user)
       group.add(user)
       user
     end
 
-    let(:user2) do
+    fab!(:user2) do
       user = Fabricate(:user)
       group.add(user)
       user
@@ -1986,21 +2067,21 @@ RSpec.describe TopicQuery do
 
     fab!(:private_category) { Fabricate(:private_category_with_definition, group: group) }
 
-    let!(:private_message_topic) { Fabricate(:private_message_post, user: user).topic }
-    let!(:topic1) { Fabricate(:topic, user: user) }
-    let!(:topic2) { Fabricate(:topic, user: user, category: Fabricate(:category_with_definition)) }
-    let!(:topic3) { Fabricate(:topic, user: user, category: private_category) }
-    let!(:topic4) { Fabricate(:topic) }
-    let!(:topic5) { Fabricate(:topic, user: user, visible: false) }
-    let!(:topic6) { Fabricate(:topic, user: user2) }
+    fab!(:private_message_topic) { Fabricate(:private_message_post, user: user).topic }
+    fab!(:topic1) { Fabricate(:topic, user: user) }
+    fab!(:topic2) { Fabricate(:topic, user: user, category: Fabricate(:category_with_definition)) }
+    fab!(:topic3) { Fabricate(:topic, user: user, category: private_category) }
+    fab!(:topic4, :topic)
+    fab!(:topic5) { Fabricate(:topic, user: user, visible: false) }
+    fab!(:topic6) { Fabricate(:topic, user: user2) }
 
-    it "should return the right lists for anon user" do
+    it "returns the expected lists for an anonymous user" do
       topics = TopicQuery.new.list_group_topics(group).topics
 
       expect(topics).to contain_exactly(topic1, topic2, topic6)
     end
 
-    it "should return the right list for users in the same group" do
+    it "returns the expected list for users in the same group" do
       topics = TopicQuery.new(user).list_group_topics(group).topics
 
       expect(topics).to contain_exactly(topic1, topic2, topic3, topic6)
@@ -2010,7 +2091,7 @@ RSpec.describe TopicQuery do
       expect(topics).to contain_exactly(topic1, topic2, topic3, topic6)
     end
 
-    it "should return the right list for user no in the group" do
+    it "returns the expected list for a user outside the group" do
       topics = TopicQuery.new(user3).list_group_topics(group).topics
 
       expect(topics).to contain_exactly(topic1, topic2, topic6)
@@ -2466,13 +2547,13 @@ RSpec.describe TopicQuery do
         )
       end
 
-      it "should not return any topics if the user is anonymous" do
+      it "returns no topics when the user is anonymous" do
         expect(
           TopicQuery.new(nil, state: "watching_first_post").list_latest.topics.map(&:id),
         ).to eq([])
       end
 
-      it "should return the union of topics in watched categories and topics with watched tags" do
+      it "returns the union of watched-category and watched-tag topics" do
         ids = TopicQuery.new(test_user, state: "watching_first_post").list_latest.topics.map(&:id)
 
         expect(ids).to contain_exactly(
@@ -2482,7 +2563,7 @@ RSpec.describe TopicQuery do
         )
       end
 
-      it "should work when combined with other filters" do
+      it "combines with other filters" do
         topic_in_watched_category.update!(closed: true)
 
         ids =

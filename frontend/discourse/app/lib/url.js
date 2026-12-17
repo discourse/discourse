@@ -19,6 +19,26 @@ const rewrites = [];
 export const TOPIC_URL_REGEXP = /\/t\/([^\/]*[^\d\/][^\/]*)\/(\d+)\/?(\d+)?/;
 const NESTED_URL_REGEXP = /^\/n\/([^\/]+)\/(\d+)(?:\/(\d+))?/;
 
+// Query params that preview a theme, its palettes, fonts or components.
+export const THEME_PREVIEW_QUERY_PARAMS = [
+  "preview_theme_id",
+  "preview_color_scheme_id",
+  "preview_dark_color_scheme_id",
+  "preview_base_font",
+  "preview_heading_font",
+  "preview_component_ids",
+  "preview_hide_component_ids",
+];
+
+// Query params the server applies while it renders the page, so a link that
+// sets them only takes effect when the page loads again.
+const SERVER_SIDE_QUERY_PARAMS = [...THEME_PREVIEW_QUERY_PARAMS, "safe_mode"];
+
+function setsServerSideQueryParam(path) {
+  const params = searchParamsFromPath(path);
+  return SERVER_SIDE_QUERY_PARAMS.some((name) => params.has(name));
+}
+
 // We can add links here that have server side responses but not client side.
 const SERVER_SIDE_ONLY = [
   /^\/assets\//,
@@ -40,6 +60,7 @@ const SERVER_SIDE_ONLY = [
   /^\/styleguide/,
   /^\/safe-mode/,
   /^\/dev-mode/,
+  /^\/session-become-admin\/?$/,
   /^\/theme-qunit/,
   /^\/llms\.txt$/,
   /^\/robots\.txt$/,
@@ -91,6 +112,28 @@ let _transitioning = false;
 let lockOn = null;
 
 class DiscourseURL extends EmberObject {
+  // This has been extracted so it can be tested.
+  get origin() {
+    const prefix = getURL("/");
+    return window.location.origin + (prefix === "/" ? "" : prefix);
+  }
+
+  get isComposerOpen() {
+    return this.container.lookup("service:composer")?.visible;
+  }
+
+  get router() {
+    return this.container.lookup("router:main");
+  }
+
+  get routerService() {
+    return this.container.lookup("service:router");
+  }
+
+  get appEvents() {
+    return this.container.lookup("service:app-events");
+  }
+
   isJumpScheduled() {
     return _transitioning || _jumpScheduled;
   }
@@ -182,7 +225,7 @@ class DiscourseURL extends EmberObject {
     });
   }
 
-  replaceState(path) {
+  replaceState(path, { shouldReplace } = {}) {
     if (path.startsWith("#")) {
       path = this.routerService.currentURL.replace(/#.*$/, "") + path;
     }
@@ -194,6 +237,10 @@ class DiscourseURL extends EmberObject {
       // while URLs are loading. For example, while a topic loads it sets `currentPost`
       // which triggers a replaceState even though the topic hasn't fully loaded yet!
       next(() => {
+        if (shouldReplace && !shouldReplace()) {
+          return;
+        }
+
         // Using the private `_routerMicrolib` is not ideal, but Ember doesn't provide
         // any other way for us to do `history.replaceState` without a full transition
         this.router._routerMicrolib.replaceURL(path);
@@ -279,7 +326,8 @@ class DiscourseURL extends EmberObject {
       );
     const serverSide =
       registeredServerSidePath ||
-      SERVER_SIDE_ONLY.some((r) => pathnameWithoutPrefix.match(r));
+      SERVER_SIDE_ONLY.some((r) => pathnameWithoutPrefix.match(r)) ||
+      setsServerSideQueryParam(pathname);
     if (serverSide) {
       this.redirectTo(path);
       return;
@@ -443,16 +491,15 @@ class DiscourseURL extends EmberObject {
             enteredAt: Date.now().toString(),
           });
 
-          this.appEvents.trigger("post:highlight", closest);
+          this.appEvents.trigger("post:highlight", closest, {
+            highlightQuote: routeOpts.highlightQuote,
+          });
           const jumpOpts = {
             skipIfOnScreen: routeOpts.skipIfOnScreen,
             jumpEnd: routeOpts.jumpEnd,
           };
 
-          const anchorMatch = /#(.+)$/.exec(path);
-          if (anchorMatch) {
-            jumpOpts.anchor = anchorMatch[1];
-          }
+          jumpOpts.anchor = routeOpts.anchor ?? /#(.+)$/.exec(path)?.[1];
 
           this.jumpToPost(closest, jumpOpts);
         });
@@ -480,28 +527,6 @@ class DiscourseURL extends EmberObject {
       (path === "/" || path === "/" + homepage) &&
       (oldPath === "/" || oldPath === "/" + homepage)
     );
-  }
-
-  // This has been extracted so it can be tested.
-  get origin() {
-    const prefix = getURL("/");
-    return window.location.origin + (prefix === "/" ? "" : prefix);
-  }
-
-  get isComposerOpen() {
-    return this.container.lookup("service:composer")?.visible;
-  }
-
-  get router() {
-    return this.container.lookup("router:main");
-  }
-
-  get routerService() {
-    return this.container.lookup("service:router");
-  }
-
-  get appEvents() {
-    return this.container.lookup("service:app-events");
   }
 
   /**
@@ -533,8 +558,13 @@ class DiscourseURL extends EmberObject {
     transition._discourse_anchor = elementId;
     transition._discourse_original_url = path;
 
-    const promise = transition.promise || transition;
-    return promise.then(() => this.jumpToElement(elementId));
+    const promise = transition.followRedirects?.() || transition;
+    return promise.then(() => {
+      if (elementId) {
+        this.replaceState(`#${elementId}`);
+      }
+      this.jumpToElement(elementId);
+    });
   }
 
   jumpToElement(elementId) {

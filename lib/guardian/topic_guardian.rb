@@ -3,7 +3,8 @@
 #mixin for all guardian methods dealing with topic permissions
 module TopicGuardian
   def can_remove_allowed_users?(topic, target_user = nil)
-    is_staff? || (is_my_own?(topic) && @user.has_trust_level?(TrustLevel[2])) ||
+    is_staff? ||
+      (is_my_own?(topic) && @user.has_trust_level?(TrustLevel[2]) && can_see_topic?(topic)) ||
       (topic.allowed_users.count > 1 && topic.user != target_user && !!is_me?(target_user))
   end
 
@@ -77,6 +78,9 @@ module TopicGuardian
           Category.find(category || SiteSetting.uncategorized_category_id)
         end
       )
+
+    return true if is_admin?
+    return false if !can_see_category?(category)
 
     is_staff? ||
       (can_create_topic_on_category?(category) && !topic_posting_review_required?(category))
@@ -165,7 +169,7 @@ module TopicGuardian
     return true if is_category_group_moderator?(topic.category) && can_see_topic?(topic)
     return true if can_delete_all_posts_and_topics?
 
-    is_my_own?(topic) && can_delete_own_topic?(topic)
+    is_my_own?(topic) && can_see_topic?(topic) && can_delete_own_topic?(topic)
   end
 
   def can_permanently_delete_topic?(topic)
@@ -221,43 +225,30 @@ module TopicGuardian
     return topic_ids if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
     return [] if topic_ids.blank?
 
-    default_scope = Topic.unscoped.where(id: topic_ids)
+    visible_topic_scope(
+      Topic.unscoped.where(id: topic_ids),
+      deleted: hide_deleted ? :visible : :include,
+    ).pluck(:id)
+  end
 
-    # When `hide_deleted` is `true`, hide deleted topics if user is not staff or category moderator
-    if hide_deleted && !is_staff?
+  def visible_topic_scope(scope, deleted: :visible)
+    return scope if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
+
+    if deleted == :visible && !can_delete_all_posts_and_topics?
+      visible = scope.where(deleted_at: nil)
       if category_group_moderation_allowed?
-        default_scope = default_scope.where(<<~SQL)
-          (
-            deleted_at IS NULL OR
-            (
-              deleted_at IS NOT NULL
-              AND topics.category_id IN (#{category_group_moderator_scope.select(:id).to_sql})
-            )
-          )
-        SQL
-      else
-        default_scope = default_scope.where("deleted_at IS NULL")
+        visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))
       end
+      scope = visible
     end
 
-    # Filter out topics with shared drafts if user cannot see shared drafts
-    if !can_see_shared_draft?
-      default_scope =
-        default_scope.left_outer_joins(:shared_draft).where("shared_drafts.id IS NULL")
-    end
+    regular_topics = secured_regular_topic_scope(scope)
+    regular_topics = regular_topics.where(<<~SQL) if !can_see_shared_draft?
+        NOT EXISTS (SELECT 1 FROM shared_drafts WHERE shared_drafts.topic_id = topics.id)
+      SQL
+    return regular_topics if !authenticated?
 
-    all_topics_scope =
-      if authenticated?
-        Topic.unscoped.merge(
-          secured_regular_topic_scope(default_scope, topic_ids: topic_ids).or(
-            private_message_topic_scope(default_scope),
-          ),
-        )
-      else
-        Topic.unscoped.merge(secured_regular_topic_scope(default_scope, topic_ids: topic_ids))
-      end
-
-    all_topics_scope.pluck(:id)
+    regular_topics.or(private_message_topic_scope(scope))
   end
 
   def can_see_topic?(topic, hide_deleted = true)
@@ -283,15 +274,41 @@ module TopicGuardian
     is_staff? || @user.has_trust_level?(TrustLevel[4])
   end
 
+  # Unlisted topics stay readable by direct link, so `can_see_topic?` ignores `visible`.
+  # Use this instead whenever a topic is offered to a user who did not ask for it by id
+  # (lists, feeds, data attached to other records).
+  def can_discover_topic?(topic)
+    return false if !can_see_topic?(topic)
+    topic.visible? || can_see_unlisted_topics? || is_my_own?(topic)
+  end
+
+  # Accepts an array of `Topic#id` and returns an array of `Topic#id` which the user can discover.
+  def can_discover_topic_ids(topic_ids: [])
+    topic_ids = topic_ids.compact
+    return [] if topic_ids.blank?
+
+    discoverable_topic_scope(Topic.unscoped.where(id: topic_ids)).pluck(:id)
+  end
+
+  # Applies the rules of `can_discover_topic?` to a topic scope, including the rules
+  # of `can_see_topic?`, without removing the caller's conditions.
+  def discoverable_topic_scope(scope)
+    scope = visible_topic_scope(scope)
+    return scope if can_see_unlisted_topics?
+
+    listed = scope.where(visible: true)
+    authenticated? ? listed.or(scope.where(user_id: @user.id)) : listed
+  end
+
   def filter_allowed_categories(records, category_id_column: "topics.category_id")
     return records if is_admin? && !SiteSetting.suppress_secured_categories_from_admin
 
     records =
       if allowed_category_ids.size == 0
-        records.where("#{category_id_column} IS NULL")
+        records.where("topics.category_id IS NULL")
       else
         records.where(
-          "#{category_id_column} IS NULL or #{category_id_column} IN (?)",
+          "topics.category_id IS NULL or #{category_id_column} IN (?)",
           allowed_category_ids,
         )
       end
@@ -313,12 +330,13 @@ module TopicGuardian
   end
 
   def can_banner_topic?(topic)
-    topic && authenticated? && !topic.private_message? && !topic.category&.read_restricted? &&
-      is_staff?
+    topic && authenticated? && !topic.private_message? && !topic.category_missing? &&
+      !topic.category&.read_restricted? && is_staff?
   end
 
   def can_change_archetype?(topic, new_archetype)
     return true if new_archetype == topic.archetype
+    return false if !Archetype.exists?(new_archetype)
     if new_archetype == Archetype.banner || topic.archetype == Archetype.banner
       return can_banner_topic?(topic)
     end
@@ -335,7 +353,7 @@ module TopicGuardian
 
     if topic&.first_post&.wiki &&
          @user.in_any_groups?(SiteSetting.edit_wiki_post_allowed_groups_map)
-      return can_create_post?(topic)
+      return can_edit_post?(topic.first_post)
     end
 
     false
@@ -360,7 +378,9 @@ module TopicGuardian
     return false if is_silenced?
     return false unless can_perform_action_available_to_group_moderators?(topic)
     return false if topic.archetype == "private_message" && !is_staff?
-    true
+    return true if is_staff? || is_category_group_moderator?(topic.category)
+
+    can_create_post?(topic)
   end
 
   def affected_by_slow_mode?(topic)
@@ -368,14 +388,14 @@ module TopicGuardian
   end
 
   def private_message_topic_scope(scope)
-    pm_scope = scope.private_messages_for_user(user)
+    scope = scope.private_messages
+    allowed = scope.allowed_to_user(user)
+    return allowed if !is_moderator?
 
-    pm_scope = pm_scope.or(scope.where(<<~SQL)) if is_moderator?
-        topics.subtype = '#{TopicSubtype.moderator_warning}'
-        OR topics.id IN (#{Topic.has_flag_scope.select(:topic_id).to_sql})
-      SQL
-
-    pm_scope
+    flagged_pm_topic_ids = @flagged_pm_topic_ids ||= Topic.has_flag_scope.select(:topic_id)
+    allowed.or(scope.where(subtype: TopicSubtype.moderator_warning)).or(
+      scope.where(id: flagged_pm_topic_ids),
+    )
   end
 
   private
@@ -384,7 +404,7 @@ module TopicGuardian
     topic.posts_count <= 1 && topic.created_at? && topic.created_at > 24.hours.ago
   end
 
-  def secured_regular_topic_scope(scope, topic_ids:)
+  def secured_regular_topic_scope(scope)
     secured_scope = Topic.unscoped.secured(self)
 
     # Staged users are allowed to see their own topics in read restricted categories when Category#email_in and
@@ -397,15 +417,16 @@ module TopicGuardian
         FROM topics
         INNER JOIN categories ON categories.id = topics.category_id
         WHERE categories.read_restricted
-        AND categories.email_in IS NOT NULL
+        AND NULLIF(BTRIM(categories.email_in, :email_whitespace), '') IS NOT NULL
         AND categories.email_in_allow_strangers
         AND topics.user_id = :user_id
-        AND topics.id IN (:topic_ids)
       )
       SQL
 
       secured_scope =
-        secured_scope.or(Topic.unscoped.where(sql, user_id: user.id, topic_ids: topic_ids))
+        secured_scope.or(
+          Topic.unscoped.where(sql, user_id: user.id, email_whitespace: " \t\r\n\f\v"),
+        )
     end
 
     scope.listable_topics.merge(secured_scope)

@@ -2,7 +2,7 @@
 
 RSpec.describe DiscourseAi::Agents::Tools::Read do
   fab!(:llm_model)
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
   let(:tool) { described_class.new({ topic_id: topic_with_tags.id }, bot_user: bot_user, llm: llm) }
 
@@ -28,12 +28,48 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
   fab!(:post1) { Fabricate(:post, topic: topic_with_tags, raw: "hello there") }
   fab!(:post2) { Fabricate(:post, topic: topic_with_tags, raw: "mister sam") }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
+  include_context "with AI bot enabled"
+
+  def private_reader(topic_id, **attributes)
+    options = { "read_private" => true }
+    context = DiscourseAi::Agents::BotContext.new(**attributes)
+    described_class.new({ topic_id: }, bot_user:, llm:, context:, agent_options: options)
   end
 
   describe "#process" do
+    it "uses usernames for authors when names are disabled" do
+      SiteSetting.enable_names = false
+      post1.user.update!(name: "Hidden Author")
+
+      content = tool.invoke[:content]
+
+      expect(content).to include("#{post1.username} said:")
+      expect(content).not_to include(post1.user.name)
+    end
+
+    it "uses the configured system runner for private workflow reads" do
+      runner = Discourse.system_user
+      category.set_permissions(Group::AUTO_GROUPS[:staff] => :full)
+      category.save!
+
+      reader =
+        private_reader(
+          topic_with_tags.id,
+          user: runner,
+          guardian: runner.guardian,
+          feature_name: "workflow",
+        )
+      expect(reader.invoke[:content]).to include(post1.raw)
+    end
+
+    it "uses the retrying reader's Guardian when attribution belongs to another user" do
+      user = Fabricate(:user)
+      pm = Fabricate(:private_message_topic, user:, recipient: Fabricate(:user))
+      post = Fabricate(:post, topic: pm, user:)
+      reader = private_reader(pm.id, user: Fabricate(:user), guardian: user.guardian)
+      expect(reader.invoke[:content]).to include(post.raw)
+    end
+
     it "can read private topics if allowed to" do
       category = topic_with_tags.category
       category.set_permissions(Group::AUTO_GROUPS[:staff] => :full)
@@ -62,7 +98,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
           context: DiscourseAi::Agents::BotContext.new(user: admin),
         )
       results = tool.invoke
-      expect(results[:content]).to include("hello there")
+      expect(results[:content]).to include("hello there", tag_hidden.name)
 
       tool =
         described_class.new(
@@ -74,6 +110,41 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
 
       results = tool.invoke
       expect(results[:description]).to eq("Topic not found")
+    end
+
+    it "omits hidden content for anonymous readers and retains authorized reader access" do
+      post2.update!(hidden: true)
+      expect(tool.invoke[:content]).not_to include(post2.raw)
+
+      [post2.user, Fabricate(:moderator)].each do |viewer|
+        authorized_tool =
+          described_class.new(
+            { topic_id: topic_with_tags.id },
+            bot_user: bot_user,
+            llm: llm,
+            agent_options: {
+              "read_private" => true,
+            },
+            context: DiscourseAi::Agents::BotContext.new(user: viewer),
+          )
+        expect(authorized_tool.invoke[:content]).to include(post2.raw)
+      end
+    end
+
+    it "omits PM tags when the requester can read the message but cannot see its tags" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.pm_tags_allowed_for_groups = ""
+      user = Fabricate(:user)
+      pm = Fabricate(:private_message_topic, user:, recipient: bot_user, tags: [tag_funny])
+      post = Fabricate(:post, topic: pm, user:)
+      reader = private_reader(pm.id, user:, topic: pm)
+
+      content = reader.invoke[:content]
+      expect(content).to include(post.raw)
+      expect(content).not_to include(tag_funny.name)
+
+      SiteSetting.pm_tags_allowed_for_groups = Group::AUTO_GROUPS[:everyone]
+      expect(reader.invoke[:content]).to include(tag_funny.name)
     end
 
     it "can read specific posts" do
@@ -88,6 +159,7 @@ RSpec.describe DiscourseAi::Agents::Tools::Read do
       expect(results[:content]).to include("hello there")
       expect(results[:content]).not_to include("mister sam")
     end
+
     it "can read a topic" do
       topic_id = topic_with_tags.id
       results = tool.invoke

@@ -111,6 +111,19 @@ RSpec.describe TopicView do
       tv.reset_post_collection(posts: [post1, post2])
       expect(tv.posts).to eq([post1, post2])
     end
+
+    it "skips post loading for skip_post_loading_if_nested only when topic is nested" do
+      SiteSetting.nested_replies_enabled = true
+
+      flat_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(flat_tv.skip_post_loading).to be_falsey
+      expect(flat_tv.posts).to eq([post1, post2, post3])
+
+      Fabricate(:nested_topic, topic: topic)
+      nested_tv = TopicView.new(topic.id, evil_trout, skip_post_loading_if_nested: true)
+      expect(nested_tv.skip_post_loading).to eq(true)
+      expect(nested_tv.posts).to eq([])
+    end
   end
 
   describe "#reset_post_collection (memoize_for_posts)" do
@@ -310,7 +323,7 @@ RSpec.describe TopicView do
     fab!(:p2) { Fabricate(:post, topic: topic, user: evil_trout, percent_rank: 0.5) }
     fab!(:p3) { Fabricate(:post, topic: topic, user: first_poster, percent_rank: 0) }
 
-    it "it can find the best responses" do
+    it "finds the best responses" do
       best2 = TopicView.new(topic.id, evil_trout, best: 2)
       expect(best2.posts.count).to eq(2)
       expect(best2.posts[0].id).to eq(p2.id)
@@ -510,7 +523,7 @@ RSpec.describe TopicView do
 
       before { TopicView.stubs(:chunk_size).returns(2) }
 
-      it "should return the next page" do
+      it "returns the next page" do
         expect(TopicView.new(topic.id, user, { post_number: post.post_number }).next_page).to eql(3)
       end
     end
@@ -553,6 +566,14 @@ RSpec.describe TopicView do
       end
     end
 
+    describe ".participant_count" do
+      it "uses the cached participant count on mega topics" do
+        topic.update!(posts_count: TopicView::MEGA_TOPIC_POSTS_COUNT, participant_count: 42)
+
+        expect(topic_view.participant_count).to eq(42)
+      end
+    end
+
     describe ".all_post_actions" do
       it "is blank at first" do
         expect(topic_view.all_post_actions).to be_blank
@@ -581,7 +602,7 @@ RSpec.describe TopicView do
       end
     end
 
-    describe "#bookmarks" do
+    describe "#bookmarks for regular bookmarks" do
       let!(:user) { Fabricate(:user) }
       let!(:bookmark1) do
         Fabricate(:bookmark, bookmarkable: Fabricate(:post, topic: topic), user: user)
@@ -602,7 +623,7 @@ RSpec.describe TopicView do
       end
     end
 
-    describe "#bookmarks" do
+    describe "#bookmarks for next-business-day reminders" do
       let!(:user) { Fabricate(:user) }
       let!(:bookmark1) do
         Fabricate(:bookmark_next_business_day_reminder, bookmarkable: topic.first_post, user: user)
@@ -718,7 +739,7 @@ RSpec.describe TopicView do
     end
 
     describe "contains_gaps?" do
-      it "works" do
+      it "returns the requested topic view" do
         # does not contain contains_gaps with default filtering
         expect(topic_view.contains_gaps?).to eq(false)
         # contains contains_gaps when filtered by username" do
@@ -768,7 +789,7 @@ RSpec.describe TopicView do
       describe "ascending" do
         let(:asc) { true }
 
-        it "should return the right posts" do
+        it "returns the expected posts" do
           topic_view = create_topic_view(p3.post_number)
 
           expect(topic_view.posts).to eq([p5])
@@ -781,7 +802,7 @@ RSpec.describe TopicView do
       describe "descending" do
         let(:asc) { false }
 
-        it "should return the right posts" do
+        it "returns the expected posts" do
           topic_view = create_topic_view(p7.post_number)
 
           expect(topic_view.posts).to eq([p5, p3, p2])
@@ -948,11 +969,13 @@ RSpec.describe TopicView do
     context "with uncategorized topic" do
       context "when topic_page_title_includes_category is false" do
         before { SiteSetting.topic_page_title_includes_category = false }
+
         it { is_expected.to eq(topic.title) }
       end
 
       context "when topic_page_title_includes_category is true" do
         before { SiteSetting.topic_page_title_includes_category = true }
+
         it { is_expected.to eq(topic.title) }
 
         context "with tagged topic" do
@@ -1024,11 +1047,13 @@ RSpec.describe TopicView do
 
       context "when topic_page_title_includes_category is false" do
         before { SiteSetting.topic_page_title_includes_category = false }
+
         it { is_expected.to eq(topic.title) }
       end
 
       context "when topic_page_title_includes_category is true" do
         before { SiteSetting.topic_page_title_includes_category = true }
+
         it { is_expected.to start_with(topic.title) }
         it { is_expected.to end_with(category.name) }
 
@@ -1052,12 +1077,12 @@ RSpec.describe TopicView do
     let!(:post2) { Fabricate(:post, topic: topic, user: evil_trout, created_at: 6.hours.ago) }
     let!(:post3) { Fabricate(:post, topic: topic, user: first_poster) }
 
-    it "should return the right columns" do
+    it "returns the expected columns" do
       expect(topic_view.filtered_post_stream).to eq([[post.id, 1], [post2.id, 0], [post3.id, 0]])
     end
 
     describe "for mega topics" do
-      it "should return the right columns" do
+      it "returns the expected columns" do
         stub_const(TopicView, "MEGA_TOPIC_POSTS_COUNT", 2) do
           expect(topic_view.filtered_post_stream).to eq([post.id, post2.id, post3.id])
         end
@@ -1066,7 +1091,7 @@ RSpec.describe TopicView do
   end
 
   describe "#filtered_post_id" do
-    it "should return the right id" do
+    it "returns the expected ID" do
       post = Fabricate(:post, topic: topic)
 
       expect(topic_view.filtered_post_id(nil)).to eq(nil)
@@ -1081,7 +1106,7 @@ RSpec.describe TopicView do
 
     before { [p1, p2, p3].each_with_index { |post, index| post.update!(sort_order: index + 1) } }
 
-    it "should return the right id" do
+    it "returns the expected ID" do
       expect(topic_view.last_post_id).to eq(p3.id)
     end
   end
@@ -1098,7 +1123,7 @@ RSpec.describe TopicView do
       topic_view.topic.reload
     end
 
-    it "should return the right read time" do
+    it "returns the expected read time" do
       SiteSetting.read_time_word_count = 500
       expect(topic_view.read_time).to eq(1)
 
@@ -1608,6 +1633,62 @@ RSpec.describe TopicView do
       link_to(linked_first_post, reflection: true)
 
       expect(localized_oneboxes_for(source_post)).to be_blank
+    end
+  end
+
+  describe "#find_topic" do
+    it "loads the topic and its singular associations in one query" do
+      SiteSetting.tagging_enabled = false
+      SiteSetting.content_localization_enabled = false
+      reply_user = Fabricate(:user)
+      nested_record = Fabricate(:topic, user: first_poster, last_post_user_id: reply_user.id)
+      nested = Fabricate(:nested_topic, topic: nested_record)
+      shared_draft = Fabricate(:shared_draft, topic: nested_record)
+
+      tv = TopicView.allocate
+      queries =
+        track_sql_queries do
+          found = tv.send(:find_topic, nested_record.id.to_s)
+          expect(found).to eq(nested_record)
+          expect(found.category).to eq(nested_record.category)
+          expect(found.shared_draft).to eq(shared_draft)
+          expect(found.user).to eq(first_poster)
+          expect(found.last_poster).to eq(reply_user)
+          expect(found.nested_topic).to eq(nested)
+        end
+
+      expect(queries.size).to eq(1)
+    end
+
+    it "casts topic IDs like find_by and handles invalid ones without database errors" do
+      tv = TopicView.allocate
+      expect(tv.send(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
+      expect(tv.send(:find_topic, nil)).to be_nil
+      expect(tv.send(:find_topic, "")).to be_nil
+      expect(tv.send(:find_topic, "not-an-id")).to be_nil
+      expect(
+        track_sql_queries { expect(tv.send(:find_topic, "999999999999999999999")).to be_nil },
+      ).to be_empty
+    end
+  end
+
+  describe "#has_deleted?" do
+    fab!(:admin)
+
+    it "memoizes false and true results across repeated calls" do
+      topic_with_reply = Fabricate(:topic)
+      Fabricate(:post, topic: topic_with_reply)
+      reply = Fabricate(:post, topic: topic_with_reply)
+
+      tv_without_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_without_deleted.has_deleted?).to eq(false) }
+      expect(queries).to be_empty
+
+      reply.trash!(admin)
+
+      tv_with_deleted = TopicView.new(topic_with_reply.id, admin)
+      queries = track_sql_queries { expect(tv_with_deleted.has_deleted?).to eq(true) }
+      expect(queries).to be_empty
     end
   end
 end

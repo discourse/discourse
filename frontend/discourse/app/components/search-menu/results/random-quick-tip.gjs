@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DShortcut from "discourse/ui-kit/d-shortcut";
@@ -84,12 +83,12 @@ export default class RandomQuickTip extends Component {
   <template>
     <li class="search-random-quick-tip">
       <button
+        aria-describedby="tip-description"
         class={{dConcatClass
           "tip-label"
           (if this.randomTip.clickable "tip-clickable")
         }}
         {{on "click" this.tipSelected}}
-        aria-describedby="tip-description"
       >
         {{#if this.randomTip.shortcut}}
           <DShortcut @keys={{this.randomTip.shortcut}} />

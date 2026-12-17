@@ -4,11 +4,13 @@ module DiscourseAi
     module ArtifactUpdateStrategies
       class InvalidFormatError < StandardError
       end
+
       class Base
         attr_reader :post,
                     :user,
                     :artifact,
                     :artifact_version,
+                    :base_version,
                     :instructions,
                     :llm,
                     :cancel_manager,
@@ -21,6 +23,7 @@ module DiscourseAi
           artifact:,
           artifact_version:,
           instructions:,
+          base_version: nil,
           cancel_manager: nil,
           execution_context: nil
         )
@@ -29,15 +32,16 @@ module DiscourseAi
           @user = user
           @artifact = artifact
           @artifact_version = artifact_version
+          @base_version = base_version
           @instructions = instructions
           @cancel_manager = cancel_manager
           @execution_context = execution_context
         end
 
+        # Pass `base_version` to reject the edit if another writer saved a version meanwhile.
         def apply(&progress)
-          changes = generate_changes(&progress)
-          parsed_changes = parse_changes(changes)
-          apply_changes(parsed_changes)
+          content = apply_changes(parse_changes(generate_changes(&progress)))
+          artifact.create_new_version(base_version:, change_description: instructions, **content)
         end
 
         def storage_api
@@ -56,6 +60,8 @@ module DiscourseAi
             cancel_manager: cancel_manager,
             execution_context:,
           ) do |partial|
+            next if !partial.is_a?(String)
+
             progress.call(partial) if progress
             response << partial
           end

@@ -6,6 +6,19 @@
 
 te:
   js:
+    dsa_notice:
+      choice_title: "ఇది చట్టవిరుద్ధం"
+    code_editor:
+      search:
+        replace: "భర్తీ చేయండి"
+        next: "తదుపరి"
+        previous: "గత"
+        close: "మూసివేయండి"
+      fold:
+        to: "వరకు"
+      liquid:
+        sections:
+          tags: "ట్యాగులు"
     user_api_key:
       authorize: "అధికారం ఇవ్వండి"
       deny: "రద్దుచేయండి"
@@ -21,7 +34,9 @@ te:
     access_control:
       manage:
         access_permission_editor: "ఎడిటరు"
+        access_permission_owner: "యజమాని"
         access_permission_remove: "తొలగించు"
+        grantee_removed: "తీసివేయబడింది %{name}"
     number:
       format:
         separator: "."
@@ -159,7 +174,6 @@ te:
         last_3_months: "గత 3 నెలలు"
         last_6_months: "గత 6 నెలలు"
     share:
-      topic_html: 'విషయం: <span class="topic-title">%{topicTitle}</span>'
       post: "@%{username}ద్వారా పోస్ట్ #%{postNumber}"
       close: "మూసివేయండి"
       facebook: "ఫేస్బుక్లో షేర్ చేయండి"
@@ -206,12 +220,17 @@ te:
     topic_admin_menu: "విషయం చర్యలు"
     skip_to_main_content: "ప్రధాన కంటెంట్కు దాటండి"
     skip_user_nav: "ప్రొఫైల్ కంటెంట్కు దాటండి"
+    reorder:
+      removed: "తీసివేయబడింది %{label}"
+      move_to: "తరలించండి"
+      position: "%{total} లో %{position}"
     emails_are_disabled: "అన్ని అవుట్‌గోయింగ్ ఇమెయిల్‌లు అడ్మిన్ ద్వారా నిలిపివేయబడ్డాయి. ఎలాంటి ఇమెయిల్ నోటిఫికేషన్‌లు పంపబడవు."
     emails_are_disabled_non_staff: "సిబ్బంది కాని సభ్యుల కోసం ఇమెయిల్ పంపే చర్య నిలిపివేయబడింది."
     software_update_prompt:
       message: "మేము ఈ సైట్‌ని నవీకరించాము. ప్రతిదీ సజావుగా పని చేస్తుందని నిర్ధారించుకోవడానికి <span>దయచేసి ఈ పేజీని రిఫ్రెష్ చేయండి</span>."
       dismiss: "రద్దుచేయండి"
     back_button: "వెనుకకు"
+    confirm_button: "నిర్ధారించండి"
     welcome_banner:
       header:
         anonymous_members: "%{site_name} కు సుస్వాగతం!"
@@ -295,9 +314,6 @@ te:
     max_of_count:
       one: "%{count} గరిష్టం"
       other: "%{count} గరిష్టం"
-    character_count:
-      one: "%{count} అక్షరం"
-      other: "%{count} అక్షరాలు"
     period_chooser:
       aria_label: "కాలపరిమితి ప్రకారం ఫిల్టర్ చేయండి"
     related_messages:
@@ -308,21 +324,13 @@ te:
       title: "కొత్త & చదవని విషయాలు"
       pill: "సూచించినవి"
       pm_title: "సూచించిన సందేశాలు"
-    admin_onboarding_banner:
-      start_posting:
-        back: "వెనుకకు"
     design_wizard:
       back: "వెనుకకు"
       next: "తదుపరి"
-      sections:
-        theme: "థీమ్"
       theme:
         selected: "ఎంపిక చేయబడినవి"
-      colors:
-        light: "లేత"
-        dark: "డార్క్"
       fonts:
-        heading_font: "శీర్షిక ఫాంట్"
+        base_font: "బాడీ"
       homepage:
         topics: "విషయాలు"
         categories: "వర్గాలు"
@@ -480,29 +488,14 @@ te:
       title:
         search: "సందేశం కోసం శోధించండి"
         placeholder: "సందేశ శీర్షిక, url లేదా id ను ఇక్కడ టైప్ చేయండి"
+    dsa_statements:
+      category: "వర్గం"
     review:
       show_more: "మరిన్ని చూపించండి"
       show_less: "తక్కువ చూపించండి"
       order_by: "ద్వారా ఆర్డర్ చేయండి"
       date_filter: "మధ్య పోస్ట్ చేయబడింది"
       in_reply_to: "సమాధానముగా"
-      explain:
-        why: "ఈ అంశం క్యూలో ఎందుకు నిలిచిందో వివరించండి"
-        formula: "ఫార్ములా"
-        subtotal: "ఉపమొత్తం"
-        total: "మొత్తం"
-        min_score_visibility: "దృశ్యమానత కోసం కనీస స్కోరు"
-        score_to_hide: "పోస్ట్‌ను అణచివేయడానికి స్కోర్"
-        take_action_bonus:
-          name: "చర్య తీసుకున్నారు"
-          title: "ఒక సిబ్బంది చర్య తీసుకోవడానికి ఎంచుకున్నప్పుడు ఫిర్యాదుకు బోనస్ ఇవ్వబడుతుంది."
-        user_accuracy_bonus:
-          name: "సభ్యుల ఖచ్చితత్వం"
-          title: "ఫిర్యాదులు చారిత్రాత్మకంగా అంగీకరించబడిన సభ్యులకు బోనస్ ఇవ్వబడుతుంది."
-        trust_level_bonus:
-          name: "విశ్వసనీయ స్థాయి"
-        type_bonus:
-          name: "టైప్ బోనస్"
       revise_and_reject_post:
         title: "సవరించండి"
         reason: "కారణం"
@@ -548,19 +541,6 @@ te:
         scrubbed_reason: "కారణం"
         scrub_record:
           cancel_button: "రద్దుచేయండి"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (చివరి ఫిర్యాదు)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (చివరి %{count} ఫిర్యాదులలో)"
-        agreed:
-          one: "%{count}% అంగీకరిస్తున్నారు"
-          other: "%{count}% అంగీకరిస్తున్నారు"
-        disagreed:
-          one: "%{count}% విభేదిస్తున్నారు"
-          other: "%{count}% విభేదిస్తున్నారు"
-        ignored:
-          one: "%{count} విస్మరిస్తున్నారు"
-          other: "%{count} విస్మరిస్తున్నారు"
       topics:
         topic: "విషయం"
         reviewable_count: "సంఖ్య"
@@ -642,6 +622,8 @@ te:
         delimiter: "లేదా"
         something_else_wrong: "ఈ %{reviewable_type} లో ఏదైనా తప్పు ఉందా?"
       types:
+        reviewable_flagged_profile:
+          noun: "ప్రొఫైల్"
         reviewable_flagged_post:
           title: "ఫిర్యాదుతో ఉన్న పోస్ట"
           flagged_by: "ద్వారా ఫిర్యాదు చేయబడింది"
@@ -661,6 +643,9 @@ te:
         reviewable_ai_post:
           noun: "పోస్ట్"
       user_label: "సభ్యుడు"
+      author_penalty:
+        toast:
+          undo: "రద్దు చేయండి"
       notes:
         delete: "తొలగించు"
       topic_label: "విషయం"
@@ -712,6 +697,8 @@ te:
       this_weekend: "ఈ వారాంతం"
       start_of_next_business_week: "సోమవారం"
       start_of_next_business_week_alt: "తదుపరి సోమవారం"
+      start_of_next_business_week_saturday: "శనివారం"
+      start_of_next_business_week_sunday: "ఆదివారం"
       next_week: "వచ్చే వారం"
       two_weeks: "రెండు వారాలు"
       next_month: "వచ్చే నెల"
@@ -1087,6 +1074,23 @@ te:
         rate_limit_error: "ఖాతా ఆర్కైవ్‌లను రోజుకు ఒకసారి డౌన్‌లోడ్ చేసుకోవచ్చు, దయచేసి రేపు మళ్లీ ప్రయత్నించండి."
       new_private_message: "కొత్త సందేశం"
       private_message: "సందేశం"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "సందర్శనాలు"
+        visit_days:
+          one: "%{formatted_number} రోజు"
+          other: "%{formatted_number} రోజులు"
+        replies: "ప్రత్యుత్తరాలు"
+        more_groups: "+%{count} మరిన్ని"
+        trust_level: "విశ్వసనీయ స్థాయి"
+        featured_topic_replies:
+          one: "%{formatted_number} ప్రత్యుత్తరం"
+          other: "%{formatted_number} ప్రత్యుత్తరాలు"
+        featured_topic_likes:
+          one: "%{formatted_number} ఇష్టం"
+          other: "%{formatted_number} ఇష్టాలు"
       private_messages: "సందేశాలు"
       upcoming_changes:
         for_user:
@@ -1215,7 +1219,6 @@ te:
       admin: "%{user} ఒక నిర్వాహకుడు"
       moderator_tooltip: "ఈ సభ్యుడు ఒక నిర్వాహకుడు"
       admin_tooltip: "ఈ సభ్యుడు ఒక నిర్వాహకుడు"
-      silenced_tooltip: "ఈ సభ్యుడు నిశ్శబ్దం చేయబడ్డారు"
       suspended_notice: "ఈ సభ్యుడు %{date} వరకూ సస్పెండయ్యాడు"
       suspended_permanently: "ఈ సభ్యుడు సస్పెండ్ చేయబడ్డారు."
       suspended_reason: "కారణం:"
@@ -1271,6 +1274,15 @@ te:
       ignored_users_instructions: "ఈ సభ్యుల నుండి అన్ని పోస్ట్‌లు, నోటిఫికేషన్‌లు మరియు సందేశాలను అణచివేయండి."
       tracked_topics_link: "చూపించండి"
       apps: "యాప్‌లు"
+      mcp_authorizations:
+        endpoint: "వనరు"
+        scopes: "పరిధులు"
+        details: "వివరాలు"
+        never: "ఎప్పటికీ వద్దు"
+        status: "స్థితి"
+        statuses:
+          active: "క్రియాశీల"
+          revoked: "రద్దు చేయబడింది"
       revoke_access: "యాక్సెస్‌ని రద్దు చేయండి"
       undo_revoke_access: "యాక్సెస్‌ ఉపసంహరణ ని రద్దు చేయండి"
       api_approved: "ఆమోదించబడింది:"
@@ -1379,9 +1391,6 @@ te:
         show_key_description: "మానవీయంగా నమోదు చేయండి"
         short_description: |
           మీ ఖాతాను ఒక సారి ఉపయోగించదగిన సెక్యూరిటీ కోడ్‌లు లేదా ఫిజికల్ సెక్యూరిటీ కీలతో రక్షించుకోండి.
-        extended_description: |
-          రెండు-కారకాల ప్రమాణీకరణ మీ పాస్‌వర్డ్‌తో పాటు ఒక సారి ఉపయోగించదగిన టోకెన్ అవసరం ద్వారా మీ ఖాతాకు అదనపు భద్రతను జోడిస్తుంది. <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>ఆండ్రాయిడ్</a> మరియు <a href="https://www.google.com/search?q=authenticator+apps+for+ios">ఐఓఎస్</a> పరికరాలలో టోకెన్‌లను రూపొందించవచ్చు.
-        oauth_enabled_warning: "మీ ఖాతాలో రెండు-కారకాల ప్రమాణీకరణ ప్రారంభించబడిన తర్వాత సామాజిక లాగిన్‌లు నిలిపివేయబడతాయని దయచేసి గమనించండి."
         use: "అథేన్తికేటర్యా ప్‌ని ఉపయోగించండి"
         enforced_notice: "మీరు ఈ సైట్‌ను యాక్సెస్ చేయడానికి ముందు రెండు-కారకాల ప్రమాణీకరణను ప్రారంభించాలి."
         disable: "నిలిపివేయండి"
@@ -1432,7 +1441,6 @@ te:
         never_used: "ఎప్పుడూ ఉపయోగించలేదు"
         not_allowed_error: "పాస్‌కీ నమోదు ప్రక్రియ గడువు ముగిసింది, రద్దు చేయబడింది లేదా అనుమతించబడదు."
         already_added_error: "మీరు ఇప్పటికే ఈ పాస్‌కీని నమోదు చేసారు. మీరు దీన్ని మళ్లీ నమోదు చేయవలసిన అవసరం లేదు."
-        confirm_button: "లేదా పాస్‌కీని ఉపయోగించండి"
       change_about:
         title: "నా గురించి మార్చండి"
         error: "ఈ విలువను మార్చడంలో లోపం ఏర్పడింది."
@@ -1476,7 +1484,6 @@ te:
         upload_title: "మీ చిత్రాన్ని అప్‌లోడ్ చేయండి"
         image_is_not_a_square: "హెచ్చరిక: మేము మీ చిత్రాన్ని కత్తిరించాము; వెడల్పు మరియు ఎత్తు సమానంగా లేవు."
         logo_small: "సైట్ యొక్క చిన్న లోగో. డిఫాల్ట్‌గా ఉపయోగించబడుతుంది."
-        use_custom: "లేదా అనుకూల అవతార్‌ను అప్‌లోడ్ చేయండి:"
       change_profile_background:
         title: "ప్రొఫైల్ హెడర్"
         instructions: "ప్రొఫైల్ హెడర్‌లు మధ్యలో ఉంటాయి మరియు 1110px డిఫాల్ట్ వెడల్పును కలిగి ఉంటాయి."
@@ -1762,6 +1769,7 @@ te:
         cannot_send_password_reset_email: "పాస్వర్డ్ రీసెట్ ఇమెయిల్ పంపడం సాధ్యం కాలేదు."
         instructions: "ఈ చర్యను పూర్తి చేయడానికి దయచేసి మీ గుర్తింపును నిర్ధారించండి."
         fine_print: "ఇది సంభావ్య సున్నితమైన చర్య అయినందున మీ గుర్తింపును నిర్ధారించమని మేము మిమ్మల్ని అడుగుతున్నాము. ఒకసారి ప్రామాణీకరించబడిన తర్వాత, మీరు కొన్ని గంటలపాటు నిష్క్రియంగా ఉన్న తర్వాత మాత్రమే మళ్లీ ప్రామాణీకరించమని అడగబడతారు."
+        confirm_code: "నిర్ధారించండి"
       password:
         title: "సంకేతపదం"
         common: "ఆ సంకేతపదం మరీ సాధారణం."
@@ -1933,7 +1941,6 @@ te:
       hide_forever: "అవసరం లేదు"
       hidden_for_session: "సరే, మేము మిమ్మల్ని రేపు అడుగుతాము. ఖాతాను సృష్టించడానికి మీరు ఎల్లప్పుడూ 'లాగిన్'ని కూడా ఉపయోగించవచ్చు."
       intro: "నమస్కారం! మీరు చర్చను ఆస్వాదిస్తున్నట్లు కనిపిస్తోంది, కానీ మీరు ఇంకా ఖాతా కోసం సైన్ అప్ చేయలేదు."
-      value_prop: "అదే పోస్ట్‌లను స్క్రోల్ చేయడంలో విసిగిపోయారా? మీరు ఖాతాను సృష్టించినప్పుడు, మీరు ఎల్లప్పుడూ మీరు ఎక్కడ ఆపివేశారో అక్కడికి తిరిగి వస్తారు. ఖాతాతో మీరు కొత్త ప్రత్యుత్తరాల గురించి కూడా తెలియజేయవచ్చు, బుక్‌మార్క్‌లను సేవ్ చేయవచ్చు మరియు ఇతరులకు ధన్యవాదాలు తెలిపేందుకు ఇష్టాలను ఉపయోగించవచ్చు. ఈ సంఘాన్ని విజయవంతం చెయ్యడానికి మనమందరం కలిసి పని చేయవచ్చు. :heart:"
     offline_indicator:
       no_internet: "ఇంటర్నెట్ కనెక్షన్ లేదు."
       refresh_page: "పేజీని రిఫ్రెష్ చేయండి"
@@ -2078,7 +2085,6 @@ te:
       not_allowed_from_ip_address: "మీరు ఆ IP చిరునామా నుండి లాగిన్ చేయలేరు."
       admin_not_allowed_from_ip_address: "మీరు ఆ IP చిరునామా నుండి నిర్వాహకుని వలె లాగిన్ కాలేరు."
       resend_activation_email: "యాక్టివేషన్ ఇమెయిల్‌ను మళ్లీ పంపడానికి ఇక్కడ క్లిక్ చేయండి."
-      omniauth_disallow_totp: "మీ ఖాతా రెండు-కారకాల ప్రమాణీకరణ ప్రారంభించబడింది. దయచేసి మీ పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి."
       activate_account: "ఖాతాను సక్రియం చేయండి"
       resend_title: "యాక్టివేషన్ ఇమెయిల్‌ను మళ్లీ పంపండి"
       change_email: "ఇమెయిల్ చిరునామా మార్చండి"
@@ -2147,6 +2153,10 @@ te:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Enter"
+      option: "ఎంపిక"
+      tab: "Tab"
+      delete: "తొలగించు"
+      home: "మొదటి పేజీ"
     conditional_loading_section:
       loading: లోడ్ అవుతోంది…
     category_row:
@@ -2188,6 +2198,7 @@ te:
         size_too_large: "%{provided_file_size} అనుమతించబడిన గరిష్టం కంటే ఎక్కువ %{max_file_size}"
     emoji_picker:
       filter_placeholder: ఎమోజి కోసం శోధించండి
+      no_results: "ఫలితాలు లేవు"
       smileys_&_emotion: స్మైలీస్ మరియు ఎమోషన్
       people_&_body: ప్రజలు మరియు శరీరం
       animals_&_nature: జంతువులు మరియు ప్రకృతి
@@ -2209,6 +2220,7 @@ te:
       clear: "ఫిల్టర్‌ని క్లియర్ చేయండి"
     filter_controls:
       reset: "రీసెట్ చేయండి"
+      sort_label: "క్రమబద్ధీకరించండి"
     shared_drafts:
       title: "షేర్ చేసిన చిత్తుప్రతులు"
       notice: "షేర్ చేయబడిన చిత్తుప్రతులను ప్రచురించగల వారికి మాత్రమే ఈ విషయం కనిపిస్తుంది."
@@ -2220,6 +2232,10 @@ te:
       emoji: "ఎమోజి :)"
       more_emoji: "మరిన్ని…"
       options: "ఎంపికలు"
+      ai_content:
+        code: "కోడ్"
+        quote: "కోట్"
+        details: "వివరాలు"
       whisper: "గుసగుసలు"
       unlist: "జాబితా నుంచి తొలగించిన"
       add_warning: "ఇది ఒక అధికారిక హెచ్చరిక"
@@ -2281,11 +2297,9 @@ te:
       create_whisper: "గుసగుసలాట"
       create_shared_draft: "భాగస్వామ్య చిత్తుప్రతిని సృష్టించండి"
       edit_shared_draft: "భాగస్వామ్య చిత్తుప్రతిని సవరించండి"
-      title: "లేదా %{modifier}ఎంటర్ నొక్కండి"
       discard: "విస్మరించండి"
       users_placeholder: "సభ్యులను లేదా సమూహాలను జోడించండి"
-      title_placeholder: "ఈ చర్చ దేనిగురించో ఒక లైనులో చెప్పండి?"
-      title_placeholder_redesign: "శీర్షిక"
+      title_placeholder: "శీర్షిక"
       title_or_link_placeholder: "శీర్షికను టైప్ చేయండి లేదా లింక్‌ను ఇక్కడ అతికించండి"
       edit_reason_placeholder: "మీరెందుకు సవరిస్తున్నారు?"
       topic_featured_link_placeholder: "శీర్షికతో చూపబడిన లింక్‌ని నమోదు చేయండి."
@@ -2544,10 +2558,9 @@ te:
       recent: "ఇటీవలి శోధనలు"
       clear_recent: "ఇటీవలి శోధనలను క్లియర్ చేయండి"
       type:
-        default: "విషయాలు/పోస్ట్‌లు"
+        default: "పోస్ట్‌లు"
         users: "సభ్యులు"
         categories: "వర్గాలు"
-        categories_and_tags: "వర్గాలు/ట్యాగ్‌లు"
       context:
         user: "@%{username} ద్వారా పోస్ట్‌లను శోధించండి"
         category: "#%{category} వర్గాన్ని శోధించండి"
@@ -2560,7 +2573,6 @@ te:
         in: "మెటాడేటా ద్వారా ఫిల్టర్‌లు (ఉదా ఇన్:టైటిల్, ఇన్: పర్సనల్, ఇన్:పిన్డ్)"
         status: "విషయం స్థితి ద్వారా ఫిల్టర్‌లు"
         full_search: "పూర్తి పేజీ శోధనను ప్రారంభిస్తుంది"
-        full_search_key: "%{modifier} + Enter"
         me: "మీ పోస్ట్‌లను మాత్రమే చూపుతుంది"
       advanced:
         title: అధునాతన ఫిల్టర్లు
@@ -2729,8 +2741,6 @@ te:
         toggle: "విషయాల బహుళ ఎంపికలు అటుఇటుచేయి"
         actions: "బహుళ చర్యలు"
         move_messages_to_inbox: "ఇన్‌బాక్స్‌కి తరలించండి"
-        change_notification_level: "నోటిఫికేషన్ స్థాయిని మార్చండి"
-        choose_new_category: "విషయం కొరకు కొత్త వర్గం ఎంచుకొండి:"
         selected_count:
           one: "%{count} ఎంచుకోబడింది"
           other: "%{count} ఎంచుకోబడింది"
@@ -2789,13 +2799,20 @@ te:
         one: "%{count} ప్రత్యుత్తరం"
         other: "%{count} ప్రత్యుత్తరాలు"
       collapse: "కుదించండి"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "పిన్ చేయబడింది"
+        replies_count:
+          one: "%{count} ప్రత్యుత్తరం"
+          other: "%{count} ప్రత్యుత్తరాలు"
+        likes_count:
+          one: "%{count} ఇష్టం"
+          other: "%{count} ఇష్టాలు"
       no_replies: "ఇంకా ప్రత్యుత్తరాలు లేవు."
       ignored_post_placeholder: "[విస్మరించబడిన]"
       pinned_reply: "పిన్ చేయబడింది"
     topic:
-      filter_to:
-        one: "విషయంలో %{count} పోస్ట్"
-        other: "విషయంలో %{count} పోస్ట్‌లు"
       create: "కొత్త విషయం"
       create_long: "కొత్త విషయం సృష్టించండి"
       open_draft: "చిత్తుప్రతి తెరవండి"
@@ -2923,7 +2940,7 @@ te:
         back_description: "మీ చివరిగా చదవని పోస్ట్‌కి తిరిగి వెళ్లండి"
         replies_short: "%{current} / %{total}"
       progress:
-        title: విషయపు పురోగతి
+        title: "విషయపు పురోగతి"
         jump_prompt: "కి వెళ్లండి…"
         jump_prompt_of:
           one: "యొక్క %{count} పోస్ట్"
@@ -3170,10 +3187,8 @@ te:
           label: "ఎంపిక చేయబడినవి"
           title: "ఎంపిక నుండి పోస్ట్‌ని తీసివేయడానికి క్లిక్ చేయండి"
         select_replies:
-          label: "ఎంచుకున్నవి +ప్రత్యుత్తరాలు"
           title: "ఎంపికకు పోస్ట్ మరియు దాని అన్ని ప్రత్యుత్తరాలను జోడించండి"
         select_below:
-          label: "+క్రింద ఎంచుకోండి"
           title: "ఎంపికకు పోస్ట్ మరియు దాని తర్వాత అన్నింటినీ జోడించండి"
         delete: ఎంచుకున్నవాటిని తొలగించండి
         cancel: ఎంపిక రద్దు
@@ -3205,7 +3220,6 @@ te:
       reply_as_new_private_message: "అదే గ్రహీతలకు కొత్త సందేశం వలె ప్రత్యుత్తరం ఇవ్వండి"
       continue_discussion: "%{postLink} నుండి చర్చ కొనసాగుతుంది;"
       follow_quote: "కోట్ చేసిన పోస్ట్‌కి వెళ్లండి"
-      show_full: "పూర్తి పోస్ట్‌ను చూపండి"
       show_hidden: "విస్మరించబడిన కంటెంట్‌ను వీక్షించండి."
       deleted_by_author_simple: "(రచయిత ద్వారా పోస్ట్ తొలగించబడింది)"
       collapse: "కుదించండి"
@@ -3375,9 +3389,6 @@ te:
           previous: "మునుపటి పునర్విమర్శ"
           next: "తదుపరి పునర్విమర్శ"
           last: "చివరి పునర్విమర్శ"
-          hide: "పునర్విమర్శను దాచండి"
-          show: "పునర్విమర్శ చూపండి"
-          destroy: "పునర్విమర్శలను తొలగించండి"
           destroy_confirm: "మీరు ఈ పోస్ట్‌లోని అన్ని పునర్విమర్శలను ఖచ్చితంగా తొలగించాలనుకుంటున్నారా? ఈ చర్య శాశ్వతమైనది."
           revert: "పునర్విమర్శ %{revision}కి మార్చండి"
           edit_wiki: "వికీని సవరించండి"
@@ -3442,7 +3453,7 @@ te:
     category:
       none: "(ఏ వర్గం లేదు)"
       all: "అన్ని వర్గాలు"
-      choose: "వర్గం&hellip;"
+      choose: "వర్గం…"
       edit: "సవరించండి"
       edit_title: "ఈ వర్గాన్ని సవరించండి"
       edit_dialog_title: "సవరించండి: %{categoryName}"
@@ -3474,24 +3485,18 @@ te:
       create_long: "కొత్త వర్గాన్ని సృష్టించండి"
       creation_error: ఈ వర్గం సృష్టించేప్పుడు దోషం
       save_error: వర్గాన్ని సేవ్ చేయడంలో లోపం ఏర్పడింది.
+      icon_search_placeholder: "శోధించండి…"
       description: "వివరణ"
-      icon: "చిహ్నం"
-      emoji: "ఇమోజి"
       background_color: "రంగు"
       color_validations:
         cant_be_empty: "ఖాళీ ఉండకూడదు"
       styles:
         icon: "చిహ్నం"
         emoji: "ఇమోజి"
-        options:
-          icon: "చిహ్నం"
-          emoji: "ఇమోజి"
-      color_placeholder: "ఏదేనీ జాల రంగు"
       delete_confirm: "మీరు నిజంగా ఈ వర్గాన్ని తొలగించాలనుకుంటున్నారా?"
       delete_error: "ఈ వర్గం తొలగించేప్పుడు దొషం."
       no_description: "ఈ వర్గానికి వివరణ రాయండి"
-      description_expand: "మరిన్ని చూపించండి"
-      description_collapse: "తక్కువ చూపించండి"
+      latest_topics: "తాజా విషయాలు"
       already_used: "ఈ రంగు వేరే వర్గం వాడింది"
       security: "సెక్యూరిటీ"
       security_add_group: "సమూహాన్ని జోడించండి"
@@ -3638,6 +3643,8 @@ te:
         left:
           one: "%{count} మిగిలి ఉంది"
           other: "%{count} మిగిలి ఉన్నాయి"
+    flagging_profile:
+      action: "ఫిర్యాదు"
     flagging_topic:
       action: "విషయాన్ని ఫిర్యాదు చెయ్యండి"
       notify_action: "సందేశం పంపించండి"
@@ -3716,6 +3723,7 @@ te:
       with_topics: "%{filter} విషయాలు"
       with_category: "%{filter} %{category} విషయాలు"
       filter:
+        reset: "రీసెట్"
         button:
           label: "ఫిల్టర్ చేయండి"
       latest:
@@ -3812,11 +3820,8 @@ te:
       image_load_error: '<a href="%url%">చిత్రం</a> లోడ్ చేయబడలేదు.'
     cannot_render_video: మీ బ్రౌజర్ కోడెక్‌కు మద్దతు ఇవ్వనందున ఈ వీడియో రెండర్ చేయబడదు.
     keyboard_shortcuts_help:
-      shortcut_key_delimiter_comma: ", "
-      shortcut_key_delimiter_plus: "+"
       shortcut_delimiter_or: "%{shortcut1} లేదా %{shortcut2}"
       shortcut_delimiter_slash: "%{shortcut1}/%{shortcut2}"
-      shortcut_delimiter_space: "%{shortcut1} %{shortcut2}"
       title: "కీబోర్డు షార్ట్ కట్లు"
       short_title: "షార్ట్కట్లు"
       description_header: "వివరణ"
@@ -3868,9 +3873,6 @@ te:
       admin:
         title: "నిర్వాహకుడు"
     badges:
-      earned_n_times:
-        one: "ఈ బ్యాడ్జ్ %{count} సారి సంపాదించారు"
-        other: "ఈ బ్యాడ్జ్ %{count} సార్లు సంపాదించారు"
       granted_on: "%{date} న మంజూరు చేయబడింది"
       others_count:
         one: "ఇతరులకు %{count} సారి మంజూరు చేయబడింది"
@@ -3905,11 +3907,10 @@ te:
       favorite_max_not_reached: "ఈ బ్యాడ్జ్‌ను ఇష్టమైనదిగా గుర్తించండి"
       favorite_count: "%{count}/%{max} బ్యాడ్జ్‌లు ఇష్టమైనవిగా గుర్తించబడ్డాయి"
     download_calendar:
-      title: "క్యాలెండర్‌ని డౌన్‌లోడ్ చేయండి"
+      title: "క్యాలెండర్‌కు జోడించండి"
       save_ics: ".ics ఫైల్‌ని డౌన్‌లోడ్ చేయండి"
       save_google: "Google క్యాలెండర్‌కు జోడించండి"
       remember: "నన్ను మళ్ళీ అడగవద్దు"
-      remember_explanation: "(మీరు మీ ప్రాధాన్యతలలో ఈ ప్రాధాన్యతను మార్చవచ్చు)"
       download: "దిగుమతి"
       default_calendar: "డిఫాల్ట్ క్యాలెండర్"
       default_calendar_instruction: "తేదీలు సేవ్ చేయబడినప్పుడు ఏ క్యాలెండర్ ఉపయోగించాలో నిర్ణయించండి"
@@ -4047,6 +4048,15 @@ te:
       forward: "ముందుకు"
       share: "షేర్ చేయండి"
       dismiss: "తీసివేయండి"
+    mobile_tab_bar:
+      new_topic: "కొత్త విషయం"
+      create: "సృష్టించండి"
+      more: "ఇంకా"
+      back: "వెనుకకు"
+      topics: "విషయాలు"
+      drafts:
+        one: "చిత్తుప్రతులు (%{count})"
+        other: "చిత్తుప్రతులు (%{count})"
     safe_mode:
       enabled: "సురక్షిత మోడ్ ప్రారంభించబడింది. సురక్షిత మోడ్ నుండి నిష్క్రమించడానికి ఈ బ్రౌజర్ విండోను మూసివేయండి"
     image_removed: "(చిత్రం తీసివేయబడింది)"
@@ -4287,69 +4297,46 @@ te:
           other: "ఇన్‌పుట్ తప్పనిసరిగా %{count} కంటే ఎక్కువగా ఉండాలి."
         pattern_mismatch: "దయచేసి అభ్యర్థించిన ఆకృతిని సరిపోల్చండి."
         bad_input: "దయచేసి చెల్లుబాటు అయ్యే ఇన్‌పుట్‌ను నమోదు చేయండి."
-    table_builder:
-      title: "టేబుల్ బిల్డర్"
-      modal:
-        title: "టేబుల్ బిల్డర్"
-        create: "పట్టికను నిర్మించండి"
-        help:
-          title: "స్ప్రెడ్‌షీట్ ఎడిటర్‌ని ఉపయోగించడం"
-          enter_key: "Enter"
-          tab_key: "Tab"
-          new_row: "కొత్త అడ్డు వరుసను చొప్పించడానికి అడ్డు వరుస చివరిలో."
-          new_col: "కొత్త నిలువు వరుసను చొప్పించడానికి నిలువు వరుస చివరిలో."
-          options: "డ్రాప్‌డౌన్ మెనులో మరిన్ని ఎంపికలను యాక్సెస్ చేయడానికి సెల్‌లపై కుడి-క్లిక్ చేయండి."
-        confirm_close: "మీరు ఖచ్చితంగా టేబుల్ బిల్డర్‌ను మూసివేయాలనుకుంటున్నారా? సేవ్ చేయని ఏవైనా మార్పులు పోతాయి."
-      edit:
-        btn_edit: "పట్టికను సవరించండి"
-        modal:
-          title: "పట్టికను సవరించండి"
-          cancel: "రద్దు చేయండి"
-          create: "సేవ్ చేయండి"
-          reason: "మీరెందుకు సవరిస్తున్నారు?"
-          trigger_reason: "సవరణకు కారణాన్ని జోడించండి"
-        default_edit_reason: "టేబుల్ ఎడిటర్‌తో టేబుల్‌ని అప్‌డేట్ చేయండి"
-      default_header:
-        col_1: "నిలువు వరుస 1"
-        col_2: "నిలువు వరుస 2"
-        col_3: "నిలువు వరుస 3"
-        col_4: "నిలువు వరుస 4"
-      spreadsheet:
-        no_records_found: "రికార్డులు కనుగొనబడలేదు"
-        show: "చూపండి"
-        entries: "ఎంట్రీలు"
-        about: "స్ప్రెడ్‌షీట్ గురించి"
-        prompts:
-          delete_selected_rows: "మీరు ఎంచుకున్న అడ్డు వరుసలను ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?"
-          delete_selected_cols: "మీరు ఎంచుకున్న నిలువు వరుసలను ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?"
-          will_destroy_merged_cells: "ఈ చర్య ఇప్పటికే ఉన్న ఏవైనా విలీనం చేయబడిన సెల్‌లను నాశనం చేస్తుంది. ఖచ్చితమేనా ?"
-          will_clear_search_results: "ఈ చర్య ఇప్పటికే ఉన్న ఏవైనా విలీనం చేయబడిన సెల్‌లను నాశనం చేస్తుంది. ఖచ్చితమేనా ?"
-          conflicts_with_merged_cells: "విలీనమైన మరొక సెల్‌తో వైరుధ్యం ఉంది"
-        invalid_merge_props: "చెల్లని విలీన లక్షణాలు"
-        cells_already_merged: "సెల్ ఇప్పటికే విలీనం చేయబడింది"
-        no_cells_selected: "సెల్‌లు ఏవీ ఎంచుకోబడలేదు"
-        context_menu:
-          row:
-            before: "ముందు కొత్త అడ్డు వరుసను చొప్పించండి"
-            after: "తర్వాత కొత్త అడ్డు వరుసను చొప్పించండి"
-            delete: "ఎంచుకున్న అడ్డు వరుసలను తొలగించండి"
-          col:
-            before: "ముందు కొత్త నిలువు వరుసను చొప్పించండి"
-            after: "తర్వాత కొత్త నిలువు వరుసను చొప్పించండి"
-            delete: "ఎంచుకున్న నిలువు వరుసలను తొలగించండి"
-            rename: "ఈ నిలువు వరుస పేరు మార్చండి"
-          order:
-            ascending: "క్రమం ఆరోహణ"
-            descending: "ఆర్డర్ అవరోహణ"
-          copy: "కాపీ..."
-          paste: "అతికించండి..."
-          save: "ఇలా సేవ్ చేయండి..."
     filter:
       description:
         yesterday: "నిన్న"
     discovery:
       headings:
         categories: "అన్ని వర్గాలు"
+    command_center:
+      clear_input: "శోధనను క్లియర్ చేయండి"
+      back_to_parent: "వెనుకకు"
+      groups:
+        recent: "తాజా"
+        navigation: "నావిగేషన్"
+        user: "ఖాతా"
+        categories: "వర్గాలు"
+        tags: "ట్యాగులు"
+        users: "సభ్యులు"
+        groups: "సమూహాలు"
+        topics: "విషయాలు"
+        admin: "నిర్వాహకుడు"
+        reports: "నివేదికలు"
+        search: "వెతుకు"
+      scopes:
+        admin: "నిర్వాహకుడు"
+      actions:
+        upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
+        create_topic: "కొత్త విషయం"
+        log_out: "లాగవుట్"
+        reply_to_topic: "విషయానికి ప్రత్యుత్తరం ఇవ్వండి"
+        tracking_watching: "అనుసరిస్తున్నారు"
+        tracking_tracking: "ట్రాకింగ్"
+        tracking_regular: "రెగ్యులరు"
+        tracking_muted: "నిశ్శబ్దం చేయబడిన"
+      subtitles:
+        category: "వర్గం"
+        tag: "ట్యాగ్"
+        user: "సభ్యుడు"
+        group: "సమూహం"
+        admin_page: "నిర్వాహకుడు"
+        admin_theme: "థీమ్"
+        active: "క్రియాశీల"
   admin_js:
     type_to_filter: "ఫిల్టర్ చేయడానికి టైప్ చేయండి…"
     settings: "అమరికలు"
@@ -4368,6 +4355,11 @@ te:
         group_traffic: "ట్రాఫిక్"
         group_members: "సభ్యులు"
         group_other: "ఇతర"
+        related_items:
+          users:
+            title: "సభ్యులు"
+          labels:
+            user: "సభ్యుడు"
       config_sections:
         account:
           title: "ఖాతా"
@@ -4387,11 +4379,11 @@ te:
           title: "అధునాతన"
       upcoming_changes:
         name: "పేరు"
-        enabled: "ప్రారంభించబడింది"
+        enabled: "ప్రారంభించబడిందా?"
+        feedback: "అభిప్రాయం"
         select_groups: "సమూహాలను ఎంచుకోండి…"
+        settings: "అమరికలు"
         preview: "ప్రివ్యూ"
-        enabled_for_options:
-          everyone: "అందరూ"
         impact_roles:
           moderators: "నిర్వాహకులు"
           staff: "సిబ్బంది"
@@ -4404,11 +4396,72 @@ te:
           impact_type_other: "ఇతర"
           impact_role_moderators: "నిర్వాహకులు"
           impact_role_staff: "సిబ్బంది"
+        sort:
+          status: "స్థితి"
+          name: "పేరు"
       config:
         about:
           title: "మీ సైట్ గురించి"
         developer:
           title: "డవలపరు"
+        mcp:
+          tabs:
+            access: "యాక్సెస్"
+            activity: "కలాపం"
+          overview:
+            status: "స్థితి"
+          access:
+            title: "యాక్సెస్"
+            group: "సమూహం"
+            groups: "సమూహాలు"
+            actions: "చర్యలు"
+            edit: "సవరించండి"
+            delete: "తొలగించు"
+          primitives:
+            group_by_options:
+              scope: "పరిధి"
+              kind: "రకం"
+            kind: "రకం"
+            scope: "పరిధి"
+            scopes: "పరిధులు"
+          clients:
+            actions: "చర్యలు"
+            block: "బ్లాక్"
+            presets:
+              custom: "అనురూప"
+            automatic: "స్వీయంగా"
+          authorizations:
+            user: "సభ్యుడు"
+            status: "స్థితి"
+            actions: "చర్యలు"
+          activity:
+            time: "కాలం"
+            user: "సభ్యుడు"
+            duration: "వ్యవధి"
+          values:
+            server_status:
+              disabled: "నిలిపివేయబడింది"
+            client_trust:
+              approved: "ఆమోదించబడింది"
+            authorization_status:
+              active: "క్రియాశీల"
+              revoked: "రద్దు చేయబడింది"
+            activity_outcome:
+              success: "విజయం"
+              error: "లోపం"
+            primitive_state:
+              enabled: "ప్రారంభించబడింది"
+              disabled: "నిలిపివేయబడింది"
+            primitive_kind:
+              resource: "వనరు"
+            primitive_risk:
+              read: "చదవడానికి మాత్రమే"
+              moderation: "మోడరేషన్"
+            filter:
+              all: "అన్నీ"
+          never: "ఎప్పటికీ వద్దు"
+          actions:
+            revoke: "ఉపసంహరించుకోండి"
         emojis:
           title: "ఇమోజి"
         flags:
@@ -4460,8 +4513,6 @@ te:
           title: "సెక్యూరిటీ"
         spam:
           title: "స్పామ్"
-        user_api:
-          title: "సబ్యుల API"
         dashboard:
           title: "ప్రధాన పేజీ"
         users:
@@ -4543,34 +4594,19 @@ te:
         apply: "దరఖాస్తు చేసుకోండి"
         filters:
           browser: "బ్రౌజర్"
+          language: "భాష"
           ip: "ఐపీ చిరునామా"
         series:
           anonymous_human: "అనామక"
       dashboard:
         title: "ప్రధాన పేజీ"
-        last_updated: "డాష్‌బోర్డ్ నవీకరించబడింది:"
-        discourse_last_updated: "డిస్కోర్స్ నవీకరించబడింది:"
         version: "సంస్కరణ"
         up_to_date: "మీరు తాజాగా ఉన్నారు! "
         updates_available: "ఉన్నతీకరణలు అందుబాటులో ఉన్నాయి."
-        no_check_performed: "ఉన్నతీకరణల కోసం పరికింపు జరగలేదు. sidekiq నడుస్తున్నట్టు సరిచూడండి."
-        stale_data: "ఉన్నతీకరణల కోసం పరికింపు జరగలేదు. sidekiq నడుస్తున్నట్టు సరిచూడండి."
-        installed_version: "ప్రతిష్టించబడింది"
-        github: "గిట్ హబ్"
-        problems_found: "మీ ప్రస్తుత సైట్ సెట్టింగ్‌ల ఆధారంగా కొన్ని సలహాలు"
         dismiss_notice: "విస్మరించండి"
         new_features:
           learn_more: "మరింత తెలుసుకోండి..."
-        last_checked: "చివరగా సరిచూసినది"
         refresh_problems: "రిఫ్రెష్ చేయండి"
-        no_problems: "ఎటువంటి సమస్యలూ కనిపించలేదు"
-        moderators: "నిర్వాహకులు:"
-        admins: "నిర్వాహకులు:"
-        silenced: "నిశ్శబ్దం చేయబడినవి:"
-        suspended: "సస్పెండయిన:"
-        private_messages_short: "సందేశాలు"
-        private_messages_title: "సందేశాలు"
-        mobile_title: "మొబైల్"
         space_used: "%{usedSize} ఉపయోగించబడింది"
         space_used_and_free: "%{usedSize} (%{freeSize} ఖాళీ స్థలం)"
         uploads: "అప్‌లోడ్‌లు"
@@ -4579,20 +4615,7 @@ te:
           one: "%{location}లో %{count} బ్యాకప్"
           other: "%{location}లో %{count} బ్యాకప్‌లు"
         lastest_backup: "తాజాది: %{date}"
-        traffic_short: "ట్రాఫిక్"
-        traffic: "అనువర్తన జాల రిక్వెస్టులు"
-        page_views: "పేజీవీక్షణలు"
-        page_views_short: "పేజీవీక్షణలు"
-        show_traffic_report: "వివరణాత్మక ట్రాఫిక్ నివేదికను చూపండి"
-        community_health: సంఘం ఆరోగ్యం
-        moderators_activity: మోడరేటర్ల కార్యాచరణ
         whats_new_in_discourse: డిస్కోర్సులో కొత్తది ఏమిటి?
-        activity_metrics: కార్యాచరణ కొలమానాలు
-        all_reports: "అన్ని నివేదికలు"
-        general_tab: "సాధారణ"
-        moderation_tab: "మోడరేషన్"
-        security_tab: "సెక్యూరిటీ"
-        reports_tab: "నివేదికలు"
         report_filter_any: "ఏదైనా"
         disabled: నిలిపివేయబడింది
         timeout_error: క్షమించండి, క్వరీ చాలా సమయం తీసుకుంటోంది. దయచేసి తక్కువ వ్యవధిని ఎంచుకోండి
@@ -4611,6 +4634,8 @@ te:
               share: "షేర్ చేయండి"
             whos_posting:
               staff: "సిబ్బంది"
+              modal:
+                apply: "సేవ్ చేయండి"
             trust_level_pipeline:
               trust_levels:
                 "0": "కొత్త"
@@ -4623,6 +4648,9 @@ te:
             table:
               searches: "శోధనలు"
               status: "స్థితి"
+          system:
+            title: "వ్వవస్థ"
+            status: "స్థితి"
         reports_section:
           header_action: "నిర్వహించండి"
           modal:
@@ -4633,9 +4661,7 @@ te:
           series:
             anonymous: "అనామక"
             crawlers: "క్రాలర్లు"
-        period:
-          last_3_months: "గత 3 నెలలు"
-          custom: "అనురూప"
+          crawler_learn_more: "మరింత తెలుసుకోండి"
         reports:
           trend_title: "%{percent} మార్పు. ప్రస్తుతం %{current}, మునుపటి వ్యవధిలో %{prev} ."
           today: "ఈరోజు"
@@ -4659,9 +4685,13 @@ te:
           average_for_sample: "నమూనా కోసం సగటు"
           total: "మొత్తం సమయం"
           no_data: "ప్రదర్శించడానికి డేటా లేదు."
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs">శోధన లాగ్‌లు</a>'
-            disabled: 'ట్రెండింగ్ శోధన నివేదిక నిలిపివేయబడింది. డేటాను సేకరించడానికి <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">శోధన పాదాల లాగ్ ను ప్రారంభించండి</a> .'
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} సభ్యుడు"
+              other: "%{count} సభ్యులు"
+            posts_count:
+              one: "%{count} పోస్ట్"
+              other: "%{count} పోస్ట్‌లు"
           sort_button: "%{column} ద్వారా క్రమబద్ధీకరించండి"
           sort_ascending: "ఆరోహణ"
           sort_descending: "అవరోహణ"
@@ -4755,7 +4785,6 @@ te:
         save: "సేవ్ చేయండి"
         cancel: "రద్దుచేయండి"
         continue: "కొనసాగించండి"
-        copy_key: "నకలు"
         revoke: "ఉపసంహరించుకోండి"
         revoked: "రద్దు చేయబడింది"
       api:
@@ -4782,14 +4811,15 @@ te:
         user_placeholder: సభ్యనామం నమోదు చేయండి
         description_placeholder: ఈ కీ దేనికి ఉపయోగించబడుతుంది?
         save: సేవ్ చేయండి
-        new_key: కొత్త API కీ
         revoked: రద్దు చేయబడింది
-        not_shown_again: ఈ కీ మళ్లీ ప్రదర్శించబడదు. కొనసాగించడానికి ముందు మీరు కాపీని తీసుకున్నారని నిర్ధారించుకోండి.
+        expires: గడువు ముగుస్తుంది
+        expired: గడువు ముగిసింది
+        never_expires: ఎప్పటికీ వద్దు
+        expiry:
+          title: గడువు ముగుస్తుంది
+          never: ఎప్పటికీ వద్దు
         continue: కొనసాగించండి
         scopes:
-          description: |
-            స్కోప్‌లను ఉపయోగిస్తున్నప్పుడు, మీరు API కీని నిర్దిష్ట ముగింపు పాయింట్‌లకు పరిమితం చేయవచ్చు.
-            మీరు ఏ పారామితులు అనుమతించబడతారో కూడా నిర్వచించవచ్చు. బహుళ విలువలను వేరు చేయడానికి కామాలను ఉపయోగించండి.
           title: పరిధులు
           granular: కణిక
           read_only: చదవడానికి మాత్రమే
@@ -5029,8 +5059,6 @@ te:
           company_name: "పేరు"
           company_url: "వెబ్సైట్"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "పాలక చట్టం"
-          city_for_disputes: "వివాదాలకు నగరం"
           extra_groups:
             groups: "సమూహాలు"
           locale_selector:
@@ -5060,7 +5088,6 @@ te:
           delete: "తొలగించు"
         themes_and_components:
           breadcrumb_title: "కస్టమైజ్"
-          install: "ఇన్‌స్టాల్ చేయండి"
           themes:
             title: "థీమ్స్"
             install: "ఇన్‌స్టాల్ చేయండి"
@@ -5144,7 +5171,6 @@ te:
           uploading: "అప్‌లోడ్ చేయబడుతోంది…"
           uploading_progress: "అప్‌లోడ్ చేస్తోంది… %{progress}%"
           success: "'%{filename}' విజయవంతంగా అప్‌లోడ్ చేయబడింది. ఫైల్ ఇప్పుడు ప్రాసెస్ చేయబడుతోంది మరియు జాబితాలో చూపబడటానికి గరిష్టంగా ఒక నిమిషం పడుతుంది."
-          error: "'%{filename}' ఎగుమతించుటలో దోషం: %{message}"
         settings: "అమరికలు"
         operations:
           is_running: "ఒక కార్యం ప్రస్తుతం నడుస్తోంది…"
@@ -5203,7 +5229,6 @@ te:
         install: "ఇన్‌స్టాల్ చేయండి"
         delete: "తొలగించండి"
         delete_confirm: 'మీరు "%{theme_name}"ని ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?'
-        bulk_delete: "ఖచితమేనా?"
         color: "రంగు"
         opacity: "అపారదర్శకత"
         copy: "నకిలీ చేయండి"
@@ -5234,9 +5259,6 @@ te:
           theme_name: "థీమ్ పేరు"
           component_name: "భాగం పేరు"
           themes_intro: "ప్రారంభించడానికి ఇప్పటికే ఉన్న థీమ్‌ను ఎంచుకోండి లేదా కొత్తదాన్ని ఇన్‌స్టాల్ చేయండి"
-          beginners_guide_title: "డిస్కర్స్ థీమ్లను ఉపయోగించడానికి బిగినర్స్ గైడ్"
-          developers_guide_title: "డిస్కర్స్ థీమ్లకు డెవలపర్ గైడ్"
-          browse_themes: "కమ్యూనిటీ థీమ్‌లను బ్రౌజ్ చేయండి"
           customize_desc: "అనుకూలీకరించండి:"
           title: "థీమ్స్"
           create: "సృష్టించండి"
@@ -5277,14 +5299,7 @@ te:
             one: "%{count} ఎంచుకోబడింది"
             other: "%{count} ఎంచుకోబడింది"
           cancel: "రద్దుచేయండి"
-          broken_theme_tooltip: "ఈ థీమ్ దాని CSS, HTML లేదా YAMLలో లోపాలను కలిగి ఉంది"
-          disabled_component_tooltip: "ఈ భాగం నిలిపివేయబడింది"
-          default_theme_tooltip: "ఈ థీమ్ సైట్ యొక్క డిఫాల్ట్ థీమ్"
           updates_available_tooltip: "ఈ థీమ్ కోసం నవీకరణలు అందుబాటులో ఉన్నాయి"
-          and_x_more:
-            one: "మరియు %{count} మరిన్ని."
-            other: "మరియు %{count} మరిన్ని."
-          collapse: కుదించండి
           uploads: "అప్‌లోడ్‌లు"
           no_uploads: "మీరు ఫాంట్‌లు మరియు చిత్రాల వంటి మీ థీమ్‌తో అనుబంధించబడిన ఆస్తులను అప్‌లోడ్ చేయవచ్చు"
           add_upload: "అప్‌లోడ్‌ని జోడించండి"
@@ -5298,8 +5313,8 @@ te:
           upload: "అప్‌లోడ్ చేయండి"
           select_component: "ఒక భాగాన్ని ఎంచుకోండి…"
           unsaved_changes_alert: "మీరు మీ మార్పులను ఇంకా సేవ్ చేయలేదు, మీరు వాటిని విస్మరించి, కొనసాగాలనుకుంటున్నారా?"
-          unsaved_parent_themes: "మీరు థీమ్లకు భాగాన్ని కేటాయించలేదు, మీరు ముందుకు సాగాలనుకుంటున్నారా?"
           discard: "విస్మరించండి"
+          leave: "వదిలేయండి"
           stay: "ఉండండి"
           delete_upload_confirm: "ఈ అప్‌లోడ్‌ని తొలగించాలా? (థీమ్ CSS పని చేయడం ఆగిపోవచ్చు!)"
           component_on_themes: "ఈ థీమ్‌లపై భాగాన్ని చేర్చండి"
@@ -5354,6 +5369,7 @@ te:
             text: "శీర్షిక తర్వాత"
           footer:
             text: "ఫుటరు"
+          email: "ఈమెయిల్"
           embedded_scss:
             text: "ఎంబెడెడ్ CSS"
           embedded_header:
@@ -5467,7 +5483,9 @@ te:
         details_title: "ఇమెయిల్ వివరాలను చూపించండి"
         test_email_address: "పరీక్షించుటు ఈమెయిల్ "
         sent_test: "పంపబడింది!"
-        preview_digest_desc: "నిష్క్రియ సభ్యులకు పంపిన సారాంశ ఇమెయిల్‌ల కంటెంట్‌ను ప్రివ్యూ చేయండి."
+        preview_types:
+          digest: "సారాంశం"
+        preview_subject: "సబ్జెక్టు"
         refresh: "రిఫ్రెష్ చేయండి"
         send_digest_label: "ఈ ఫలితాన్ని వీరికి పంపండి:"
         send_digest: "పంపండి"
@@ -5476,7 +5494,6 @@ te:
         html: "html"
         text: "వచనం"
         html_preview: "ఇమెయిల్ కంటెంట్ ప్రివ్యూ"
-        no_result: "సారాంశం కోసం ఫలితాలు కనుగొనబడలేదు."
         incoming_emails:
           from_address: "నుండి"
           to_addresses: "కు"
@@ -5549,6 +5566,7 @@ te:
           modal_title: "వివరాలు"
           no_previous: "గత విలువ లేదు"
           deleted: "కొత్త విలువ లేదు. రికార్డు తొలగించబడింది"
+          api_key_allowed_ips_none: "ఏదీ లేదు"
           actions:
             permanently_delete_post_revisions: "పోస్ట్ పునర్విమర్శలను శాశ్వతంగా తొలగించండి"
             delete_user: "సభ్యుని తొలగించండి"
@@ -5795,6 +5813,8 @@ te:
               description: "ఇన్‌పుట్ ఫీల్డ్‌ల కోసం, మీరు ఆశించాల్సిన ఇన్‌పుట్ రకాన్ని పేర్కొనవచ్చు (టెక్స్ట్|ఇమెయిల్|తేదీ|సంఖ్య|url|టెల్|రంగు)"
         preview_modal:
           title: "ప్రివ్యూ టెంప్లేట్"
+        localizations:
+          title: "అనువాదాలు"
         field_placeholders:
           validations: "ధృవీకరణలను ఇక్కడ నమోదు చేయండి"
           id: "id ఇక్కడ నమోదు చేయండి"
@@ -5812,6 +5832,10 @@ te:
         help: "అనుకరించిన వినియోగదారుని ఖాతా దోషవిశ్లేషణ ప్రయోజనాలకు ఈ ఉపకరణం వినియోగించండి.పూర్తి అయిన తర్వాత మీరు లాగవుట్ చేయండి."
         not_found: "ఆ సభ్యుడు కనుగొనబడలేదు."
         invalid: "క్షమించండి, మీరు ఆ సభ్యుడు వలె నటించకూడదు."
+      bot_roles:
+        timeframe:
+          custom: "అనుకూల తేదీ & సమయం"
+          forever: "ఎప్పటికీ"
       users:
         title: "సభ్యులు"
         create: "నిర్వాహకుడిని జోడించండి"
@@ -5839,6 +5863,11 @@ te:
         activation_filter:
           activated: "యాక్టివేట్ చేయబడిన వారు"
         approved: "అంగీకరించు"
+        source: "మూలం URL"
+        bots:
+          name: "పేరు"
+          username: "సభ్యనామం"
+          trust_level: "విశ్వసనీయ స్థాయి"
         titles:
           active: "క్రియాశీల సభ్యులు"
           pending: "రివ్యూ పెండింగులో ఉన్న సభ్యులు"
@@ -5872,16 +5901,12 @@ te:
           no_constructive_purpose: "సంఘంలో భిన్నాభిప్రాయాలను సృష్టించడం తప్ప వారి చర్యలకు నిర్మాణాత్మక ప్రయోజనం లేదు"
           custom: "అనుకూల…"
         suspend_message: "ఇమెయిల్ సందేశం"
-        suspend_message_placeholder: "ఐచ్ఛికంగా, సస్పెన్షన్ గురించి మరింత సమాచారాన్ని అందించండి మరియు అది సభ్యుడుకు ఇమెయిల్ చేయబడుతుంది."
         suspended_by: "సస్పెండు చేసినవారు"
         silence_reason: "కారణం"
         silenced_by: "చేత నిశ్శబ్దం చేయబడింది"
         silence_modal_title: "సభ్యుని నిశ్శబ్దం చేయండి"
         silence_duration: "సభ్యుడు ఎంతకాలం నిశ్శబ్దం చేయబడతారు?"
-        silence_reason_label: "మీరు ఈ సభ్యుని ఎందుకు నిశ్శబ్దం చేస్తున్నారు?"
         silence_reason_placeholder: "నిశ్శబ్దం కారణం"
-        silence_message: "ఇమెయిల్ సందేశం"
-        silence_message_placeholder: "(డిఫాల్ట్ సందేశాన్ని పంపడానికి ఖాళీగా ఉంచండి)"
         suspended_until: "(%{until} వరకు)"
         suspend_forever: "శాశ్వతంగా నిలిపివేయండి"
         cant_suspend: "ఈ సభ్యుని సస్పెండ్ చేయడం సాధ్యం కాదు."
@@ -5915,7 +5940,6 @@ te:
         admin: "నిర్వాహకుడా?"
         suspended: "సస్పెండయ్యాడా? "
         staged: "తాత్కాలిక?"
-        show_admin_profile: "అడ్మిన్"
         manage_user: "సభ్యుని నిర్వహించండి"
         show_public_profile: "పబ్లిక్ ప్రొఫైల్‌ను చూపండి"
         action_logs: "యాక్షన్ లాగ్‌లు"
@@ -6044,10 +6068,7 @@ te:
         confirm_cancel_penalty: "మీరు ఖచ్చితంగా పెనాల్టీని విస్మరించాలనుకుంటున్నారా?"
         trust_level_2_users: "నమ్మకం స్థాయి 2 సభ్యులు"
         trust_level_3_requirements: "నమ్మకపు స్థాయి 3 అవసరాలు"
-        trust_level_locked_tip: "నమ్మకపు స్థాయి బంధింపబడిఉంది, వ్యవస్థ వినియోగదారుని ప్రోత్సాహించలేదు లేదా స్థాయి తగ్గించలేదు"
-        trust_level_unlocked_tip: "విశ్వసనీయ స్థాయి అన్‌లాక్ చేయబడింది, సిస్టమ్ సభ్యుని ప్రోత్సహించవచ్చు లేదా తగ్గించవచ్చు"
-        lock_trust_level: "నమ్మకపు స్థాయి ని బంధించు"
-        unlock_trust_level: "నమ్మకపు స్థాయిని వదిలేయి"
+        trust_level_automatic: "స్వీయంగా"
         silenced_count: "మౌనం వహించినవాళ్ళు"
         suspended_count: "సస్పెడయ్యాడు"
         last_six_months: "గత 6 నెలలు"
@@ -6134,12 +6155,12 @@ te:
           dropdown: "డ్రాప్డౌన్"
           multiselect: "బహుళ ఎంపిక"
       site_text:
-        search: "మీరు సవరించాలనుకుంటున్న వచనం కోసం శోధించండి"
+        search_label: "వెతుకు"
+        preview:
+          default: "అప్రమేయ"
+        theme_disabled: "నిలిపివేయబడింది"
         edit: "సవరించండి"
-        revert: "మార్పులను తిరిగి మార్చండి"
         revert_confirm: "మీరు ఖచ్చితంగా మీ మార్పులను తిరిగి మార్చాలనుకుంటున్నారా?"
-        go_back: "శోధనకు తిరిగి వెళ్ళండి"
-        recommended: "మీ అవసరాలకు అనుగుణంగా కింది వచనాన్ని అనుకూలీకరించాలని మేము సిఫార్సు చేస్తున్నాము:"
         show_overriden: "ప్రాబల్యం ఉన్న వాటిని మాత్రమే చూపించు"
         show_outdated: "పాత/చెల్లనిది మాత్రమే చూపండి"
         locale: "భాష:"
@@ -6166,6 +6187,36 @@ te:
             label: "ఎమోజీని జోడించండి"
         nav_title: "అమరికలు"
         no_results: "ఏ ఫలితాలూ కనిపించలేదు."
+        sections:
+          ungrouped: "ఇతర"
+        units:
+          days:
+            one: "రోజు"
+            other: "రోజులు"
+          hours:
+            one: "గంట"
+            other: "గంటలు"
+          minutes:
+            one: "నిమిషం"
+            other: "నిమిషాలు"
+          months:
+            one: "నెల"
+            other: "నెలల"
+          percent:
+            one: "శాతం"
+            other: "శాతం"
+          posts:
+            one: "పోస్ట్"
+            other: "టపాలు"
+          tags:
+            one: "ట్యాగ్"
+            other: "ట్యాగులు"
+          topics:
+            one: "విషయం"
+            other: "విషయాలు"
+          users:
+            one: "సభ్యుడు"
+            other: "సభ్యులు"
         more_site_setting_results:
           one: "%{count} కంటే ఎక్కువ ఫలితం ఉంది. దయచేసి మీ శోధనను మెరుగుపరచండి లేదా వర్గాన్ని ఎంచుకోండి."
           other: "%{count} కంటే ఎక్కువ ఫలితాలు ఉన్నాయి. దయచేసి మీ శోధనను మెరుగుపరచండి లేదా వర్గాన్ని ఎంచుకోండి."
@@ -6244,7 +6295,6 @@ te:
           modal_title: బ్యాడ్జ్ సమూహాలు
         granted_by: ద్వారా మంజూరు చేయబడింది
         granted_at: వద్ద మంజూరు చేయబడింది
-        reason_help: (పోస్ట్ లేదా విషయానికి లింక్)
         save: సేవ్ చేయండి
         delete: తొలగించండి
         delete_confirm: మీరు ఖచ్చితంగా ఈ బ్యాడ్జ్‌ని తొలగించాలనుకుంటున్నారా?

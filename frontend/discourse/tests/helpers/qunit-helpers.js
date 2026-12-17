@@ -1,21 +1,19 @@
-/* eslint-disable ember/no-jquery */
 import { run } from "@ember/runloop";
 import {
   find,
   findAll,
-  getApplication,
   settled,
   triggerKeyEvent,
   typeIn,
 } from "@ember/test-helpers";
 import { isEmpty } from "@ember/utils";
 import { setupApplicationTest } from "ember-qunit";
-import $ from "jquery";
+import { resetInlineOneboxCache } from "pretty-text/inline-oneboxer";
 import { resetCache as resetOneboxCache } from "pretty-text/oneboxer";
 import QUnit, { module, test } from "qunit";
 import sinon from "sinon";
-import { resetAdminDashboardReportRenderers } from "discourse/admin/lib/admin-dashboard-report-renderers";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
+import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
 import { clearAboutPageActivities } from "discourse/components/about-page";
 import { resetCardClickListenerSelector } from "discourse/components/card-contents-base";
@@ -29,7 +27,6 @@ import { clearPluginDocumentTitleCounters } from "discourse/components/d-documen
 import { clearExtraHeaderButtons as clearExtraGlimmerHeaderButtons } from "discourse/components/header";
 import { clearExtraHeaderIcons as clearExtraGlimmerHeaderIcons } from "discourse/components/header/icons";
 import { clearRegisteredTabs } from "discourse/components/more-topics";
-import { resetDecorators as resetPluginOutletDecorators } from "discourse/components/plugin-connector";
 import { resetGroupPostSmallActionCodes } from "discourse/components/post/small-action";
 import { resetItemSelectCallbacks } from "discourse/components/search-menu/results/assistant-item";
 import { resetQuickSearchRandomTips } from "discourse/components/search-menu/results/random-quick-tip";
@@ -41,23 +38,31 @@ import { clearHTMLCache } from "discourse/helpers/custom-html";
 import { resetUsernameDecorators } from "discourse/helpers/decorate-username-selector";
 import { resetBeforeAuthCompleteCallbacks } from "discourse/instance-initializers/auth-complete";
 import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-drop/native-drag-adoption";
+import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";
+import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
+import { clearRegisteredCodeEditorLanguages } from "discourse/lib/code-editor-languages";
+import { resetCommandCenterRegistry } from "discourse/lib/command-center/registry";
 import { _clearRegisteredActions } from "discourse/lib/composer/actions-registry";
 import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
-import deprecated, { clearBacklog } from "discourse/lib/deprecated";
+import { resetComposerPickerTabs } from "discourse/lib/composer-picker";
+import { resetDeferredClassModifications } from "discourse/lib/deferred-class-modifications";
+import { clearBacklog } from "discourse/lib/deprecated";
 import { clearDesktopNotificationHandlers } from "discourse/lib/desktop-notifications";
 import { visible as isVisible } from "discourse/lib/dom-utils";
 import { clearRegisteredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { resetElementClassLeasesForTesting } from "discourse/lib/element-class-lease";
+import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
 import { reset as resetLinkLookup } from "discourse/lib/link-lookup";
 import { resetMentions } from "discourse/lib/link-mentions";
 import { forceMobile, resetMobile } from "discourse/lib/mobile";
+import { resetMobileFooterTabDeclarations } from "discourse/lib/mobile-tab-bar";
 import { resetModelExtensions } from "discourse/lib/model-extensions";
 import { resetModelTransformers } from "discourse/lib/model-transformers";
 import { resetNotificationTypeRenderers } from "discourse/lib/notification-types-manager";
@@ -65,16 +70,18 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
 import { clearTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
 import { clearTagsHtmlCallbacks } from "discourse/lib/render-tags";
 import { resetLogSearchLinkClickedCallbacks } from "discourse/lib/search";
+import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-retired-families";
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
+import { clearAdditionalUserNavSidebarLinks } from "discourse/lib/sidebar/user-nav-sidebar";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -87,6 +94,7 @@ import {
   setTestPresence,
 } from "discourse/lib/user-presence";
 import { resetUserSearchCache } from "discourse/lib/user-search";
+import { destroyUserStatuses } from "discourse/lib/user-status-on-autocomplete";
 import { resetComposerCustomizations } from "discourse/models/composer";
 import { clearAuthMethods } from "discourse/models/login-method";
 import { clearNavItems } from "discourse/models/nav-item";
@@ -97,12 +105,16 @@ import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import { noteKeyboardEvidence } from "discourse/services/capabilities";
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
   PLATFORM_KEY_MODIFIER,
 } from "discourse/services/keyboard-shortcuts";
+import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import { resetEngine as resetProsemirrorEngine } from "discourse/static/prosemirror/lib/markdown-it";
 import sessionFixtures from "discourse/tests/fixtures/session-fixtures";
 import siteFixtures from "discourse/tests/fixtures/site-fixtures";
@@ -120,15 +132,16 @@ import { clearToolbarCallbacks } from "discourse/ui-kit/d-editor";
 import { resetDragSourcesForTesting } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { resetPointerDragForTesting } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import I18n from "discourse-i18n";
-import { setupDSelectAssertions } from "./d-select-assertions";
-import { setupFormKitAssertions } from "./form-kit-assertions";
-import { setupNotificationsTrackingAssertions } from "./notifications-tracking-assertions";
-import { cleanupTemporaryModuleRegistrations } from "./temporary-module-helper";
+import { setupDNativeSelectAssertions } from "./d-native-select-assertions.js";
+import { setupFormKitAssertions } from "./form-kit-assertions.js";
+import { setupNotificationsTrackingAssertions } from "./notifications-tracking-assertions.js";
+import { cleanupTemporaryModuleRegistrations } from "./temporary-module-helper.js";
 
 export function currentUser() {
-  return User.create(
-    cloneJSON(sessionFixtures["/session/current.json"].current_user)
-  );
+  return User.create({
+    ...cloneJSON(sessionFixtures["/session/current.json"].current_user),
+    isCurrent: true,
+  });
 }
 
 let _initialized = new Set();
@@ -165,7 +178,8 @@ export function loggedInUser() {
 }
 
 export function fakeTime(timeString, timezone = null, advanceTime = false) {
-  let now = moment.tz(timeString, timezone);
+  // Without a zone, read the time in the browser zone like `moment()` does
+  const now = timezone ? moment.tz(timeString, timezone) : moment(timeString);
   return sinon.useFakeTimers({
     now: now.valueOf(),
     shouldAdvanceTime: advanceTime,
@@ -202,35 +216,37 @@ export function applyPretender(name, server, helper) {
 }
 
 // Add clean up code here to run after every test
-export function testCleanup(container, app) {
+export function testCleanup(app) {
   if (_initialized.has(QUnit.config.current.testId)) {
-    if (!app) {
-      app = getApplication();
-    }
     app._runInitializer("instanceInitializers", (_, initializer) => {
       initializer.teardown?.();
     });
 
     app._runInitializer("initializers", (_, initializer) => {
-      initializer.teardown?.(container);
+      initializer.teardown?.();
     });
   }
 
   User.resetCurrent();
   resetMobile();
+  resetEscapeLayersForTesting();
   noteKeyboardEvidence();
+  resetInteractionModality();
   resetAdditionalReportModes();
-  resetAdminDashboardReportRenderers();
+  resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
-  resetExtraClasses();
+  resetDeferredClassModifications();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();
-  resetPluginOutletDecorators();
   resetUsernameDecorators();
   resetOneboxCache();
+  resetInlineOneboxCache();
   resetCustomPostMessageCallbacks();
   resetUserSearchCache();
+  resetCategoryTagSearchCache();
+  destroyUserStatuses();
   resetHighestReadCache();
   resetCardClickListenerSelector();
   resetComposerCustomizations();
@@ -240,7 +256,6 @@ export function testCleanup(container, app) {
   clearDisabledDefaultKeyboardBindings();
   clearNavItems();
   setTopicList(null);
-  container?.lookup?.("service:composer-action-state")?.clear();
   _clearRegisteredActions();
   cleanUpComposerUploadHandler();
   cleanUpComposerUploadMarkdownResolver();
@@ -251,6 +266,7 @@ export function testCleanup(container, app) {
   clearDesktopNotificationHandlers();
   clearPluginDocumentTitleCounters();
   cleanUpHashtagTypeClasses();
+  clearRegisteredCodeEditorLanguages();
   resetLastEditNotificationClick();
   clearAuthMethods();
   setTestPresence(true);
@@ -262,6 +278,7 @@ export function testCleanup(container, app) {
   clearToolbarCallbacks();
   resetNotificationTypeRenderers();
   resetSidebarPanels();
+  resetMobileFooterTabDeclarations();
   clearExtraGlimmerHeaderIcons();
   clearExtraGlimmerHeaderButtons();
   resetOnKeyUpCallbacks();
@@ -277,10 +294,13 @@ export function testCleanup(container, app) {
   cleanupCssGeneratorTags();
   resetBeforeAuthCompleteCallbacks();
   clearPopupMenuOptions();
+  resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
+  clearAdditionalUserNavSidebarLinks();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
+  resetRetiredSelectKitRenderNotices();
   clearAboutPageActivities();
   clearPluginHeaderActionComponents();
   clearRegisteredTabs();
@@ -302,7 +322,10 @@ export function testCleanup(container, app) {
   resetDragSourcesForTesting();
   resetPointerDragForTesting();
   resetElementClassLeasesForTesting();
+  resetFilterTypeSuggesters();
   clearBacklog();
+  resetAdminProviderCache();
+  resetCommandCenterRegistry();
 }
 
 function cleanupCssGeneratorTags() {
@@ -311,53 +334,7 @@ function cleanupCssGeneratorTags() {
   document.querySelector("style#hashtag-css-generator")?.remove();
 }
 
-export function discourseModule(name, options) {
-  deprecated(
-    `${name}: \`discourseModule\` is deprecated. Use QUnit's \`module\` instead.`,
-    { id: "discourse.discourse-module", since: "3.4.0.beta3-dev" }
-  );
-
-  if (typeof options === "function") {
-    module(name, function (hooks) {
-      hooks.beforeEach(function () {
-        this.container = getOwnerWithFallback(this);
-        this.registry = this.container.registry;
-        this.owner = this.container;
-        this.siteSettings = currentSettings();
-      });
-
-      this.getController = function (controllerName, properties) {
-        let controller = this.container.lookup(`controller:${controllerName}`);
-        controller.application = {};
-        controller.siteSettings = this.siteSettings;
-        if (properties) {
-          controller.setProperties(properties);
-        }
-        return controller;
-      };
-
-      this.moduleName = name;
-
-      hooks.usingDiscourseModule = true;
-      options.call(this, hooks);
-    });
-
-    return;
-  }
-
-  module(name, {
-    beforeEach() {
-      this.container = getOwnerWithFallback(this);
-      this.siteSettings = currentSettings();
-      options?.beforeEach?.call(this);
-    },
-    afterEach() {
-      options?.afterEach?.call(this);
-    },
-  });
-}
-
-export function addPretenderCallback(name, fn) {
+function addPretenderCallback(name, fn) {
   if (name && fn) {
     if (_pretenderCallbacks[name]) {
       throw `There is already a pretender callback with module name (${name}).`;
@@ -370,21 +347,37 @@ export function addPretenderCallback(name, fn) {
 export function acceptance(name, callback) {
   name = `Acceptance: ${name}`;
 
-  let options = {};
-
-  addPretenderCallback(name, options.pretend);
-
   let loggedIn = false;
   let mobileView = false;
   let siteChanges;
   let settingChanges;
   let userChanges;
 
-  const setup = {
-    beforeEach() {
+  const needs = {
+    user(changes) {
+      loggedIn = true;
+      userChanges = changes;
+    },
+    pretender(fn) {
+      addPretenderCallback(name, fn);
+    },
+    site(changes) {
+      siteChanges = changes;
+    },
+    settings(changes) {
+      settingChanges = changes;
+    },
+    mobileView() {
+      mobileView = true;
+    },
+  };
+
+  module(name, function (hooks) {
+    needs.hooks = hooks;
+
+    hooks.beforeEach(function () {
       I18n.testing = true;
 
-      resetExtraClasses();
       if (mobileView) {
         forceMobile();
       }
@@ -408,70 +401,21 @@ export function acceptance(name, callback) {
 
       this.container = getOwnerWithFallback(this);
 
-      if (!this.owner) {
-        this.owner = this.container;
-      }
+      // Hooks added via `needs.hooks` run before ember-qunit sets the owner
+      this.owner ??= this.container;
+    });
 
-      if (options.beforeEach) {
-        options.beforeEach.call(this);
-      }
-    },
-
-    afterEach() {
+    hooks.afterEach(function () {
       I18n.testing = false;
-      options?.afterEach?.call(this);
       if (loggedIn) {
         User.current().statusManager.stopTrackingStatus();
       }
-    },
-  };
-
-  const needs = {
-    user(changes) {
-      loggedIn = true;
-      userChanges = changes;
-    },
-    pretender(fn) {
-      addPretenderCallback(name, fn);
-    },
-    site(changes) {
-      siteChanges = changes;
-    },
-    settings(changes) {
-      settingChanges = changes;
-    },
-    mobileView() {
-      mobileView = true;
-    },
-  };
-
-  if (options.loggedIn) {
-    needs.user();
-  }
-  if (options.site) {
-    needs.site(options.site);
-  }
-  if (options.settings) {
-    needs.settings(options.settings);
-  }
-  if (options.mobileView) {
-    needs.mobileView();
-  }
-
-  if (callback) {
-    // New, preferred way
-    module(name, function (hooks) {
-      needs.hooks = hooks;
-      hooks.beforeEach(setup.beforeEach);
-      hooks.afterEach(setup.afterEach);
-      callback(needs);
-
-      setupApplicationTest(hooks);
     });
-  } else {
-    // Old way
-    module(name, setup);
-  }
+
+    callback(needs);
+
+    setupApplicationTest(hooks);
+  });
 }
 
 export function fixture(selector) {
@@ -506,7 +450,7 @@ QUnit.assert.containsInstance = function (collection, klass, message) {
 };
 
 setupFormKitAssertions();
-setupDSelectAssertions();
+setupDNativeSelectAssertions();
 setupNotificationsTrackingAssertions();
 
 export async function selectDate(selector, date) {
@@ -517,25 +461,9 @@ export async function selectDate(selector, date) {
   elem.blur();
 }
 
-export function queryAll(selector, context) {
-  deprecated(
-    "`queryAll` is deprecated. Use `findAll` from `@ember/test-helpers` for elements, or `assert.dom` from qunit-dom for assertions.",
-    {
-      id: "discourse.qunit-helpers.query-all",
-      since: "2026.7.0-latest",
-    }
-  );
-
-  context = context || "#ember-testing";
-  return $(selector, context);
-}
-
 export function query() {
   return document.querySelector("#ember-testing").querySelector(...arguments);
 }
-
-const JQUERY_SELECTOR_PATTERN =
-  /:(contains|visible|hidden|eq|lt|gt|even|odd|first|last|header|input|checkbox|radio|selected|parent)\b(?!-)/i;
 
 function elementsFor(target) {
   if (isEmpty(target)) {
@@ -543,18 +471,6 @@ function elementsFor(target) {
   }
 
   if (typeof target === "string") {
-    if (JQUERY_SELECTOR_PATTERN.test(target)) {
-      deprecated(
-        `"${target}" uses a jQuery-only selector. Use a native CSS selector instead; jQuery selector support will be removed.`,
-        {
-          id: "discourse.qunit-helpers.jquery-selector",
-          since: "2026.7.0-latest",
-        }
-      );
-
-      return $(target, "#ember-testing").toArray();
-    }
-
     return findAll(target);
   }
 
@@ -614,29 +530,17 @@ export async function selectText(selector, endOffset = null) {
     range.setEnd(node, endOffset);
   }
 
-  const performSelection = () => {
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-  };
-
-  performSelection();
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
 
   await settled();
 }
 
-export function conditionalTest(name, condition, testCase) {
-  if (condition) {
+export function chromeTest(name, testCase) {
+  if (navigator.userAgent.includes("Chrome")) {
     test(name, testCase);
   }
-}
-
-export function chromeTest(name, testCase) {
-  conditionalTest(name, navigator.userAgent.includes("Chrome"), testCase);
-}
-
-export function firefoxTest(name, testCase) {
-  conditionalTest(name, navigator.userAgent.includes("Firefox"), testCase);
 }
 
 export function silenceConsoleErrorsMatching(substring) {
@@ -705,13 +609,16 @@ export async function simulateKeys(element, keys) {
   }
 }
 
-// The order of attributes can vary in different browsers. When comparing
-// HTML strings from the DOM, this function helps to normalize them to make
-// comparison work cross-browser
-export function normalizeHtml(html) {
-  const resultElement = document.createElement("template");
-  resultElement.innerHTML = html;
-  return resultElement.innerHTML;
-}
-
 export const metaModifier = { [`${PLATFORM_KEY_MODIFIER}Key`]: true };
+
+/**
+ * Waits one animation frame, then for everything `settled` tracks.
+ *
+ * `settled` does not await frames, so work a browser schedules for the next frame (a coalesced
+ * pointer move, a ResizeObserver report) has not landed when it returns. Await this between an
+ * action and any assertion about work that arrives on the next frame.
+ */
+export async function settledAfterFrame() {
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await settled();
+}

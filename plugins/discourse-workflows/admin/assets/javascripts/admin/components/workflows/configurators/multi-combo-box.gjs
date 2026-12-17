@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
@@ -10,8 +9,8 @@ import {
   normalizeOptions,
   propertyOptionLabel,
   propertySelectNoneKey,
-} from "../../../lib/workflows/property-engine";
-import ExpressionWrapper from "./expression-wrapper";
+} from "../../../lib/workflows/property-engine.js";
+import ExpressionWrapper from "./expression-wrapper.gjs";
 
 export class DynamicOptionsMultiSelect extends MultiSelect {
   search(filter) {
@@ -153,6 +152,11 @@ export default class MultiComboBox extends Component {
     );
   }
 
+  get value() {
+    const val = this.args.field.value;
+    return Array.isArray(val) ? val : [];
+  }
+
   formatOptions(options) {
     return options.map((option) => ({
       id: optionValue(option, this.valueProperty),
@@ -192,11 +196,6 @@ export default class MultiComboBox extends Component {
     return this.formatOptions(options);
   }
 
-  get value() {
-    const val = this.args.field.value;
-    return Array.isArray(val) ? val : [];
-  }
-
   @action
   handleChange(value, selectedOptions) {
     this.selectedOptions = makeArray(selectedOptions);
@@ -205,21 +204,21 @@ export default class MultiComboBox extends Component {
 
   <template>
     <ExpressionWrapper
-      @field={{@field}}
-      @schema={{@schema}}
-      @supportsExpression={{@supportsExpression}}
-      @placeholder={{@placeholder}}
       @dynamicValueHint={{@dynamicValueHint}}
+      @field={{@field}}
+      @placeholder={{@placeholder}}
+      @schema={{@schema}}
       @session={{@session}}
+      @supportsExpression={{@supportsExpression}}
     >
       <DynamicOptionsMultiSelect
         @content={{this.contentOptions}}
         @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-        @value={{this.value}}
         @nameProperty="name"
-        @valueProperty="id"
         @onChange={{this.handleChange}}
         @options={{hash filterable=this.filterable none=this.none}}
+        @value={{this.value}}
+        @valueProperty="id"
       />
     </ExpressionWrapper>
   </template>

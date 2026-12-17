@@ -4,6 +4,7 @@ describe "User AI preferences" do
   fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
   fab!(:llm_model)
   let(:user_preferences_ai_page) { PageObjects::Pages::UserPreferencesAi.new }
+
   fab!(:discovery_agent) { Fabricate(:ai_agent, allowed_group_ids: [Group::AUTO_GROUPS[:admins]]) }
 
   before do
@@ -20,15 +21,10 @@ describe "User AI preferences" do
     context "when discoveries are enabled" do
       before { enable_legacy_discover }
 
-      it "should have the setting present in the user preferences page" do
+      it "offers the preference checked by default and saves when the user turns it off" do
         user_preferences_ai_page.visit(user)
+
         expect(user_preferences_ai_page).to have_ai_preference("pref-ai-search-discoveries")
-      end
-
-      it "saves the setting when toggled" do
-        user.user_option.update!(ai_search_discoveries: true)
-        user_preferences_ai_page.visit(user)
-
         expect(user_preferences_ai_page).to have_ai_preference_checked("pref-ai-search-discoveries")
 
         user_preferences_ai_page.toggle_setting("pref-ai-search-discoveries")
@@ -51,7 +47,7 @@ describe "User AI preferences" do
     context "when discoveries are disabled" do
       before { SiteSetting.ai_discover_enabled = false }
 
-      it "should not have the setting present in the user preferences page" do
+      it "hides the setting from the user preferences page" do
         user_preferences_ai_page.visit(user)
         expect(user_preferences_ai_page).to have_no_ai_preference("pref-ai-search-discoveries")
       end

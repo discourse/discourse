@@ -150,9 +150,11 @@ class TopicUser < ActiveRecord::Base
     end
 
     def notification_level_change(user_id, topic_id, notification_level, reason_id)
-      message = { notification_level_change: notification_level }
-      message[:notifications_reason_id] = reason_id if reason_id
-      MessageBus.publish("/topic/#{topic_id}", message, user_ids: [user_id])
+      publish_if_topic_visible_at_commit(user_id, topic_id) do
+        message = { notification_level_change: notification_level }
+        message[:notifications_reason_id] = reason_id if reason_id
+        MessageBus.publish("/topic/#{topic_id}", message, user_ids: [user_id])
+      end
 
       DiscourseEvent.trigger(
         :topic_notification_level_changed,
@@ -402,6 +404,18 @@ class TopicUser < ActiveRecord::Base
 
     private
 
+    def publish_if_topic_visible_at_commit(user_id, topic_id)
+      return yield unless DB.transaction_open?
+
+      DB.after_commit do
+        topic = Topic.find_by(id: topic_id)
+        user = User.find_by(id: user_id)
+        yield if user && topic && user.guardian.can_see_topic?(topic)
+      rescue StandardError => error
+        Discourse.warn_exception(error, message: "Failed to publish a topic notification level")
+      end
+    end
+
     def publish_read(topic_id:, post_number:, user:, notification_level: nil, private_message:)
       klass =
         if private_message
@@ -499,7 +513,12 @@ class TopicUser < ActiveRecord::Base
           )
 SQL
 
-    DB.exec(sql, user_id: user_id, count: count)
+    DB.exec(
+      sql,
+      user_id: user_id,
+      count: count,
+      logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
+    )
   end
 
   def self.ensure_consistency!(topic_id = nil)
@@ -568,4 +587,5 @@ end
 #  index_topic_users_on_topic_id_and_notification_level  (topic_id,notification_level)
 #  index_topic_users_on_topic_id_and_user_id             (topic_id,user_id) UNIQUE
 #  index_topic_users_on_user_id_and_topic_id             (user_id,topic_id) UNIQUE
+#  index_topic_users_on_user_id_and_topic_id_tracked     (user_id,topic_id) WHERE (notification_level >= 2)
 #

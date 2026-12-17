@@ -32,14 +32,27 @@ tr_TR:
           title: "Tarih/Saat girdileri"
         menus:
           title: "Menüler"
+        context_menu:
+          actions:
+            duplicate: "Eş Kopya"
+            delete: "Sil"
         multi_select:
           title: "Çoklu seçim"
+        reorderable_list:
+          policies_pinned: "Sabitlendi"
+          policies_required: "Gerekli"
+          table_field: "Alan"
+          table_type: "Tür"
+          cross_list_primary: "Birincil"
         toasts:
           title: "Beliren pencereler"
         font_scale:
           title: "Yazı Tipi Sistemi"
         colors:
           title: "Renkler"
+        design_variables:
+          type: "Tür"
+          default: "Varsayılan"
         dialog:
           title: "Diyalog"
         drag_and_drop:
@@ -99,6 +112,29 @@ tr_TR:
           title: "Daha Fazla Konu"
         post_menu:
           title: "Gönderi Menüsü"
+        roving_focus:
+          toolbar:
+            copy: "Kopyala"
+          tags:
+            remove: "%{tag} öğesini kaldır"
+            design: "Tasarım"
+            support: "Destek"
+          adjacent:
+            label: "Filtreler"
+            field: "Ara"
+            placeholder: "Konuları ara"
+            open: "Aç"
+            recent: "Yakın zaman"
+          listbox:
+            apple: "Apple"
+          combobox:
+            daily: "Günlük"
+            weekly: "Haftalık"
+            monthly: "Aylık"
+            never: "Asla"
+          tree:
+            components: "Bileşenler"
+            select: "Seç"
         docked_composer:
           title: "Docked Composer"
         modal:
@@ -113,6 +149,11 @@ tr_TR:
           title: "Değer Değiştiriciler"
         otp:
           title: "OTP"
+        pill:
+          neutral: "Yarın"
+          success: "Teslim edildi"
+          locked: "Salt okunur"
+          category_name: "Personel"
         empty_state:
           title: "Boş Durum"
         tooltips:

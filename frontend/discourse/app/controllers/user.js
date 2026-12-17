@@ -2,16 +2,39 @@ import Controller from "@ember/controller";
 import EmberObject, { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
+import { trustHTML } from "@ember/template";
 import { compare, isEmpty } from "@ember/utils";
+import AnonymousFlagModal from "discourse/components/modal/anonymous-flag";
+import FlagModal from "discourse/components/modal/flag";
+import ReportIllegalContentModal from "discourse/components/modal/report-illegal-content";
 import CanCheckEmailsHelper from "discourse/lib/can-check-emails-helper";
-import getURL from "discourse/lib/get-url";
+import ProfileFlag from "discourse/lib/flag-targets/profile-flag";
+import getURL, { getAbsoluteURL } from "discourse/lib/get-url";
 import optionalService from "discourse/lib/optional-service";
 import { prioritizeNameInUx } from "discourse/lib/settings";
+import { i18n } from "discourse-i18n";
 
 export default class UserController extends Controller {
   @service currentUser;
+  @service modal;
   @service router;
+  @service userNavSidebarStateManager;
   @optionalService adminTools;
+
+  @computed("currentUser.ignored_ids", "model.ignored", "model.muted")
+  get userNotificationLevel() {
+    if (this.get("model.ignored")) {
+      return "changeToIgnored";
+    } else if (this.get("model.muted")) {
+      return "changeToMuted";
+    } else {
+      return "changeToNormal";
+    }
+  }
+
+  set userNotificationLevel(value) {
+    /* noop */
+  }
 
   @computed("siteSettings.moderators_view_emails")
   get canModeratorsViewEmails() {
@@ -128,6 +151,10 @@ export default class UserController extends Controller {
     );
   }
 
+  get isProfileRedesign() {
+    return this.siteSettings.user_profile_redesign;
+  }
+
   @computed("viewingSelf", "model.profile_hidden")
   get canExpandProfile() {
     return !this.model?.profile_hidden && this.viewingSelf;
@@ -220,9 +247,16 @@ export default class UserController extends Controller {
     return this.viewingSelf || this.currentUser?.admin;
   }
 
-  @computed("model.name")
+  @computed("model.name", "siteSettings.enable_names")
+  get showName() {
+    return (
+      this.siteSettings.enable_names && this.model?.name?.trim().length > 0
+    );
+  }
+
+  @computed("showName")
   get nameFirst() {
-    return prioritizeNameInUx(this.model?.name);
+    return this.showName && prioritizeNameInUx(this.model.name);
   }
 
   @computed("model.badge_count")
@@ -251,7 +285,10 @@ export default class UserController extends Controller {
           const value = userFields
             ? userFields[field.get("id").toString()]
             : null;
-          return isEmpty(value) ? null : EmberObject.create({ value, field });
+          // Unchecked confirmations are hidden; 0 in a number field is shown.
+          return isEmpty(value) || value === false
+            ? null
+            : EmberObject.create({ value, field });
         })
         .filter((item) => item != null);
     }
@@ -262,21 +299,6 @@ export default class UserController extends Controller {
     if (this.model?.primary_group_name) {
       return `group-${this.model?.primary_group_name}`;
     }
-  }
-
-  @computed("currentUser.ignored_ids", "model.ignored", "model.muted")
-  get userNotificationLevel() {
-    if (this.get("model.ignored")) {
-      return "changeToIgnored";
-    } else if (this.get("model.muted")) {
-      return "changeToMuted";
-    } else {
-      return "changeToNormal";
-    }
-  }
-
-  set userNotificationLevel(value) {
-    /* noop */
   }
 
   @computed("model.id", "currentUser.id")
@@ -293,7 +315,18 @@ export default class UserController extends Controller {
       return false;
     }
 
+    if (this.siteSettings.sidebar_user_navigation) {
+      return false;
+    }
+
     return this.site.desktopView;
+  }
+
+  // Drives the body class the panel's stylesheet keys on. The panel is not
+  // always in the DOM to be matched — collapsed, narrow and mobile all serve it
+  // from the menu button instead — so the navs it replaces cannot key on it.
+  get userNavPanelActive() {
+    return this.userNavSidebarStateManager.servesProfiles;
   }
 
   get silencingsRouteQuery() {
@@ -314,13 +347,79 @@ export default class UserController extends Controller {
     };
   }
 
-  @action
-  toggleProfile() {
-    this.toggleProperty("forceExpand");
+  @computed(
+    "model.pending_profile_flag_id",
+    "model.pending_profile_report_id",
+    "model.pending_profile_report_flag_count"
+  )
+  get pendingProfileFlagNotice() {
+    const reportId = this.model?.pending_profile_report_id;
+    if (reportId) {
+      return trustHTML(
+        i18n("flagging_profile.pending_review", {
+          count: this.model.pending_profile_report_flag_count,
+          url: getURL(`/review/${reportId}`),
+        })
+      );
+    }
+
+    const flagId = this.model?.pending_profile_flag_id;
+    if (!flagId) {
+      return;
+    }
+
+    // A flag disabled after it was raised is no longer listed.
+    const flag = this.site.flagTypes.find((type) => type.id === flagId);
+    if (!flag) {
+      return i18n("flagging_profile.by_you.generic");
+    }
+    if (!flag.system) {
+      return i18n("flagging_profile.by_you.custom", { custom: flag.name });
+    }
+    return i18n(`flagging_profile.by_you.${flag.name_key}`);
   }
 
   get adminDeleteOptions() {
     return this.adminTools?.deleteUserOptions ?? [];
+  }
+
+  @action
+  flagProfile() {
+    const user = this.model;
+    const contentPath = ProfileFlag.pathFor(user);
+    if (!this.currentUser) {
+      if (user.can_submit_profile_dsa_notice) {
+        this.modal.show(ReportIllegalContentModal, {
+          model: { contentUrl: getAbsoluteURL(contentPath) },
+        });
+      } else if (user.can_report_profile_by_email) {
+        this.modal.show(AnonymousFlagModal, {
+          model: { flagModel: user, flagTarget: new ProfileFlag() },
+        });
+      }
+      return;
+    }
+
+    const flags = this.site.flagTypes.filter((flag) =>
+      user.available_profile_flag_ids.includes(flag.id)
+    );
+    this.modal.show(FlagModal, {
+      model: {
+        allowIllegalContentReport: user.can_submit_profile_dsa_notice,
+        contentPath,
+        flagModel: user,
+        flagTarget: new ProfileFlag(flags),
+        onFlagged: (flagId) => {
+          user.set("available_profile_flag_ids", []);
+          user.set("pending_profile_flag_id", flagId);
+        },
+      },
+    });
+  }
+
+  @action
+  toggleProfile() {
+    this.toggleProperty("forceExpand");
   }
 
   @action

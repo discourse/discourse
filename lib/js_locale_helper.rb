@@ -2,7 +2,8 @@
 
 module JsLocaleHelper
   def self.plugin_client_files(locale_str)
-    files = Dir["#{Rails.root.join("plugins/*/config/locales/client*.#{locale_str}.yml")}"]
+    files = Dir[Rails.root.join("plugins/*/config/locales/client*.#{locale_str}.yml").to_s]
+    files = files.select { |path| GlobalSetting.load_plugin?(File.basename(File.dirname(path, 3))) }
     I18n::Backend::DiscourseI18n.sort_locale_files(files)
   end
 
@@ -221,6 +222,7 @@ module JsLocaleHelper
           throw new Error("globalThis.moment not defined. Failed to initialize locales.")
         }
         #{moment_locale(locale_str)}
+        #{moment_ascii_digits}
         #{moment_locale(locale_str, timezone_names: true)}
         #{moment_formats}
       }
@@ -275,11 +277,10 @@ module JsLocaleHelper
 
   def self.find_moment_locale(locale_chain, timezone_names: false)
     if timezone_names
-      path =
-        "#{Rails.root.join("node_modules/@discourse/moment-timezone-names-translations/locales")}"
+      path = "#{VendoredAssets.path("moment-timezone-names/locales")}"
       type = :moment_js_timezones
     else
-      path = "#{Rails.root.join("frontend/discourse/node_modules/moment/locale")}"
+      path = "#{VendoredAssets.path("moment/locale")}"
       type = :moment_js
     end
 
@@ -330,6 +331,16 @@ module JsLocaleHelper
     "moment.fn.#{name.camelize(:lower)} = function(){ return this.format('#{format}'); };\n"
   end
 
+  # Some locales format dates with native-script digits, which breaks dates
+  # sent in URLs, request params and input values.
+  def self.moment_ascii_digits
+    <<~JS
+      if (moment.localeData().postformat("0") !== "0") {
+        moment.updateLocale(moment.locale(), { postformat: (string) => string });
+      }
+    JS
+  end
+
   def self.moment_locale(locale, timezone_names: false)
     _, filename = find_moment_locale([locale], timezone_names: timezone_names)
     if filename && File.exist?(filename)
@@ -361,9 +372,7 @@ module JsLocaleHelper
     if hash.is_a?(Hash)
       hash.each do |key, value|
         if value.is_a?(Hash)
-          message_formats.merge!(
-            strip_out_message_formats!(value, join_key(prefix, key), message_formats),
-          )
+          strip_out_message_formats!(value, join_key(prefix, key), message_formats)
         elsif key.to_s.end_with?("_MF")
           message_formats[join_key(prefix, key)] = value
           hash.delete(key)

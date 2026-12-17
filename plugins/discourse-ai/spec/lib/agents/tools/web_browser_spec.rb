@@ -2,13 +2,10 @@
 
 RSpec.describe DiscourseAi::Agents::Tools::WebBrowser do
   fab!(:llm_model)
-  let(:bot_user) { DiscourseAi::AiBot::EntryPoint.find_user_from_model(llm_model.name) }
+  fab!(:bot_user, :admin)
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#invoke" do
     it "can retrieve the content of a webpage and returns the processed text" do
@@ -94,6 +91,10 @@ RSpec.describe DiscourseAi::Agents::Tools::WebBrowser do
 
       expect(result[:url]).to eq(final_url)
       expect(result[:text]).to eq("Redirected content.")
+
+      bot_ua = { "User-Agent" => DiscourseAi::AiBot::USER_AGENT }
+      expect(WebMock).to have_requested(:get, initial_url).with(headers: bot_ua)
+      expect(WebMock).to have_requested(:get, final_url).with(headers: bot_ua).twice
     end
   end
 end

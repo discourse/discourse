@@ -282,7 +282,6 @@ class TopicOgImageGenerator
         max_file_size: 1.megabyte,
         tmp_file_name: "og_image_asset",
         follow_redirect: true,
-        read_timeout: 10,
       )
     return nil if tmp.nil?
 
@@ -324,13 +323,10 @@ class TopicOgImageGenerator
       svg_path = File.join(directory, "#{basename}.svg")
       png_path = File.join(directory, "#{basename}.png")
       File.binwrite(svg_path, bytes)
-      ImageMagick.magick(
-        "MSVG:#{svg_path}",
-        png_path,
+      DiscourseVips.svg_to_png(
+        input_path: svg_path,
+        output_path: png_path,
         operation: :topic_og_asset_render,
-        read: [svg_path],
-        write: [directory],
-        timeout: 10,
       )
       return png_path if File.exist?(png_path)
 
@@ -346,7 +342,7 @@ class TopicOgImageGenerator
     path = File.join(directory, "#{basename}.#{extension}")
     File.binwrite(path, bytes)
     path
-  rescue ArgumentError, Discourse::Utils::CommandError => error
+  rescue ArgumentError, DiscourseVips::Error => error
     Discourse.warn(
       "Failed to materialize topic OG image asset",
       topic_id: @topic.id,
@@ -373,29 +369,19 @@ class TopicOgImageGenerator
 
       File.write(svg_path, build_svg(asset_directory: dir))
 
-      ImageMagick.magick(
-        "-background",
-        "none",
-        "-size",
-        "#{OG_WIDTH}x#{OG_HEIGHT}",
-        "MSVG:#{svg_path}",
-        "-depth",
-        "8",
-        "-define",
-        "png:compression-level=9",
-        png_path,
+      DiscourseVips.svg_to_png(
+        input_path: svg_path,
+        output_path: png_path,
+        asset_paths: [dir],
         operation: :topic_og_render,
-        read: [dir],
-        write: [dir],
         nice: 10,
-        timeout: 20,
       )
 
       return nil unless File.exist?(png_path)
       FileHelper.optimize_image!(png_path)
       File.binread(png_path)
     end
-  rescue Discourse::Utils::CommandError => e
+  rescue DiscourseVips::Error => e
     Discourse.warn("Failed to render topic OG image", topic_id: @topic.id, error: e.message)
     nil
   end

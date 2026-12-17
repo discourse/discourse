@@ -13,6 +13,15 @@ import { isRailsTesting, isTesting } from "discourse/lib/environment";
  */
 const skipCountIds = new Set();
 
+// Detailed per-occurrence records are deduplicated and capped so a noisy
+// deprecation in a hot code path can't blow up memory or the reporter payload.
+const MAX_DETAIL_ENTRIES = 2000;
+// Repeated stacks consume capture time without filling the detail-entry cap.
+const MAX_STACK_CAPTURES = 10000;
+// Deep enough to get past the runloop and computed-property machinery which sits
+// between a deprecated getter and the code that actually called it.
+const MAX_STACK_FRAMES = 60;
+
 /**
  * Marks a deprecation ID to be skipped when counting deprecations during tests.
  * This is useful when you want to temporarily ignore specific deprecations
@@ -55,13 +64,58 @@ export function restoreCountingDeprecation(id) {
 
 export default class DeprecationCounter {
   counts = new Map();
+  details = new Map();
   #origin = null;
+  #qunit = null;
+  #countsChanged = new Set();
+  #instanceId = crypto.randomUUID();
+  #stackCaptures = 0;
+  #idsCountedInTest = null;
 
-  start(origin) {
+  get hasDeprecations() {
+    return this.counts.size > 0;
+  }
+
+  start(origin, qunit) {
+    this.startDiscourseHandler(origin, qunit);
+    this.startEmberHandler();
+  }
+
+  startDiscourseHandler(origin, qunit) {
     this.#origin = origin;
+    this.#qunit = qunit;
 
-    registerDeprecationHandler(this.handleEmberDeprecation);
     registerDiscourseDeprecationHandler(this.handleDiscourseDeprecation);
+  }
+
+  startEmberHandler() {
+    registerDeprecationHandler(this.handleEmberDeprecation);
+  }
+
+  /**
+   * Fails every test that adds a deprecation to the report. Runs which must stay
+   * deprecation-free use it, so that a test which triggers a deprecation on
+   * purpose has to opt out with `skipCountingDeprecation` instead of quietly
+   * filling the report.
+   *
+   * @param {QUnit} qunit - The QUnit instance whose global hooks check each test.
+   */
+  failTestsThatCountDeprecations(qunit) {
+    this.#idsCountedInTest = new Set();
+
+    qunit.hooks.beforeEach(() => this.#idsCountedInTest.clear());
+    qunit.hooks.afterEach((assert) => {
+      for (const id of this.#idsCountedInTest) {
+        assert.pushResult({
+          result: false,
+          actual: id,
+          expected: undefined,
+          message: `The deprecation "${id}" was added to the deprecation report by this test. Remove the deprecated usage, or, if the test triggers it on purpose, call skipCountingDeprecation("${id}") before it and restoreCountingDeprecation("${id}") after it.`,
+        });
+      }
+
+      this.#idsCountedInTest.clear();
+    });
   }
 
   shouldCount(id) {
@@ -88,13 +142,16 @@ export default class DeprecationCounter {
     const id = options?.id || "discourse.(unknown)";
 
     if (this.shouldCount(id)) {
-      this.incrementCount(id);
+      this.incrementCount(id, options?.reportAtCallSite === true);
     }
   }
 
-  incrementCount(id) {
+  incrementCount(id, reportAtCallSite = false) {
     const existingCount = this.counts.get(id) || 0;
     this.counts.set(id, existingCount + 1);
+    this.#idsCountedInTest?.add(id);
+
+    this.recordDetail(id, reportAtCallSite);
 
     if (window.Testem) {
       reportDeprecationToTestem(id, this.#origin);
@@ -105,8 +162,81 @@ export default class DeprecationCounter {
     }
   }
 
-  get hasDeprecations() {
-    return this.counts.size > 0;
+  /**
+   * Captures the call stack and the surrounding test context for a deprecation,
+   * so the CI report can point at both the spec and the deprecated call site.
+   * Identical occurrences are collapsed into a single entry with a count.
+   */
+  recordDetail(id, reportAtCallSite = false) {
+    if (this.#stackCaptures >= MAX_STACK_CAPTURES) {
+      return;
+    }
+
+    this.#stackCaptures++;
+    const stack = captureStack();
+    const currentTest = this.#qunit?.config?.current;
+    const key = [
+      this.#instanceId,
+      reportAtCallSite,
+      id,
+      this.#origin,
+      currentTest?.module?.name,
+      currentTest?.testName,
+      stack,
+    ].join("\u0000");
+
+    const existing = this.details.get(key);
+    if (existing) {
+      existing.count++;
+      this.#countsChanged.add(key);
+    } else {
+      if (this.details.size >= MAX_DETAIL_ENTRIES) {
+        return;
+      }
+
+      const detail = {
+        key,
+        id,
+        reportAtCallSite,
+        origin: this.#origin,
+        module: currentTest?.module?.name,
+        testName: currentTest?.testName,
+        testStack: currentTest?.stack,
+        stack,
+        count: 1,
+      };
+
+      this.details.set(key, detail);
+
+      // Reported straight away rather than batched: a deprecation raised outside a
+      // test is followed by no `testDone`, and an end-of-run flush races the
+      // browser teardown.
+      if (window.Testem) {
+        reportDeprecationDetailsToTestem([detail]);
+      }
+    }
+
+    if (isRailsTesting()) {
+      // System specs identify the spec themselves.
+      // eslint-disable-next-line no-console
+      console.log(
+        `deprecation_detail:${JSON.stringify({ id, stack, reportAtCallSite })}`
+      );
+    }
+  }
+
+  /**
+   * Hands over entries whose count has grown since they were first reported, so
+   * the reporter can correct the totals it already holds.
+   *
+   * @returns {Array<{ key: string, count: number }>}
+   */
+  takeUpdatedCounts() {
+    const updated = Array.from(this.#countsChanged, (key) =>
+      this.details.get(key)
+    );
+    this.#countsChanged.clear();
+    return updated.filter(Boolean).map(({ key, count }) => ({ key, count }));
   }
 
   generateTable() {
@@ -136,6 +266,17 @@ export default class DeprecationCounter {
   }
 }
 
+function captureStack() {
+  const previousLimit = Error.stackTraceLimit;
+
+  // Browsers default to a handful of frames, which never reaches the caller.
+  Error.stackTraceLimit = MAX_STACK_FRAMES;
+  const { stack } = new Error();
+  Error.stackTraceLimit = previousLimit;
+
+  return stack || "";
+}
+
 function reportDeprecationToTestem(id, origin) {
   window.Testem.useCustomAdapter(function (socket) {
     socket.emit("test-metadata", "increment-deprecation", {
@@ -145,20 +286,51 @@ function reportDeprecationToTestem(id, origin) {
   });
 }
 
+function reportDeprecationDetailsToTestem(details) {
+  window.Testem.useCustomAdapter(function (socket) {
+    socket.emit("test-metadata", "deprecation-details", { details });
+  });
+}
+
+/**
+ * Starts counting deprecations for a QUnit run or a system spec page.
+ *
+ * @param {Object} [options]
+ * @param {QUnit} [options.QUnit] - The QUnit instance, in QUnit runs.
+ * @param {string} [options.origin] - What the run tests, such as `core` or a plugin name.
+ * @returns {DeprecationCounter} The counter, so the run can enforce stricter rules on it.
+ */
 export function setupDeprecationCounter({ QUnit, origin } = {}) {
   const deprecationCounter = new DeprecationCounter();
 
   // for system specs
   if (isRailsTesting()) {
-    deprecationCounter.start(origin);
-    return;
+    deprecationCounter.start(origin, QUnit);
+    return deprecationCounter;
   }
 
   if (QUnit) {
-    // for QUnit tests
-    QUnit.begin(() => deprecationCounter.start(origin));
+    // The counter has to see a deprecation before the handler which raises on
+    // it, or anything that raises goes unrecorded and the suites which must stay
+    // deprecation-free report nothing at all. Discourse handlers run in
+    // registration order and Ember's run in reverse, so the counter registers
+    // ahead of `configureRaiseOnDeprecation` for one and behind it for the
+    // other.
+    deprecationCounter.startDiscourseHandler(origin, QUnit);
+    QUnit.begin(() => deprecationCounter.startEmberHandler());
+
+    const flushCounts = () => {
+      const updated = deprecationCounter.takeUpdatedCounts();
+      if (window.Testem && updated.length > 0) {
+        reportDeprecationDetailsToTestem(updated);
+      }
+    };
+
+    QUnit.testDone(flushCounts);
 
     QUnit.done(() => {
+      flushCounts();
+
       if (window.Testem) {
         return;
       } else if (deprecationCounter.hasDeprecations) {
@@ -172,4 +344,6 @@ export function setupDeprecationCounter({ QUnit, origin } = {}) {
       }
     });
   }
+
+  return deprecationCounter;
 }

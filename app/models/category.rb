@@ -123,6 +123,8 @@ class Category < ActiveRecord::Base
   validate :email_in_validator
   validate :ensure_slug
   validate :permissions_compatibility_validator
+  validate :pseudogroup_permissions_validator
+  validate :special_category_permissions_validator, on: :update
   validate :posting_review_groups_validator
 
   validates :default_slow_mode_seconds,
@@ -140,20 +142,23 @@ class Category < ActiveRecord::Base
   validates :slug, exclusion: { in: RESERVED_SLUGS }
   validates :color, format: { with: /\A(\h{6}|\h{3})\z/ }
   validates :text_color, format: { with: /\A(\h{6}|\h{3})\z/ }
+  validates :simple_description, length: { maximum: CategoryCreator::MAX_DESCRIPTION_LENGTH }
 
   before_validation :normalize_default_top_period
   before_validation :normalize_minimum_required_tags
+  before_validation :normalize_simple_description, if: :description_mode_simple?
 
   before_save :apply_permissions
   before_save :downcase_email
   before_save :downcase_name
   before_save :ensure_category_setting
   before_save :clear_posting_review_groups_for_non_group_modes
+  before_save :cook_simple_description, if: :description_mode_simple?
   after_create :create_category_definition
   after_create :delete_category_permalink
   after_update :rename_category_definition, if: :saved_change_to_name?
   after_update :create_category_permalink, if: :saved_change_to_slug?
-  after_update :revise_category_definition, if: :saved_change_to_description?
+  after_update :update_category_definition
   after_update :run_plugin_category_update_param_callbacks
   after_update :enqueue_category_hashtag_remap, if: :saved_change_to_hashtag_ref?
   after_update :clear_page_not_found_topics_cache, if: :saved_change_to_read_restricted?
@@ -183,6 +188,7 @@ class Category < ActiveRecord::Base
     end
   end
 
+  after_commit :enqueue_upload_security_updates, on: :update, if: :saved_change_to_read_restricted?
   after_commit :trigger_category_created_event, on: :create
   after_commit :trigger_category_updated_event, on: :update
   after_commit :trigger_category_destroyed_event, on: :destroy
@@ -242,7 +248,7 @@ class Category < ActiveRecord::Base
   scope :with_ancestors, ->(id) { where(<<~SQL, id) }
         id IN (
           WITH RECURSIVE ancestors(category_id) AS (
-            SELECT ?
+            SELECT ?::integer
             UNION
             SELECT parent_category_id
             FROM categories, ancestors
@@ -308,10 +314,13 @@ class Category < ActiveRecord::Base
                 :has_children,
                 :subcategory_count
 
+  attr_accessor :acting_user
+
   # Allows us to skip creating the category definition topic in tests.
   attr_accessor :skip_category_definition, :skip_publish
 
   enum :style_type, { square: 0, icon: 1, emoji: 2 }
+  enum :description_mode, { topic: 0, simple: 1 }, prefix: true, validate: true
 
   def self.normalize_sql(expr)
     "lower(unaccent(#{expr}))"
@@ -426,11 +435,15 @@ class Category < ActiveRecord::Base
 
     params = {}
     params_index = 0
+    slug_method = SiteSetting.slug_generation_method == "none" ? :encoded : nil
 
     sqls =
       slugs.map do |slug|
         category_slugs =
-          slug.split(":").first(SiteSetting.max_category_nesting).map { Slug.for(it, "") }
+          slug
+            .split(":")
+            .first(SiteSetting.max_category_nesting)
+            .map { |part| Slug.for(part, "", method: slug_method) }
 
         sql = ""
 
@@ -507,17 +520,21 @@ class Category < ActiveRecord::Base
       permissions = permission_types.map { |p| CategoryGroup.permission_types[p] }
       where(
         "(:staged AND LENGTH(COALESCE(email_in, '')) > 0 AND email_in_allow_strangers)
-          OR categories.id NOT IN (SELECT category_id FROM category_groups)
+          OR (NOT categories.read_restricted
+              AND categories.id NOT IN (SELECT category_id FROM category_groups))
           OR categories.id IN (
                 SELECT category_id
                   FROM category_groups
                  WHERE permission_type IN (:permissions)
-                   AND (group_id = :everyone OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
+                   AND (group_id = :everyone
+                        OR group_id = :logged_in_users
+                        OR group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id))
              )",
         staged: guardian.is_staged?,
         permissions: permissions,
         user_id: guardian.user.id,
         everyone: Group::AUTO_GROUPS[:everyone],
+        logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
       )
     end
   end
@@ -608,11 +625,16 @@ class Category < ActiveRecord::Base
   end
 
   # Internal: Generate the text of post prompting to enter category description.
-  def self.post_template
-    I18n.t("category.post_template", replace_paragraph: I18n.t("category.replace_paragraph"))
+  def self.post_template(locale: I18n.locale)
+    I18n.t(
+      "category.post_template",
+      locale:,
+      replace_paragraph: I18n.t("category.replace_paragraph", locale:),
+    )
   end
 
   def create_category_definition
+    return unless description_mode_topic?
     return if skip_category_definition || custom_fields[SKIP_DEFINITION_CUSTOM_FIELD]
 
     Topic.transaction do
@@ -629,10 +651,54 @@ class Category < ActiveRecord::Base
       t.save!(validate: false)
       update_column(:topic_id, t.id)
       post = t.posts.build(raw: description || post_template, user: user)
+      if description.nil?
+        post.custom_fields[Post::CATEGORY_DESCRIPTION_PROMPT_PREFIX] = post.raw.lstrip[..50]
+      end
       post.save!(validate: false)
       update_column(:description, post.cooked) if description.present?
 
       t
+    end
+  end
+
+  def normalize_simple_description
+    if will_save_change_to_description? && !will_save_change_to_simple_description?
+      self.simple_description = description
+    end
+  end
+
+  def cook_simple_description
+    unless will_save_change_to_simple_description? || will_save_change_to_description_mode? ||
+             will_save_change_to_description?
+      return
+    end
+
+    self.description = simple_description.presence&.then { |raw| PrettyText.cook(raw) }
+  end
+
+  def update_category_definition
+    if saved_change_to_description_mode?
+      definition = topic
+      topic_mode = description_mode_topic?
+      if definition
+        actor = acting_user || Discourse.system_user
+        if definition.visible? != topic_mode
+          definition.update_status("visible", topic_mode, actor, silent: true)
+        end
+        if definition.pinned_at.present? != topic_mode
+          definition.update_status("pinned", topic_mode, actor, silent: true)
+        end
+      end
+      return unless topic_mode
+
+      if (post = definition&.first_post)
+        update_column(:description, post.category_description_from_cooked)
+      else
+        update_column(:description, nil)
+        create_category_definition
+      end
+    elsif description_mode_topic? && saved_change_to_description?
+      revise_category_definition
     end
   end
 
@@ -642,11 +708,20 @@ class Category < ActiveRecord::Base
 
     # NOTE: Revising the first post will also update the category description,
     # see PostRevisor#update_category_description
-    topic.first_post.revise(user, { raw: description }, skip_validations: true)
+    topic.first_post.revise(
+      user,
+      { raw: description },
+      skip_validations: true,
+      skip_category_description_event: true,
+    )
   end
 
   def trash_category_definition
-    topic&.trash!
+    return if topic.blank?
+
+    topic.first_post&.trash!
+    topic.trash!
+    Topic.reset_highest(topic.id)
   end
 
   def clear_related_site_settings
@@ -654,6 +729,8 @@ class Category < ActiveRecord::Base
   end
 
   def topic_url
+    return if topic_id.blank?
+
     if has_attribute?("topic_slug")
       Topic.relative_url(topic_id, self[:topic_slug])
     else
@@ -828,6 +905,11 @@ class Category < ActiveRecord::Base
 
   def parent_category_validator
     if parent_category_id
+      if parent_category.blank?
+        errors.add(:base, I18n.t("category.errors.not_found"))
+        return
+      end
+
       errors.add(:base, I18n.t("category.errors.uncategorized_parent")) if uncategorized?
 
       errors.add(:base, I18n.t("category.errors.self_parent")) if parent_category_id == id
@@ -1093,6 +1175,15 @@ class Category < ActiveRecord::Base
     ].include? id
   end
 
+  # Seeding resets these categories' permissions on every migration, so edits would be lost.
+  def special?
+    [
+      SiteSetting.meta_category_id,
+      SiteSetting.staff_category_id,
+      SiteSetting.uncategorized_category_id,
+    ].include? id
+  end
+
   def full_slug(separator = "-")
     start_idx = "#{Discourse.base_path}/c/".size
     url[start_idx..-1].gsub("/", separator)
@@ -1207,20 +1298,28 @@ class Category < ActiveRecord::Base
     end
   end
 
+  def pseudogroup_permissions_validator
+    return if !@permissions
+
+    if @permissions.any? { |group_id, _permission|
+         group_id == Group::AUTO_GROUPS[:anonymous_users]
+       }
+      errors.add(:base, I18n.t("category.errors.anonymous_permissions_not_supported"))
+    end
+  end
+
   def permissions_compatibility_validator
     # when saving subcategories
-    if @permissions && parent_category_id.present?
-      return if parent_category.category_groups.empty?
+    if (@permissions || parent_category_id_changed?) && parent_category_id.present?
+      return if parent_category.blank? || parent_category.category_groups.empty?
 
       parent_permissions = parent_category.category_groups.pluck(:group_id, :permission_type)
       child_permissions =
-        (
-          if @permissions.empty?
-            [[Group[:everyone].id, CategoryGroup.permission_types[:full]]]
-          else
-            @permissions
-          end
-        )
+        @permissions ||
+          category_groups.map { |permission| [permission.group_id, permission.permission_type] }
+      if child_permissions.empty?
+        child_permissions = [[Group[:everyone].id, CategoryGroup.permission_types[:full]]]
+      end
       check_permissions_compatibility(parent_permissions, child_permissions)
 
       # when saving parent category
@@ -1232,6 +1331,15 @@ class Category < ActiveRecord::Base
 
       check_permissions_compatibility(parent_permissions, child_permissions)
     end
+  end
+
+  def special_category_permissions_validator
+    return if !@permissions || !special?
+
+    current_permissions = category_groups.pluck(:group_id, :permission_type)
+    return if !read_restricted_changed? && @permissions.sort == current_permissions.sort
+
+    errors.add(:base, I18n.t("category.errors.special_category_permissions"))
   end
 
   def self.ensure_consistency!
@@ -1258,6 +1366,7 @@ class Category < ActiveRecord::Base
 
     Category
       .joins("LEFT JOIN topics ON categories.topic_id = topics.id AND topics.deleted_at IS NULL")
+      .where(description_mode: :topic)
       .where.not(id: SiteSetting.uncategorized_category_id)
       .where(topics: { id: nil })
       .find_each { |category| category.create_category_definition }
@@ -1298,6 +1407,10 @@ class Category < ActiveRecord::Base
     saved_change_to_slug? || saved_change_to_parent_category_id?
   end
 
+  def enqueue_upload_security_updates
+    Jobs.enqueue(:update_category_upload_security, category_id: id)
+  end
+
   def enqueue_category_hashtag_remap
     old_slug = saved_change_to_slug? ? slug_before_last_save : slug
     old_parent_category_id =
@@ -1307,28 +1420,26 @@ class Category < ActiveRecord::Base
         parent_category_id
       end
 
-    enqueue_category_hashtag_remap_job(
-      category_id: id,
-      old_ref:
-        Category.hashtag_ref_from(slug: old_slug, parent_category_id: old_parent_category_id),
-      new_ref: slug_ref,
-    )
+    type = CategoryHashtagDataSource.type
+    remaps = [
+      {
+        type:,
+        id:,
+        old_ref:
+          Category.hashtag_ref_from(slug: old_slug, parent_category_id: old_parent_category_id),
+      },
+    ]
 
     if saved_change_to_slug?
-      subcategories.find_each do |subcategory|
-        enqueue_category_hashtag_remap_job(
-          category_id: subcategory.id,
-          old_ref: [old_slug, subcategory.slug].join(Category::SLUG_REF_SEPARATOR),
-          new_ref: [slug, subcategory.slug].join(Category::SLUG_REF_SEPARATOR),
-        )
-      end
+      remaps +=
+        subcategories
+          .pluck(:id, :slug)
+          .map do |sub_id, sub_slug|
+            { type:, id: sub_id, old_ref: [old_slug, sub_slug].join(Category::SLUG_REF_SEPARATOR) }
+          end
     end
-  end
 
-  def enqueue_category_hashtag_remap_job(category_id:, old_ref:, new_ref:)
-    return if old_ref.blank? || new_ref.blank? || old_ref == new_ref
-
-    DB.after_commit { Jobs.enqueue(:remap_category_hashtag, category_id:, old_ref:, new_ref:) }
+    HashtagRemapper.enqueue(remaps)
   end
 
   def cannot_delete_reason
@@ -1432,6 +1543,10 @@ class Category < ActiveRecord::Base
     return if parent_groups.include?(Group[:everyone].id)
 
     child_groups = child_permissions.map(&:first)
+    if parent_groups.include?(Group::AUTO_GROUPS[:logged_in_users])
+      child_groups &= Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users)
+    end
+
     only_subcategory_groups = child_groups - parent_groups
 
     if only_subcategory_groups.present?
@@ -1469,7 +1584,11 @@ class Category < ActiveRecord::Base
   end
 
   def clear_site_cache
-    Site.clear_cache
+    if saved_change_to_description? || saved_change_to_description_mode? || saved_change_to_locale?
+      Site.clear_category_localization_cache
+    else
+      Site.clear_cache
+    end
   end
 
   def on_custom_fields_change
@@ -1495,6 +1614,7 @@ end
 #  default_top_period                        :string(20)       default("all")
 #  default_view                              :string(50)
 #  description                               :text
+#  description_mode                          :integer          default("topic"), not null
 #  email_in                                  :string
 #  email_in_allow_strangers                  :boolean          default(FALSE)
 #  emoji                                     :string
@@ -1516,6 +1636,7 @@ end
 #  read_restricted                           :boolean          default(FALSE), not null
 #  search_priority                           :integer          default(0)
 #  show_subcategory_list                     :boolean          default(FALSE)
+#  simple_description                        :text
 #  slug                                      :string           not null
 #  sort_ascending                            :boolean
 #  sort_order                                :string

@@ -1,10 +1,10 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
 import {
+  interfaceLanguageOptions,
   LOCALE_COOKIE,
   LOCALE_COOKIE_EXPIRY,
 } from "discourse/lib/content-localization";
@@ -19,6 +19,45 @@ export default class LanguageSwitcher extends Component {
   @service siteSettings;
   @service languageNameLookup;
   @service currentUser;
+
+  /** @returns {string | null} */
+  get currentLocale() {
+    return I18n.locale;
+  }
+
+  get currentLanguageCode() {
+    return this.currentLocale.split("_")[0].toUpperCase();
+  }
+
+  get content() {
+    const langs = interfaceLanguageOptions(
+      this.siteSettings,
+      this.siteSettings.available_content_localization_locales,
+      this.currentUser ? this.currentLocale : undefined
+    ).map(({ value }) => ({
+      name: this.languageNameLookup.getLanguageName(value),
+      value,
+      isActive: value === this.currentLocale,
+    }));
+
+    // Cleanup "English" name when `en_GB` is the only English variant
+    if (!langs.some(({ value }) => value === "en")) {
+      const ukLang = langs.find((lang) => lang.value === "en_GB");
+      if (ukLang) {
+        ukLang.name = this.normalizeUKEnglish(ukLang.name);
+      }
+    }
+
+    // Cleanup "Português" name when `pt_BR` is the only variant
+    if (!langs.some(({ value }) => value === "pt")) {
+      const ptbrName = langs.find((lang) => lang.value === "pt_BR");
+      if (ptbrName) {
+        ptbrName.name = this.normalizeBRPortuguese(ptbrName.name);
+      }
+    }
+
+    return langs;
+  }
 
   @action
   async changeLocale(locale) {
@@ -39,42 +78,6 @@ export default class LanguageSwitcher extends Component {
     // content should switch immediately,
     // but we need a hard refresh here for controls to switch to the new locale
     window.location.reload();
-  }
-
-  get currentLocale() {
-    return I18n.locale;
-  }
-
-  get currentLanguageCode() {
-    return this.currentLocale.split("_")[0].toUpperCase();
-  }
-
-  get content() {
-    const langs = this.siteSettings.available_content_localization_locales.map(
-      ({ value }) => ({
-        name: this.languageNameLookup.getLanguageName(value),
-        value,
-        isActive: value === this.currentLocale,
-      })
-    );
-
-    // Cleanup "English" name when `en_GB` is the only English variant
-    if (!langs.some(({ value }) => value === "en")) {
-      const ukLang = langs.find((lang) => lang.value === "en_GB");
-      if (ukLang) {
-        ukLang.name = this.normalizeUKEnglish(ukLang.name);
-      }
-    }
-
-    // Cleanup "Português" name when `pt_BR` is the only variant
-    if (!langs.some(({ value }) => value === "pt")) {
-      const ptbrName = langs.find((lang) => lang.value === "pt_BR");
-      if (ptbrName) {
-        ptbrName.name = this.normalizeBRPortuguese(ptbrName.name);
-      }
-    }
-
-    return langs;
   }
 
   normalizeUKEnglish(text) {
@@ -115,10 +118,10 @@ export default class LanguageSwitcher extends Component {
 
   <template>
     <DMenu
-      @identifier="language-switcher"
-      @title={{i18n "language_switcher.title"}}
       class="btn-flat"
+      @identifier="language-switcher"
       @onRegisterApi={{this.onRegisterApi}}
+      @title={{i18n "language_switcher.title"}}
     >
       <:trigger>
         <span class="language-switcher__locale">
@@ -134,8 +137,8 @@ export default class LanguageSwitcher extends Component {
               data-menu-option-id={{option.value}}
             >
               <DButton
-                @translatedLabel={{option.name}}
                 @action={{fn this.changeLocale option.value}}
+                @translatedLabel={{option.name}}
               />
             </dropdown.item>
           {{/each}}

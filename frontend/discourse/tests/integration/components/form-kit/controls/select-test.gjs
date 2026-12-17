@@ -1,10 +1,9 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
-import { NO_VALUE_OPTION } from "discourse/ui-kit/d-select";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 
 module(
   "Integration | Component | FormKit | Controls | Select",
@@ -17,8 +16,8 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="select" @name="foo" @title="Foo" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
               <field.Control as |select|>
                 <select.Option @value="option-1">Option 1</select.Option>
                 <select.Option @value="option-2">Option 2</select.Option>
@@ -47,8 +46,8 @@ module(
 
       await render(
         <template>
-          <Form @onSubmit={{mutateData}} @data={{data}} as |form|>
-            <form.Field @type="select" @name="foo" @title="Foo" as |field|>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
               <field.Control as |select|>
                 <select.Option @value="option-1">Option 1</select.Option>
                 <select.Option @value="option-2">Option 2</select.Option>
@@ -80,10 +79,10 @@ module(
         <template>
           <Form as |form|>
             <form.Field
-              @type="select"
+              @disabled={{true}}
               @name="foo"
               @title="Foo"
-              @disabled={{true}}
+              @type="select"
               as |field|
             >
               <field.Control as |select|>
@@ -102,9 +101,9 @@ module(
         <template>
           <Form as |form|>
             <form.Field
-              @type="select"
               @name="foo"
               @title="Foo"
+              @type="select"
               @validation="required"
               as |field|
             >
@@ -123,9 +122,9 @@ module(
         <template>
           <Form @data={{hash foo="1"}} as |form|>
             <form.Field
-              @type="select"
               @name="foo"
               @title="Foo"
+              @type="select"
               @validation="required"
               as |field|
             >
@@ -146,7 +145,7 @@ module(
       await render(
         <template>
           <Form @data={{hash foo="1"}} as |form|>
-            <form.Field @type="select" @name="foo" @title="Foo" as |field|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
               <field.Control />
             </form.Field>
           </Form>
@@ -164,7 +163,7 @@ module(
       await render(
         <template>
           <Form as |form|>
-            <form.Field @type="select" @name="foo" @title="Foo" as |field|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
               <field.Control />
             </form.Field>
           </Form>
@@ -182,7 +181,7 @@ module(
       await render(
         <template>
           <Form @data={{hash foo="1"}} as |form|>
-            <form.Field @type="select" @name="foo" @title="Foo" as |field|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
               <field.Control @includeNone={{false}} />
             </form.Field>
           </Form>

@@ -1,29 +1,78 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import DSegmentedControl from "discourse/components/d-segmented-control";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import DMenu from "discourse/float-kit/components/d-menu";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { and, eq, not } from "discourse/truth-helpers";
+import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class Revision extends Component {
+  @service capabilities;
   @service site;
   @service siteSettings;
+
+  get contentOptions() {
+    return ["rendered", "raw"].map((value) => ({
+      value,
+      label: i18n(`post.revisions.displays.${value}`),
+      class: `revision-display__${value}`,
+    }));
+  }
+
+  get layoutOptions() {
+    return ["unified", "split"].map((value) => ({
+      value,
+      label: i18n(`post.revisions.displays.${value}`),
+      class: `revision-display__${value}`,
+      icon: value === "unified" ? "far-square" : "table-columns",
+    }));
+  }
+
+  get layoutLabel() {
+    return i18n(
+      `post.revisions.displays.${this.args.isUnified ? "unified" : "split"}`
+    );
+  }
+
+  get layoutTitle() {
+    return i18n("post.revisions.displays.current_layout", {
+      layout: this.layoutLabel,
+    });
+  }
+
+  @action
+  selectContent(value) {
+    this.args.setContent(value === "raw");
+  }
+
+  @action
+  selectLayout(value) {
+    this.args.setLayout(value === "unified");
+  }
+
+  @action
+  async selectMenuLayout(close, value) {
+    await close();
+    this.selectLayout(value);
+  }
 
   <template>
     <div id="revision">
       <div id="revision-details">
         {{dIcon "pencil"}}
         <LinkTo
-          @route="user"
-          @model={{@model.username}}
           class="revision-details__user"
+          @model={{@model.username}}
+          @route="user"
         >
           {{dBoundAvatarTemplate @model.avatar_template "small"}}
           {{#if this.siteSettings.prioritize_full_name_in_ux}}
@@ -45,6 +94,18 @@ export default class Revision extends Component {
           <span class="edit-reason">{{@model.edit_reason}}</span>
         {{/if}}
 
+        {{#if @model.unlisted}}
+          <DTooltip
+            class="revision-details__unlisted"
+            @content={{i18n "post.revisions.unlisted.description"}}
+          >
+            <:trigger>
+              {{dIcon "list"}}
+              <span>{{i18n "post.revisions.unlisted.label"}}</span>
+            </:trigger>
+          </DTooltip>
+        {{/if}}
+
         {{#if this.site.desktopView}}
           <span>
             {{#if @model.user_changes}}
@@ -63,7 +124,7 @@ export default class Revision extends Component {
 
             {{#if @model.reply_to_post_number_changes}}
               <span class="reply-to-changes">
-                {{dIcon "share"}}
+                {{dIcon "reply"}}
                 {{#if @model.reply_to_post_number_changes.previous}}
                   <span
                   >#{{@model.reply_to_post_number_changes.previous.post_number}}</span>
@@ -115,7 +176,7 @@ export default class Revision extends Component {
                 class=(if
                   (eq
                     @model.post_type_changes.current
-                    @site.post_types.moderator_action
+                    this.site.post_types.moderator_action
                   )
                   "diff-del"
                   "diff-ins"
@@ -152,61 +213,55 @@ export default class Revision extends Component {
         {{/if}}
       </div>
 
-      {{#if this.site.desktopView}}
-        <div id="display-modes">
-          <ul class="nav nav-pills">
-            <li>
-              <a
-                href
-                class={{dConcatClass
-                  "inline-mode"
-                  (if (eq @viewMode "inline") "active")
-                }}
-                {{on "click" @displayInline}}
-                title={{i18n "post.revisions.displays.inline.title"}}
-                aria-label={{i18n "post.revisions.displays.inline.title"}}
-              >
-                {{dIcon "far-square"}}
-                {{i18n "post.revisions.displays.inline.button"}}
-              </a>
-            </li>
-            <li>
-              <a
-                href
-                class={{dConcatClass
-                  "side-by-side-mode"
-                  (if (eq @viewMode "side_by_side") "active")
-                }}
-                {{on "click" @displaySideBySide}}
-                title={{i18n "post.revisions.displays.side_by_side.title"}}
-                aria-label={{i18n "post.revisions.displays.side_by_side.title"}}
-              >
-                {{dIcon "table-columns"}}
-                {{i18n "post.revisions.displays.side_by_side.button"}}
-              </a>
-            </li>
-            <li>
-              <a
-                href
-                class={{dConcatClass
-                  "side-by-side-markdown-mode"
-                  (if (eq @viewMode "side_by_side_markdown") "active")
-                }}
-                {{on "click" @displaySideBySideMarkdown}}
-                title={{i18n
-                  "post.revisions.displays.side_by_side_markdown.title"
-                }}
-                aria-label={{i18n
-                  "post.revisions.displays.side_by_side_markdown.title"
-                }}
-              >
-                {{dIcon "table-columns"}}
-                {{i18n "post.revisions.displays.side_by_side_markdown.button"}}
-              </a>
-            </li>
-          </ul>
-        </div>
-      {{/if}}
+      <div class="revision-display" id="display-modes">
+        <DSegmentedControl
+          @items={{this.contentOptions}}
+          @label="post.revisions.displays.content"
+          @name="revision-content"
+          @onSelect={{this.selectContent}}
+          @value={{if @isRaw "raw" "rendered"}}
+        />
+        {{#if this.capabilities.viewport.sm}}
+          <DSegmentedControl
+            @items={{this.layoutOptions}}
+            @label="post.revisions.displays.layout"
+            @name="revision-layout"
+            @onSelect={{this.selectLayout}}
+            @value={{if @isUnified "unified" "split"}}
+          />
+        {{else}}
+          <DMenu
+            @identifier="revision-layout"
+            @inline={{true}}
+            @title={{this.layoutTitle}}
+            @triggerClass="btn-default revision-display__layout-trigger"
+          >
+            <:trigger>{{this.layoutLabel}} {{dIcon "angle-down"}}</:trigger>
+            <:content as |menu|>
+              <DDropdownMenu as |dropdown|>
+                {{#each this.layoutOptions as |option|}}
+                  <dropdown.item>
+                    <DButton
+                      class={{option.class}}
+                      @action={{fn
+                        this.selectMenuLayout
+                        menu.close
+                        option.value
+                      }}
+                      @ariaPressed={{eq
+                        option.value
+                        (if @isUnified "unified" "split")
+                      }}
+                      @icon={{option.icon}}
+                      @translatedLabel={{option.label}}
+                    />
+                  </dropdown.item>
+                {{/each}}
+              </DDropdownMenu>
+            </:content>
+          </DMenu>
+        {{/if}}
+      </div>
     </div>
   </template>
 }

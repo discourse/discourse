@@ -20,6 +20,137 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
 
   before { enable_current_plugin }
 
+  it "persists non-streaming absent thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4 }
+    stub_request(:post, url).to_return(body: interaction_response(steps: [], usage: usage).to_json)
+    llm.generate("Input", user: user)
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: nil,
+      response_tokens: 4,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "persists non-streaming zero thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4, total_thought_tokens: 0 }
+    stub_request(:post, url).to_return(body: interaction_response(steps: [], usage: usage).to_json)
+    llm.generate("Input", user: user)
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: 0,
+      response_tokens: 4,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "persists non-streaming positive thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4, total_thought_tokens: 12 }
+    stub_request(:post, url).to_return(body: interaction_response(steps: [], usage: usage).to_json)
+    llm.generate("Input", user: user)
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: 12,
+      response_tokens: 16,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "persists streamed absent thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4 }
+    stub_request(:post, url).to_return(
+      body: sse_event("interaction.completed", interaction: { status: "completed", usage: usage }),
+    )
+    llm.generate("Input", user: user) { |partial| }
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: nil,
+      response_tokens: 4,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "persists streamed zero thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4, total_thought_tokens: 0 }
+    stub_request(:post, url).to_return(
+      body: sse_event("interaction.completed", interaction: { status: "completed", usage: usage }),
+    )
+    llm.generate("Input", user: user) { |partial| }
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: 0,
+      response_tokens: 4,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "persists streamed positive thought usage" do
+    usage = { total_input_tokens: 10, total_output_tokens: 4, total_thought_tokens: 12 }
+    stub_request(:post, url).to_return(
+      body: sse_event("interaction.completed", interaction: { status: "completed", usage: usage }),
+    )
+    llm.generate("Input", user: user) { |partial| }
+    expect(AiApiAuditLog.last).to have_attributes(
+      reasoning_tokens: 12,
+      response_tokens: 16,
+      stop_reason: nil,
+      completion_state: AiApiAuditLog::CompletionState::EMPTY,
+    )
+  end
+
+  it "resets its usage and unfinished streaming decoder before a retried request" do
+    response = instance_double(Net::HTTPResponse, code: "200")
+    reads = 0
+    allow(response).to receive(:read_body) do |&block|
+      reads += 1
+      if reads == 1
+        block.call(
+          sse_event(
+            "interaction.completed",
+            interaction: {
+              status: "completed",
+              usage: {
+                total_input_tokens: 10,
+                total_output_tokens: 0,
+                total_thought_tokens: 0,
+              },
+            },
+          ) + 'data: {"event_type":',
+        )
+        raise EOFError, "Unexpected EOF"
+      end
+      block.call(
+        sse_event("step.start", step: { type: "model_output" }) +
+          sse_event("step.delta", delta: { type: "text", text: "Recovered answer" }) +
+          sse_event(
+            "interaction.completed",
+            interaction: {
+              status: "completed",
+              usage: {
+                total_input_tokens: 10,
+                total_output_tokens: 4,
+              },
+            },
+          ),
+      )
+    end
+    http = instance_double(Net::HTTP)
+    allow(http).to receive(:request).and_yield(response)
+    allow(FinalDestination::HTTP).to receive(:start).and_yield(http)
+    endpoint.stubs(:sleep_before_retry)
+    prompt = DiscourseAi::Completions::Prompt.new("Input")
+    dialect = DiscourseAi::Completions::Dialects::GeminiInteractions.new(prompt, model)
+    emitted = []
+    endpoint.perform_completion!(dialect, user) { |partial| emitted << partial }
+    expect(emitted).to eq(["Recovered answer"])
+    expect(AiApiAuditLog.last).to have_attributes(
+      completion_state: AiApiAuditLog::CompletionState::COMPLETE,
+      stop_reason: nil,
+      reasoning_tokens: nil,
+      response_tokens: 4,
+    )
+  end
+
   def interaction_response(steps:, usage: nil, status: "completed")
     {
       object: "interaction",
@@ -96,6 +227,10 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
           end,
       ).to_return(status: 200, body: response.to_json)
 
+    execution =
+      DiscourseAi::Completions::ExecutionContext.new(
+        work_budget: DiscourseAi::Completions::TurnWorkBudget.new(limit: 4000),
+      )
     result =
       llm.generate(
         DiscourseAi::Completions::Prompt.new(
@@ -107,6 +242,7 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
         top_p: 0.8,
         max_tokens: 100,
         stop_sequences: ["STOP"],
+        execution_context: execution,
       )
 
     expect(result).to eq(
@@ -143,6 +279,7 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
     expect(log.request_tokens).to eq(100)
     expect(log.cache_read_tokens).to eq(20)
     expect(log.response_tokens).to eq(12)
+    expect(execution.work_budget.used).to eq(12)
   end
 
   it "maps Gemini 2.5 thinking efforts to supported Interactions API levels" do
@@ -168,6 +305,111 @@ RSpec.describe DiscourseAi::Completions::Endpoints::GeminiInteractions do
     expect(request_bodies.map { |body| body.dig(:generation_config, :thinking_level) }).to eq(
       %w[low low medium high],
     )
+  end
+
+  describe "Interactions presets" do
+    let(:configs) { [] }
+
+    before do
+      stub_request(:post, url).to_return do |request|
+        configs << JSON.parse(request.body, symbolize_names: true)[:generation_config]
+        { body: interaction_response(steps: []).to_json }
+      end
+    end
+
+    shared_examples "an Interactions preset" do |name:, minimum:, maximum: "high"|
+      it "maps provider and agent thinking levels to the supported range" do
+        model.update!(name:, provider_params: { thinking_level: "minimal" })
+
+        llm.generate("Think", user:)
+        %w[none minimal low medium high xhigh max].each do |thinking_effort|
+          llm.generate("Think", user:, thinking_effort:)
+        end
+
+        expect(configs.pluck(:thinking_level)).to eq(
+          [minimum, minimum, minimum, "low", "medium", "high", maximum, maximum],
+        )
+      end
+
+      it "drops sampling controls and thinking budgets" do
+        SiteSetting.ai_llm_temperature_top_p_enabled = true
+        model.update!(name:)
+
+        llm.generate(
+          "Think",
+          user:,
+          temperature: 0.4,
+          top_p: 0.8,
+          max_tokens: 256,
+          extra_model_params: {
+            top_k: 40,
+            thinking_budget: 1_000,
+            thinkingConfig: {
+              thinkingBudget: 500,
+            },
+            thinking_config: {
+              thinking_budget: 250,
+            },
+          },
+        )
+
+        expect(configs.sole).to eq(max_output_tokens: 256)
+      end
+    end
+
+    context "with Gemini 3.8 Flash" do
+      include_examples "an Interactions preset", name: "gemini-3.8-flash", minimum: "low"
+    end
+
+    context "with Gemini 4 Hydrogen" do
+      include_examples "an Interactions preset",
+                       name: "gemini-4-hydrogen",
+                       minimum: "low",
+                       maximum: "xhigh"
+    end
+
+    context "with Gemini 4 Neon" do
+      include_examples "an Interactions preset",
+                       name: "gemini-4-neon",
+                       minimum: "low",
+                       maximum: "xhigh"
+    end
+
+    context "with Gemini 4 Carbon" do
+      include_examples "an Interactions preset", name: "gemini-4-carbon", minimum: "low"
+    end
+
+    context "with Gemini 3.5 Flash-Lite" do
+      include_examples "an Interactions preset", name: "gemini-3.5-flash-lite", minimum: "minimal"
+    end
+
+    it "uses the configured xhigh level when Neon has no agent override" do
+      model.update!(name: "gemini-4-neon", provider_params: { thinking_level: "xhigh" })
+
+      llm.generate("Think", user:)
+
+      expect(configs.sole).to eq(thinking_level: "xhigh")
+    end
+
+    it "reserves output in Carbon's shared window but not in Flash's input-only window" do
+      prompt = DiscourseAi::Completions::Prompt.new("Summarize this topic")
+      model.update!(
+        name: "gemini-4-carbon",
+        max_prompt_tokens: 1_048_576,
+        max_output_tokens: 65_536,
+      )
+      dialect = DiscourseAi::Completions::Dialects::GeminiInteractions
+
+      expect(
+        dialect.new(prompt, model, opts: endpoint.prepare_model_params({})).max_prompt_tokens,
+      ).to eq(1_048_576 - 65_536)
+      opts = endpoint.prepare_model_params(max_tokens: 2_000)
+      expect(dialect.new(prompt, model, opts:).max_prompt_tokens).to eq(1_048_576 - 2_000)
+
+      model.update!(name: "gemini-3.8-flash")
+      opts = described_class.new(model).prepare_model_params(max_tokens: 2_000)
+      expect(dialect.new(prompt, model, opts:).max_prompt_tokens).to eq(1_048_576)
+    end
   end
 
   it "omits the unsupported disabled thinking override for Gemini 2.5" do

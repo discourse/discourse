@@ -1,33 +1,20 @@
-/* eslint-disable ember/no-classic-components */
+import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import Component, { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { Input } from "@ember/component";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { service } from "@ember/service";
-import { tagName } from "@ember-decorators/component";
+import { modifier } from "ember-modifier";
 import { ajax } from "discourse/lib/ajax";
-import { removeValueFromArray } from "discourse/lib/array-tools";
-import discourseDebounce from "discourse/lib/debounce";
-import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import RagUploadProgress from "./rag-upload-progress";
+import RagUploadProgress from "./rag-upload-progress.gjs";
 
-@tagName("")
 export default class RagUploader extends Component {
-  @service appEvents;
-
   @tracked term = null;
-  @tracked filteredUploads = null;
   @tracked ragIndexingStatuses = null;
-  @autoTrackedArray ragUploads = null;
 
-  uppyUpload = new UppyUpload(getOwner(this), {
+  uppyUpload = new UppyUpload(this, {
     id: "discourse-ai-rag-uploader",
     maxFiles: 20,
     type: "discourse_ai_rag_upload",
@@ -38,56 +25,57 @@ export default class RagUploader extends Component {
       const newUpload = uploadedFile.upload;
       newUpload.status = "uploaded";
       newUpload.statusText = i18n("discourse_ai.rag.uploads.uploaded");
-      this.ragUploads.push(newUpload);
-      this.debouncedSearch();
+      this.args.updateUploads([...this.ragUploads, newUpload]);
     },
   });
 
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.appEvents.off(
-      `upload-mixin:${this.uppyUpload.config}:all-uploads-complete`,
-      this,
-      "_updateTargetWithUploads"
-    );
-  }
+  setupUploader = modifier((element) => {
+    this.uppyUpload.setup(element);
+  });
 
-  didReceiveAttrs() {
-    super.didReceiveAttrs(...arguments);
+  constructor() {
+    super(...arguments);
 
-    if (this.uppyUpload.inProgressUploads?.length > 0) {
-      this.uppyUpload.cancelAllUploads();
+    const targetId = this.args.target?.id;
+    if (!targetId || !this.ragUploads.length) {
+      return;
     }
 
-    this.ragUploads = this.target?.rag_uploads?.slice() || [];
-    this.filteredUploads = this.ragUploads;
-
-    const targetName = this.targetName || this.target?.constructor?.name;
-    if (this.ragUploads?.length && this.target?.id) {
-      ajax(
-        `/admin/plugins/discourse-ai/rag-document-fragments/files/status.json?target_type=${targetName}&target_id=${this.target.id}`
-      ).then((statuses) => {
-        this.ragIndexingStatuses = statuses;
-      });
-    }
-
-    this.appEvents.on(
-      `upload-mixin:${this.uppyUpload.config.id}:all-uploads-complete`,
-      this,
-      "_updateTargetWithUploads"
-    );
-  }
-
-  _updateTargetWithUploads() {
-    this.updateUploads(this.ragUploads);
+    ajax(
+      `/admin/plugins/discourse-ai/rag-document-fragments/files/status.json?target_type=${this.args.targetName}&target_id=${targetId}`
+    ).then((statuses) => {
+      this.ragIndexingStatuses = statuses;
+    });
   }
 
   get acceptedFileTypes() {
-    if (this.args?.allowImages) {
-      return ".txt,.md,.png,.jpg,.jpeg";
+    if (this.args.allowImages) {
+      return ".txt,.md,.pdf,.png,.jpg,.jpeg";
     } else {
       return ".txt,.md,.pdf";
     }
+  }
+
+  get filteredUploads() {
+    if (!this.term) {
+      return this.ragUploads;
+    }
+
+    return this.ragUploads.filter((u) => {
+      return (
+        u.original_filename.toUpperCase().indexOf(this.term.toUpperCase()) > -1
+      );
+    });
+  }
+
+  get formatHint() {
+    return this.args.allowImages
+      ? i18n("discourse_ai.rag.uploads.description_with_images")
+      : i18n("discourse_ai.rag.uploads.description");
+  }
+
+  get ragUploads() {
+    return this.args.target?.rag_uploads ?? [];
   }
 
   @action
@@ -102,42 +90,32 @@ export default class RagUploader extends Component {
     });
   }
 
-  @action
-  search() {
-    if (this.term) {
-      this.filteredUploads = this.ragUploads.filter((u) => {
-        return (
-          u.original_filename.toUpperCase().indexOf(this.term.toUpperCase()) >
-          -1
-        );
-      });
-    } else {
-      this.filteredUploads = this.ragUploads;
-    }
-  }
-
-  @action
-  debouncedSearch() {
-    discourseDebounce(this, this.search, 100);
-  }
-
-  @action
-  removeUpload(upload) {
-    removeValueFromArray(this.ragUploads, upload);
-    this.onRemove(upload);
-
-    this.debouncedSearch();
-  }
-
   <template>
     <div class="rag-uploader" ...attributes>
-      {{#if @allowImages}}
-        <p>{{i18n "discourse_ai.rag.uploads.description_with_images"}}</p>
+      {{#if @heading}}
+        <div class="rag-uploader__header">
+          <div class="rag-uploader__heading">
+            <h3>{{@heading}}</h3>
+            <p class="rag-uploader__format-hint">{{this.formatHint}}</p>
+          </div>
+          <DButton
+            class="btn-default"
+            @action={{this.submitFiles}}
+            @icon="plus"
+            @label="discourse_ai.rag.uploads.button"
+          />
+        </div>
       {{else}}
-        <p>{{i18n "discourse_ai.rag.uploads.description"}}</p>
+        <p class="rag-uploader__format-hint">{{this.formatHint}}</p>
       {{/if}}
 
-      {{#if this.ragUploads}}
+      {{#if
+        (if
+          @heading
+          (or this.term (gt this.ragUploads.length 5))
+          this.ragUploads.length
+        )
+      }}
         <div class="rag-uploader__search-input-container">
           <div class="rag-uploader__search-input">
             {{dIcon
@@ -148,7 +126,6 @@ export default class RagUploader extends Component {
               class="rag-uploader__search-input__input"
               placeholder={{i18n "discourse_ai.rag.uploads.filter"}}
               @value={{this.term}}
-              {{on "keyup" this.debouncedSearch}}
             />
           </div>
         </div>
@@ -156,7 +133,7 @@ export default class RagUploader extends Component {
 
       <table class="rag-uploader__uploads-list">
         <tbody>
-          {{#each this.filteredUploads as |upload|}}
+          {{#each this.filteredUploads key="id" as |upload|}}
             <tr>
               <td>
                 <span class="rag-uploader__rag-file-icon">{{dIcon
@@ -165,15 +142,15 @@ export default class RagUploader extends Component {
                 {{upload.original_filename}}
               </td>
               <RagUploadProgress
-                @upload={{upload}}
                 @ragIndexingStatuses={{this.ragIndexingStatuses}}
+                @upload={{upload}}
               />
               <td class="rag-uploader__remove-file">
                 <DButton
+                  class="btn-flat"
+                  @action={{fn @onRemove upload}}
                   @icon="xmark"
                   @title="discourse_ai.rag.uploads.remove"
-                  @action={{fn this.removeUpload upload}}
-                  class="btn-flat"
                 />
               </td>
             </tr>
@@ -183,18 +160,18 @@ export default class RagUploader extends Component {
               <td><span class="rag-uploader__rag-file-icon">{{dIcon
                     "file"
                   }}</span>
-                {{upload.original_filename}}</td>
+                {{upload.fileName}}</td>
               <td class="rag-uploader__upload-status">
                 <div class="spinner small"></div>
                 <span>{{i18n "discourse_ai.rag.uploads.uploading"}}
-                  {{upload.uploadProgress}}%</span>
+                  {{upload.progress}}%</span>
               </td>
               <td class="rag-uploader__remove-file">
                 <DButton
+                  class="btn-flat"
+                  @action={{fn this.cancelUploading upload}}
                   @icon="xmark"
                   @title="discourse_ai.rag.uploads.remove"
-                  @action={{fn this.cancelUploading upload}}
-                  class="btn-flat"
                 />
               </td>
             </tr>
@@ -203,20 +180,21 @@ export default class RagUploader extends Component {
       </table>
 
       <input
-        {{didInsert this.uppyUpload.setup}}
-        class="hidden-upload-field"
-        disabled={{this.uploading}}
-        type="file"
-        multiple="multiple"
         accept={{this.acceptedFileTypes}}
+        class="hidden-upload-field"
+        multiple="multiple"
+        type="file"
+        {{this.setupUploader}}
       />
-      <DButton
-        @label="discourse_ai.rag.uploads.button"
-        @icon="plus"
-        @title="discourse_ai.rag.uploads.button"
-        @action={{this.submitFiles}}
-        class="btn-default"
-      />
+      {{#unless @heading}}
+        <DButton
+          class="btn-default"
+          @action={{this.submitFiles}}
+          @icon="plus"
+          @label="discourse_ai.rag.uploads.button"
+          @title="discourse_ai.rag.uploads.button"
+        />
+      {{/unless}}
     </div>
   </template>
 }

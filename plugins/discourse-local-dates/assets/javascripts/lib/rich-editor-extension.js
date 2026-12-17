@@ -1,5 +1,8 @@
 import { buildBBCodeAttrs } from "discourse/lib/text";
-import formatLocalDate from "./format-local-date";
+import formatLocalDate from "./format-local-date.js";
+import createLocalDateNodeView, {
+  focusEditButtonPlugin,
+} from "./local-date-node-view.js";
 
 function wrapDateRangeSpans(element) {
   const dateSpans = element.querySelectorAll(
@@ -98,6 +101,12 @@ function buildFormatOptions(nodeAttrs, includeRecurring = false) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["discourse-local-dates"],
+  nodeViews: {
+    local_date: createLocalDateNodeView,
+    local_date_range: createLocalDateNodeView,
+  },
+
   nodeSpec: {
     local_date: {
       attrs: {
@@ -234,6 +243,9 @@ const extension = {
       },
     },
   },
+
+  plugins: focusEditButtonPlugin,
+
   parse: {
     span_open(state, token, tokens, i) {
       if (token.attrGet("class") !== "discourse-local-date") {

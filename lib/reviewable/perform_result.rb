@@ -13,6 +13,10 @@ class Reviewable < ActiveRecord::Base
       :recalculate_score,
       :update_flag_stats,
       :after_commit,
+      :post_revision,
+      :deleted_user,
+      :removed_avatar,
+      :removed_profile_content,
     )
 
     def initialize(reviewable, status)

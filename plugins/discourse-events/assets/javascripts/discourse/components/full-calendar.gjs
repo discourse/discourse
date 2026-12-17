@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
 import { inject as controller } from "@ember/controller";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -15,16 +16,17 @@ import DiscoursePostEvent from "discourse/plugins/discourse-events/discourse/com
 import {
   getCalendarButtonsText,
   getCurrentBcp47Locale,
-} from "../lib/calendar-locale";
-import { normalizeViewForCalendar } from "../lib/calendar-view-helper";
+} from "../lib/calendar-locale.js";
+import { normalizeViewForCalendar } from "../lib/calendar-view-helper.js";
+import CalendarPlaceholder from "./calendar-placeholder.gjs";
 
 const PostEventMenu = <template>
   <DiscoursePostEvent
-    @linkToPost={{true}}
+    @clampDescription={{true}}
     @event={{@data.event}}
+    @linkToPost={{true}}
     @onClose={{@data.onClose}}
     @withDescription={{true}}
-    @clampDescription={{true}}
   />
 </template>;
 
@@ -38,8 +40,10 @@ export default class FullCalendar extends Component {
 
   @controller topic;
 
-  calendar = null;
+  @tracked beforeEventsElement = null;
+  @tracked isRendered = false;
 
+  calendar = null;
   // TODO: remove this workaround when updating to fullcalendar v7
   forceUpdateSize = modifierFn((element) => {
     const observer = new ResizeObserver(() => {
@@ -52,6 +56,8 @@ export default class FullCalendar extends Component {
       observer.disconnect();
     };
   });
+
+  #eventLoadId = 0;
 
   willDestroy() {
     this.calendar?.destroy?.();
@@ -72,8 +78,35 @@ export default class FullCalendar extends Component {
     }
   }
 
+  get defaultLeftHeaderToolbar() {
+    return !this.capabilities.viewport.md ? "prev,next" : "prev,next today";
+  }
+
+  get headerToolbar() {
+    return {
+      left: this.args.leftHeaderToolbar ?? this.defaultLeftHeaderToolbar,
+      center: this.args.centerHeaderToolbar ?? "title",
+      right:
+        this.args.rightHeaderToolbar ??
+        "timeGridDay,timeGridWeek,dayGridMonth,listYear",
+    };
+  }
+
+  get showPlaceholder() {
+    return this.args.placeholder && !this.isRendered;
+  }
+
+  get initialView() {
+    const normalizedView = normalizeViewForCalendar(this.args.initialView);
+
+    return (
+      normalizedView ||
+      (this.capabilities.viewport.sm ? "dayGridMonth" : "timeGridWeek")
+    );
+  }
+
   @action
-  async setupCalendar(element) {
+  async setupCalendar(element, [hasBeforeEvents]) {
     const calendarModule = await loadFullCalendar();
 
     this.calendar = new calendarModule.Calendar(element, {
@@ -89,13 +122,18 @@ export default class FullCalendar extends Component {
       selectable: true,
       events: async (info, successCallback, failureCallback) => {
         if (this.args.onLoadEvents) {
+          const loadId = ++this.#eventLoadId;
+
           try {
             this.loadingSlider.transitionStarted();
             const events = await this.args.onLoadEvents(info);
             successCallback(events);
-            this.loadingSlider.transitionEnded();
           } catch (error) {
             failureCallback(error);
+          } finally {
+            if (loadId === this.#eventLoadId) {
+              this.loadingSlider.transitionEnded();
+            }
           }
         }
       },
@@ -115,6 +153,7 @@ export default class FullCalendar extends Component {
         await this.activeTooltip?.close?.();
       },
       eventDidMount: ({ el, event }) => {
+        this.args.onEventDidMount?.(el, event);
         const { postEvent } = event.extendedProps;
         if (postEvent?.recurrence) {
           el.classList.add("fc-recurring-event");
@@ -183,6 +222,15 @@ export default class FullCalendar extends Component {
     });
 
     this.calendar.render();
+    if (hasBeforeEvents) {
+      const slot = document.createElement("div");
+      this.calendar.el.insertBefore(
+        slot,
+        this.calendar.el.querySelector(".fc-view-harness")
+      );
+      this.beforeEventsElement = slot;
+    }
+    this.isRendered = true;
   }
 
   @action
@@ -193,40 +241,31 @@ export default class FullCalendar extends Component {
     }
   }
 
-  get defaultLeftHeaderToolbar() {
-    return !this.capabilities.viewport.md ? "prev,next" : "prev,next today";
-  }
-
-  get headerToolbar() {
-    return {
-      left: this.args.leftHeaderToolbar ?? this.defaultLeftHeaderToolbar,
-      center: this.args.centerHeaderToolbar ?? "title",
-      right:
-        this.args.rightHeaderToolbar ??
-        "timeGridDay,timeGridWeek,dayGridMonth,listYear",
-    };
-  }
-
-  get initialView() {
-    const normalizedView = normalizeViewForCalendar(this.args.initialView);
-
-    return (
-      normalizedView ||
-      (this.capabilities.viewport.sm ? "dayGridMonth" : "timeGridWeek")
-    );
-  }
-
   <template>
+    {{#if this.beforeEventsElement}}
+      {{#in-element this.beforeEventsElement insertBefore=null}}
+        {{yield to="beforeEvents"}}
+      {{/in-element}}
+    {{/if}}
+    {{#if this.showPlaceholder}}
+      <CalendarPlaceholder
+        @height={{@height}}
+        @view={{this.initialView}}
+        @weekends={{@weekends}}
+      />
+    {{/if}}
     <div
-      {{didInsert this.setupCalendar}}
+      aria-busy={{if this.showPlaceholder "true"}}
+      ...attributes
+      {{didInsert this.setupCalendar (has-block "beforeEvents")}}
       {{didUpdate
         this.updateCalendar
         @events
+        @leftHeaderToolbar
         @refreshKey
         this.capabilities.viewport.md
       }}
       {{this.forceUpdateSize}}
-      ...attributes
     >
       {{! The calendar will be rendered inside this div by the library }}
     </div>

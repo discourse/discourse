@@ -1,8 +1,7 @@
 // @ts-check
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { assert } from "@ember/debug";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -13,7 +12,6 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { SVG_NAMESPACE } from "discourse/lib/icon-library";
 import { addExtraSpriteSymbols } from "discourse/lib/svg-sprite-loader";
-import { eq } from "discourse/truth-helpers";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DLoadMore from "discourse/ui-kit/d-load-more";
@@ -30,6 +28,7 @@ const ICON_TOOLTIP = "d-icon-grid-picker-icon";
  * @property {object} Args
  *
  * @property {{id: string, symbol?: string}} Args.icon - The icon to render.
+ * @property {boolean} [Args.showName] - Whether to label the icon inline.
  * @property {boolean} [Args.selected] - Whether the icon is the currently selected value.
  * @property {(icon: {id: string, symbol?: string}) => void} Args.onSelect - Called with the picked icon.
  */
@@ -53,8 +52,6 @@ class IconButton extends Component {
 
   <template>
     <button
-      type="button"
-      role="option"
       aria-label={{@icon.id}}
       aria-selected={{if @selected "true" "false"}}
       class={{dConcatClass
@@ -62,27 +59,46 @@ class IconButton extends Component {
         (if @selected "--selected")
       }}
       data-icon-id={{@icon.id}}
+      role="option"
+      type="button"
       {{on "click" (fn @onSelect @icon)}}
     >
       {{this.symbol}}
       {{dIcon @icon.id ignoreMissing=true}}
+      {{#if @showName}}<span>{{@icon.id}}</span>{{/if}}
     </button>
   </template>
 }
 
 /**
+ * @typedef DIconGridPickerContentSignature
+ *
+ * @property {object} Args
+ * @property {string | null} [Args.value] - The currently selected icon ID.
+ * @property {(iconId: string) => void} Args.onSelect - Called with the selected icon ID when an icon is picked.
+ * @property {import("@ember/template").TrustedHTML | null} [Args.iconColorStyle] - Inline style setting the icon color.
+ * @property {string} [Args.searchPlaceholder] - A translated placeholder for the search input.
+ * @property {string[]} [Args.favorites] - Icon IDs to display in a pinned favorites row above the grid.
+ * @property {boolean} [Args.showSelectedName] - When true, the selected favorite chip also displays
+ *   the icon name alongside the icon.
+ * @property {boolean} [Args.showNames] - Display results as a list with visible icon names.
+ * @property {boolean} [Args.onlyAvailable] - When true, only offers icons available in the
+ *   current SVG sprite set. Defaults to true.
+ * @property {object} Blocks
+ * @property {[]} Blocks.default - Optional controls beside the search input that stay visible while results scroll.
+ */
+
+/**
  * The content panel rendered inside the DMenu dropdown or modal.
  * Handles icon search, favorites row, and the async-loaded icon grid.
  *
- * @param {string} value - The currently selected icon ID.
- * @param {Function} onSelect - Called with the selected icon ID when an icon is picked.
- * @param {string[]} [favorites] - Icon IDs to display in a pinned favorites row above the grid.
- * @param {boolean} [showSelectedName] - When true, the selected favorite chip also displays
- *   the icon name alongside the icon.
- * @param {boolean} [onlyAvailable] - When true, only offers icons available in the
- *   current SVG sprite set. Defaults to true.
+ * @extends {Component<DIconGridPickerContentSignature>}
  */
 export default class DIconGridPickerContent extends Component {
+  /** @type {import("discourse/services/a11y").default} */
+  // @ts-ignore (incorrect no-initialization error)
+  @service a11y;
+
   /** @type {import("discourse/float-kit/services/tooltip").default} */
   // @ts-ignore (incorrect no-initialization error)
   @service tooltip;
@@ -94,6 +110,8 @@ export default class DIconGridPickerContent extends Component {
 
   @tracked hasMore = false;
   @tracked loadingMore = false;
+
+  /** @type {HTMLElement | null} */
   @tracked gridWrapper = null;
 
   registerGridWrapper = modifier((/** @type {HTMLElement} */ element) => {
@@ -129,6 +147,10 @@ export default class DIconGridPickerContent extends Component {
    * by a page at a time. The selected chip is skipped: it shows its name inline.
    */
   iconTooltips = modifier((/** @type {HTMLElement} */ element) => {
+    if (this.args.showNames) {
+      return;
+    }
+
     /** @type {HTMLElement?} */
     let current = null;
 
@@ -173,6 +195,9 @@ export default class DIconGridPickerContent extends Component {
       this.tooltip.close(ICON_TOOLTIP);
     };
   });
+
+  /** The last result count announced, so an unchanged one is not narrated again. */
+  #lastAnnouncedResults = null;
 
   #search = 0;
 
@@ -350,17 +375,123 @@ export default class DIconGridPickerContent extends Component {
     )?.focus();
   }
 
-  get resultAnnouncement() {
-    if (!this.icons) {
-      return "";
+  /**
+   * Loads the first page of icons. Used as the `@asyncData` callback for the
+   * `AsyncContent` loader, which debounces it and aborts superseded searches.
+   *
+   * @param {unknown} _filter - Tracked by `@context`; read from `this.filter`.
+   * @param {{signal: AbortSignal}} options
+   * @returns {Promise<Array<{id: string, symbol?: string}>>} The first page.
+   */
+  @action
+  async fetchIcons(_filter, { signal }) {
+    const search = this.#search;
+    const { icons, has_more: hasMore } = await this.#fetchPage(0, signal);
+
+    if (this.#isCurrent(search)) {
+      this.icons = icons;
+      this.hasMore = hasMore;
+      this.#page = 0;
+      this.#announceResults();
     }
 
-    return i18n(
+    return icons;
+  }
+
+  @action
+  async loadMore() {
+    if (this.loadingMore || !this.hasMore) {
+      return;
+    }
+
+    const search = this.#search;
+    this.loadingMore = true;
+
+    try {
+      const { icons, has_more: hasMore } = await this.#fetchPage(
+        this.#page + 1
+      );
+
+      if (!this.#isCurrent(search)) {
+        return;
+      }
+
+      // `hasMore` is only set together with the first page, so it is loaded here.
+      const loaded = this.icons;
+      assert("More icons load only after the first page", loaded);
+      this.icons = [...loaded, ...icons];
+      this.hasMore = hasMore;
+      this.#page++;
+      this.#announceResults();
+    } catch (error) {
+      if (this.#isCurrent(search)) {
+        this.hasMore = false;
+        popupAjaxError(error);
+      }
+    } finally {
+      if (this.#isCurrent(search)) {
+        this.loadingMore = false;
+      }
+    }
+  }
+
+  /**
+   * Loads the next page on behalf of the keyboard, which has no sentinel to
+   * scroll into, and moves focus onto the first icon that arrives.
+   */
+  async loadMoreAndFocus() {
+    const loadedIcons = this.icons;
+    assert("The keyboard pages a grid that has loaded", loadedIcons);
+    const next = loadedIcons.length;
+    await this.loadMore();
+
+    schedule("afterRender", () => {
+      const icons = this.icons;
+      assert("The keyboard pages a grid that has loaded", icons);
+      /** @type {HTMLElement | undefined} */ (
+        this.gridWrapper?.querySelector(
+          `.d-icon-grid-picker__grid [data-icon-id="${icons[next]?.id}"]`
+        )
+      )?.focus();
+    });
+  }
+
+  /**
+   * Keeps the picked icon rendering once the picker closes, until the value is
+   * saved and the icon becomes part of the sprite.
+   *
+   * @param {{id: string, symbol?: string}} icon
+   */
+  @action
+  selectIcon(icon) {
+    addExtraSpriteSymbols([icon]);
+    this.args.onSelect(icon.id);
+  }
+
+  /**
+   * Announces the result count, skipping a message identical to the last one. The
+   * shared live region is built to make a repeated message audible rather than
+   * swallow it, so without the guard a search narrowed by a character that changes
+   * nothing is narrated with the same count again.
+   */
+  #announceResults() {
+    if (!this.icons) {
+      return;
+    }
+
+    const message = i18n(
       this.hasMore
         ? "d_icon_grid_picker.results_loaded"
         : "d_icon_grid_picker.results_count",
       { count: this.icons.length }
     );
+
+    if (message === this.#lastAnnouncedResults) {
+      return;
+    }
+
+    this.#lastAnnouncedResults = message;
+    this.a11y.announce(message, "polite");
   }
 
   /**
@@ -392,133 +523,54 @@ export default class DIconGridPickerContent extends Component {
    * @returns {boolean}
    */
   #isCurrent(search) {
-    return this.#search === search && !this.isDestroying && !this.isDestroyed;
-  }
-
-  /**
-   * Loads the first page of icons. Used as the `@asyncData` callback for the
-   * `AsyncContent` loader, which debounces it and aborts superseded searches.
-   *
-   * @param {string} _filter - Tracked by `@context`; read from `this.filter`.
-   * @param {{signal: AbortSignal}} options
-   * @returns {Promise<Array<{id: string, symbol?: string}>>} The first page.
-   */
-  @action
-  async fetchIcons(_filter, { signal }) {
-    const search = this.#search;
-    const { icons, has_more: hasMore } = await this.#fetchPage(0, signal);
-
-    if (this.#isCurrent(search)) {
-      this.icons = icons;
-      this.hasMore = hasMore;
-      this.#page = 0;
-    }
-
-    return icons;
-  }
-
-  @action
-  async loadMore() {
-    if (this.loadingMore || !this.hasMore) {
-      return;
-    }
-
-    const search = this.#search;
-    this.loadingMore = true;
-
-    try {
-      const { icons, has_more: hasMore } = await this.#fetchPage(
-        this.#page + 1
-      );
-
-      if (!this.#isCurrent(search)) {
-        return;
-      }
-
-      this.icons = [...this.icons, ...icons];
-      this.hasMore = hasMore;
-      this.#page++;
-    } catch (error) {
-      if (this.#isCurrent(search)) {
-        this.hasMore = false;
-        popupAjaxError(error);
-      }
-    } finally {
-      if (this.#isCurrent(search)) {
-        this.loadingMore = false;
-      }
-    }
-  }
-
-  /**
-   * Loads the next page on behalf of the keyboard, which has no sentinel to
-   * scroll into, and moves focus onto the first icon that arrives.
-   */
-  async loadMoreAndFocus() {
-    const next = this.icons.length;
-    await this.loadMore();
-
-    schedule("afterRender", () => {
-      /** @type {HTMLElement | undefined} */ (
-        this.gridWrapper?.querySelector(
-          `.d-icon-grid-picker__grid [data-icon-id="${this.icons[next]?.id}"]`
-        )
-      )?.focus();
-    });
-  }
-
-  /**
-   * Keeps the picked icon rendering once the picker closes, until the value is
-   * saved and the icon becomes part of the sprite.
-   *
-   * @param {{id: string, symbol?: string}} icon
-   */
-  @action
-  selectIcon(icon) {
-    addExtraSpriteSymbols([icon]);
-    this.args.onSelect(icon.id);
+    return this.#search === search && !this.isDestroying;
   }
 
   <template>
     {{! eslint-disable ember/template-no-invalid-interactive }}
     <div
-      class="d-icon-grid-picker__content"
+      class={{dConcatClass
+        "d-icon-grid-picker__content"
+        (if @showNames "--list")
+      }}
       style={{@iconColorStyle}}
       {{on "keydown" this.onKeyDown}}
     >
       <div class="d-icon-grid-picker__filter-container">
         <DFilterInput
-          aria-label={{i18n "d_icon_grid_picker.search_label"}}
           aria-controls="d-icon-grid-picker-listbox"
-          placeholder={{i18n "d_icon_grid_picker.search_placeholder"}}
-          @value={{this.filter}}
-          @filterAction={{withEventValue this.setFilter}}
-          @onClearInput={{fn this.setFilter ""}}
-          @icons={{hash left="magnifying-glass"}}
+          aria-label={{i18n "d_icon_grid_picker.search_label"}}
+          placeholder={{or
+            @searchPlaceholder
+            (i18n "d_icon_grid_picker.search_placeholder")
+          }}
           @containerClass="d-icon-grid-picker__filter"
+          @filterAction={{withEventValue this.setFilter}}
+          @icons={{hash left="magnifying-glass"}}
+          @onClearInput={{fn this.setFilter ""}}
+          @value={{this.filter}}
         />
+        {{yield}}
       </div>
 
       <div
+        aria-label={{i18n "d_icon_grid_picker.select_icon"}}
         class="d-icon-grid-picker__grid-wrapper"
         id="d-icon-grid-picker-listbox"
+        role="listbox"
         {{this.registerGridWrapper}}
         {{this.iconTooltips}}
-        role="listbox"
-        aria-label={{i18n "d_icon_grid_picker.select_icon"}}
       >
-        {{#if this.hasFavorites}}
+        {{#if (and this.hasFavorites (not @showNames))}}
           <div
+            aria-label={{i18n "d_icon_grid_picker.favorites"}}
             class="d-icon-grid-picker__favorites"
             role="group"
-            aria-label={{i18n "d_icon_grid_picker.favorites"}}
           >
             {{#each this.displayFavorites as |favIcon|}}
               {{! eslint-disable ember/template-require-context-role }}
               {{#if (eq favIcon @value)}}
                 <button
-                  type="button"
-                  role="option"
                   aria-label={{favIcon}}
                   aria-selected="true"
                   class={{dConcatClass
@@ -526,6 +578,8 @@ export default class DIconGridPickerContent extends Component {
                     (if @showSelectedName "d-icon-grid-picker__selected-chip")
                   }}
                   data-icon-id={{favIcon}}
+                  role="option"
+                  type="button"
                   {{this.snapToGrid}}
                   {{on "click" (fn this.selectIcon (hash id=favIcon))}}
                 >
@@ -561,8 +615,9 @@ export default class DIconGridPickerContent extends Component {
               {{#each this.icons as |item|}}
                 <IconButton
                   @icon={{item}}
-                  @selected={{eq item.id @value}}
                   @onSelect={{this.selectIcon}}
+                  @selected={{eq item.id @value}}
+                  @showName={{@showNames}}
                 />
               {{/each}}
             </:content>
@@ -582,16 +637,12 @@ export default class DIconGridPickerContent extends Component {
 
         {{#if this.hasMore}}
           <DLoadMore
+            class="d-icon-grid-picker__sentinel"
             @action={{this.loadMore}}
             @isLoading={{this.loadingMore}}
             @root={{this.gridWrapper}}
-            class="d-icon-grid-picker__sentinel"
           />
         {{/if}}
-      </div>
-
-      <div class="sr-only" aria-live="polite" role="status">
-        {{this.resultAnnouncement}}
       </div>
     </div>
   </template>

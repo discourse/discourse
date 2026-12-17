@@ -285,7 +285,7 @@ class NewPostManager
         target_created_by: @user,
       )
     reviewable.payload["title"] = @args[:title] if @args[:title].present?
-    reviewable.category_id = args[:category] if args[:category].present?
+    reviewable.category_id = args[:category] if @args[:topic_id].blank? && args[:category].present?
     reviewable.created_new!
 
     create_options = reviewable.create_options.merge(creator_opts)
@@ -304,15 +304,17 @@ class NewPostManager
     creator.errors.full_messages.each { |msg| errors << msg }
     errors = creator.errors.full_messages.uniq
     if errors.blank?
-      if reviewable.save
-        reviewable.add_score(
-          Discourse.system_user,
-          ReviewableScore.types[:needs_approval],
-          reason: reason,
-          force_review: true,
-        )
-      else
-        reviewable.errors.full_messages.each { |msg| errors << msg }
+      ReviewableQueuedPost.transaction do
+        if reviewable.save
+          reviewable.add_score(
+            Discourse.system_user,
+            ReviewableScore.types[:needs_approval],
+            reason: reason,
+            force_review: true,
+          )
+        else
+          reviewable.errors.full_messages.each { |msg| errors << msg }
+        end
       end
     end
 

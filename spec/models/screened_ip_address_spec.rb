@@ -116,7 +116,7 @@ RSpec.describe ScreenedIpAddress do
 
   describe "#watch" do
     context "when ip_address is not being watched" do
-      it "should create a new record" do
+      it "creates a new record" do
         record = described_class.watch(ip_address)
         expect(record).not_to be_new_record
         expect(record.action_type).to eq(described_class.actions[:block])
@@ -142,7 +142,7 @@ RSpec.describe ScreenedIpAddress do
 
     context "when ip_address is already being watched" do
       shared_examples "exact match of ip address" do
-        it "should not create a new record" do
+        it "does not create a new record" do
           expect { described_class.watch(ip_address_arg) }.to_not change { described_class.count }
         end
 
@@ -154,6 +154,7 @@ RSpec.describe ScreenedIpAddress do
       context "when using exact match" do
         fab!(:existing, :screened_ip_address)
         let(:ip_address_arg) { existing.ip_address }
+
         include_examples "exact match of ip address"
       end
 
@@ -162,11 +163,13 @@ RSpec.describe ScreenedIpAddress do
 
         context "with exact address" do
           let(:ip_address_arg) { "99.232.23.124" }
+
           include_examples "exact match of ip address"
         end
 
         context "with address in same subnet" do
           let(:ip_address_arg) { "99.232.23.135" }
+
           include_examples "exact match of ip address"
         end
       end
@@ -453,6 +456,14 @@ RSpec.describe ScreenedIpAddress do
           expect(described_class.block_admin_login?(Fabricate.build(:user), "123.12.12.12")).to eq(
             false,
           )
+        end
+
+        it "returns true for a regular user whose configured developer email is promoted to admin on login" do
+          Rails.configuration.stubs(:developer_emails).returns(["dev@example.com"])
+          user = Fabricate.build(:user, email: "dev@example.com")
+
+          expect(described_class.block_admin_login?(user, "123.12.12.12")).to eq(true)
+          expect(described_class.block_admin_login?(user, permitted_ip_address)).to eq(false)
         end
       end
     end

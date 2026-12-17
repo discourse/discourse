@@ -5,6 +5,35 @@
 # https://translate.discourse.org/
 
 sq:
+  markdown_endpoints:
+    latest: "Më të fundit"
+    categories: "Categories"
+    tags: "Etiketat"
+    previous_page: "Faqe mëparshme"
+    next_page: "Faqja tjetër"
+    replies: "Përgjigjet"
+    last_updated: "Përditësimi i fundit"
+    event:
+      location: "Vendndodhja"
+  mcp:
+    errors:
+      draft_too_long: "Mesazhi shembull është shumë i gjatë"
+      topic_not_found: "Tema nuk u gjet"
+    oauth:
+      approve: "Autorizo"
+      cancel: "Anulo"
+  llms_txt:
+    sections:
+      optional: "Fakultative"
+    links:
+      search:
+        label: "Kërko"
+      categories:
+        label: "Categories"
+      about:
+        label: "Rreth"
+      guidelines:
+        label: "Udhëzimet"
   dates:
     short_date_no_year: "D MMM"
     short_date: "D MMM, YYYY"
@@ -16,6 +45,7 @@ sq:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -199,10 +229,6 @@ sq:
       admins: "Administratorët"
       moderators: "Moderatorë"
       staff: "Stafi"
-  education:
-    until_posts:
-      one: "%{count} postim"
-      other: "%{count} postime"
   activerecord:
     attributes:
       category:
@@ -211,6 +237,8 @@ sq:
         title: "Titulli"
         category_id: "Kategori"
       post:
+        raw: "Trupi"
+      post_localization:
         raw: "Trupi"
       user_profile:
         bio_raw: "Rreth Meje"
@@ -348,6 +376,7 @@ sq:
     success: "Ndryshimi i fjalëkalimit u krye me sukses dhe tashmë ju jeni futur në faqe."
     success_unapproved: "Ndryshimi i fjalëkalimit u krye me sukses."
   admin_site_traffic_explorer:
+    unknown: "I panjohur"
     traffic_types:
       anonymous: "Anonim"
   change_email:
@@ -356,6 +385,8 @@ sq:
   activation:
     already_done: "Na vjen keq, ky link nuk vlen më. Mbase llogaria është që tani e aktivizuar?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Anulo"
   reviewable_score_types:
     needs_approval:
       title: "Tema që kërkojnë aprovim"
@@ -415,7 +446,7 @@ sq:
   unsubscribed:
     topic_description: "Për t'u ri-abonuar tek %{link}, përdorni kontrollin e njoftimeve në fund apo në të djathtë të temës."
   unsubscribe:
-    title: "Çregjistrohuni"
+    unsubscribe: "Çregjistrohuni"
     stop_watching_topic: "Ndaloni së ndjekuri këtë temë, %{link}"
     unwatch_category: "Ndaloni së ndjekuri të gjitha temat në %{category}"
     log_out: "Shkëputu"
@@ -478,6 +509,11 @@ sq:
         share: "Shpërndaje"
       types:
         staff: "Stafi"
+    posters_by_member_type_members:
+      labels:
+        user: "User"
+        count: "Postime"
+        share: "Shpërndaje"
     trust_level_pipeline:
       labels:
         count: "Anëtarë"
@@ -704,7 +740,6 @@ sq:
   site_settings:
     censored_words: "Fjalët do të zhvendosen automatikisht me &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Auto-delete any hidden posts that stay hidden for more than 30 days."
-    allow_user_locale: "Allow users to choose their own language interface preference"
     max_post_length: "Maximum allowed post length in characters"
     min_topic_title_length: "Minimum allowed topic title length in characters"
     max_topic_title_length: "Maximum allowed topic title length in characters"
@@ -713,7 +748,6 @@ sq:
     allow_uncategorized_topics: "Allow topics to be created without a category. WARNING: If there are any uncategorized topics, you must recategorize them before turning this off."
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
     crawl_images: "Retrieve images from remote URLs to insert the correct width and height dimensions."
     download_remote_images_threshold: "Minimum disk space necessary to download remote images locally (in percent)"
     editing_grace_period: "For (n) seconds after posting, editing will not create a new version in the post history."
@@ -851,12 +885,12 @@ sq:
     enable_names: "Show the user's full name on their profile, user card, and emails. Disable to hide full name everywhere."
     display_name_on_posts: "Show a user's full name on their posts in addition to their @username."
     show_time_gap_days: "If two posts are made this many days apart, display the time gap in the topic."
-    short_progress_text_threshold: "After the number of posts in a topic goes above this number, the progress bar will only show the current post number. If you change the progress bar's width, you may need to change this value."
     embed_post_limit: "Maximum number of posts to embed."
     slug_generation_method: "Choose a slug generation method. 'encoded' will generate percent encoding string. 'none' will disable slug at all."
     auto_close_messages_post_count: "Numri më i lartë i lejueshëm i postimeve të lejuara në një mesazh përpara se të mbyllet automatikisht (0 për ta çaktivizuar)"
     auto_close_topics_post_count: "Numri më i lartë i lejueshëm i postimeve të lejuara në një temë përpara se të mbyllet automatikisht (0 për ta çaktivizuar)"
     default_topics_automatic_unpin: "Çngjiti temat automatikisht kur përdoruesi arrin fundin e faqes, e paracaktuar."
+    company_name: "Emri i shoqërisë ose organizatës suaj."
     errors:
       invalid_email: "Invalid email address."
       invalid_username: "There's no user with that username."
@@ -869,6 +903,8 @@ sq:
       invalid_string: "Invalid value."
       invalid_string_min_max: "Must be between %{min} and %{max} characters."
       invalid_reply_by_email_address: "Value must contain '%{reply_key}' and be different from the notification email."
+    keywords:
+      company_url: "faqja e internetit"
   search:
     within_post: "#%{post_number} nga %{username}"
     types:
@@ -933,6 +969,7 @@ sq:
     password_too_long: "Passwords are limited to 200 characters."
     email_too_long: "The email you provided is too long. Mailbox names must be no more than 254 characters, and domain names must be no more than 253 characters."
     reserved_username: "Ky emër nuk lejohet."
+    missing_username: "Ju lutemi shkruani një emër përdoruesi"
   admin:
     email:
       sent_test: "u dërgua!"
@@ -945,6 +982,14 @@ sq:
       blocked: "is not allowed."
   invite_password_instructions:
     subject_template: "Vendos fjalëkalimin për llogarinë tek %{site_name}"
+  bot_roles:
+    timeframes:
+      forever: "përgjithmonë"
+    confirm:
+      cancel: "Anulo"
+    audit:
+      active: "aktiv"
+      expired: "skaduar"
   flag_reasons:
     off_topic: "Your post was flagged as **off-topic**: the community feels it is not a good fit for the topic, as currently defined by the title and the first post."
     spam: "Your post was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the topic as expected."
@@ -1439,12 +1484,24 @@ sq:
               private:
                 label: "Private"
   onebox:
+    discourse:
+      recurrence:
+        weekdays:
+          sunday: "E dielë"
+          monday: "E hënë"
+          tuesday: "E martë"
+          wednesday: "E mërkurë"
+          thursday: "E enjte"
+          friday: "E premte"
+          saturday: "E shtunë"
     google_meet:
       meeting_code: "Kodi:"
     github:
-      status_date:
-        approved: "aprovuar"
-        closed: "mbyllur"
+      pr_status:
+        draft: "Draft"
+        open: "Fillo"
+        approved: "Aprovuar"
+        closed: "Mbyllur"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} ju përmendi në "%{topic}" - %{site_title}'
@@ -1461,6 +1518,10 @@ sq:
         one: "%{count} sekondë"
         other: "%{count} sekonda"
     actions:
+      answer_yes:
+        title: "Po"
+      answer_no:
+        title: "Jo"
       agree:
         title: "Po"
       delete:
@@ -1484,6 +1545,8 @@ sq:
       approve_post:
         title: "Po"
         complete: "Postimi u miratua."
+      deny_and_delete_post:
+        complete: "Postimi u fshi."
       approve_post_closed:
         title: "Po"
         complete: "Postimi u miratua."
@@ -1509,8 +1572,6 @@ sq:
         title: "Po"
       approve_and_unhide:
         title: "Po"
-      delete_post:
-        complete: "Postimi u fshi"
       delete_user:
         complete: "Përdoruesi u fshi"
   fallback_username: "përdorues"

@@ -597,17 +597,17 @@ RSpec.describe DiscourseTagging do
           Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name])
         end
 
-        it "should return staff tags to admin" do
+        it "returns staff tags to admins" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(admin)).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3, hidden_tag]))
         end
 
-        it "should return staff tags to moderator" do
+        it "returns staff tags to moderators" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(moderator), for_input: true).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3, hidden_tag]))
         end
 
-        it "should not return hidden tag to non-staff" do
+        it "hides staff tags from non-staff users" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(user)).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3]))
         end
@@ -619,17 +619,17 @@ RSpec.describe DiscourseTagging do
           Fabricate(:tag_group, permissions: { "admins" => 1 }, tag_names: [admin_only_tag.name])
         end
 
-        it "should return admin-only tags to admin" do
+        it "returns admin-only tags to admins" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(admin), for_input: true).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3, admin_only_tag]))
         end
 
-        it "should not return admin-only tags to moderator" do
+        it "hides admin-only tags from moderators" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(moderator), for_input: true).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3]))
         end
 
-        it "should not return admin-only tags to regular user" do
+        it "hides admin-only tags from regular users" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(user), for_input: true).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3]))
         end
@@ -644,12 +644,12 @@ RSpec.describe DiscourseTagging do
 
         before { group.add(user) }
 
-        it "should return all tags to member of group" do
+        it "returns all tags to group members" do
           tags = DiscourseTagging.filter_allowed_tags(Guardian.new(user)).to_a
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3, hidden_tag]))
         end
 
-        it "should allow a tag group to have multiple group permissions" do
+        it "allows a tag group to have multiple group permissions" do
           group2 = Fabricate(:group, name: "another-group")
           user2 = Fabricate(:user)
           user3 = Fabricate(:user)
@@ -666,12 +666,12 @@ RSpec.describe DiscourseTagging do
           expect(sorted_tag_names(tags)).to eq(sorted_tag_names([tag1, tag2, tag3]))
         end
 
-        it "should not hide group tags to member of group" do
+        it "shows group tags to group members" do
           tags = DiscourseTagging.hidden_tag_names(Guardian.new(user)).to_a
           expect(sorted_tag_names(tags)).to eq([])
         end
 
-        it "should hide group tags to non-member of group" do
+        it "hides group tags from non-members" do
           other_user = Fabricate(:user)
           tags = DiscourseTagging.hidden_tag_names(Guardian.new(other_user)).to_a
           expect(sorted_tag_names(tags)).to eq([hidden_tag.name])
@@ -1132,6 +1132,7 @@ RSpec.describe DiscourseTagging do
     let!(:staff_tag_group) do
       Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name])
     end
+
     fab!(:topic) { Fabricate(:topic, tags: [tag1, tag2, tag3, hidden_tag]) }
 
     it "returns all tags to staff" do
@@ -1181,6 +1182,48 @@ RSpec.describe DiscourseTagging do
     end
   end
 
+  describe DiscourseTagging::TagSelection do
+    it "resolves synonyms and defers creating new tags until the selection is applied" do
+      topic = Fabricate(:topic)
+      synonym = Fabricate(:tag, target_tag: tag1)
+      Fabricate(:tag_group, tags: [tag1], parent_tag_id: tag2.id)
+      selection = described_class.new(topic:, guardian:, tags: [synonym.name, "new-tag"])
+
+      expect(selection).to be_valid
+      expect(selection.resolved_tags.map(&:name)).to contain_exactly(
+        tag1.name,
+        tag2.name,
+        "new-tag",
+      )
+      expect(Tag.where(name: "new-tag")).not_to exist
+
+      expect { selection.apply }.to change(Tag, :count).by(1)
+      expect(topic.reload.tags.map(&:name)).to contain_exactly(tag1.name, tag2.name, "new-tag")
+    end
+
+    it "resolves applicable parents without saving the selection" do
+      global_parent = Fabricate(:tag)
+      local_parent = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [tag1], parent_tag_id: global_parent.id)
+      group = Fabricate(:tag_group, tags: [tag1], parent_tag_id: local_parent.id)
+      category = Fabricate(:category, allowed_tag_groups: [group.name], allow_global_tags: false)
+      topic = Fabricate(:topic, tags: [tag1])
+
+      selection = described_class.new(topic:, guardian:, category:, tags: [tag1.name])
+      expect(selection).to be_valid
+      expect(selection).to be_changed
+      expect(selection.resolved_tags).to contain_exactly(tag1, local_parent)
+      expect(topic.reload.tags).to contain_exactly(tag1)
+
+      category.update!(allow_global_tags: true)
+      selection = described_class.new(topic:, guardian:, category:, tags: [tag1.name])
+      expect(selection.missing_parent_tags).to contain_exactly(global_parent, local_parent)
+      selection =
+        described_class.new(topic:, guardian:, category:, tags: [tag1.name, local_parent.name])
+      expect(selection.missing_parent_tags).to be_empty
+    end
+  end
+
   describe "tag_topic_by_names" do
     context "with a tag restricted to other categories" do
       fab!(:allowed_category, :category)
@@ -1223,6 +1266,11 @@ RSpec.describe DiscourseTagging do
         expect(topic.errors[:base]&.first).to eq(
           I18n.t("tags.restricted_tag_disallowed", tag: "alpha"),
         )
+
+        SiteSetting.force_lowercase_tags = false
+        valid = DiscourseTagging.tag_topic_by_names(topic, Guardian.new(user), ["ALPHA!"])
+        expect(valid).to eq(false)
+        expect(topic.reload.tags).to be_empty
       end
 
       it "does not send a discourse event for regular users who can't add staff-only tags" do
@@ -1297,7 +1345,7 @@ RSpec.describe DiscourseTagging do
           expect(topic.errors[:base]).to be_empty
         end
 
-        it "will return error if user is not in correct group" do
+        it "returns an error if the user is not in the required group" do
           user2 = Fabricate(:user)
           valid = DiscourseTagging.tag_topic_by_names(topic, Guardian.new(user2), ["alpha"])
           expect(valid).to eq(false)
@@ -1397,6 +1445,7 @@ RSpec.describe DiscourseTagging do
       let!(:staff_tag_group) do
         Fabricate(:tag_group, permissions: { "staff" => 1 }, tag_names: [hidden_tag.name])
       end
+
       fab!(:topic) { Fabricate(:topic, user: user) }
       fab!(:post) { Fabricate(:post, user: user, topic: topic, post_number: 1) }
 
@@ -2104,7 +2153,7 @@ RSpec.describe DiscourseTagging do
 
     # this test is to make sure that the parent tag is the only one returned when the child tag is also in a tag group
     # allowed in the category
-    it "Will only return the parent tag" do
+    it "returns only the parent tag" do
       tags =
         DiscourseTagging.filter_allowed_tags(
           Guardian.new(user),
@@ -2148,6 +2197,19 @@ RSpec.describe DiscourseTagging do
 
       staff_tag_group.update(tag_names: [other_staff_tag.name])
       expect(DiscourseTagging.staff_tag_names).to contain_exactly(other_staff_tag.name)
+    end
+  end
+
+  describe ".editable_synonym_ids" do
+    it "returns only tags the guardian can edit" do
+      SiteSetting.edit_tags_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      restricted_tag = Fabricate(:tag)
+      Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [restricted_tag])
+
+      editable_ids =
+        DiscourseTagging.editable_synonym_ids(Tag.where(id: [tag1.id, restricted_tag.id]), guardian)
+
+      expect(editable_ids).to contain_exactly(tag1.id)
     end
   end
 

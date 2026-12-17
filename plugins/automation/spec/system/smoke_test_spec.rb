@@ -38,7 +38,7 @@ describe "DiscourseAutomation | smoke test" do
 
       automation = Fabricate(:automation, name: "automation-test")
 
-      visit("/admin/plugins/automation")
+      automation_page.back_to_list
       # find the row of "automation test" then click on trash icon
       find(".automations__name", text: "automation-test")
         .find(:xpath, "..")
@@ -53,7 +53,7 @@ describe "DiscourseAutomation | smoke test" do
     end
   end
 
-  it "works" do
+  it "creates an enabled group membership automation" do
     visit("/admin/plugins/automation")
 
     find(".admin-config-area-empty-list__cta-button").click

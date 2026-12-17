@@ -205,7 +205,7 @@
     border: none;
 
     .topic-list-data {
-      border-top: 1px solid var(--danger-medium);
+      border-top: 1px solid light-dark(var(--danger-medium), var(--danger));
       line-height: 0em;
       padding: 0;
       text-align: center;
@@ -214,7 +214,7 @@
     .topic-list-data span {
       position: relative; // Chrome needs this, otherwise the line is above the text
       background-color: var(--secondary);
-      color: var(--danger-medium);
+      color: light-dark(var(--danger-medium), var(--danger));
       padding: 0 var(--space-2);
       font-size: var(--font-down-1);
     }
@@ -663,6 +663,9 @@
     .activity {
       width: 4em;
 
+      // accommodates "MMM YYYY" without layout shift
+      min-width: 5.5em;
+
       &:lang(zh_CN) {
         width: 5.3em;
       }
@@ -767,8 +770,13 @@
     z-index: 2;
     transition: bottom 0.3s ease;
 
-    .dismiss-read {
+    > .dismiss-read,
+    > .d-combo-button {
       box-shadow: var(--shadow-dropdown);
+    }
+
+    > .d-combo-button {
+      border-radius: var(--d-button-border-radius);
     }
 
     .topic-dismiss-buttons__button .d-icon {
@@ -875,10 +883,6 @@
         color: var(--secondary);
       }
 
-      &.new-topic::before {
-        margin-right: 0;
-      }
-
       &.new-topic {
         padding: 0;
       }
@@ -935,6 +939,12 @@
       .discourse-tags {
         display: inline;
         vertical-align: bottom;
+
+        // gap has no effect while the list is inline
+        .discourse-tag.box {
+          margin-top: var(--space-half);
+          margin-right: var(--space-1);
+        }
       }
 
       .badge-wrapper {

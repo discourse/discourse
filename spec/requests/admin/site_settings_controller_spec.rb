@@ -4,6 +4,26 @@ RSpec.describe Admin::SiteSettingsController do
   fab!(:moderator)
   fab!(:user)
 
+  it "filters plugin credentials from single and bulk setting parameters" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    credentials = {
+      "apple_pem" => "example-signing-key",
+      "chat_integration_groupme_bot_ids" => "example-bot-id",
+    }
+    filtered = credentials.transform_values { "[FILTERED]" }
+
+    expect(filter.filter(credentials)).to eq(filtered)
+    bulk_parameters =
+      credentials.transform_values { |value| { "value" => value, "backfill" => false } }
+    expect(filter.filter("settings" => bulk_parameters)).to eq("settings" => filtered)
+  end
+
+  def secret_setting
+    response.parsed_body["site_settings"].find do |setting|
+      setting["setting"] == "discourse_connect_secret"
+    end
+  end
+
   describe "#index" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
@@ -28,6 +48,30 @@ RSpec.describe Admin::SiteSettingsController do
         ).to be_nil
       end
 
+      it "returns the mobile footer tabs setting with its experimental dependency" do
+        setting_name = "mobile_footer_navigation_tabs"
+        SiteSetting.mobile_footer_navigation = true
+        group = Fabricate(:group)
+        Fabricate(:site_setting_group, name: "mobile_footer_navigation", group_ids: group.id.to_s)
+        expect(UpcomingChanges.enabled_for_user?(:mobile_footer_navigation, admin)).to eq(false)
+
+        get "/admin/site_settings.json"
+        setting =
+          response.parsed_body["site_settings"].find { |row| row["setting"] == setting_name }
+        expect(setting).to include(
+          "list_type" => "mobile_footer_tabs",
+          "primary_area" => "navigation",
+          "depends_on" => ["mobile_footer_navigation"],
+          "depends_on_values" => {
+            "mobile_footer_navigation" => ["true"],
+          },
+          "depends_behavior" => "hidden",
+          "depends_on_upcoming_change_values" => {
+            "mobile_footer_navigation" => true,
+          },
+        )
+      end
+
       it "does not return settings from non-configurable plugins" do
         SiteSetting::SAMPLE_TEST_PLUGIN.stubs(:configurable?).returns(false)
 
@@ -37,6 +81,62 @@ RSpec.describe Admin::SiteSettingsController do
         site_setting_names =
           response.parsed_body["site_settings"].map { |setting| setting["setting"] }
         expect(site_setting_names).not_to include("plugin_setting")
+      end
+
+      context "with secret site settings" do
+        before do
+          SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+          SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        end
+
+        it "returns the value and default to an admin browser session" do
+          get "/admin/site_settings.json"
+
+          expect(secret_setting["value"]).to eq("shjkfdhsfkjh2")
+          expect(secret_setting["default"]).to eq("")
+          expect(secret_setting["secret"]).to eq(true)
+        end
+      end
+    end
+
+    context "when authenticated with an all-users read-only API key" do
+      let(:api_key) { Fabricate(:read_only_api_key, user: nil, created_by: admin) }
+
+      let(:api_headers) { { "Api-Key" => api_key.key, "Api-Username" => admin.username } }
+
+      before do
+        SiteSetting.discourse_connect_url = "https://idp.example.com/sso"
+        SiteSetting.discourse_connect_secret = "shjkfdhsfkjh2"
+        SiteSetting.enable_discourse_connect = true
+      end
+
+      it "does not expose the value or default of secret site settings" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "does not expose the value or default of secret site settings to a read-scoped user API key" do
+        user_api_key =
+          UserApiKey.create!(user_id: admin.id, scopes: [UserApiKeyScope.new(name: "read")])
+
+        get "/admin/site_settings.json", headers: { "User-Api-Key" => user_api_key.key }
+
+        expect(response.status).to eq(200)
+        expect(secret_setting["secret"]).to eq(true)
+        expect(secret_setting["value"]).to be_nil
+        expect(secret_setting["default"]).to be_nil
+      end
+
+      it "still serializes non-secret site settings as an admin browser session does" do
+        get "/admin/site_settings.json", headers: api_headers
+
+        title = response.parsed_body["site_settings"].find { |s| s["setting"] == "title" }
+        expect(title["value"]).to eq(SiteSetting.title)
+        expect(title["default"]).to eq(SiteSetting.defaults.get(:title).to_s)
       end
     end
 
@@ -75,7 +175,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.status).to eq(404)
       end
 
-      it "should return correct user count for default categories change" do
+      it "returns the affected user count for a default-category change" do
         category_id = Fabricate(:category).id
 
         put "/admin/site_settings/default_categories_watching/user_count.json",
@@ -95,7 +195,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.parsed_body["user_count"]).to eq(User.real.where(staged: false).count - 1)
       end
 
-      it "should return correct user count for default tags change" do
+      it "returns the affected user count for a default-tag change" do
         tag = Fabricate(:tag)
 
         put "/admin/site_settings/default_tags_watching/user_count.json",
@@ -181,7 +281,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.parsed_body["user_count"]).to eq(1)
         end
 
-        it "should return correct user count for boolean setting" do
+        it "returns the affected user count for a boolean setting" do
           expect_user_count(
             site_setting_name: "default_other_external_links_in_new_tab",
             user_setting_name: "external_links_in_new_tab",
@@ -190,7 +290,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should return correct user count for 'text_size_key'" do
+        it "returns the affected user count for text_size_key" do
           expect_user_count(
             site_setting_name: "default_text_size",
             user_setting_name: "text_size_key",
@@ -201,7 +301,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should return correct user count for 'title_count_mode_key'" do
+        it "returns the affected user count for title_count_mode_key" do
           expect_user_count(
             site_setting_name: "default_title_count_mode",
             user_setting_name: "title_count_mode_key",
@@ -242,8 +342,85 @@ RSpec.describe Admin::SiteSettingsController do
   end
 
   describe "#update" do
+    it "preserves saved language choices when languages are removed and restored" do
+      sign_in(admin)
+      SiteSetting.allowed_user_locales = "fr|ja"
+      member = Fabricate(:user, locale: "ja")
+
+      put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "fr" }
+
+      expect(response.status).to eq(204)
+      expect(member.reload.locale).to eq("ja")
+      expect(member.effective_locale).to eq("en")
+
+      put "/admin/site_settings/bulk_update.json",
+          params: {
+            settings: {
+              allowed_user_locales: {
+                value: "fr|ja",
+              },
+            },
+          }
+
+      expect(response.status).to eq(204)
+      expect(member.reload.locale).to eq("ja")
+      expect(member.effective_locale).to eq("ja")
+
+      put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "" }
+
+      expect(response.status).to eq(204)
+      expect(member.reload.locale).to eq("ja")
+      expect(member.effective_locale).to eq("en")
+    end
+
     context "when logged in as an admin" do
       before { sign_in(admin) }
+
+      it "rejects content translation languages outside the allowed interface languages" do
+        SiteSetting.allowed_user_locales = "fr"
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "ja",
+            }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.content_localization_supported_locales).to eq("")
+        expect(response.parsed_body["errors"].first).to include("ja", "allowed_user_locales")
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "en|fr",
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.content_localization_supported_locales).to eq("en|fr")
+      end
+
+      it "keeps translation targets allowed until they are removed" do
+        SiteSetting.allowed_user_locales = "fr|ja"
+        SiteSetting.content_localization_supported_locales = "ja"
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "fr" }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.allowed_user_locales).to eq("fr|ja")
+        expect(SiteSetting.content_localization_supported_locales).to eq("ja")
+        expect(response.parsed_body["errors"].first).to include(
+          "ja",
+          "content_localization_supported_locales",
+        )
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "",
+            }
+        expect(response.status).to eq(204)
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "" }
+        expect(response.status).to eq(204)
+        expect(SiteSetting.allowed_user_locales).to eq("")
+      end
 
       it "sets the value when the param is present" do
         put "/admin/site_settings/title.json", params: { title: "hello" }
@@ -352,10 +529,10 @@ RSpec.describe Admin::SiteSettingsController do
       end
 
       context "with default user options" do
-        let!(:user1) { Fabricate(:user) }
-        let!(:user2) { Fabricate(:user) }
+        fab!(:user1, :user)
+        fab!(:user2, :user)
 
-        it "should update all existing user options" do
+        it "updates every existing user option" do
           SiteSetting.default_email_in_reply_to = true
 
           user2.user_option.email_in_reply_to = true
@@ -371,7 +548,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(user2.user_option.email_in_reply_to).to eq(false)
         end
 
-        it "should not update existing user options" do
+        it "does not update existing user options" do
           expect {
             put "/admin/site_settings/default_email_in_reply_to.json",
                 params: {
@@ -380,7 +557,7 @@ RSpec.describe Admin::SiteSettingsController do
           }.not_to change { UserOption.where(email_in_reply_to: false).count }
         end
 
-        it "should update `email_digests` column in existing user options" do
+        it "updates email_digests in existing user options" do
           UserOption.last.update(email_digests: false)
 
           expect {
@@ -475,7 +652,7 @@ RSpec.describe Admin::SiteSettingsController do
           )
         end
 
-        it "should update existing users user preference" do
+        it "updates existing users' category preferences" do
           put "/admin/site_settings/default_categories_watching.json",
               params: {
                 default_categories_watching: category_ids.last(2).join("|"),
@@ -510,7 +687,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should not update existing users user preference" do
+        it "does not update existing users' category preferences" do
           expect {
             put "/admin/site_settings/default_categories_watching.json",
                 params: {
@@ -548,7 +725,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should publish a MessageBus informing the correct groups" do
+        it "publishes the affected groups through MessageBus" do
           messages =
             MessageBus.track_publish("/site_setting/default_categories_watching/process") do
               put "/admin/site_settings/default_categories_watching.json",
@@ -558,8 +735,8 @@ RSpec.describe Admin::SiteSettingsController do
                   }
             end
 
-          expect(messages[0][:data][:group_ids]).to eq([Group::AUTO_GROUPS[:admins]])
-          expect(messages[0][:data][:status]).to eq("enqueued")
+          expect(messages[0].data[:group_ids]).to eq([Group::AUTO_GROUPS[:admins]])
+          expect(messages[0].data[:status]).to eq("enqueued")
         end
       end
 
@@ -577,7 +754,7 @@ RSpec.describe Admin::SiteSettingsController do
           TagUser.create!(tag_id: tags.last.id, notification_level: tracking, user: user2)
         end
 
-        it "should update existing users user preference" do
+        it "updates existing users' tag preferences" do
           put "/admin/site_settings/default_tags_watching.json",
               params: {
                 default_tags_watching: tags.last(2).pluck(:name).join("|"),
@@ -596,7 +773,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should not update existing users user preference" do
+        it "does not update existing users' tag preferences" do
           expect {
             put "/admin/site_settings/default_tags_watching.json",
                 params: {
@@ -618,7 +795,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(response.status).to eq(204)
         end
 
-        it "should publish a MessageBus informing the correct groups" do
+        it "publishes the affected groups through MessageBus" do
           messages =
             MessageBus.track_publish("/site_setting/default_tags_watching/process") do
               put "/admin/site_settings/default_tags_watching.json",
@@ -627,8 +804,8 @@ RSpec.describe Admin::SiteSettingsController do
                     update_existing_user: true,
                   }
             end
-          expect(messages[0][:data][:group_ids]).to eq([Group::AUTO_GROUPS[:admins]])
-          expect(messages[0][:data][:status]).to eq("enqueued")
+          expect(messages[0].data[:group_ids]).to eq([Group::AUTO_GROUPS[:admins]])
+          expect(messages[0].data[:status]).to eq("enqueued")
         end
       end
 
@@ -721,7 +898,7 @@ RSpec.describe Admin::SiteSettingsController do
       end
 
       it "returns html_message: true with linkified errors when a validator message references settings" do
-        SiteSetting.allow_user_locale = false
+        SiteSetting.allowed_user_locales = ""
 
         put "/admin/site_settings/content_localization_language_switcher.json",
             params: {
@@ -738,12 +915,12 @@ RSpec.describe Admin::SiteSettingsController do
       end
 
       it "keeps the exception message plain text for non-admin-UI consumers" do
-        SiteSetting.allow_user_locale = false
+        SiteSetting.allowed_user_locales = ""
 
         expect { SiteSetting.set("content_localization_language_switcher", "all") }.to raise_error(
           Discourse::InvalidHTMLParameters,
         ) do |error|
-          expect(error.message).to include("'Allow user locale'")
+          expect(error.message).to include("'Allowed user locales'")
           expect(error.message).not_to include("<a", "{{setting")
           expect(error.html_message).to include('class="site-setting-link"')
         end

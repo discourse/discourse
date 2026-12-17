@@ -122,6 +122,7 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
 
       context "with rss polling set to true" do
         before { SiteSetting.rss_polling_update_tags = true }
+
         it "updates tags by default" do
           topic = author.topics.last
           job.execute(
@@ -297,6 +298,15 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
         expect(DiscourseRssPolling::PollAttempt.count).to eq(1)
       end
 
+      it "records already imported items as updated on subsequent polls" do
+        job.execute(feed_url:, user_id: author.id, rss_feed_id: rss_feed.id)
+        job.execute(feed_url:, user_id: author.id, rss_feed_id: rss_feed.id, force: true)
+
+        attempt = DiscourseRssPolling::PollAttempt.last
+        expect(attempt.imported_count).to eq(0)
+        expect(attempt.updated_count).to eq(1)
+      end
+
       it "does not poll a disabled feed on a scheduled (non-forced) run" do
         rss_feed.update!(enabled: false)
 
@@ -443,6 +453,23 @@ RSpec.describe Jobs::DiscourseRssPolling::PollFeed do
 
         expect(DiscourseRssPolling::PollAttempt.where(rss_feed_id: rss_feed.id).count).to eq(2)
       end
+    end
+  end
+
+  describe "#set_image_as_thumbnail" do
+    fab!(:post)
+
+    it "skips an image that stops before the end" do
+      FinalDestination
+        .any_instance
+        .stubs(:get)
+        .yields(Net::HTTPOK.new("1.1", "200", "OK"), "partial", URI("https://example.com/a.png"))
+        .returns(nil)
+
+      expect {
+        job.send(:set_image_as_thumbnail, post, "https://example.com/a.png")
+      }.not_to change { Upload.count }
+      expect(post.reload.raw).not_to include("<img")
     end
   end
 end

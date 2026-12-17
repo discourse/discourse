@@ -17,7 +17,7 @@ RSpec.describe WizardSerializer do
       expect(json["wizard"]["current_color_scheme"][0]["hex"]).to eq("222")
     end
 
-    it "should provide custom colors correctly" do
+    it "returns the custom colors" do
       colors =
         ColorScheme.create_from_base(
           name: "Customized",
@@ -49,7 +49,6 @@ RSpec.describe WizardSerializer do
     it "has expected steps" do
       SiteSetting.login_required = true
       SiteSetting.invite_only = true
-      SiteSetting.must_approve_users = true
 
       json = MultiJson.load(MultiJson.dump(serializer.as_json))
       steps = json["wizard"]["steps"]
@@ -65,9 +64,6 @@ RSpec.describe WizardSerializer do
 
       invite_only_field = setup_step["fields"].find { |f| f["id"] == "invite_only" }
       expect(invite_only_field["value"]).to eq("invite_only")
-
-      must_approve_users_field = setup_step["fields"].find { |f| f["id"] == "must_approve_users" }
-      expect(must_approve_users_field["value"]).to eq("yes")
     end
   end
 end

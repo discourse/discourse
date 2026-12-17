@@ -1,7 +1,8 @@
 import { Input } from "@ember/component";
-import { array, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
+import AccessNotice from "discourse/components/access-notice";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import UppyImageUploader from "discourse/components/uppy-image-uploader";
@@ -29,10 +30,10 @@ export default <template>
         data-setting-name="user-hide-profile"
       >
         <PreferenceCheckbox
-          @labelKey="user.hide_profile"
-          @checked={{@controller.model.user_option.hide_profile}}
-          data-setting-name="user-hide-profile"
           class="pref-hide-profile"
+          data-setting-name="user-hide-profile"
+          @checked={{@controller.model.user_option.hide_profile}}
+          @labelKey="user.hide_profile"
         />
       </div>
     {{/if}}
@@ -49,16 +50,19 @@ export default <template>
     <div class="control-group pref-timezone" data-setting-name="user-timezone">
       <label class="control-label">{{i18n "user.timezone"}}</label>
       <TimezoneInput
-        @value={{@controller.model.user_option.timezone}}
-        @onChange={{fn (mut @controller.model.user_option.timezone)}}
         class="input-xxlarge"
+        @onChange={{fn (mut @controller.model.user_option.timezone)}}
+        @value={{@controller.model.user_option.timezone}}
       />
-      <DButton
-        @icon="globe"
-        @label="user.use_current_timezone"
-        @action={{@controller.useCurrentTimezone}}
-        class="btn-default"
-      />
+      <AccessNotice @kind="self" @user={{@controller.model}} as |disabled|>
+        <DButton
+          class="btn-default"
+          @action={{@controller.useCurrentTimezone}}
+          @disabled={{disabled}}
+          @icon="globe"
+          @label="user.use_current_timezone"
+        />
+      </AccessNotice>
     </div>
 
     {{#if @controller.model.can_change_location}}
@@ -71,10 +75,10 @@ export default <template>
           }}</label>
         <div class="controls">
           <Input
-            @type="text"
-            @value={{@controller.model.location}}
             class="input-xxlarge"
             id="edit-location"
+            @type="text"
+            @value={{@controller.model.location}}
           />
         </div>
       </div>
@@ -87,10 +91,10 @@ export default <template>
           }}</label>
         <div class="controls">
           <Input
-            @type="text"
-            @value={{@controller.model.website}}
             class="input-xxlarge"
             id="edit-website"
+            @type="text"
+            @value={{@controller.model.website}}
           />
         </div>
       </div>
@@ -99,6 +103,11 @@ export default <template>
 
   {{#each @controller.userFields as |uf|}}
     <div class="control-group" data-setting-name="user-user-fields">
+      <AccessNotice
+        @kind="staff"
+        @setting={{concat "user_field_" uf.field.id}}
+        @user={{@controller.model}}
+      />
       <UserField @field={{uf.field}} @value={{uf.value}} />
     </div>
   {{/each}}
@@ -106,24 +115,34 @@ export default <template>
 
   {{#unless @controller.showEnforcedRequiredFieldsNotice}}
     {{#if @controller.siteSettings.allow_profile_backgrounds}}
-      {{#if @controller.canUploadProfileHeader}}
+      {{#if
+        (and
+          @controller.canUploadProfileHeader
+          (not @controller.siteSettings.user_profile_redesign)
+        )
+      }}
         <div
           class="control-group pref-profile-bg"
           data-setting-name="user-profile-bg"
         >
+          <AccessNotice
+            @kind="staff"
+            @setting="profile_header"
+            @user={{@controller.model}}
+          />
           <label class="control-label">{{i18n
               "user.change_profile_background.title"
             }}</label>
           <div class="controls">
             <UppyImageUploader
+              @id="profile-background-uploader"
               @imageUrl={{@controller.model.profile_background_upload_url}}
-              @onUploadDone={{@controller.profileBackgroundUploadDone}}
               @onUploadDeleted={{fn
                 (mut @controller.model.profile_background_upload_url)
                 null
               }}
+              @onUploadDone={{@controller.profileBackgroundUploadDone}}
               @type="profile_background"
-              @id="profile-background-uploader"
             />
           </div>
           <div class="instructions">
@@ -136,19 +155,24 @@ export default <template>
           class="control-group pref-profile-bg"
           data-setting-name="user-card-bg"
         >
+          <AccessNotice
+            @kind="staff"
+            @setting="card_background"
+            @user={{@controller.model}}
+          />
           <label class="control-label">{{i18n
               "user.change_card_background.title"
             }}</label>
           <div class="controls">
             <UppyImageUploader
+              @id="profile-card-background-uploader"
               @imageUrl={{@controller.model.card_background_upload_url}}
-              @onUploadDone={{@controller.cardBackgroundUploadDone}}
               @onUploadDeleted={{fn
                 (mut @controller.model.card_background_upload_url)
                 null
               }}
+              @onUploadDone={{@controller.cardBackgroundUploadDone}}
               @type="card_background"
-              @id="profile-card-background-uploader"
             />
           </div>
           <div class="instructions">
@@ -164,11 +188,11 @@ export default <template>
         {{#if @controller.model.featured_topic}}
           <label class="featured-topic-link">
             <LinkTo
-              @route="topic"
               @models={{array
                 @controller.model.featured_topic.slug
                 @controller.model.featured_topic.id
               }}
+              @route="topic"
             >
               {{dReplaceEmoji
                 (trustHTML @controller.model.featured_topic.fancy_title)
@@ -179,15 +203,15 @@ export default <template>
 
         <div>
           <DButton
+            class="btn-default feature-topic-on-profile-btn"
             @action={{@controller.showFeaturedTopicModal}}
             @label="user.feature_topic_on_profile.open_search"
-            class="btn-default feature-topic-on-profile-btn"
           />
           {{#if @controller.model.featured_topic}}
             <DButton
+              class="btn-danger clear-feature-topic-on-profile-btn"
               @action={{@controller.clearFeaturedTopicFromProfile}}
               @label="user.feature_topic_on_profile.clear.title"
-              class="btn-danger clear-feature-topic-on-profile-btn"
             />
           {{/if}}
         </div>
@@ -204,13 +228,13 @@ export default <template>
           }}</label>
         <div>
           <ComboBox
-            @valueProperty="value"
             @content={{@controller.calendarOptions}}
-            @value={{@controller.model.user_option.default_calendar}}
             @id="user-default-calendar"
             @onChange={{fn
               (mut @controller.model.user_option.default_calendar)
             }}
+            @value={{@controller.model.user_option.default_calendar}}
+            @valueProperty="value"
           />
         </div>
         <div class="instructions">
@@ -221,26 +245,23 @@ export default <template>
 
     <PluginOutlet
       @name="user-preferences-profile"
-      @connectorTagName="div"
       @outletArgs={{lazyHash model=@controller.model save=@controller.save}}
     />
 
     <PluginOutlet
       @name="user-custom-preferences"
-      @connectorTagName="div"
       @outletArgs={{lazyHash model=@controller.model}}
     />
 
     <PluginOutlet
       @name="user-custom-controls"
-      @connectorTagName="div"
       @outletArgs={{lazyHash model=@controller.model}}
     />
   {{/unless}}
 
   <DSaveControls
-    @model={{@controller.model}}
     @action={{@controller.save}}
+    @model={{@controller.model}}
     @saved={{@controller.saved}}
   />
 </template>

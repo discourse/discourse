@@ -1,12 +1,9 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
-import { tagName } from "@ember-decorators/component";
-import RemindAssignsFrequency from "../../components/remind-assigns-frequency";
+import Component from "@glimmer/component";
+import RemindAssignsFrequency from "../../components/remind-assigns-frequency.gjs";
 
-@tagName("")
 export default class RemindAssignsFrequencyConnector extends Component {
-  static shouldRender(args, context) {
-    return context.currentUser?.can_assign;
+  static shouldRender(args) {
+    return args.model?.can_assign;
   }
 
   <template>
@@ -14,7 +11,7 @@ export default class RemindAssignsFrequencyConnector extends Component {
       class="user-preferences-notifications-outlet remind-assigns-frequency"
       ...attributes
     >
-      <RemindAssignsFrequency @user={{this.model}} />
+      <RemindAssignsFrequency @user={{@model}} />
     </div>
   </template>
 }

@@ -18,7 +18,7 @@ class Admin::Config::CustomizeController < Admin::AdminController
     page = params[:page]&.to_i
 
     components =
-      Theme.include_basic_relations.where(component: true).order(:name).limit(PAGE_SIZE + 1)
+      Theme.include_basic_relations.where(component: true).order(:name, :id).limit(PAGE_SIZE + 1)
 
     components = components.offset(page * PAGE_SIZE) if page && page > 0
 
@@ -46,6 +46,10 @@ class Admin::Config::CustomizeController < Admin::AdminController
     components = components[...PAGE_SIZE]
 
     render json: { has_more:, components: serialize_data(components, ComponentIndexSerializer) }
+  end
+
+  def popular_themes
+    render json: { popular_themes: PopularThemes.all }
   end
 
   def theme_site_settings

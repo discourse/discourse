@@ -4,7 +4,7 @@ describe "Composer - ProseMirror - Uploads" do
   include_context "with prosemirror editor"
 
   describe "image uploads" do
-    it "replaces the placeholder with the uploaded image without a transparent.png flash" do
+    it "shows the completed image without flashing or continuing to pulse" do
       open_composer
 
       file_path = file_from_fixtures("logo.png", "images").path
@@ -13,6 +13,10 @@ describe "Composer - ProseMirror - Uploads" do
       expect(composer).to have_no_in_progress_uploads
       expect(rich).to have_css(".composer-image-node img")
       expect(rich).to have_no_css("img[src*='transparent.png']")
+      expect(composer).to have_no_animated_images
+
+      composer.type_content(" text after the image")
+      expect(composer).to have_no_animated_images
     end
 
     it "produces correct markdown after upload completes" do
@@ -39,6 +43,7 @@ describe "Composer - ProseMirror - Uploads" do
 
       expect(composer).to have_no_in_progress_uploads
       expect(rich).to have_css(".composer-image-node img", count: 2)
+      expect(composer).to have_no_animated_images
     end
   end
 
@@ -73,7 +78,7 @@ describe "Composer - ProseMirror - Uploads" do
 
       file_path_1 = file_from_fixtures("logo.png", "images").path
       file_path_2 = file_from_fixtures("large.pdf", "pdf").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", [file_path_1, file_path_2], make_visible: true)
         expect(composer).to have_in_progress_uploads
         expect(rich).to have_css(".upload-placeholder.--image")
@@ -87,7 +92,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("logo.png", "images").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(composer).to have_in_progress_uploads
         find("#cancel-file-upload").click
@@ -102,7 +107,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("large.pdf", "pdf").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(composer).to have_in_progress_uploads
         find("#cancel-file-upload").click
@@ -117,7 +122,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("large.pdf", "pdf").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(rich).to have_css(".upload-placeholder.--file")
 
@@ -131,7 +136,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("logo.png", "images").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(rich).to have_css(".upload-placeholder__overlay")
 
@@ -147,7 +152,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("logo.png", "images").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(rich).to have_css(".upload-placeholder__overlay .upload-placeholder__progress")
       end
@@ -158,7 +163,7 @@ describe "Composer - ProseMirror - Uploads" do
       open_composer
 
       file_path = file_from_fixtures("large.pdf", "pdf").path
-      cdp.with_slow_upload do
+      cdp.with_pending_requests(%r{/uploads\.json(?:\?|$)}) do
         attach_file("file-uploader", file_path, make_visible: true)
         expect(rich).to have_css(".upload-placeholder.--file .upload-placeholder__progress")
       end

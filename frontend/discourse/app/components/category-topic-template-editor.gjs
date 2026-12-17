@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -37,13 +36,6 @@ export default class CategoryTopicTemplateEditor extends Component {
     this._localTopicTitlePlaceholder = value;
   }
 
-  get showInsertLinkButton() {
-    if (this.args.showInsertLinkButton === undefined) {
-      return true;
-    }
-    return this.args.showInsertLinkButton;
-  }
-
   get showFormTemplate() {
     if (this._showFormTemplateOverride !== undefined) {
       return this._showFormTemplateOverride;
@@ -55,6 +47,13 @@ export default class CategoryTopicTemplateEditor extends Component {
 
   set showFormTemplate(value) {
     this._showFormTemplateOverride = value;
+  }
+
+  get showInsertLinkButton() {
+    if (this.args.showInsertLinkButton === undefined) {
+      return true;
+    }
+    return this.args.showInsertLinkButton;
   }
 
   get templateTypeToggleLabel() {
@@ -89,7 +88,8 @@ export default class CategoryTopicTemplateEditor extends Component {
   }
 
   @action
-  handleTopicTitlePlaceholderChange(value) {
+  handleTopicTitlePlaceholderChange(event) {
+    const value = event.target.value;
     this.topicTitlePlaceholder = value;
     if (this.args.onChange) {
       this.args.onChange("topic_title_placeholder", value);
@@ -115,18 +115,18 @@ export default class CategoryTopicTemplateEditor extends Component {
         {{i18n "category.topic_title_placeholder"}}
       </label>
       <DTextField
-        @value={{this.topicTitlePlaceholder}}
         @id="category-topic-title-placeholder"
         @placeholderKey="category.topic_title_placeholder_placeholder"
-        @onChange={{this.handleTopicTitlePlaceholderChange}}
+        @value={{this.topicTitlePlaceholder}}
+        {{on "input" this.handleTopicTitlePlaceholderChange}}
       />
     </div>
     {{#if this.siteSettings.enable_form_templates}}
       <div class="control-group">
         <DToggleSwitch
           class="toggle-template-type"
-          @state={{this.showFormTemplate}}
           @label={{this.templateTypeToggleLabel}}
+          @state={{this.showFormTemplate}}
           {{on "click" this.toggleTemplateType}}
         />
       </div>
@@ -134,9 +134,9 @@ export default class CategoryTopicTemplateEditor extends Component {
       {{#if this.showFormTemplate}}
         <div class="control-group">
           <FormTemplateChooser
-            @value={{@category.form_template_ids}}
-            @onChange={{this.handleFormTemplateChange}}
             class="select-category-template"
+            @onChange={{this.handleFormTemplateChange}}
+            @value={{@category.form_template_ids}}
           />
 
           <p class="select-category-template__info desc">
@@ -151,16 +151,16 @@ export default class CategoryTopicTemplateEditor extends Component {
         </div>
       {{else}}
         <DEditor
-          @value={{this.topicTemplate}}
-          @showLink={{this.showInsertLinkButton}}
           @change={{this.handleTopicTemplateChange}}
+          @showLink={{this.showInsertLinkButton}}
+          @value={{this.topicTemplate}}
         />
       {{/if}}
     {{else}}
       <DEditor
-        @value={{this.topicTemplate}}
-        @showLink={{this.showInsertLinkButton}}
         @change={{this.handleTopicTemplateChange}}
+        @showLink={{this.showInsertLinkButton}}
+        @value={{this.topicTemplate}}
       />
     {{/if}}
   </template>

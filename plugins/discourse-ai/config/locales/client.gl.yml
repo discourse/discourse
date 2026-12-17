@@ -8,6 +8,10 @@ gl:
   admin_js:
     admin:
       dashboard:
+        ask_ai:
+          date: "Data"
+          outcomes:
+            failed: "Fallou"
         reports:
           filters:
             sort_by:
@@ -36,11 +40,36 @@ gl:
             canned_reply:
               label: "Responder"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Lixo"
+      review_bulk:
+        refresh: "Actualizar"
+        columns:
+          user: "Usuario"
+          reason: "Motivo"
+          created: "Creado"
+          status: "Estado"
+      review_scan:
+        pagination:
+          previous: "Anterior"
+          next: "Seguinte"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
         error: "Erro"
         response: "Resposta"
+      post_image_captions:
+        image_descriptions:
+          apply: "Aplicar"
+      discourse_workflows:
+        ai_tool:
+          list_item: "Elemento da listaxe"
+        classify:
+          text: "Texto"
+          upload_ids: "Imaxes"
+          name: "Nome"
+          type: "Tipo"
+          type_score: "Puntuación"
       ai_tool_approval:
         loading: "Cargando..."
         tool: "Acción"
@@ -52,20 +81,26 @@ gl:
       llm_selector:
         none: "Ningunha"
       features:
-        disabled: "(desactivado)"
-        groups: "Grupos:"
+        table:
+          status: "Estado"
+          enabled: "Activado"
+          groups: "Grupos"
+        chatbot:
+          places:
+            none: "Non dispoñíbel"
         no_groups: "Ningunha"
         edit: "Configuración"
-        expand_list:
-          one: "(%{count} máis)"
-          other: "(%{count} máis)"
         nav:
           enabled: "Activado"
         filters:
-          all: "Todas"
           reset: "Restabelecer"
+        sentiment:
+          enabled: "Activado"
         search:
           name: "Buscar"
+        review_queue:
+          setting_groups:
+            settings: "Configuración"
         image_caption:
           setting_groups:
             settings: "Configuración"
@@ -75,7 +110,17 @@ gl:
         select_option: "Seleccione unha opción..."
       translations:
         title: "Traducións"
-        category_scope: "Categorías"
+        settings:
+          ai_translation_category_scope:
+            label: "Categorías"
+          ai_translation_personal_messages:
+            choices:
+              none: "Ningunha"
+              all: "Todas"
+          content_localization_language_switcher:
+            choices:
+              none: "Ninguén"
+              all: "Todos"
         model_progress:
           detail:
             columns:
@@ -90,6 +135,8 @@ gl:
               title: "Categorías"
             tag:
               title: "Etiquetas"
+        admin_actions:
+          enabled: "Activado"
         stats:
           eta_minutes:
             one: "%{count} minuto"
@@ -106,6 +153,8 @@ gl:
             other: "%{count} publicacións"
       spam:
         short_title: "Lixo"
+        no_llm_selected: "Ningunha"
+        no_decision_model_selected: "Ningunha"
         enable: "Activar"
         test_modal:
           spam: "Lixo"
@@ -122,8 +171,6 @@ gl:
         successful: "Feito"
         failed: "Fallou"
         unknown: "Descoñecido"
-        topic_id: "ID do tema"
-        post_id: "ID da publicación"
         time: "Hora"
         when: "Cando"
         request: "Petición"
@@ -135,8 +182,7 @@ gl:
         post_short: "Publicación %{id}"
         duration: "Duración"
         actions: "Accións"
-        filters:
-          title: "Filtros"
+        view_details: "Detalles"
         periods:
           custom: "Personalizado"
         detail:
@@ -148,6 +194,34 @@ gl:
           deleted_stage: "Eliminado"
           save: "Gardar"
       ai_agent:
+        external:
+          replies: "Réplicas:"
+          access: "Acceso"
+          status: "Estado"
+          no_groups: "Ningunha"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
+          setup:
+            roles:
+              title:
+                admin: "Administrador"
+                moderator: "Moderador"
+        tool_groups:
+          moderation: "Moderación"
+          appearance: "Aparencia"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} máis"
+          fewer: "Amosar menos"
+        tools_modal:
+          description: "Descrición"
+          group: "Grupo"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionado"
+          mcp_server_assigned: "Asignado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -180,6 +254,8 @@ gl:
         name: "Nome"
         description: "Descrición"
         summary: "Resumo"
+        select_credential: "seleccionar"
+        done: "Feito"
         save: "Gardar"
         remove_parameter: "Retirar"
         parameter_required: "Obrigatorio"
@@ -194,6 +270,55 @@ gl:
         edit: "Editar"
         delete: "Eliminar"
         embedding: "Incorporando"
+      concepts:
+        edit: "Editar"
+        seed:
+          refresh: "Actualizar"
+        delete: "Eliminar"
+        columns:
+          status: "Estado"
+          topics: "Temas"
+          posts: "Publicacións"
+        statuses:
+          active: "Activo"
+        form:
+          name: "Nome"
+          description: "Descrición"
+          status: "Estado"
+        shared_topics_count:
+          one: "%{count} tema"
+          other: "%{count} temas"
+        tagged_topics: "Temas etiquetados"
+        topic_columns:
+          topic: "Tema"
+          primary: "Primario"
+          relevance: "Relevancia"
+        primary_badge: "Primario"
+        promote_to_tag:
+          tag_name: "Nome da etiqueta"
+        activity:
+          views: "Visualizacións"
+          posts: "Publicacións"
+          topics: "Temas"
+          neutral: "Neutro"
+          top_topics: "Temas destacados"
+          participant_posts:
+            one: "%{count} publicación"
+            other: "%{count} publicacións"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Amosar"
+      decision_models:
+        no_preset: "Ningunha"
+        display_name: "Nome"
+        provider: "Fornecedor"
+        edit: "Editar"
+        delete: "Eliminar"
       mcp_servers:
         name: "Nome"
         description: "Descrición"
@@ -207,6 +332,15 @@ gl:
         delete: "Eliminar"
         tools_modal:
           required: "Obrigatorio"
+      models:
+        name: "Nome"
+        type: "Tipo"
+        provider: "Fornecedor"
+        edit: "Editar"
+        types:
+          embedding: "Incorporando"
+        filters:
+          all: "Todos os tipos"
       llms:
         display_name: "Nome"
         provider: "Fornecedor"
@@ -256,6 +390,13 @@ gl:
         providers:
           google: "Google"
           fake: "Personalizado"
+      ai_artifact:
+        editor:
+          version: "Versión"
+          default: "Predeterminado"
+          apply: "Aplicar"
+        share: "Compartir"
+        filter_all: "Todas"
       ai_bot:
         debug_ai_modal:
           duration_label: "Duración:"
@@ -279,9 +420,21 @@ gl:
             tag: "Etiqueta"
           table:
             total_count: "Total"
+      summarization:
+        chat:
+          panel_title: "Resumo"
+      ai_search:
+        related_replies:
+          one: "%{count} resposta"
+          other: "%{count} repostas"
+        tabs:
+          topics: "Temas"
+          messages: "Mensaxes"
       discobot_discoveries:
-        regular_results: "Temas"
-        collapse: "Pregar"
-        tooltip:
-          actions:
-            disable: "Desactivar"
+        legacy:
+          regular_results: "Temas"
+          collapse: "Pregar"
+          tooltip:
+            actions:
+              disable: "Desactivar"
+        search_messages: "Mensaxes"

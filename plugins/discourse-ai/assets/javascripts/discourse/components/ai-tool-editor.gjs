@@ -1,21 +1,21 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import BackButton from "discourse/components/back-button";
-import AiToolEditorForm from "./ai-tool-editor-form";
+import AiToolEditorForm from "./ai-tool-editor-form.gjs";
 
 export default class AiToolEditor extends Component {
   @service store;
 
   get selectedPreset() {
-    if (!this.args.selectedPreset) {
-      return this.args.presets.find((item) => item.preset_id === "empty_tool");
-    }
-
-    return this.args.presets.find(
-      (item) => item.preset_id === this.args.selectedPreset
+    return (
+      this.args.presets.find(
+        (item) => item.preset_id === this.args.selectedPreset
+      ) ?? this.args.presets.find((item) => item.preset_id === "empty_tool")
     );
   }
 
+  @cached
   get editingModel() {
     if (this.args.model.isNew) {
       return this.store.createRecord("ai-tool", this.selectedPreset);
@@ -26,17 +26,22 @@ export default class AiToolEditor extends Component {
 
   <template>
     <BackButton
-      @route="adminPlugins.show.discourse-ai-tools"
       @label="discourse_ai.tools.back"
+      @route="adminPlugins.show.discourse-ai-tools"
     />
 
-    <AiToolEditorForm
-      @model={{@model}}
-      @tools={{@tools}}
-      @secrets={{@secrets}}
-      @editingModel={{this.editingModel}}
-      @isNew={{@model.isNew}}
-      @selectedPreset={{this.selectedPreset}}
-    />
+    {{#each (array @model) as |model|}}
+      {{#each (array this.selectedPreset)}}
+        <AiToolEditorForm
+          @editingModel={{this.editingModel}}
+          @isNew={{@model.isNew}}
+          @llms={{@llms}}
+          @model={{model}}
+          @secrets={{@secrets}}
+          @settings={{@settings}}
+          @tools={{@tools}}
+        />
+      {{/each}}
+    {{/each}}
   </template>
 }

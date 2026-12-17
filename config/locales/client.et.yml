@@ -6,6 +6,17 @@
 
 et:
   js:
+    code_editor:
+      search:
+        next: "Järgmine"
+        previous: "Eelmine"
+        close: "Sulge"
+      fold:
+        to: "kellele"
+      liquid:
+        sections:
+          tags: "sildid"
+          filters: "Filtrid"
     user_api_key:
       authorize: "Autoriseeri"
       deny: "Loobu"
@@ -20,7 +31,9 @@ et:
         failed: "ebaõnnestunud"
     access_control:
       manage:
+        access_permission_owner: "Omanik"
         access_permission_remove: "Eemalda"
+        grantee_removed: "Eemaldatud %{name}"
     number:
       format:
         separator: "."
@@ -138,7 +151,6 @@ et:
     date_range_picker:
       apply: "Rakenda"
     share:
-      topic_html: 'Teema: <span class="topic-title">%{topicTitle}</span>'
       close: "Sulge"
       facebook: "Jaga Facebookis"
       email: "Jaga e-kirjaga"
@@ -176,6 +188,10 @@ et:
         enabled: "Tehtud bänneriks %{when}. Seda kuvatakse iga lehe ülaosas, kuni kasutaja selle eemaldab."
         disabled: "Bänner eemaldatud %{when}. Seda ei kuvata enam iga lehe ülaosas."
     topic_admin_menu: "teema toimingud"
+    reorder:
+      removed: "Eemaldatud %{label}"
+      move_to: "liiguta"
+      position: "%{position} %{total}-st"
     emails_are_disabled: "Kõik väljuvad meilid on administraatori poolt blokeeritud. Ühtegi teavitust meili teel ei saadeta."
     software_update_prompt:
       dismiss: "Ignoreeri"
@@ -250,9 +266,6 @@ et:
     max_of_count:
       one: "maksimum %{count}-st"
       other: "maksimum %{count}-st"
-    character_count:
-      one: "%{count} sümbol"
-      other: "%{count} sümbolit"
     related_messages:
       title: "Seotud sõnumid"
       pill: "Seotud sõnumid"
@@ -260,18 +273,13 @@ et:
       title: "Uued ja lugemata teemad"
       pill: "Soovitatud"
       pm_title: "Soovitatud sõnumid"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Tagasi"
     design_wizard:
       back: "Tagasi"
       next: "Järgmine"
       sections:
-        theme: "Kujundusteema"
         homepage: "Avaleht"
-      colors:
-        light: "Hele"
-        dark: "Tume"
+      fonts:
+        base_font: "Sisu"
       homepage:
         topics: "Teemasid"
         categories: "Liigid"
@@ -393,9 +401,9 @@ et:
       title:
         search: "Otsi teemat"
         placeholder: "kirjuta siia teema pealkiri, URL või ID"
+    dsa_statements:
+      category: "Kategooriad"
     review:
-      explain:
-        total: "Kokku"
       revise_and_reject_post:
         reason: "Põhjus"
         send_pm: "Saada PM"
@@ -476,6 +484,8 @@ et:
       context_question:
         delimiter: "või"
       types:
+        reviewable_flagged_profile:
+          noun: "profiil"
         reviewable_flagged_post:
           noun: "postitus"
         reviewable_queued_topic:
@@ -493,6 +503,9 @@ et:
       user_label: "Kasutaja"
       timeline:
         target_deleted: "Postitus kustutatud"
+      author_penalty:
+        toast:
+          undo: "Ennista"
       notes:
         delete: "Kustuta"
       topic_label: "Teema"
@@ -834,6 +847,19 @@ et:
       edit: "Muuda eelistusi"
       new_private_message: "Uus sõnum"
       private_message: "Sõnum"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Külastusi"
+        visit_days:
+          one: "%{formatted_number} päev"
+          other: "%{formatted_number} päeva"
+        replies: "Vastused"
+        more_groups: "+%{count} veel"
+        featured_topic_replies:
+          one: "%{formatted_number} vastus"
+          other: "%{formatted_number} vastust"
       private_messages: "Sõnumid"
       upcoming_changes:
         for_user:
@@ -906,7 +932,6 @@ et:
       admin: "%{user} on adminn"
       moderator_tooltip: "See kasutaja on moderaator"
       admin_tooltip: "See kasutaja on adminn"
-      silenced_tooltip: "See kasutaja on vaigistatud"
       suspended_notice: "Selle kasutaja ligipääs on ajutiselt peatatud kuni %{date}."
       suspended_permanently: "Selle kasutaja konto on peatatud."
       suspended_reason: "Põhjus:"
@@ -955,6 +980,12 @@ et:
       tracked_topics_link: "Näita"
       automatically_unpin_topics: "Eemalda lõppu jõudmisel teemadelt automaatselt esiletõstmise märgistus"
       apps: "Äpid"
+      mcp_authorizations:
+        details: "Üksikasjad"
+        never: "Mitte kunagi"
+        status: "Staatus"
+        statuses:
+          active: "Aktiivne"
       revoke_access: "Tühista ligipääs"
       undo_revoke_access: "Tühista ligipääsu tühistamine"
       api_approved: "Heakskiidetud:"
@@ -1472,6 +1503,8 @@ et:
       shift: "Shift"
       ctrl: "Ctrl"
       alt: "Alt"
+      delete: "Kustuta"
+      home: "Avaleht"
     category_row:
       subcategories: "+ Alamkategooriad"
     select_kit:
@@ -1502,12 +1535,17 @@ et:
       default: Kohandatud emodži
     filter_controls:
       reset: "Nulli"
+      sort_label: "Järjesta"
     shared_drafts:
       destination_category: "Sihtkategooria"
     composer:
       emoji: "Emodži :)"
       more_emoji: "rohkem…"
       options: "Suvandid"
+      ai_content:
+        code: "Kood"
+        quote: "Tsitaat"
+        details: "Üksikasjad"
       whisper: "sosista"
       unlist: "eemaldatud"
       add_warning: "See on ametlik hoiatus."
@@ -1527,8 +1565,7 @@ et:
       create_whisper: "Sosistamine"
       create_shared_draft: "Loo jagatud mustand"
       edit_shared_draft: "Muuda jagatud mustandit"
-      title_placeholder: "Kuidas seda vestlust ühe lausega kirjeldada?"
-      title_placeholder_redesign: "Pealkiri"
+      title_placeholder: "Pealkiri"
       title_or_link_placeholder: "Kirjuta pealkiri või kleebi link siia"
       edit_reason_placeholder: "Miks sa seda muudad?"
       topic_featured_link_placeholder: "Järgi pealkirjas näidatud viidet."
@@ -1652,6 +1689,7 @@ et:
       categories: "Kategooriad"
       tags: "Sildid"
       type:
+        default: "Postitust"
         users: "Kasutajaid"
         categories: "Kategooriad"
       context:
@@ -1737,8 +1775,6 @@ et:
         toggle: "lülita teemade massiline äramärkimine ümber"
         actions: "Masstoimingud"
         move_messages_to_inbox: "Liiguta sisendkausta"
-        change_notification_level: "Muuda teavituste taset"
-        choose_new_category: "Vali teemadele uus kategooria:"
         progress:
           one: "Edenemine: <strong>%{count}</strong> teema"
           other: "Edenemine: <strong>%{count}</strong> teemat"
@@ -1780,15 +1816,19 @@ et:
         one: "%{count} vastus"
         other: "%{count} vastust"
       collapse: "Ahenda"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Esiletõstetud"
+        replies_count:
+          one: "%{count} vastus"
+          other: "%{count} vastust"
       no_replies: "Veel ei ole vastuseid."
       ignored_post_placeholder: "[ignoreeritud]"
       pinned_reply: "Esiletõstetud"
     share_target:
       new_message: "Uus sõnum"
     topic:
-      filter_to:
-        one: "%{count} postitus teemas"
-        other: "%{count} postitust teemas"
       create: "Uus teema"
       open_draft: "Ava mustand"
       private_message: "Alusta sõnumit"
@@ -1883,7 +1923,7 @@ et:
         back_description: "Mine tagasi oma viimase lugemata postituse juurde"
         replies_short: "%{current} / %{total}"
       progress:
-        title: teema edenemine
+        title: "teema edenemine"
         jump_prompt_or: "või"
       notifications:
         title: muuda, kui tihti sind sellest teemast teavitatakse
@@ -2073,10 +2113,8 @@ et:
           label: "valitud"
           title: "Klõpsa postituse valikust eemaldamiseks"
         select_replies:
-          label: "vali +vastused"
           title: "Lisa postitus ja kõik selle vastused valikusse"
         select_below:
-          label: "vali +allpool"
           title: "Lisa postitus ja kõik sellest allpool olev valikusse"
         delete: kustuta valitud
         cancel: tühista valimine
@@ -2100,7 +2138,6 @@ et:
       reply_as_new_private_message: "Vasta uue sõnumina samadele adressaatidele"
       continue_discussion: "Jätkates vestlust viitelt %{postLink}:"
       follow_quote: "mine tsiteeritud postituse juurde"
-      show_full: "Näita kogu postitust"
       show_hidden: "Vaata eiratud sisu."
       collapse: "ahenda"
       expand_collapse: "laienda/ahenda"
@@ -2199,13 +2236,14 @@ et:
           one: "Kas oled sa kindel, et soovid selle postituse kustutada?"
           other: "Kas oled sa kindel, et soovid need %{count} postitust kustutada?"
       revisions:
+        visibility:
+          hidden:
+            title: "Peidetud"
         controls:
           first: "Esimene redaktsioon"
           previous: "Eelmine redaktsioon"
           next: "Järgmine redaktsioon"
           last: "Viimane redaktsioon"
-          hide: "Peida redaktsioon"
-          show: "Näita redaktsiooni"
           edit_wiki: "Muuda vikit"
           edit_post: "Muuda postitust"
         displays:
@@ -2242,7 +2280,7 @@ et:
     category:
       none: "(kategooria puudub)"
       all: "Kõik kategooriad"
-      choose: "Kategooria&hellip;"
+      choose: "Kategooria…"
       edit: "Muuda"
       edit_dialog_title: "Muuda: %{categoryName}"
       view: "Vaata teemasid kategoorias"
@@ -2265,22 +2303,18 @@ et:
       save_error: Kategooria salvestamisel tekkis viga.
       validations:
         icon_required: "Vali ikoon."
+      icon_search_placeholder: "Otsi..."
       description: "Kirjeldus"
-      icon: "Ikoon"
-      emoji: "Emotikon"
       background_color: "Värv"
       color_validations:
         cant_be_empty: "ei tohi olla tühi"
       styles:
         icon: "Ikoon"
         emoji: "Emotikon"
-        options:
-          icon: "Ikoon"
-          emoji: "Emotikon"
-      color_placeholder: "Mis tahes veebivärv"
       delete_confirm: "Kas oled kindel, et soovid selle kategooria kustutada?"
       delete_error: "Kategooria kustutamisel tekkis viga."
       no_description: "Palun lisa sellele kategooriale kirjeldus."
+      latest_topics: "Viimased teemad"
       already_used: "Teine kategooria juba kasutab seda värvi"
       security: "Turve"
       permissions:
@@ -2379,6 +2413,8 @@ et:
         left:
           one: "%{count} jäänud"
           other: "%{count} jäänud"
+    flagging_profile:
+      action: "Tähis"
     flagging_topic:
       action: "Tähista teema"
       notify_action: "Sõnum"
@@ -2449,6 +2485,7 @@ et:
       with_topics: "%{filter} teemat"
       with_category: "%{filter} %{category} teemat"
       filter:
+        reset: "nulli"
         button:
           label: "Filter"
       latest:
@@ -2569,9 +2606,6 @@ et:
       admin:
         title: "Adminn"
     badges:
-      earned_n_times:
-        one: "Teenis selle märgise %{count} kord"
-        other: "Teenis selle märgise %{count} korda"
       granted_on: "Märgistatud %{date}"
       title: Märgised
       badge_count:
@@ -2661,6 +2695,12 @@ et:
       back: "Tagasi"
       share: "Jaga"
       dismiss: "Ignoreeri"
+    mobile_tab_bar:
+      new_topic: "Uus teema"
+      create: "Loo"
+      more: "Veel"
+      back: "Tagasi"
+      topics: "Teemasid"
     safe_mode:
       enabled: "Kaitstud režiim on aktiivne, väljumiseks sulge see brauseri aken."
     pause_notifications:
@@ -2756,15 +2796,6 @@ et:
         type_mismatch:
           default: "Palun sisesta korrektne väärtus."
           email: "Sisesta palun korrektne meiliaadress."
-    table_builder:
-      edit:
-        modal:
-          cancel: "tühista"
-          create: "Salvesta"
-          reason: "Miks sa seda muudad?"
-      spreadsheet:
-        show: "Näita"
-        about: "Teave"
     filter:
       description:
         yesterday: "Eile"
@@ -2773,6 +2804,36 @@ et:
         multi_tag:
           default: "%{tags}-ga sildistatud teemad"
         categories: "Kõik kategooriad"
+    command_center:
+      back_to_parent: "Tagasi"
+      groups:
+        recent: "Viimased"
+        navigation: "Navigatsioon"
+        user: "Konto"
+        categories: "kategooriad"
+        tags: "sildid"
+        users: "Kasutajad"
+        groups: "Rühmad"
+        topics: "Teemasid"
+        admin: "Adminn"
+        search: "Otsi"
+      scopes:
+        admin: "Adminn"
+      actions:
+        create_topic: "Uus teema"
+        log_out: "Logi välja"
+        reply_to_topic: "Vasta teemale"
+        tracking_watching: "Vaatlemine"
+        tracking_tracking: "Jälgimine"
+        tracking_regular: "Püsiliige"
+        tracking_muted: "Vaigistatud"
+      subtitles:
+        category: "Kategooriad"
+        user: "Kasutaja"
+        group: "Rühm"
+        admin_page: "Adminn"
+        admin_theme: "Kujundusteema"
+        active: "Aktiivne"
   admin_js:
     settings: "Sätted"
     admin:
@@ -2787,6 +2848,11 @@ et:
         group_traffic: "Liiklus"
         group_members: "Liikmed"
         group_other: "Muu"
+        related_items:
+          users:
+            title: "Kasutajad"
+          labels:
+            user: "Kasutaja"
       config_sections:
         account:
           title: "Konto"
@@ -2800,10 +2866,10 @@ et:
           title: "Pistikprogrammid"
       upcoming_changes:
         name: "Nimi"
-        enabled: "Sisse lülitatud"
+        enabled: "Sisse lülitatud?"
+        feedback: "Tagasiside"
+        settings: "Seaded"
         preview: "Eelvaade"
-        enabled_for_options:
-          everyone: "Kõik"
         impact_roles:
           admins: "Adminnid"
           moderators: "Moderaatorid"
@@ -2818,9 +2884,64 @@ et:
           impact_role_admins: "Adminnid"
           impact_role_moderators: "Moderaatorid"
           impact_role_staff: "Meeskond"
+        sort:
+          status: "Staatus"
+          name: "Nimi"
       config:
         developer:
           title: "Arendaja"
+        mcp:
+          tabs:
+            access: "Juurdepääs"
+            activity: "Aktiivsus"
+          overview:
+            status: "Staatus"
+          access:
+            title: "Juurdepääs"
+            group: "Rühm"
+            groups: "Rühmad"
+            actions: "Tegevused"
+            edit: "Muuda"
+            delete: "Kustuta"
+          primitives:
+            group_by_options:
+              provider: "Teenusepakkuja"
+              kind: "Tüüp"
+            provider: "Teenusepakkuja"
+            kind: "Tüüp"
+          clients:
+            actions: "Tegevused"
+            block: "Blokeeri"
+            presets:
+              custom: "Individuaalne"
+            automatic: "Automaatne"
+          authorizations:
+            user: "Kasutaja"
+            status: "Staatus"
+            actions: "Tegevused"
+          activity:
+            time: "Aeg"
+            user: "Kasutaja"
+          values:
+            server_status:
+              disabled: "Välja lülitatud"
+            client_trust:
+              approved: "Heakskiidetud"
+            authorization_status:
+              active: "Aktiivne"
+            activity_outcome:
+              success: "Korras"
+              error: "Viga"
+            primitive_state:
+              enabled: "Sisse lülitatud"
+              disabled: "Välja lülitatud"
+            primitive_risk:
+              moderation: "Modereerimine"
+            filter:
+              all: "Kõik"
+          never: "Mitte kunagi"
+          actions:
+            revoke: "Tühista "
         emojis:
           title: "Emotikon"
         flags:
@@ -2863,8 +2984,6 @@ et:
           title: "Turve"
         spam:
           title: "Spämm"
-        user_api:
-          title: "Kasutaja API"
         dashboard:
           title: "Armatuurlaud"
         users:
@@ -2909,8 +3028,6 @@ et:
           title: "Komponendid"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Passiivsetele kasutajatele meilitud saadetiste sisu eelvaatlus"
             templates:
               title: "Mallid"
         email_logs:
@@ -2951,39 +3068,15 @@ et:
           anonymous_human: "Anonüümne"
       dashboard:
         title: "Armatuurlaud"
-        last_updated: "Töölauda on uuendatud:"
         version: "Versioon"
         up_to_date: "Oled ajakohane!"
         updates_available: "Uuendused on saadaval."
-        no_check_performed: "Uuenduste kontrolli pole tehtud. Kontrolli, et Sidekiq töötab."
-        stale_data: "Uuenduste kontrolli pole ammu tehtud. Kontrolli, et Sidekiq töötab."
-        installed_version: "Paigaldatud"
-        github: "GitHub"
         dismiss_notice: "Ignoreeri"
         new_features:
           learn_more: "Uuri veel..."
-        last_checked: "Viimati kontrollitud"
         refresh_problems: "Värskenda"
-        no_problems: "Probleeme ei tuvastatud."
-        moderators: "Moderaatorid:"
-        admins: "Adminnid:"
-        silenced: "Vaigistatud:"
-        suspended: "Peatatud:"
-        private_messages_short: "Sõnumid"
-        private_messages_title: "Sõnumid"
-        mobile_title: "Mobiil"
         uploads: "Üleslaadimised"
         backups: "Varukoopiad"
-        traffic_short: "Liiklus"
-        traffic: "Rakenduse veebipäringud"
-        page_views: "Vaatamisi"
-        page_views_short: "Vaatamisi"
-        show_traffic_report: "Näita liikluse detailraportit"
-        moderators_activity: Modereerimise tegevus
-        all_reports: "Kõik aruanded"
-        general_tab: "Üldine"
-        moderation_tab: "Modereerimine"
-        security_tab: "Turve"
         report_filter_any: "iga"
         disabled: Välja lülitatud
         sections:
@@ -2995,6 +3088,8 @@ et:
               share: "Jaga"
             whos_posting:
               staff: "Meeskond"
+              modal:
+                apply: "Salvesta"
             trust_level_pipeline:
               trust_levels:
                 "0": "Uus"
@@ -3007,6 +3102,9 @@ et:
             table:
               searches: "Otsingud"
               status: "Staatus"
+          system:
+            title: "Süsteem"
+            status: "Staatus"
         reports_section:
           header_action: "Halda"
           no_data: "Pole andmeid, mida näidata"
@@ -3017,8 +3115,7 @@ et:
         site_traffic:
           series:
             anonymous: "Anonüümne"
-        period:
-          custom: "Individuaalne"
+          crawler_learn_more: "Uuri veel"
         reports:
           today: "Täna"
           yesterday: "Eile"
@@ -3036,6 +3133,13 @@ et:
           weekly: Iganädalaselt
           groups: "Kõik rühmad"
           no_data: "Pole andmeid, mida näidata."
+          posters_by_member_type_members:
+            users_count:
+              one: "%{count} kasutaja"
+              other: "%{count} kasutajat"
+            posts_count:
+              one: "%{count} postitus"
+              other: "%{count} postitust"
           sort_ascending: "ülenev"
           sort_descending: "alanev"
           filters:
@@ -3095,7 +3199,6 @@ et:
         save: "Salvesta"
         cancel: "Tühista"
         continue: "Jätka"
-        copy_key: "Kopeeri"
         revoke: "Tühista "
       api:
         generate_master: "Genereeri API peavõti"
@@ -3108,6 +3211,9 @@ et:
         show_details: Üksikasjad
         description: Kirjeldus
         save: Salvesta
+        never_expires: Mitte kunagi
+        expiry:
+          never: Mitte kunagi
         continue: Jätka
         scopes:
           action: Tegevus
@@ -3291,7 +3397,6 @@ et:
           label: "Laadi üles"
           title: "Laadi varukoopia üles sellesse instantsi"
           uploading: "Laadin üles..."
-          error: "Faili '%{filename}' üleslaadimisel tekkis viga: %{message}"
         settings: "Sätted"
         operations:
           failed: "Toiming %{operation} ebaõnnestus. Kontrolli logisid."
@@ -3377,10 +3482,10 @@ et:
           theme_components: "Kujunduse osad"
           convert: "Konverdi"
           cancel: "Tühista"
-          collapse: Ahenda
           uploads: "Üleslaadimised"
           add_upload: "Lisa üleslaadimine"
           upload: "Laadi üles"
+          leave: "Lahku"
           installed: "Paigaldatud"
           install_popular: "Populaarsed"
           about_theme: "Teave"
@@ -3395,6 +3500,7 @@ et:
             text: "Pärast päist"
           footer:
             text: "Jalus"
+          email: "E-post"
           embedded_scss:
             text: "Sängitatud CSS"
           all_filter: "Kõik"
@@ -3461,14 +3567,15 @@ et:
         user: "Kasutaja"
         test_email_address: "testitav meiliaadress"
         sent_test: "saadetud!"
-        preview_digest_desc: "Passiivsetele kasutajatele meilitud saadetiste sisu eelvaatlus."
+        preview_types:
+          digest: "Kokkuvõte"
+        preview_subject: "Teema"
         refresh: "Värskenda"
         send_digest_label: "Saada see tulemus:"
         send_digest: "Saada"
         format: "Formaat"
         html: "html"
         text: "tekst"
-        no_result: "Referaadile ei leitud ühtegi tulemust."
         incoming_emails:
           from_address: "Kellelt"
           to_addresses: "Kellele"
@@ -3532,6 +3639,7 @@ et:
           modal_title: "Detailid"
           no_previous: "Varasem väärtus puudub."
           deleted: "Uus väärtus puudub. Kirje kustutati."
+          api_key_allowed_ips_none: "Pole"
           actions:
             delete_user: "kustuta kasutaja"
             change_trust_level: "muuda usaldustaset"
@@ -3647,11 +3755,19 @@ et:
               key: "maksimum"
             type:
               key: "tüüp"
+        localizations:
+          unknown_source_language: "Teadmata"
       impersonate:
         title: "Kehasta"
         help: "Kasuta seda töövahendit kasutajakonto ülevõtmiseks silumise eesmärgil. Tühistamiseks pead välja logima."
         not_found: "Seda kasutajat ei leitud."
         invalid: "Vabandust, ent sa ei saa selle kasutajana esineda."
+      bot_roles:
+        timeframe:
+          day: "1 päev"
+          week: "1 nädal"
+          custom: "Vali kuupäev ja kellaaeg"
+          forever: "Igavesti"
       users:
         title: "Kasutajad"
         create: "Lisa adminnkasutaja"
@@ -3679,6 +3795,9 @@ et:
         activation_filter:
           activated: "Aktiveeritud"
         approved: "Heakskiidetud?"
+        bots:
+          name: "Nimi"
+          username: "Kasutajanimi"
         titles:
           active: "Aktiivsed kasutajad"
           pending: "Kasutajad kontrolli ootel"
@@ -3715,7 +3834,6 @@ et:
         admin: "Adminn?"
         suspended: "Peatatud?"
         staged: "Ettevalmistamisel?"
-        show_admin_profile: "Adminn"
         show_public_profile: "Näita avalikku profiili"
         action_logs: "Toimingute logi"
         ip_lookup: "IP otsimine"
@@ -3791,9 +3909,7 @@ et:
         suspend_modal_title: "Peata kasutaja"
         trust_level_2_users: "Kasutajad usaldustasemel 2"
         trust_level_3_requirements: "Usaldustaseme 3 nõuded"
-        trust_level_locked_tip: "usaldustase on lukustatud, süsteem ei eduta ega alanda kasutajat."
-        lock_trust_level: "Lukusta usaldustase"
-        unlock_trust_level: "Eemalda usaldustaseme lukustus"
+        trust_level_automatic: "Automaatne"
         silenced_count: "Vaigistatud"
         suspended_count: "Peatatud"
         other_matches_list:
@@ -3864,12 +3980,13 @@ et:
           confirm: "Kinnitus"
           dropdown: "Rippmenüü"
       site_text:
-        search: "Otsi teksi, mida soovid muuta"
+        search_label: "Otsi"
+        preview:
+          default: "Vaikimisi"
+        theme_disabled: "Välja lülitatud"
+        filters: "Filtrid"
         edit: "Muuda"
-        revert: "Pööra tagasi muudatused"
         revert_confirm: "Kas oled kindel, et soovid enda muudatused tagasi pöörata?"
-        go_back: "Tagasi otsingusse"
-        recommended: "Soovitame järgnevat teksti oma vajadustele vastavalt kohandada:"
         show_overriden: "Näita vaid käsitsi muudetuid"
         outdated:
           dismiss: "Ignoreeri"
@@ -3882,6 +3999,33 @@ et:
       site_settings:
         nav_title: "Sätted"
         no_results: "Ei leidnud midagi."
+        sections:
+          ungrouped: "Muu"
+        units:
+          days:
+            one: "päev"
+            other: "päeva"
+          hours:
+            one: "tund"
+            other: "tundi"
+          minutes:
+            one: "minut"
+            other: "minutit"
+          months:
+            one: "kuu"
+            other: "kuud"
+          percent:
+            one: "protsent"
+            other: "protsent"
+          posts:
+            one: "postitus"
+            other: "postitused"
+          topics:
+            one: "teema"
+            other: "teemasid"
+          users:
+            one: "kasutaja"
+            other: "kasutajad"
         clear_filter: "Puhasta"
         add_url: "lisa URL"
         add_host: "lisa teenusepakkuja"
@@ -3938,7 +4082,7 @@ et:
           modal_title: Märgiste rühmitamised
         granted_by: Märgistaja
         granted_at: Märgistuse aeg
-        reason_help: (Viide postitusele või teemale)
+        reason_help: Viide postitusele või teemale
         save: Salvesta
         delete: Kustuta
         delete_confirm: Kas oled kindel, et soovid selle märgise kustutada?

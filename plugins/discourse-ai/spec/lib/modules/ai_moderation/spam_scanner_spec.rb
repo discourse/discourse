@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseAi::AiModeration::SpamScanner do
+  fab!(:flagging_user) do
+    described_class.ensure_flagging_user!
+    described_class.flagging_user
+  end
   fab!(:moderator)
   fab!(:user) { Fabricate(:user, trust_level: TrustLevel[0]) }
   fab!(:topic)
@@ -17,6 +21,7 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
   end
 
   before do
+    SiteSetting.ai_spam_detection_user_id = flagging_user.id
     enable_current_plugin
     SiteSetting.ai_spam_detection_enabled = true
   end
@@ -108,6 +113,18 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     it "returns false for nil posts" do
       expect(described_class.should_scan_post?(nil)).to eq(false)
     end
+
+    it "returns false for posts with a missing user" do
+      post.association(:user).target = nil
+      post.association(:user).loaded!
+      expect(described_class.should_scan_post?(post)).to eq(false)
+    end
+
+    it "returns false for posts with a missing topic" do
+      post.association(:topic).target = nil
+      post.association(:topic).loaded!
+      expect(described_class.should_scan_post?(post)).to eq(false)
+    end
   end
 
   describe ".perform_scan" do
@@ -127,6 +144,38 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
   end
 
   describe ".perform_scan!" do
+    it "notifies admins when the provider has insufficient credits" do
+      model = Fabricate(:anthropic_model)
+      spam_setting.update!(llm_model: model)
+      stub_request(:post, model.url).to_return(
+        status: 400,
+        body: { error: { message: "Your credit balance is too low" } }.to_json,
+      )
+
+      expect { described_class.perform_scan!(post) }.to raise_error(
+        DiscourseAi::Completions::Endpoints::Base::CompletionFailed,
+      )
+
+      notice = AdminNotice.find_by(identifier: "ai_spam_scan_errors")
+      expect(notice).to be_present
+      expect(notice.priority).to eq("high")
+      expect(notice.message).to include("AI spam detection", "/admin/plugins/discourse-ai/ai-spam")
+      expect(AiSpamLog.where(post: post)).not_to exist
+    end
+
+    it "notifies admins when the provider rejects an invalid API key" do
+      stub_request(:post, llm_model.url).to_return(
+        status: 401,
+        body: { error: { message: "Invalid API key" } }.to_json,
+      )
+
+      expect { described_class.perform_scan!(post) }.to raise_error(
+        DiscourseAi::Completions::Endpoints::Base::CompletionFailed,
+      )
+
+      expect(AdminNotice.where(identifier: "ai_spam_scan_errors")).to exist
+    end
+
     it "creates spam log entry when scanning post" do
       expect do
         DiscourseAi::Completions::Llm.with_prepared_responses(
@@ -135,8 +184,92 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       end.to change { AiSpamLog.count }.by(1)
     end
 
+    it "uses the configured agent's updated default model for spam scans" do
+      updated_model = Fabricate(:fake_model)
+      spam_setting.ai_agent.update!(default_llm_id: updated_model.id)
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [{ spam: false }],
+        llm: updated_model,
+      ) { described_class.perform_scan!(post) }
+
+      expect(AiSpamLog.find_by!(post: post).llm_model_id).to eq(updated_model.id)
+    end
+
     it "does nothing when disabled" do
       SiteSetting.ai_spam_detection_enabled = false
+      expect { described_class.perform_scan!(post) }.not_to change { AiSpamLog.count }
+    end
+  end
+
+  describe ".perform_scan! with a decision model" do
+    fab!(:decision_model) { Fabricate(:decision_model, id: -1) }
+
+    before { spam_setting.update!(decision_model:) }
+
+    def scan_with(probability, llm_responses: [])
+      DiscourseAi::Decisions.with_canned_answers(spam: probability) do |canned|
+        DiscourseAi::Completions::Llm.with_prepared_responses(llm_responses) do |_, _, prompts|
+          described_class.perform_scan!(post, triggering_user_id: post.user_id)
+          [canned.calls, prompts]
+        end
+      end
+    end
+
+    it "flags confident spam without asking the LLM" do
+      decision_calls, prompts = scan_with(0.95)
+
+      log = AiSpamLog.find_by!(post:)
+      expect([log.is_spam, log.spam_probability, log.decision_model_id, log.llm_model_id]).to eq(
+        [true, 0.95, decision_model.id, nil],
+      )
+      expect(log.reviewable).to be_present
+      expect(post.user.reload).to be_silenced
+      expect(prompts).to be_empty
+      expect(decision_calls.first[:questions].first.instructions).to include("test instructions")
+    end
+
+    it "clears confident non-spam without asking the LLM" do
+      _, prompts = scan_with(0.01)
+
+      expect(AiSpamLog.find_by!(post:).is_spam).to eq(false)
+      expect(prompts).to be_empty
+    end
+
+    it "lets the LLM decide unsure posts and keeps the decision model's probability" do
+      scan_with(0.5, llm_responses: [{ spam: true, reason: "llm reason" }])
+
+      log = AiSpamLog.find_by!(post:)
+      expect([log.is_spam, log.reason, log.spam_probability, log.llm_model_id]).to eq(
+        [true, "llm reason", 0.5, llm_model.id],
+      )
+    end
+
+    it "lets the LLM decide when the decision model fails" do
+      stub_request(:post, decision_model.url).to_return(status: 400, body: "{}")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+        described_class.perform_scan!(post)
+      end
+
+      expect(AiSpamLog.find_by!(post:).llm_model_id).to eq(llm_model.id)
+    end
+
+    it "decides every post at one cutoff without an LLM" do
+      spam_setting.update!(llm_model: nil)
+
+      scan_with(0.6)
+      expect(AiSpamLog.find_by!(post:).is_spam).to eq(true)
+
+      AiSpamLog.delete_all
+      scan_with(0.4)
+      expect(AiSpamLog.find_by!(post:).is_spam).to eq(false)
+    end
+
+    it "skips the scan without an LLM once the decision model is out of credits" do
+      spam_setting.update!(llm_model: nil)
+      Fabricate(:decision_model_credit_allocation, decision_model:, daily_used: 10_000)
+
       expect { described_class.perform_scan!(post) }.not_to change { AiSpamLog.count }
     end
   end
@@ -300,6 +433,25 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       )
     end
 
+    it "clears the cached topic excerpts when hiding a first post" do
+      spam_post.sync_first_post_caches
+      topic_localization =
+        Fabricate(:topic_localization, topic: spam_post.topic, excerpt: "A localized excerpt")
+
+      described_class.hide_post(spam_post)
+
+      expect(spam_post.topic.reload.excerpt).to be_nil
+      expect(topic_localization.reload.excerpt).to be_nil
+    end
+
+    it "keeps the cached topic excerpt when hiding a reply" do
+      spam_post.sync_first_post_caches
+
+      expect { described_class.hide_post(second_spam_post) }.not_to change {
+        spam_post.topic.reload.excerpt
+      }
+    end
+
     it "doesn't hide the topic for non-first posts" do
       described_class.hide_post(second_spam_post)
 
@@ -332,9 +484,24 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
   describe "integration test" do
     fab!(:llm_model)
     let(:api_audit_log) { Fabricate(:api_audit_log) }
+
     fab!(:post_with_uploaded_image)
 
     before { Jobs.run_immediately! }
+
+    it "notifies moderators when the site asks to be notified about auto silences" do
+      SiteSetting.notify_mods_when_user_silenced = true
+
+      allow(GroupMessage).to receive(:create)
+
+      described_class.new_post(post)
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [{ spam: true, reason: "spam detected" }],
+      ) { post.rebake! }
+
+      expect(GroupMessage).to have_received(:create).at_least(:once)
+      expect(post.user.reload).to be_silenced
+    end
 
     it "can correctly run tests" do
       prompts = nil
@@ -360,6 +527,17 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
         end
 
       expect(result[:is_spam]).to eq(false)
+    end
+
+    it "tests with the spam detector agent before any spam settings are saved" do
+      spam_setting.destroy!
+
+      result =
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: true }]) do
+          described_class.test_post(post, llm_model:, decision_model: nil)
+        end
+
+      expect(result[:is_spam]).to eq(true)
     end
 
     it "correctly handles spam scanning" do
@@ -411,6 +589,9 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
 
       expect(log.reviewable).to be_present
       expect(log.reviewable.created_by_id).to eq(described_class.flagging_user.id)
+
+      expect(history.post_id).to eq(post.id)
+      expect(history.reviewable_id).to eq(log.reviewable.id)
 
       log.reviewable.perform(moderator, :disagree_and_restore)
 
@@ -538,5 +719,99 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     expect(context).to include("Registration Location: New York (ISP1)")
     expect(context).to include("Last Location: London (ISP2)")
     expect(context).to include(user.email)
+  end
+
+  describe "the :ai_spam_scanner_target_content_msg modifier" do
+    fab!(:post_with_upload) do
+      post = Fabricate(:post_with_uploaded_image, user: user, topic: topic)
+      # the core fabricator is not linking, so we need it linked to get uploads scanned
+      post.link_post_uploads
+      post
+    end
+
+    def register_modifier(plugin, modifier)
+      DiscoursePluginRegistry.register_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    def unregister_modifier(plugin, modifier)
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    it "sends the modified content to the LLM and logs it" do
+      plugin = Plugin::Instance.new
+      received_posts = []
+      modifier = ->(msg, post) do
+        received_posts << post
+        # the String content shape is exercised here too: msg.merge would fail otherwise
+        msg.merge(content: msg[:content].sub("cheapest flights", "[redacted]"))
+      end
+      register_modifier(plugin, modifier)
+
+      begin
+        post.update!(raw: "check out the cheapest flights now")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post)
+          expect(prompts.first.messages.last[:content]).to include("[redacted]")
+          expect(prompts.first.messages.last[:content]).not_to include("cheapest flights")
+        end
+
+        expect(received_posts).to eq([post])
+        payload = AiSpamLog.find_by!(post:).payload
+        expect(payload).to include("[redacted]")
+        expect(payload).not_to include("cheapest flights")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
+
+    it "lets a plugin drop uploads from the payload" do
+      plugin = Plugin::Instance.new
+      incoming = nil
+      modifier =
+        lambda do |msg, _post|
+          incoming = msg[:content]
+          msg.merge(content: Array(msg[:content]).first)
+        end
+      register_modifier(plugin, modifier)
+
+      begin
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post_with_upload)
+          expect(prompts.first.messages.last[:content]).to be_a(String)
+        end
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+
+      # the seam runs after the upload parts are appended, so a plugin can see and drop them
+      expect(incoming).to be_an(Array)
+      expect(incoming.first).to be_a(String)
+    end
+
+    it "applies the modifier to what test_post reports as the sent message" do
+      plugin = Plugin::Instance.new
+      modifier = ->(msg, _post) { msg.merge(content: "[redacted]") }
+      register_modifier(plugin, modifier)
+
+      begin
+        sent_message = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+          sent_message = described_class.test_post(post)[:sent_message]
+        end
+
+        expect(sent_message).to eq("[redacted]")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
   end
 end

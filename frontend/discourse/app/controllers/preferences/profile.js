@@ -17,6 +17,8 @@ export default class ProfileController extends Controller {
 
   calendarOptions = [
     { name: i18n("download_calendar.google"), value: "google" },
+    { name: i18n("download_calendar.outlook"), value: "outlook" },
+    { name: i18n("download_calendar.apple"), value: "apple" },
     { name: i18n("download_calendar.ics"), value: "ics" },
   ];
 
@@ -92,9 +94,9 @@ export default class ProfileController extends Controller {
       });
   }
 
-  @computed("currentUser.needs_required_fields_check")
+  @computed("model.isCurrent", "currentUser.needs_required_fields_check")
   get showEnforcedRequiredFieldsNotice() {
-    return this.currentUser?.needs_required_fields_check;
+    return this.model.isCurrent && this.currentUser.needs_required_fields_check;
   }
 
   @computed("model.user_option.default_calendar")
@@ -111,15 +113,6 @@ export default class ProfileController extends Controller {
       },
     });
     document.querySelector(".feature-topic-on-profile-btn")?.focus();
-  }
-
-  _missingRequiredFields(siteFields, userFields) {
-    return siteFields
-      .filter(
-        (siteField) =>
-          siteField.requirement === "for_all_users" && !userFields[siteField.id]
-      )
-      .map((field) => EmberObject.create({ field, value: "" }));
   }
 
   @action
@@ -144,24 +137,6 @@ export default class ProfileController extends Controller {
   }
 
   @action
-  _updateUserFields() {
-    const model = this.model,
-      userFields = this.userFields;
-
-    if (!isEmpty(userFields)) {
-      const modelFields = model.get("user_fields");
-      if (!isEmpty(modelFields)) {
-        userFields.forEach(function (uf) {
-          const value = uf.get("value");
-          modelFields[uf.get("field.id").toString()] = isEmpty(value)
-            ? null
-            : value;
-        });
-      }
-    }
-  }
-
-  @action
   profileBackgroundUploadDone(upload) {
     this.model.set("profile_background_upload_url", upload.url);
   }
@@ -182,7 +157,11 @@ export default class ProfileController extends Controller {
       .save(this.saveAttrNames)
       .then(({ user }) => {
         this.model.set("bio_cooked", user.bio_cooked);
-        this.currentUser.set("needs_required_fields_check", false);
+
+        if (this.model.isCurrent) {
+          this.currentUser.set("needs_required_fields_check", false);
+        }
+
         this.set("saved", true);
 
         const destinationUrl = cookie("destination_url");
@@ -192,5 +171,35 @@ export default class ProfileController extends Controller {
         }
       })
       .catch(popupAjaxError);
+  }
+
+  _missingRequiredFields(siteFields, userFields) {
+    return siteFields
+      .filter((siteField) => {
+        const value = userFields[siteField.id];
+        // Number fields can legitimately hold 0.
+        return (
+          siteField.requirement === "for_all_users" && value !== 0 && !value
+        );
+      })
+      .map((field) => EmberObject.create({ field, value: "" }));
+  }
+
+  @action
+  _updateUserFields() {
+    const model = this.model,
+      userFields = this.userFields;
+
+    if (!isEmpty(userFields)) {
+      const modelFields = model.get("user_fields");
+      if (!isEmpty(modelFields)) {
+        userFields.forEach(function (uf) {
+          const value = uf.get("value");
+          modelFields[uf.get("field.id").toString()] = isEmpty(value)
+            ? null
+            : value;
+        });
+      }
+    }
   }
 }

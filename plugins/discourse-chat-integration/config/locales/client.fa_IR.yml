@@ -46,8 +46,6 @@ fa_IR:
         save: "ذخیره کانال"
         cancel: "لغو"
         provider: "ارائه‌دهنده"
-        channel_validation:
-          ok: "معتبر"
       edit_rule_modal:
         cancel: لغو
         provider: ارائه‌دهنده

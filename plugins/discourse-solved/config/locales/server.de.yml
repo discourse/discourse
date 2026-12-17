@@ -10,7 +10,7 @@ de:
     support:
       name: "Support"
       title: "Support"
-      description: "Hier können Mitglieder Fragen stellen und Antworten als Lösungen markieren"
+      description: "Stelle Fragen und markiere Antworten als Lösungen."
   discourse_solved:
     category_type:
       allow_accepted_answers:
@@ -48,9 +48,7 @@ de:
     solved_add_schema_markup: "Füge QAPage-Schema-Mark-up zu HTML hinzu."
     enable_solved_tags: "Schlagwörter, die es Benutzern ermöglichen, Lösungen auszuwählen."
     prioritize_solved_topics_in_search: "Gelöste Themen in den Suchergebnissen priorisieren."
-    enable_support_category_type_setup: "Aktiviert die Option „Support“ als Kategorietyp bei der Einrichtung der Kategorieerstellung."
     enable_solved_shared_issues: "Fügt ungelösten Themen in Supportkategorien eine Schaltfläche „Ich auch“ hinzu, mit der Mitglieder signalisieren können, dass sie das gleiche Problem haben, und sich für Benachrichtigungen über die Lösung des Themas anmelden können."
-    enable_solved_badges: "Aktiviert die „Gelöst“-Abzeichen, die Mitgliedern verliehen werden, wenn sie Lösungen für die Fragen anderer bereitstellen."
     show_who_marked_solved: "Zeige an, wer das Thema als gelöst markiert hat. Dies wird im ersten Beitrag des Themas und im Antwortbeitrag in einem Tooltipp angezeigt."
     keywords:
       accept_all_solutions_allowed_groups: "accept_all_solutions_trust_level"
@@ -101,3 +99,7 @@ de:
       - die Lösung für dich nicht funktioniert.
 
       Wenn du ein anderes Problem hast, erstelle bitte stattdessen [ein neues Thema](%{base_url}/new-topic).
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Lösungen markieren und Markierung entfernen"

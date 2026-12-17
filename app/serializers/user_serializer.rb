@@ -4,9 +4,34 @@ class UserSerializer < UserCardSerializer
   include UserTagNotificationsMixin
   include UserSidebarMixin
 
+  STAFF_ONLY_SETTINGS = {
+    username: {
+      check: ->(guardian, user) { guardian.can_edit_username?(user) },
+    },
+    profile_header: {
+      check: ->(guardian, user) { guardian.can_upload_profile_header?(user) },
+      groups: :profile_background_allowed_groups_map,
+      data: ->(user) { user.user_profile.profile_background_upload_id.present? },
+    },
+    card_background: {
+      check: ->(guardian, user) { guardian.can_upload_user_card_background?(user) },
+      groups: :user_card_background_allowed_groups_map,
+      data: ->(user) { user.user_profile.card_background_upload_id.present? },
+    },
+    ignored_users: {
+      check: ->(guardian, _user) { guardian.can_ignore_users? },
+      groups: :ignore_allowed_groups_map,
+      data: ->(user) { IgnoredUser.exists?(user_id: user.id) },
+    },
+  }
+
+  STAFF_GROUP_IDS = Group::AUTO_GROUPS.values_at(*Group::STAFF_GROUPS)
+
   attributes :bio_raw,
              :bio_cooked,
              :can_edit,
+             :can_edit_avatar,
+             :can_upload_avatar,
              :can_edit_username,
              :can_edit_email,
              :can_edit_name,
@@ -14,6 +39,12 @@ class UserSerializer < UserCardSerializer
              :has_title_badges,
              :pending_count,
              :profile_view_count,
+             :available_profile_flag_ids,
+             :pending_profile_flag_id,
+             :pending_profile_report_id,
+             :pending_profile_report_flag_count,
+             :can_report_profile_by_email,
+             :can_submit_profile_dsa_notice,
              :second_factor_enabled,
              :second_factor_backup_enabled,
              :second_factor_remaining_backup_codes,
@@ -21,7 +52,8 @@ class UserSerializer < UserCardSerializer
              :profile_background_upload_url,
              :can_upload_profile_header,
              :can_upload_user_card_background,
-             :no_password
+             :no_password,
+             :show_mcp_authorizations
 
   has_one :invited_by, embed: :object, serializer: BasicUserSerializer
   has_many :groups, embed: :object, serializer: BasicGroupSerializer
@@ -32,7 +64,11 @@ class UserSerializer < UserCardSerializer
     can_edit
   end
 
-  staff_attributes :post_count, :topic_count, :can_be_deleted, :can_delete_all_posts
+  staff_attributes :post_count,
+                   :topic_count,
+                   :can_be_deleted,
+                   :can_delete_all_posts,
+                   :staff_only_settings
 
   private_attributes :locale,
                      :muted_category_ids,
@@ -50,6 +86,8 @@ class UserSerializer < UserCardSerializer
                      :gravatar_avatar_template,
                      :custom_avatar_upload_id,
                      :custom_avatar_template,
+                     :associated_account_avatars,
+                     :selected_user_associated_account_id,
                      :has_title_badges,
                      :muted_usernames,
                      :can_mute_users,
@@ -150,6 +188,15 @@ class UserSerializer < UserCardSerializer
     scope.can_change_tracking_preferences?(object)
   end
 
+  def include_show_mcp_authorizations?
+    user_is_current_user
+  end
+
+  def show_mcp_authorizations
+    object.mcp_oauth_authorizations.exists? ||
+      DiscourseMcp::Access.eligible_for_exposed_primitive?(object)
+  end
+
   def user_api_keys
     keys =
       object
@@ -172,7 +219,7 @@ class UserSerializer < UserCardSerializer
 
   def user_auth_tokens
     ActiveModel::ArraySerializer.new(
-      object.user_auth_tokens,
+      UserAuthToken.for_device_list(object, current_login_id: scope.current_login_id),
       each_serializer: UserAuthTokenSerializer,
       scope: scope,
     )
@@ -191,6 +238,67 @@ class UserSerializer < UserCardSerializer
     SiteSetting.enable_passkeys? && user_is_current_user
   end
 
+  def pending_profile_report
+    return @pending_profile_report if defined?(@pending_profile_report)
+
+    @pending_profile_report =
+      if scope.can_see_review_queue?
+        ReviewableFlaggedProfile
+          .viewable_by(scope.user, preload: false)
+          .pending
+          .find_by(target: object.user_profile)
+      end
+  end
+
+  def available_profile_flag_ids
+    return [] if !scope.can_flag_profile?(object) || pending_profile_flag_id
+
+    scope.allowed_profile_flags.ids
+  end
+
+  def pending_profile_flag_id
+    return @pending_profile_flag_id if defined?(@pending_profile_flag_id)
+
+    @pending_profile_flag_id =
+      if scope.user
+        ReviewableScore
+          .pending
+          .where(
+            reviewable: ReviewableFlaggedProfile.pending.where(target: object.user_profile),
+            user: scope.user,
+          )
+          .pick(:reviewable_score_type)
+      end
+  end
+
+  def include_pending_profile_flag_id?
+    pending_profile_flag_id.present?
+  end
+
+  def pending_profile_report_id
+    pending_profile_report.id
+  end
+
+  def include_pending_profile_report_id?
+    pending_profile_report.present?
+  end
+
+  def pending_profile_report_flag_count
+    pending_profile_report.reviewable_scores.pending.count
+  end
+
+  def include_pending_profile_report_flag_count?
+    pending_profile_report.present?
+  end
+
+  def can_report_profile_by_email
+    scope.can_report_profile_by_email?(object)
+  end
+
+  def can_submit_profile_dsa_notice
+    scope.can_submit_profile_dsa_notice?(object)
+  end
+
   def bio_raw
     object.user_profile.bio_raw
   end
@@ -200,7 +308,17 @@ class UserSerializer < UserCardSerializer
   end
 
   def can_edit
-    scope.can_edit?(object)
+    return @can_edit if defined?(@can_edit)
+
+    @can_edit = scope.can_edit?(object)
+  end
+
+  def can_edit_avatar
+    scope.can_edit_avatar?(object)
+  end
+
+  def can_upload_avatar
+    !scope.is_anonymous? && scope.can_pick_avatar_source?(object, "custom")
   end
 
   def can_edit_username
@@ -216,11 +334,11 @@ class UserSerializer < UserCardSerializer
   end
 
   def can_upload_profile_header
-    scope.can_upload_profile_header?(object)
+    available_setting?(:profile_header)
   end
 
   def can_upload_user_card_background
-    scope.can_upload_user_card_background?(object)
+    available_setting?(:card_background)
   end
 
   ###
@@ -241,6 +359,18 @@ class UserSerializer < UserCardSerializer
 
   def can_delete_all_posts
     scope.can_delete_all_posts?(object)
+  end
+
+  def staff_only_settings
+    return [] if !scope.is_staff? || scope.is_me?(object)
+
+    @staff_only_settings ||=
+      STAFF_ONLY_SETTINGS.filter_map do |setting, rule|
+        next if restricted_to_staff?(rule[:groups]) && !rule[:data].call(object)
+        next if own_settings[setting] || !rule[:check].call(scope, object)
+
+        setting
+      end + staff_only_user_fields
   end
 
   ###
@@ -279,7 +409,7 @@ class UserSerializer < UserCardSerializer
   end
 
   def can_ignore_users
-    scope.can_ignore_users?
+    available_setting?(:ignored_users)
   end
 
   def allowed_pm_usernames
@@ -291,11 +421,11 @@ class UserSerializer < UserCardSerializer
   end
 
   def system_avatar_template
-    User.system_avatar_template(object.username)
+    User.default_template(object.username)
   end
 
   def include_gravatar_avatar_upload_id?
-    object.user_avatar&.gravatar_upload_id
+    can_edit && object.user_avatar&.gravatar_upload_id
   end
 
   def gravatar_avatar_upload_id
@@ -311,7 +441,7 @@ class UserSerializer < UserCardSerializer
   end
 
   def include_custom_avatar_upload_id?
-    object.user_avatar&.custom_upload_id
+    can_edit && object.user_avatar&.custom_upload_id
   end
 
   def custom_avatar_upload_id
@@ -322,8 +452,23 @@ class UserSerializer < UserCardSerializer
     include_custom_avatar_upload_id?
   end
 
-  def custom_avatar_template
-    User.avatar_template(object.username, object.user_avatar.custom_upload_id)
+  def associated_account_avatars
+    object
+      .user_associated_accounts
+      .joins(:avatar_upload)
+      .where(provider_name: Discourse.enabled_authenticators.map(&:name))
+      .map do |account|
+        {
+          id: account.id,
+          name: account.provider_name,
+          upload_id: account.avatar_upload_id,
+          avatar_template: User.avatar_template(object.username, account.avatar_upload_id),
+        }
+      end
+  end
+
+  def selected_user_associated_account_id
+    object.user_avatar&.selected_user_associated_account_id
   end
 
   def has_title_badges
@@ -360,6 +505,30 @@ class UserSerializer < UserCardSerializer
   end
 
   private
+
+  def available_setting?(setting)
+    return false if !can_edit
+
+    own_settings[setting] || staff_only_settings.include?(setting)
+  end
+
+  def own_settings
+    @own_settings ||=
+      begin
+        guardian = scope.is_me?(object) ? scope : object.guardian
+        STAFF_ONLY_SETTINGS.transform_values { |rule| rule[:check].call(guardian, object) }
+      end
+  end
+
+  def staff_only_user_fields
+    return [] if object.staff?
+
+    UserField.where(editable: false).pluck(:id).map { |id| :"user_field_#{id}" }
+  end
+
+  def restricted_to_staff?(groups)
+    groups.present? && (SiteSetting.public_send(groups) - STAFF_GROUP_IDS).empty?
+  end
 
   def custom_field_keys
     fields = super

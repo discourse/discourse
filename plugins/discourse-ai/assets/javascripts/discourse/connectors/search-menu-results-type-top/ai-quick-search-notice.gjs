@@ -1,13 +1,15 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import { i18n } from "discourse-i18n";
+import { combinedSearchActive } from "../../lib/ai-search-scope.js";
 
 export default class AiQuickSearchNotice extends Component {
-  static shouldRender(args, { siteSettings }) {
+  static shouldRender(args, { siteSettings, currentUser }) {
     return (
       siteSettings.ai_embeddings_semantic_quick_search_enabled &&
+      !combinedSearchActive(siteSettings, currentUser) &&
       args.resultType?.type === "topic"
     );
   }
@@ -16,16 +18,16 @@ export default class AiQuickSearchNotice extends Component {
 
   @tracked searching = false;
 
-  listenForAiSearch = modifier(() => {
+  listenForAiSearch = helperFn((_, on) => {
     const onStateChanged = ({ searching }) => {
       this.searching = searching;
     };
 
     this.appEvents.on("ai-quick-search:state-changed", onStateChanged);
 
-    return () => {
-      this.appEvents.off("ai-quick-search:state-changed", onStateChanged);
-    };
+    on.cleanup(() =>
+      this.appEvents.off("ai-quick-search:state-changed", onStateChanged)
+    );
   });
 
   get results() {
@@ -54,7 +56,8 @@ export default class AiQuickSearchNotice extends Component {
   }
 
   <template>
-    <span {{this.listenForAiSearch}}>
+    {{this.listenForAiSearch}}
+    <span>
       {{#if this.searching}}
         <div class="ai-quick-search-notice">
           <div class="spinner small"></div>

@@ -1,15 +1,18 @@
 # frozen_string_literal: true
 
 class AssetProcessor
-  BASE_COMPILER_VERSION = 114
+  # Bump only when theme JS output changes; it rebakes every theme on every site. Plugin builds
+  # also key on the processor's digest, so JS changes there rebuild them without a bump.
+  BASE_COMPILER_VERSION = 124
 
   BUNDLE =
     PrecompiledBundle.new(
       dir: "tmp/asset-processor",
       filename_prefix: "asset-processor",
       dependency_globs: %w[
-        node_modules/.pnpm/lock.yaml
+        pnpm-lock.yaml
         frontend/asset-processor/**/*.{js,mjs}
+        app/assets/stylesheets/variable-renames.json
         frontend/discourse/lib/babel-transform-module-renames.js
         frontend/discourse/lib/discourse-source-imports.mjs
         frontend/discourse/config/targets.js
@@ -29,21 +32,6 @@ class AssetProcessor
 
   def self.booted?
     !!@ctx
-  end
-
-  def self.append_es6_deprecation(content, file_path)
-    pseudo_random_identifier = "deprecated_gjYVqPLMxe" # Just needs to be unique enough to avoid collisions with real code
-    <<~JS
-      #{content}
-      import #{pseudo_random_identifier} from "discourse/lib/deprecated";
-      #{pseudo_random_identifier}(
-        "The file '#{file_path}' uses the deprecated `.js.es6` extension. Use `.js` instead.",
-        {
-          id: "discourse.es6-extension",
-          url: "https://meta.discourse.org/t/398894",
-        }
-      );
-    JS
   end
 
   def self.transpile(data, root_path, logical_path, theme_id: nil, extension: nil)
@@ -129,7 +117,14 @@ class AssetProcessor
   def self.v8_call(*args)
     mutex.synchronize do
       result = v8.call_await(*args)
-      v8.low_memory_notification if GlobalSetting.mini_racer_single_threaded
+      collect = GlobalSetting.mini_racer_single_threaded
+      if collect && Rails.env.test?
+        # Amortize explicit collections in test runs; automatic GC still runs between notifications.
+        @v8_calls_since_gc ||= 0
+        collect = @v8_calls_since_gc.zero?
+        @v8_calls_since_gc = (@v8_calls_since_gc + 1) % 256
+      end
+      v8.low_memory_notification if collect
       result
     end
   rescue MiniRacer::ScriptTerminatedError => e
@@ -153,6 +148,12 @@ class AssetProcessor
 
   def self.ember_version
     v8_call("emberVersion")
+  end
+
+  # Identifies the processor source loaded into the V8 context
+  def self.digest
+    v8
+    BUNDLE.loaded_digest
   end
 
   def initialize(skip_module: false)

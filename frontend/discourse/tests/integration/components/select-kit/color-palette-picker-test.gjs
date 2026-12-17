@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorPalettePicker from "discourse/select-kit/components/color-palette-picker";
@@ -81,7 +80,7 @@ module(
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-      this.set("subject", selectKit());
+      this.subject = selectKit();
     });
 
     test("with value", async function (assert) {
@@ -91,8 +90,8 @@ module(
         <template>
           <ColorPalettePicker
             @content={{this.content}}
-            @value={{this.value}}
             @onChange={{this.onChange}}
+            @value={{this.value}}
           />
         </template>
       );
@@ -130,11 +129,11 @@ module(
         <template>
           <ColorPalettePicker
             @content={{this.content}}
-            @value={{this.value}}
             @onChange={{this.onChange}}
             @options={{hash
               translatedNone=(i18n "admin.customize.theme.default_light_scheme")
             }}
+            @value={{this.value}}
           />
         </template>
       );

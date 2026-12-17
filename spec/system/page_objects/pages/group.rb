@@ -17,6 +17,11 @@ module PageObjects
         self
       end
 
+      def invite_members
+        find(".group-members-manage button.group-members-invite").click
+        self
+      end
+
       def delete_group
         page.find("[data-test-selector='delete-group-button']").click
         page.find(".dialog-footer .btn-danger").click
@@ -58,10 +63,8 @@ module PageObjects
       end
 
       def select_default_notification_level(level)
-        select_kit =
-          PageObjects::Components::SelectKit.new(".groups-form-default-notification-level")
-        select_kit.expand
-        select_kit.select_row_by_value(level)
+        find(".groups-form-default-notification-level").click
+        page.find(".notifications-tracking-btn[data-level-id='#{level}']").click
       end
     end
   end

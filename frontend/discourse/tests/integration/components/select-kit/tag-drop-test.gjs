@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import TagDrop from "discourse/select-kit/components/tag-drop";
@@ -37,8 +36,8 @@ module("Integration | Component | SelectKit | TagDrop", function (hooks) {
       <template>
         <TagDrop
           @currentCategory={{category}}
-          @tag={{hash id=1 name="jeff"}}
           @options={{hash}}
+          @tag={{hash id=1 name="jeff"}}
         />
       </template>
     );

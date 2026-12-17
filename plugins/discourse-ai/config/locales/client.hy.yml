@@ -8,6 +8,10 @@ hy:
   admin_js:
     admin:
       dashboard:
+        ask_ai:
+          date: "Ամսաթիվ"
+          outcomes:
+            failed: "Ձախողված"
         reports:
           filters:
             sort_by:
@@ -34,11 +38,36 @@ hy:
             canned_reply:
               label: "Պատասխանել"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Սպամ"
+      review_bulk:
+        refresh: "Թարմացնել"
+        columns:
+          user: "Օգտատեր"
+          reason: "Պատճառ"
+          created: "Ստեղծված"
+          status: "Ստատուս"
+      review_scan:
+        pagination:
+          previous: "Նախորդը"
+          next: "Հաջորդը"
       copied: "Պատճենված է"
       ai_decoded_transcript:
         type: "Տիպ"
         error: "Սխալ"
         response: "Արձագանք"
+      post_image_captions:
+        image_descriptions:
+          apply: "Կիրառել"
+      discourse_workflows:
+        ai_tool:
+          list_item: "Ցանկի տարր"
+        classify:
+          text: "Տեքստ"
+          upload_ids: "Նկարներ"
+          name: "Անուն"
+          type: "Տիպ"
+          type_score: "Քանակ"
       ai_tool_approval:
         loading: "Բեռնվում է..."
         tool: "Գործողություն"
@@ -50,19 +79,21 @@ hy:
       llm_selector:
         none: "Ոչ մի"
       features:
-        disabled: "(անջատված)"
-        groups: "Խմբեր:"
+        table:
+          status: "Ստատուս"
+          groups: "Խմբեր"
+        chatbot:
+          places:
+            none: "Հասանելի չէ"
         no_groups: "Ոչ մի"
         edit: "Կարգավորումներ"
-        expand_list:
-          one: "(%{count} ավելի)"
-          other: "(%{count} ավելի)"
-        collapse_list: "(ցույց տալ ավելի քիչ)"
         filters:
-          all: "Բոլոր"
           reset: "Վերահաստատե;"
         search:
           name: "Որոնում"
+        review_queue:
+          setting_groups:
+            settings: "Կարգավորումներ"
         image_caption:
           setting_groups:
             settings: "Կարգավորումներ"
@@ -72,7 +103,17 @@ hy:
         select_option: "Ընտրել..."
       translations:
         title: "Թարգմանություններ"
-        category_scope: "Կատեգորիաներ"
+        settings:
+          ai_translation_category_scope:
+            label: "Կատեգորիաներ"
+          ai_translation_personal_messages:
+            choices:
+              none: "Ոչ մի"
+              all: "Բոլոր"
+          content_localization_language_switcher:
+            choices:
+              none: "Ոչ ոք"
+              all: "Բոլորը"
         model_progress:
           detail:
             columns:
@@ -103,6 +144,8 @@ hy:
             other: "%{count} գրառում"
       spam:
         short_title: "Սպամ"
+        no_llm_selected: "Ոչ մի"
+        no_decision_model_selected: "Ոչ մի"
         enable: "Միացնել"
         test_modal:
           spam: "Սպամ"
@@ -117,8 +160,6 @@ hy:
         successful: "Հաջողված"
         failed: "Ձախողված"
         unknown: "Անհայտ"
-        topic_id: "Թեմայի ID"
-        post_id: "Գրառման ID"
         time: "Ժամ"
         when: "Երբ"
         request: "Հարցում"
@@ -129,8 +170,7 @@ hy:
         post: "Գրառում"
         post_short: "Գրառում %{id}"
         actions: "Գործողություններ"
-        filters:
-          title: "Ֆիլտրներ"
+        view_details: "Մանրամասներ"
         periods:
           custom: "Մասնավոր"
         detail:
@@ -142,6 +182,34 @@ hy:
           deleted_stage: "Ջնջված է"
           save: "Պահպանել"
       ai_agent:
+        external:
+          replies: "Պատասխաններ:"
+          access: "Հասանելիություն"
+          status: "Ստատուս"
+          no_groups: "Ոչ մի"
+          list_status:
+            disabled: "Անջատված"
+            active: "Ակտիվ"
+          setup:
+            roles:
+              title:
+                admin: "Ադմին"
+                moderator: "Մոդերատոր"
+        tool_groups:
+          moderation: "Մոդերացիա"
+          appearance: "Արտաքին տեսք"
+          users: "Օգտատերեր"
+        tool_summary:
+          more: "+%{count} ավելի"
+          fewer: "Ցուցադրել ավելի քիչ"
+        tools_modal:
+          description: "Նկարագրություն"
+          group: "Խմբավորել"
+          selected: "ընտրված (%{count})"
+          all_groups: "Բոլոր խմբերը"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "ընտրված"
+          mcp_server_assigned: "Վերագրված"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -173,6 +241,8 @@ hy:
         name: "Անուն"
         description: "Նկարագրություն"
         summary: "Ամփոփումը"
+        select_credential: "ընտրել"
+        done: "Կատարված է"
         save: "Պահպանել"
         remove_parameter: "Հեռացնել"
         parameter_required: "Պարտադիր"
@@ -187,6 +257,53 @@ hy:
         edit: "Խմբագրել"
         delete: "Ջնջել"
         embedding: "Զետեղում"
+      concepts:
+        edit: "Խմբագրել"
+        seed:
+          refresh: "Թարմացնել"
+        delete: "Ջնջել"
+        columns:
+          status: "Ստատուս"
+          topics: "Թեմաներ"
+          posts: "Գրառումներ"
+        statuses:
+          active: "Ակտիվ"
+        form:
+          name: "Անուն"
+          description: "Նկարագրություն"
+          status: "Ստատուս"
+        shared_topics_count:
+          one: "%{count} թեմա"
+          other: "%{count} թեմա"
+        tagged_topics: "Թեգերով թեմաներ"
+        topic_columns:
+          topic: "Թեմա"
+          primary: "Հիմնական"
+          relevance: "Համապատասխանության"
+        primary_badge: "Հիմնական"
+        activity:
+          views: "Դիտում"
+          posts: "Գրառումներ"
+          topics: "Թեմաներ"
+          neutral: "Նեյտրալ"
+          top_topics: "Թոփ թեմաները"
+          participant_posts:
+            one: "%{count} գրառում"
+            other: "%{count} գրառում"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
+      decision_models:
+        no_preset: "Ոչ մի"
+        display_name: "Անուն"
+        provider: "Մատակարար"
+        edit: "Խմբագրել"
+        delete: "Ջնջել"
       mcp_servers:
         name: "Անուն"
         description: "Նկարագրություն"
@@ -197,6 +314,15 @@ hy:
         delete: "Ջնջել"
         tools_modal:
           required: "Պարտադիր"
+      models:
+        name: "Անուն"
+        type: "Տիպ"
+        provider: "Մատակարար"
+        edit: "Խմբագրել"
+        types:
+          embedding: "Զետեղում"
+        filters:
+          all: "Բոլոր տեսակները"
       llms:
         display_name: "Անուն"
         provider: "Մատակարար"
@@ -246,6 +372,14 @@ hy:
         providers:
           google: "Google"
           fake: "Մասնավոր"
+      ai_artifact:
+        editor:
+          version: "Տարբերակ"
+          default: "Լռելյայն"
+          apply: "Կիրառել"
+        share: "Կիսվել"
+        copy_link: "Պատճենել հղումը"
+        filter_all: "Բոլոր"
       ai_bot:
         debug_ai_modal:
           duration_label: "Տևողությունը."
@@ -268,9 +402,21 @@ hy:
             category: "Կատեգորիա"
           table:
             total_count: "Ամբողջ"
+      summarization:
+        chat:
+          panel_title: "Ամփոփումը"
+      ai_search:
+        related_replies:
+          one: "%{count} պատասխան"
+          other: "%{count} պատասխան"
+        tabs:
+          topics: "Թեմաներ"
+          messages: "Հաղորդագրություն"
       discobot_discoveries:
-        regular_results: "Թեմաներ"
-        collapse: "Կրճատել"
-        tooltip:
-          actions:
-            disable: "Անջատել"
+        legacy:
+          regular_results: "Թեմաներ"
+          collapse: "Կրճատել"
+          tooltip:
+            actions:
+              disable: "Անջատել"
+        search_messages: "Հաղորդագրություն"

@@ -1,26 +1,28 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
+import { assert } from "@ember/debug";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
-import type { TrustedHTML } from "@ember/template";
+import { type TrustedHTML, trustHTML } from "@ember/template";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier as modifierFn } from "ember-modifier";
 import htmlClass from "discourse/helpers/html-class";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { waitForAnimationEnd } from "discourse/lib/animation-utils";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
+import { isTesting } from "discourse/lib/environment";
 import {
   dampenedOverdrag,
   getMaxAnimationTimeMs,
   shouldDeferSwipeToContent,
 } from "discourse/lib/swipe-events";
 import type Site from "discourse/models/site";
+import type A11yService from "discourse/services/a11y";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
-import { and, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DFlashMessage, {
@@ -39,7 +41,8 @@ export const CLOSE_INITIATED_BY_SWIPE_DOWN = "initiatedBySwipeDown";
 
 /**
  * Controls that do something with Enter of their own: activate, insert a
- * newline, follow a link, open a disclosure or a file picker.
+ * newline, follow a link, open a disclosure or a file picker, or pick a focused
+ * listbox option.
  *
  * Membership is by evidence, not by looking interactive. A plain text input and
  * a `select` both do nothing with Enter outside a form, and a form is matched
@@ -58,6 +61,7 @@ const ENTER_HANDLING_CONTROLS = [
   'input[type="reset"]',
   'input[type="submit"]',
   '[role="button"]',
+  '[role="option"]',
   '[contenteditable]:not([contenteditable="false"])',
 ].join(", ");
 
@@ -107,8 +111,8 @@ interface DModalSignature {
      */
     dismissable?: boolean;
 
-    /** Whether to focus the first focusable element on open. Defaults to `true`. */
-    autofocus?: boolean;
+    /** Focus the first eligible control (default), the close button, or skip initial focus. */
+    autofocus?: boolean | "close";
 
     /** Whether pressing Enter triggers the footer's primary action. Defaults to `true`. */
     submitOnEnter?: boolean;
@@ -183,14 +187,22 @@ interface DModalSignature {
 }
 
 export default class DModal extends Component<DModalSignature> {
+  @service declare a11y: A11yService;
   @service declare appEvents: AppEventsService;
   @service declare capabilities: CapabilitiesService;
   @service declare modal: ModalService;
   @service declare site: Site;
 
   @tracked animating = false;
+
+  /** How many modals are open below this one, which stacks it above them. */
+  @tracked stackDepth = 0;
+  registerLiveRegionOutlet = modifierFn((el: HTMLElement) => {
+    this.a11y.registerLiveRegionOutlet(el);
+    return () => this.a11y.unregisterLiveRegionOutlet(el);
+  });
   registerModalContainer = modifierFn((el: HTMLElement) => {
-    this.#modalContainer = el;
+    this.#modalContainerElement = el;
   });
   setupModalBody = modifierFn((el: HTMLElement) => {
     if (this.site.desktopView) {
@@ -222,12 +234,26 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
-  #modalContainer: HTMLElement;
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden, {
+    modal: true,
+  });
+  #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
 
+  /** Registered on insert; every reader runs after the modal has rendered. */
+  get #modalContainer(): HTMLElement {
+    const element = this.#modalContainerElement;
+    assert("DModal: the container is read before it was registered", element);
+    return element;
+  }
+
   get autofocus() {
-    return this.args.autofocus ?? true;
+    return this.args.autofocus !== false;
+  }
+
+  get autofocusClose() {
+    return this.args.autofocus === "close";
   }
 
   get dismissable() {
@@ -256,6 +282,12 @@ export default class DModal extends Component<DModalSignature> {
     return this.site.mobileView && this.dismissable;
   }
 
+  get stackStyle() {
+    if (this.stackDepth) {
+      return trustHTML(`--d-modal-depth: ${this.stackDepth}`);
+    }
+  }
+
   @action
   resetDocumentScrollOnIOS(visible: boolean) {
     // iOS scrolls the page to the focused input when the keyboard opens
@@ -277,10 +309,22 @@ export default class DModal extends Component<DModalSignature> {
     );
 
     this._wrapperElement = el;
+
+    if (!this.args.inline) {
+      // Modals render into one shared container, so the ones before this are open below it.
+      let sibling = el.previousElementSibling;
+      while (sibling) {
+        if (sibling.classList.contains("d-modal")) {
+          this.stackDepth++;
+        }
+        sibling = sibling.previousElementSibling;
+      }
+    }
+
     this.animating = true;
 
     this.#modalContainer.classList.add("is-entering");
-    await waitForAnimationEnd(this.#modalContainer);
+    await this.#animationEnd(this.#modalContainer);
     this.#modalContainer.classList.remove("is-entering");
 
     this.animating = false;
@@ -387,7 +431,7 @@ export default class DModal extends Component<DModalSignature> {
           backdrop.classList.add("is-exiting");
         }
 
-        await waitForAnimationEnd(this.#modalContainer);
+        await this.#animationEnd(this.#modalContainer);
       }
     } finally {
       this.animating = false;
@@ -398,6 +442,14 @@ export default class DModal extends Component<DModalSignature> {
   @action
   handleDocumentKeydown(event: KeyboardEvent) {
     if (this.args.hidden) {
+      return;
+    }
+
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
+    if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
       return;
     }
 
@@ -415,12 +467,22 @@ export default class DModal extends Component<DModalSignature> {
       event.preventDefault();
     }
 
-    if (event.key === "Escape" && this.dismissable) {
+    if (
+      event.key === "Escape" &&
+      this.dismissable &&
+      !this.#focusedSearchClaimsEscape()
+    ) {
       event.stopPropagation();
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
 
-    if (event.key === "Enter" && this.#shouldTriggerClickOnEnter(event)) {
+    // A modal opened above this one owns Enter. Popups and tooltips don't, since
+    // the shortcut is the modal's own.
+    if (
+      event.key === "Enter" &&
+      this.#escapeLayer.isTopModal(event) &&
+      this.#shouldTriggerClickOnEnter(event)
+    ) {
       // The first primary is the modal's primary action, and stays so whether or
       // not it can currently act. Excluding unavailable ones in the selector
       // instead would not find nothing, it would find the NEXT primary along —
@@ -458,12 +520,66 @@ export default class DModal extends Component<DModalSignature> {
       (event.target as HTMLElement)?.closest("form") ||
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
-      document.activeElement?.closest(".select-kit")
+      document.activeElement?.closest(".select-kit") ||
+      this.#focusedComboboxClaimsEnter()
     ) {
       return false;
     }
 
     return true;
+  }
+
+  /**
+   * A select-only combobox opens or picks on Enter. A text-entry combobox picks
+   * only while its list is open; closed, it is a text field like any other and
+   * the modal keeps the key.
+   */
+  #focusedComboboxClaimsEnter() {
+    const combobox = document.activeElement?.closest('[role="combobox"]');
+    if (!combobox) {
+      return false;
+    }
+
+    const isTextEntry =
+      combobox instanceof HTMLInputElement ||
+      combobox instanceof HTMLTextAreaElement;
+
+    return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
+  }
+
+  /**
+   * A search field in this modal that drives a listbox clears its own query on Escape, so the
+   * first Escape empties the search and only the next one closes the modal. Plain search fields
+   * don't hold the key: not every browser clears them on Escape. A field in a layer below does
+   * not hold this modal open.
+   */
+  #focusedSearchClaimsEscape() {
+    const field = this.#focusedListField();
+    return (
+      !!field && field.value !== "" && !!this._wrapperElement?.contains(field)
+    );
+  }
+
+  /**
+   * The focused field when it drives a rendered listbox through `aria-autocomplete` and
+   * `aria-controls`, or `null`.
+   */
+  #focusedListField(): HTMLInputElement | null {
+    const field = document.activeElement;
+    if (
+      !(field instanceof HTMLInputElement) ||
+      !field.hasAttribute("aria-autocomplete")
+    ) {
+      return null;
+    }
+
+    const controlsListbox = (field.getAttribute("aria-controls") ?? "")
+      .split(/\s+/)
+      .some(
+        (id) =>
+          id && document.getElementById(id)?.getAttribute("role") === "listbox"
+      );
+    return controlsListbox ? field : null;
   }
 
   #animateBackdropOpacity(position: number) {
@@ -532,32 +648,45 @@ export default class DModal extends Component<DModalSignature> {
 
     await waitForPromise(
       Promise.all([
-        waitForAnimationEnd(this.#modalContainer),
-        waitForAnimationEnd(backdrop),
+        this.#animationEnd(this.#modalContainer),
+        this.#animationEnd(backdrop),
       ])
     );
+  }
+
+  /** Tests skip the wait, as `animateClosing` does, so no modal costs a test its animation. */
+  #animationEnd(element: Element): Promise<unknown> {
+    return isTesting() ? Promise.resolve() : waitForAnimationEnd(element);
   }
 
   <template>
     {{! eslint-disable ember/template-no-invalid-interactive }}
 
     <DConditionalInElement
+      @append={{true}}
       @element={{this.modal.containerElement}}
       @inline={{@inline}}
-      @append={{true}}
     >
       {{#unless @inline}}
         {{htmlClass "modal-open"}}
       {{/unless}}
       <this.dynamicElement
+        {{! The title element lives in the header, so hiding the header leaves this pointing at
+            nothing. A dangling reference is dropped when the accessible name is computed, which
+            leaves the dialog unnamed. Such a modal should supply its own label attribute. }}
+        aria-labelledby={{if
+          (and @title (not @hideHeader))
+          "discourse-modal-title"
+        }}
+        aria-modal="true"
         class={{dConcatClass
           "modal d-modal"
           (if this.animating "is-animating")
+          (if this.stackDepth "--nested")
         }}
         data-keyboard="false"
-        aria-modal="true"
         role="dialog"
-        aria-labelledby={{if @title "discourse-modal-title"}}
+        style={{this.stackStyle}}
         ...attributes
         {{didInsert this.setupModal}}
         {{willDestroy this.cleanupModal}}
@@ -603,10 +732,11 @@ export default class DModal extends Component<DModalSignature> {
               }}
                 <div class="d-modal__dismiss-action">
                   <DButton
-                    @label="cancel"
-                    @action={{this.handleCloseButton}}
-                    @title="modal.close"
+                    autofocus={{this.autofocusClose}}
                     class="btn-transparent d-modal__dismiss-action-button"
+                    @action={{this.handleCloseButton}}
+                    @label="cancel"
+                    @title="modal.close"
                   />
                 </div>
               {{/if}}
@@ -614,8 +744,8 @@ export default class DModal extends Component<DModalSignature> {
               {{#if @title}}
                 <div class="d-modal__title">
                   <h1
-                    id="discourse-modal-title"
                     class="d-modal__title-text"
+                    id="discourse-modal-title"
                   >{{@title}}</h1>
 
                   {{#if @subtitle}}
@@ -635,10 +765,11 @@ export default class DModal extends Component<DModalSignature> {
                 </div>
               {{else if this.dismissable}}
                 <DButton
-                  @icon="xmark"
-                  @action={{this.handleCloseButton}}
-                  @title="modal.close"
+                  autofocus={{this.autofocusClose}}
                   class="btn-transparent modal-close"
+                  @action={{this.handleCloseButton}}
+                  @icon="xmark"
+                  @title="modal.close"
                 />
               {{/if}}
             </div>
@@ -676,12 +807,27 @@ export default class DModal extends Component<DModalSignature> {
           {{/if}}
 
           {{yield to="belowFooter"}}
+
+          {{! Announcements are read from here while the dialog is open: content outside an
+            open modal dialog is left out of the accessibility tree. It sits inside the
+            container so that screen readers count one item in the dialog, not two. }}
+          <div
+            class="d-modal__live-region-outlet"
+            {{this.registerLiveRegionOutlet}}
+          ></div>
+          <span class="d-modal__focus-end sr-only" tabindex="0"></span>
         </div>
+        {{! Menus opened from the dialog render here, for the same reason. }}
+        <div class="d-modal__float-outlet" data-float-outlet></div>
       </this.dynamicElement>
       {{#unless @inline}}
         {{! eslint-disable ember/template-no-pointer-down-event-binding }}
         <div
-          class="d-modal__backdrop"
+          class={{dConcatClass
+            "d-modal__backdrop"
+            (if this.stackDepth "--nested")
+          }}
+          style={{this.stackStyle}}
           {{dSwipe
             onDidSwipe=this.handleSwipe
             onDidEndSwipe=this.handleSwipeEnded

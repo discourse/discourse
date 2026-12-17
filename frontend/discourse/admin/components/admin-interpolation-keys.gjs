@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
@@ -36,9 +34,9 @@ export default <template>
           </span>
         {{else}}
           <button
-            type="button"
             class={{dConcatClass "interpolation-keys__pill" (pillClass item)}}
             title={{pillTitle item}}
+            type="button"
             {{on "click" (fn @onInsertKey item.key)}}
           >
             {{item.key}}

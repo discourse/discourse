@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import { i18n } from "discourse-i18n";
@@ -22,8 +21,8 @@ export default <template>
           <tr>
             <td>
               <LinkTo
-                @route="group.reports.show"
                 @models={{array @controller.group.name query.id}}
+                @route="group.reports.show"
               >
                 {{query.name}}
               </LinkTo>

@@ -212,6 +212,7 @@ RSpec.describe "Managing Posts solved status" do
 
         describe "when allow solved on all topics is enabled" do
           before { SiteSetting.allow_solved_on_all_topics = true }
+
           it "only returns posts where the post is not solved" do
             result = Search.execute("status:unsolved")
             expect(result.posts.pluck(:id)).to match_array(
@@ -478,6 +479,7 @@ RSpec.describe "Managing Posts solved status" do
 
     describe "with multiple solutions enabled" do
       let(:p2) { Fabricate(:post, topic: topic) }
+
       before { SiteSetting.solved_allow_multiple_solutions = true }
 
       it "can mark multiple posts as accepted, only creating one timer" do
@@ -617,7 +619,7 @@ RSpec.describe "Managing Posts solved status" do
         topic.reload
       end
 
-      it "should unmark the post as solved" do
+      it "unmarks the post as solved" do
         expect do post "/solution/unaccept.json", params: { id: p1.id } end.to change {
           topic.reload.public_topic_timer
         }.to(nil)
@@ -644,6 +646,7 @@ RSpec.describe "Managing Posts solved status" do
 
     describe "with multiple solutions enabled" do
       let(:p2) { Fabricate(:post, topic: topic) }
+
       before { SiteSetting.solved_allow_multiple_solutions = true }
 
       describe "when solved_topics_auto_close_hours is enabled" do
@@ -654,7 +657,7 @@ RSpec.describe "Managing Posts solved status" do
           topic.reload
         end
 
-        it "should unmark the post as solved only when last solution unaccepted" do
+        it "unmarks the post as solved only when the last solution is unaccepted" do
           expect do post "/solution/unaccept.json", params: { id: p1.id } end.not_to change {
             topic.reload.public_topic_timer
           }
@@ -713,6 +716,7 @@ RSpec.describe "Managing Posts solved status" do
 
   context "with discourse-assign installed", if: defined?(DiscourseAssign) do
     let(:admin) { Fabricate(:admin) }
+
     fab!(:group)
     before do
       SiteSetting.solved_enabled = true
@@ -945,6 +949,25 @@ RSpec.describe "Managing Posts solved status" do
           guardian: user.guardian,
         ).map(&:post_id),
       ).to contain_exactly p3.id
+
+      t2.topic_allowed_users.find_or_create_by!(user:)
+      UserAction.create!(
+        action_type: UserAction::REPLY,
+        user:,
+        acting_user: user,
+        target_topic: t2,
+        target_post: p2,
+      )
+
+      expect(
+        UserAction
+          .stream(
+            user_id: user.id,
+            action_types: [UserAction::SOLVED, UserAction::REPLY],
+            guardian: user.guardian,
+          )
+          .map { |action| [action.action_type, action.post_id] },
+      ).to contain_exactly([UserAction::SOLVED, p3.id], [UserAction::REPLY, p2.id])
     end
 
     it "only lists most recent solution in topic" do
@@ -977,6 +1000,7 @@ RSpec.describe "Managing Posts solved status" do
 
     describe "with multiple solutions enabled" do
       before { SiteSetting.solved_allow_multiple_solutions = true }
+
       it "lists all solutions in topic" do
         t1 = Fabricate(:topic_with_op)
 

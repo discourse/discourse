@@ -48,6 +48,10 @@ class HashtagAutocompleteService
     enabled_data_sources.find { |ds| ds.type == type }
   end
 
+  def self.ref_for(type, record_id)
+    data_sources.find { |ds| ds.type == type }.try(:ref_for, record_id).presence
+  end
+
   def self.find_priorities_for_context(context)
     contextual_type_priorities.select { |ctp| ctp[:context] == context }
   end
@@ -57,10 +61,11 @@ class HashtagAutocompleteService
   end
 
   def self.ordered_types_for_context(context)
+    enabled_types = data_source_types
     find_priorities_for_context(context)
       .sort_by { |ctp| -ctp[:priority] }
       .map { |ctp| ctp[:type] }
-      .reject { |type| data_source_types.exclude?(type) }
+      .reject { |type| enabled_types.exclude?(type) }
   end
 
   def self.contexts_with_ordered_types
@@ -148,6 +153,25 @@ class HashtagAutocompleteService
 
   def initialize(guardian)
     @guardian = guardian
+  end
+
+  def hashtags_for(type, slugs)
+    return [] if slugs.blank?
+
+    higher_ranked_types =
+      HashtagAutocompleteService
+        .ordered_types_for_context("topic-composer")
+        .take_while { |candidate| candidate != type }
+
+    conflicting_refs =
+      higher_ranked_types
+        .flat_map { |candidate| lookup_for_type(candidate, guardian, slugs) }
+        .to_set { |item| UrlHelper.unencode(item.ref).downcase(:fold) }
+
+    slugs.map do |slug|
+      ref = conflicting_refs.include?(slug.downcase(:fold)) ? "#{slug}::#{type}" : slug
+      HashtagRewriter.usable_ref?(ref) ? "##{ref}" : slug
+    end
   end
 
   def find_by_ids(ids_by_type)

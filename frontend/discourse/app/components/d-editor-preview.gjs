@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -43,20 +42,17 @@ export default class DEditorPreview extends Component {
     {{! eslint-disable ember/template-no-invalid-interactive }}
     <div
       class="d-editor-preview-wrapper {{if @forcePreview 'force-preview'}}"
-      {{on "click" this.handlePreviewClick}}
       ...attributes
+      {{on "click" this.handlePreviewClick}}
     >
       <DDecoratedHtml
         @className="d-editor-preview"
-        @html={{trustHTML @preview}}
         @decorate={{@onPreviewUpdated}}
+        @decorateArgs={{hash rawText=@rawText}}
+        @html={{trustHTML @preview}}
       />
       <span class="d-editor-plugin">
-        <PluginOutlet
-          @name="editor-preview"
-          @connectorTagName="div"
-          @outletArgs={{@outletArgs}}
-        />
+        <PluginOutlet @name="editor-preview" @outletArgs={{@outletArgs}} />
       </span>
     </div>
   </template>

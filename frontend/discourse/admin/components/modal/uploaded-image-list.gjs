@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import ImagesUploader from "discourse/admin/components/images-uploader";
 import {
@@ -40,15 +38,15 @@ export default class UploadedImageList extends Component {
   <template>
     <DModal
       class="uploaded-image-list"
-      @title={{i18n @model.title}}
       @closeModal={{@closeModal}}
+      @title={{i18n @model.title}}
     >
       <:body>
         <div class="selectable-avatars">
           {{#each this.images as |image|}}
             <a
-              href
               class="selectable-avatar"
+              href
               {{on "click" (fn this.remove image)}}
             >
               {{dBoundAvatarTemplate image "huge"}}
@@ -62,11 +60,11 @@ export default class UploadedImageList extends Component {
         </div>
       </:body>
       <:footer>
-        <DButton @action={{this.close}} @label="close" />
+        <DButton class="btn-primary" @action={{this.close}} @label="close" />
         <ImagesUploader
-          @uploading={{this.uploading}}
-          @done={{this.uploadDone}}
           class="pull-right"
+          @done={{this.uploadDone}}
+          @uploading={{this.uploading}}
         />
       </:footer>
     </DModal>

@@ -4,12 +4,12 @@ import { i18n } from "discourse-i18n";
 
 const FormTemplateFormPreview = <template>
   <DModal
+    class="form-template-form-preview-modal"
     @closeModal={{@closeModal}}
     @title={{i18n "admin.form_templates.preview_modal.title"}}
-    class="form-template-form-preview-modal"
   >
     <:body>
-      <Wrapper @content={{@content}} />
+      <Wrapper @content={{@content}} @translations={{@translations}} />
     </:body>
   </DModal>
 </template>;

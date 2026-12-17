@@ -19,24 +19,31 @@ RSpec.describe "Reply to message - smoke" do
   end
 
   context "when two users create a thread on the same message" do
-    it "works" do
+    it "opens the same thread for both users" do
       sign_in(user_1)
       chat_page.visit_channel(channel_1)
       channel_page.reply_to(original_message)
+
+      expect(side_panel).to have_open_thread
+      thread = Chat::Thread.find_by!(original_message: original_message)
+      expect(side_panel).to have_open_thread(thread)
 
       using_session(:user_2) do
         sign_in(user_2)
         chat_page.visit_channel(channel_1)
         channel_page.reply_to(original_message)
-        expect(side_panel).to have_open_thread(original_message.thread)
+        expect(side_panel).to have_open_thread(thread)
       end
 
+      # Capybara switches sessions without foregrounding the browser page.
+      page.switch_to_window(page.current_window)
       thread_page.send_message("user1reply")
 
       expect(thread_page.messages).to have_message(text: "user1reply")
       expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(1)
 
       using_session(:user_2) do |session|
+        page.switch_to_window(page.current_window)
         expect(thread_page.messages).to have_message(text: "user1reply")
         expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(1)
 
@@ -49,6 +56,7 @@ RSpec.describe "Reply to message - smoke" do
         session.quit
       end
 
+      page.switch_to_window(page.current_window)
       expect(thread_page.messages).to have_message(text: "user1reply")
       expect(thread_page.messages).to have_message(text: "user2reply")
       expect(channel_page.message_thread_indicator(original_message)).to have_reply_count(2)

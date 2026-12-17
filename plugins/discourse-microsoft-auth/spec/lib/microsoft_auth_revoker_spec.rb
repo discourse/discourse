@@ -48,26 +48,40 @@ RSpec.describe MicrosoftAuthRevoker do
     fab!(:api_key_for_user_2) { Fabricate(:api_key, created_by_id: user_2.id) }
     fab!(:api_key_for_user_3) { Fabricate(:api_key, created_by_id: user_3.id) }
 
-    it "should delete all microsoft provider `UserAssociatedAccount` records" do
+    it "logs out linked shadows without revoking the provider user's own app key on logout alone" do
+      shadow = Fabricate(:user)
+      AnonymousUser.create!(user: shadow, master_user: user_1, active: false)
+      token = UserAuthToken.generate!(user_id: shadow.id)
+      key = Fabricate(:user_api_key, user: shadow)
+
+      MicrosoftAuthRevoker.log_out_users
+
+      expect(UserAuthToken.exists?(token.id)).to eq(false)
+      expect(key.reload.revoked_at).to be_present
+      expect(user_api_key_for_user_1.reload.revoked_at).to be_nil
+      expect(user_3.user_auth_tokens).not_to be_empty
+    end
+
+    it "deletes all Microsoft provider `UserAssociatedAccount` records" do
       expect do MicrosoftAuthRevoker.revoke end.to change { UserAssociatedAccount.count }.by(-2)
       expect(UserAssociatedAccount.where(provider_name: "microsoft_office365").count).to eq(0)
     end
 
-    it "should deactivate all users with microsoft provider `UserAssociatedAccount` records" do
+    it "deactivates all users with Microsoft provider `UserAssociatedAccount` records" do
       expect do MicrosoftAuthRevoker.revoke end.to change { User.where(active: true).count }.by(-2)
       expect(user_1.reload.active).to eq(false)
       expect(user_2.reload.active).to eq(false)
       expect(user_3.reload.active).to eq(true)
     end
 
-    it "should delete all `UserAuthToken` records for users with microsoft provider `UserAssociatedAccount` records" do
+    it "deletes all `UserAuthToken` records for users with Microsoft provider `UserAssociatedAccount` records" do
       expect do MicrosoftAuthRevoker.revoke end.to change { UserAuthToken.count }.by(-2)
       expect(UserAuthToken.where(user_id: user_1.id).count).to eq(0)
       expect(UserAuthToken.where(user_id: user_2.id).count).to eq(0)
       expect(UserAuthToken.where(user_id: user_3.id).count).to eq(1)
     end
 
-    it "should revoke all `UserApiKey` records for users with microsoft provider `UserAssociatedAccount` records" do
+    it "revokes all `UserApiKey` records for users with Microsoft provider `UserAssociatedAccount` records" do
       expect do MicrosoftAuthRevoker.revoke end.to change {
         UserApiKey.where(revoked_at: nil).count
       }.by(-2)
@@ -77,7 +91,7 @@ RSpec.describe MicrosoftAuthRevoker do
       expect(user_api_key_for_user_3.reload.revoked_at).to be_nil
     end
 
-    it "should revoke all `ApiKey` records created by users with microsoft provider `UserAssociatedAccount` records" do
+    it "revokes all `ApiKey` records created by users with Microsoft provider `UserAssociatedAccount` records" do
       expect do MicrosoftAuthRevoker.revoke end.to change {
         ApiKey.where(revoked_at: nil).count
       }.by(-2)

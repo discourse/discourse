@@ -5,33 +5,70 @@
 # https://translate.discourse.org/
 
 ur:
-  discourse_automation:
-    scriptables:
-      llm_triage:
-        notify_author_pm:
-          body: |
-            آداب @%{username},
-
-            "%{topic_title}" میں آپ کے دھاگے کو عارضی طور پر ہٹا دیا گیا اور ایک نگران کے جائزہ کے لیے ہماری جائزہ کی قطار میں شامل کیا گیا ہے۔ اگر منظور ہوا تو یہ خود بخود بحال ہو جائے گا۔
-
-            حوالہ: %{post_url}
   reports:
     overall_sentiment:
       yaxis: "تاریخ"
     emotion_neutral:
       title: "😐 نیوٹرل"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "نئے موضوع کی منظوری"
+        invite_only: "فقط دعوت"
     tools:
+      catalog_names:
+        create_category: "زمرہ بنائیں"
+        delete_category: "زمرہ مٹائیں"
+        edit_category: "زمرہ اپ ڈیٹ کریں"
+        list_categories: "زمرہ جات کی فہرست دیکھیں"
       presets:
         image_generation_custom:
           name: "اپنی مرضی کا"
     spam_detection:
       bot_user_update_failed: "اسپام اسکیننگ بوٹ رکن کو اپ ڈیٹ کرنے میں ناکام"
     ai_bot:
+      sources:
+        historical: "Discourse AI"
+        spam_detection: "سپیم کا پتہ لگانا"
+      navigation:
+        settings:
+          title: "سائٹ کی ترتیبات"
+        users:
+          title: "اراکین"
+        groups:
+          title: "گروپس"
+        review:
+          title: "قطار کا جائزہ"
+        categories:
+          title: "زمرہ جات"
+        tags:
+          title: "ٹیگز"
+        themes:
+          title: "تِھیمز"
+        backups:
+          title: "بیک اَپس"
       read_post:
         unknown_post: "دھاگہ"
-      agents:
-        default_llm_required: "چیٹ کو فعال کرنے سے پہلے ڈیفالٹ LLM ماڈل درکار ہے۔"
+      chat_tool_approval:
+        topic_states:
+          open: "کھولیں"
+          closed: "بند کیا"
+          active: "فعال"
+          deleted: "مٹائیں"
+        solution_post: "دھاگہ #%{number}"
+        duration_label: "دورانیہ:"
+        user_duration:
+          one: "%{count} دن"
+          other: "%{count} دن"
+        posts_label: "دھاگے"
+        category_label: "زُمرَہ"
+        category_fields:
+          name: "نام"
+          description: "تفصیل"
+          color: "رنگ"
+          text_color: "متن کا رنگ"
+        approve_label: "جی ہاں"
+        reject_label: "نہیں "
       tool_options:
         update_artifact:
           editor_llm:
@@ -40,10 +77,15 @@ ur:
             name: "الگورتھم کو اپ ڈیٹ کریں"
             description: "ایل ایل ایم کو مکمل طور پر تبدیل کرنے کے لئے کہیں، یا اپ ڈیٹ کرنے کے لئے ڈِیف استعمال کریں"
       tool_summary:
+        edit_tag: "ٹیگ ترمیم کریں"
+        create_category: "زمرہ بنائیں"
+        delete_category: "زمرہ مٹائیں"
         search: "تلاش کریں"
         time: "وقت"
         summarize: "خلاصہ"
         read: "موضوع پڑھیں"
+      tool_help:
+        create_category: "نیا زمرہ بنائیں"
       tool_description:
         time: "%{timezone} میں وقت %{time} ہے"
       close_topic:
@@ -55,10 +97,22 @@ ur:
       delete_topic:
         errors:
           not_found: "موضوع نہیں ملا."
-      edit_tags:
+      change_topic_tags:
         errors:
           not_found: "موضوع نہیں ملا."
       edit_category:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
+      get_category:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
+      set_category_permissions:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
+      delete_category:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
+      change_topic_category:
         errors:
           not_found: "موضوع نہیں ملا."
           category_not_found: "زُمرہ نہیں ملا."
@@ -74,6 +128,17 @@ ur:
       assign:
         errors:
           not_found: "موضوع نہیں ملا."
+    appearance_authoring:
+      default_theme: "ڈیفالٹ تھیم"
+      colors:
+        light:
+          header_background: "ہَیڈر"
+      fonts:
+        heading_font: "سرخی والا فونٹ"
+    mcp_theme_access:
+      none: "کوئی نہیں"
+    mcp_app_setup:
+      none: "کوئی نہیں"
     reviewables:
       ai_tool_action:
         approve:
@@ -89,3 +154,8 @@ ur:
     ai_staff_action_logger:
       updated: "اپ ڈیٹ"
       removed: "ہٹا دیا"
+    concepts:
+      activity_report:
+        metrics:
+          views: "مشاهدات"
+          posts: "دھاگے"

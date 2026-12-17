@@ -36,6 +36,12 @@
             ],
             "format": "date-time"
           },
+          "recurrence_anchor_starts_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "starts_at": {
             "type": [
               "string",
@@ -106,6 +112,41 @@
               "username",
               "avatar_template"
             ]
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "avatar_template": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "username",
+                "avatar_template"
+              ]
+            }
           },
           "custom_fields": {
             "type": [
@@ -238,6 +279,9 @@
           "livestream": {
             "type": "boolean"
           },
+          "allow_anonymous_livestream": {
+            "type": "boolean"
+          },
           "livestream_onebox": {
             "type": [
               "string",
@@ -246,6 +290,15 @@
           },
           "is_zoom_livestream": {
             "type": "boolean"
+          },
+          "recording_url": {
+            "type": "string"
+          },
+          "recording_onebox": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "max_attendees": {
             "type": [
@@ -361,6 +414,7 @@
           "is_standalone",
           "should_display_invitees",
           "status",
+          "allow_anonymous_livestream",
           "at_capacity",
           "post",
           "occurrences"

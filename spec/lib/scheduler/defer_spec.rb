@@ -116,9 +116,27 @@ RSpec.describe Scheduler::Defer do
     expect(s).to eq("good")
   end
 
+  it "keeps running jobs that do not need the database while the connection is locked" do
+    completed_jobs = Thread::Queue.new
+
+    ActiveRecord::Base.lease_connection.lock.synchronize do
+      @defer.later { completed_jobs << :first }
+      @defer.later { completed_jobs << :second }
+
+      expect(2.times.map { completed_jobs.pop(timeout: 3) }).to eq(%i[first second])
+    end
+  end
+
   describe "#later" do
     let!(:ivar) { Concurrent::IVar.new }
     let!(:responses) { Thread::Queue.new }
+
+    before do
+      # "site1"/"site2" here are fairness-queue tags, not real dbs
+      allow(RailsMultisite::ConnectionManagement).to receive(:with_connection) do |_db, &blk|
+        blk.call
+      end
+    end
 
     def later(db, current_user, request)
       @defer.later(nil, db, current_user: current_user) do

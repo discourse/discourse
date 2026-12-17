@@ -1,4 +1,5 @@
 import { getOwner } from "@ember/owner";
+import { settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import {
   registerRichEditorExtension,
@@ -54,14 +55,127 @@ haha **ok** _cool_
         .dom(".chat-transcript-user .chat-transcript-datetime", rootElement)
         .exists();
       assert
-        .dom(".chat-transcript-channel", rootElement)
-        .hasText("#design gems");
-      assert
-        .dom(".chat-transcript-channel", rootElement)
+        .dom(".chat-transcript-group__channel", rootElement)
+        .hasText("design gems")
         .hasAttribute("href", "/chat/c/-/95");
-      assert.dom(".chat-transcript-channel img[title='tada']").exists();
+      assert.dom(".chat-transcript-group__channel img[title='tada']").exists();
 
       assert.strictEqual(value, singleMessageSingleUserMarkdown);
+    });
+
+    test("keeps only the text of pasted inline HTML chat can't show", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+
+      editor.view.pasteHTML("<p>H<sub>2</sub>O is <abbr>wet</abbr></p>");
+      await settled();
+
+      assert.strictEqual(editor.value, "H2O is wet");
+    });
+
+    test("keeps the text of a lone pasted inline HTML element", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+
+      const [editor] = await setupRichEditor(assert, "", { markdownOptions });
+      editor.view.pasteHTML("<p><sub>2</sub></p>");
+      await settled();
+
+      assert.strictEqual(editor.value, "2");
+    });
+
+    test("keeps pasted inline HTML chat can show", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+
+      const [editor] = await setupRichEditor(assert, "", { markdownOptions });
+      editor.view.pasteHTML(
+        "<p>press <kbd>Ctrl</kbd> to <mark>go</mark> now</p>"
+      );
+      await settled();
+      assert.strictEqual(
+        editor.value,
+        "press <kbd>Ctrl</kbd> to <mark>go</mark> now"
+      );
+    });
+
+    test("keeps inline HTML chat can show in pasted text", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+      editor.view.pasteText("press <kbd>Ctrl</kbd> to <mark>go</mark> now");
+      await settled();
+      assert.strictEqual(
+        editor.value,
+        "press <kbd>Ctrl</kbd> to <mark>go</mark> now"
+      );
+    });
+
+    test("keeps typed inline HTML as text in chat", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const [editor] = await setupRichEditor(assert, "", {
+        markdownOptions: {
+          featuresOverride: chat.limited_pretty_text_features,
+          markdownItRules: chat.limited_pretty_text_markdown_rules,
+        },
+      });
+      const { view } = editor;
+
+      view.dispatch(view.state.tr.insertText("x <sup"));
+      const { from, to } = view.state.selection;
+      const handled = view.someProp("handleTextInput", (f) =>
+        f(view, from, to, ">")
+      );
+      if (!handled) {
+        view.dispatch(view.state.tr.insertText(">"));
+      }
+      await settled();
+
+      assert.strictEqual(editor.value, "x <sup>");
+    });
+
+    test("loads chat's inline HTML and transcripts with chat's markdown limits", async function (assert) {
+      const chat =
+        getOwner(this).lookup("service:site").markdown_additional_options.chat;
+      const markdownOptions = {
+        featuresOverride: chat.limited_pretty_text_features,
+        markdownItRules: chat.limited_pretty_text_markdown_rules,
+      };
+      const markdown = `press <kbd>Ctrl</kbd> to <mark>continue</mark> now
+
+[chat quote="hunter;29856;2025-03-20T07:13:04Z" channel="design gems" channelId=95]
+haha **ok**
+[/chat]
+`;
+
+      const [{ value }] = await setupRichEditor(assert, markdown, {
+        markdownOptions,
+      });
+
+      assert.dom(".ProseMirror kbd").hasText("Ctrl");
+      assert.dom(".ProseMirror mark").hasText("continue");
+      assert.dom(".ProseMirror .chat-transcript").exists();
+      assert.strictEqual(value, markdown);
     });
 
     test("escapes HTML in transcript usernames", async function (assert) {
@@ -101,10 +215,11 @@ haha **ok** _cool_
       assert
         .dom(".chat-transcript:nth-of-type(1)")
         .hasClass("chat-transcript-chained");
+      assert.dom(".chat-transcript-group__header").exists({ count: 1 });
       assert
-        .dom(".chat-transcript-meta")
-        .hasText("Originally sent in design gems");
-      assert.dom(".chat-transcript-meta img[title='tada']").exists();
+        .dom(".chat-transcript:nth-of-type(1) .chat-transcript-group__channel")
+        .hasText("design gems");
+      assert.dom(".chat-transcript-group__channel img[title='tada']").exists();
 
       let rootElement = document.querySelector(
         ".ProseMirror .chat-transcript:nth-of-type(1)"
@@ -129,6 +244,23 @@ haha **ok** _cool_
       assert.strictEqual(value, multiMessagesMultiUserMarkdown);
     });
 
+    test("transcript named by an unlinked source", async function (assert) {
+      const sourceMarkdown = `[chat quote="martin;1;2025-03-20T07:12:55Z" source="Weekly sync" sourceType=meeting chained=true]
+test
+[/chat]
+[chat quote="hunter;2;2025-03-20T07:13:04Z" chained=true]
+haha
+[/chat]
+`;
+      const [{ value }] = await setupRichEditor(assert, sourceMarkdown);
+
+      assert.dom(".chat-transcript-group__header").exists({ count: 1 });
+      assert.dom("span.chat-transcript-group__channel").hasText("Weekly sync");
+      assert.dom(".chat-transcript-group__label").hasText("Transcript");
+
+      assert.strictEqual(value, sourceMarkdown);
+    });
+
     test("messages in a thread", async function (assert) {
       const threadMessagesMarkdown = `[chat quote="martin;29854;2025-03-20T07:12:57Z" channel="design gems :tada:" channelId=95 multiQuote=true threadId=124 threadTitle="Some cool thread title"]
 thread op message
@@ -140,16 +272,14 @@ thread other message
 [/chat]
 `;
       const [{ value }] = await setupRichEditor(assert, threadMessagesMarkdown);
+      assert.dom(".chat-transcript-group__channel").hasText("design gems");
+      assert.dom(".chat-transcript-group__channel img[title='tada']").exists();
       assert
-        .dom(".chat-transcript-meta")
-        .hasText("Originally sent in design gems");
-      assert.dom(".chat-transcript-meta img[title='tada']").exists();
-      assert
-        .dom(".chat-transcript details summary .chat-transcript-thread")
-        .exists();
+        .dom(".chat-transcript details")
+        .doesNotExist("the thread is shown expanded");
 
       let rootElement = document.querySelector(
-        ".ProseMirror .chat-transcript details summary .chat-transcript-thread"
+        ".ProseMirror .chat-transcript > .chat-transcript-thread"
       );
       assert
         .dom(
@@ -168,20 +298,20 @@ thread other message
         .dom(".chat-transcript-messages", rootElement)
         .hasHtml(
           "<p>thread op message</p>",
-          "the thread op message is inside the summary element"
+          "the thread op message is inside the thread element"
         );
       assert
         .dom(".chat-transcript-user .chat-transcript-username", rootElement)
         .hasText("martin");
 
       rootElement = document.querySelector(
-        ".ProseMirror .chat-transcript details .chat-transcript"
+        ".ProseMirror .chat-transcript > .chat-transcript"
       );
       assert
         .dom(".chat-transcript-messages", rootElement)
         .hasHtml(
           "<p>thread other message</p>",
-          "the other thread messages are inside the details element"
+          "the other thread messages are nested in the thread's transcript"
         );
       assert
         .dom(".chat-transcript-user .chat-transcript-username", rootElement)

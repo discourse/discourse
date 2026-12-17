@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
@@ -23,10 +22,10 @@ export default class MergeUsersConfirmation extends Component {
 
   <template>
     <DModal
+      @closeModal={{@closeModal}}
       @title={{trustHTML
         (i18n "admin.user.merge.confirmation.title" username=@model.username)
       }}
-      @closeModal={{@closeModal}}
     >
       <:body>
         <p>
@@ -45,8 +44,8 @@ export default class MergeUsersConfirmation extends Component {
         <DButton
           class="btn-danger"
           @action={{fn @model.merge @model.targetUsername}}
-          @icon="trash-can"
           @disabled={{this.mergeDisabled}}
+          @icon="trash-can"
           @translatedLabel={{i18n
             "admin.user.merge.confirmation.transfer_and_delete"
             username=@model.username

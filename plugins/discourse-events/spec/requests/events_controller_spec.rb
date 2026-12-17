@@ -10,7 +10,7 @@ module DiscourseEvents::Events
     end
 
     describe "#index" do
-      it "should not result in N+1 queries problem when multiple events are returned" do
+      it "avoids N+1 queries when returning multiple events" do
         # Warmup
         get "/discourse-post-event/events.json"
 
@@ -30,7 +30,55 @@ module DiscourseEvents::Events
         expect(queries_with_3_events.count).to eq(queries_with_1_event.count)
       end
 
-      it "should not show deleted events" do
+      shared_examples "recurring event index query count" do |topic_mode|
+        it "avoids N+1 queries for recurring events in #{topic_mode} mode" do
+          SiteSetting.discourse_post_event_recurring_topic_mode = topic_mode
+
+          # Warm up route/serializer caches before measuring query counts.
+          get "/discourse-post-event/events.json"
+
+          create_recurring_event =
+            lambda do |days|
+              starts_at = days.days.from_now.change(sec: 0)
+              event =
+                Fabricate(
+                  :event,
+                  original_starts_at: starts_at,
+                  original_ends_at: starts_at + 1.hour,
+                  recurrence: "every_week",
+                )
+
+              topic = event.post.topic
+              topic.custom_fields[
+                DiscourseEvents::Events::Event::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD
+              ] = (starts_at - 7.days).iso8601
+              topic.save_custom_fields
+            end
+
+          create_recurring_event.call(1)
+          queries_with_1_event = track_sql_queries { get "/discourse-post-event/events.json" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["events"].length).to eq(1)
+
+          create_recurring_event.call(2)
+          create_recurring_event.call(3)
+          queries_with_3_events = track_sql_queries { get "/discourse-post-event/events.json" }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["events"].length).to eq(3)
+          expect(
+            response.parsed_body["events"].all? do |event|
+              event["recurrence_anchor_starts_at"].present?
+            end,
+          ).to eq(true)
+
+          expect(queries_with_3_events.count).to eq(queries_with_1_event.count)
+        end
+      end
+
+      include_examples "recurring event index query count", "reuse_topic"
+      include_examples "recurring event index query count", "create_next_topic"
+
+      it "excludes deleted events" do
         active_event1 = Fabricate(:event, original_starts_at: 1.day.from_now)
         active_event2 = Fabricate(:event, original_starts_at: 2.days.from_now)
         deleted_event =
@@ -45,7 +93,7 @@ module DiscourseEvents::Events
         expect(event_ids).to match_array([active_event1.id, active_event2.id])
       end
 
-      it "should not show closed events" do
+      it "excludes closed events" do
         active_event1 = Fabricate(:event, original_starts_at: 1.day.from_now)
         active_event2 = Fabricate(:event, original_starts_at: 2.days.from_now)
         closed_event = Fabricate(:event, original_starts_at: 3.days.from_now, closed: true)
@@ -78,7 +126,176 @@ module DiscourseEvents::Events
         expect(description_html).to include("<p>Bring snacks</p>")
       end
 
-      it "should return events in ics format" do
+      it "returns card fields without cooking event text for every event" do
+        creator = Fabricate(:user)
+        event =
+          Fabricate(
+            :event,
+            user: creator,
+            original_starts_at: 1.day.from_now,
+            description: "Discuss the launch",
+            location: "Room 5",
+            url: "https://example.com/launch",
+          )
+        attendee = Fabricate(:user)
+        event.create_invitees(
+          [{ user_id: attendee.id, status: DiscourseEvents::Events::Invitee.statuses[:going] }],
+        )
+
+        get "/discourse-post-event/events.json", params: { include_card: "true" }
+
+        expect(response.status).to eq(200)
+        card = response.parsed_body["events"].find { |event_json| event_json["id"] == event.id }
+        expect(card).to include(
+          "creator" => hash_including("username" => creator.username),
+          "description" => "Discuss the launch",
+          "location" => "Room 5",
+          "url" => "https://example.com/launch",
+        )
+        expect(card["sample_invitees"].map { |invitee| invitee.dig("user", "username") }).to eq(
+          [attendee.username],
+        )
+        expect(card).not_to have_key("description_html")
+      end
+
+      it "rejects invalid dates and limits" do
+        [
+          { after: "garbage" },
+          { before: "2025-13-45" },
+          { limit: "abc" },
+          { limit: "0" },
+        ].each do |params|
+          get "/discourse-post-event/events.json", params: params
+
+          expect(response.status).to eq(400)
+        end
+      end
+
+      it "accepts now as the lower date bound" do
+        Fabricate(:event, original_starts_at: 1.day.from_now)
+
+        get "/discourse-post-event/events.json", params: { after: "now" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"]).not_to be_empty
+      end
+
+      it "preserves interval recurrence dates and durations in a normal listing" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(
+          :event,
+          original_starts_at: Time.utc(2026, 11, 6, 14),
+          original_ends_at: Time.utc(2026, 11, 6, 15),
+          recurrence: "every_two_weeks",
+        )
+
+        get "/discourse-post-event/events.json",
+            params: {
+              after: "2026-11-05",
+              before: "2026-12-01",
+              limit: 2,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].first["occurrences"]).to eq(
+          [
+            { "starts_at" => "2026-11-06T14:00:00.000Z", "ends_at" => "2026-11-06T15:00:00.000Z" },
+            { "starts_at" => "2026-11-20T14:00:00.000Z", "ends_at" => "2026-11-20T15:00:00.000Z" },
+          ],
+        )
+      end
+
+      it "returns the full occurrence limit for a monthly recurrence" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: Time.utc(2026, 11, 6, 14), recurrence: "every_month")
+
+        get "/discourse-post-event/events.json", params: { after: "2026-11-05", limit: 200 }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].first["occurrences"].size).to eq(200)
+      end
+
+      it "rejects JSON listings more than ten years ahead" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_two_weeks")
+
+        get "/discourse-post-event/events.json", params: { after: "2200-01-01", limit: 200 }
+
+        expect(response.status).to eq(400)
+      end
+
+      it "rejects ICS listings more than ten years ahead" do
+        freeze_time Time.utc(2026, 11, 5)
+        Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_two_weeks")
+
+        get "/discourse-post-event/events.ics",
+            params: {
+              after: "2200-01-01",
+              before: "2201-01-01",
+            }
+
+        expect(response.status).to eq(400)
+      end
+
+      it "filters by tags, text, and status" do
+        tag = Fabricate(:tag, name: "launch")
+        tagged_event =
+          Fabricate(
+            :event,
+            original_starts_at: 1.day.from_now,
+            name: "Launch briefing",
+            location: "Room 5",
+            post: Fabricate(:post, topic: Fabricate(:topic, tags: [tag])),
+          )
+        private_event =
+          Fabricate(
+            :event,
+            original_starts_at: 2.days.from_now,
+            status: DiscourseEvents::Events::Event.statuses[:private],
+            url: "https://example.com/meeting",
+          )
+
+        get "/discourse-post-event/events.json", params: { tags: [tag.name] }
+        expect(response.parsed_body["events"].pluck("id")).to contain_exactly(tagged_event.id)
+
+        get "/discourse-post-event/events.json", params: { search: "briefing" }
+        expect(response.parsed_body["events"].pluck("id")).to contain_exactly(tagged_event.id)
+
+        get "/discourse-post-event/events.json", params: { status: "private" }
+        expect(response.parsed_body["events"].pluck("id")).to contain_exactly(private_event.id)
+      end
+
+      it "filters untagged events within the selected category" do
+        category = Fabricate(:category)
+        untagged =
+          Fabricate(:event, post: Fabricate(:post, topic: Fabricate(:topic, category: category)))
+        tagged =
+          Fabricate(
+            :event,
+            post:
+              Fabricate(
+                :post,
+                topic: Fabricate(:topic, category: category, tags: [Fabricate(:tag)]),
+              ),
+          )
+        Fabricate(:event)
+
+        get "/discourse-post-event/events.json", params: { category_id: category.id, no_tags: true }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to contain_exactly(untagged.id)
+
+        get "/discourse-post-event/events.json",
+            params: {
+              category_id: category.id,
+              no_tags: false,
+            }
+        expect(response.parsed_body["events"].pluck("id")).to contain_exactly(
+          untagged.id,
+          tagged.id,
+        )
+      end
+
+      it "returns events in ICS format" do
         event1 = Fabricate(:event, original_starts_at: 1.day.from_now, name: "Test Event 1")
         event2 = Fabricate(:event, original_starts_at: 2.days.from_now, name: "Test Event 2")
 
@@ -108,7 +325,7 @@ module DiscourseEvents::Events
         expect(body).to include("SUMMARY:Test Event 2")
       end
 
-      it "should include location and description in ics format" do
+      it "includes the location and description in ICS format" do
         event =
           Fabricate(
             :event,
@@ -165,7 +382,7 @@ module DiscourseEvents::Events
         expect(response.body).not_to match(/^X-INJECTED:evil$/)
       end
 
-      it "should not HTML-encode ampersands in ics format" do
+      it "does not HTML-encode ampersands in ICS format" do
         Fabricate(
           :event,
           original_starts_at: 1.day.from_now,
@@ -181,7 +398,7 @@ module DiscourseEvents::Events
         expect(response.body).not_to include("&amp;")
       end
 
-      it "should not HTML-encode topic title used as ics summary" do
+      it "does not HTML-encode the topic title used as the ICS summary" do
         event = Fabricate(:event, original_starts_at: 1.day.from_now)
         event.post.topic.update!(title: "Rock & Roll Music Festival 2026")
 
@@ -190,7 +407,7 @@ module DiscourseEvents::Events
         expect(response.body).to include("SUMMARY:Rock & Roll Music Festival 2026")
       end
 
-      it "should handle events without location and description in ics format" do
+      it "handles ICS events without a location or description" do
         event = Fabricate(:event, original_starts_at: 1.day.from_now, name: "Simple Event")
 
         get "/discourse-post-event/events.ics"
@@ -203,7 +420,7 @@ module DiscourseEvents::Events
         expect(body).to include("END:VEVENT")
       end
 
-      it "should include post url in description when no custom description is set" do
+      it "includes the post URL when no custom description is set" do
         event =
           Fabricate(:event, original_starts_at: 1.day.from_now, name: "Event Without Description")
 
@@ -528,12 +745,14 @@ module DiscourseEvents::Events
                         { "identifier" => "sam", "attendance" => "interested" },
                         { "identifier" => "the_foo_bar_group", "attendance" => "not_going" },
                       ],
+                      "recurring" => true,
                       "current_user_id" => user.id,
                     },
                   ) do
                     post "/discourse-post-event/events/#{event_1.id}/csv-bulk-invite.json",
                          params: {
                            file: fixture_file_upload(valid_file),
+                           recurring: true,
                          }
                   end
 
@@ -586,6 +805,7 @@ module DiscourseEvents::Events
                         { "identifier" => "sam", "attendance" => "interested" },
                         { "identifier" => "the_foo_bar_group", "attendance" => "not_going" },
                       ],
+                      "recurring" => true,
                       "current_user_id" => user.id,
                     },
                   ) do
@@ -596,7 +816,9 @@ module DiscourseEvents::Events
                              { "identifier" => "sam", "attendance" => "interested" },
                              { "identifier" => "the_foo_bar_group", "attendance" => "not_going" },
                            ],
-                         }
+                           recurring: true,
+                         },
+                         as: :json
                   end
 
                   expect(response.status).to eq(200)
@@ -920,6 +1142,7 @@ module DiscourseEvents::Events
             { "identifier" => user1.username, "attendance" => "going" },
             { "identifier" => user2.username, "attendance" => "going" },
           ],
+          "recurring" => false,
           "current_user_id" => user.id,
         },
       ) do

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 
@@ -17,13 +16,13 @@ export default class SettingFieldCategory extends Component {
   <template>
     <@field.Control>
       <CategoryChooser
-        @value={{this.categoryId}}
         @onChange={{this.onChange}}
         @options={{hash
           allowUncategorized=true
           none=true
           disabled=@field.disabled
         }}
+        @value={{this.categoryId}}
       />
     </@field.Control>
   </template>

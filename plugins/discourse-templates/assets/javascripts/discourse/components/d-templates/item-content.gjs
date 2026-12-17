@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DCookText from "discourse/ui-kit/d-cook-text";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -8,8 +7,8 @@ const ItemContent = <template>
   <div class="templates-content">
     <LinkTo
       class="template-item-source-link"
-      @route="topic"
       @models={{array @template.slug @template.id}}
+      @route="topic"
     >
       {{dIcon "crosshairs"}}
       {{i18n "templates.source"}}

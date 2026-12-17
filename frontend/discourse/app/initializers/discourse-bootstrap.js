@@ -1,6 +1,6 @@
 import { DEBUG } from "@glimmer/env";
 import { importSync } from "@embroider/macros";
-import RSVP from "rsvp";
+import config from "discourse/config/environment";
 import DeprecationWorkflow from "discourse/deprecation-workflow";
 import * as environment from "discourse/lib/environment";
 import { setDefaultOwner } from "discourse/lib/get-owner";
@@ -13,8 +13,7 @@ import I18n from "discourse-i18n";
 export default {
   // The very first initializer to run
   initialize(app) {
-    const { isDevelopment, isProduction, isTesting, isRailsTesting } =
-      environment;
+    const { isDevelopment, isTesting, isRailsTesting } = environment;
 
     setURLContainer(app.__container__);
     setDefaultOwner(app.__container__);
@@ -37,7 +36,7 @@ export default {
     // production builds
     if (DEBUG && isRailsTesting()) {
       if (typeof setupData.raiseOnDeprecation !== "undefined") {
-        window.EmberENV.RAISE_ON_DEPRECATION = setupData.raiseOnDeprecation;
+        config.RAISE_ON_DEPRECATION = setupData.raiseOnDeprecation === "true";
       }
 
       // the module deprecation-counter is only available in test environments
@@ -54,9 +53,6 @@ export default {
     DeprecationWorkflow.setEnvironment(environment);
 
     I18n.defaultLocale = setupData.defaultLocale;
-
-    window.Logster = window.Logster || {};
-    window.Logster.enabled = setupData.enableJsErrorReporting === "true";
 
     moment.suppressDeprecationWarnings = true;
 
@@ -93,29 +89,5 @@ export default {
     if (setupData.s3BaseUrl) {
       setupS3CDN(setupData.s3BaseUrl, setupData.s3Cdn);
     }
-
-    RSVP.configure("onerror", function (e) {
-      // Ignore TransitionAborted exceptions that bubble up
-      if (e && e.message === "TransitionAborted") {
-        return;
-      }
-
-      if (!isProduction()) {
-        /* eslint-disable no-console  */
-        if (e) {
-          if (e.message || e.stack) {
-            console.log(e.message);
-            console.log(e.stack);
-          } else {
-            console.log("Uncaught promise: ", e);
-          }
-        } else {
-          console.log("A promise failed but was not caught.");
-        }
-        /* eslint-enable no-console  */
-      }
-
-      window.onerror(e && e.message, null, null, null, e);
-    });
   },
 };

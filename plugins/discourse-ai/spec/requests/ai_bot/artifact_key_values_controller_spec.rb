@@ -11,10 +11,7 @@ RSpec.describe DiscourseAi::AiBot::ArtifactKeyValuesController do
   end
   fab!(:private_artifact) { Fabricate(:ai_artifact, post: private_message_post) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#index" do
     fab!(:public_key_value) do
@@ -63,6 +60,9 @@ RSpec.describe DiscourseAi::AiBot::ArtifactKeyValuesController do
 
     context "when not logged in" do
       it "returns only public key values" do
+        public_post = Fabricate(:post, user: user)
+        artifact.update!(post: public_post)
+
         get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json",
             params: {
               all_users: true,
@@ -83,6 +83,70 @@ RSpec.describe DiscourseAi::AiBot::ArtifactKeyValuesController do
           other_user.id,
         )
         expect(json["users"].map { |u| u["id"] }).to contain_exactly(user.id, other_user.id)
+      end
+
+      it "returns 404 when artifact availability is revoked" do
+        SiteSetting.ai_artifact_security = "disabled"
+
+        get "/discourse-ai/ai-bot/artifacts/#{artifact.id}"
+        expect(response.status).to eq(404)
+
+        get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json",
+            params: {
+              all_users: true,
+            }
+        expect(response.status).to eq(404)
+        expect(response.body).not_to include(public_key_value.value)
+
+        SiteSetting.ai_artifact_security = "strict"
+        private_message_topic.trash!
+
+        get "/discourse-ai/ai-bot/artifacts/#{artifact.id}"
+        expect(response.status).to eq(404)
+
+        get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json",
+            params: {
+              all_users: true,
+            }
+        expect(response.status).to eq(404)
+        expect(response.body).not_to include(public_key_value.value)
+      end
+
+      it "allows anonymous access to public-post artifacts with private metadata" do
+        public_post = Fabricate(:post, topic: Fabricate(:topic, user: user), user: user)
+        public_artifact = Fabricate(:ai_artifact, post: public_post)
+        public_key_value =
+          Fabricate(
+            :ai_artifact_key_value,
+            ai_artifact: public_artifact,
+            user: user,
+            key: "public_key",
+            public: true,
+          )
+        private_key_value =
+          Fabricate(
+            :ai_artifact_key_value,
+            ai_artifact: public_artifact,
+            user: user,
+            key: "private_key",
+            value: "private_value",
+            public: false,
+          )
+
+        get "/discourse-ai/ai-bot/artifacts/#{public_artifact.id}"
+        expect(response.status).to eq(200)
+        expect(response.body).to include(ERB::Util.html_escape(public_artifact.html))
+
+        get "/discourse-ai/ai-bot/artifact-key-values/#{public_artifact.id}.json",
+            params: {
+              all_users: true,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["key_values"].map { |key_value| key_value["key"] }).to eq(
+          [public_key_value.key],
+        )
+        expect(response.body).not_to include(private_key_value.value)
       end
 
       it "returns 404 for private artifact" do
@@ -154,6 +218,24 @@ RSpec.describe DiscourseAi::AiBot::ArtifactKeyValuesController do
 
     context "when logged in as admin" do
       before { sign_in(admin) }
+
+      it "counts and paginates only public and own key values across users" do
+        get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json",
+            params: {
+              all_users: true,
+              per_page: 3,
+            }
+
+        expect(response.status).to eq(200)
+        json = response.parsed_body
+        expect(json["key_values"].pluck("key")).to contain_exactly(
+          public_key_value.key,
+          other_user_key_value.key,
+          admin_key_value.key,
+        )
+        expect(json["total_count"]).to eq(3)
+        expect(json["has_more"]).to eq(false)
+      end
 
       it "returns only my own keys by default" do
         get "/discourse-ai/ai-bot/artifact-key-values/#{artifact.id}.json"

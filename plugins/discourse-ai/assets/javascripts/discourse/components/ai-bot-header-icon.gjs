@@ -6,7 +6,8 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
-import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-manager";
+import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
+import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-manager.js";
 
 export default class AiBotHeaderIcon extends Component {
   @service appEvents;
@@ -15,16 +16,12 @@ export default class AiBotHeaderIcon extends Component {
   @service siteSettings;
   @service aiConversationsSidebarManager;
 
-  get bots() {
-    const availableBots = this.currentUser.ai_enabled_chat_bots
-      .filter((bot) => !bot.is_agent || bot.has_default_llm)
-      .filter(Boolean);
-
-    return availableBots ? availableBots.map((bot) => bot.model_name) : [];
-  }
-
   get showHeaderButton() {
-    return this.bots.length > 0 && this.siteSettings.ai_bot_add_to_header;
+    return (
+      this.siteSettings.ai_bot_enabled &&
+      this.siteSettings.ai_bot_add_to_header &&
+      hasAvailableConversationAgent(this.currentUser)
+    );
   }
 
   get title() {
@@ -69,11 +66,11 @@ export default class AiBotHeaderIcon extends Component {
           @outletArgs={{lazyHash onClick=this.onClick icon=this.icon}}
         >
           <DButton
-            @href={{this.href}}
-            @action={{unless this.href this.onClick}}
-            @icon={{this.icon}}
-            title={{this.title}}
             class="ai-bot-button icon btn-flat"
+            title={{this.title}}
+            @action={{unless this.href this.onClick}}
+            @href={{this.href}}
+            @icon={{this.icon}}
           />
         </PluginOutlet>
       </li>

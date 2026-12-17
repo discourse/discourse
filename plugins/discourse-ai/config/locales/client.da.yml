@@ -8,6 +8,10 @@ da:
   admin_js:
     admin:
       dashboard:
+        ask_ai:
+          date: "Dato"
+          outcomes:
+            failed: "Fejlet"
         reports:
           filters:
             sort_by:
@@ -42,14 +46,39 @@ da:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
+      review_bulk:
+        refresh: "Genindlæs"
+        columns:
+          user: "Bruger"
+          reason: "Begrundelse"
+          created: "Oprettet"
+          status: "Status"
+      review_scan:
+        pagination:
+          previous: "Forrige"
+          next: "Næste"
       copied: "Kopieret"
       ai_decoded_transcript:
         type: "Type"
         error: "Fejl"
         response: "Svar"
+      post_image_captions:
+        image_descriptions:
+          apply: "Anvend"
       discourse_workflows:
         ai_agent:
           mode: "Tilstand"
+        ai_tool:
+          list_item: "Listepunkt"
+          add_list_item: "Tilføj element"
+        classify:
+          text: "Tekst"
+          upload_ids: "Billeder"
+          name: "Navn"
+          type: "Type"
+          type_score: "Score"
       ai_tool_approval:
         loading: "Indlæser…"
         tool: "Handling"
@@ -61,22 +90,28 @@ da:
       llm_selector:
         none: "Ingen"
       features:
-        disabled: "(deaktiveret)"
-        groups: "Grupper:"
+        table:
+          status: "Status"
+          enabled: "Aktiveret"
+          groups: "Grupper"
+        chatbot:
+          places:
+            personal_messages: "Personlige beskeder"
+            none: "Ikke tilgængelig"
         no_agent: "Ikke indstillet"
         no_groups: "Ingen"
         edit: "Indstillinger"
-        expand_list:
-          one: "(%{count} mere)"
-          other: "(%{count} mere)"
-        collapse_list: "(vis mindre)"
         nav:
           enabled: "Aktiveret"
         filters:
-          all: "Alle"
           reset: "Nulstil"
+        sentiment:
+          enabled: "Aktiveret"
         search:
           name: "Søg"
+        review_queue:
+          setting_groups:
+            settings: "Indstillinger"
         image_caption:
           setting_groups:
             settings: "Indstillinger"
@@ -88,7 +123,20 @@ da:
         table: "Tabel"
       translations:
         title: "Oversættelser"
-        category_scope: "Kategorier"
+        sections:
+          advanced: "Avanceret"
+        settings:
+          ai_translation_category_scope:
+            label: "Kategorier"
+          ai_translation_personal_messages:
+            label: "Personlige beskeder"
+            choices:
+              none: "Ingen"
+              all: "Alle"
+          content_localization_language_switcher:
+            choices:
+              none: "Ingen"
+              all: "Alle"
         model_progress:
           detail:
             columns:
@@ -103,6 +151,8 @@ da:
               title: "Kategorier"
             tag:
               title: "Mærker"
+        admin_actions:
+          enabled: "Aktiveret"
         stats:
           eta_minutes:
             one: "%{count} minut"
@@ -119,6 +169,8 @@ da:
             other: "%{count} indlæg"
       spam:
         short_title: "Spam"
+        no_llm_selected: "Ingen"
+        no_decision_model_selected: "Ingen"
         last_seven_days: "Seneste 7 dage"
         enable: "Aktiver"
         save_button: "Gem ændringer"
@@ -140,8 +192,6 @@ da:
         successful: "Gennemført"
         failed: "Fejlet"
         unknown: "Ukendt"
-        topic_id: "Emne ID"
-        post_id: "Indlæg ID"
         time: "Tidspunkt"
         when: "Hvorår"
         model: "Model"
@@ -154,6 +204,7 @@ da:
         post_short: "Indlæg %{id}"
         duration: "Varighed"
         actions: "Handlinger"
+        view_details: "Detaljer"
         periods:
           day: "Seneste 24 timer"
           week: "Seneste 7 dage"
@@ -168,6 +219,39 @@ da:
           deleted_stage: "Slettet"
           save: "Gem"
       ai_agent:
+        external:
+          replies: "Svar:"
+          access: "Adgang"
+          title_model: "Model"
+          status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktiveret"
+            active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "Moderation"
+          appearance: "Udseende"
+          users: "Brugere"
+        tool_summary:
+          more: "+%{count} mere"
+          fewer: "Vis færre"
+        tools_modal:
+          description: "Beskrivelse"
+          group: "Gruppe"
+          selected: "valgt (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "valgte"
+          mcp_server_assigned: "Tildelt"
+          mcp_server_unassigned: "Ikke tildelt"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -176,8 +260,6 @@ da:
         user: Bruger
         save: "Gem"
         enabled: "Aktiveret?"
-        mcp_tools_modal:
-          clear_all: "Ryd alle"
         allowed_groups: "Tilladte grupper"
         duplicate: "Dupliker"
         delete: "Slet"
@@ -203,6 +285,8 @@ da:
         name: "Navn"
         description: "Beskrivelse"
         summary: "Statistik"
+        select_credential: "vælg"
+        done: "Færdig"
         save: "Gem"
         remove_parameter: "Fjern"
         parameter_required: "Obligatoriske"
@@ -220,6 +304,57 @@ da:
         edit: "Rediger"
         delete: "Slet"
         embedding: "Indlejring"
+      concepts:
+        edit: "Rediger"
+        seed:
+          refresh: "Genindlæs"
+        delete: "Slet"
+        columns:
+          status: "Status"
+          topics: "Emner"
+          posts: "Indlæg"
+        statuses:
+          active: "Aktiv"
+        form:
+          name: "Navn"
+          description: "Beskrivelse"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} emne"
+          other: "%{count} emner"
+        tagged_topics: "Markerede emner"
+        topic_columns:
+          topic: "Emne"
+          primary: "Primær"
+          relevance: "Relevans"
+        primary_badge: "Primær"
+        promote_to_tag:
+          tag_name: "Mærke navn"
+        activity:
+          views: "Visninger"
+          posts: "Indlæg"
+          topics: "Emner"
+          neutral: "Neutral"
+          top_topics: "Populære emner"
+          participant_posts:
+            one: "%{count} indlæg"
+            other: "%{count} indlæg"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Vis"
+      decision_models:
+        no_preset: "Ingen"
+        display_name: "Navn"
+        model: "Model"
+        provider: "Udbyder"
+        edit: "Rediger"
+        delete: "Slet"
+        test: "Kør test"
       mcp_servers:
         name: "Navn"
         description: "Beskrivelse"
@@ -233,6 +368,16 @@ da:
         delete: "Slet"
         tools_modal:
           required: "Obligatoriske"
+      models:
+        name: "Navn"
+        type: "Type"
+        provider: "Udbyder"
+        edit: "Rediger"
+        select_type: "Vælg"
+        types:
+          embedding: "Indlejring"
+        filters:
+          all: "Alle typer"
       llms:
         display_name: "Navn"
         vision_modes:
@@ -288,8 +433,17 @@ da:
         providers:
           google: "Google"
           fake: "Tilpasset"
+      ai_artifact:
+        editor:
+          version: "Version"
+          default: "Standard"
+          apply: "Anvend"
+        share: "Del"
+        create_link: "Opret link"
+        copy_link: "Kopiér link"
+        filter_all: "Alle"
+        filter_standalone: "Enkeltstående"
       ai_bot:
-        llm: "Model:"
         debug_ai_modal:
           duration_label: "Varighed:"
           request: "Anmod om medlemskab"
@@ -316,10 +470,20 @@ da:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Opsummer"
+          panel_title: "Statistik"
+      ai_search:
+        related_replies:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        tabs:
+          topics: "Emner"
+          messages: "Beskeder"
       discobot_discoveries:
-        regular_results: "Emner"
-        collapse: "Fold sammen"
-        tooltip:
-          actions:
-            disable: "Deaktiver"
+        legacy:
+          regular_results: "Emner"
+          collapse: "Fold sammen"
+          tooltip:
+            actions:
+              disable: "Deaktiver"
+        search_all_topics: "Alle emner"
+        search_messages: "Beskeder"

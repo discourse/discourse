@@ -4,10 +4,46 @@ require "chunky_png"
 
 RSpec.describe OptimizedImage do
   let(:upload) { build(:upload) }
+
   before { upload.id = 42 }
 
   describe ".crop" do
-    it "should produce cropped images (requires ImageMagick 7)" do
+    let(:directory) { Dir.mktmpdir }
+    let(:input_path) { File.join(directory, "source.png") }
+
+    before { FileUtils.cp(file_from_fixtures("logo.png").path, input_path) }
+
+    after { FileUtils.remove_entry(directory) }
+
+    it "crops an image in place" do
+      result = described_class.crop(input_path, input_path, 100, 50)
+
+      expect(result).to eq(true)
+      expect(FastImage.size(input_path)).to eq([100, 50])
+    end
+
+    it "crops vertical content from the top edge" do
+      FileHelper.stubs(:optimize_image!).returns(true)
+
+      Dir.mktmpdir do |directory|
+        output_path = File.join(directory, "cropped.png")
+
+        described_class.crop(
+          Rails.root.join("spec/fixtures/images/crop_position.png").to_s,
+          output_path,
+          3,
+          2,
+        )
+        output_image = ChunkyPNG::Image.from_file(output_path)
+
+        expect([output_image.width, output_image.height]).to eq([3, 2])
+        expect(output_image.pixels).to all(
+          satisfy { |pixel| ChunkyPNG::Color.r(pixel) > ChunkyPNG::Color.b(pixel) },
+        )
+      end
+    end
+
+    it "produces cropped images" do
       tmp_path = "/tmp/cropped.png"
       desired_width = 5
       desired_height = 5
@@ -32,28 +68,7 @@ RSpec.describe OptimizedImage do
       end
     end
 
-    it "crops vertical content from the top edge" do
-      FileHelper.stubs(:optimize_image!).returns(true)
-
-      Dir.mktmpdir do |directory|
-        output_path = File.join(directory, "cropped.png")
-
-        described_class.crop(
-          Rails.root.join("spec/fixtures/images/crop_position.png").to_s,
-          output_path,
-          3,
-          2,
-        )
-        output_image = ChunkyPNG::Image.from_file(output_path)
-
-        expect([output_image.width, output_image.height]).to eq([3, 2])
-        expect(output_image.pixels).to all(
-          satisfy { |pixel| ChunkyPNG::Color.r(pixel) > ChunkyPNG::Color.b(pixel) },
-        )
-      end
-    end
-
-    it "should correctly crop images horizontally" do
+    it "crops images horizontally" do
       tmp_path = "/tmp/cropped.png"
       desired_width = 244
       desired_height = 500
@@ -74,129 +89,78 @@ RSpec.describe OptimizedImage do
         File.delete(tmp_path) if File.exist?(tmp_path)
       end
     end
+  end
 
-    describe ".resize_instructions" do
-      let(:image) { "#{Rails.root.join("spec/fixtures/images/logo.png")}" }
+  describe ".resize" do
+    let(:directory) { Dir.mktmpdir }
+    let(:input_path) { File.join(directory, "source.png") }
 
-      it "doesn't return any color options by default" do
-        instructions = described_class.resize_instructions(image, image, "50x50")
-        expect(instructions).to_not include("-colors")
-      end
+    before { FileUtils.cp(file_from_fixtures("logo.png").path, input_path) }
 
-      it "supports an optional color option" do
-        instructions = described_class.resize_instructions(image, image, "50x50", colors: 12)
-        expect(instructions).to include("-colors")
-      end
+    after { FileUtils.remove_entry(directory) }
+
+    it "resizes an image in place" do
+      result = described_class.resize(input_path, input_path, 100, 50)
+
+      expect(result).to eq(true)
+      expect(FastImage.size(input_path)).to eq([100, 50])
     end
 
-    describe ".resize" do
-      it "should work correctly when extension is bad" do
-        original_path = Dir::Tmpname.create(%w[origin .bin]) { nil }
+    it "uses the configured quality for JPEG output" do
+      low_quality_path = File.join(directory, "low-quality.jpg")
+      high_quality_path = File.join(directory, "high-quality.jpg")
+      FileUtils.cp(file_from_fixtures("logo.jpg").path, low_quality_path)
+      FileUtils.cp(file_from_fixtures("logo.jpg").path, high_quality_path)
 
-        begin
-          FileUtils.cp "#{Rails.root.join("spec/fixtures/images/logo.png")}", original_path
+      SiteSetting.image_preview_jpg_quality = 50
+      described_class.resize(low_quality_path, low_quality_path, 100, 100)
 
-          # we use "filename" to get the correct extension here, it is more important
-          # then any other param
+      SiteSetting.image_preview_jpg_quality = 90
+      described_class.resize(high_quality_path, high_quality_path, 100, 100)
 
-          orig_size = File.size(original_path)
+      expect(File.size(low_quality_path)).to be < File.size(high_quality_path)
+    end
+  end
 
-          OptimizedImage.resize(original_path, original_path, 5, 5, filename: "test.png")
+  describe ".downsize" do
+    let(:directory) { Dir.mktmpdir }
+    let(:input_path) { File.join(directory, "source.png") }
+    let(:output_path) { File.join(directory, "output.png") }
 
-          new_size = File.size(original_path)
-          expect(orig_size).to be > new_size
-          expect(new_size).not_to eq(0)
-        ensure
-          File.delete(original_path) if File.exist?(original_path)
-        end
-      end
+    before { FileUtils.cp(file_from_fixtures("logo.png").path, input_path) }
 
-      it "should work correctly" do
-        file = File.open("#{Rails.root.join("spec/fixtures/images/resized.png")}")
-        upload = UploadCreator.new(file, "test.bin").create_for(-1)
+    after { FileUtils.remove_entry(directory) }
 
-        expect(upload.filesize).to eq(199)
+    it "downsizes an image in place" do
+      result = described_class.downsize(from: input_path, to: input_path, scale: 0.5)
 
-        expect(upload.width).to eq(5)
-        expect(upload.height).to eq(5)
+      expect(result).to eq(true)
+      expect(FastImage.size(input_path)).to eq([122, 33])
+    end
 
-        upload.create_thumbnail!(10, 10)
-        thumb = upload.thumbnail(10, 10)
+    context "when libvips processing fails" do
+      before { File.binwrite(input_path, "invalid image") }
 
-        expect(thumb.width).to eq(10)
-        expect(thumb.height).to eq(10)
+      it "logs the libvips error and returns false by default" do
+        logger =
+          track_log_messages do
+            result = described_class.downsize(from: input_path, to: output_path, scale: 0.5)
 
-        # very image magic specific so fudge here
-        expect(thumb.filesize).to be > 200
-
-        # this size is based off original upload
-        # it is the size we render, by default, in the post
-        expect(upload.thumbnail_width).to eq(5)
-        expect(upload.thumbnail_height).to eq(5)
-
-        # lets ensure we can rebuild the filesize
-        thumb.update_columns(filesize: nil)
-        thumb = OptimizedImage.find(thumb.id)
-
-        # attempts to auto correct
-        expect(thumb.filesize).to be > 200
-      end
-
-      describe "when an svg with a href is masked as a png" do
-        it "should not trigger the external request" do
-          tmp_path = "/tmp/resized.png"
-
-          begin
-            expect do
-              OptimizedImage.resize(
-                "#{Rails.root.join("spec/fixtures/images/svg.png")}",
-                tmp_path,
-                5,
-                5,
-                raise_on_error: true,
-              )
-            end.to raise_error(RuntimeError, /improper image header/)
-          ensure
-            File.delete(tmp_path) if File.exist?(tmp_path)
+            expect(result).to eq(false)
           end
-        end
-      end
-    end
 
-    describe ".downsize" do
-      it "should downsize logo (requires ImageMagick 7)" do
-        tmp_path = "/tmp/downsized.png"
-
-        begin
-          OptimizedImage.downsize(
-            "#{Rails.root.join("spec/fixtures/images/logo.png")}",
-            tmp_path,
-            "100x100\>",
-          )
-
-          info = FastImage.new(tmp_path)
-          expect(info.size).to eq([100, 27])
-          expect(File.size(tmp_path)).to be < 2300
-        ensure
-          File.delete(tmp_path) if File.exist?(tmp_path)
-        end
+        expect(logger.warnings.first).to match(/Failed to optimize image: VipsForeignLoad/)
       end
 
-      it "keeps a tiny image at its original dimensions when it is within the requested bounds" do
-        FileHelper.stubs(:optimize_image!).returns(true)
-
-        Dir.mktmpdir do |dir|
-          output_path = File.join(dir, "downsized.png")
-
-          OptimizedImage.downsize(
-            "#{Rails.root.join("spec/fixtures/images/resized.png")}",
-            output_path,
-            "10x10\>",
+      it "raises the processing error when requested" do
+        expect {
+          described_class.downsize(
+            from: input_path,
+            to: output_path,
+            scale: 0.5,
+            raise_on_error: true,
           )
-
-          expect(FastImage.type(output_path)).to eq(:png)
-          expect(FastImage.size(output_path)).to eq([5, 5])
-        end
+        }.to raise_error(DiscourseVips::InvalidImage)
       end
     end
   end
@@ -244,6 +208,17 @@ RSpec.describe OptimizedImage do
   end
 
   describe ".create_for" do
+    it "returns nil for an ICO upload" do
+      upload.extension = "ico"
+      optimized_image = nil
+
+      expect { optimized_image = described_class.create_for(upload, 10, 10) }.not_to change(
+        OptimizedImage,
+        :count,
+      )
+      expect(optimized_image).to be_nil
+    end
+
     context "with versioning" do
       let(:filename) { "logo.png" }
       let(:file) { file_from_fixtures(filename) }
@@ -301,8 +276,26 @@ RSpec.describe OptimizedImage do
       )
     end
 
+    it "creates JPEG previews at the configured quality" do
+      jpeg_upload =
+        UploadCreator.new(file_from_fixtures("logo.jpg"), "logo.jpg").create_for(
+          Discourse.system_user.id,
+        )
+
+      SiteSetting.image_preview_jpg_quality = 50
+      low_quality_preview = described_class.create_for(jpeg_upload, 100, 100)
+      low_quality_filesize = low_quality_preview.filesize
+      low_quality_preview.destroy
+
+      SiteSetting.image_preview_jpg_quality = 90
+      high_quality_preview = described_class.create_for(jpeg_upload, 100, 100)
+
+      expect(low_quality_filesize).to be < high_quality_preview.filesize
+    end
+
     context "when using an internal store" do
       let(:store) { FakeInternalStore.new }
+
       before { Discourse.stubs(:store).returns(store) }
 
       context "when an error happened while generating the thumbnail" do
@@ -315,17 +308,12 @@ RSpec.describe OptimizedImage do
       context "when the thumbnail is properly generated" do
         before { OptimizedImage.expects(:resize).returns(true) }
 
-        it "does not download a copy of the original image" do
-          store.expects(:download).never
-          OptimizedImage.create_for(upload, 100, 200)
-        end
-
         it "closes and removes the tempfile" do
           Tempfile.any_instance.expects(:close!)
           OptimizedImage.create_for(upload, 100, 200)
         end
 
-        it "works" do
+        it "creates the optimized image" do
           oi = OptimizedImage.create_for(upload, 100, 200)
           expect(oi.sha1).to eq("da39a3ee5e6b4b0d3255bfef95601890afd80709")
           expect(oi.extension).to eq(".png")
@@ -399,7 +387,7 @@ RSpec.describe OptimizedImage do
 
   describe "#destroy" do
     describe "when upload_id is no longer valid" do
-      it "should still destroy the record" do
+      it "still destroys the record" do
         image = Fabricate(:optimized_image)
         image.upload.delete
         image.reload.destroy
@@ -415,7 +403,7 @@ class FakeInternalStore
     false
   end
 
-  def path_for(upload)
+  def download(upload)
     upload.url
   end
 

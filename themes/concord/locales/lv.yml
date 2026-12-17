@@ -1,0 +1,36 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+lv:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Vārds"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Tips"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Teksts"
+  channel_menu:
+    name: "Vārds"
+    delete: "Dzēst"
+    notifications: "Paziņojumi"
+    default: "Noklusējums"
+    mute: "Noklusināt"
+    privacy: "Privātums"
+  channel_header:
+    more: "Vairāk"
+  member_list:
+    title: "Dalībnieki"

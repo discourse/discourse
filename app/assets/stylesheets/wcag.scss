@@ -160,11 +160,6 @@ html {
     color: var(--primary-medium);
   }
 
-  .meta .d-icon + .filename,
-  .meta .informations {
-    color: var(--secondary);
-  }
-
   #topic-footer-buttons .bookmark.bookmarked:hover .d-icon-bookmark {
     color: var(--secondary);
   }
@@ -267,13 +262,6 @@ html {
     background: var(--primary-very-low);
   }
 
-  // Dashboard
-  .user-metrics .table-cell.user-basic .label,
-  .user-metrics .table-cell.user-member .label,
-  .user-metrics .table-cell.user-leader .label {
-    color: dark-light-choose($primary, $secondary);
-  }
-
   .admin-contents.admin-plugins td.version .commit-hash {
     color: var(--primary-medium);
   }
@@ -292,6 +280,7 @@ html {
     background: dark-light-choose($primary-very-low, $secondary-very-high);
   }
 
+  .reviewable .status span.no-problem-found,
   .reviewable .status span.approved {
     color: var(--success-hover);
   }

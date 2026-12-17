@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -48,10 +47,10 @@ export default class SecondFactorConfirmPhrase extends Component {
     </p>
 
     <DTextField
-      {{on "input" this.onConfirmPhraseInput}}
-      @id="confirm-phrase"
-      @autocorrect="off"
       @autocapitalize="off"
+      @autocorrect="off"
+      @id="confirm-phrase"
+      {{on "input" this.onConfirmPhraseInput}}
     />
   </template>
 }

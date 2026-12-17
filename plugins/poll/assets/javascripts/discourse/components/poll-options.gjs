@@ -1,30 +1,20 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import decoratePollOption from "../modifiers/decorate-poll-option";
-import PollOptionRankedChoice from "./poll-option-ranked-choice";
+import decoratePollOption from "../modifiers/decorate-poll-option.js";
+import PollOptionRankedChoice from "./poll-option-ranked-choice.gjs";
 
 export default class PollOptionsComponent extends Component {
   isChosen = (option) => {
     return this.args.votes.includes(option.id);
   };
 
-  @action
-  sendClick(option, event) {
-    if (event.target.closest(".discourse-local-date")) {
-      return;
-    }
-    this.args.sendOptionSelect(option);
-  }
-
-  @action
-  sendRank(option, rank = 0) {
-    this.args.sendOptionSelect(option, rank);
-  }
+  /** An option's rank on the ballot, which is tracked, unlike the option itself. */
+  rankOf = (option) => {
+    return this.args.votes.find((vote) => vote.digest === option.id)?.rank ?? 0;
+  };
 
   get rankedChoiceDropdownContent() {
     let rankedChoiceDropdownContent = [];
@@ -35,7 +25,6 @@ export default class PollOptionsComponent extends Component {
     });
 
     this.args.options.forEach((option, i) => {
-      option.rank = 0;
       let priority = "";
 
       if (i === 0) {
@@ -55,6 +44,19 @@ export default class PollOptionsComponent extends Component {
     return rankedChoiceDropdownContent;
   }
 
+  @action
+  sendClick(option, event) {
+    if (event.target.closest(".discourse-local-date")) {
+      return;
+    }
+    this.args.sendOptionSelect(option);
+  }
+
+  @action
+  sendRank(option, rank = 0) {
+    this.args.sendOptionSelect(option, rank);
+  }
+
   <template>
     <ul
       class={{dConcatClass
@@ -62,10 +64,11 @@ export default class PollOptionsComponent extends Component {
         "options"
       }}
     >
-      {{#each @options key="rank" as |option|}}
+      {{#each @options key="id" as |option|}}
         {{#if @isRankedChoice}}
           <PollOptionRankedChoice
             @option={{option}}
+            @rank={{this.rankOf option}}
             @rankedChoiceDropdownContent={{this.rankedChoiceDropdownContent}}
             @sendRank={{this.sendRank}}
           />

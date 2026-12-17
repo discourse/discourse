@@ -48,7 +48,7 @@ module PageObjects
         when "menu"
           component.find(".fk-d-menu__trigger")["data-value"]
         when "select"
-          PageObjects::Components::DSelect.new(component.find("select")).value
+          PageObjects::Components::DNativeSelect.new(component.find("select")).value
         when "radio-group"
           component.find("input[type='radio']:checked", visible: :all).value
         when "composer", "textarea"
@@ -144,7 +144,7 @@ module PageObjects
         when "textarea", "composer"
           component.find("textarea").fill_in(with: value, visible: :all)
         when "code"
-          component.find(".ace_text-input", visible: :all).fill_in(with: value)
+          PageObjects::Components::CodeEditor.new(component).set_input(value)
         else
           raise "Unsupported control type: #{control_type}"
         end
@@ -170,9 +170,9 @@ module PageObjects
           picker.select_row_by_name(value)
           picker.collapse
         when "select"
-          PageObjects::Components::DSelect.new(component.find(".form-kit__control-select")).select(
-            value,
-          )
+          PageObjects::Components::DNativeSelect.new(
+            component.find(".form-kit__control-select"),
+          ).select(value)
         when "menu"
           trigger = component.find(".fk-d-menu__trigger.form-kit__control-menu-trigger")
           trigger.click
@@ -180,8 +180,7 @@ module PageObjects
           item = menu.find(".form-kit__control-menu-item[data-value='#{value}'] .btn")
           item.click
         when "radio-group"
-          radio = component.find("input[type='radio'][value='#{value}']")
-          radio.click
+          component.choose(option: value, allow_label_click: true, visible: :all)
         when "question"
           value == true ? accept : refuse
         else
@@ -190,12 +189,12 @@ module PageObjects
       end
 
       def select_none
-        select(PageObjects::Components::DSelect::NO_VALUE_OPTION)
+        select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
       end
 
       def has_no_value?
         if control_type == "select"
-          PageObjects::Components::DSelect.new(
+          PageObjects::Components::DNativeSelect.new(
             component.find(".form-kit__control-select"),
           ).has_no_value?
         else

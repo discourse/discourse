@@ -26,6 +26,7 @@ describe PostSerializer do
       created_at: 20.minutes.ago,
     )
   end
+
   fab!(:like) do
     Fabricate(
       :post_action,
@@ -186,6 +187,31 @@ describe PostSerializer do
         { id: "otter", type: :emoji, count: 3 },
         { id: "+1", type: :emoji, count: 1 },
       )
+    end
+  end
+
+  describe "preloaded reactions" do
+    it "returns the current reaction and like action without additional queries" do
+      preloaded_post = Post.find(post_1.id)
+      DiscourseReactions::ReactionsSerializerHelpers.preload_post_reactions(
+        [preloaded_post],
+        user_1,
+      )
+
+      guardian = user_1.guardian
+      helpers = DiscourseReactions::ReactionsSerializerHelpers
+      queries =
+        track_sql_queries do
+          expect(helpers.current_user_reaction_for_post(preloaded_post, guardian)[:id]).to eq(
+            "otter",
+          )
+          expect(helpers.current_user_used_main_reaction_for_post(preloaded_post, guardian)).to eq(
+            false,
+          )
+          expect(helpers.like_action_for_post(preloaded_post, guardian)).to be_present
+        end
+
+      expect(queries).to be_empty
     end
   end
 end

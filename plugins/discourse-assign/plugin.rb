@@ -21,33 +21,30 @@ end
 require_relative "lib/discourse_assign/engine"
 require_relative "lib/discourse_assign/assignee_resolver"
 require_relative "lib/discourse_assign/assignment_permissions"
+require_relative "lib/discourse_assign/assignment_publisher"
 require_relative "lib/discourse_assign/guardian_extensions"
 require_relative "lib/validators/assign_statuses_validator"
 
 after_initialize do
+  register_modifier(:mcp_topic_plugin_data) do |data, topics, request_context|
+    DiscourseAssign::McpTopicAssignments
+      .for_topics(topics, guardian: request_context.guardian)
+      .each do |topic_id, assignments|
+        data[topic_id] = data.fetch(topic_id, {}).merge("discourse-assign" => assignments)
+      end
+    data
+  end
+
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
-      require_relative "lib/discourse_workflows/nodes/assign_topic/v1"
-      require_relative "lib/discourse_workflows/nodes/assigned/v1"
-      require_relative "lib/discourse_workflows/nodes/unassigned/v1"
-      require_relative "lib/discourse_workflows/nodes/check_assignment/v1"
       [
         DiscourseWorkflows::Nodes::AssignTopic::V1,
         DiscourseWorkflows::Nodes::Assigned::V1,
+        DiscourseWorkflows::Nodes::Assigned::V2,
         DiscourseWorkflows::Nodes::Unassigned::V1,
+        DiscourseWorkflows::Nodes::Unassigned::V2,
         DiscourseWorkflows::Nodes::CheckAssignment::V1,
       ]
-    end
-
-    on(:assigned) do |assignment|
-      DiscourseWorkflows::EventListener.handle(DiscourseWorkflows::Nodes::Assigned::V1, assignment)
-    end
-
-    on(:unassigned) do |assignment|
-      DiscourseWorkflows::EventListener.handle(
-        DiscourseWorkflows::Nodes::Unassigned::V1,
-        assignment,
-      )
     end
   end
   UserUpdater::OPTION_ATTR.push(:notification_level_when_assigned)
@@ -81,6 +78,9 @@ after_initialize do
   register_user_custom_field_type(frequency_field, :integer, max_length: 10)
   DiscoursePluginRegistry.serialized_current_user_fields << frequency_field
   add_to_serializer(:user, :reminders_frequency) { RemindAssignsFrequencySiteSettings.values }
+  add_to_serializer(:user, :can_assign, include_condition: -> { include_can_edit? && can_edit }) do
+    object.can_assign?
+  end
 
   add_to_serializer(
     :notification,
@@ -120,11 +120,6 @@ after_initialize do
     self.value = value.to_i if name == frequency_field
   end
 
-  add_class_method(:group, :assign_allowed_groups) do
-    allowed_groups = SiteSetting.assign_allowed_on_groups.split("|")
-    where(id: allowed_groups)
-  end
-
   add_to_class(:user, :can_assign?) do |target = nil|
     if target
       guardian.can_assign?(target)
@@ -150,28 +145,6 @@ after_initialize do
 
   add_to_class(:group, :can_show_assigned_tab?) { assignable_level > Group::ALIAS_LEVELS[:nobody] }
 
-  add_class_method(:user, :assign_allowed) do
-    allowed_groups = SiteSetting.assign_allowed_on_groups.split("|")
-
-    # The UNION against admin users is necessary because bot users like the system user are given the admin status but
-    # are not added into the admin group.
-    where(
-      "users.id IN (
-      SELECT
-        user_id
-      FROM group_users
-      WHERE group_users.group_id IN (?)
-
-      UNION
-
-      SELECT id
-      FROM users
-      WHERE users.admin
-    )",
-      allowed_groups,
-    )
-  end
-
   add_model_callback(Group, :before_update) do
     if name_changed?
       SiteSetting.assign_allowed_on_groups =
@@ -180,9 +153,10 @@ after_initialize do
   end
 
   add_model_callback(Group, :before_destroy) do
-    new_setting = SiteSetting.assign_allowed_on_groups.gsub(/#{id}[|]?/, "")
-    new_setting = new_setting.chomp("|") if new_setting.ends_with?("|")
-    SiteSetting.assign_allowed_on_groups = new_setting
+    allowed_group_ids = SiteSetting.assign_allowed_on_groups_map
+    next if allowed_group_ids.exclude?(id)
+
+    SiteSetting.assign_allowed_on_groups = (allowed_group_ids - [id]).join("|")
   end
 
   on(:assign_topic) do |topic, user, assigning_user, force|
@@ -893,32 +867,38 @@ after_initialize do
   on(:post_edited) { |post, topic_changed| ::Assigner.auto_assign(post, force: true) }
 
   on(:topic_status_updated) do |topic, status, enabled|
-    if SiteSetting.unassign_on_close && (status == "closed" || status == "autoclosed") && enabled &&
-         Assignment.active.exists?(topic: topic)
+    next if %w[closed autoclosed].exclude?(status)
+
+    if enabled
+      next unless SiteSetting.unassign_on_close && Assignment.active.exists?(topic:)
+
       assigner = ::Assigner.new(topic, Discourse.system_user)
-      assigner.unassign(silent: true, deactivate: true)
+      assigner.unassign(silent: true, deactivate: true, reload_topic: false)
 
       topic
         .posts
         .joins(:assignment)
         .find_each do |post|
           assigner = ::Assigner.new(post, Discourse.system_user)
-          assigner.unassign(silent: true, deactivate: true)
+          assigner.unassign(silent: true, deactivate: true, reload_topic: false)
         end
-      MessageBus.publish("/topic/#{topic.id}", reload_topic: true, refresh_stream: true)
+    else
+      next unless SiteSetting.reassign_on_open && Assignment.inactive.exists?(topic:)
+
+      Assignment.reactivate!(topic:)
     end
 
-    if SiteSetting.reassign_on_open && (status == "closed" || status == "autoclosed") && !enabled &&
-         Assignment.inactive.exists?(topic: topic)
-      Assignment.reactivate!(topic: topic)
-      MessageBus.publish("/topic/#{topic.id}", reload_topic: true, refresh_stream: true)
-    end
+    DiscourseAssign::AssignmentPublisher.refresh_topic(topic.id, refresh_stream: true)
   end
 
   on(:post_destroyed) do |post|
     if Assignment.active.exists?(target: post)
       post.assignment.deactivate!
-      MessageBus.publish("/topic/#{post.topic_id}", reload_topic: true, refresh_stream: true)
+      MessageBus.publish(
+        "/topic/#{post.topic_id}",
+        { reload_topic: true, refresh_stream: true },
+        post.topic.secure_audience_publish_messages,
+      )
     end
 
     # small actions have to be destroyed as link is incorrect
@@ -938,7 +918,11 @@ after_initialize do
   on(:post_recovered) do |post|
     if SiteSetting.reassign_on_open && Assignment.inactive.exists?(target: post)
       post.assignment.reactivate!
-      MessageBus.publish("/topic/#{post.topic_id}", reload_topic: true, refresh_stream: true)
+      MessageBus.publish(
+        "/topic/#{post.topic_id}",
+        { reload_topic: true, refresh_stream: true },
+        post.topic.secure_audience_publish_messages,
+      )
     end
   end
 
@@ -969,7 +953,7 @@ after_initialize do
 
   on(:user_added_to_group) do |user, group, automatic:|
     group.assignments.active.find_each do |assignment|
-      Jobs.enqueue(:assign_notification, assignment_id: assignment.id)
+      Jobs.enqueue(:assign_notification, assignment_id: assignment.id, user_id: user.id)
     end
   end
 

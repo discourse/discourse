@@ -3,6 +3,7 @@
 RSpec.describe AiTool do
   fab!(:llm_model) { Fabricate(:llm_model, name: "claude-2") }
   let(:llm) { DiscourseAi::Completions::Llm.proxy(llm_model) }
+
   fab!(:bot_user) { Discourse.system_user }
 
   def create_tool(
@@ -29,7 +30,7 @@ RSpec.describe AiTool do
 
   before { enable_current_plugin }
 
-  it "it can run a basic tool" do
+  it "runs a basic tool" do
     tool = create_tool
 
     expect(tool.signature).to eq(
@@ -188,6 +189,25 @@ RSpec.describe AiTool do
           JS
 
       expect(tool.is_image_generation_tool).to eq(false)
+    end
+  end
+
+  describe ".presets" do
+    it "offers FLUX 2 Pro directly through Black Forest Labs instead of Together.ai" do
+      image_presets = described_class.image_generation_presets
+      expect(image_presets.pluck(:provider)).not_to include("Together.ai")
+      expect(image_presets).to include(
+        a_hash_including(
+          preset_id: "image_generation_flux2",
+          provider: "Black Forest Labs",
+          secret_contracts: [{ alias: "bfl_api_key" }],
+        ),
+      )
+    end
+
+    it "matches the English tool preset keys" do
+      keys = I18n.t("discourse_ai.tools.presets", locale: :en).keys.map(&:to_s)
+      expect(keys).to match_array(described_class.presets.pluck(:preset_id))
     end
   end
 end

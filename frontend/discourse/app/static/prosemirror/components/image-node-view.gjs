@@ -1,23 +1,21 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { waitForPromise } from "@ember/test-waiters";
 import { NodeSelection } from "prosemirror-state";
 import ToolbarButtons from "discourse/components/composer/toolbar-buttons";
 import { ToolbarBase } from "discourse/lib/composer/toolbar";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
-import { eq } from "discourse/truth-helpers";
+import { openLightbox } from "discourse/lib/lightbox";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import icon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import ImageAltTextInput from "./image-alt-text-input";
+import ImageAltTextInput from "./image-alt-text-input.gjs";
 
 const PLACEHOLDER_CLASSES = ["upload-placeholder", "--image"];
 
-const MIN_SCALE = 50;
+const MIN_SCALE = 25;
 const MAX_SCALE = 100;
 const SCALE_STEP = 25;
 
@@ -26,7 +24,7 @@ const MENU_PADDING = 8;
 const GRID_ADD_DIRECTION_END = -1;
 const GRID_ADD_DIRECTION_START = 1;
 
-class ImageToolbar extends ToolbarBase {
+export class ImageToolbar extends ToolbarBase {
   constructor(opts = {}) {
     super(opts);
 
@@ -76,7 +74,7 @@ class ImageToolbar extends ToolbarBase {
         action: opts.moveOutsideGrid,
         tabindex: 0,
       });
-    } else {
+    } else if (opts.addToGrid) {
       this.addButton({
         id: "image-add-to-grid",
         icon: "table-cells-plus",
@@ -127,6 +125,88 @@ export default class ImageNodeView extends Component {
     return !!this.args.node.attrs.placeholder;
   }
 
+  get maxDimensions() {
+    if (!this.imageLoaded) {
+      return null;
+    }
+
+    const widthRatio =
+      this.siteSettings.max_image_width / this.image.naturalWidth;
+    const heightRatio =
+      this.siteSettings.max_image_height / this.image.naturalHeight;
+
+    const ratio = Math.min(widthRatio, heightRatio);
+
+    return {
+      width: Math.floor(this.image.naturalWidth * ratio),
+      height: Math.floor(this.image.naturalHeight * ratio),
+    };
+  }
+
+  get imageStyle() {
+    const width = this.args.node.attrs.width ?? this.maxDimensions?.width;
+    if (!width) {
+      return null;
+    }
+
+    const scale = (this.args.node.attrs.scale ?? 100) / 100;
+
+    return trustHTML(`width: ${width * scale}px`);
+  }
+
+  get isInGrid() {
+    const pos = this.args.getPos();
+    const $pos = this.args.view.state.doc.resolve(pos);
+
+    for (let depth = $pos.depth; depth >= 0; depth--) {
+      if ($pos.node(depth).type.name === "grid") {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  get altInputHasFocus() {
+    return !!this.altMenuInstance?.content?.contains(document.activeElement);
+  }
+
+  get #openDescriptions() {
+    if (
+      !this.args.view.editable ||
+      !this.args.pluginParams.getContext().composerImageDescriptions
+    ) {
+      return null;
+    }
+
+    const opener = applyValueTransformer(
+      "composer-image-descriptions-opener",
+      null
+    );
+
+    return (
+      opener &&
+      (() => {
+        const imageNode = this.args.node;
+        opener({
+          alt: imageNode.attrs.alt ?? "",
+          image: this.image,
+          onSaveAlt: (altText) =>
+            this.#saveAltTextFromModal(imageNode, altText),
+        });
+      })
+    );
+  }
+
+  update(node) {
+    if (this.#progressEvent && !node.attrs.placeholder) {
+      this.args.dom.classList.remove(...PLACEHOLDER_CLASSES);
+      delete this.args.dom.dataset.uploadId;
+      this.appEvents.off(this.#progressEvent, this, this.onUploadProgress);
+      this.#progressEvent = null;
+    }
+  }
+
   stopEvent(event) {
     if (["dragover", "dragend", "drop", "dragleave"].includes(event.type)) {
       return false;
@@ -140,12 +220,18 @@ export default class ImageNodeView extends Component {
 
   @action
   async showToolbar() {
+    if (this.menuInstance) {
+      return;
+    }
+
     this.imageToolbar ??= new ImageToolbar({
       scaleDown: this.scaleDown.bind(this),
       scaleUp: this.scaleUp.bind(this),
       removeImage: this.removeImage.bind(this),
       moveOutsideGrid: this.moveOutsideGrid.bind(this),
-      addToGrid: this.addToGrid.bind(this),
+      // not every editor has grids
+      addToGrid:
+        this.args.view.state.schema.nodes.grid && this.addToGrid.bind(this),
       canScaleDown: () => {
         const scale = this.args.node.attrs.scale ?? 100;
         return scale > MIN_SCALE;
@@ -158,7 +244,7 @@ export default class ImageNodeView extends Component {
       isInGrid: () => this.isInGrid,
     });
 
-    this.menuInstance = await this.menu.newInstance(this.args.dom, {
+    this.menuInstance = this.menu.newInstance(this.args.dom, {
       identifier: "composer-image-toolbar",
       component: ToolbarButtons,
       placement: "top-start",
@@ -190,7 +276,12 @@ export default class ImageNodeView extends Component {
       },
     });
 
-    await this.menuInstance.show();
+    const instance = this.menuInstance;
+    await instance.show();
+
+    if (this.menuInstance !== instance) {
+      await instance.close();
+    }
   }
 
   @action
@@ -201,7 +292,11 @@ export default class ImageNodeView extends Component {
 
   @action
   async showAltText() {
-    this.altMenuInstance = await this.menu.newInstance(this.args.dom, {
+    if (this.altMenuInstance) {
+      return;
+    }
+
+    this.altMenuInstance = this.menu.newInstance(this.args.dom, {
       identifier: "composer-image-alt-text",
       component: ImageAltTextInput,
       placement: "bottom-start",
@@ -209,8 +304,10 @@ export default class ImageNodeView extends Component {
       padding: MENU_PADDING,
       data: {
         alt: this.args.node.attrs.alt,
+        getAlt: () => this.args.node.attrs.alt,
         onSave: this.saveAltText,
         onClose: () => this.args.view.focus(),
+        openDescriptions: this.#openDescriptions,
         view: this.args.view,
       },
       portalOutletElement: this.args.dom,
@@ -232,7 +329,12 @@ export default class ImageNodeView extends Component {
       },
     });
 
-    await this.altMenuInstance.show();
+    const instance = this.altMenuInstance;
+    await instance.show();
+
+    if (this.altMenuInstance !== instance) {
+      await instance.close();
+    }
   }
 
   @action
@@ -314,48 +416,6 @@ export default class ImageNodeView extends Component {
     this.altMenuInstance = null;
   }
 
-  get maxDimensions() {
-    if (!this.imageLoaded) {
-      return null;
-    }
-
-    const widthRatio =
-      this.siteSettings.max_image_width / this.image.naturalWidth;
-    const heightRatio =
-      this.siteSettings.max_image_height / this.image.naturalHeight;
-
-    const ratio = Math.min(widthRatio, heightRatio);
-
-    return {
-      width: Math.floor(this.image.naturalWidth * ratio),
-      height: Math.floor(this.image.naturalHeight * ratio),
-    };
-  }
-
-  get imageStyle() {
-    const width = this.args.node.attrs.width ?? this.maxDimensions?.width;
-    if (!width) {
-      return null;
-    }
-
-    const scale = (this.args.node.attrs.scale ?? 100) / 100;
-
-    return trustHTML(`width: ${width * scale}px`);
-  }
-
-  get isInGrid() {
-    const pos = this.args.getPos();
-    const $pos = this.args.view.state.doc.resolve(pos);
-
-    for (let depth = $pos.depth; depth >= 0; depth--) {
-      if ($pos.node(depth).type.name === "grid") {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   @action
   addToGrid() {
     const pos = this.args.getPos();
@@ -378,6 +438,159 @@ export default class ImageNodeView extends Component {
         view
       );
     }
+  }
+
+  @action
+  moveOutsideGrid() {
+    if (!this.isInGrid) {
+      return;
+    }
+
+    const pos = this.args.getPos();
+    const view = this.args.view;
+    const { state } = view;
+    const { tr } = state;
+    const imageNode = this.args.node;
+
+    const $pos = state.doc.resolve(pos);
+    let gridDepth = null;
+    let gridPos = null;
+
+    for (let depth = $pos.depth; depth >= 0; depth--) {
+      if ($pos.node(depth).type.name === "grid") {
+        gridDepth = depth;
+        gridPos = $pos.start(depth);
+        break;
+      }
+    }
+
+    if (gridDepth === null) {
+      return;
+    }
+
+    const gridNode = $pos.node(gridDepth);
+
+    const willGridBeEmpty =
+      gridNode.childCount === 1 &&
+      gridNode.firstChild.type.name === "paragraph" &&
+      gridNode.firstChild.content.size === 1 &&
+      gridNode.firstChild.firstChild.type.name === "image";
+
+    const gridEndPos = gridPos + gridNode.nodeSize - 1;
+    const paragraphWithImage = state.schema.nodes.paragraph.create(
+      null,
+      imageNode
+    );
+
+    if (willGridBeEmpty) {
+      tr.replaceWith(
+        gridPos - 1,
+        gridPos + gridNode.nodeSize,
+        paragraphWithImage
+      );
+      tr.setSelection(NodeSelection.create(tr.doc, gridPos)).scrollIntoView();
+    } else {
+      tr.delete(pos - 1, pos + 1);
+
+      const adjustedGridEndPos = tr.mapping.map(gridEndPos);
+      tr.insert(adjustedGridEndPos, paragraphWithImage);
+
+      const newImagePos = adjustedGridEndPos + 1; // Insert position + paragraph boundary
+      tr.setSelection(
+        NodeSelection.create(tr.doc, newImagePos)
+      ).scrollIntoView();
+    }
+
+    view.dispatch(tr);
+  }
+
+  onUploadProgress(percentage) {
+    this.uploadProgress = percentage;
+  }
+
+  @action
+  cancelUpload(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.appEvents.trigger("composer:cancel-upload", {
+      fileId: this.args.node.attrs.title,
+    });
+  }
+
+  @action
+  updateImageLoaded() {
+    this.imageLoaded = true;
+    this.#setDimensionsForScale();
+  }
+
+  @action
+  handleImageMouseDown(event) {
+    // keep the alt input focused so handleImageClick treats this click as
+    // a dismissal — ProseMirror also ignores default-prevented events
+    if (event.button === 0 && this.altInputHasFocus) {
+      event.preventDefault();
+    }
+  }
+
+  @action
+  async handleImageClick(event) {
+    if (this.altInputHasFocus) {
+      event.preventDefault();
+      this.args.view.focus();
+      return;
+    }
+
+    if (this.image.classList.contains("ProseMirror-selectednode")) {
+      event?.preventDefault();
+      event?.stopPropagation();
+
+      // image nodes also hold videos and audio; only rendered images belong in the gallery
+      const { view } = this.args;
+      const slides = [];
+      view.state.doc.descendants((node, pos) => {
+        if (node.type.name !== "image") {
+          return;
+        }
+
+        const element = view.nodeDOM(pos)?.querySelector(":scope > img");
+        if (element) {
+          slides.push({ src: node.attrs.src, element });
+        }
+      });
+
+      await openLightbox(slides, {
+        index: slides.findIndex((slide) => slide.element === this.image),
+      });
+
+      const pos = this.args.getPos();
+      if (pos !== null && pos >= 0) {
+        const tr = this.args.view.state.tr.setSelection(
+          NodeSelection.create(this.args.view.state.doc, pos)
+        );
+        this.args.view.dispatch(tr);
+      }
+    }
+  }
+
+  // Scaling before the image loads can't read its natural size, and the
+  // markdown only keeps a scale alongside width and height.
+  #setDimensionsForScale() {
+    const { scale, width, height } = this.args.node.attrs;
+    if (!scale || (width && height)) {
+      return;
+    }
+
+    const pos = this.args.getPos();
+    const dimensions = this.maxDimensions;
+    if (pos === undefined || !dimensions) {
+      return;
+    }
+
+    const tr = this.args.view.state.tr;
+    tr.setNodeAttribute(pos, "width", dimensions.width);
+    tr.setNodeAttribute(pos, "height", dimensions.height);
+    tr.setMeta("addToHistory", false);
+    this.args.view.dispatch(tr);
   }
 
   #addToExistingGrid(existingGrid, pos, imageNode, state, view) {
@@ -529,138 +742,47 @@ export default class ImageNodeView extends Component {
     return null;
   }
 
-  @action
-  moveOutsideGrid() {
-    if (!this.isInGrid) {
-      return;
+  #saveAltTextFromModal(imageNode, altText) {
+    const { view } = this.args;
+
+    if (this.isDestroying || !view.editable) {
+      return false;
     }
 
     const pos = this.args.getPos();
-    const view = this.args.view;
-    const { state } = view;
-    const { tr } = state;
-    const imageNode = this.args.node;
-
-    const $pos = state.doc.resolve(pos);
-    let gridDepth = null;
-    let gridPos = null;
-
-    for (let depth = $pos.depth; depth >= 0; depth--) {
-      if ($pos.node(depth).type.name === "grid") {
-        gridDepth = depth;
-        gridPos = $pos.start(depth);
-        break;
-      }
+    const node = pos == null ? null : view.state.doc.nodeAt(pos);
+    if (!node) {
+      return false;
     }
 
-    if (gridDepth === null) {
-      return;
-    }
-
-    const gridNode = $pos.node(gridDepth);
-
-    const willGridBeEmpty =
-      gridNode.childCount === 1 &&
-      gridNode.firstChild.type.name === "paragraph" &&
-      gridNode.firstChild.content.size === 1 &&
-      gridNode.firstChild.firstChild.type.name === "image";
-
-    const gridEndPos = gridPos + gridNode.nodeSize - 1;
-    const paragraphWithImage = state.schema.nodes.paragraph.create(
-      null,
-      imageNode
-    );
-
-    if (willGridBeEmpty) {
-      tr.replaceWith(
-        gridPos - 1,
-        gridPos + gridNode.nodeSize,
-        paragraphWithImage
+    const isResolvedUpload =
+      imageNode.attrs.originalSrc?.startsWith("upload://") &&
+      node.type === imageNode.type &&
+      Object.entries(imageNode.attrs).every(
+        ([key, value]) => key === "src" || node.attrs[key] === value
       );
-      tr.setSelection(NodeSelection.create(tr.doc, gridPos)).scrollIntoView();
-    } else {
-      tr.delete(pos - 1, pos + 1);
 
-      const adjustedGridEndPos = tr.mapping.map(gridEndPos);
-      tr.insert(adjustedGridEndPos, paragraphWithImage);
-
-      const newImagePos = adjustedGridEndPos + 1; // Insert position + paragraph boundary
-      tr.setSelection(
-        NodeSelection.create(tr.doc, newImagePos)
-      ).scrollIntoView();
+    if (node !== imageNode && !isResolvedUpload) {
+      return false;
     }
 
-    view.dispatch(tr);
-  }
-
-  onUploadProgress(percentage) {
-    this.uploadProgress = percentage;
-  }
-
-  @action
-  cancelUpload(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    this.appEvents.trigger("composer:cancel-upload", {
-      fileId: this.args.node.attrs.title,
-    });
-  }
-
-  @action
-  updateImageLoaded() {
-    this.imageLoaded = true;
-  }
-
-  get altInputHasFocus() {
-    return !!this.altMenuInstance?.content?.contains(document.activeElement);
-  }
-
-  @action
-  handleImageMouseDown(event) {
-    // keep the alt input focused so handleImageClick treats this click as
-    // a dismissal — ProseMirror also ignores default-prevented events
-    if (event.button === 0 && this.altInputHasFocus) {
-      event.preventDefault();
-    }
-  }
-
-  @action
-  async handleImageClick(event) {
-    if (this.altInputHasFocus) {
-      event.preventDefault();
-      this.args.view.focus();
-      return;
-    }
-
-    if (this.image.classList.contains("ProseMirror-selectednode")) {
-      event?.preventDefault();
-      event?.stopPropagation();
-
-      await openLightbox(this.args.view.dom, this.image);
-
-      const pos = this.args.getPos();
-      if (pos !== null && pos >= 0) {
-        const tr = this.args.view.state.tr.setSelection(
-          NodeSelection.create(this.args.view.state.doc, pos)
-        );
-        this.args.view.dispatch(tr);
-      }
-    }
+    this.saveAltText(altText);
+    return true;
   }
 
   <template>
     <img
-      src={{@node.attrs.src}}
       alt={{@node.attrs.alt}}
+      data-orig-src={{@node.attrs.originalSrc}}
+      data-placeholder={{@node.attrs.placeholder}}
+      data-scale={{@node.attrs.scale}}
+      data-thumbnail={{if (eq @node.attrs.extras "thumbnail") "true"}}
+      height={{@node.attrs.height}}
+      role="button"
+      src={{@node.attrs.src}}
+      style={{this.imageStyle}}
       title={{@node.attrs.title}}
       width={{@node.attrs.width}}
-      height={{@node.attrs.height}}
-      data-orig-src={{@node.attrs.originalSrc}}
-      data-scale={{@node.attrs.scale}}
-      data-placeholder={{@node.attrs.placeholder}}
-      data-thumbnail={{if (eq @node.attrs.extras "thumbnail") "true"}}
-      style={{this.imageStyle}}
-      role="button"
       {{didInsert this.setupImage}}
       {{on "load" this.updateImageLoaded}}
       {{! eslint-disable ember/template-no-pointer-down-event-binding }}
@@ -673,84 +795,13 @@ export default class ImageNodeView extends Component {
           class="upload-placeholder__progress"
         >{{this.uploadProgress}}%</span>
         <button
-          class="upload-placeholder__cancel btn-transparent no-text"
-          title={{i18n "cancel"}}
           aria-label={{i18n "cancel"}}
+          class="upload-placeholder__cancel btn-transparent no-text"
           contenteditable="false"
+          title={{i18n "cancel"}}
           {{on "click" this.cancelUpload}}
         >{{icon "xmark"}}</button>
       </span>
     {{/if}}
   </template>
-}
-
-async function openLightbox(editorElement, currentImage) {
-  const allImages = [
-    ...editorElement.querySelectorAll(".composer-image-node img"),
-  ];
-  const currentIndex = allImages.indexOf(currentImage);
-
-  const dataSource = allImages.map((img) => {
-    return {
-      src: img.src,
-      msrc: img.currentSrc || img.src,
-      width: img.naturalWidth || 800,
-      height: img.naturalHeight || 600,
-      alt: img.alt || "",
-      element: img,
-      thumbCropped: true,
-    };
-  });
-
-  const { default: PhotoSwipeLightbox } = await waitForPromise(
-    import(/* dynamicChunkName: "photoswipe-lightbox" */ "photoswipe/lightbox")
-  );
-  const isTestEnv = isTesting() || isRailsTesting();
-
-  const lightbox = new PhotoSwipeLightbox({
-    dataSource,
-    showHideAnimationType: isTestEnv ? "none" : "zoom",
-    closeTitle: i18n("lightbox.close"),
-    zoomTitle: i18n("lightbox.zoom"),
-    arrowPrevTitle: i18n("lightbox.previous"),
-    arrowNextTitle: i18n("lightbox.next"),
-    pswpModule: () =>
-      waitForPromise(import(/* dynamicChunkName: "photoswipe" */ "photoswipe")),
-    tapAction: (pt, e) => {
-      if (e.target.classList.contains("pswp__img")) {
-        lightbox.pswp?.element?.classList.toggle("pswp--ui-visible");
-      } else {
-        lightbox.pswp?.close();
-      }
-    },
-  });
-
-  lightbox.on("uiRegister", function () {
-    lightbox.pswp.ui.registerElement({
-      name: "caption",
-      order: 11,
-      isButton: false,
-      appendTo: "root",
-      html: "",
-      onInit: (caption, pswp) => {
-        const titleEl = document.createElement("div");
-        titleEl.className = "pswp__caption-title";
-        caption.appendChild(titleEl);
-
-        pswp.on("change", () => {
-          const slideData = pswp.getItemData(pswp.currIndex);
-          titleEl.textContent = slideData?.alt || "";
-        });
-      },
-    });
-  });
-
-  return new Promise((resolve) => {
-    lightbox.addFilter("thumbEl", (thumbEl, itemData) => itemData.element);
-    lightbox.on("close", resolve);
-    lightbox.on("closingAnimationEnd", () => lightbox.destroy());
-
-    lightbox.init();
-    lightbox.loadAndOpen(currentIndex);
-  });
 }

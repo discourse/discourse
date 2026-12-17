@@ -84,6 +84,23 @@ module PageObjects
         )
       end
 
+      def has_dashboard_toggle?(label)
+        page.has_css?(".query-action-bar__dashboard-toggle", text: label)
+      end
+
+      def has_no_dashboard_toggle?
+        page.has_no_css?(".query-action-bar__dashboard-toggle")
+      end
+
+      def has_disabled_dashboard_toggle?
+        page.has_css?(".query-action-bar__dashboard-toggle:disabled")
+      end
+
+      def click_dashboard_toggle
+        page.find(".query-action-bar__dashboard-toggle:not(:disabled)").click
+        self
+      end
+
       def visit_new_query
         page.visit("/admin/plugins/discourse-data-explorer/queries/new")
         self
@@ -100,11 +117,23 @@ module PageObjects
       end
 
       def fill_new_query_sql(text)
-        page.execute_script(
-          "document.querySelector('.query-new .editor-panel .ace_editor').env.editor.setValue(arguments[0], 1);",
+        PageObjects::Components::CodeEditor.new(".query-new .editor-panel .code-editor").set_input(
           text,
         )
         self
+      end
+
+      def select_new_query_groups(*group_names)
+        select_kit = PageObjects::Components::SelectKit.new(".query-new .query-group-select")
+        select_kit.expand
+        group_names.each { |name| select_kit.select_row_by_name(name) }
+        self
+      end
+
+      def has_query_groups?(*group_names)
+        PageObjects::Components::SelectKit.new(".query-edit .group-chooser").has_selected_names?(
+          *group_names,
+        )
       end
 
       def submit_new_query
@@ -137,10 +166,8 @@ module PageObjects
         self
       end
 
-      # Clicked through the DOM. Stacked, this affordance sits past the left edge
-      # of the viewport, where a real click cannot land on it.
       def expand_schema
-        page.execute_script("document.querySelector('.schema__toggle.--expand').click()")
+        page.find(".schema__toggle.--expand").click
         self
       end
 
@@ -152,7 +179,7 @@ module PageObjects
 
       # The floor the separator announces for the layout as it stands.
       def pane_floor
-        page.find(".query-editor .grippie")["aria-valuemin"].to_f
+        page.find(".query-editor .grippie[aria-valuemin]")["aria-valuemin"].to_f
       end
 
       # How much taller the panes' content is than the box clipping it. One pixel

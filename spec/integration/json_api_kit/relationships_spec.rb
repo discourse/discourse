@@ -391,7 +391,7 @@ RSpec.describe "a document with related records" do
 
     context "when the page is centred on an anchor" do
       let(:params) do
-        { include: %w[user], page: { anchor: { id: topic.id }, before_size: 1, after_size: 1 } }
+        { include: %w[user], page: { anchor: { id: topic.id }, beforeSize: 1, afterSize: 1 } }
       end
 
       it "reads them in one query" do
@@ -407,7 +407,7 @@ RSpec.describe "a document with related records" do
 
     def next_page_of(row, post)
       "#{base}/topics/#{row.id}/relationships/posts?" +
-        { page: { after: cursor_of_record(post, of: JsonApiKitSpec::PostResource) } }.to_query
+        query_of(page: { after: cursor_of_record(post, of: JsonApiKitSpec::PostResource) })
     end
 
     it "renders one page of them and links to the next" do
@@ -516,6 +516,31 @@ RSpec.describe "a document with related records" do
           self: self_link,
         },
       )
+    end
+
+    context "when a to-one target has a nullable default sort" do
+      let(:sorted_user_resource) do
+        Class.new(JsonApiKitSpec::UserResource) do
+          sort :last_seen_at
+          default_sort last_seen_at: :desc
+        end
+      end
+      let(:resource) do
+        target = sorted_user_resource
+
+        Class.new(JsonApiKit::Resource) do
+          model Topic
+          type :topics
+          attribute :title
+          has_one :user, resource: target
+        end
+      end
+
+      it "includes the related record" do
+        expect(one_document(topic.id).fetch(:included)).to contain_exactly(
+          a_hash_including(type: "users", id: author.id.to_s),
+        )
+      end
     end
   end
 end

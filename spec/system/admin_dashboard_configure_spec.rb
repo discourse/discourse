@@ -6,8 +6,6 @@ describe "Admin Dashboard Configure menu" do
 
   let(:dashboard) { PageObjects::Pages::AdminDashboard.new }
 
-  before { SiteSetting.dashboard_improvements = true }
-
   context "as an admin" do
     before { sign_in(admin) }
 
@@ -64,14 +62,40 @@ describe "Admin Dashboard Configure menu" do
       )
     end
 
-    it "reorders sections via the arrow buttons on mobile", mobile: true do
-      dashboard.visit
+    # TODO (ui-kit-reorderable-list-cleanup) drop the context once the setting
+    # is removed.
+    context "when enable_new_reordering_controls is enabled" do
+      before { SiteSetting.enable_new_reordering_controls = true }
 
-      dashboard.open_configure_menu.move_section_up("reports")
+      it "shows the drag handle and lets the admin reorder sections via the move menu on mobile",
+         mobile: true do
+        dashboard.visit
+        dashboard.open_configure_menu
 
-      # reorder applies immediately, without closing the menu
-      expect(dashboard).to have_first_section("reports")
-      expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
+        # On touch screens the menu is a modal, and its handle must be visible.
+        expect(page).to have_css(".d-reorderable-list__handle")
+
+        dashboard.move_section_up_via_list("reports")
+
+        # reorder applies immediately, without closing the menu
+        expect(dashboard).to have_first_section("reports")
+        expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
+      end
+
+      it "reorders sections with a real browser drag" do
+        dashboard.visit
+        dashboard.open_configure_menu
+
+        # Asserted before the drag: without it, a run where the two are already
+        # in the expected order passes whether or not the drag did anything.
+        expect(dashboard.section_ids_in_order.first(2)).to eq(%w[highlights reports])
+
+        dashboard.drag_section("reports", "highlights")
+
+        try_until_success do
+          expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
+        end
+      end
     end
   end
 

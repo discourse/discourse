@@ -11,18 +11,17 @@ export default class AdminCustomizeThemesEditController extends Controller {
   currentTarget = 0;
   maximized = false;
 
-  showAdvanced = false;
   editRouteName = "adminCustomizeThemes.edit";
   showRouteName = "adminCustomizeThemes.show";
 
-  @computed("model.id")
+  @computed("model.id", "currentTargetName")
   get previewUrl() {
+    if (this.currentTargetName === "email") {
+      return getURL(
+        `/admin/email/preview?theme_id=${this.model?.id}&email_type=test_email`
+      );
+    }
     return getURL(`/admin/themes/${this.model?.id}/preview`);
-  }
-
-  setTargetName(name) {
-    const target = this.get("model.targets").find((t) => t.name === name);
-    this.set("currentTarget", target && target.id);
   }
 
   @computed("currentTarget")
@@ -41,6 +40,11 @@ export default class AdminCustomizeThemesEditController extends Controller {
   @computed("model.changed", "model.isSaving")
   get saveDisabled() {
     return !this.model?.changed || this.model?.isSaving;
+  }
+
+  setTargetName(name) {
+    const target = this.get("model.targets").find((t) => t.name === name);
+    this.set("currentTarget", target && target.id);
   }
 
   @action

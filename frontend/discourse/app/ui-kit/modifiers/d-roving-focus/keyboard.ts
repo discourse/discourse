@@ -1,8 +1,13 @@
-import type { DRovingFocusConfig } from "./config";
-import type ItemScope from "./item-scope";
-import { scan, step, type StepOutcome, stepRow } from "./navigation";
-import TypeAhead from "./type-ahead";
-import type { DRovingFocusApi, DRovingFocusAxis } from "./types";
+import type ItemScope from "discourse/ui-kit/-internals/cursor/item-scope";
+import {
+  scan,
+  step,
+  type StepOutcome,
+  stepRow,
+} from "discourse/ui-kit/-internals/cursor/navigation";
+import type { DRovingFocusConfig } from "./config.ts";
+import TypeAhead, { type TypeAheadContext } from "./type-ahead.ts";
+import type { DRovingFocusApi, DRovingFocusAxis } from "./types.ts";
 
 /**
  * Input types with no text caret, so an arrow key means navigation there rather than a cursor
@@ -38,6 +43,15 @@ export default class KeyboardRouter {
     this.#typeAhead.configure(config.typeAhead);
   }
 
+  /** Types a character into the type-ahead, reporting whether the group has type-ahead on. */
+  typeAhead(key: string, context: KeyboardContext): boolean {
+    if (!context.config.typeAhead) {
+      return false;
+    }
+    this.#typeAhead.type(key, this.#typeAheadContext(context));
+    return true;
+  }
+
   /** Routes a keydown while leaving unowned keys unconsumed. */
   handle(event: KeyboardEvent, context: KeyboardContext): void {
     const { config, scope } = context;
@@ -65,18 +79,7 @@ export default class KeyboardRouter {
     // absent from the allow-list, and Shift is how a capital letter arrives.
     if (
       config.typeAhead &&
-      this.#typeAhead.handle(event, {
-        editableController:
-          config.focusStrategy === "active-descendant" &&
-          this.#isEditable(context.controller),
-        logicalCount: config.logicalCount,
-        mountedCount: () => scope.all().length,
-        items: () => scope.items(),
-        currentIndex: (items) => this.#currentIndex(items, context),
-        activate: context.activate,
-        reannounce: () => void context.api.reannounceActive(),
-        warnWindowed: context.warnWindowed,
-      })
+      this.#typeAhead.handle(event, this.#typeAheadContext(context))
     ) {
       return;
     }
@@ -129,7 +132,7 @@ export default class KeyboardRouter {
           return;
         }
         const delta = key === "ArrowRight" ? 1 : -1;
-        outcome = this.#applyStep(
+        outcome = this.#stepOutcome(
           "horizontal",
           delta,
           cells,
@@ -137,6 +140,7 @@ export default class KeyboardRouter {
           columns,
           context
         );
+        outcome = this.#applyOutcome(outcome, cells, context);
         if (outcome.kind === "group-edge") {
           this.#emitBoundary(delta, "horizontal", current, event, config);
           return;
@@ -156,7 +160,7 @@ export default class KeyboardRouter {
           return;
         }
         const direction = key === "ArrowDown" ? 1 : -1;
-        outcome = this.#applyStep(
+        outcome = this.#stepOutcome(
           "vertical",
           direction,
           cells,
@@ -164,6 +168,39 @@ export default class KeyboardRouter {
           columns,
           context
         );
+        const currentLogical = this.#knownLogicalIndex(cells[current]);
+        const nextLogical =
+          outcome.kind === "move"
+            ? this.#knownLogicalIndex(cells[outcome.index])
+            : undefined;
+        if (
+          columns === 1 &&
+          config.logicalCount != null &&
+          currentLogical != null &&
+          nextLogical != null
+        ) {
+          const neighbour = currentLogical + direction;
+          // A neighbour that is mounted but skipped (a disabled row) is no gap: stepping over it
+          // is the move. Only an unmounted neighbour needs the consumer to bring it in.
+          const neighbourMounted = scope
+            .all()
+            .some((cell) => this.#knownLogicalIndex(cell) === neighbour);
+          if (
+            neighbour >= 0 &&
+            neighbour < config.logicalCount &&
+            nextLogical !== neighbour &&
+            !neighbourMounted
+          ) {
+            this.#jump(
+              neighbour,
+              direction > 0 ? "forward" : "backward",
+              event,
+              context
+            );
+            return;
+          }
+        }
+        outcome = this.#applyOutcome(outcome, cells, context);
         if (outcome.kind === "group-edge") {
           this.#emitBoundary(direction, "vertical", current, event, config);
           return;
@@ -172,7 +209,12 @@ export default class KeyboardRouter {
       }
       case "Home":
         if (config.logicalCount != null) {
-          this.#jump(0, "backward", event, context);
+          if (config.onJump) {
+            event.preventDefault();
+            config.onJump(0, "backward");
+          } else {
+            this.#jump(0, "backward", event, context);
+          }
           return;
         }
         outcome = this.#applyOutcome(
@@ -258,10 +300,10 @@ export default class KeyboardRouter {
   }
 
   /**
-   * Runs one step and commits a landing. Travels the row axis whenever there is no cursor yet,
+   * Computes one step. Travels the row axis whenever there is no cursor yet,
    * because the column walk has no anchor to count from.
    */
-  #applyStep(
+  #stepOutcome(
     axis: DRovingFocusAxis,
     delta: 1 | -1,
     cells: HTMLElement[],
@@ -284,7 +326,7 @@ export default class KeyboardRouter {
         : stepRow(current, delta, cells, columns, config.wrap, (cell) =>
             scope.isNavigable(cell)
           );
-    return this.#applyOutcome(outcome, cells, context);
+    return outcome;
   }
 
   #applyOutcome(
@@ -357,18 +399,22 @@ export default class KeyboardRouter {
     }
   }
 
+  /** Reads an explicit logical position without treating unstamped rows as neighbours. */
+  #knownLogicalIndex(element: HTMLElement | undefined): number | undefined {
+    const value = element?.dataset.logicalIndex ?? element?.dataset.index;
+    if (value === undefined || value.trim() === "") {
+      return undefined;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
   /**
    * The absolute index a mounted row stands for, falling back to its position when the consumer
    * stamps neither attribute, which is what a non-windowed group looks like.
    */
   #logicalIndex(cells: HTMLElement[], current: number): number {
-    const element = cells[current];
-    const value = element?.dataset.logicalIndex ?? element?.dataset.index;
-    if (value === undefined) {
-      return current;
-    }
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : current;
+    return this.#knownLogicalIndex(cells[current]) ?? current;
   }
 
   /**
@@ -386,6 +432,22 @@ export default class KeyboardRouter {
   }
 
   /** Whether a target owns a text caret, and so owns the keys that move one. */
+  #typeAheadContext(context: KeyboardContext): TypeAheadContext {
+    const { config, scope } = context;
+    return {
+      editableController:
+        config.focusStrategy === "active-descendant" &&
+        this.#isEditable(context.controller),
+      logicalCount: config.logicalCount,
+      mountedCount: () => scope.all().length,
+      items: () => scope.items(),
+      currentIndex: (items) => this.#currentIndex(items, context),
+      activate: context.activate,
+      reannounce: () => void context.api.reannounceActive(),
+      warnWindowed: context.warnWindowed,
+    };
+  }
+
   #isEditable(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) {
       return false;

@@ -62,6 +62,19 @@ class Stat
       Stat.new("active_users", expose_via_api: true) { Statistics.active_users },
       Stat.new("likes", expose_via_api: true) { Statistics.likes },
       Stat.new("participating_users", expose_via_api: true) { Statistics.participating_users },
+      # Deliberately not exposed via the API: these describe how the site's own
+      # admin set the site up, which is of no interest to its members.
+      Stat.new("steps", stat_type: :onboarding) { Statistics.onboarding_steps },
+      Stat.new("panel", stat_type: :onboarding) { Statistics.onboarding_panel },
+      Stat.new("minutes_to", stat_type: :onboarding) { Statistics.onboarding_minutes_to },
+      Stat.new("agent", stat_type: :onboarding) { Statistics.onboarding_agent },
+      Stat.new("server", stat_type: :mcp) { Statistics.mcp_server },
+      Stat.new("tool_calls", stat_type: :mcp) { Statistics.mcp_tool_calls },
+      Stat.new("tool_call_errors", stat_type: :mcp) { Statistics.mcp_tool_call_errors },
+      Stat.new("active_users", stat_type: :mcp) { Statistics.mcp_active_users },
+      Stat.new("categories", stat_type: :category_types) do
+        Categories::TypeRegistry.configured_counts
+      end,
     ]
 
     if SiteSetting.display_eu_visitor_stats

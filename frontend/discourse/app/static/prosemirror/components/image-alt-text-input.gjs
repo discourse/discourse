@@ -1,10 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { next } from "@ember/runloop";
-import { or } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
@@ -14,11 +12,23 @@ export default class ImageAltTextInput extends Component {
   @tracked initialAltText = this.args.data.alt || "";
   @tracked transientAltText = this.initialAltText;
 
+  get altText() {
+    return this.args.data.getAlt();
+  }
+
   @action
   expandInput() {
     this.isExpanded = true;
 
     next(() => this.textarea.select());
+  }
+
+  @action
+  openDescriptions(event) {
+    // focus the trigger so the modal returns focus here, not to the editor,
+    // where adopting a collapsed caret would drop the image selection
+    event.currentTarget.focus();
+    this.args.data.openDescriptions();
   }
 
   @action
@@ -61,11 +71,20 @@ export default class ImageAltTextInput extends Component {
         (if this.isExpanded "--expanded")
       }}
     >
-      {{#if this.isExpanded}}
+      {{#if @data.openDescriptions}}
+        <button
+          aria-haspopup="dialog"
+          class="image-alt-text-input__display"
+          type="button"
+          {{on "click" this.openDescriptions}}
+        >
+          {{or this.altText (i18n "composer.image_alt_text.title")}}
+        </button>
+      {{else if this.isExpanded}}
         <textarea
-          value={{this.transientAltText}}
-          placeholder={{i18n "composer.image_alt_text.title"}}
           class="image-alt-text-input__field"
+          placeholder={{i18n "composer.image_alt_text.title"}}
+          value={{this.transientAltText}}
           {{on "input" this.onInputChange}}
           {{on "blur" this.onBlur}}
           {{on "keydown" this.onKeyDown}}
@@ -73,8 +92,8 @@ export default class ImageAltTextInput extends Component {
         />
       {{else}}
         <div
-          tabindex="0"
           class="image-alt-text-input__display"
+          tabindex="0"
           {{on "focus" this.expandInput}}
           {{on "click" this.expandInput}}
         >

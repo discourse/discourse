@@ -23,6 +23,7 @@ module SiteSettings
           db
           dm
           dns
+          dsa
           eu
           faq
           fg
@@ -148,6 +149,10 @@ module SiteSettings
         expand_setting_links(desc)
       end
 
+      def setting_markers(settings)
+        Array(settings).map { "{{setting:#{it}}}" }.join(", ")
+      end
+
       def settings_filter_href(filter)
         "#{Discourse.base_path}/admin/site_settings/category/all_results?filter=#{CGI.escape(filter)}"
       end
@@ -228,7 +233,7 @@ module SiteSettings
           .gsub(SETTING_LINK_PATTERN) { "'#{humanized_name(Regexp.last_match(1))}'" }
       end
 
-      def humanized_name(setting)
+      def humanized_name(setting, unit: nil)
         name = setting.to_s.tr("_", " ")
         words = name.split(" ")
 
@@ -251,6 +256,8 @@ module SiteSettings
         HUMANIZED_MIXED_CASE_REGEX.each do |regex, replacement|
           result = result.gsub(regex, replacement)
         end
+
+        result = result.sub(/ #{Regexp.escape(unit.tr("_", " "))}\z/i, "") if unit.present?
 
         result
       end

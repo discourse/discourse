@@ -3,8 +3,8 @@ import {
   previewSourceNode,
   selectPreviewSource,
 } from "discourse/lib/composer/preview-block";
-import GraphvizFullscreen from "../components/graphviz-fullscreen";
-import GraphvizPreview from "../components/graphviz-preview";
+import GraphvizFullscreen from "../components/graphviz-fullscreen.gjs";
+import GraphvizPreview from "../components/graphviz-preview.gjs";
 
 const LANGUAGE = "dot";
 
@@ -15,6 +15,7 @@ const toEngine = (engine) => (ENGINES.includes(engine) ? engine : "dot");
 
 /** @type {import("discourse/lib/composer/rich-editor-extensions").RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["graphviz"],
   nodeSpec: {
     graphviz: {
       attrs: { engine: { default: "dot" } },

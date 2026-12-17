@@ -3,23 +3,10 @@
 
 RSpec.describe ApplicationHelper do
   describe "#discourse_pageview_tracking_meta_tags" do
-    it "includes beacon tracking meta tags for anonymous users when dashboard_improvements is enabled" do
-      SiteSetting.dashboard_improvements = true
-      helper.stubs(:current_user).returns(nil)
-
+    it "includes pageview tracking metadata" do
       tags = helper.discourse_pageview_tracking_meta_tags
 
       expect(tags).to include('name="discourse-track-view-session-id"')
-      expect(tags).to include('name="discourse-beacon-pageview-enabled"')
-    end
-
-    it "omits beacon tracking meta tags when dashboard_improvements is disabled" do
-      SiteSetting.dashboard_improvements = false
-
-      tags = helper.discourse_pageview_tracking_meta_tags
-
-      expect(tags).to include('name="discourse-track-view-session-id"')
-      expect(tags).not_to include('name="discourse-beacon-pageview-enabled"')
     end
 
     it "omits tracking meta tags in development when request tracking is not enabled" do
@@ -32,35 +19,71 @@ RSpec.describe ApplicationHelper do
     ensure
       ENV["TRACK_REQUESTS"] = original_track_requests if original_track_requests
     end
+  end
 
-    it "includes beacon tracking meta tags for browser pageview event triggers" do
-      SiteSetting.dashboard_improvements = true
-      SiteSetting.persist_browser_pageview_events = false
-      SiteSetting.trigger_browser_pageview_events = true
-
-      tags = helper.discourse_pageview_tracking_meta_tags
-
-      expect(tags).to include('name="discourse-track-view-session-id"')
-      expect(tags).to include('name="discourse-beacon-pageview-enabled"')
+  describe "generate_import_map" do
+    before do
+      EmberAssets.stubs(:import_map).returns(
+        { "js/chunk-stable11.digested" => "js/chunk-real1111.digested" },
+      )
     end
 
-    it "includes the engagement tracking meta tag when pageview events are persisted" do
-      SiteSetting.persist_browser_pageview_events = true
-
-      tags = helper.discourse_pageview_tracking_meta_tags
-
-      expect(tags).to include('name="discourse-engagement-tracking-enabled"')
+    def imports(plugin_assets = [])
+      JSON.parse(helper.generate_import_map(plugin_assets))["imports"]
     end
 
-    it "omits the engagement tracking meta tag in a trigger-only config so the browser does not send /srv/se beacons the server rejects" do
-      SiteSetting.dashboard_improvements = true
-      SiteSetting.persist_browser_pageview_events = false
-      SiteSetting.trigger_browser_pageview_events = true
+    it "maps stable chunk names to their hashed files" do
+      expect(imports).to eq(
+        { "/assets/js/chunk-stable11.digested.js" => "/assets/js/chunk-real1111.digested.js" },
+      )
+    end
 
-      tags = helper.discourse_pageview_tracking_meta_tags
+    it "applies the same subfolder and CDN prefix to both sides" do
+      set_cdn_url "https://awesome.com"
+      set_subfolder "/community"
 
-      expect(tags).to include('name="discourse-beacon-pageview-enabled"')
-      expect(tags).not_to include('name="discourse-engagement-tracking-enabled"')
+      expect(imports).to eq(
+        {
+          "https://awesome.com/community/assets/js/chunk-stable11.digested.js" =>
+            "https://awesome.com/community/assets/js/chunk-real1111.digested.js",
+        },
+      )
+    end
+
+    context "with s3 CDN" do
+      before do
+        global_setting :s3_bucket, "test_bucket"
+        global_setting :s3_region, "ap-australia"
+        global_setting :s3_access_key_id, "123"
+        global_setting :s3_secret_access_key, "123"
+        global_setting :s3_cdn_url, "https://s3cdn.com"
+      end
+
+      it "applies the brotli path mangling to both sides" do
+        helper.request.env["HTTP_ACCEPT_ENCODING"] = "br"
+
+        expect(imports).to eq(
+          {
+            "https://s3cdn.com/assets/br/chunk-stable11.digested.js" =>
+              "https://s3cdn.com/assets/br/chunk-real1111.digested.js",
+          },
+        )
+      end
+    end
+
+    it "keeps plugin entries alongside chunk entries" do
+      plugin = stub(directory_name: "my-plugin", name: "my-plugin")
+      plugin_assets = [
+        {
+          name: "js/plugins/my-plugin-abcdefgh.digested",
+          plugin: plugin,
+          importmap_name: "discourse/plugins/my-plugin",
+        },
+      ]
+      expect(imports(plugin_assets).keys).to contain_exactly(
+        "discourse/plugins/my-plugin",
+        "/assets/js/chunk-stable11.digested.js",
+      )
     end
   end
 
@@ -155,12 +178,6 @@ RSpec.describe ApplicationHelper do
         expect(link).to include(%r{https://s3cdn.com/assets/js/discourse-\w{8}.digested.js})
       end
 
-      it "can fall back to gzip compression" do
-        helper.request.env["HTTP_ACCEPT_ENCODING"] = "gzip"
-        link = helper.preload_script("discourse")
-        expect(link).to include(%r{https://s3cdn.com/assets/gz/discourse-\w{8}.digested.js})
-      end
-
       it "gives s3 cdn even if asset host is set" do
         set_cdn_url "https://awesome.com"
         link = helper.preload_script("discourse")
@@ -253,6 +270,7 @@ RSpec.describe ApplicationHelper do
     it "encodes tags" do
       expect(helper.escape_unicode("<tag>")).to eq("\u003ctag>")
     end
+
     it "survives junk text" do
       expect(helper.escape_unicode("hello \xc3\x28 world")).to match(/hello.*world/)
     end
@@ -261,7 +279,7 @@ RSpec.describe ApplicationHelper do
   describe "render_sitelinks_search_tag" do
     context "for non-subfolder install" do
       context "when on homepage" do
-        it "will return sitelinks search tag" do
+        it "returns the sitelinks search tag" do
           helper.stubs(:current_page?).returns(false)
           helper.stubs(:current_page?).with("/").returns(true)
 
@@ -278,9 +296,18 @@ RSpec.describe ApplicationHelper do
           expect(sitelinks_search_tag["name"]).to eq(SiteSetting.title)
           expect(sitelinks_search_tag["url"]).to eq(Discourse.base_url)
         end
+
+        it "omits the sitelinks search tag when anonymous users cannot search" do
+          SiteSetting.allow_anonymous_search = false
+          helper.stubs(:current_page?).returns(false)
+          helper.stubs(:current_page?).with("/").returns(true)
+
+          expect(helper.render_sitelinks_search_tag).to be_nil
+        end
       end
+
       context "when not on homepage" do
-        it "will not return sitelinks search tag" do
+        it "omits the sitelinks search tag" do
           helper.stubs(:current_page?).returns(true)
           helper.stubs(:current_page?).with("/").returns(false)
           helper.stubs(:current_page?).with(Discourse.base_path).returns(false)
@@ -288,9 +315,10 @@ RSpec.describe ApplicationHelper do
         end
       end
     end
+
     context "for subfolder install" do
       context "when on homepage" do
-        it "will return sitelinks search tag" do
+        it "returns the sitelinks search tag" do
           Discourse.stubs(:base_path).returns("/subfolder-base-path/")
           helper.stubs(:current_page?).returns(false)
           helper.stubs(:current_page?).with(Discourse.base_path).returns(true)
@@ -298,8 +326,9 @@ RSpec.describe ApplicationHelper do
           expect(helper.render_sitelinks_search_tag).to include("subfolder-base-path")
         end
       end
+
       context "when not on homepage" do
-        it "will not return sitelinks search tag" do
+        it "omits the sitelinks search tag" do
           Discourse.stubs(:base_path).returns("/subfolder-base-path/")
           helper.stubs(:current_page?).returns(true)
           helper.stubs(:current_page?).with("/").returns(false)
@@ -327,7 +356,7 @@ RSpec.describe ApplicationHelper do
         before { helper.stubs(:mobile_device?).returns(false) }
 
         context "when logo_dark is not set" do
-          it "will return site_logo_url instead" do
+          it "returns site_logo_url" do
             expect(helper.application_logo_url).to eq(SiteSetting.site_logo_url)
           end
         end
@@ -335,7 +364,7 @@ RSpec.describe ApplicationHelper do
         context "when logo_dark is set" do
           before { SiteSetting.logo_dark = Fabricate(:upload, url: "/images/logo-dark.png") }
 
-          it "will return site_logo_dark_url" do
+          it "returns site_logo_dark_url" do
             expect(helper.application_logo_url).to eq(SiteSetting.site_logo_dark_url)
           end
         end
@@ -345,7 +374,7 @@ RSpec.describe ApplicationHelper do
         before { helper.stubs(:mobile_device?).returns(true) }
 
         context "when mobile_logo_dark is not set" do
-          it "will return site_mobile_logo_url instead" do
+          it "returns site_mobile_logo_url" do
             expect(helper.application_logo_url).to eq(SiteSetting.site_mobile_logo_url)
           end
         end
@@ -355,7 +384,7 @@ RSpec.describe ApplicationHelper do
             SiteSetting.mobile_logo_dark = Fabricate(:upload, url: "/images/mobile-logo-dark.png")
           end
 
-          it "will return site_mobile_logo_dark_url" do
+          it "returns site_mobile_logo_dark_url" do
             expect(helper.application_logo_url).to eq(SiteSetting.site_mobile_logo_dark_url)
           end
         end
@@ -366,7 +395,7 @@ RSpec.describe ApplicationHelper do
   describe "application_logo_dark_url" do
     context "when dark theme is not present" do
       context "when dark logo is not present" do
-        it "should return nothing" do
+        it "returns no dark logo URL" do
           expect(helper.application_logo_dark_url.present?).to eq(false)
         end
       end
@@ -384,7 +413,7 @@ RSpec.describe ApplicationHelper do
       end
 
       context "when dark logo is not present" do
-        it "should return nothing" do
+        it "returns no dark logo URL" do
           expect(helper.application_logo_dark_url.present?).to eq(false)
         end
       end
@@ -392,7 +421,7 @@ RSpec.describe ApplicationHelper do
       context "when dark logo is present" do
         before { SiteSetting.logo_dark = Fabricate(:upload, url: "/images/logo-dark.png") }
 
-        it "should return correct url" do
+        it "returns site_logo_dark_url" do
           expect(helper.application_logo_dark_url).to eq(SiteSetting.site_logo_dark_url)
         end
       end
@@ -411,7 +440,7 @@ RSpec.describe ApplicationHelper do
         SiteSetting.logo_dark = Fabricate(:upload, url: "/images/logo-dark.png")
       end
 
-      it "should return nothing" do
+      it "returns no separate dark logo URL" do
         expect(helper.application_logo_url).to eq(SiteSetting.site_logo_dark_url)
         expect(helper.application_logo_dark_url.present?).to eq(false)
       end
@@ -569,6 +598,20 @@ RSpec.describe ApplicationHelper do
     it "returns empty JSON if preloader is not initialized" do
       @application_layout_preloader = nil
       expect(helper.preloaded_json).to eq("{}")
+    end
+
+    it "refuses to serialize for any request method when the credential is not allowed the HTML layout" do
+      @application_layout_preloader =
+        ApplicationLayoutPreloader.new(
+          guardian: Guardian.new(user),
+          theme_id: nil,
+          theme_target: nil,
+          login_method: nil,
+        )
+      request.env[Auth::DefaultCurrentUserProvider::HTML_LAYOUT_DISALLOWED_ENV] = true
+      request.env["REQUEST_METHOD"] = "POST"
+
+      expect { helper.preloaded_json }.to raise_error(Discourse::ScopedApiKeyHtmlNotAllowed)
     end
 
     it "escapes and strips invalid unicode and strips in json body" do
@@ -1150,6 +1193,243 @@ RSpec.describe ApplicationHelper do
     end
   end
 
+  describe "previewing components" do
+    fab!(:theme)
+    fab!(:moderator)
+
+    def styled_component(scss: "body { margin: 1px; }")
+      Fabricate(:theme, component: true, enabled: false).tap do |component|
+        component.set_field(target: :common, name: :scss, value: scss)
+        yield component if block_given?
+        component.save!
+      end
+    end
+
+    fab!(:component) { styled_component }
+
+    def preview(*components, as: moderator)
+      helper.stubs(:current_user).returns(as)
+      controller.params[:preview_component_ids] = components.map(&:id).join(",")
+    end
+
+    before { helper.request.env[:resolved_theme_id] = theme.id }
+
+    it "puts the styles of a disabled component inline for staff, without caching them" do
+      preview(component)
+
+      tags = helper.preview_component_style_tags
+      expect(tags).to include(%[data-preview-component-id="#{component.id}"], "margin:1px")
+      expect(tags).not_to include("sourceMappingURL")
+      expect(helper.theme_preview_status).to eq("active")
+      expect(StylesheetCache.where("target LIKE ?", "%_theme_#{component.id}%")).to be_empty
+      expect(helper.discourse_stylesheet_link_tag(:common_theme)).not_to include(
+        %[data-theme-id="#{component.id}"],
+      )
+    end
+
+    it "includes partials the component's stylesheets import" do
+      partial_component =
+        styled_component(scss: "@import \"sizes\"; body { margin: $preview-margin; }") do |c|
+          c.set_field(target: :extra_scss, name: "sizes", value: "$preview-margin: 3px;")
+        end
+      preview(partial_component)
+
+      expect(helper.preview_component_style_tags).to include("margin:3px")
+    end
+
+    it "previews nothing for everyone else, and says the preview failed" do
+      preview(component, as: Fabricate(:user))
+
+      expect(helper.preview_component_style_tags).to be_blank
+      expect(helper.theme_preview_status).to eq("failed")
+    end
+
+    it "previews nothing in safe mode" do
+      preview(component)
+      helper.request.env[ApplicationController::NO_THEMES] = true
+
+      expect(helper.preview_component_styles).to eq({})
+    end
+
+    it "previews nothing when a component has more than stylesheets" do
+      with_js =
+        styled_component do |c|
+          c.set_field(
+            target: :extra_js,
+            name: "discourse/api-initializers/x.js",
+            value: "export default {};",
+          )
+        end
+      with_modifier = styled_component { |c| c.theme_modifier_set.serialize_topic_excerpts = true }
+      with_palette = styled_component.tap { Fabricate(:color_scheme, theme: it) }
+
+      [with_js, with_modifier, with_palette].each do |unsupported|
+        preview(component, unsupported)
+        if helper.instance_variable_defined?(:@preview_component_styles)
+          helper.remove_instance_variable(:@preview_component_styles)
+        end
+
+        expect(helper.preview_component_styles).to eq({})
+        expect(helper.theme_preview_status).to eq("failed")
+      end
+    end
+
+    it "previews nothing when one of the IDs isn't a component" do
+      preview(component, theme)
+
+      expect(helper.preview_component_styles).to eq({})
+    end
+  end
+
+  describe "previewing without some of a theme's components" do
+    fab!(:theme)
+    fab!(:moderator)
+    fab!(:live_component) do
+      Fabricate(:theme, component: true).tap do |component|
+        component.set_field(target: :common, name: :scss, value: "body { margin: 1px; }")
+        component.save!
+        theme.add_relative_theme!(:child, component)
+      end
+    end
+
+    def stylesheet_theme_ids
+      helper
+        .discourse_stylesheet_link_tag(:common_theme)
+        .scan(/data-theme-id="(\d+)"/)
+        .flatten
+        .map(&:to_i)
+    end
+
+    def hide(*components, as: moderator)
+      helper.stubs(:current_user).returns(as)
+      controller.params[:preview_hide_component_ids] = components.map(&:id).join(",")
+    end
+
+    before { helper.request.env[:resolved_theme_id] = theme.id }
+
+    it "leaves out the stylesheets of components that only hold styles, for staff" do
+      hide(live_component)
+
+      expect(stylesheet_theme_ids).not_to include(live_component.id)
+      expect(helper.theme_preview_status).to eq("active")
+    end
+
+    it "leaves out nothing for everyone else, and says the preview failed" do
+      hide(live_component, as: Fabricate(:user))
+
+      expect(stylesheet_theme_ids).to include(live_component.id)
+      expect(helper.theme_preview_status).to eq("failed")
+    end
+
+    it "leaves out nothing when a component isn't the theme's, or holds more than styles" do
+      other = Fabricate(:theme, component: true)
+      hide(live_component, other)
+      expect(helper.preview_hidden_component_ids).to be_nil
+      expect(helper.theme_preview_status).to eq("failed")
+
+      live_component.set_field(
+        target: :extra_js,
+        name: "discourse/api-initializers/x.js",
+        value: "export default {};",
+      )
+      live_component.save!
+      helper.remove_instance_variable(:@preview_hidden_component_ids)
+      hide(live_component)
+      expect(helper.preview_hidden_component_ids).to be_nil
+    end
+  end
+
+  describe "previewing palettes" do
+    fab!(:light_palette, :color_scheme)
+    fab!(:dark_palette, :color_scheme)
+
+    before do
+      controller.params[:preview_color_scheme_id] = light_palette.id.to_s
+      controller.params[:preview_dark_color_scheme_id] = dark_palette.id.to_s
+    end
+
+    it "uses the palettes passed in the URL for staff" do
+      helper.stubs(:current_user).returns(Fabricate(:moderator))
+
+      expect(helper.scheme_id).to eq(light_palette.id)
+      expect(helper.dark_scheme_id).to eq(dark_palette.id)
+      expect(helper.discourse_color_scheme_stylesheets).to include(
+        %[class="light-scheme" data-scheme-id="#{light_palette.id}"],
+        %[class="dark-scheme" data-scheme-id="#{dark_palette.id}"],
+      )
+    end
+
+    it "ignores them for everyone else" do
+      helper.stubs(:current_user).returns(Fabricate(:user))
+
+      expect([helper.scheme_id, helper.dark_scheme_id]).not_to include(
+        light_palette.id,
+        dark_palette.id,
+      )
+    end
+  end
+
+  describe "previewing having no palette" do
+    fab!(:light_palette) { Fabricate(:color_scheme, user_selectable: true) }
+    fab!(:dark_palette) { Fabricate(:color_scheme, user_selectable: true) }
+
+    before do
+      helper.request.cookies["color_scheme_id"] = light_palette.id
+      helper.request.cookies["dark_scheme_id"] = dark_palette.id
+      controller.params[:preview_color_scheme_id] = "none"
+      controller.params[:preview_dark_color_scheme_id] = "none"
+    end
+
+    it "shows core's palette and no dark mode instead of the viewer's own palettes" do
+      helper.stubs(:current_user).returns(Fabricate(:moderator))
+
+      expect(helper.scheme_id).to be_nil
+      expect(helper.dark_scheme_id).to eq(-1)
+    end
+
+    it "is ignored for everyone else" do
+      helper.stubs(:current_user).returns(Fabricate(:user))
+
+      expect(helper.scheme_id).to eq(light_palette.id)
+      expect(helper.dark_scheme_id).to eq(dark_palette.id)
+    end
+  end
+
+  describe "#preview_font_style_tag" do
+    before do
+      SiteSetting.base_font = "inter"
+      controller.params[:preview_base_font] = "lora"
+      controller.params[:preview_heading_font] = "roboto"
+    end
+
+    it "defines the fonts passed in the URL for staff, leaving the site's fonts alone" do
+      helper.stubs(:current_user).returns(Fabricate(:moderator))
+
+      style = helper.preview_font_style_tag
+
+      expect(style).to include(
+        "font-family: 'Lora'",
+        "--font-family: Lora",
+        "--heading-font-family: Roboto",
+      )
+      expect(SiteSetting.base_font).to eq("inter")
+    end
+
+    it "ignores unknown fonts" do
+      helper.stubs(:current_user).returns(Fabricate(:moderator))
+      controller.params[:preview_base_font] = "</style><script>"
+      controller.params[:preview_heading_font] = nil
+
+      expect(helper.preview_font_style_tag).to be_nil
+    end
+
+    it "ignores them for everyone else" do
+      helper.stubs(:current_user).returns(Fabricate(:user))
+
+      expect(helper.preview_font_style_tag).to be_nil
+    end
+  end
+
   describe "#forced_light_mode?" do
     fab!(:user)
 
@@ -1360,11 +1640,21 @@ RSpec.describe ApplicationHelper do
         helper.request.env[Auth::DefaultCurrentUserProvider::USER_TOKEN_KEY] = auth_token
       end
 
-      it "binds the stored value to the auth token" do
+      it "reuses a live credential but does not resurrect an expired one" do
+        helper.session["shared_session_key"] = SecureRandom.hex
         key = helper.shared_session_key
-        expect(
-          Discourse.redis.get(Auth::DefaultCurrentUserProvider.shared_session_redis_key(key)),
-        ).to eq(auth_token.id.to_s)
+        expect(key).to be_present
+        expect(key).not_to eq(helper.session["shared_session_key"])
+        expect(helper.shared_session_key).to eq(key)
+
+        helper.request.env.delete("shared_session_key_v2")
+        expect(helper.shared_session_key).to eq(key)
+
+        Discourse.redis.del(Auth::DefaultCurrentUserProvider.shared_session_redis_key(key))
+        helper.request.env.delete("shared_session_key_v2")
+        replacement = helper.shared_session_key
+        expect(replacement).to be_present
+        expect(replacement).not_to eq(key)
       end
     end
 
@@ -1399,11 +1689,9 @@ RSpec.describe ApplicationHelper do
         helper.request.env[Auth::DefaultCurrentUserProvider::USER_TOKEN_KEY] = auth_token
       end
 
-      it "binds the stored value to the impersonating token" do
+      it "issues a key for the impersonated user, not the actor" do
         key = helper.shared_session_key
-        expect(
-          Discourse.redis.get(Auth::DefaultCurrentUserProvider.shared_session_redis_key(key)),
-        ).to eq(auth_token.id.to_s)
+        expect(Auth::DefaultCurrentUserProvider.read_shared_session_key(key)).to eq(user)
       end
     end
 

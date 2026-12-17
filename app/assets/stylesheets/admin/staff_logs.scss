@@ -12,6 +12,10 @@
   width: 100%;
   overflow-wrap: break-word;
 
+  &__key-audit {
+    white-space: pre-line;
+  }
+
   @media screen and (width >= 550px) and (width <= 767px) {
     table.staff-logs tr {
       display: grid;
@@ -131,8 +135,26 @@
     }
   }
 
+  @include viewport.from(md) {
+    td.details.--api-key-update {
+      width: 25%;
+      max-width: 24vw;
+    }
+  }
+
   td.context {
     max-width: 20vw;
+  }
+}
+
+.staff-user__filter {
+  min-width: 0;
+  max-width: 20ch;
+  text-align: start;
+
+  .d-button-label {
+    @include ellipsis;
+    display: block;
   }
 }
 
@@ -184,10 +206,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  max-width: 100%;
 
   .btn {
     gap: var(--space-2);
-    text-align: left;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .staff-action-logs-filters__staff-user .d-button-label {
+    @include ellipsis;
+    max-width: 24ch;
+    min-width: 0;
   }
 }
 

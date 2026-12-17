@@ -1,9 +1,12 @@
 import { iconHTML } from "discourse/lib/icon-library";
 import { i18n } from "discourse-i18n";
-import { walkScope, WORKFLOW_VARIABLE_MIME } from "../expression-context";
-import { dragSource } from "./drag-source";
-import { parseReference, referenceLabel } from "./reference-label";
-import { propertyAccessor, referencePickerData } from "./reference-properties";
+import { walkScope, WORKFLOW_VARIABLE_MIME } from "../expression-context.js";
+import { dragSource } from "./drag-source.js";
+import { parseReference, referenceLabel } from "./reference-label.js";
+import {
+  propertyAccessor,
+  referencePickerData,
+} from "./reference-properties.js";
 
 // Delay before a selected pill's second click opens the dropdown, so a
 // double-click (which edits) isn't misread as two single clicks.
@@ -170,6 +173,11 @@ export function buildReferencePills(
       }`;
       pill.title = this.raw;
 
+      const kind = document.createElement("span");
+      kind.className = "sr-only";
+      kind.textContent = i18n("discourse_workflows.reference_pill.reference");
+      pill.appendChild(kind);
+
       // "click" not "mousedown", so preventDefault doesn't cancel a drag.
       // First click selects; second opens the dropdown on a timer, so a
       // double-click (edit) isn't misread as two selects.
@@ -244,6 +252,9 @@ export function buildReferencePills(
         drill.type = "button";
         drill.className = "cm-wf-reference-pill__drill";
         drill.title = i18n("discourse_workflows.reference_pill.pick_property");
+        // Pointer-only: the keyboard opens the picker with Enter on the pill.
+        drill.setAttribute("aria-hidden", "true");
+        drill.tabIndex = -1;
         drill.innerHTML = iconHTML("angle-down");
         drill.addEventListener("mousedown", (event) => {
           // mousedown, not click — click lets the editor collapse the menu first.
@@ -357,7 +368,8 @@ export function buildReferencePills(
         if (
           update.docChanged ||
           update.viewportChanged ||
-          update.selectionSet
+          update.selectionSet ||
+          syntaxTree(update.startState) !== syntaxTree(update.state)
         ) {
           this.decorations = buildDecorations(update.view);
         }

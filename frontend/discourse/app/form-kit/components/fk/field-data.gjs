@@ -26,14 +26,10 @@ export default class FKFieldData extends Component {
 
   #controlArgs = { field: this };
 
-  // Set by legacy controls in their constructor (during render),
-  // read by the applyControlType modifier (post-render)
-  _legacyControlType;
-
   /**
    * Initializes the FKFieldData component.
    * Validates the presence of required arguments and registers the field.
-   * @throws {Error} If `@title` is not provided.
+   * @throws {Error} If `@title` or `@type` is not provided.
    */
   constructor() {
     super(...arguments);
@@ -41,6 +37,22 @@ export default class FKFieldData extends Component {
     if (!this.args.title?.toString?.()?.length) {
       throw new Error("@title is required on `<form.Field />`.");
     }
+
+    if (!this.args.type) {
+      throw new Error(
+        `@type is required on \`<form.Field @name="${
+          this.args.name ?? this.args.parentName
+        }" />\`.`
+      );
+    }
+  }
+
+  /**
+   * Control type of the field, set by `@type`.
+   * @type {string}
+   */
+  get type() {
+    return this.args.type;
   }
 
   /**
@@ -53,7 +65,7 @@ export default class FKFieldData extends Component {
 
   /**
    * Parses the validation rules for the field.
-   * @type {Object|null}
+   * @returns {{ required?: { trim: boolean }, startsWith?: { prefix: string | undefined }, endsWith?: { suffix: string | undefined }, between?: { min: number, max: number | undefined }, length?: { min: number, max: number | undefined }, dateBeforeOrEqual?: { date: Date }, dateAfterOrEqual?: { date: Date }, [rule: string]: Record<string, unknown> | undefined } | null}
    */
   get rules() {
     return this.args.validation
@@ -62,46 +74,11 @@ export default class FKFieldData extends Component {
   }
 
   /**
-   * Updates the value of the field and triggers revalidation.
-   * @param {any} value - The new value for the field.
-   * @returns {Promise<void>}
-   */
-  @action
-  async set(value) {
-    if (this.args.onSet) {
-      await this.args.onSet(value, {
-        set: this.args.set,
-        name: this.name,
-        parentName: this.args.parentName,
-        index: this.args.collectionIndex,
-      });
-    } else {
-      await this.args.set(this.name, value, {
-        index: this.args.collectionIndex,
-      });
-    }
-
-    this.args.triggerRevalidationFor(this.name);
-  }
-
-  /**
    * Title of the field.
    * @type {string}
    */
   get title() {
     return this.args.title;
-  }
-
-  get hasExplicitType() {
-    return this.args.type !== undefined;
-  }
-
-  get type() {
-    return this.args.type ?? this._legacyControlType;
-  }
-
-  set type(value) {
-    this._legacyControlType = value;
   }
 
   /**
@@ -133,6 +110,10 @@ export default class FKFieldData extends Component {
    */
   get labelFormat() {
     return this.args.labelFormat;
+  }
+
+  get isHorizontal() {
+    return this.args.layout === "horizontal";
   }
 
   /**
@@ -180,6 +161,10 @@ export default class FKFieldData extends Component {
     return (this.args.errors ?? {})[this.name];
   }
 
+  get labelId() {
+    return `${this.id}-label`;
+  }
+
   get descriptionId() {
     return `${this.id}-description`;
   }
@@ -218,11 +203,12 @@ export default class FKFieldData extends Component {
 
   /**
    * Indicates whether a control that renders the field's title itself, inline
-   * in its own markup, should render it. Defaults to `true`.
+   * in its own markup, should render it. Defaults to `true`, or `false` in the
+   * horizontal layout when the container renders the title instead.
    * @type {boolean}
    */
   get showControlTitle() {
-    return this.args.showControlTitle ?? true;
+    return this.args.showControlTitle ?? !(this.isHorizontal && this.showTitle);
   }
 
   /**
@@ -272,7 +258,7 @@ export default class FKFieldData extends Component {
 
   /**
    * Validation rules for the field.
-   * @type {string|Object}
+   * @returns {string | null | undefined}
    */
   get validation() {
     return this.args.validation;
@@ -317,12 +303,42 @@ export default class FKFieldData extends Component {
   }
 
   /**
+   * Updates the value of the field and triggers revalidation.
+   * @param {any} value - The new value for the field.
+   * @returns {Promise<void>}
+   */
+  @action
+  async set(value) {
+    if (this.args.onSet) {
+      await this.args.onSet(value, {
+        set: this.args.set,
+        name: this.name,
+        parentName: this.args.parentName,
+        index: this.args.collectionIndex,
+      });
+    } else {
+      await this.args.set(this.name, value, {
+        index: this.args.collectionIndex,
+      });
+    }
+
+    this.args.triggerRevalidationFor(this.name);
+  }
+
+  /**
+   * Removes the errors of the field.
+   */
+  @action
+  removeError() {
+    this.args.data.removeError(this.name);
+  }
+
+  /**
    * Validates the field value.
    * @param {string} name - The name of the field.
-   * @param {any} value - The value of the field.
-   * @param {Object} data - Additional data for validation.
-   * @param {Object} context - Additional validation handlers.
-   * @param {Function} context.preventSubmit - Prevents the current submission.
+   * @param {unknown} value - The value of the field.
+   * @param {Record<string, unknown>} data - Additional data for validation.
+   * @param {{ preventSubmit: () => void }} context - Additional validation handlers.
    * @returns {Promise<void>}
    */
   async validate(name, value, data, { preventSubmit }) {

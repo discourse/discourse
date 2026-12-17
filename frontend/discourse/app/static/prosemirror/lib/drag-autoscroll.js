@@ -64,6 +64,9 @@ function scrollTarget(anchor, axis, point) {
     const start = axis === "X" ? bounds.left : bounds.top;
     const end = axis === "X" ? bounds.right : bounds.bottom;
     const delta = edgeDelta(point, start, end);
+    // Let the browser clamp the write at either boundary. This works for both
+    // positive and negative RTL scrollLeft conventions; the RAF stops when the
+    // applied write produces no change.
     if (delta) {
       return { delta, element };
     }

@@ -87,6 +87,21 @@ en:
                 slower: "%{duration} slower"
                 tooltip: "The average response time trend."
   js:
+    discourse_workflows:
+      node_unavailable:
+        requires_solved: "Requires the Solved plugin to be enabled"
+      nodes:
+        "trigger:solution_changed": "Solution changed"
+      node_descriptions:
+        "trigger:solution_changed": "Fires when an answer is accepted as a solution or its acceptance is removed"
+      solution_changed:
+        changes: "Changes"
+        changes_description: "Leave empty to match any change."
+        changes_accepted: "Accepted"
+        changes_removed: "Removed"
+        changes_placeholder: "Any change"
+        tag_names: "Tags"
+        tag_names_description: "Only trigger for topics that have at least one of these tags"
     notifications:
       alt:
         solved:
@@ -134,6 +149,10 @@ en:
       confirm_solved_removal: "This change will disable solutions for this topic and remove the accepted solution."
       confirm_solved_removal_confirm: "Confirm"
       confirm_solved_removal_cancel: "Cancel"
+      confirm_bulk_solved_removal_title: "Solutions will be removed"
+      confirm_bulk_solved_removal:
+        one: "%{count} of the selected topics has an accepted solution. Moving it to this category will disable solutions for it and remove the accepted solution."
+        other: "%{count} of the selected topics have accepted solutions. Moving them to this category will disable solutions for them and remove their accepted solutions."
 
       shared_issue:
         label: "Me too"
@@ -169,6 +188,17 @@ en:
           unsolved: "are unsolved"
 
     admin:
+      reports:
+        related_items:
+          solved_topics:
+            title: "Solved topics"
+            description: "Topics marked as solved between %{startDate} and %{endDate}, newest first."
+          labels:
+            topic: "Topic"
+            solved_by: "Solved by"
+            category: "Category"
+          table_summary:
+            solved_topics_title: "Solved topics on %{date}"
       web_hooks:
         solved_event:
           group_name: "Solved Event"

@@ -66,7 +66,11 @@ class OneboxToolbarPluginView {
     }
 
     const node = selection.node;
-    if (node.type.name !== "onebox" && node.type.name !== "onebox_inline") {
+    if (
+      node.type.name !== "onebox" &&
+      node.type.name !== "onebox_line" &&
+      node.type.name !== "onebox_inline"
+    ) {
       this.#resetToolbar();
       return;
     }
@@ -75,12 +79,18 @@ class OneboxToolbarPluginView {
     this.#displayToolbar();
   }
 
+  destroy() {
+    this.#menuInstance?.destroy();
+    this.#menuInstance = null;
+    this.#toolbar = null;
+  }
+
   #resetToolbar() {
     this.#menuInstance?.destroy();
     this.#menuInstance = null;
 
     if (this.#toolbarReplaced) {
-      this.#getContext().replaceToolbar(null, this.#toolbar);
+      this.#getContext().replaceToolbar?.(null, this.#toolbar);
       this.#toolbarReplaced = false;
     }
   }
@@ -121,7 +131,7 @@ class OneboxToolbarPluginView {
     if (this.#getContext().capabilities.viewport.sm) {
       this.#showFloatingToolbar();
     } else {
-      this.#getContext().replaceToolbar(this.#toolbar);
+      this.#getContext().replaceToolbar?.(this.#toolbar);
       this.#toolbarReplaced = true;
     }
   }
@@ -202,7 +212,7 @@ class OneboxToolbarPluginView {
     this.#menuInstance = null;
     this.#menuType = type;
 
-    if (type === "onebox") {
+    if (type === "onebox" || type === "onebox_line") {
       this.#showBlockToolbar(trigger);
     } else {
       this.#showInlineToolbar(trigger);
@@ -268,12 +278,6 @@ class OneboxToolbarPluginView {
         this.#menuInstance = instance;
       });
   }
-
-  destroy() {
-    this.#menuInstance?.destroy();
-    this.#menuInstance = null;
-    this.#toolbar = null;
-  }
 }
 
 /** @type {RichEditorExtension} */
@@ -294,6 +298,7 @@ const extension = {
           const node = selection.node;
           if (
             node.type.name !== "onebox" &&
+            node.type.name !== "onebox_line" &&
             node.type.name !== "onebox_inline"
           ) {
             return false;

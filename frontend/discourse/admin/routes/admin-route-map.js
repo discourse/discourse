@@ -1,21 +1,7 @@
 /* eslint-disable ember/route-path-style */
 export default function () {
   this.route("admin", function () {
-    this.route("dashboard", { path: "/" }, function () {
-      this.route("general", { path: "/" });
-      this.route("admin.dashboardModeration", {
-        path: "/dashboard/moderation",
-        resetNamespace: true,
-      });
-      this.route("admin.dashboardSecurity", {
-        path: "/dashboard/security",
-        resetNamespace: true,
-      });
-      this.route("admin.dashboardReports", {
-        path: "/dashboard/reports",
-        resetNamespace: true,
-      });
-    });
+    this.route("dashboard", { path: "/" });
     this.route("adminSiteTraffic", {
       path: "/dashboard/site-traffic-explorer",
       resetNamespace: true,
@@ -50,7 +36,8 @@ export default function () {
       function () {
         this.route("settings", { path: "/" });
         this.route("serverSettings", { path: "/server-settings" });
-        this.route("previewDigest", { path: "/preview-digest" });
+        this.route("previewDigest", { path: "/preview" });
+        this.route("previewDigestLegacy", { path: "/preview-digest" });
         this.route("advancedTest", { path: "/advanced-test" });
         this.route(
           "adminEmailTemplates",
@@ -117,6 +104,7 @@ export default function () {
           function () {
             this.route("new");
             this.route("edit", { path: "/:id" });
+            this.route("translations", { path: "/:id/translations" });
           }
         );
         this.route(
@@ -196,6 +184,11 @@ export default function () {
         );
       }
     );
+
+    this.route("adminBotsNew", {
+      path: "/users/bots/new",
+      resetNamespace: true,
+    });
 
     this.route(
       "adminUsers",
@@ -395,6 +388,24 @@ export default function () {
         this.route("developer", function () {
           this.route("settings", { path: "/" });
         });
+        this.route("mcp", function () {
+          this.route("index", { path: "/" });
+          this.route("access", function () {
+            this.route("index", { path: "/" });
+            this.route("new");
+            this.route("edit", { path: "/:group_id/edit" });
+          });
+          this.route("capabilities");
+          this.route("clients", function () {
+            this.route("index", { path: "/" });
+            this.route("new");
+            this.route("edit", { path: "/:id/edit" });
+            this.route("show", { path: "/:id" });
+          });
+          this.route("authorizations");
+          this.route("activity");
+          this.route("settings");
+        });
         this.route("logo");
         this.route("fonts");
         this.route("gifs", function () {
@@ -462,6 +473,8 @@ export default function () {
         this.route("index", { path: "/" });
       }
     );
+
+    this.route("adminMenu", { path: "/menu", resetNamespace: true });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

@@ -19,15 +19,19 @@ RSpec.describe "Drawer - starred channels" do
   context "when user has starred channels" do
     before { channel_1.membership_for(current_user).update!(starred: true) }
 
-    it "defaults to starred channels, shows footer tab, and can open channel" do
+    it "defaults to starred channels and returns there after opening a channel" do
       visit("/")
       chat_page.open_from_header
 
       expect(drawer_page).to have_open_starred_channels
       expect(page).to have_css("#c-footer-starred.--active")
 
-      find(".chat-channel-row[data-chat-channel-id='#{channel_1.id}']").click
+      drawer_page.click_starred_channels
+      drawer_page.open_channel_row(channel_1)
       expect(drawer_page).to have_open_channel(channel_1)
+
+      drawer_page.back
+      expect(drawer_page).to have_open_starred_channels
     end
   end
 
@@ -53,7 +57,8 @@ RSpec.describe "Drawer - starred channels" do
       dm_channel_2.membership_for(current_user).update!(starred: true)
     end
 
-    it "sorts by activity: unread public, unread DMs, read public, read DMs" do
+    it "sorts by priority with unread channels before read ones" do
+      current_user.user_option.update!(chat_channel_list_sort_starred: "priority")
       Fabricate(:chat_message, chat_channel: channel_2, user: user_1)
       Fabricate(:chat_message, chat_channel: dm_channel_1, user: user_1)
       channel_2.membership_for(current_user).update!(last_viewed_at: 1.minute.ago)
@@ -63,10 +68,10 @@ RSpec.describe "Drawer - starred channels" do
       chat_page.open_from_header
       drawer_page.click_starred_channels
 
-      channels = page.all(".chat-channel-row")
-      expect(channels.map { |c| c["data-chat-channel-id"] }).to eq(
-        [channel_2.id, dm_channel_1.id, channel_1.id, dm_channel_2.id].map(&:to_s),
-      )
+      channels = page.all(".chat-channel-row").map { |c| c["data-chat-channel-id"] }
+
+      expect(channels.first(2).sort).to eq([channel_2.id, dm_channel_1.id].map(&:to_s).sort)
+      expect(channels.last(2).sort).to eq([channel_1.id, dm_channel_2.id].map(&:to_s).sort)
     end
   end
 
@@ -164,26 +169,15 @@ RSpec.describe "Drawer - starred channels" do
   context "when navigating back from a channel" do
     before { channel_1.membership_for(current_user).update!(starred: true) }
 
-    it "returns to starred channels when starred channels exist" do
+    it "goes back to the channels list after the last star is removed" do
       visit("/")
       chat_page.open_from_header
       drawer_page.click_starred_channels
-      find(".chat-channel-row[data-chat-channel-id='#{channel_1.id}']").click
-
-      find(".c-navbar__back-button").click
-      expect(drawer_page).to have_open_starred_channels
-    end
-
-    it "redirects to channels list after unstarring the last channel" do
-      visit("/")
-      chat_page.open_from_header
-      drawer_page.click_starred_channels
-      find(".chat-channel-row[data-chat-channel-id='#{channel_1.id}']").click
-
-      find(".c-navbar__star-channel-button").click
+      drawer_page.open_channel_row(channel_1)
+      find(".c-navbar__star-channel-button.--starred").click
       expect(page).to have_no_css(".c-navbar__star-channel-button.--starred")
 
-      find(".c-navbar__back-button").click
+      drawer_page.back
       expect(drawer_page).to have_open_channels
     end
 

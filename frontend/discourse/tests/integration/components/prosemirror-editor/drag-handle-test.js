@@ -31,13 +31,45 @@ function handle() {
   return find(".composer-drag-handle");
 }
 
-async function hoverElement(view, element) {
+/** The viewport position of the containing block the handle's offsets use. */
+function hostOrigin() {
+  const host = handle().offsetParent;
+  const bounds = host.getBoundingClientRect();
+
+  return {
+    top: bounds.top + host.clientTop,
+    left: bounds.left + host.clientLeft,
+  };
+}
+
+/** Viewport coordinates as the handle writes them into its inline style. */
+function local({ top = 0, left = 0 }) {
+  const origin = hostOrigin();
+
+  return { top: top - origin.top, left: left - origin.left };
+}
+
+/** Where the handle's inline `left` lands for a block starting at `element`. */
+function besideLeft(view, element) {
+  const gutter =
+    view.dom.getBoundingClientRect().left -
+    parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+
+  return local({
+    left: Math.max(
+      gutter,
+      element.getBoundingClientRect().left - handle().offsetWidth - 4
+    ),
+  }).left;
+}
+
+async function hoverElement(view, element, { nudge = 0 } = {}) {
   const rect = element.getBoundingClientRect();
 
   view.dom.dispatchEvent(
     new PointerEvent("pointermove", {
       bubbles: true,
-      clientX: rect.left + 20,
+      clientX: rect.left + 20 + nudge,
       clientY: rect.top + 6,
     })
   );
@@ -51,6 +83,26 @@ async function hoverBlock(view, index) {
   const block = view.dom.children[index];
 
   return hoverElement(view, block);
+}
+
+/** Hovers `source`, then drags its handle onto the top or bottom half of `target`. */
+async function dragOnto(view, source, target, { after = false } = {}) {
+  await hoverElement(view, source);
+  stubPointerCapture(handle());
+  const bounds = target.getBoundingClientRect();
+  const to = {
+    pointerId: 1,
+    clientX: bounds.left + 5,
+    clientY: after ? bounds.bottom - 1 : bounds.top + 1,
+  };
+  await triggerEvent(handle(), "pointerdown", {
+    button: 0,
+    pointerId: 1,
+    clientX: 20,
+    clientY: 80,
+  });
+  await triggerEvent(handle(), "pointermove", to);
+  await triggerEvent(handle(), "pointerup", to);
 }
 
 /** The first top-level block, as the handle would resolve it. */
@@ -92,8 +144,11 @@ module(
         );
       assert.strictEqual(
         parseFloat(handle().style.left),
-        view.dom.getBoundingClientRect().left -
-          parseFloat(getComputedStyle(document.documentElement).fontSize) / 2,
+        local({
+          left:
+            view.dom.getBoundingClientRect().left -
+            parseFloat(getComputedStyle(document.documentElement).fontSize) / 2,
+        }).left,
         "the handle floats half a rem across the editor edge"
       );
 
@@ -184,17 +239,10 @@ module(
 
       await hoverElement(view, nestedItems[1]);
 
-      const nestedBounds = nestedItems[1].getBoundingClientRect();
-      const listStyle = getComputedStyle(nestedItems[1].parentElement);
-      const markerInset =
-        parseFloat(listStyle.paddingLeft) ||
-        parseFloat(listStyle.fontSize) * 1.25;
-      const offset =
-        parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
       assert.strictEqual(
-        parseFloat(handle().style.left) + handle().offsetWidth,
-        nestedBounds.left - markerInset - offset,
-        "the handle sits before the nested marker instead of over its text"
+        parseFloat(handle().style.left),
+        besideLeft(view, nestedItems[1].parentElement),
+        "the handle sits just before the nested list, not at the editor's edge"
       );
 
       stubPointerCapture(handle());
@@ -220,7 +268,7 @@ module(
       );
       assert.strictEqual(
         parseFloat(find(".composer-drag-handle__drop-indicator").style.left),
-        firstBounds.left,
+        local({ left: firstBounds.left }).left,
         "the insertion marker stays at the nested level"
       );
 
@@ -233,29 +281,63 @@ module(
       );
     });
 
-    test("a whole list uses its first item's marker rail", async function (assert) {
+    test("a whole list lines up with its first item", async function (assert) {
       const [editor] = await setupRichEditor(assert, NESTED_DOC);
       const { view } = editor;
       const list = view.dom.children[0];
       const firstItem = list.querySelector(":scope > li");
-      sinon.stub(handle(), "offsetWidth").get(() => 20);
-      sinon.stub(view, "posAtCoords").returns({ pos: 1 });
+      const posAtCoords = sinon.stub(view, "posAtCoords").returns({ pos: 1 });
 
       await hoverElement(view, list);
 
-      const itemBounds = firstItem.getBoundingClientRect();
-      const listStyle = getComputedStyle(list);
-      const markerInset =
-        parseFloat(listStyle.paddingLeft) ||
-        parseFloat(listStyle.fontSize) * 1.25;
-      const offset =
-        parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
-      const handleLeft = parseFloat(handle().style.left);
+      assert.strictEqual(
+        view.state.doc.nodeAt(0).type.name,
+        "bullet_list",
+        "the fixture's first block is the list"
+      );
+      const listTop = handle().style.top;
+      const listLeft = handle().style.left;
+
+      posAtCoords.restore();
+      await hoverElement(view, firstItem, { nudge: 3 });
 
       assert.strictEqual(
-        handleLeft + handle().offsetWidth,
-        itemBounds.left - markerInset - offset,
-        "the whole-list handle is beside its first marker"
+        handle().style.top,
+        listTop,
+        "the whole-list handle sits on its first item's line"
+      );
+      assert.strictEqual(
+        handle().style.left,
+        listLeft,
+        "in the same column as the item's own handle"
+      );
+    });
+
+    test("the handle steps in as far as the block it holds", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_DOC);
+      const { view } = editor;
+      const parent = view.dom.querySelector("li");
+      const nested = parent.querySelector("li");
+
+      await hoverElement(view, parent, { nudge: 3 });
+      const parentLeft = parseFloat(handle().style.left);
+
+      await hoverElement(view, nested, { nudge: 3 });
+      const nestedLeft = parseFloat(handle().style.left);
+
+      assert.strictEqual(
+        parentLeft,
+        besideLeft(view, parent.parentElement),
+        "a top-level item's handle sits before its list"
+      );
+      assert.strictEqual(
+        nestedLeft,
+        besideLeft(view, nested.parentElement),
+        "a nested item's before the nested list"
+      );
+      assert.true(
+        nestedLeft > parentLeft,
+        "which puts it further in than its parent's"
       );
     });
 
@@ -283,8 +365,9 @@ module(
       await hoverElement(view, firstItem);
 
       const itemBounds = firstItem.getBoundingClientRect();
-      const handleLeft = parseFloat(handle().style.left);
-      const handleTop = parseFloat(handle().style.top);
+      const origin = hostOrigin();
+      const handleLeft = parseFloat(handle().style.left) + origin.left;
+      const handleTop = parseFloat(handle().style.top) + origin.top;
       view.dom.dispatchEvent(
         new PointerEvent("pointermove", {
           bubbles: true,
@@ -313,6 +396,12 @@ module(
         "reaching for the grip does not replace the item with its parent list"
       );
 
+      assert
+        .dom(".composer-drag-handle__preview")
+        .hasText(
+          "Parent First nested Second nested",
+          "the preview identifies the dragged content"
+        );
       await triggerEvent(handle(), "pointercancel", {
         pointerId: 1,
         clientX: handleLeft + 16,
@@ -524,7 +613,6 @@ module(
 
       const [editor] = await setupRichEditor(assert, DOC);
       const { view } = editor;
-      const block = view.dom.children[0];
       view.dom.style.direction = "rtl";
       sinon.stub(handle(), "offsetWidth").get(() => 20);
 
@@ -532,10 +620,9 @@ module(
 
       assert.strictEqual(
         parseFloat(handle().style.left),
-        Math.max(
-          block.getBoundingClientRect().left,
-          view.dom.getBoundingClientRect().left
-        ) + 6,
+        local({
+          left: view.dom.getBoundingClientRect().left + 6,
+        }).left,
         "the touch handle uses the physical left edge away from RTL text"
       );
     });
@@ -578,6 +665,29 @@ module(
       assert
         .dom(".composer-node-menu__duplicate")
         .exists("the focused block's menu opens without a pointer");
+    });
+
+    test("Escape returns typing to the caret after opening block actions", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 6))
+      );
+      view.focus();
+      await triggerKeyEvent(view.dom, "keydown", "Enter", { altKey: true });
+      await waitFor(".composer-node-menu__duplicate");
+      await triggerKeyEvent(
+        ".composer-node-menu__duplicate",
+        "keydown",
+        "Escape"
+      );
+      await waitUntil(() => !find(".composer-node-menu__duplicate"));
+      view.dispatch(view.state.tr.insertText("!"));
+      assert.strictEqual(
+        view.state.doc.firstChild.textContent,
+        "First! paragraph.",
+        "typing continues at the original caret"
+      );
     });
 
     test("Alt+Enter follows the caret instead of the pointer", async function (assert) {
@@ -822,6 +932,13 @@ module(
       });
 
       assert
+        .dom(".composer-drag-handle__preview")
+        .doesNotExist("cancel clears the preview");
+      assert.true(
+        view.state.selection instanceof TextSelection,
+        "cancel restores the text selection"
+      );
+      assert
         .dom(".ProseMirror")
         .doesNotHaveClass("is-dragging-block", "the editor leaves drag mode");
       assert
@@ -932,7 +1049,7 @@ module(
 
       assert.strictEqual(
         parseFloat(find(".composer-drag-handle__drop-indicator").style.top),
-        100,
+        local({ top: 100 }).top,
         "the indicator follows content while the pointer stays still"
       );
 
@@ -1039,6 +1156,198 @@ module(
       assert.strictEqual(editor.value, DOC);
     });
 
+    test("a list item dropped outside its list leaves the list", async function (assert) {
+      const [editor] = await setupRichEditor(
+        assert,
+        "First paragraph.\n\n* One\n* Two\n\nLast paragraph."
+      );
+      const { view } = editor;
+
+      await dragOnto(
+        view,
+        find(".ProseMirror > ul > li"),
+        view.dom.children[2]
+      );
+
+      assert.strictEqual(
+        editor.value,
+        "First paragraph.\n\n* Two\n\nOne\n\nLast paragraph.",
+        "it becomes a paragraph where it was dropped"
+      );
+    });
+
+    test("a list's only item takes the list with it when it leaves", async function (assert) {
+      const [editor] = await setupRichEditor(assert, "* Only\n\nAfter");
+      const { view } = editor;
+
+      await dragOnto(
+        view,
+        find(".ProseMirror > ul > li"),
+        view.dom.children[1],
+        {
+          after: true,
+        }
+      );
+
+      assert.strictEqual(editor.value, "After\n\nOnly");
+    });
+
+    test("a paragraph dropped between list items becomes one", async function (assert) {
+      const [editor] = await setupRichEditor(
+        assert,
+        "* One\n* Two\n\nParagraph"
+      );
+      const { view } = editor;
+
+      await dragOnto(
+        view,
+        view.dom.children[1],
+        findAll(".ProseMirror > ul > li")[1]
+      );
+
+      assert.strictEqual(editor.value, "* One\n* Paragraph\n* Two");
+    });
+
+    test("the lower half of an item with its own list drops among its items", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_DOC);
+      const { view } = editor;
+      const parentRow = find(".ProseMirror > ul > li > p");
+
+      await dragOnto(view, view.dom.children[1], parentRow, { after: true });
+
+      assert.strictEqual(
+        editor.value,
+        "* Parent\n  * Last paragraph.\n  * First nested\n  * Second nested",
+        "below the middle of the parent's own line is its first child"
+      );
+    });
+
+    test("the upper half of an item with its own list drops before it", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_DOC);
+      const { view } = editor;
+      const parentRow = find(".ProseMirror > ul > li > p");
+
+      await dragOnto(view, view.dom.children[1], parentRow);
+
+      assert.strictEqual(
+        editor.value,
+        "* Last paragraph.\n* Parent\n  * First nested\n  * Second nested"
+      );
+    });
+
+    test("a block a list cannot hold lands beside the list", async function (assert) {
+      const [editor] = await setupRichEditor(
+        assert,
+        "* One\n* Two\n\n## Heading"
+      );
+      const { view } = editor;
+
+      await dragOnto(
+        view,
+        view.dom.children[1],
+        find(".ProseMirror > ul > li")
+      );
+
+      assert.strictEqual(editor.value, "## Heading\n\n* One\n* Two");
+    });
+
+    test("dropping a list item where it already is does not evict it", async function (assert) {
+      const doc = "* One\n* Two\n\nParagraph";
+      const [editor] = await setupRichEditor(assert, doc);
+      const { view } = editor;
+      const items = findAll(".ProseMirror > ul > li");
+
+      await dragOnto(view, items[0], items[1]);
+
+      assert.strictEqual(editor.value, doc);
+    });
+
+    test("after an edit above it, the hovered block is still the one acted on", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+
+      await hoverBlock(view, 2);
+
+      // What a resolving onebox or a finished upload does to the document
+      // between the pointer arriving and the menu being used.
+      view.dispatch(view.state.tr.insertText("Prefixed. ", 1));
+      await settled();
+
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--visible", "the handle steps aside for the edit");
+
+      await hoverElement(view, view.dom.children[2], { nudge: 3 });
+      await click(".composer-drag-handle");
+      await waitFor('.fk-d-menu[data-identifier="composer-node-menu"]');
+
+      assert.strictEqual(
+        view.state.selection.node.textContent,
+        "Third paragraph.",
+        "the block under the pointer is the one selected"
+      );
+
+      await click(".composer-node-menu__delete");
+
+      assert.true(
+        editor.value.startsWith("Prefixed. First paragraph."),
+        `the edited block is untouched, got: ${editor.value.slice(0, 40)}`
+      );
+      assert.false(
+        editor.value.includes("Third paragraph."),
+        "and the hovered block is the one deleted"
+      );
+    });
+
+    test("an edit above the dragged block moves the drop with it", async function (assert) {
+      const [editor] = await setupRichEditor(
+        assert,
+        "Alpha one\n\nBravo two\n\nCharlie three"
+      );
+      const { view } = editor;
+
+      await hoverBlock(view, 2);
+      stubPointerCapture(handle());
+      const firstBounds = view.dom.children[0].getBoundingClientRect();
+      const from = { button: 0, pointerId: 1, clientX: 20, clientY: 80 };
+      const to = {
+        pointerId: 1,
+        clientX: firstBounds.left + 5,
+        clientY: firstBounds.top + 1,
+      };
+      await triggerEvent(handle(), "pointerdown", from);
+      await triggerEvent(handle(), "pointermove", to);
+
+      // The gesture is under way and holding the block it picked up.
+      view.dispatch(view.state.tr.insertText("Prefixed. ", 1));
+      await settled();
+
+      await triggerEvent(handle(), "pointermove", to);
+      await triggerEvent(handle(), "pointerup", to);
+
+      assert.strictEqual(
+        editor.value,
+        "Charlie three\n\nPrefixed. Alpha one\n\nBravo two",
+        "the dragged block lands above the edited one, which keeps its text"
+      );
+    });
+
+    test("an edit closes an open menu rather than letting it act", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+
+      await hoverBlock(view, 0);
+      await click(".composer-drag-handle");
+      await waitFor('.fk-d-menu[data-identifier="composer-node-menu"]');
+
+      view.dispatch(view.state.tr.insertText("Prefixed. ", 1));
+      await settled();
+
+      assert
+        .dom('.fk-d-menu[data-identifier="composer-node-menu"]')
+        .doesNotExist("the menu closes with the document it described");
+    });
+
     // float-kit does not mount in a rendering test, so what is covered here is
     // the registry the handle's menu is built from, and that its entries work.
     test("the registry offers the shared actions to any block", async function (assert) {
@@ -1054,6 +1363,42 @@ module(
           "composer-node-menu__delete",
         ],
         "a plain block gets keyboard-accessible movement and shared actions"
+      );
+    });
+
+    test("a node whose attributes must be unique is not offered a copy", async function (assert) {
+      withPluginApi((api) => {
+        api.registerRichEditorExtension({
+          nodeSpec: {
+            unique_block: {
+              content: "inline*",
+              group: "block",
+              duplicable: false,
+              parseDOM: [{ tag: "div.unique-block" }],
+              toDOM: () => ["div", { class: "unique-block" }, 0],
+            },
+          },
+          serializeNode: {
+            unique_block(state, node) {
+              state.renderInline(node);
+              state.closeBlock(node);
+            },
+          },
+        });
+      });
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      const unique = view.state.schema.nodes.unique_block.create(
+        null,
+        view.state.schema.text("Only one of these")
+      );
+      view.dispatch(view.state.tr.replaceWith(0, 18, unique));
+      await settled();
+
+      assert.deepEqual(
+        classNames(nodeActionsFor("unique_block", firstBlock(view))),
+        ["composer-node-menu__move-down", "---", "composer-node-menu__delete"],
+        "the copy is withheld while the rest of the shared set stands"
       );
     });
 
@@ -1128,12 +1473,12 @@ module(
       );
     });
 
-    test("crossing a short gap to the handle keeps it up", async function (assert) {
+    test("the handle stays with its block when the pointer leaves", async function (assert) {
       const [editor] = await setupRichEditor(assert, DOC);
       const { view } = editor;
 
       await hoverBlock(view, 0);
-      assert.dom(".composer-drag-handle").hasClass("--visible");
+      const top = handle().style.top;
 
       view.dom.dispatchEvent(
         new PointerEvent("pointerleave", {
@@ -1141,31 +1486,143 @@ module(
           relatedTarget: null,
         })
       );
-      handle().dispatchEvent(
-        new PointerEvent("pointerenter", { bubbles: false })
-      );
-      await new Promise((resolve) => setTimeout(resolve, 250));
       await settled();
 
       assert
         .dom(".composer-drag-handle")
-        .hasClass("--visible", "a transient gap does not dismiss the handle");
+        .hasClass("--visible", "leaving the editor does not dismiss it");
+      assert.strictEqual(handle().style.top, top, "nor move it");
+    });
 
-      handle().dispatchEvent(
+    test("the handle changes block only once the pointer settles", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--visible", "nothing is shown before any hover");
+
+      const first = view.dom.children[0].getBoundingClientRect();
+      view.dom.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          clientX: first.left + 20,
+          clientY: first.top + 6,
+        })
+      );
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--visible", "it does not appear on the move itself");
+
+      await settled();
+      assert.dom(".composer-drag-handle").hasClass("--visible");
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--gliding", "it appears in place");
+      const top = handle().style.top;
+
+      // Across the third block and out again, without stopping.
+      const third = view.dom.children[2].getBoundingClientRect();
+      view.dom.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          clientX: third.left + 20,
+          clientY: third.top + 6,
+        })
+      );
+      view.dom.dispatchEvent(
         new PointerEvent("pointerleave", {
           bubbles: false,
           relatedTarget: null,
         })
       );
-      await new Promise((resolve) => setTimeout(resolve, 250));
       await settled();
+
+      assert.strictEqual(
+        handle().style.top,
+        top,
+        "a block the pointer only passed over is not picked up"
+      );
+
+      await hoverBlock(view, 2);
+
+      assert.notStrictEqual(handle().style.top, top, "resting on it is");
+      assert
+        .dom(".composer-drag-handle")
+        .hasClass("--gliding", "and the handle glides there");
+    });
+
+    test("typing hides the handle until the pointer moves", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+
+      await hoverBlock(view, 0);
+      view.dispatch(view.state.tr.insertText("x", 1));
+      await settled();
+
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--visible", "an edit hides it");
+
+      await hoverBlock(view, 0);
 
       assert
         .dom(".composer-drag-handle")
         .doesNotHaveClass(
           "--visible",
-          "but leaving for anywhere else hides it"
+          "content shifting under a pointer at rest does not bring it back"
         );
+
+      await hoverElement(view, view.dom.children[0], { nudge: 3 });
+
+      assert
+        .dom(".composer-drag-handle")
+        .hasClass("--visible", "moving the pointer does");
+    });
+
+    test("scrolling hides the handle until the scroll settles", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+
+      await hoverBlock(view, 0);
+      window.dispatchEvent(new Event("scroll"));
+
+      assert
+        .dom(".composer-drag-handle")
+        .doesNotHaveClass("--visible", "it steps aside while things move");
+
+      await settled();
+
+      assert
+        .dom(".composer-drag-handle")
+        .hasClass("--visible", "and returns to the same block afterwards");
+    });
+
+    test("the handle follows a block moved from its menu", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+
+      await hoverBlock(view, 0);
+      await click(".composer-drag-handle");
+      await waitFor('.fk-d-menu[data-identifier="composer-node-menu"]');
+      await click(".composer-node-menu__move-down");
+
+      assert.true(
+        editor.value.startsWith("Second paragraph.\n\nFirst paragraph."),
+        `the block moved, got: ${editor.value.slice(0, 50)}`
+      );
+      assert
+        .dom(".composer-drag-handle")
+        .hasClass("--visible", "the handle is still available");
+      const top = handle().style.top;
+
+      await hoverElement(view, view.dom.children[1], { nudge: 3 });
+
+      assert.strictEqual(
+        handle().style.top,
+        top,
+        "and it was already beside the moved block"
+      );
     });
 
     test("a pointer gap keeps the nearest block available", async function (assert) {
@@ -1194,6 +1651,34 @@ module(
         firstTop,
         "the handle resolves to the nearest block"
       );
+    });
+
+    test("the keyboard menu can be used again after a move", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 2))
+      );
+      await settled();
+
+      await triggerKeyEvent(view.dom, "keydown", "Enter", { altKey: true });
+      await waitFor('.fk-d-menu[data-identifier="composer-node-menu"]');
+      await click(".composer-node-menu__move-down");
+
+      assert.true(
+        editor.value.startsWith("Second paragraph.\n\nFirst paragraph."),
+        `the block moved, got: ${editor.value.slice(0, 50)}`
+      );
+
+      await triggerKeyEvent(view.dom, "keydown", "Enter", { altKey: true });
+      await waitFor('.fk-d-menu[data-identifier="composer-node-menu"]');
+
+      assert.strictEqual(
+        view.state.selection.node.textContent,
+        "First paragraph.",
+        "the menu opens again for the block that moved"
+      );
+      assert.dom(".composer-node-menu__move-down").exists();
     });
   }
 );

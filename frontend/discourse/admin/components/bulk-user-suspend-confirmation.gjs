@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
@@ -22,6 +21,7 @@ export default class BulkUserSuspendConfirmation extends Component {
 
   @tracked suspendUntil;
   @tracked reason;
+  @tracked reasonKey;
   @tracked suspendStarted = false;
   @tracked submitting = false;
   message;
@@ -45,25 +45,6 @@ export default class BulkUserSuspendConfirmation extends Component {
       isEmpty(this.suspendUntil) ||
       isEmpty(this.reason?.trim())
     );
-  }
-
-  #logError(line) {
-    this.#log(line, "error");
-  }
-
-  #logSuccess(line) {
-    this.#log(line, "success");
-  }
-
-  #logNeutral(line) {
-    this.#log(line, "neutral");
-  }
-
-  #log(line, type) {
-    this.logs.push({
-      line,
-      type,
-    });
   }
 
   @bind
@@ -106,6 +87,12 @@ export default class BulkUserSuspendConfirmation extends Component {
   }
 
   @action
+  setReason(reason, reasonKey) {
+    this.reason = reason;
+    this.reasonKey = reasonKey;
+  }
+
+  @action
   async startSuspend() {
     this.submitting = true;
     this.suspendStarted = true;
@@ -122,6 +109,7 @@ export default class BulkUserSuspendConfirmation extends Component {
           user_ids: this.args.model.userIds,
           suspend_until: this.suspendUntil,
           reason: this.reason,
+          ...(this.reasonKey && { reason_key: this.reasonKey }),
           message: this.message,
         },
       });
@@ -138,6 +126,25 @@ export default class BulkUserSuspendConfirmation extends Component {
     if (this.callAfterBulkSuspend) {
       this.args.model?.afterBulkAction();
     }
+  }
+
+  #logError(line) {
+    this.#log(line, "error");
+  }
+
+  #logSuccess(line) {
+    this.#log(line, "success");
+  }
+
+  #logNeutral(line) {
+    this.#log(line, "neutral");
+  }
+
+  #log(line, type) {
+    this.logs.push({
+      line,
+      type,
+    });
   }
 
   <template>
@@ -170,31 +177,32 @@ export default class BulkUserSuspendConfirmation extends Component {
             }}
           </p>
           <DFutureDateInput
-            @label="admin.user.suspend_duration"
+            class="suspend-until"
             @clearable={{false}}
             @input={{this.suspendUntil}}
+            @label="admin.user.suspend_duration"
             @onChangeInput={{fn (mut this.suspendUntil)}}
-            class="suspend-until"
           />
           <AdminPenaltyReason
-            @penaltyType="suspend"
-            @reason={{this.reason}}
             @message={{this.message}}
+            @onChangeMessage={{fn (mut this.message)}}
+            @onChangeReason={{this.setReason}}
+            @penaltyType="suspend"
           />
         {{/if}}
       </:body>
       <:footer>
         <DButton
           class="confirm-suspend btn-danger"
+          @action={{this.startSuspend}}
+          @disabled={{this.submitDisabled}}
           @icon="ban"
           @label="admin.users.bulk_actions.suspend.confirmation_modal.confirm"
-          @disabled={{this.submitDisabled}}
-          @action={{this.startSuspend}}
         />
         <DButton
           class="btn-default"
-          @label="admin.users.bulk_actions.suspend.confirmation_modal.close"
           @action={{this.closeModal}}
+          @label="admin.users.bulk_actions.suspend.confirmation_modal.close"
         />
       </:footer>
     </DModal>

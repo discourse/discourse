@@ -12,13 +12,16 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DiscourseURL from "discourse/lib/url";
 import UserFieldsValidationHelper from "discourse/lib/user-fields-validation-helper";
 import UsernameValidationHelper from "discourse/lib/username-validation-helper";
-import { emailValid } from "discourse/lib/utilities";
-import { findAll as findLoginMethods } from "discourse/models/login-method";
+import { emailValid, escapeExpression } from "discourse/lib/utilities";
+import LoginMethod, {
+  findAll as findLoginMethods,
+} from "discourse/models/login-method";
 import { i18n } from "discourse-i18n";
 
 export default class InvitesShowController extends Controller {
   @tracked accountPassword;
   @tracked accountUsername;
+  @tracked codeInviteStep = "email";
   @tracked isDeveloper;
   @autoTrackedArray rejectedEmails = [];
 
@@ -31,7 +34,7 @@ export default class InvitesShowController extends Controller {
     getAuthOptionsUsername: () => this.authOptions?.username,
     getForceValidationReason: () => this.forceValidationReason,
     siteSettings: this.siteSettings,
-    isInvalid: () => this.isDestroying || this.isDestroyed,
+    isInvalid: () => this.isDestroying,
     updateIsDeveloper: (isDeveloper) => (this.isDeveloper = isDeveloper),
     updateUsernames: (username) => {
       this.accountUsername = username;
@@ -44,20 +47,16 @@ export default class InvitesShowController extends Controller {
       this.site.get("user_fields")?.filter((f) => f.show_on_signup),
     getAccountPassword: () => this.accountPassword,
   });
+
+  /** @type {string | null} */
   successMessage = null;
+
+  /** @type {string | null} */
   errorMessage = null;
+
+  /** @type {import("@ember/object").default & { username?: string | null, name?: string | null, email?: string | null, email_valid?: boolean, auth_provider?: string, associate_url?: string, can_edit_username?: boolean, can_edit_name?: boolean } | null} */
   authOptions = null;
   maskPassword = true;
-
-  @computed("model.is_invite_link")
-  get isInviteLink() {
-    return this.model?.is_invite_link;
-  }
-
-  @computed("model.invited_by")
-  get invitedBy() {
-    return this.model?.invited_by;
-  }
 
   @computed("model.email")
   get email() {
@@ -75,26 +74,6 @@ export default class InvitesShowController extends Controller {
 
   set accountEmail(value) {
     set(this, "email", value);
-  }
-
-  @computed("model.existing_user_id")
-  get existingUserId() {
-    return this.model?.existing_user_id;
-  }
-
-  @computed("model.existing_user_can_redeem")
-  get existingUserCanRedeem() {
-    return this.model?.existing_user_can_redeem;
-  }
-
-  @computed("model.existing_user_can_redeem_error")
-  get existingUserCanRedeemError() {
-    return this.model?.existing_user_can_redeem_error;
-  }
-
-  @computed("existingUserId")
-  get existingUserRedeeming() {
-    return !!this.existingUserId;
   }
 
   @computed("model.hidden_email")
@@ -124,6 +103,36 @@ export default class InvitesShowController extends Controller {
     set(this, "model.different_external_email", value);
   }
 
+  @computed("model.is_invite_link")
+  get isInviteLink() {
+    return this.model?.is_invite_link;
+  }
+
+  @computed("model.invited_by")
+  get invitedBy() {
+    return this.model?.invited_by;
+  }
+
+  @computed("model.existing_user_id")
+  get existingUserId() {
+    return this.model?.existing_user_id;
+  }
+
+  @computed("model.existing_user_can_redeem")
+  get existingUserCanRedeem() {
+    return this.model?.existing_user_can_redeem;
+  }
+
+  @computed("model.existing_user_can_redeem_error")
+  get existingUserCanRedeemError() {
+    return this.model?.existing_user_can_redeem_error;
+  }
+
+  @computed("existingUserId")
+  get existingUserRedeeming() {
+    return !!this.existingUserId;
+  }
+
   @computed("externalAuthsOnly")
   get passwordRequired() {
     return !this.externalAuthsOnly;
@@ -136,11 +145,6 @@ export default class InvitesShowController extends Controller {
   @dependentKeyCompat
   get userFieldsValidation() {
     return this.userFieldsValidationHelper.userFieldsValidation;
-  }
-
-  @action
-  setAccountUsername(event) {
-    this.accountUsername = event.target.value;
   }
 
   @dependentKeyCompat
@@ -162,20 +166,6 @@ export default class InvitesShowController extends Controller {
     return this.passwordValidationHelper.passwordValidation;
   }
 
-  authenticationComplete(options) {
-    const props = {
-      accountUsername: options.username,
-      accountName: options.name,
-      authOptions: EmberObject.create(options),
-    };
-
-    if (this.isInviteLink) {
-      props.email = options.email;
-    }
-
-    this.setProperties(props);
-  }
-
   @computed
   get discourseConnectEnabled() {
     return this.siteSettings.enable_discourse_connect;
@@ -188,8 +178,24 @@ export default class InvitesShowController extends Controller {
     });
   }
 
-  @computed("email")
+  @computed("externalAuthsOnly", "emailValidation.authenticatedBy")
+  get emailAuthenticatedBy() {
+    return this.externalAuthsOnly
+      ? this.emailValidation?.authenticatedBy
+      : null;
+  }
+
+  @computed("email", "emailAuthenticatedBy")
   get yourEmailMessage() {
+    const provider = this.emailAuthenticatedBy;
+
+    if (provider) {
+      return i18n("invites.your_email_authenticated", {
+        email: escapeExpression(this.email),
+        provider: escapeExpression(provider),
+      });
+    }
+
     return i18n("invites.your_email", { email: this.email });
   }
 
@@ -212,9 +218,29 @@ export default class InvitesShowController extends Controller {
     return !this.existingUserId;
   }
 
+  @computed("codeInviteStep", "showCodeInviteForm")
+  get showInviteIntroduction() {
+    return !this.showCodeInviteForm || this.codeInviteStep === "email";
+  }
+
   @computed("externalAuthsOnly", "discourseConnectEnabled")
   get showSignupProgressBar() {
     return !(this.externalAuthsOnly || this.discourseConnectEnabled);
+  }
+
+  @computed("codeInviteStep", "showCodeInviteForm", "successMessage")
+  get progressBarStep() {
+    if (this.showCodeInviteForm) {
+      if (this.codeInviteStep === "signup-details") {
+        return "login";
+      }
+
+      if (this.codeInviteStep !== "email") {
+        return "activate";
+      }
+    }
+
+    return this.successMessage ? "activate" : "signup";
   }
 
   @computed(
@@ -270,6 +296,15 @@ export default class InvitesShowController extends Controller {
     );
   }
 
+  get showCodeInviteForm() {
+    return (
+      this.siteSettings.enable_local_logins_via_code &&
+      this.siteSettings.enable_local_logins_via_email &&
+      this.siteSettings.enable_local_logins &&
+      !this.authOptions
+    );
+  }
+
   @computed
   get showFullname() {
     return this.site.full_name_visible_in_signup;
@@ -319,6 +354,7 @@ export default class InvitesShowController extends Controller {
       if (this.authOptions?.email === this.email) {
         return EmberObject.create({
           ok: true,
+          authenticatedBy: provider,
           reason: i18n("user.email.authenticated", {
             provider,
           }),
@@ -353,18 +389,6 @@ export default class InvitesShowController extends Controller {
     });
   }
 
-  authProviderDisplayName(providerName) {
-    const matchingProvider = findLoginMethods().find((provider) => {
-      return provider.name === providerName;
-    });
-    return matchingProvider ? matchingProvider.get("prettyName") : providerName;
-  }
-
-  @computed
-  get ssoPath() {
-    return getUrl("/session/sso");
-  }
-
   @computed
   get disclaimerHtml() {
     if (this.site.tos_url && this.site.privacy_policy_url) {
@@ -384,6 +408,37 @@ export default class InvitesShowController extends Controller {
       associate_link: this.authOptions?.associate_url,
       provider: i18n(`login.${this.authOptions?.auth_provider}.name`),
     });
+  }
+
+  @action
+  updateCodeInviteStep(step) {
+    this.codeInviteStep = step;
+  }
+
+  @action
+  setAccountUsername(event) {
+    this.accountUsername = event.target.value;
+  }
+
+  authenticationComplete(options) {
+    const props = {
+      accountUsername: options.username,
+      accountName: options.name,
+      authOptions: EmberObject.create(options),
+    };
+
+    if (this.isInviteLink) {
+      props.email = options.email;
+    }
+
+    this.setProperties(props);
+  }
+
+  authProviderDisplayName(providerName) {
+    const matchingProvider = findLoginMethods().find((provider) => {
+      return provider.name === providerName;
+    });
+    return matchingProvider ? matchingProvider.get("prettyName") : providerName;
   }
 
   @action
@@ -469,5 +524,15 @@ export default class InvitesShowController extends Controller {
         origin: window.location.href,
       },
     });
+  }
+
+  @action
+  continueWithDiscourseConnect() {
+    // The invite key must be sent with a CSRF-protected POST so that an image
+    // in a post (or any other GET of the invite URL) cannot attach the invite
+    // to this browser's session.
+    LoginMethod.buildPostForm(getUrl(`/invites/${this.model.token}/sso`)).then(
+      (form) => form.submit()
+    );
   }
 }

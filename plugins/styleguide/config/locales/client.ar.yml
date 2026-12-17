@@ -33,14 +33,27 @@ ar:
           title: "حقول إدخال التاريخ/الوقت"
         menus:
           title: "القوائم"
+        context_menu:
+          actions:
+            duplicate: "تكرار"
+            delete: "حذف"
         multi_select:
           title: "اختيار متعدد"
+        reorderable_list:
+          policies_pinned: "مثبَّت"
+          policies_required: "مطلوب"
+          table_field: "الحقل"
+          table_type: "النوع"
+          cross_list_primary: "أساسي"
         toasts:
           title: "الرسائل المنبثقة"
         font_scale:
           title: "نظام الخطوط"
         colors:
           title: "الألوان"
+        design_variables:
+          type: "النوع"
+          default: "افتراضي"
         dialog:
           title: "حوار"
         drag_and_drop:
@@ -100,6 +113,30 @@ ar:
           title: "المزيد من الموضوعات"
         post_menu:
           title: "قائمة المشاركة"
+        roving_focus:
+          toolbar:
+            bold: "عريض"
+            italic: "مائل"
+            copy: "نسخ"
+          tags:
+            design: "تصميم"
+            support: "الدعم"
+          adjacent:
+            label: "المرشحات"
+            field: "البحث"
+            placeholder: "موضوعات البحث"
+            open: "فتح"
+            recent: "الحديثة"
+          listbox:
+            apple: "Apple"
+          combobox:
+            daily: "يوميًا"
+            weekly: "أسبوعيًا"
+            monthly: "شهريًا"
+            never: "أبدًا"
+          tree:
+            components: "المكوِّنان"
+            select: "تحديد"
         docked_composer:
           title: "أداة إنشاء مثبتة"
         modal:
@@ -115,6 +152,12 @@ ar:
           title: "المُنزلقات"
         otp:
           title: "رمز التحقق لمرة واحدة"
+        pill:
+          neutral: "غدًا"
+          success: "تم التسليم"
+          danger: "غير متوفر"
+          locked: "للقراءة فقط"
+          category_name: "فريق العمل"
         empty_state:
           title: "حالة فارغة"
         tooltips:

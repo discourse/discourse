@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
@@ -8,14 +7,14 @@ import { i18n } from "discourse-i18n";
 export default <template>
   <div class="admin-title">
     <PeriodChooser
-      @period={{@controller.period}}
       @onChange={{fn (mut @controller.period)}}
+      @period={{@controller.period}}
     />
     <ComboBox
-      @content={{@controller.searchTypeOptions}}
-      @value={{@controller.searchType}}
-      @onChange={{fn (mut @controller.searchType)}}
       class="search-logs-filter"
+      @content={{@controller.searchTypeOptions}}
+      @onChange={{fn (mut @controller.searchType)}}
+      @value={{@controller.searchType}}
     />
   </div>
 
@@ -39,9 +38,9 @@ export default <template>
             <tr class="admin-list-item">
               <td class="col term">
                 <LinkTo
-                  @route="adminSearchLogs.term"
-                  @query={{hash term=item.term period=@controller.period}}
                   class="test"
+                  @query={{hash term=item.term period=@controller.period}}
+                  @route="adminSearchLogs.term"
                 >
                   {{item.term}}
                 </LinkTo>

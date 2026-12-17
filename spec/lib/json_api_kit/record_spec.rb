@@ -2,7 +2,14 @@
 
 RSpec.describe JsonApiKit::Record do
   subject(:record) do
-    described_class.new(row, resource.fields(guardian:), type: "topics", namespace:, relationships:)
+    described_class.new(
+      row,
+      resource.fields(guardian:),
+      type: "topics",
+      namespace:,
+      addressable:,
+      relationships:,
+    )
   end
 
   fab!(:author, :user)
@@ -23,20 +30,22 @@ RSpec.describe JsonApiKit::Record do
       attribute :username
     end
   end
-  let(:row) { JsonApiKit::Pagination::Row.new(record: topic, segment: nil) }
+  let(:row) { JsonApiKit::Adapters::ActiveRecord::Pagination::Row.new(record: topic, segment: nil) }
   let(:author_record) do
     described_class.new(
-      JsonApiKit::Pagination::Row.new(record: author, segment: nil),
+      JsonApiKit::Adapters::ActiveRecord::Pagination::Row.new(record: author, segment: nil),
       users_resource.fields(guardian:),
       type: "users",
     )
   end
   let(:relationships) { {} }
   let(:namespace) { nil }
+  let(:addressable) { true }
+  let(:title) { JsonApiKit::Name::Field.new(value: "title", type: "topics") }
 
   describe "#attributes" do
     it "renders the fields that the resource declares" do
-      expect(record.attributes).to eq("title" => topic.title)
+      expect(record.attributes).to eq(title => topic.title)
     end
   end
 
@@ -57,6 +66,20 @@ RSpec.describe JsonApiKit::Record do
       let(:namespace) { "data-explorer" }
 
       it { is_expected.to eq("data-explorer") }
+    end
+  end
+
+  describe "#addressable?" do
+    context "when addressable is not overridden" do
+      subject(:record) { described_class.new(row, resource.fields(guardian:), type: "topics") }
+
+      it { is_expected.to be_addressable }
+    end
+
+    context "when the record is not addressable" do
+      let(:addressable) { false }
+
+      it { is_expected.not_to be_addressable }
     end
   end
 
@@ -98,7 +121,7 @@ RSpec.describe JsonApiKit::Record do
     end
 
     it "renders its own fields" do
-      expect(merged.attributes).to eq("title" => topic.title)
+      expect(merged.attributes).to eq(title => topic.title)
     end
 
     it "leaves this record unchanged" do
@@ -118,6 +141,14 @@ RSpec.describe JsonApiKit::Record do
 
       it "keeps it" do
         expect(merged.namespace).to eq("data-explorer")
+      end
+    end
+
+    context "when the record is not addressable" do
+      let(:addressable) { false }
+
+      it "keeps the record not addressable" do
+        expect(merged).not_to be_addressable
       end
     end
   end

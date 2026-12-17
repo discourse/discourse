@@ -6,6 +6,7 @@ module DiscourseGamification
 
     self.table_name = "gamification_leaderboards"
 
+    belongs_to :created_by, class_name: "User", foreign_key: :created_by_id, optional: true
     has_many :leaderboard_scores,
              class_name: "DiscourseGamification::GamificationLeaderboardScore",
              foreign_key: :leaderboard_id,
@@ -54,7 +55,7 @@ module DiscourseGamification
 
     def self.scores_for(leaderboard_id, page: 0, for_user_id: false, period: nil, user_limit: nil)
       offset = PAGE_SIZE * page
-      limit = user_limit || PAGE_SIZE
+      limit = (user_limit || PAGE_SIZE).clamp(0, PAGE_SIZE)
       period = period || "all_time"
 
       leaderboard = find(leaderboard_id)

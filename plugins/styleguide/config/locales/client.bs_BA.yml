@@ -11,8 +11,18 @@ bs_BA:
         kind:
           component: "Komponenta"
       sections:
+        context_menu:
+          actions:
+            delete: "Delete"
+        reorderable_list:
+          policies_pinned: "Zakačena"
+          policies_required: "Required"
+          table_type: "Tip"
         colors:
           title: "Colors"
+        design_variables:
+          type: "Tip"
+          default: "Uobičajen"
         categories:
           title: "Kategorije"
         navigation:
@@ -25,6 +35,23 @@ bs_BA:
           title: "Objava"
         more_topics:
           title: "Još tema"
+        roving_focus:
+          toolbar:
+            copy: "Copy"
+          adjacent:
+            field: "Pretraži"
+            open: "Otvori"
+            recent: "Nove"
+          combobox:
+            daily: "Dnevno"
+            weekly: "Sedmično"
+            monthly: "Mesečno"
+            never: "Nikad"
+          tree:
+            components: "Komponenti"
+        pill:
+          neutral: "Sutra"
+          category_name: "Staff"
         tooltips:
           description: "Opis"
           header: "Header"

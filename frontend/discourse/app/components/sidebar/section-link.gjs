@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -9,11 +7,11 @@ import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
-import deprecated from "discourse/lib/deprecated";
-import { and, eq, not, or } from "discourse/truth-helpers";
+import onLongPress from "discourse/modifiers/on-long-press";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import SectionLinkPrefix from "./section-link-prefix";
+import SectionLabel from "./section-label.gjs";
+import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
  * Checks if a given string is a valid color hex code.
@@ -42,6 +40,8 @@ export function isHex(input) {
 export default class SectionLink extends Component {
   @service capabilities;
   @service currentUser;
+  @service router;
+  @service sidebarState;
 
   @tracked hovering = false;
   @tracked hoverActionActive = false;
@@ -67,6 +67,10 @@ export default class SectionLink extends Component {
   get wrapperClass() {
     let classNames = ["sidebar-section-link-wrapper"];
 
+    if (this.handlesLongPress) {
+      classNames.push("has-long-press-menu");
+    }
+
     if (this.hovering || this.hoverActionActive) {
       classNames.push("--hovering");
     }
@@ -79,14 +83,6 @@ export default class SectionLink extends Component {
 
     if (this.args.linkClass) {
       classNames.push(this.args.linkClass);
-    }
-
-    if (this.args.class) {
-      deprecated("SectionLink's @class arg has been renamed to @linkClass", {
-        id: "discourse.section-link-class-arg",
-        since: "3.2.0.beta4",
-      });
-      classNames.push(this.args.class);
     }
 
     if (this.args.href && this.args.href === this.args.exactUrlMatch?.value) {
@@ -131,6 +127,23 @@ export default class SectionLink extends Component {
     return [];
   }
 
+  get resolvedCurrentWhen() {
+    if (this.args.exactUrlMatch) {
+      return false;
+    }
+
+    const currentWhen = this.args.currentWhen;
+
+    // Ember 7's <LinkTo> ignores @models for a string @current-when; resolve the route list against this link's models ourselves.
+    if (typeof currentWhen === "string") {
+      return currentWhen
+        .split(" ")
+        .some((route) => this.router.isActive(route, ...this.models));
+    }
+
+    return currentWhen;
+  }
+
   get prefixColor() {
     const hexCode = isHex(this.args.prefixColor);
 
@@ -141,8 +154,30 @@ export default class SectionLink extends Component {
     }
   }
 
+  get hasHoverIcon() {
+    return this.args.hoverType === "icon" || this.args.hoverType === "menu";
+  }
+
+  get hasContextMenu() {
+    return (
+      this.args.hoverType === "menu" &&
+      !!this.args.hoverValue &&
+      !!this.args.hoverAction
+    );
+  }
+
+  get handlesLongPress() {
+    return this.hasContextMenu && this.capabilities.touch;
+  }
+
   get shouldRenderHoverAction() {
-    return this.args.hoverValue && !this.capabilities.touch;
+    if (!this.args.hoverValue) {
+      return false;
+    }
+
+    // on narrow touch layouts the affordance exists elsewhere; rendering
+    // the button would only clutter the panel
+    return !this.capabilities.touch || this.capabilities.viewport.sm;
   }
 
   @action
@@ -162,6 +197,20 @@ export default class SectionLink extends Component {
   }
 
   @action
+  openContextMenu(event) {
+    if (this.hasContextMenu && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.runHoverAction(event);
+    }
+  }
+
+  @action
+  openLongPressMenu(_element, event) {
+    this.runHoverAction(event);
+  }
+
+  @action
   runHoverAction(event) {
     this.hoverActionActive = true;
     this.args.hoverAction(event, () => {
@@ -172,11 +221,48 @@ export default class SectionLink extends Component {
 
   @bind
   maybeScrollIntoView(element) {
+    this.#revealLink(element);
+  }
+
+  @bind
+  revealActiveLink(element) {
+    this.#revealLink(element, { force: true });
+  }
+
+  #revealLink(element, { force = false } = {}) {
     if (!this.args.scrollIntoView) {
       return;
     }
 
     schedule("afterRender", () => {
+      if (
+        this.isDestroying ||
+        !element.isConnected ||
+        !this.args.scrollIntoView
+      ) {
+        return;
+      }
+
+      const container = element.closest(".sidebar-sections");
+      const destination = element.querySelector("a")?.href;
+
+      // Reinserting the same destination in another section is not navigation.
+      if (
+        container &&
+        destination &&
+        !this.sidebarState.shouldRevealLink(container, destination, {
+          force,
+          linkRoute: this.args.route,
+        })
+      ) {
+        return;
+      }
+
+      if (!this.sidebarState.canScrollDownToActiveLink) {
+        scrollUpToReveal(element);
+        return;
+      }
+
       if (isFullyScrolledIntoView(element)) {
         return;
       }
@@ -191,41 +277,47 @@ export default class SectionLink extends Component {
   <template>
     {{#if this.shouldDisplay}}
       <li
+        class={{this.wrapperClass}}
+        data-list-item-name={{@linkName}}
+        ...attributes
         {{didInsert this.maybeScrollIntoView}}
-        {{didUpdate this.maybeScrollIntoView @scrollIntoView}}
+        {{didUpdate
+          this.revealActiveLink
+          @scrollIntoView
+          this.sidebarState.canScrollDownToActiveLink
+        }}
+        {{on "contextmenu" this.openContextMenu}}
+        {{onLongPress
+          null
+          this.openLongPressMenu
+          enabled=this.handlesLongPress
+          suppressLinkActivation=true
+        }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
-        data-list-item-name={{@linkName}}
-        class={{this.wrapperClass}}
-        ...attributes
       >
         {{#if @href}}
           <a
+            class={{this.linkClass}}
+            data-link-name={{@linkName}}
+            draggable={{if @suppressNativeDrag false}}
             href={{@href}}
             rel="noopener noreferrer"
             target={{this.target}}
-            draggable={{if @suppressNativeDrag false}}
             title={{@title}}
-            data-link-name={{@linkName}}
-            class={{this.linkClass}}
           >
             <SectionLinkPrefix
+              @prefixBadge={{@prefixBadge}}
+              @prefixColor={{this.prefixColor}}
+              @prefixCSSClass={{@prefixCSSClass}}
               @prefixType={{@prefixType}}
               @prefixValue={{@prefixValue}}
-              @prefixCSSClass={{@prefixCSSClass}}
-              @prefixColor={{this.prefixColor}}
-              @prefixBadge={{@prefixBadge}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -255,12 +347,13 @@ export default class SectionLink extends Component {
             {{#if this.shouldRenderHoverAction}}
               <span class="sidebar-section-link-hover">
                 <button
-                  {{on "click" this.runHoverAction}}
-                  type="button"
-                  title={{@hoverTitle}}
+                  aria-label={{@hoverTitle}}
                   class="sidebar-section-hover-button btn-flat"
+                  title={{@hoverTitle}}
+                  type="button"
+                  {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>
@@ -269,32 +362,27 @@ export default class SectionLink extends Component {
           </a>
         {{else}}
           <LinkTo
-            @route={{@route}}
-            @query={{or @query (hash)}}
-            @models={{this.models}}
-            @current-when={{and (not @exactUrlMatch) @currentWhen}}
+            class={{this.linkClass}}
+            data-link-name={{@linkName}}
             draggable={{if @suppressNativeDrag false}}
             title={{@title}}
-            data-link-name={{@linkName}}
-            class={{this.linkClass}}
+            @current-when={{this.resolvedCurrentWhen}}
+            @models={{this.models}}
+            @query={{or @query (hash)}}
+            @route={{@route}}
           >
             <SectionLinkPrefix
+              @prefixBadge={{@prefixBadge}}
+              @prefixColor={{this.prefixColor}}
+              @prefixCSSClass={{@prefixCSSClass}}
               @prefixType={{@prefixType}}
               @prefixValue={{@prefixValue}}
-              @prefixCSSClass={{@prefixCSSClass}}
-              @prefixColor={{this.prefixColor}}
-              @prefixBadge={{@prefixBadge}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -323,12 +411,13 @@ export default class SectionLink extends Component {
             {{#if this.shouldRenderHoverAction}}
               <span class="sidebar-section-link-hover">
                 <button
-                  {{on "click" this.runHoverAction}}
-                  type="button"
-                  title={{@hoverTitle}}
+                  aria-label={{@hoverTitle}}
                   class="sidebar-section-hover-button btn-flat"
+                  title={{@hoverTitle}}
+                  type="button"
+                  {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>
@@ -339,6 +428,28 @@ export default class SectionLink extends Component {
       </li>
     {{/if}}
   </template>
+}
+
+function scrollUpToReveal(element) {
+  let node = element.parentElement;
+
+  while (node && node !== document.body) {
+    const { overflowY } = getComputedStyle(node);
+
+    if (overflowY === "auto" || overflowY === "scroll") {
+      const bounds = node.getBoundingClientRect();
+      const scale = bounds.height / node.offsetHeight || 1;
+      const offset =
+        (element.getBoundingClientRect().top - bounds.top) / scale -
+        node.clientTop;
+
+      if (offset < 0) {
+        node.scrollTop += offset;
+      }
+    }
+
+    node = node.parentElement;
+  }
 }
 
 function isFullyScrolledIntoView(element) {

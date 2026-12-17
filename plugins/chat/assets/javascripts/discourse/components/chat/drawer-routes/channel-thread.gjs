@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array } from "@ember/helper";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -47,11 +46,11 @@ export default class ChatDrawerRoutesChannelThread extends Component {
           as |navbar|
         >
           <navbar.BackButton
-            @title={{this.backButton.title}}
             @route={{this.backButton.route}}
             @routeModels={{this.backButton.models}}
+            @title={{this.backButton.title}}
           />
-          <navbar.Title @title={{this.threadTitle}} @icon="discourse-threads" />
+          <navbar.Title @icon="discourse-threads" @title={{this.threadTitle}} />
           <navbar.Actions as |a|>
             <PluginOutlet
               @name="chat-thread-navbar-actions"
@@ -71,8 +70,8 @@ export default class ChatDrawerRoutesChannelThread extends Component {
           <div class="chat-drawer-content">
             {{#each (array @model.thread) as |thread|}}
               <ChatThread
-                @thread={{thread}}
                 @targetMessageId={{@params.messageId}}
+                @thread={{thread}}
               />
             {{/each}}
           </div>

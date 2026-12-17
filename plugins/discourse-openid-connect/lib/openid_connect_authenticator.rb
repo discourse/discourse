@@ -15,15 +15,24 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
     SiteSetting.openid_connect_allow_association_change
   end
 
-  def enabled?
-    SiteSetting.openid_connect_enabled
+  def enable_setting
+    :openid_connect_enabled
+  end
+
+  # PKCE and mTLS client authentication each replace the client secret, so
+  # demanding it unconditionally would disable working installations.
+  def required_settings
+    settings = %i[openid_connect_discovery_document openid_connect_client_id]
+    if !SiteSetting.openid_connect_use_pkce && !mtls_configured?
+      settings << :openid_connect_client_secret
+    end
+    settings
   end
 
   def primary_email_verified?(auth)
     supplied_verified_boolean = auth["extra"]["raw_info"]["email_verified"]
-    # If the payload includes the email_verified boolean, use it. Otherwise assume true
     if supplied_verified_boolean.nil?
-      true
+      SiteSetting.openid_connect_email_verified_claim_fallback
     else
       # Many providers violate the spec, and send this as a string rather than a boolean
       supplied_verified_boolean == true ||
@@ -43,11 +52,12 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
       result.associated_groups = []
       groups =
         auth_token.extra&.dig(:raw_info, claim) || auth_token.extra&.dig(:id_token_info, claim)
+      groups = groups.split(",").map(&:strip).reject(&:empty?) if groups.is_a?(String)
 
       if groups.is_a?(Array)
         result.associated_groups = groups.map { |group_name| { id: group_name, name: group_name } }
       elsif groups.present?
-        oidc_log("groups claim '#{claim}' is not an array: #{groups.class}", error: true)
+        oidc_log("groups claim '#{claim}' is not an array or string: #{groups.class}", error: true)
       else
         oidc_log("groups claim '#{claim}' not found in auth token")
       end
@@ -107,14 +117,24 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
         .fetch("openid-connect-discovery-#{document_url}", expires_in: 10.minutes) do
           from_cache = false
           oidc_log("Fetching discovery document from #{document_url}")
-          connection =
-            Faraday.new(request: { timeout: request_timeout_seconds }) do |c|
-              c.use Faraday::Response::RaiseError
-              c.adapter FinalDestination::FaradayAdapter
-            end
-          JSON.parse(connection.get(document_url).body)
-        rescue Faraday::Error, JSON::ParserError => e
-          oidc_log("Fetching discovery document raised error #{e.class} #{e.message}", error: true)
+          uri = URI(document_url)
+          response =
+            FinalDestination::HTTP.start(
+              uri.hostname,
+              uri.port,
+              use_ssl: uri.is_a?(URI::HTTPS),
+              total_timeout: request_timeout_seconds,
+              read_timeout: request_timeout_seconds,
+            ) { |http| http.get(uri.request_uri, {}) }
+          unless (200..399).cover?(response.code.to_i)
+            raise FinalDestination::HTTPError.new(
+                    "HTTP #{response.code}",
+                    status: response.code.to_i,
+                  )
+          end
+          JSON.parse(response.body)
+        rescue FinalDestination::HTTPError, JSON::ParserError, FinalDestination::RequestError => e
+          oidc_log("Fetching discovery document raised error #{e.class}", error: true)
           nil
         end
 
@@ -163,6 +183,7 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
                             passthrough_authorize_options:
                               SiteSetting.openid_connect_authorize_parameters.split("|"),
                             claims: SiteSetting.openid_connect_claims,
+                            email_claim: SiteSetting.openid_connect_email_claim,
                             pkce: SiteSetting.openid_connect_use_pkce,
                             pkce_options: {
                               code_verifier: -> { generate_code_verifier },
@@ -206,11 +227,16 @@ class OpenIDConnectAuthenticator < Auth::ManagedAuthenticator
     Base64.urlsafe_encode64(Digest::SHA256.digest(code_verifier)).tr("+/", "-_").tr("=", "")
   end
 
+  def mtls_configured?
+    SiteSetting.openid_connect_mtls_client_cert.present? &&
+      SiteSetting.openid_connect_mtls_client_key.present?
+  end
+
   def mtls_ssl_options
+    return {} if !mtls_configured?
+
     cert_pem = SiteSetting.openid_connect_mtls_client_cert
     key_pem = SiteSetting.openid_connect_mtls_client_key
-    return {} if cert_pem.blank? || key_pem.blank?
-
     key_passcode = SiteSetting.openid_connect_mtls_client_key_passcode.presence
 
     {

@@ -13,10 +13,10 @@ import getURL from "discourse/lib/get-url";
 import { deepEqual } from "discourse/lib/object";
 import DiscourseURL, { groupPath, userPath } from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
-import DeletePostsConfirmationModal from "../../components/modal/delete-posts-confirmation";
-import MergeUsersConfirmationModal from "../../components/modal/merge-users-confirmation";
-import MergeUsersProgressModal from "../../components/modal/merge-users-progress";
-import MergeUsersPromptModal from "../../components/modal/merge-users-prompt";
+import DeletePostsConfirmationModal from "../../components/modal/delete-posts-confirmation.gjs";
+import MergeUsersConfirmationModal from "../../components/modal/merge-users-confirmation.gjs";
+import MergeUsersProgressModal from "../../components/modal/merge-users-progress.gjs";
+import MergeUsersPromptModal from "../../components/modal/merge-users-prompt.gjs";
 
 export default class AdminUserIndexController extends Controller {
   @service router;
@@ -25,13 +25,43 @@ export default class AdminUserIndexController extends Controller {
   @service siteSettings;
   @service modal;
 
+  /** @type {number[] | null} */
   @tracked customGroupIdsBuffer = null;
+  @tracked savingBotInteractivity = false;
+  @tracked savingTrustLevelLock = false;
+
+  /** @type {number | null | undefined} */
   originalPrimaryGroupId = null;
+
+  /** @type {{ id: number, name: string, full_name?: string, display_name?: string, automatic: boolean, flair_url?: string | null, flair_bg_color?: string | null, flair_color?: string | null }[] | null} */
   availableGroups = null;
   userTitleValue = null;
+
+  /** @type {string | null} */
   ssoExternalEmail = null;
+
+  /** @type {string | null} */
   ssoLastPayload = null;
   isLoading = false;
+
+  get apiKeyQueryParams() {
+    return {
+      username: this.model.username,
+      created_by_id: null,
+      created_from: null,
+      created_through: null,
+    };
+  }
+
+  @computed("model.id")
+  get isBot() {
+    return Number.isInteger(this.model?.id) && this.model.id <= 0;
+  }
+
+  @computed("isBot", "model.id", "currentUser.admin")
+  get canChangeBotInteractivity() {
+    return this.currentUser.admin && this.isBot && this.model.id !== -1;
+  }
 
   @computed("siteSettings.enable_badges")
   get showBadges() {
@@ -128,12 +158,14 @@ export default class AdminUserIndexController extends Controller {
     }
   }
 
-  @computed("model.canBeDeleted", "model.admin")
+  @computed("model.canBeDeleted", "model.admin", "model.bot_roles")
   get deleteExplanation() {
     if (this.model?.canBeDeleted) {
       return null;
     } else if (this.model?.admin) {
-      return i18n("admin.user.delete_forbidden_because_admin");
+      return this.model.bot_roles?.admin.can_revoke
+        ? i18n("admin.bot_roles.revoke_before_delete")
+        : i18n("admin.user.delete_forbidden_because_admin");
     } else {
       return i18n("admin.user.delete_forbidden", {
         count: this.siteSettings.delete_user_max_post_age,
@@ -164,6 +196,15 @@ export default class AdminUserIndexController extends Controller {
     ).canAdminCheckEmails;
   }
 
+  @computed("ssoLastPayload")
+  get ssoPayload() {
+    return this.ssoLastPayload.split("&");
+  }
+
+  get deleteUserOptions() {
+    return this.adminTools.deleteUserOptions;
+  }
+
   groupAdded(added) {
     return this.model
       .groupAdded(added)
@@ -179,11 +220,6 @@ export default class AdminUserIndexController extends Controller {
         }
       })
       .catch(() => this.dialog.alert(i18n("generic_error")));
-  }
-
-  @computed("ssoLastPayload")
-  get ssoPayload() {
-    return this.ssoLastPayload.split("&");
   }
 
   @action
@@ -235,11 +271,6 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
-  _formatError(event) {
-    return `http: ${event.status} - ${event.body}`;
-  }
-
-  @action
   deactivate() {
     return this.model
       .deactivate()
@@ -281,6 +312,11 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
+  refreshBotRoles() {
+    return this.model.loadDetails({ force: true });
+  }
+
+  @action
   revokeAdmin() {
     return this.model.revokeAdmin();
   }
@@ -313,7 +349,12 @@ export default class AdminUserIndexController extends Controller {
 
   @action
   grantModeration() {
-    return this.model.grantModeration();
+    return this.dialog.yesNoConfirm({
+      message: i18n("admin.user.grant_moderation_confirm", {
+        username: this.model.username,
+      }),
+      didConfirm: () => this.model.grantModeration(),
+    });
   }
 
   @action
@@ -341,22 +382,23 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
-  lockTrustLevel(locked) {
-    return this.model
-      .lockTrustLevel(locked)
-      .then(() => window.location.reload())
-      .catch((e) => {
-        let error;
-        if (e.jqXHR.responseJSON && e.jqXHR.responseJSON.errors) {
-          error = e.jqXHR.responseJSON.errors[0];
-        }
-        error =
-          error ||
+  async lockTrustLevel(locked) {
+    const user = this.model;
+    this.savingTrustLevelLock = true;
+    try {
+      await user.lockTrustLevel(locked);
+      await user.loadDetails({ force: true });
+      user.setOriginalTrustLevel();
+    } catch (e) {
+      this.dialog.alert(
+        e.jqXHR?.responseJSON?.errors?.[0] ||
           i18n("admin.user.trust_level_change_failed", {
             error: this._formatError(e),
-          });
-        this.dialog.alert(error);
-      });
+          })
+      );
+    } finally {
+      this.savingTrustLevelLock = false;
+    }
   }
 
   @action
@@ -440,10 +482,6 @@ export default class AdminUserIndexController extends Controller {
     return ajax(path, { type: "DELETE" })
       .then(() => user.set("tl3_requirements.penalty_counts.total", 0))
       .catch(popupAjaxError);
-  }
-
-  get deleteUserOptions() {
-    return this.adminTools.deleteUserOptions;
   }
 
   @action
@@ -531,6 +569,34 @@ export default class AdminUserIndexController extends Controller {
   @action
   showSilenceModal() {
     this.adminTools.showSilenceModal(this.model);
+  }
+
+  @action
+  async toggleBotInteractivity() {
+    if (!this.canChangeBotInteractivity || this.savingBotInteractivity) {
+      return;
+    }
+
+    const model = this.model;
+    const interactiveBot = !model.interactive_bot;
+    this.savingBotInteractivity = true;
+    try {
+      await ajax(`/admin/users/${model.id}/interactive_bot.json`, {
+        type: "PUT",
+        contentType: "application/json",
+        data: JSON.stringify({ interactive_bot: interactiveBot }),
+      });
+      model.set("interactive_bot", interactiveBot);
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.savingBotInteractivity = false;
+    }
+  }
+
+  @action
+  toggleEditing(field) {
+    this.toggleProperty(field);
   }
 
   @action
@@ -660,5 +726,10 @@ export default class AdminUserIndexController extends Controller {
         deleteAllPosts: () => this.adminTools.deletePostsDecider(this.model),
       },
     });
+  }
+
+  @action
+  _formatError(event) {
+    return `http: ${event.status} - ${event.body}`;
   }
 }

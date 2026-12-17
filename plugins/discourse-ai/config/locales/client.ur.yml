@@ -16,6 +16,12 @@ ur:
         categories:
           discourse_ai: "Discourse AI"
       dashboard:
+        ask_ai:
+          reports:
+            retry_questions: "دوبارہ کوشش"
+          date: "تاریخ"
+          outcomes:
+            failed: "ناکامی"
         emotion:
           title: "جذبات"
         reports:
@@ -59,6 +65,22 @@ ur:
             hide_topic:
               label: "موضوع چھپائیں"
     discourse_ai:
+      title: "مصنوعی ذہانت"
+      review_assessment:
+        outcome_spam: "سپَیم"
+      review_bulk:
+        refresh: "تازہ کریں"
+        columns:
+          user: "رکن"
+          reason: "وجہ"
+          created: "بنایا گیا"
+          status: "حیثیت"
+        status:
+          applying: "لاگو ہو رہا ہے…"
+      review_scan:
+        pagination:
+          previous: "پچھلی"
+          next: "اگلا"
       copied: "کاپی کر لیا"
       view_raw: "خام دیکھیں"
       ai_decoded_transcript:
@@ -66,9 +88,24 @@ ur:
         type: "قِسم"
         error: "خرابی"
         response: "جواب"
+      post_image_captions:
+        image_descriptions:
+          apply: "لاگو کریں"
       discourse_workflows:
         ai_agent:
           mode: "موڈ"
+        ai_tool:
+          arguments: "دلائل"
+          list_item: "فہرست آئٹم"
+          add_list_item: "آئٹم شامل کریں"
+        mcp_tool:
+          arguments: "دلائل"
+        classify:
+          text: "ٹیکسٹ"
+          upload_ids: "تصاویر"
+          name: "نام"
+          type: "قِسم"
+          type_score: "اسکور"
       ai_tool_approval:
         loading: "لوڈ ہو رہا ہے..."
         tool: "عمل"
@@ -80,26 +117,44 @@ ur:
       llm_selector:
         none: "کوئی نہیں"
       features:
-        disabled: "(غیر فعال)"
-        groups: "گروپس:"
+        table:
+          status: "حیثیت"
+          enabled: "فعال شدہ"
+          feature: "خصوصیت"
+          llm: "ایل ایل ایم"
+          groups: "گروپس"
+        who_can_use:
+          no_one: "کچھ نہیں"
+        chatbot:
+          places:
+            personal_messages: "ذاتی پیغامات"
+            chat_direct_messages: "گفتگو کے پیغامات"
+            none: "دستیاب نہیں"
+        toggle: "%{name} فعال ہے"
         no_agent: "سیٹ نہیں"
         no_groups: "کوئی نہیں"
         edit: "سیٹِنگ"
-        expand_list:
-          one: "(%{count} مزید)"
-          other: "(%{count} مزید)"
         nav:
           enabled: "فعال شدہ"
         filters:
-          all: "تمام"
           reset: "رِی سَیٹ"
+        sentiment:
+          emotion: "جذبات"
+          enabled: "فعال شدہ"
+          setting_groups:
+            emotion: "جذبات"
         search:
           name: "تلاش کریں"
+        embeddings:
+          related_topics: "متعلقہ موضوعات"
         admin_dashboard:
           highlights: "نمایاں نکات"
         ai_helper:
           setting_groups:
             automation: "آٹومیشن"
+        review_queue:
+          setting_groups:
+            settings: "سیٹِنگ"
         image_caption:
           setting_groups:
             settings: "سیٹِنگ"
@@ -110,7 +165,20 @@ ur:
         select_option: "ایک آپشن منتخب کریں..."
       translations:
         title: "ترجمہ"
-        category_scope: "زمرہ جات"
+        sections:
+          advanced: "اعلی درجے کی"
+        settings:
+          ai_translation_category_scope:
+            label: "زمرہ جات"
+          ai_translation_personal_messages:
+            label: "ذاتی پیغامات"
+            choices:
+              none: "کوئی نہیں"
+              all: "تمام"
+          content_localization_language_switcher:
+            choices:
+              none: "کوئی نہیں"
+              all: "ہر ایک"
         model_progress:
           detail:
             retry: "دوبارہ کوشش"
@@ -127,6 +195,8 @@ ur:
               title: "زمرہ جات"
             tag:
               title: "ٹیگز"
+        admin_actions:
+          enabled: "فعال شدہ"
         stats:
           eta_minutes:
             one: "%{count} منٹ"
@@ -143,6 +213,8 @@ ur:
             other: "%{count} پوسٹس"
       spam:
         short_title: "سپَیم"
+        no_llm_selected: "کوئی نہیں"
+        no_decision_model_selected: "کوئی نہیں"
         last_seven_days: "پچھلے 7 دن"
         enable: "فعال کریں"
         spam_tip: "AI سپیم کا پتہ لگانے سے عوامی موضوعات پر تمام نئے اراکین کی پہلی 3 لڑیوں کو اسکین کیا جائے گا۔ یہ ان پر نظرثانی کے لیے جھنڈا لگائے گا اور اگر اراکین ممکنہ طور پر سپیم ہیں تو انہیں بلاک کر دے گا۔"
@@ -170,8 +242,6 @@ ur:
         successful: "کامیابی"
         failed: "ناکامی"
         unknown: "نامعلوم"
-        topic_id: "ٹاپک ID"
-        post_id: "پوسٹ ID"
         time: "وقت"
         when: "کب"
         outcome: "نتیجہ"
@@ -184,9 +254,7 @@ ur:
         post_short: "پوسٹ %{id}"
         duration: "دورانیہ"
         actions: "عمل"
-        filters:
-          title: "فِلٹر"
-          period: "دورانیہ"
+        view_details: "تفصیلات"
         periods:
           day: "پچھلے 24 گھنٹے"
           week: "پچھلے 7 دن"
@@ -200,6 +268,42 @@ ur:
           deleted_stage: "مٹائیں"
           save: "محفوظ"
       ai_agent:
+        external:
+          replies: "جوابات:"
+          access: "رسائی"
+          status: "حیثیت"
+          no_groups: "کوئی نہیں"
+          list_status:
+            disabled: "غیر فعال"
+            active: "فعال"
+          setup:
+            roles:
+              title:
+                admin: "منتظم"
+                moderator: "نگران"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "مواد"
+          categories_tags: "زمرہ جات اور ٹیگز"
+          moderation: "ماڈریٹر کا کام"
+          site_settings: "سائٹ کی ترتیبات"
+          appearance: "ظاہری شکل"
+          users: "اراکین"
+        tool_summary:
+          more: "+%{count} مزید"
+          fewer: "کم دکھائیں"
+        tools_modal:
+          description: "تفصیل"
+          group: "گروپ"
+          selected: "منتخب کردہ (%{count})"
+          all_groups: "تمام گروپس"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "انتخاب"
+          mcp_server_assigned: "تفویض کردہ"
+          mcp_server_unassigned: "غیر اسائین کریں"
+          configure: "ترتیب دیں"
         name: "نام"
         edit: "ترمیم کریں"
         export: "برآمد"
@@ -208,9 +312,6 @@ ur:
         user: رکن
         save: "محفوظ کریں"
         enabled: "فعال؟"
-        mcp_tools_modal:
-          select_all: "سبھی منتخب کریں"
-          clear_all: "سبھی ہٹا دیں"
         duplicate: "نقل"
         delete: "حذف کریں"
         thinking_effort_options:
@@ -237,6 +338,8 @@ ur:
         name: "نام"
         description: "تفصیل"
         summary: "Summary"
+        select_credential: "منتخب"
+        done: "مکمل"
         save: "محفوظ کریں"
         remove_parameter: "خارج کریں"
         parameter_required: "درکار"
@@ -252,6 +355,57 @@ ur:
         edit: "ترمیم کریں"
         delete: "مٹائیں"
         embedding: "اَیمبَیڈ کرنا"
+      concepts:
+        edit: "ترمیم کریں"
+        seed:
+          refresh: "تازہ کریں"
+        delete: "مٹائیں"
+        columns:
+          status: "حیثیت"
+          topics: "موضوعات"
+          posts: "دھاگے"
+        statuses:
+          active: "فعال"
+        form:
+          name: "نام"
+          description: "تفصیل"
+          aliases: "مستعاری اسماء"
+          status: "حیثیت"
+        shared_topics_count:
+          one: "%{count} موضوع"
+          other: "%{count} موضوعات"
+        tagged_topics: "ٹیگ ہوے ٹاپک"
+        topic_columns:
+          topic: "ٹاپک"
+          primary: "بنیادی"
+          relevance: "مطابقت"
+        primary_badge: "بنیادی"
+        promote_to_tag:
+          tag_name: "ٹیگ کا نام"
+        activity:
+          views: "مشاهدات"
+          posts: "دھاگے"
+          topics: "موضوعات"
+          neutral: "نیوٹرل"
+          top_topics: "ٹاپ ٹاپک"
+          participant_posts:
+            one: "%{count} دھاگہ"
+            other: "%{count} دھاگے"
+        hierarchy:
+          topics_count:
+            one: "%{count} موضوع"
+            other: "%{count} موضوعات"
+          columns:
+            level: "سطح"
+          tree:
+            preset_label: "دیکھیں"
+      decision_models:
+        no_preset: "کوئی نہیں"
+        display_name: "نام"
+        provider: "پرووَائیڈر"
+        edit: "ترمیم کریں"
+        delete: "مٹائیں"
+        test: "ٹیسٹ چلائیں"
       mcp_servers:
         name: "نام"
         description: "تفصیل"
@@ -267,6 +421,17 @@ ur:
         delete: "حذف کریں"
         tools_modal:
           required: "درکار"
+      models:
+        name: "نام"
+        type: "قِسم"
+        provider: "پرووَائیڈر"
+        edit: "ترمیم کریں"
+        select_type: "منتخب"
+        types:
+          embedding: "اَیمبَیڈ کرنا"
+        filters:
+          all: "تمام اقسام"
+          reset: "فلٹرز ری سیٹ کریں"
       llms:
         display_name: "نام"
         provider: "پرووَائیڈر"
@@ -324,6 +489,15 @@ ur:
         providers:
           google: "گُوگَل"
           fake: "اپنی مرضی کا"
+      ai_artifact:
+        editor:
+          version: "ورژن"
+          default: "ڈِیفالٹ"
+          apply: "لاگو کریں"
+        share: "اشتراک"
+        create_link: "رابطہ بنائیں"
+        copy_link: "رابطہ کاپی کریں"
+        filter_all: "تمام"
       ai_bot:
         pm_warning: "AI چیٹ بوٹ پیغامات کو نگرانوں کے ذریعے باقاعدگی سے مانیٹر کیا جاتا ہے۔"
         debug_ai_modal:
@@ -338,9 +512,11 @@ ur:
           delete: "شیئر کو حذف کریں"
         invite_ai_conversation:
           button: "دعوت دیں"
+        ai_label: "مصنوعی ذہانت"
         share_modal:
           copy: "کاپی"
         conversations:
+          tab_label: "مصنوعی ذہانت"
           today: "آج"
           last_7_days: "پچھلے 7 دن"
           last_30_days: "پچھلے 30 دن"
@@ -358,16 +534,32 @@ ur:
             total_count: "کُل"
       summarization:
         chat:
-          summarize: "خلاصہ"
+          panel_title: "Summary"
         topic:
           title: "موضوع کا خلاصہ"
           close: "خلاصہ پینل بند کریں"
+      ai_search:
+        related_topics: "متعلقہ موضوعات"
+        related_replies:
+          one: "%{count} جواب"
+          other: "%{count} جوابات"
+        tabs:
+          topics: "موضوعات"
+          messages: "پیغامات"
       discobot_discoveries:
-        regular_results: "موضوعات"
-        continue_convo: "گفتگو جاری رکھیں..."
-        collapse: "بند کریں"
-        tooltip:
-          header: "AI سے چلنے والی تلاش"
-          content: "%{model}کے ذریعے تقویت یافتہ زبان کی تلاش"
-          actions:
-            disable: "غیر فعال کریں"
+        create_topic: "موضوع بنائیں"
+        legacy:
+          regular_results: "موضوعات"
+          continue_convo: "گفتگو جاری رکھیں..."
+          collapse: "بند کریں"
+          tooltip:
+            header: "AI سے چلنے والی تلاش"
+            content: "%{model}کے ذریعے تقویت یافتہ زبان کی تلاش"
+            actions:
+              disable: "غیر فعال کریں"
+        search_type: "مصنوعی ذہانت"
+        search_all_topics: "تمام موضوعات"
+        search_messages: "پیغامات"
+        ask_ai: "مصنوعی ذہانت"
+        sources:
+          related_discussions: "متعلقہ موضوعات"

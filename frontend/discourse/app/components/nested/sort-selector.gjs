@@ -1,9 +1,7 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -34,6 +32,14 @@ export default class NestedSortSelector extends Component {
     return i18n(current?.labelKey || "nested_replies.sort.top");
   }
 
+  get triggerTitle() {
+    return i18n("nested_replies.sort.title", { sort: this.currentSortLabel });
+  }
+
+  get placement() {
+    return this.args.placement || "bottom-start";
+  }
+
   @action
   onRegisterApi(api) {
     this.menuApi = api;
@@ -46,18 +52,32 @@ export default class NestedSortSelector extends Component {
   }
 
   <template>
-    <div class="nested-sort-selector">
-      <span class="nested-sort-selector__label">
-        {{i18n "nested_replies.sort.label"}}:
-      </span>
+    <div
+      class={{if
+        @compact
+        "nested-sort-selector --compact"
+        "nested-sort-selector"
+      }}
+    >
+      {{#unless @compact}}
+        <span class="nested-sort-selector__label">
+          {{i18n "nested_replies.sort.label"}}:
+        </span>
+      {{/unless}}
 
       <DMenu
+        @ariaLabel={{this.triggerTitle}}
         @identifier="nested-sort-selector"
+        @modalForMobile={{true}}
         @onRegisterApi={{this.onRegisterApi}}
-        @placement="bottom-start"
+        @placement={{this.placement}}
+        @title={{this.triggerTitle}}
         @triggerClass="btn-flat nested-sort-selector__trigger"
       >
         <:trigger>
+          {{#if @compact}}
+            {{dIcon "arrow-down-wide-short" class="nested-sort-selector__icon"}}
+          {{/if}}
           <span class="d-button-label">{{this.currentSortLabel}}</span>
           {{dIcon "angle-down"}}
         </:trigger>
@@ -68,8 +88,8 @@ export default class NestedSortSelector extends Component {
               <dropdown.item>
                 <DButton
                   class={{if (eq @current option.value) "is-selected"}}
-                  @translatedLabel={{i18n option.labelKey}}
                   @action={{fn this.changeSort option.value}}
+                  @translatedLabel={{i18n option.labelKey}}
                 />
               </dropdown.item>
             {{/each}}

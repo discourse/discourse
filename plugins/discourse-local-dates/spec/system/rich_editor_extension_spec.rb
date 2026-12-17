@@ -5,6 +5,7 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
   let(:cdp) { PageObjects::CDP.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:rich) { composer.rich_editor }
+  let(:insert_datetime_modal) { PageObjects::Modals::InsertDateTime.new }
 
   before { sign_in(user) }
 
@@ -15,7 +16,7 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
   end
 
   describe "pasting content" do
-    it "converts a single date bbcode to a local_date node" do
+    it "converts both a date and a date range pasted as BBCode" do
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click
@@ -25,15 +26,10 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
       MARKDOWN
 
       expect(rich).to have_css(
-        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']",
+        "span.discourse-local-date[data-date='2022-12-15'][data-time='14:19:00'][data-timezone='Asia/Singapore']:not([data-range])",
       )
-    end
 
-    it "converts a date range bbcode to a local_date_range node" do
-      cdp.allow_clipboard
-      open_composer_and_toggle_rich_editor
-      rich.click
-
+      rich.send_keys(:enter)
       cdp.copy_paste <<~MARKDOWN
         [date-range from=2022-12-15T14:19:00 to=2022-12-16T15:20:00 timezone="Asia/Singapore"]
       MARKDOWN
@@ -100,6 +96,110 @@ describe "Composer - ProseMirror editor - Local Dates extension" do
           "[data-countdown='true'][data-displayed-timezone='Europe/London']",
         count: 2,
       )
+    end
+  end
+
+  describe "editing a date" do
+    def paste_and_edit(markdown, check_timezone_preview: false)
+      cdp.allow_clipboard
+      open_composer_and_toggle_rich_editor
+      rich.click
+
+      cdp.copy_paste(markdown)
+
+      if check_timezone_preview
+        rich.find("span.discourse-local-date").click
+        expect(page).to have_css("[data-content] .locale-dates-previews")
+        page.send_keys(:escape)
+        expect(page).to have_no_css("[data-content] .locale-dates-previews")
+      end
+
+      rich.find(".composer-local-date__edit-button").click
+      expect(insert_datetime_modal).to be_open
+    end
+
+    it "previews the timezone and replaces the node after editing its time" do
+      paste_and_edit(<<~MARKDOWN, check_timezone_preview: true)
+        [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore"]
+      MARKDOWN
+
+      insert_datetime_modal.calendar_date_time_picker.fill_time("11:45")
+      insert_datetime_modal.click_primary_button
+
+      expect(rich).to have_css(
+        "span.discourse-local-date[data-date='2022-12-15'][data-time='11:45:00']" \
+          "[data-timezone='Asia/Singapore']",
+      )
+
+      composer.toggle_rich_editor
+
+      expect(composer).to have_value("[date=2022-12-15 time=11:45:00 timezone=Asia/Singapore]")
+    end
+
+    it "keeps attributes the form has no field for" do
+      paste_and_edit(<<~MARKDOWN)
+        [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore" countdown=true displayedTimezone=Europe/London]
+      MARKDOWN
+
+      insert_datetime_modal.calendar_date_time_picker.fill_time("11:45")
+      insert_datetime_modal.click_primary_button
+
+      expect(rich).to have_css(
+        "span.discourse-local-date[data-time='11:45:00'][data-countdown='true']" \
+          "[data-displayed-timezone='Europe/London']",
+      )
+    end
+
+    it "edits the end of a date range" do
+      paste_and_edit(<<~MARKDOWN)
+        [date-range from=2022-12-15T14:19:00 to=2022-12-16T15:20:00 timezone="Asia/Singapore"]
+      MARKDOWN
+
+      insert_datetime_modal.select_to
+      insert_datetime_modal.calendar_date_time_picker.fill_time("16:30")
+      insert_datetime_modal.click_primary_button
+
+      expect(rich).to have_css(
+        "span.discourse-local-date[data-range='to'][data-date='2022-12-16']" \
+          "[data-time='16:30:00']",
+      )
+    end
+
+    it "tabs between the editor and the edit button and opens the modal with Enter" do
+      cdp.allow_clipboard
+      open_composer_and_toggle_rich_editor
+      rich.click
+
+      cdp.copy_paste(<<~MARKDOWN)
+        Meeting is [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore"] ok
+      MARKDOWN
+
+      # arrow onto the chip, which selects it as a node
+      4.times { rich.send_keys(:left) }
+      expect(rich).to have_css(".composer-local-date.ProseMirror-selectednode")
+
+      rich.send_keys(:tab)
+      expect(rich).to have_css(".composer-local-date__edit-button:focus")
+
+      page.send_keys(:enter)
+      expect(insert_datetime_modal).to be_open
+    end
+
+    it "tabs focus back to the editor from the edit button" do
+      cdp.allow_clipboard
+      open_composer_and_toggle_rich_editor
+      rich.click
+
+      cdp.copy_paste(<<~MARKDOWN)
+        Meeting is [date=2022-12-15 time=14:19:00 timezone="Asia/Singapore"] ok
+      MARKDOWN
+
+      4.times { rich.send_keys(:left) }
+      rich.send_keys(:tab)
+      expect(rich).to have_css(".composer-local-date__edit-button:focus")
+
+      page.send_keys(:tab)
+      expect(page).to have_css(".ProseMirror:focus")
     end
   end
 end

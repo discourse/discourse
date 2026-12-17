@@ -3,6 +3,60 @@
 RSpec.describe "Composer - ProseMirror - Block drag handle" do
   include_context "with prosemirror editor"
 
+  it "continues typing at the original caret after dismissing block actions" do
+    open_composer
+    composer.type_content("Hello there!")
+    composer.send_keys(:left)
+    composer.send_keys(%i[alt enter])
+    expect(page).to have_css(".composer-node-menu__duplicate")
+    page.send_keys(:escape)
+    expect(page).to have_no_css(".composer-node-menu__duplicate")
+    page.send_keys(" again")
+
+    expect(composer).to have_rich_editor_blocks("Hello there again!")
+  end
+
+  it "keeps the block handle beside the active line on touch devices", mobile: true do
+    open_composer
+    composer.type_content("A paragraph with enough words to wrap across several lines on a phone.")
+    rich.find("p").click
+    expect(page).to have_css(".composer-drag-handle.--touch.--visible")
+    handle = find(".composer-drag-handle")
+    bounds = handle.native.bounding_box
+    paragraph = rich.find("p").native.bounding_box
+    expect(bounds["width"]).to be >= 44
+    expect(bounds["height"]).to be >= 44
+    expect(paragraph["x"] + paragraph["width"]).to be <= bounds["x"]
+    handle.click
+    expect(page).to have_css(".composer-node-menu__duplicate")
+  end
+
+  it "explains both gestures until the block menu opens" do
+    open_composer
+    composer.type_content("First paragraph")
+    rich.find("p").hover
+    handle = find(".composer-drag-handle.--visible")
+    handle.hover
+    expect(page).to have_css(".fk-d-tooltip__content", text: /Drag to move.*Click for actions/)
+    handle.click
+    expect(page).to have_css(".composer-node-menu__duplicate")
+    expect(page).to have_no_css(".fk-d-tooltip__content")
+  end
+
+  it "cancels an in-progress drag with Escape without moving the block" do
+    open_composer
+    composer.type_content("First paragraph\nSecond paragraph")
+
+    composer.drag_rich_editor_block(source: "First paragraph", after: "Second paragraph") do
+      expect(page).to have_css(".composer-drag-handle__preview", text: "First paragraph")
+      page.send_keys(:escape)
+      expect(page).to have_no_css(".composer-drag-handle__preview")
+    end
+
+    expect(composer).to have_rich_editor_blocks("First paragraph", "Second paragraph")
+    expect(page).to have_no_css(".composer-node-menu")
+  end
+
   it "lets the user reorder blocks by dragging their handle" do
     open_composer
     composer.type_content("First paragraph\n\nSecond paragraph\n\nThird paragraph")

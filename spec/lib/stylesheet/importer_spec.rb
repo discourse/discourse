@@ -36,6 +36,15 @@ RSpec.describe Stylesheet::Importer do
             )
     end
 
+    it "declares font faces once when the body and heading fonts match" do
+      SiteSetting.base_font = "inter"
+      SiteSetting.heading_font = "inter"
+
+      urls = compile_css("color_definitions").scan(%r{/fonts/InterVariable[^?]*})
+      expect(urls).to be_present
+      expect(urls).to eq(urls.uniq)
+    end
+
     it "includes all fonts in wizard" do
       expect(compile_css("wizard").scan(/\.body-font-/).count).to eq(DiscourseFonts.fonts.count)
 
@@ -44,6 +53,40 @@ RSpec.describe Stylesheet::Importer do
       expect(compile_css("wizard").scan(/@font-face/).count).to eq(
         DiscourseFonts.fonts.map { |f| f[:variants]&.count || 0 }.sum,
       )
+    end
+  end
+
+  describe "#font_css" do
+    it "emits files in order with their Unicode ranges" do
+      font = {
+        name: "Test",
+        variants: [
+          { filename: "ext.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-24F" },
+          { filename: "latin.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-FF" },
+        ],
+      }
+
+      css = described_class.new({}).font_css(font)
+      # Browsers resolve overlapping ranges to the last matching face.
+      expect(css).to match(
+        /ext\.woff2.*unicode-range: U\+0-24F;.*latin\.woff2.*unicode-range: U\+0-FF;/m,
+      )
+      expect(css).not_to include("font-display")
+    end
+
+    it "sets font-display only on variants that declare it" do
+      font = {
+        name: "Test",
+        variants: [
+          { filename: "ext.woff2", format: "woff2", weight: "100 900", font_display: "swap" },
+          { filename: "latin.woff2", format: "woff2", weight: "100 900" },
+        ],
+      }
+
+      css = described_class.new({}).font_css(font)
+      faces = css.split("@font-face").reject(&:blank?)
+      expect(faces.map { |face| face[/font-display: (\w+);/, 1] }).to eq(["swap", nil])
+      expect(css).not_to include("unicode-range")
     end
   end
 
@@ -68,12 +111,12 @@ RSpec.describe Stylesheet::Importer do
       end
     end
 
-    it "should include color definitions in the theme" do
+    it "includes color definitions from the theme" do
       styles = Stylesheet::Importer.new({ theme_id: theme.id }).import_color_definitions
       expect(styles).to include(output_scss)
     end
 
-    it "should include color definitions from components" do
+    it "includes color definitions from components" do
       theme.add_relative_theme!(:child, child)
       theme.save!
 
@@ -83,7 +126,7 @@ RSpec.describe Stylesheet::Importer do
       expect(styles).to include("--custom-color-rgb: 0, 0, 128")
     end
 
-    it "should include default theme color definitions" do
+    it "includes default theme color definitions" do
       SiteSetting.default_theme_id = theme.id
       styles = Stylesheet::Importer.new({}).import_color_definitions
       expect(styles).to include(output_scss)
@@ -91,14 +134,14 @@ RSpec.describe Stylesheet::Importer do
   end
 
   describe "#import_wcag_overrides" do
-    it "should do nothing on a regular scheme" do
+    it "does nothing for a regular scheme" do
       scheme = ColorScheme.create_from_base(name: "Regular")
       expect(Stylesheet::Importer.new({ color_scheme_id: scheme.id }).import_wcag_overrides).to eq(
         "",
       )
     end
 
-    it "should include WCAG overrides for WCAG based scheme" do
+    it "includes WCAG overrides for a WCAG-based scheme" do
       scheme =
         ColorScheme.create_from_base(
           name: "WCAG New",

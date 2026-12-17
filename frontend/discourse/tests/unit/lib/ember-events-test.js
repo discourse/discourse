@@ -1,4 +1,5 @@
 /* eslint-disable ember/no-classic-classes, ember/no-classic-components */
+/* eslint-disable discourse/no-test-context-set -- tests classic event handling */
 
 import GlimmerComponent from "@glimmer/component";
 import ClassicComponent, { setComponentTemplate } from "@ember/component";
@@ -7,7 +8,6 @@ import { click, render } from "@ember/test-helpers";
 import { hbs } from "ember-cli-htmlbars";
 import { setupRenderingTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 
 // Configure test-local Classic and Glimmer components that
 // will be immune from upgrades to actual Discourse components.
@@ -66,12 +66,10 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it adds listeners for standard event handlers on the component prototype or the component itself", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onOneClick: () => this.set("oneClicked", i++),
-        onTwoClick: () => this.set("twoClicked", i++),
-        oneClicked: undefined,
-        twoClicked: undefined,
-      });
+      this.onOneClick = () => this.set("oneClicked", i++);
+      this.onTwoClick = () => this.set("twoClicked", i++);
+      this.oneClicked = undefined;
+      this.twoClicked = undefined;
 
       await render(hbs`
         <ExampleClassicButton id="buttonOne" @onClick={{this.onOneClick}} />
@@ -88,12 +86,10 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it adds listeners for standard event handlers on the component itself or the component prototype (order reversed)", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onOneClick: () => this.set("oneClicked", i++),
-        onTwoClick: () => this.set("twoClicked", i++),
-        oneClicked: undefined,
-        twoClicked: undefined,
-      });
+      this.onOneClick = () => this.set("oneClicked", i++);
+      this.onTwoClick = () => this.set("twoClicked", i++);
+      this.oneClicked = undefined;
+      this.twoClicked = undefined;
 
       await render(hbs`
         <ExampleClassicButton id="buttonOne" @click={{this.onOneClick}} />
@@ -112,12 +108,10 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it handles click events and allows propagation by default", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
+      this.onParentClick = () => this.set("parentClicked", i++);
+      this.onChildClick = () => this.set("childClicked", i++);
+      this.parentClicked = undefined;
+      this.childClicked = undefined;
 
       await render(hbs`
         <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
@@ -134,12 +128,10 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it handles click events and can prevent event propagation", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
+      this.onParentClick = () => this.set("parentClicked", i++);
+      this.onChildClick = () => this.set("childClicked", i++);
+      this.parentClicked = undefined;
+      this.childClicked = undefined;
 
       await render(hbs`
         <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
@@ -158,12 +150,10 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it handles click events and allows propagation by default", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
+      this.onParentClick = () => this.set("parentClicked", i++);
+      this.onChildClick = () => this.set("childClicked", i++);
+      this.parentClicked = undefined;
+      this.childClicked = undefined;
 
       await render(hbs`
         <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
@@ -180,130 +170,16 @@ module("Unit | Lib | ember-events", function (hooks) {
     test("it handles click events and can prevent event propagation", async function (assert) {
       let i = 0;
 
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
+      this.onParentClick = () => this.set("parentClicked", i++);
+      this.onChildClick = () => this.set("childClicked", i++);
+      this.parentClicked = undefined;
+      this.childClicked = undefined;
 
       await render(hbs`
         <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
           <ExampleClassicButton id="childButton" @preventEventPropagation={{true}} @onClick={{this.onChildClick}} />
         </ExampleGlimmerButton>
       `);
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, undefined);
-    });
-  });
-
-  module("nested `{{action}}` usage inside classic", function () {
-    test("it handles click events and allows propagation by default", async function (assert) {
-      let i = 0;
-
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick}} />
-            </ExampleClassicButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, 1);
-    });
-
-    test("it handles click events and can prevent event propagation", async function (assert) {
-      let i = 0;
-
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleClassicButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick bubbles=false}} />
-            </ExampleClassicButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, undefined);
-    });
-  });
-
-  module("nested `{{action}}` usage inside glimmer", function () {
-    test("it handles click events and allows propagation by default", async function (assert) {
-      let i = 0;
-
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick}} />
-            </ExampleGlimmerButton>
-          `);
-        }
-      );
-
-      await click("#childButton");
-
-      assert.strictEqual(this.childClicked, 0);
-      assert.strictEqual(this.parentClicked, 1);
-    });
-
-    test("it handles click events and can prevent event propagation", async function (assert) {
-      let i = 0;
-
-      this.setProperties({
-        onParentClick: () => this.set("parentClicked", i++),
-        onChildClick: () => this.set("childClicked", i++),
-        parentClicked: undefined,
-        childClicked: undefined,
-      });
-
-      await withSilencedDeprecationsAsync(
-        "discourse.template-action",
-        async () => {
-          await render(hbs`
-            <ExampleGlimmerButton id="parentButton" @onClick={{this.onParentClick}}>
-              <button id="childButton" {{action this.onChildClick bubbles=false}} />
-            </ExampleGlimmerButton>
-          `);
-        }
-      );
 
       await click("#childButton");
 
