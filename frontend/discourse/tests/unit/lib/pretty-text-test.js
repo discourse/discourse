@@ -2679,6 +2679,56 @@ var bar = 'bar';
         .startsWith("<p>redwood <img ")
     );
 
+    const nestedDeniedEngine = build(
+      deepMerge({}, rawOpts, {
+        emojiDenyList: ["heart", "smile"],
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(foo)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "foo",
+              replacement: "bar",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      nestedDeniedEngine
+        .cook("foo red:sm:heart:ile:wood :star:")
+        .startsWith("<p>bar redwood <img ")
+    );
+
+    const optionalPunctEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?:\\W{3} )?news :heart:(?: \\W{3})?)": {
+            word: "(?:\\W{3} )?news :heart:(?: \\W{3})?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedPrefixPunct = optionalPunctEngine.cook("secret news :heart:");
+    assert.true(cookedPrefixPunct.startsWith(`<p>${"\u25a0".repeat(6)} <img `));
+    assert.true(cookedPrefixPunct.includes('title=":star:"'));
+    assert.false(cookedPrefixPunct.includes('title=":heart:"'));
+
+    const cookedSuffixPunct = optionalPunctEngine.cook("news :heart: secret");
+    assert.true(cookedSuffixPunct.includes('title=":star:"'));
+    assert.true(cookedSuffixPunct.includes(`> ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedSuffixPunct.includes('title=":heart:"'));
+
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
