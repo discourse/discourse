@@ -253,8 +253,8 @@ after_initialize do
     end
   end
 
-  register_modifier(:reviewable_preload_relation) do |relation, user|
-    if user.staff? && SiteSetting.ai_reviewable_action_suggestions_enabled
+  register_modifier(:reviewable_preload_relation) do |relation, _user|
+    if DiscourseAi::AiModeration::ReviewQueue.enabled?
       relation.preload(:ai_reviewable_suggestion)
     else
       relation
@@ -265,7 +265,7 @@ after_initialize do
     [
       :ai_outcome,
       ->(items, outcome, context) do
-        DiscourseAi::AiModeration::ReviewQueue.filter(items, outcome, **context)
+        DiscourseAi::AiModeration::ReviewQueue.filter(items, outcome, status: context[:status])
       end,
     ],
   )
@@ -273,21 +273,21 @@ after_initialize do
     [
       :ai_reason,
       ->(items, reason, context) do
-        next items unless DiscourseAi::AiModeration::ReviewQueue.enabled_for?(context[:user])
+        next items unless DiscourseAi::AiModeration::ReviewQueue.enabled?
         next items if DiscourseAi::AiModeration::ReviewQueue::REASONS.exclude?(reason)
         scores = ReviewableScore.where(reason:)
         scores = scores.pending if context[:status] == :pending
         items.where(id: scores.select(:reviewable_id))
       end,
     ],
-    reason_filters: ->(user) { DiscourseAi::AiModeration::ReviewQueue.reason_options(user) },
+    reason_filters: -> { DiscourseAi::AiModeration::ReviewQueue.reason_options },
   )
 
   add_to_serializer(
     :reviewable,
     :ai_assessment,
     include_condition: -> do
-      scope.is_staff? && object.pending? && SiteSetting.ai_reviewable_action_suggestions_enabled
+      object.pending? && DiscourseAi::AiModeration::ReviewQueue.enabled_for_item?(scope, object)
     end,
   ) do
     @ai_assessment ||=

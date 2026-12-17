@@ -1,5 +1,24 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { currentAiAssessment } from "../components/ai-review-assessment.gjs";
+import {
+  currentAiAssessment,
+  formatConfidence,
+} from "../components/ai-review-assessment.gjs";
+
+function rankBundle(bundle, scores) {
+  if (bundle.actions.length < 2) {
+    return bundle;
+  }
+  const score = (action) => scores[action.action_name];
+  return {
+    ...bundle,
+    dropdownActions: bundle.actions
+      .toSorted((a, b) => (score(b) ?? -1) - (score(a) ?? -1))
+      .map((action) => ({
+        ...action,
+        suffix: formatConfidence(score(action), true),
+      })),
+  };
+}
 
 export default {
   name: "ai-reviewable-status",
@@ -9,7 +28,12 @@ export default {
       api.registerValueTransformer(
         "reviewable-primary-bundles",
         ({ value, context: { reviewable } }) => {
-          const name = currentAiAssessment(reviewable).action?.action_name;
+          const { assessment, action } = currentAiAssessment(reviewable);
+          const scores = assessment?.action_probabilities;
+          if (scores) {
+            return value.map((bundle) => rankBundle(bundle, scores));
+          }
+          const name = action?.action_name;
           if (!name) {
             return value;
           }
