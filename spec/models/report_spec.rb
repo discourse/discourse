@@ -1654,6 +1654,12 @@ RSpec.describe Report do
         expect_uploads_report_data_to_be_equal(report.data, khalil, khalil_upload)
         expect_uploads_report_data_to_be_equal(report.data, tarek, tarek_upload)
       end
+
+      it "leaves out an upload that has no file to link to" do
+        khalil_upload.update_columns(url: "")
+
+        expect(report.data.map { |row| row[:file_name] }).to contain_exactly("tarek.jpg")
+      end
     end
 
     def expect_uploads_report_data_to_be_equal(data, user, upload)

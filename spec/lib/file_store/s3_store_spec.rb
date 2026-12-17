@@ -826,6 +826,13 @@ RSpec.describe FileStore::S3Store do
         )
       end
 
+      it "has nothing to update for an upload that never had a file in the store" do
+        upload.update_columns(url: "")
+
+        expect(store.update_upload_access_control(upload)).to eq(true)
+        expect(s3_helper.s3_client.api_requests).to be_empty
+      end
+
       it "does not set acl when `s3_use_acls` site setting is disabled" do
         SiteSetting.s3_use_acls = false
 

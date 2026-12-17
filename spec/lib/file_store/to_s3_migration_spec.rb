@@ -1,6 +1,22 @@
 # frozen_string_literal: true
 
 RSpec.describe FileStore::ToS3Migration do
+  describe "#migration_successful?" do
+    before { setup_s3 }
+
+    def unmigrated_uploads_report
+      migration = described_class.new(s3_options: { bucket: SiteSetting.s3_upload_bucket })
+      capture_stdout { migration.migration_successful? }[/\d+ of \d+ uploads are not migrated/]
+    end
+
+    it "does not expect an upload that never had a file to have moved" do
+      Fabricate(:upload, url: "/uploads/default/original/1X/#{"a" * 40}.png")
+
+      expect { Fabricate(:upload, url: "") }.not_to change { unmigrated_uploads_report }
+      expect(unmigrated_uploads_report).to be_present
+    end
+  end
+
   describe "#migrate" do
     let(:root) { Dir.mktmpdir }
     let(:public_dir) { File.join(root, "public") }

@@ -206,11 +206,13 @@ class UploadValidator < ActiveModel::Validator
       if upload.for_export
         SiteSetting.max_export_file_size_kb
       else
-        if upload.user&.id == Discourse::SYSTEM_USER_ID && type == "attachment"
-          [
-            SiteSetting.get("system_user_max_attachment_size_kb"),
-            SiteSetting.get("max_attachment_size_kb"),
-          ].max
+        if type == "attachment"
+          limit = FileHelper.max_attachment_size_kb(upload.original_filename)
+          if upload.user&.id == Discourse::SYSTEM_USER_ID
+            [SiteSetting.system_user_max_attachment_size_kb, limit].max
+          else
+            limit
+          end
         else
           SiteSetting.get("max_#{type}_size_kb")
         end

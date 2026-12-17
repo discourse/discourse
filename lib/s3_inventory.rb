@@ -30,7 +30,7 @@ class S3Inventory
     if type == :upload
       @type = "original"
       @model = Upload
-      @scope = @model.by_users.without_s3_file_missing_confirmed_verification_status
+      @scope = @model.by_users.stored.without_s3_file_missing_confirmed_verification_status
     elsif type == :optimized
       @type = "optimized"
       @scope = @model = OptimizedImage
@@ -124,6 +124,7 @@ class S3Inventory
                   AND verification_status <> :s3_file_missing_confirmed
                   AND updated_at < :inventory_date
                   AND id > :seeded_id_threshold
+                  AND url <> ''
                   AND NOT EXISTS
                     (
                         SELECT 1

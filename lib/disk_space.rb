@@ -2,7 +2,7 @@
 
 class DiskSpace
   def self.uploads_used_bytes
-    Upload.sum(:filesize).to_i + OptimizedImage.sum(:filesize).to_i
+    Upload.stored.sum(:filesize).to_i + OptimizedImage.sum(:filesize).to_i
   end
 
   def self.uploads_free_bytes

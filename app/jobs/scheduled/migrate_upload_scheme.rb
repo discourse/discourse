@@ -9,10 +9,7 @@ module Jobs
       return unless SiteSetting.migrate_to_new_scheme
 
       # clean up failed uploads
-      Upload
-        .where("created_at < ?", 1.hour.ago)
-        .where("LENGTH(COALESCE(url, '')) = 0")
-        .find_each { |upload| upload.destroy! }
+      Upload.failed.where("created_at < ?", 1.hour.ago).find_each { |upload| upload.destroy! }
 
       # migrate uploads to new scheme
       problems = Upload.migrate_to_new_scheme(limit: 50)

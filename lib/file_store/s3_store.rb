@@ -315,12 +315,14 @@ module FileStore
           S3Inventory.new(:optimized, s3_inventory_bucket:).backfill_etags_and_list_missing
         end
       else
-        list_missing(Upload.by_users, "original/")
+        list_missing(Upload.by_users.stored, "original/")
         list_missing(OptimizedImage, "optimized/") unless skip_optimized
       end
     end
 
     def update_upload_access_control(upload, remove_existing_acl: false)
+      return true if !upload.stored?
+
       key = get_upload_key(upload)
       update_access_control(key, upload.secure?, remove_existing_acl:)
 

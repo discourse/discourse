@@ -11,9 +11,12 @@ module Jobs
           validity: 10.minutes,
         ) do
           chat_message =
-            ::Chat::Message.includes(uploads: { optimized_videos: :optimized_upload }).find_by(
-              id: args[:chat_message_id],
-            )
+            ::Chat::Message.includes(
+              uploads: [
+                { optimized_videos: :optimized_upload },
+                { video_asset: %i[poster_upload video_provider video_tracks] },
+              ],
+            ).find_by(id: args[:chat_message_id])
           return if !chat_message
 
           processor =

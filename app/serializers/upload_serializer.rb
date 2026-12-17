@@ -28,6 +28,12 @@ class UploadSerializer < ApplicationSerializer
           embed: :object,
           if: -> { SiteSetting.video_conversion_enabled && include_optimized_video? }
 
+  has_one :video_asset,
+          serializer: VideoAssetSerializer,
+          root: false,
+          embed: :object,
+          if: -> { include_video_asset? }
+
   def optimized_video
     # Use association if loaded to avoid N+1 queries
     if object.association(:optimized_videos).loaded?
@@ -42,6 +48,15 @@ class UploadSerializer < ApplicationSerializer
     # Only include if association is already loaded to avoid N+1 queries
     # Callers should eager load optimized_videos when serializing multiple uploads
     object.association(:optimized_videos).loaded? && object.optimized_videos.first.present?
+  end
+
+  def video_asset
+    object.video_asset if object.association(:video_asset).loaded?
+  end
+
+  def include_video_asset?
+    object.association(:video_asset).loaded? && object.video_asset.present? &&
+      !object.video_asset.state_deleted?
   end
 
   def url

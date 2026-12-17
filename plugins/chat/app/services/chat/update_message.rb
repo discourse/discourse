@@ -88,7 +88,12 @@ module Chat
           ],
           user: :user_status,
         )
-        .includes(uploads: { optimized_videos: :optimized_upload })
+        .includes(
+          uploads: [
+            { optimized_videos: :optimized_upload },
+            { video_asset: %i[poster_upload video_provider video_tracks] },
+          ],
+        )
         .find_by(id: params.message_id, chat_channel_id: params.channel_id)
     end
 

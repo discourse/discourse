@@ -434,6 +434,28 @@ module("Unit | Utility | uploads", function (hooks) {
     );
   });
 
+  test("displayErrorForUpload - video too large while videos have a limit of their own", function (assert) {
+    sinon.stub(dialog, "alert");
+    displayErrorForUpload(
+      { jqXHR: { status: 413, responseJSON: {} } },
+      {
+        max_attachment_size_kb: 4096,
+        max_image_size_kb: 4096,
+        video_platform_enabled: true,
+        video_max_size_kb: 204800,
+      },
+      "clip.mp4"
+    );
+    assert.true(
+      dialog.alert.calledWith(
+        i18n("post.errors.file_too_large_humanized", {
+          max_size: I18n.toHumanSize(204800 * 1024),
+        })
+      ),
+      "the alert names the limit for videos"
+    );
+  });
+
   test("displayErrorForUpload - non-backup tar.gz file too large", function (assert) {
     sinon.stub(dialog, "alert");
     displayErrorForUpload(

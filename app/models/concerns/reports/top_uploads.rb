@@ -62,6 +62,7 @@ module Reports::TopUploads
         "up.id > :seeded_id_threshold",
         seeded_id_threshold: Upload::SEEDED_ID_THRESHOLD,
       )
+      builder.where("up.url <> ''")
       builder.where("up.created_at >= :start_date", start_date: report.start_date)
       builder.where("up.created_at < :end_date", end_date: report.end_date)
       builder.where("username != '#{Discourse.system_user.username}'")

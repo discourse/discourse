@@ -251,6 +251,57 @@ RSpec.describe SiteSettings::Validations do
 
         expect { validations.validate_secure_uploads("f") }.not_to raise_error
       end
+
+      it "raises when video_platform_enabled is true" do
+        SiteSetting.enable_s3_uploads = true
+        SiteSetting.video_platform_enabled = true
+
+        expect { validations.validate_secure_uploads("t") }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("errors.site_settings.secure_uploads_video_platform_incompatible"),
+        )
+      end
+
+      it "raises when active video_assets exist even if video_platform_enabled is false" do
+        SiteSetting.enable_s3_uploads = true
+        SiteSetting.video_platform_enabled = false
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(:direct_video_asset, state: :ready)
+
+        expect { validations.validate_secure_uploads("t") }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("errors.site_settings.secure_uploads_video_platform_incompatible"),
+        )
+      end
+
+      it "allows disabling when video_platform_enabled is true" do
+        SiteSetting.video_platform_enabled = true
+
+        expect { validations.validate_secure_uploads("f") }.not_to raise_error
+      end
+    end
+
+    describe "#validate_video_platform_enabled" do
+      it "raises when secure_uploads is enabled" do
+        SiteSetting.stubs(:secure_uploads?).returns(true)
+
+        expect { validations.validate_video_platform_enabled("t") }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("errors.site_settings.video_platform_secure_uploads_incompatible"),
+        )
+      end
+
+      it "allows enabling when secure_uploads is disabled" do
+        SiteSetting.stubs(:secure_uploads?).returns(false)
+
+        expect { validations.validate_video_platform_enabled("t") }.not_to raise_error
+      end
+
+      it "allows disabling when secure_uploads is enabled" do
+        SiteSetting.stubs(:secure_uploads?).returns(true)
+
+        expect { validations.validate_video_platform_enabled("f") }.not_to raise_error
+      end
     end
 
     describe "#validate_enable_s3_uploads" do

@@ -21,6 +21,14 @@ RSpec.describe PrettyText::Helpers do
       expect(result["動画"][:url]).to eq(thumbnail.url)
     end
 
+    it "falls back to the short path for an upload that has no URL" do
+      upload.update_columns(url: "")
+
+      result = PrettyText::Helpers.lookup_upload_urls([upload.short_url])
+
+      expect(result[upload.short_url][:url]).to eq(upload.short_path)
+    end
+
     it "returns the CDN URL when available" do
       short_url = upload.short_url
       result = PrettyText::Helpers.lookup_upload_urls([short_url])

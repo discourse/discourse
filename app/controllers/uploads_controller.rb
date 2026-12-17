@@ -23,6 +23,7 @@ class UploadsController < ApplicationController
 
   SECURE_REDIRECT_GRACE_SECONDS = 5
   MAX_LOOKUP_SHORT_URLS = 100
+  MAX_POSTS_CHECKED_FOR_UPLOAD = 20
 
   def create
     # capture current user for block later on
@@ -116,6 +117,7 @@ class UploadsController < ApplicationController
           sha1:
             upload_urls.values.map { |paths| Upload.sha1_from_base62_encoded(paths[:base62_sha1]) },
         ).index_by(&:sha1)
+      video_assets = video_assets_by_upload_id(uploads_by_sha1.values)
 
       upload_urls.each do |short_url, paths|
         upload = uploads_by_sha1[Upload.sha1_from_base62_encoded(paths[:base62_sha1])]
@@ -124,7 +126,15 @@ class UploadsController < ApplicationController
           next
         end
 
-        uploads << { short_url: short_url, url: paths[:url], short_path: paths[:short_path] }
+        lookup = { short_url: short_url, url: paths[:url], short_path: paths[:short_path] }
+        if video_asset = video_assets[upload.id]
+          lookup[:video_asset] = VideoAssetSerializer.new(
+            video_asset,
+            scope: guardian,
+            root: false,
+          ).as_json
+        end
+        uploads << lookup
       end
     end
 
@@ -178,6 +188,7 @@ class UploadsController < ApplicationController
     sha1 = Upload.sha1_from_base62_encoded(params[:base62])
 
     if upload = Upload.find_by(sha1: sha1)
+      return redirect_to_post_showing(upload) if !upload.stored?
       return handle_secure_upload_request(upload) if upload.secure? && SiteSetting.secure_uploads?
 
       if Discourse.store.internal?
@@ -271,6 +282,34 @@ class UploadsController < ApplicationController
 
   protected
 
+  def video_assets_by_upload_id(uploads)
+    upload_ids =
+      uploads.filter_map { it.id if FileHelper.is_supported_video?(it.original_filename) }
+    return {} if upload_ids.empty?
+
+    VideoAsset
+      .active
+      .where(upload_id: upload_ids)
+      .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+      .index_by(&:upload_id)
+  end
+
+  # A video hosted by its provider has no file to send, so its address leads to a post
+  # that plays it.
+  def redirect_to_post_showing(upload)
+    return render_404 if SiteSetting.login_required && current_user.nil?
+
+    post =
+      Post
+        .where(id: upload.upload_references.where(target_type: "Post").select(:target_id))
+        .includes(:topic)
+        .order(:id)
+        .limit(MAX_POSTS_CHECKED_FOR_UPLOAD)
+        .find { |candidate| guardian.can_see?(candidate) }
+
+    post ? redirect_to(path("/p/#{post.id}")) : render_404
+  end
+
   def validate_before_create_multipart(file_name:, file_size:, upload_type:)
     validate_file_size(file_name: file_name, file_size: file_size)
   end
@@ -288,7 +327,10 @@ class UploadsController < ApplicationController
                 "upload.attachments.too_large_humanized",
                 max_size:
                   ActiveSupport::NumberHelper.number_to_human_size(
-                    UploadsController.max_attachment_size_for_user(current_user).kilobytes,
+                    UploadsController.max_attachment_size_for_user(
+                      current_user,
+                      file_name,
+                    ).kilobytes,
                   ),
               ),
             )
@@ -375,11 +417,11 @@ class UploadsController < ApplicationController
 
   private
 
-  def self.max_attachment_size_for_user(user)
+  def self.max_attachment_size_for_user(user, file_name = nil)
     if user.id == Discourse::SYSTEM_USER_ID && !SiteSetting.system_user_max_attachment_size_kb.zero?
       SiteSetting.system_user_max_attachment_size_kb
     else
-      SiteSetting.max_attachment_size_kb
+      FileHelper.max_attachment_size_kb(file_name)
     end
   end
 
@@ -388,7 +430,7 @@ class UploadsController < ApplicationController
   # they may have already been reduced in size by preprocessors)
   def attachment_too_big?(file_name, file_size)
     !FileHelper.is_supported_image?(file_name) &&
-      file_size >= UploadsController.max_attachment_size_for_user(current_user).kilobytes
+      file_size >= UploadsController.max_attachment_size_for_user(current_user, file_name).kilobytes
   end
 
   # Gifs are not resized on the client and not reduced in size by UploadCreator

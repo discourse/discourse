@@ -22,10 +22,12 @@ import {
   displayUploadErrors,
   getUploadMarkdown,
   isImage,
+  isVideo,
   rateLimitRetryOptions,
   validateUploadedFile,
 } from "discourse/lib/uploads";
 import UppyS3Multipart from "discourse/lib/uppy/s3-multipart";
+import { performDirectVideoUpload } from "discourse/lib/uppy/video-direct-upload";
 import UppyWrapper from "discourse/lib/uppy/wrapper";
 import UppyChecksum from "discourse/lib/uppy-checksum-plugin";
 import { clipboardHelpers } from "discourse/lib/utilities";
@@ -61,6 +63,7 @@ export default class UppyComposerUpload {
   textManipulation;
 
   #inProgressUploads = [];
+  #directVideoUploads = new Map();
   #bufferedUploadErrors = [];
   #consecutiveImages = [];
 
@@ -198,10 +201,21 @@ export default class UppyComposerUpload {
         // In future we may want to devise a nicer way of doing this.
         // Uppy plugins are out of the question because there is no way to
         // define which uploader plugin handles which file extensions at this time.
+        const directVideoFiles = [];
         const unhandledFiles = {};
         const handlerBuckets = {};
 
         for (const [fileId, file] of Object.entries(files)) {
+          if (
+            this.site.video_platform?.direct_upload_enabled &&
+            isVideo(file.name)
+          ) {
+            if (!this.#directVideoUploads.has(fileId)) {
+              directVideoFiles.push(file);
+            }
+            continue;
+          }
+
           const matchingHandler = this.#findMatchingUploadHandler(file.name);
           if (matchingHandler) {
             // the function signature will be converted to a string for the
@@ -232,7 +246,8 @@ export default class UppyComposerUpload {
 
         // Limit the number of simultaneous uploads, for files which have
         // _not_ been handled by an upload handler.
-        const fileCount = Object.keys(unhandledFiles).length;
+        const fileCount =
+          Object.keys(unhandledFiles).length + directVideoFiles.length;
         if (maxFiles > 0 && fileCount > maxFiles) {
           this.dialog.alert(
             i18n("post.errors.too_many_dragged_and_dropped_files", {
@@ -240,6 +255,11 @@ export default class UppyComposerUpload {
             })
           );
           return this.#abortAndReset();
+        }
+
+        for (const file of directVideoFiles) {
+          this.uppyWrapper.uppyInstance.removeFile(file.id);
+          this.#handleDirectProviderVideoUpload(file);
         }
 
         // uppy uses this new object to track progress of remaining files
@@ -305,6 +325,11 @@ export default class UppyComposerUpload {
 
     this.uppyWrapper.uppyInstance.on("upload", (uploadId, files) => {
       run(() => {
+        // Nothing is left to process when every file is a video sent to its provider.
+        if (files.length === 0 && this.#directVideoUploads.size > 0) {
+          return;
+        }
+
         this.composer.setProperties({
           isProcessingUpload: true,
           isCancellable: true,
@@ -499,6 +524,7 @@ export default class UppyComposerUpload {
 
   #reset() {
     this.uppyWrapper.uppyInstance?.cancelAll();
+    this.#abortDirectVideoUploads();
     this.composer.setProperties({
       uploadProgress: 0,
       isUploading: false,
@@ -544,17 +570,101 @@ export default class UppyComposerUpload {
     });
   }
 
+  #handleDirectProviderVideoUpload(file) {
+    this.#inProgressUploads.push(
+      EmberObject.create({
+        fileName: file.name,
+        id: file.id,
+        progress: 0,
+        extension: file.extension,
+      })
+    );
+
+    if (!file.meta.skipPlaceholder) {
+      this.textManipulation.placeholder.insert(file);
+    }
+
+    this.composer.setProperties({
+      isUploading: true,
+      isCancellable: true,
+    });
+
+    const controller = new AbortController();
+    this.#directVideoUploads.set(file.id, { file, controller });
+
+    performDirectVideoUpload(file.data, {
+      signal: controller.signal,
+      onProgress: (percentage) => {
+        run(() => {
+          const entry = this.#inProgressUploads.find((u) => u.id === file.id);
+          entry?.set("progress", percentage);
+          this.composer.set("uploadProgress", percentage);
+          this.appEvents.trigger(
+            `composer:upload-progress:${file.id}`,
+            percentage
+          );
+        });
+      },
+    })
+      .then(({ upload, markdown }) => {
+        run(() => {
+          this.#directVideoUploads.delete(file.id);
+          this.#removeInProgressUpload(file.id);
+          if (!file.meta.skipPlaceholder) {
+            this.textManipulation.placeholder.success(file, markdown);
+          }
+          this.appEvents.trigger(
+            `${this.composerEventPrefix}:upload-success`,
+            file.name,
+            upload
+          );
+          if (this.#inProgressUploads.length === 0) {
+            this.appEvents.trigger(
+              `${this.composerEventPrefix}:all-uploads-complete`
+            );
+            displayUploadErrors(this.#bufferedUploadErrors, this.siteSettings);
+            this.#reset();
+          }
+        });
+      })
+      .catch((error) => {
+        // Cancelling already put the composer back as it was.
+        if (controller.signal.aborted) {
+          return;
+        }
+        run(() => {
+          this.#directVideoUploads.delete(file.id);
+          this._handleUploadError(file, error);
+        });
+      });
+  }
+
+  #abortDirectVideoUploads() {
+    for (const { controller } of this.#directVideoUploads.values()) {
+      controller.abort();
+    }
+    this.#directVideoUploads.clear();
+  }
+
   @bind
   _cancelUpload(data) {
     if (data) {
       // Single file
-      const file = this.uppyWrapper.uppyInstance.getFile(data.fileId);
+      const directVideoUpload = this.#directVideoUploads.get(data.fileId);
+      const file =
+        directVideoUpload?.file ??
+        this.uppyWrapper.uppyInstance.getFile(data.fileId);
       if (!file) {
         return;
       }
 
       file.meta.cancelled = true;
-      this.uppyWrapper.uppyInstance.removeFile(file.id);
+      if (directVideoUpload) {
+        directVideoUpload.controller.abort();
+        this.#directVideoUploads.delete(file.id);
+      } else {
+        this.uppyWrapper.uppyInstance.removeFile(file.id);
+      }
       this.appEvents.trigger(
         `${this.composerEventPrefix}:upload-cancelled`,
         file.id

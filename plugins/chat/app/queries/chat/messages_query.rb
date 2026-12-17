@@ -104,7 +104,12 @@ module Chat
           .includes(user: %i[flair_group primary_group])
           .includes(chat_webhook_event: :incoming_chat_webhook)
           .includes(reactions: :user)
-          .includes(uploads: { optimized_videos: :optimized_upload })
+          .includes(
+            uploads: [
+              { optimized_videos: :optimized_upload },
+              { video_asset: %i[poster_upload video_provider video_tracks] },
+            ],
+          )
           .includes(chat_channel: :chatable)
           .includes(:pinned_message)
           .where(chat_channel_id: channel.id)

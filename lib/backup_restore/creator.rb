@@ -397,14 +397,17 @@ module BackupRestore
       # Filter remote uploads at DB level and pluck only needed fields
       # Local uploads have URLs like "/uploads/..." but NOT protocol-relative "//"
       upload_tuples =
-        Upload.where("url NOT LIKE '/%' OR url LIKE '//%'").pluck(
-          Arel.sql("COALESCE(NULLIF(original_sha1, ''), sha1)"),
-          :id,
-          :url,
-          :sha1,
-          :extension,
-          :original_filename,
-        )
+        Upload
+          .stored
+          .where("url NOT LIKE '/%' OR url LIKE '//%'")
+          .pluck(
+            Arel.sql("COALESCE(NULLIF(original_sha1, ''), sha1)"),
+            :id,
+            :url,
+            :sha1,
+            :extension,
+            :original_filename,
+          )
 
       uploads_by_sha1 = {}
       upload_tuples.each do |sha1_key, id, url, sha1, extension, original_filename|

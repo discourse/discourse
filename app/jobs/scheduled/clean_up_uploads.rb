@@ -10,11 +10,11 @@ module Jobs
       # Always remove invalid upload records regardless of clean_up_uploads setting.
       Upload
         .by_users
+        .failed
         .where(
           "retain_hours IS NULL OR created_at < current_timestamp - interval '1 hour' * retain_hours",
         )
         .where("created_at < ?", grace_period.hour.ago)
-        .where(url: "")
         .find_each(&:destroy!)
 
       return unless SiteSetting.clean_up_uploads?

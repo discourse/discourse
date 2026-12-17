@@ -34,6 +34,47 @@ RSpec.describe Jobs::CleanUpUploads do
     expect(Upload.exists?(id: upload.id)).to eq(false)
   end
 
+  describe "uploads without a URL" do
+    fab!(:provider) { VideoProvider.create!(name: "Hosted", adapter: "mux") }
+    fab!(:upload) { Fabricate(:upload, created_at: 2.hours.ago) }
+
+    before do
+      upload.update_columns(url: "", created_at: 3.hours.ago)
+      UploadReference.create!(upload: upload, target: Fabricate(:post))
+    end
+
+    it "deletes them" do
+      Jobs::CleanUpUploads.new.execute(nil)
+
+      expect(Upload.exists?(id: upload.id)).to eq(false)
+    end
+
+    it "keeps the upload of a video that its provider hosts" do
+      VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+
+      Jobs::CleanUpUploads.new.execute(nil)
+
+      expect(Upload.exists?(id: upload.id)).to eq(true)
+    end
+
+    it "keeps the upload of a video a post shows even when the video failed" do
+      VideoAsset.create!(upload: upload, video_provider: provider, state: :failed)
+
+      Jobs::CleanUpUploads.new.execute(nil)
+
+      expect(Upload.exists?(id: upload.id)).to eq(true)
+    end
+
+    it "deletes the upload of a video nothing shows, as it does any unused upload" do
+      VideoAsset.create!(upload: upload, video_provider: provider, state: :pending_upload)
+      upload.upload_references.destroy_all
+
+      Jobs::CleanUpUploads.new.execute(nil)
+
+      expect(Upload.exists?(id: upload.id)).to eq(false)
+    end
+  end
+
   it "deletes orphan uploads" do
     expect do Jobs::CleanUpUploads.new.execute(nil) end.to change { Upload.count }.by(-1)
 

@@ -26,6 +26,13 @@ module HasPostUploadReferences
           handle_video_thumbnail(thumbnail) if respond_to?(:handle_video_thumbnail, true)
         end
       end
+
+      if upload.present? && FileHelper.is_supported_video?(upload.original_filename) &&
+           (poster = upload.video_asset&.poster_upload).present?
+        upload_ids << poster.id
+        handle_video_thumbnail(poster) if respond_to?(:handle_video_thumbnail, true)
+      end
+
       upload_ids << upload.id if upload.present?
     end
 

@@ -23,6 +23,7 @@ import discourseLater from "discourse/lib/later";
 import { setTopicId } from "discourse/lib/topic-list-tracker";
 import topicTitleToken from "discourse/lib/topic-title-token";
 import DiscourseURL from "discourse/lib/url";
+import { VIDEO_LINK_QUERY_PARAMS } from "discourse/lib/video-link";
 import { ID_CONSTRAINT } from "discourse/models/topic";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
@@ -253,6 +254,11 @@ export default class TopicRoute extends DiscourseRoute {
 
         Object.entries(this._router.currentRoute.queryParams).map(
           ([key, value]) => {
+            // What a link asked of a video in one post says nothing about the next post.
+            if (VIDEO_LINK_QUERY_PARAMS.includes(key)) {
+              return;
+            }
+
             if (!searchParams) {
               searchParams = new URLSearchParams();
             }

@@ -66,10 +66,10 @@ module FileStore
       prefix = @migrate_to_multisite ? "uploads/#{@current_db}/original/" : "original/"
 
       base_url = File.join(SiteSetting.Upload.s3_base_url, prefix)
-      count = Upload.by_users.where("url NOT LIKE '#{base_url}%'").count
+      count = Upload.by_users.stored.where("url NOT LIKE '#{base_url}%'").count
       if count > 0
         error_message =
-          "#{count} of #{Upload.count} uploads are not migrated to S3. #{failure_message}"
+          "#{count} of #{Upload.stored.count} uploads are not migrated to S3. #{failure_message}"
         raise_or_log(error_message, should_raise)
         success = false
       end
@@ -137,7 +137,11 @@ module FileStore
 
     def uploads_migrated_to_new_scheme?
       seeded_image_url = "uploads/#{@current_db}/original/_X/"
-      !Upload.by_users.where("url NOT LIKE '//%' AND url NOT LIKE '/%#{seeded_image_url}%'").exists?
+      !Upload
+        .by_users
+        .stored
+        .where("url NOT LIKE '//%' AND url NOT LIKE '/%#{seeded_image_url}%'")
+        .exists?
     end
 
     def migrate_to_s3

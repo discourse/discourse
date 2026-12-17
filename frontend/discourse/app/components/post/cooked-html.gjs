@@ -16,6 +16,7 @@ import decorateQuoteHighlight from "discourse/lib/post-cooked-html-decorators/qu
 import decorateSearchHighlight from "discourse/lib/post-cooked-html-decorators/search-highlight";
 import decorateSelectionBarrier from "discourse/lib/post-cooked-html-decorators/selection-barrier";
 import decorateStatefulHtmlElements from "discourse/lib/post-cooked-html-decorators/stateful-html-elements";
+import decorateVideoPlayers from "discourse/lib/post-cooked-html-decorators/video-players";
 import DDecoratedHtml, {
   applyHtmlDecorators,
   NON_STREAM_HTML_DECORATOR,
@@ -32,6 +33,7 @@ const POST_COOKED_DECORATORS = [
   decorateSearchHighlight,
   decorateQuoteHighlight,
   decorateMentions,
+  decorateVideoPlayers,
 ];
 
 export const STREAM_HTML_DECORATOR = Symbol("stream-html-decorator");

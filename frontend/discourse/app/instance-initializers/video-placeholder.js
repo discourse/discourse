@@ -109,6 +109,10 @@ export default {
         );
 
         containers.forEach((container) => {
+          if (container.dataset.videoPlayerHydrated === "true") {
+            return;
+          }
+
           // Add video thumbnail image
           if (container.dataset.thumbnailSrc) {
             const thumbnail = new Image();
