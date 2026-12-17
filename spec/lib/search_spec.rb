@@ -630,6 +630,46 @@ RSpec.describe Search do
     expect { Search.execute("a" * 501) }.to raise_error(Discourse::InvalidParameters)
   end
 
+  it "limits search text by the operands ranked by PostgreSQL, not by Ruby word count" do
+    too_many = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+    allowed = (1..16).map { |number| "word#{number}-part#{number}" }.join(" ")
+
+    expect(too_many.scan(/[[:alnum:]]+/).length).to eq(34)
+    expect { Search.execute(too_many) }.to raise_error(Discourse::InvalidParameters)
+    expect { Search.execute(allowed) }.not_to raise_error
+  end
+
+  it "counts the operands of search text after unaccenting" do
+    SiteSetting.search_ignore_accents = true
+    term = (0...100).map { |index| (97 + index / 26).chr + (97 + index % 26).chr }.join("\u02D0")
+
+    expect(term.scan(/[[:alnum:]]+/).length).to eq(1)
+    expect { Search.execute(term) }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "rejects oversized terms in Search.ts_query" do
+    expect { Search.ts_query(term: "a" * Search::MAX_SEARCH_TERM_LENGTH) }.not_to raise_error
+    expect { Search.ts_query(term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)) }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+  end
+
+  it "neutralizes question marks and quotes produced by unaccenting in Search.ts_query" do
+    SiteSetting.search_ignore_accents = true
+
+    ["hello\u00BFworld", "hello\u2047world", "hello\uFF1Fworld"].each do |term|
+      sql = Search.ts_query(term: term)
+      expect(sql).not_to include("?")
+      expect { DB.query_single("SELECT (#{sql})::text") }.not_to raise_error
+    end
+
+    ["foo\u2019 | \u2019bar", "foo\u0149 | \u0149bar"].each do |term|
+      sql = Search.ts_query(term: term)
+      parsed = DB.query_single("SELECT (#{sql})::text").first
+      expect(parsed).not_to include("|")
+    end
+  end
+
   it "does not search when the search term is too small" do
     search = Search.new("evil", min_search_term_length: 5)
     search.execute
