@@ -16,6 +16,7 @@ import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges"
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
+import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
@@ -93,6 +94,10 @@ const ADMIN_IA_FORMS = {
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "branding/color-palettes": {
     component: AdminFeatureColorPalettes,
+    embedsPage: true,
+  },
+  "composer/form-templates": {
+    component: AdminFeatureFormTemplates,
     embedsPage: true,
   },
   "discussion/posting": { component: AdminHeatPresets },
