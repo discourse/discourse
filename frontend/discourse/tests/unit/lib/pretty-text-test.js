@@ -2036,7 +2036,9 @@ var bar = 'bar';
       },
     };
 
-    const perSegmentEngine = build(deepMerge(rawOpts, perSegmentBudgetOpts));
+    const perSegmentEngine = build(
+      deepMerge({}, rawOpts, perSegmentBudgetOpts)
+    );
     const manyBooks = perSegmentEngine.cook(
       `${Array(60).fill("book").join(" ")} :heart: ${Array(60).fill("book").join(" ")}`
     );
@@ -2055,7 +2057,7 @@ var bar = 'bar';
     );
 
     const overlappingEmojiEngine = build(
-      deepMerge(rawOpts, {
+      deepMerge({}, rawOpts, {
         watchedWordsReplace: {
           "(?:\\W|^)(I love :heart:)(?=\\W|$)": {
             regexp: "I love :heart:",
@@ -2089,6 +2091,63 @@ var bar = 'bar';
     const trailingWave = overlappingEmojiEngine.cook(`${phrases} :wave:`);
     assert.true(trailingWave.endsWith(" hello</p>"));
     assert.strictEqual(trailingWave.match(/title=":star:"/g)?.length, 51);
+
+    const rewindOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(great :heart:)(?=\\W|$)": {
+            regexp: "great :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:heart: :heart:)(?=\\W|$)": {
+            regexp: ":heart: :heart:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great :smile: now)(?=\\W|$)": {
+            regexp: "great :smile: now",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(now now)(?=\\W|$)": {
+            regexp: "now now",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(okay soon)(?=\\W|$)": {
+            regexp: "okay soon",
+            replacement: "good",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(soon :wave: soon)(?=\\W|$)": {
+            regexp: "soon :wave: soon",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const emojiPair = rewindOverlapEngine.cook("great :heart: :heart: :heart:");
+    assert.strictEqual(emojiPair.match(/title=":star:"/g)?.length, 1);
+    assert.strictEqual(emojiPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(emojiPair.includes('title=":heart:"'));
+
+    const emojiThenTextPair = rewindOverlapEngine.cook(
+      "great :smile: now now now"
+    );
+    assert.strictEqual(emojiThenTextPair.match(/title=":star:"/g)?.length, 1);
+    assert.strictEqual(emojiThenTextPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(emojiThenTextPair.includes("now"));
+
+    const textThenEmojiPair = rewindOverlapEngine.cook(
+      "okay soon :wave: soon :wave: soon"
+    );
+    assert.true(textThenEmojiPair.startsWith("<p>good <img "));
+    assert.strictEqual(textThenEmojiPair.match(/title=":wave:"/g)?.length, 1);
+    assert.strictEqual(textThenEmojiPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(textThenEmojiPair.includes("soon"));
   });
 
   test("watched words replace with bad regex", function (assert) {
