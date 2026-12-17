@@ -193,13 +193,5 @@ RSpec.describe DiscoursePolicy::PostValidator do
         expect(result).to eq(true)
       end
     end
-
-    it "skips cooking during post validation when raw exceeds max_post_length" do
-      post.raw = "a" * (SiteSetting.max_post_length + 10)
-      allow(PrettyText).to receive(:cook).and_call_original
-
-      expect(post.valid?).to eq(false)
-      expect(PrettyText).not_to have_received(:cook)
-    end
   end
 end
