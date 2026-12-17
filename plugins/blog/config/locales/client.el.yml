@@ -33,7 +33,6 @@ el:
         edit: Επεξεργασία
         activate: Ενεργοποίηση
         preview: Προεπισκόπηση
-        customize: Προσαρμογή
         import: Εισαγωγή
         export: Εξαγωγή
         active: Ενεργό
@@ -48,7 +47,7 @@ el:
           body: κύριο μέρος
           author: συντάκτης
           tags: ετικέτες
-        settings_button: Ρυθμίσεις
+        settings: Ρυθμίσεις
       review:
         create: Δημιουργία συνδέσμου
         copy: Αντιγραφή
@@ -72,7 +71,11 @@ el:
       pages: Σελίδες
       preview: Προεπισκόπηση
       article_settings:
+        kind: Τύπος
         kind_page: Σελίδα
+        tab_general: Γενικά
+        tab_seo: SEO
+      path: URL
       author: Συντάκτης
       unpublish: Κατάργηση δημοσίευσης
       appearance_link: Εμφάνιση

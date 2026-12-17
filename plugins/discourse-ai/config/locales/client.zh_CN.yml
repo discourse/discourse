@@ -319,6 +319,7 @@ zh_CN:
         custom_instructions: "自定义指令"
         outcome_not_spam: "非垃圾信息"
         outcome_spam: "垃圾内容"
+        outcome_inappropriate: "不当言论"
       review_bulk:
         title: "AI 建议"
         apply:

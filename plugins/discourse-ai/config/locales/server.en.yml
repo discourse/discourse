@@ -216,7 +216,8 @@ en:
     ai_translation_enabled: "Enable the AI translation feature"
     ai_reviewable_action_suggestions_enabled: "Generate action suggestions for pending review queue items."
     ai_reviewable_action_decision_model: "The model receives pending items, including flagged private content. For replies, it may also receive public excerpts from the same topic. AI audit logs can retain these excerpts. Leave blank to disable."
-    ai_reviewable_action_min_confidence: "At 0.90, either verdict needs 90% confidence. A penalty must independently meet the same minimum."
+    ai_reviewable_detection_min_confidence: "How confident AI must be that the reported issue is present or absent. For example, 0.85 means 85% confidence."
+    ai_reviewable_action_min_confidence: "How confident AI must be in a specific moderation action before recommending it."
     ai_reviewable_action_custom_instructions: "For future scans. Example: Members often paste translated drafts. Fast typing alone is not spam."
     ai_dsa_classification_decision_model: "Choose the model used to suggest community rules and categories during DSA classification. Leave blank to disable suggestions."
     ai_translation_locale_detector_decision_model: "Decision model that detects the language of content before it is translated. Content in a language it cannot place confidently is left to the locale detector agent. Leave blank to detect every language with the agent."
@@ -469,7 +470,9 @@ en:
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
+        get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
+        list_latest_posts: "List latest posts"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1052,10 +1055,18 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_get_post_replies:
+          read_private:
+            name: "Read private"
+            description: "Include replies the requester can see. The agent can use private results in shared conversations."
         discourse_get_topic_view_stats:
           read_private:
             name: "Read private"
             description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1149,7 +1160,9 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_get_post_replies: "Get post replies"
         discourse_get_topic_view_stats: "Get topic view stats"
+        discourse_list_latest_posts: "List latest posts"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1235,7 +1248,9 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
+        discourse_list_latest_posts: "List the newest posts on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1303,7 +1318,9 @@ en:
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Got the replies around post %{post_id}"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
+        discourse_list_latest_posts: "Listed the newest posts"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1634,6 +1651,8 @@ en:
       list_mcp_activity:
         errors:
           not_allowed: "Only administrators can view AI agent activity."
+      mcp_tool:
+        invalid_arguments: "The tool arguments are not valid: %{problems}"
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."

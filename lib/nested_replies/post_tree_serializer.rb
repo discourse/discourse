@@ -38,6 +38,7 @@ module NestedReplies
       post.topic = @topic
       serializer = PostSerializer.new(post, scope: @guardian, root: false)
       serializer.topic_view = @topic_view
+      serializer.base_can_act_opts = base_can_act_opts if @topic_view
       serializer.notice_created_by_users = post_notice_created_by_users if @guardian.is_staff?
       json = serializer.as_json
 
@@ -100,9 +101,19 @@ module NestedReplies
       end
     end
 
+    def base_can_act_opts
+      @base_can_act_opts ||=
+        PostStreamSerializerMixin.build_base_can_act_opts(@topic_view, @guardian)
+    end
+
     def topic_view_json
       @topic_view_json ||=
-        TopicViewSerializer.new(@topic_view, scope: @guardian, root: false).as_json
+        TopicViewSerializer.new(
+          @topic_view,
+          scope: @guardian,
+          root: false,
+          skip_post_stream: true,
+        ).as_json
     end
 
     def post_notice_created_by_users

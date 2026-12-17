@@ -4524,15 +4524,8 @@ tr_TR:
           edit_post: "Gönderiyi düzenle"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "Satır içi eklemeler ve çıkarmalarla işlenmiş çıktıyı göster"
-            button: "HTML"
-          side_by_side:
-            title: "Oluşturulan çıktı farklarını yan yana göster"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Ham kaynak farklarını yan yana göster"
-            button: "Ham"
+          content: "İçerik"
+          raw: "Ham"
       raw_email:
         displays:
           raw:
@@ -4654,8 +4647,6 @@ tr_TR:
         icon_required: "Simge seçin."
         groups_required: "Bu onay modu için en az bir grup seçin."
       name: "Kategori adı"
-      description_mode:
-        simple: "Basit mod"
       icon_search_placeholder: "Ara…"
       description: "Açıklama"
       logo: "Kategori logosu görüntüsü"
@@ -8083,9 +8074,15 @@ tr_TR:
               description: "Giriş alanları için beklenen giriş türünü belirtebilirsiniz (metin|e-posta|tarih|numara|url|tel|renk)"
         preview_modal:
           title: "Şablonu ön izle"
-        localizations:
-          title: "Çeviriler"
-          unknown_source_language: "Bilinmeyen"
+        tabs:
+          template: "Şablon"
+          translations: "Çeviriler"
+        translations:
+          kinds:
+            description: "Açıklama"
+            choice: "Seçenek"
+          save: "Çeviriyi kaydet"
+          preview: "Ön izle"
         field_placeholders:
           validations: "doğrulamaları buraya girin"
           id: "buraya-kimlik-girin"

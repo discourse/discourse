@@ -248,6 +248,7 @@ zh_TW:
         custom_instructions: "自訂指令"
         outcome_not_spam: "非垃圾資訊"
         outcome_spam: "垃圾資訊"
+        outcome_inappropriate: "不當內容"
       review_bulk:
         refresh: "重新整理"
         columns:

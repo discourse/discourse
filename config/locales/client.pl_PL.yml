@@ -5741,15 +5741,8 @@ pl_PL:
           edit_post: "Edytuj wpis"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Pokaż opublikowaną wersję wraz z elementami dodanymi i usuniętymi w treści."
-            button: "HTML"
-          side_by_side:
-            title: "Pokaż wersje opublikowane do porównania obok siebie."
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Pokaż porównanie źródeł w formie tekstowej obok siebie"
-            button: "Źródło"
+          content: "Treść"
+          raw: "Źródło"
       raw_email:
         displays:
           raw:
@@ -5895,15 +5888,14 @@ pl_PL:
       name: "Nazwa kategorii"
       name_and_style: "Nazwa kategorii i styl"
       description_mode:
-        topic: "Tryb tematyczny"
-        simple: "Tryb prosty"
-        topic_help: "Użyj dedykowanego tematu „O nas” jako opisu kategorii. Najlepiej sprawdza się w przypadku dłuższych opisów, w których możesz chcieć dodać dyskusję i inne funkcje tematu."
-        simple_help: "Wpisz opis kategorii bezpośrednio w tych ustawieniach. Najlepiej nadaje się do krótkich opisów, które nie wymagają dedykowanego tematu."
-        topic_after_create: "Po utworzeniu tej kategorii zostaniesz przeniesiony do tematu „O nas”, gdzie będziesz mógł wpisać swój opis."
-        topic_after_save: "Po zapisaniu tej kategorii zostanie utworzony temat „O nas”."
+        topic: "O temacie"
+        simple: "Krótki opis"
+        topic_help: "Pierwszy akapit tematu „O mnie” stanowi krótki opis kategorii. Pozostałą część możesz wykorzystać na szczegółowe wskazówki, obrazy lub inne elementy tematu."
+        topic_after_create: "Po utworzeniu kategorii otwiera się nowy, przypięty temat „O tej kategorii”, który możesz edytować. Pierwszy akapit stanowi krótki opis kategorii. Pozostałą część możesz wykorzystać na szczegółowe wytyczne, obrazy lub inne elementy tematu."
+        topic_after_save: "Po zapisaniu kategorii Discourse tworzy przypięty temat „O tej kategorii”, który możesz edytować. Pierwszy akapit staje się krótkim opisem kategorii. Pozostałą część możesz wykorzystać na szczegółowe wytyczne, obrazy lub inne elementy tematu."
         edit_topic: "Edytuj temat „O nas”"
         editor_label: "Opis kategorii"
-        placeholder: "Napisz krótki opis swojej kategorii i wskazówki dotyczące jej wykorzystania. Opis pojawi się w obszarze wyboru kategorii."
+        placeholder: "Napisz krótki opis swojej kategorii…"
       choose_style: "Wybierz styl kategorii (aktualnie %{style})"
       choose_style_with_icon: "Wybierz styl kategorii (aktualnie ikona %{name})"
       choose_style_with_emoji: "Wybierz styl kategorii (aktualnie emoji %{name})"
@@ -10439,6 +10431,12 @@ pl_PL:
       form_templates:
         nav_title: "Szablony"
         title: "Szablony formularzy"
+        back: "Powrót do szablonów formularzy"
+        translation_removal_confirm:
+          one: "Ta zmiana usuwa %{count} tłumaczenie (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          few: "Ta zmiana usuwa %{count} tłumaczenia (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          many: "Ta zmiana usuwa %{count} tłumaczeń (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          other: "Ta zmiana usuwa %{count} tłumaczeń (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
         help: "Utwórz strukturę szablonu formularza, której można używać do tworzenia nowych tematów."
         new_template: "Nowy szablon"
         list_table:
@@ -10509,20 +10507,35 @@ pl_PL:
               description: "W przypadku pól wejściowych można określić typ danych wejściowych, których należy się spodziewać (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Podgląd szablonu"
-        localizations:
-          title: "Tłumaczenia"
-          description: "Przetłumacz tekst, który użytkownicy widzą podczas wypełniania tego formularza. Struktura formularza i wynikowy post nadal korzystają z szablonu źródłowego."
-          source_language: "Język źródłowy"
-          source_language_description: "Przed dodaniem tłumaczeń wybierz język szablonu formularza powyżej."
-          unknown_source_language: "Nieznane"
+        tabs:
+          template: "Szablon"
+          translations: "Tłumaczenia"
+        translations:
+          description: "Przetłumacz tekst, który ludzie widzą po wypełnieniu tego formularza. Każda kategoria korzystająca z tego formularza wyświetla tłumaczenia."
+          source_language: "Język oryginalny"
           language: "Język tłumaczenia"
-          translation_text: "Przetłumaczony tekst (JSON)"
-          instructions: "Nowe tłumaczenia zaczynają się od tekstu z szablonu źródłowego. Zastąp wartości tekstowe swoimi tłumaczeniami, ale zachowaj identyfikatory pól i klucze wyboru bez zmian. Usuń wszystkie wpisy, które chcesz pozostawić w języku źródłowym."
-          add: "Dodaj tłumaczenie"
-          remove: "Usuń tłumaczenie"
-          invalid_language: "Wybierz język tłumaczenia inny niż język źródłowy."
-          duplicate_language: "Ten język już ma tłumaczenie."
-          invalid_translations: "Wprowadź obiekt JSON z identyfikatorami pól i niepustym przetłumaczonym tekstem. Użyj opcji Usuń tłumaczenie, aby usunąć istniejące tłumaczenie."
+          choose_language: "Wybierz język"
+          locale_progress: "%{language} (przetłumaczono %{translated} z %{total})"
+          locale_needs_review:
+            one: "%{language} (%{count} tłumaczenie wymaga przeglądu)"
+            few: "%{language} (%{count} tłumaczenia wymagają przeglądu)"
+            many: "%{language} (%{count} tłumaczeń wymaga przeglądu)"
+            other: "%{language} (%{count} tłumaczeń wymaga przeglądu)"
+          hint: "Pozostaw pole tłumaczenia puste, aby wyświetlić tekst oryginalny."
+          name_section: "Nazwa formularza"
+          kinds:
+            label: "Etykieta"
+            description: "Opis"
+            placeholder: "Symbol zastępczy"
+            none_label: "Tekst, gdy nic nie jest zaznaczone"
+            choice: "Opcja"
+          original_changed: "Oryginał uległ zmianie po przetłumaczeniu. Poprzedni oryginał brzmiał „%{previous}”. Zaktualizuj tłumaczenie lub je zachowaj."
+          keep: "Zachowaj tłumaczenie"
+          save: "Zapisz tłumaczenie"
+          saved: "Tłumaczenie zapisane"
+          preview: "Podgląd"
+          delete: "Usuń tłumaczenie"
+          delete_confirm: "Chcesz usunąć tłumaczenie tego formularza na język %{language}?"
         field_placeholders:
           validations: "tutaj wprowadź walidacje"
           id: "wpisz-id-tutaj"

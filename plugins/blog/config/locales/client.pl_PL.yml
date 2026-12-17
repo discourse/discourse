@@ -27,7 +27,6 @@ pl_PL:
         go_to_editor: Przejdź do edytora
         view_blog: Zobacz blog
         open_blog: Otwórz blog
-        safe_mode: Otwórz bez kodu niestandardowego
         blog_title: Nazwa bloga
         tagline: Slogan
         accent: Kolor akcentowy
@@ -157,7 +156,6 @@ pl_PL:
         theme_actions: Działania związane z motywem
         local_edits_badge: Lokalne edycje
         preset_description: W zestawie z blogiem
-        customize: Wygląd
         customized_theme_name: "%{name} (niestandardowe)"
         new_theme_name: Nowy motyw bloga
         start_from: Zacznij od
@@ -221,7 +219,6 @@ pl_PL:
         last_published: "Ostatnio opublikowano %{date}"
         unpublished_notice: Dyskusja publiczna pozostaje otwarta
         preview: Podgląd
-        preview_scheduled: Podgląd zaplanowanej wersji
         share_for_review: Utwórz link do podglądu
         share_for_review_hint: Zbierz prywatne opinie na temat projektu
         publish_changes: Opublikuj zmiany
@@ -266,9 +263,7 @@ pl_PL:
         show_diff: Pokaż różnicę
         hide_diff: Ukryj różnice
         diff_error: Zmiana jest zbyt duża, aby wyświetlić ją jako różnicę. Zamiast tego użyj podglądu.
-        settings: Ustawienia artykułu
-        page_settings: Ustawienia strony
-        settings_button: Ustawienia
+        settings: Ustawień
         feedback:
           none: Brak jeszcze prywatnych opinii
           show: Pokaż opinie
@@ -368,16 +363,15 @@ pl_PL:
       load_more: Załaduj więcej
       unpublish_confirm: Usunąć ten artykuł z bloga? Temat i odpowiedzi na niego pozostaną publiczne w społeczności. Istniejących kopii w kanałach i wyszukiwarkach nie da się przywrócić.
       article_settings:
+        kind: Typ
         kind_article: Artykuł
         kind_page: Strona
-        search: Wyszukiwarki
-        options: Autorzy i opcje
+        tab_general: Ogólne
+        tab_seo: SEO
         discard_confirm: Odrzucić niezapisane zmiany?
       blog_field: Blog
       blog_field_hint: Dopóki artykuł nie zostanie po raz pierwszy opublikowany, może zostać przeniesiony na inny blog.
-      path: Ścieżka artykułu
-      path_hint: Aktualizacje dostosowują się do tytułu do momentu opublikowania.
-      path_hint_dated: Aktualizacje mają na celu dopasowanie tytułu i daty do momentu publikacji.
+      path: Adres URL
       excerpt: Fragment
       excerpt_hint: Krótkie wprowadzenie do kart artykułów i podglądów wyszukiwania.
       cover: Obraz okładki
@@ -392,8 +386,6 @@ pl_PL:
       meta_description_hint: Wyświetlają się podsumowania wyszukiwarek i podglądy linków.
       canonical_url: Kanoniczny adres URL
       canonical_url_hint: Oryginalny adres URL, jeśli ten artykuł został opublikowany po raz pierwszy gdzie indziej.
-      date: Data publikacji
-      date_hint: Pozostaw puste, aby użyć daty pierwszej publikacji. Daty podane są w formacie UTC.
       featured: Funkcja na stronie głównej
       save: Zapisz ustawienia
       unpublish: Cofnij publikację

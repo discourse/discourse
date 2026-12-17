@@ -18,7 +18,6 @@ id:
         column_category: Kategori
         column_status: Status
         edit: Ubah
-        customize: Sesuaikan
         export: Ekspor
         active: Aktif
   js:
@@ -31,7 +30,7 @@ id:
           body: konten
           author: pengarang
           tags: label
-        settings_button: Pengaturan
+        settings: Pengaturan
       review:
         copy: Salin
         open: Buka
@@ -47,4 +46,7 @@ id:
         title: Judul
       all: Semua
       drafts: Konsep
+      article_settings:
+        kind: Tipe
+        tab_general: Umum
       author: Pengarang

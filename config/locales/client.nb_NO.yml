@@ -3600,15 +3600,7 @@ nb_NO:
           edit_post: "Rediger innlegg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis endelig tekst med endringene der de er gjort"
-            button: "HTML"
-          side_by_side:
-            title: "Vis endringer i endelig tekst side ved side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis diff for kilderåtekst side ved side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3692,8 +3684,6 @@ nb_NO:
       save_error: Det oppstod en feil ved lagrinen av denne kategorien.
       validations:
         icon_required: "Velg et ikon."
-      description_mode:
-        simple: "Enkel modus"
       icon_search_placeholder: "Søk…"
       description: "Beskrivelse"
       background_color: "Farge"
@@ -5489,9 +5479,13 @@ nb_NO:
               key: "største"
             type:
               key: "type"
-        localizations:
-          title: "Oversettelser"
-          unknown_source_language: "Ukjent"
+        tabs:
+          template: "Mal"
+          translations: "Oversettelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+          preview: "Forhåndsvis"
       impersonate:
         title: "Fremstå som"
         help: "Bruk dette verktøyet for å fremstå som en annen bruker for feilsøking. Du må logge ut når du er ferdig."

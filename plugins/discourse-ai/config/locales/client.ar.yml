@@ -247,6 +247,7 @@ ar:
         custom_instructions: "التعليمات المُخصَّصة"
         outcome_not_spam: "غير عشوائي"
         outcome_spam: "عشوائي"
+        outcome_inappropriate: "غير لائق"
       review_bulk:
         refresh: "تحديث"
         columns:

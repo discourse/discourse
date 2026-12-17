@@ -4719,15 +4719,8 @@ cs:
           edit_post: "upravit příspěvek"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vykreslený příspěvek se změnami zobrazenými v textu"
-            button: "HTML"
-          side_by_side:
-            title: "Zobrazit rozdíly mezi vykreslenými příspěvky vedle sebe"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Zobrazení rozdílů zdrojového kódu vedle sebe"
-            button: "Zdroj"
+          content: "Obsah"
+          raw: "Zdroj"
       raw_email:
         displays:
           raw:
@@ -4838,8 +4831,6 @@ cs:
       validations:
         icon_required: "Vyberte ikonu."
       name: "Název kategorie"
-      description_mode:
-        simple: "Jednoduchý mód"
       icon_search_placeholder: "Vyhledat..."
       description: "Popis"
       logo: "Obrázek loga kategorie"
@@ -8312,9 +8303,15 @@ cs:
               description: "Pro vstupní pole můžete zadat typ vstupu, který by měl být očekáván (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Náhled šablony"
-        localizations:
-          title: "Překlady"
-          unknown_source_language: "Neznámá"
+        tabs:
+          template: "Šablona"
+          translations: "Překlady"
+        translations:
+          kinds:
+            description: "Popis"
+            choice: "Možnost"
+          save: "Uložit překlad"
+          preview: "Náhled"
         field_placeholders:
           validations: "zde zadejte validace"
           id: "zadejte-id-zde"

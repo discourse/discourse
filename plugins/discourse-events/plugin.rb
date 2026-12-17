@@ -314,7 +314,9 @@ after_initialize do
   require_relative "jobs/regular/discourse_post_event/warm_event_onebox"
   require_relative "jobs/regular/discourse_post_event/warm_livestream_onebox"
   require_relative "jobs/regular/discourse_post_event/warm_recording_onebox"
+  require_relative "jobs/regular/discourse_post_event/refresh_event_oneboxes"
   require_relative "jobs/regular/discourse_post_event/publish_livestream_chat_transcript"
+  require_relative "jobs/onceoff/backfill_event_oneboxes"
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"
@@ -322,6 +324,7 @@ after_initialize do
   require_relative "lib/discourse_events/events/agenda"
   require_relative "lib/discourse_events/events/onebox_data"
   require_relative "lib/discourse_events/events/onebox_occurrence"
+  require_relative "lib/discourse_events/events/stored_onebox_policy"
   require_relative "lib/discourse_events/events/parser"
   require_relative "lib/discourse_events/events/validator"
   require_relative "lib/discourse_events/events/export_csv_controller_extension"
@@ -901,6 +904,12 @@ after_initialize do
     end
 
     ids
+  end
+
+  on(:site_setting_changed) do |name|
+    if DiscourseEvents::Events::StoredOneboxPolicy::SETTINGS.include?(name)
+      Jobs.enqueue(:refresh_event_oneboxes)
+    end
   end
 
   on(:site_setting_changed) do |name, old_val, new_val|

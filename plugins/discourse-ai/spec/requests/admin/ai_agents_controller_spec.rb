@@ -683,14 +683,6 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
     it "includes token cost and on-demand eligibility for custom tools" do
       tool = Fabricate(:ai_tool, enabled: true, script: "function invoke() { return 'test'; }")
-      prompt_tool =
-        Fabricate(
-          :ai_tool,
-          enabled: true,
-          name: "Prompt context",
-          tool_name: "prompt_context",
-          script: "function customContext() { return 'Context'; }",
-        )
 
       get "/admin/plugins/discourse-ai/ai-agents.json"
       expect(response).to be_successful
@@ -700,7 +692,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         "token_count" => be_a(Integer).and(be_positive),
         "deferable" => true,
       )
-      expect(tools["custom-#{prompt_tool.id}"]).to include("deferable" => false)
+      expect(tools["Search"]).to include("deferable" => false)
     end
 
     it "sideloads llms" do

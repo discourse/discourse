@@ -2328,13 +2328,6 @@ sr:
           previous: "Prethodna revizija"
           next: "Sedeća revizija"
           last: "Poslednja revizija"
-        displays:
-          inline:
-            title: "Prikaži izvedeni ispis s dodavanjima i oduzimanjima u liniji."
-          side_by_side:
-            title: "Prikaži izračunate odlazne podatke s razlikama nasuprot."
-          side_by_side_markdown:
-            title: "Prikaži razlike u sirovom izvoru jednu nasuprot druge."
       bookmarks:
         name: "Ime foruma"
       filtered_replies:
@@ -3660,8 +3653,9 @@ sr:
               key: "potrebno"
             type:
               key: "tip"
-        localizations:
-          unknown_source_language: "Nepoznato"
+        translations:
+          kinds:
+            description: "Opis"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavite kao određeni korisnički nalog za potrebe ispravljanja grešaka. Moraćete se odjaviti kad završite."

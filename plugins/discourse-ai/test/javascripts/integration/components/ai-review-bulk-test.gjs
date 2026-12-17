@@ -1,16 +1,22 @@
 import { tracked } from "@glimmer/tracking";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import ReviewableBundledAction from "discourse/components/reviewable-bundled-action";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { APPROVED, PENDING } from "discourse/models/reviewable";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { formatConfidence } from "discourse/plugins/discourse-ai/discourse/components/ai-review-assessment";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
+import AiReviewAssessment, {
+  formatConfidence,
+} from "discourse/plugins/discourse-ai/discourse/components/ai-review-assessment";
 import AiReviewBulk from "discourse/plugins/discourse-ai/discourse/components/ai-review-bulk";
 import AiSuggestedAction from "discourse/plugins/discourse-ai/discourse/connectors/reviewable-before-actions/ai-suggested-action";
+import aiReviewableStatus from "discourse/plugins/discourse-ai/discourse/initializers/ai-reviewable-status";
 
 const mk = (id, username, assessment, action, blocked_reason) => ({
   id,
@@ -92,10 +98,8 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
       },
     };
     await settled();
-    assert.dom(".ai-review-assessment__badge").hasText("Action uncertain");
-    assert
-      .dom(".ai-review-assessment__meta")
-      .hasText("Spam 98.2% · Action 64%");
+    assert.dom(".ai-review-assessment__badge").hasText("Likely spam · 98.2%");
+    assert.dom(".ai-review-assessment__meta").hasText("Action uncertain · 64%");
     assert.dom(".ai-review-assessment__instructions").exists();
     assert.dom("button.ai-suggested-action").doesNotExist();
 
@@ -107,6 +111,48 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
     rev.value = { status: APPROVED, version: 0, ai_assessment: assessment };
     await settled();
     assert.dom(".ai-review-assessment").doesNotExist();
+  });
+
+  test("shows the reported issue independently of the action confidence", async function (assert) {
+    const assessment = tracked({
+      outcome: "uncertain",
+      verdict: "inappropriate",
+      confidence: 0.932,
+      action_confidence: 0.607,
+      detail: "action_uncertain",
+      ranked_action_label: "Edit post",
+    });
+    await render(
+      <template>
+        <AiReviewAssessment @assessment={{assessment.value}} />
+      </template>
+    );
+    assert
+      .dom(".ai-review-assessment__badge")
+      .hasText("Likely inappropriate · 93.2%");
+    assert.dom(".ai-review-assessment__meta").hasText("Edit post: 60.7%");
+
+    assessment.value = {
+      outcome: "other",
+      verdict: "on_topic",
+      confidence: 0.92,
+      action_confidence: 0.75,
+    };
+    await settled();
+    assert.dom(".ai-review-assessment__badge").hasText("On-topic");
+    assert.dom(".ai-review-assessment__meta").hasText("92% · Action 75%");
+
+    assessment.value = {
+      outcome: "uncertain",
+      verdict: "off_topic",
+      confidence: 0.72,
+      detail: "weak_verdict",
+    };
+    await settled();
+    assert.dom(".ai-review-assessment__badge").hasText("Uncertain");
+    assert
+      .dom(".ai-review-assessment__meta")
+      .hasText("Off-topic 72% · Below threshold");
   });
 
   test("bulk defaults, conflicts, confirm, PUT marker, and state retention", async function (assert) {
@@ -180,5 +226,61 @@ module("Integration | Component | AiReviewBulk", function (hooks) {
       ["5", "105"],
       ["2", "102"],
     ]);
+  });
+
+  test("ranks the manual dropdown without enabling an AI action", async function (assert) {
+    aiReviewableStatus.initialize(this.owner);
+    const actions = ["hide", "delete", "keep", "edit"].map((action_name) => ({
+      action_name,
+      label: action_name,
+    }));
+    const reviewable = {
+      status: PENDING,
+      version: 0,
+      bundled_actions: [{ label: "Yes", actions }],
+      ai_assessment: {
+        version: 0,
+        outcome: "uncertain",
+        detail: "action_uncertain",
+        verdict: "spam",
+        confidence: 0.862,
+        action_confidence: 0.545,
+        ranked_action_label: "Delete post",
+        action_probabilities: { hide: 0.32, delete: 0.545, keep: 0 },
+      },
+    };
+    const [bundle] = applyValueTransformer(
+      "reviewable-primary-bundles",
+      reviewable.bundled_actions,
+      { reviewable }
+    );
+    let performed;
+    const perform = (action) => (performed = action);
+
+    await render(
+      <template>
+        <AiSuggestedAction
+          @outletArgs={{hash performAction=perform reviewable=reviewable}}
+        />
+        <ReviewableBundledAction
+          @bundle={{bundle}}
+          @performAction={{perform}}
+        />
+      </template>
+    );
+
+    assert.dom(".ai-review-assessment__badge").hasText("Likely spam · 86.2%");
+    assert.dom(".ai-review-assessment__meta").hasText("Delete post: 54.5%");
+    assert.dom("button.ai-suggested-action").doesNotExist();
+
+    const dropdown = selectKit(".reviewable-action-dropdown.hide");
+    await dropdown.expand();
+    const rows = findAll(".reviewable-action-dropdown .select-kit-row");
+    assert.dom(rows[0]).hasText("delete 54.5%");
+    assert.dom(rows[1]).hasText("hide 32.0%");
+    assert.dom(rows[2]).hasText("keep 0.0%");
+    assert.dom(rows[3]).hasText("edit");
+    await dropdown.selectRowByValue("delete");
+    assert.strictEqual(performed, actions[1]);
   });
 });

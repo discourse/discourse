@@ -54,6 +54,7 @@ ug:
     discourse_ai:
       review_assessment:
         outcome_spam: "ئەخلەت خەت"
+        outcome_inappropriate: "نامۇۋاپىق"
       review_bulk:
         refresh: "يېڭىلا"
         columns:
