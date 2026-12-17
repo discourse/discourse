@@ -7,6 +7,10 @@ import {
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
 import {
+  resetAdminIaRouter,
+  setAdminIaRouter,
+} from "discourse/admin/lib/admin-ia-routes";
+import {
   allToggleSettings,
   toggleSettingFor,
 } from "discourse/admin/lib/admin-ia-toggles";
@@ -38,7 +42,10 @@ const polls = (section = "talk-together") => ({
 });
 
 module("Unit | Lib | admin IA registry", function (hooks) {
-  hooks.afterEach(() => resetAdminFeatures());
+  hooks.afterEach(() => {
+    resetAdminFeatures();
+    resetAdminIaRouter();
+  });
 
   test("core tabs take their settings from site_settings.yml placements", function (assert) {
     PreloadStore.store("adminTabSettings", {
@@ -324,5 +331,24 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ["report"]
     );
     PreloadStore.remove("adminFeatures");
+  });
+
+  test("plugin tabs whose route isn't loaded are left out", function (assert) {
+    const feature = polls();
+    feature.tabs[1].plugin = "poll";
+    addAdminFeature(feature);
+    setAdminIaRouter({
+      urlFor(route) {
+        if (route === "adminPlugins.show.poll-reports") {
+          throw new Error(`There is no route named ${route}`);
+        }
+      },
+    });
+
+    const item = findAdminIaItem("talk-together", "polls");
+    assert.deepEqual(
+      item.tabs.map((tab) => tab.id),
+      ["settings"]
+    );
   });
 });

@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
+import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
@@ -30,6 +31,7 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   activate() {
+    setAdminIaRouter(this.router);
     if (this.#usesNewNavigation) {
       this.adminFeaturesFavorites.load();
       this.adminFeaturesHistory.load();

@@ -10,7 +10,7 @@ RSpec.describe SiteSetting, ".live_file_transfer_max_size_mb" do
       "max" => 102_400,
       "client" => true,
       "depends_on" => ["live_enabled"],
-      "admin_tab" => "live/live-rooms",
+      "admin_tab" => "live/settings",
     )
     expect(SiteSetting.live_file_transfer_max_size_mb).to eq(100)
     expect(

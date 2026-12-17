@@ -1,6 +1,7 @@
 // Spike: the admin IA registry, including features plugins added with
 // `api.addAdminFeature`.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
@@ -71,6 +72,10 @@ function withModeratorShortcuts(sections) {
   );
 }
 
+function withoutUnloadedTabs(item) {
+  return item.tabs ? { ...item, tabs: item.tabs.filter(tabRouteLoaded) } : item;
+}
+
 export function adminIaSections() {
   const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
@@ -79,7 +84,9 @@ export function adminIaSections() {
         after,
         entry: item,
       }))
-    ).filter((item) => item.shortcut || item.tabs.length);
+    )
+      .map(withoutUnloadedTabs)
+      .filter((item) => item.shortcut || item.tabs.length);
 
     return {
       ...localizeAdminIaSection(section),
