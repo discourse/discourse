@@ -17,6 +17,17 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     server.get("/admin/features/explore.json", () =>
       helper.response({ suggestions: [] })
     );
+    server.get("/admin/features/history.json", () =>
+      helper.response({ visits: [] })
+    );
+    server.post("/admin/features/history.json", () => helper.response({}));
+    server.get("/admin/features/favorites.json", () =>
+      helper.response({ pages: [] })
+    );
+    server.post("/admin/features/favorites.json", (request) => {
+      const page = Object.fromEntries(new URLSearchParams(request.requestBody));
+      return helper.response({ pages: [page] });
+    });
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
@@ -130,7 +141,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("starring a feature adds it to Favorites in the sidebar", async function (assert) {
-    this.owner.lookup("service:admin-features-favorites").pages = [];
     await visit("/admin/features/appearance/branding/fonts");
     await click(".admin-feature-favorite");
 

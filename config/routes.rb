@@ -177,6 +177,13 @@ Discourse::Application.routes.draw do
       get "recent-changes" => "admin#index", :constraints => AdminConstraint.new
       get "features" => "staff#index", :constraints => html_only
       get "features/explore" => "features#explore", :constraints => AdminConstraint.new
+      get "features/history" => "features#history", :constraints => AdminConstraint.new
+      post "features/history" => "features#record_visit", :constraints => AdminConstraint.new
+      delete "features/history" => "features#clear_history", :constraints => AdminConstraint.new
+      get "features/favorites" => "features#favorites", :constraints => AdminConstraint.new
+      post "features/favorites" => "features#add_favorite", :constraints => AdminConstraint.new
+      put "features/favorites" => "features#reorder_favorites", :constraints => AdminConstraint.new
+      delete "features/favorites" => "features#remove_favorite", :constraints => AdminConstraint.new
       get "features/:section_id" => "staff#index", :constraints => html_only
       get "features/:section_id/:item_id" => "staff#index", :constraints => html_only
       get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => html_only

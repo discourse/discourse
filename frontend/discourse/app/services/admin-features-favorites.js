@@ -1,15 +1,24 @@
 import { tracked } from "@glimmer/tracking";
-import Service, { service } from "@ember/service";
+import Service from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 
-// Spike: the admin pages this admin starred, private to this browser.
+const URL = "/admin/features/favorites.json";
+
+// Spike: the admin pages this admin starred, stored per admin on the server.
 export default class AdminFeaturesFavorites extends Service {
-  @service currentUser;
-  @service keyValueStore;
+  @tracked pages = [];
 
-  @tracked pages = this.keyValueStore.getObject(this.#key) ?? [];
+  #loading;
 
-  get #key() {
-    return `admin_features_favorites_${this.currentUser?.id}`;
+  load() {
+    this.#loading ??= ajax(URL)
+      .then((result) => (this.pages = result.pages))
+      .catch((error) => {
+        this.#loading = null;
+        popupAjaxError(error);
+      });
+    return this.#loading;
   }
 
   has(url) {
@@ -17,9 +26,33 @@ export default class AdminFeaturesFavorites extends Service {
   }
 
   toggle({ url, title, icon }) {
-    this.pages = this.has(url)
-      ? this.pages.filter((page) => page.url !== url)
-      : [...this.pages, { url, title, icon }];
-    this.keyValueStore.setObject({ key: this.#key, value: this.pages });
+    return this.has(url)
+      ? this.#save(
+          this.pages.filter((page) => page.url !== url),
+          { type: "DELETE", data: { url } }
+        )
+      : this.#save([...this.pages, { url, title, icon }], {
+          type: "POST",
+          data: { url, title, icon },
+        });
+  }
+
+  reorder(urls) {
+    const byUrl = new Map(this.pages.map((page) => [page.url, page]));
+    return this.#save(urls.map((url) => byUrl.get(url)).filter(Boolean), {
+      type: "PUT",
+      data: { urls },
+    });
+  }
+
+  async #save(pages, options) {
+    const previous = this.pages;
+    this.pages = pages;
+    try {
+      this.pages = (await ajax(URL, options)).pages;
+    } catch (error) {
+      this.pages = previous;
+      popupAjaxError(error);
+    }
   }
 }

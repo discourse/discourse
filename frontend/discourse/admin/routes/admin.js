@@ -7,6 +7,7 @@ import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
+  @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service adminSidebarStateManager;
   @service currentUser;
@@ -17,11 +18,20 @@ export default class AdminRoute extends DiscourseRoute {
 
   @tracked initialSidebarState;
 
+  // Spike: History and Favorites for the `admin_new_navigation` upcoming change.
+  get #usesNewNavigation() {
+    return this.siteSettings.admin_new_navigation && this.currentUser?.admin;
+  }
+
   titleToken() {
     return i18n("admin_title");
   }
 
   activate() {
+    if (this.#usesNewNavigation) {
+      this.adminFeaturesFavorites.load();
+      this.adminFeaturesHistory.load();
+    }
     this.router.on("routeDidChange", this, this.recordVisit);
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
@@ -53,9 +63,8 @@ export default class AdminRoute extends DiscourseRoute {
     }
   }
 
-  // Spike: history for the `admin_new_navigation` upcoming change.
   recordVisit() {
-    if (!this.siteSettings.admin_new_navigation || !this.currentUser?.admin) {
+    if (!this.#usesNewNavigation) {
       return;
     }
     const page = pageForRoute(this.router.currentRoute);

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Spike: rule-based suggestions for the Explore tiles on the new admin Home.
+# Spike: Explore suggestions, History and Favorites for the new admin navigation.
 class Admin::FeaturesController < Admin::AdminController
   SUGGESTED_FEATURES = %i[chat_enabled solved_enabled discourse_reactions_enabled enable_badges]
   MIN_FAILED_SEARCHES = 2
@@ -11,7 +11,55 @@ class Admin::FeaturesController < Admin::AdminController
     render json: { suggestions: }
   end
 
+  def history
+    visits = AdminPageVisit.where(user: current_user).order(:id).last(AdminPageVisit::MAX_PER_USER)
+    render json: { visits: visits.map(&:as_page_json) }
+  end
+
+  def record_visit
+    AdminPageVisit.record!(current_user, page_params)
+    render json: success_json
+  end
+
+  def clear_history
+    AdminPageVisit.where(user: current_user).delete_all
+    render json: success_json
+  end
+
+  def favorites
+    render json: { pages: favorite_pages }
+  end
+
+  def add_favorite
+    pages = AdminFavoritePage.where(user: current_user)
+    unless pages.exists?(url: params[:url])
+      pages.create!(position: pages.maximum(:position).to_i + 1, **page_params)
+    end
+    render json: { pages: favorite_pages }
+  end
+
+  def remove_favorite
+    AdminFavoritePage.where(user: current_user, url: params.require(:url)).delete_all
+    render json: { pages: favorite_pages }
+  end
+
+  def reorder_favorites
+    AdminFavoritePage.reorder!(current_user, Array(params.require(:urls)))
+    render json: { pages: favorite_pages }
+  end
+
   private
+
+  def page_params
+    params.permit(:url, :title, :icon).to_h.symbolize_keys
+  end
+
+  def favorite_pages
+    AdminFavoritePage
+      .where(user: current_user)
+      .order(:position, :id)
+      .map { |page| page.as_page_json.except(:at) }
+  end
 
   def setup_wizard
     { kind: "setup_wizard" } if Wizard.user_requires_completion?(current_user)

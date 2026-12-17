@@ -57,7 +57,7 @@ describe "Admin new navigation" do
     try_until_success { expect(SiteSetting.title).to eq("Old title") }
   end
 
-  it "keeps a private history and favorites, shown on Home" do
+  it "keeps history and favorites per admin, shown on Home" do
     visit "/admin/features/appearance/branding/fonts"
     find(".admin-feature-favorite").click
     visit "/admin"

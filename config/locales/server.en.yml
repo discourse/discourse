@@ -1251,6 +1251,8 @@ en:
       > If you need help or have a suggestion, feel free to ask in %{feedback_category} or [contact the admins](%{base_path}/about).
 
   admin_quick_start_title: "Admin Guide: Getting Started"
+  admin_favorite_pages:
+    too_many: "You can star up to %{count} admin pages."
 
   topic_view_stats:
     invalid_date: "Date is in an invalid format, use YYYY-MM-DD"
