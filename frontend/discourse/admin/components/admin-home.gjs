@@ -4,24 +4,25 @@ import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import AdminHomeActions from "discourse/admin/components/admin-home-actions";
 import AdminSearch from "discourse/admin/components/admin-search";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
 // Spike: new features the admin hasn't opened yet.
 export function exploreSuggestions(visitedUrls, limit = 3) {
-  return ADMIN_IA_SECTIONS.flatMap((section) =>
-    section.items
-      .filter((item) => item.isNew && !item.shortcut)
-      .map((item) => ({
-        url: `/admin/features/${section.id}/${item.id}`,
-        title: item.name,
-        icon: item.icon,
-        description: item.description,
-      }))
-  )
+  return adminIaSections()
+    .flatMap((section) =>
+      section.items
+        .filter((item) => item.isNew && !item.shortcut)
+        .map((item) => ({
+          url: `/admin/features/${section.id}/${item.id}`,
+          title: item.name,
+          icon: item.icon,
+          description: item.description,
+        }))
+    )
     .filter((page) => !visitedUrls.has(page.url))
     .slice(0, limit);
 }

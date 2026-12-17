@@ -1,4 +1,4 @@
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
 
 const PAGES = {
@@ -36,7 +36,7 @@ export function pageForRoute(routeInfo) {
   }
 
   const { section_id, item_id, tab_id } = params(routeInfo);
-  const section = ADMIN_IA_SECTIONS.find((s) => s.id === section_id);
+  const section = adminIaSections().find((s) => s.id === section_id);
   if (section) {
     const item = section.items.find((i) => i.id === item_id && !i.shortcut);
     const tab = item?.tabs.find((t) => t.id === tab_id);
@@ -49,7 +49,7 @@ export function pageForRoute(routeInfo) {
   }
 
   for (const name of routeNames(routeInfo)) {
-    for (const s of ADMIN_IA_SECTIONS) {
+    for (const s of adminIaSections()) {
       for (const item of s.items) {
         const tab = item.tabs?.find(
           (t) => t.route === name || t.covers?.includes(name)

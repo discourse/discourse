@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
@@ -29,12 +29,14 @@ export default class AdminFeaturesIndex extends Component {
   get sections() {
     const filter = this.filter.trim().toLowerCase();
     if (!filter) {
-      return ADMIN_IA_SECTIONS;
+      return adminIaSections();
     }
-    return ADMIN_IA_SECTIONS.map((section) => ({
-      ...section,
-      items: section.items.filter((item) => matches(item, filter)),
-    })).filter((section) => section.items.length);
+    return adminIaSections()
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => matches(item, filter)),
+      }))
+      .filter((section) => section.items.length);
   }
 
   <template>

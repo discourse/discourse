@@ -1,19 +1,21 @@
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 
 const VERB = /^(turn on|turn off|enable|disable)\s+/;
 
 let toggleables;
 function toggleableFeatures() {
-  toggleables ??= ADMIN_IA_SECTIONS.flatMap((section) =>
-    section.items.flatMap((item) => [
-      { name: item.name, setting: toggleSettingFor(item.id) },
-      ...(item.tabs ?? []).map((tab) => ({
-        name: `${item.name} › ${tab.name}`,
-        setting: toggleSettingFor(item.id, tab.id),
-      })),
-    ])
-  ).filter((feature) => feature.setting);
+  toggleables ??= adminIaSections()
+    .flatMap((section) =>
+      section.items.flatMap((item) => [
+        { name: item.name, setting: toggleSettingFor(item.id) },
+        ...(item.tabs ?? []).map((tab) => ({
+          name: `${item.name} › ${tab.name}`,
+          setting: toggleSettingFor(item.id, tab.id),
+        })),
+      ])
+    )
+    .filter((feature) => feature.setting);
   return toggleables;
 }
 

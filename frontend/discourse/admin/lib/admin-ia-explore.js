@@ -1,9 +1,9 @@
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import { i18n } from "discourse-i18n";
 
 function featureForSetting(setting) {
-  for (const section of ADMIN_IA_SECTIONS) {
+  for (const section of adminIaSections()) {
     for (const item of section.items) {
       const url = `/admin/features/${section.id}/${item.id}`;
       if (toggleSettingFor(item.id) === setting) {

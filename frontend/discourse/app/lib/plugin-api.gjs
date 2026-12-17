@@ -45,6 +45,7 @@ import { registerCustomUserNavMessagesDropdownRow } from "discourse/controllers/
 import { addUsernameSelectorDecorator } from "discourse/helpers/decorate-username-selector";
 import { registerReviewableStatusName } from "discourse/helpers/reviewable-status";
 import { addBeforeAuthCompleteCallback } from "discourse/instance-initializers/auth-complete";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { registerPluginHeaderActionComponent } from "discourse/lib/admin-plugin-header-actions";
 import { registerReportModeComponent } from "discourse/lib/admin-report-additional-modes";
@@ -2943,6 +2944,41 @@ class _PluginApi {
    */
   addAdminSidebarSectionLink(sectionName, link) {
     addAdminSidebarSectionLink(sectionName, link);
+  }
+
+  /**
+   * EXPERIMENTAL. Do not use.
+   * Adds a feature to a section of the new admin navigation
+   * (`admin_new_navigation`). Tabs either list site settings to show in place
+   * or open an existing admin page. A feature whose section doesn't exist is
+   * listed under "Other pages" in the admin sidebar.
+   *
+   * ```javascript
+   * api.addAdminFeature({
+   *   section: "talk-together",
+   *   item: {
+   *     id: "polls",
+   *     name: i18n("poll.admin.title"),
+   *     icon: "chart-bar",
+   *     description: i18n("poll.admin.description"),
+   *     plugin: "poll",
+   *   },
+   *   tabs: [
+   *     { id: "settings", name: i18n("poll.admin.settings"), settings: ["poll_enabled"] },
+   *     { id: "reports", name: i18n("poll.admin.reports"), route: "adminPlugins.show.poll-reports", routeModels: ["poll"] },
+   *   ],
+   * });
+   * ```
+   *
+   * @param {Object} feature
+   * @param {string} feature.section - The id of an admin IA section.
+   * @param {Object} feature.item - `id`, `name`, `icon`, `description`, and the
+   * `plugin` id whose admin pages the feature covers.
+   * @param {Object[]} feature.tabs - `id`, `name`, and either `settings` (site
+   * setting names) or a `route` (with `routeModels`) or `href`.
+   */
+  addAdminFeature(feature) {
+    addAdminFeature(feature);
   }
 
   /**

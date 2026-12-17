@@ -1,4 +1,7 @@
-import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+import {
+  adminIaNavSections,
+  unplacedFeatureLinks,
+} from "discourse/lib/admin-ia-plugin-features";
 import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
@@ -126,7 +129,7 @@ export function activeSectionId(routeInfo) {
   }
 
   for (const name of routeNames(routeInfo)) {
-    const section = ADMIN_IA_NAV_SECTIONS.find((s) => s.routes.includes(name));
+    const section = adminIaNavSections().find((s) => s.routes.includes(name));
     if (section) {
       return section.id;
     }
@@ -135,7 +138,7 @@ export function activeSectionId(routeInfo) {
 
 // Plugin admin pages the registry doesn't place yet, so they stay reachable.
 export function unplacedPluginLinks(pluginLinks) {
-  const placed = new Set(ADMIN_IA_NAV_SECTIONS.flatMap((s) => s.plugins));
+  const placed = new Set(adminIaNavSections().flatMap((s) => s.plugins));
   return pluginLinks.filter(
     (link) => !link.routeModels?.some((id) => placed.has(id))
   );
@@ -148,7 +151,11 @@ export function newNavigationSections({
   pluginLinks = [],
   extraLinks = [],
 }) {
-  const otherLinks = [...unplacedPluginLinks(pluginLinks), ...extraLinks];
+  const otherLinks = [
+    ...unplacedPluginLinks(pluginLinks),
+    ...unplacedFeatureLinks(),
+    ...extraLinks,
+  ];
 
   return [
     {
@@ -190,7 +197,7 @@ export function newNavigationSections({
           text: i18n("admin.new_navigation.sidebar.all_features"),
           icon: "table-cells",
         },
-        ...ADMIN_IA_NAV_SECTIONS.map((section) => ({
+        ...adminIaNavSections().map((section) => ({
           name: `admin_ia_section_${section.id}`,
           route: "adminFeatures.section",
           routeModels: [section.id],

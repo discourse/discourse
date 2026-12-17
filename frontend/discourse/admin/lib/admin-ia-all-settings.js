@@ -1,5 +1,7 @@
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { ADMIN_IA_SETTINGS } from "discourse/admin/lib/admin-ia-settings";
+import {
+  adminIaSections,
+  tabSettings,
+} from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
 
 // Spike: All settings, grouped by where each setting lives in the new IA.
@@ -17,10 +19,10 @@ function settingHomes() {
     return homes;
   }
   homes = new Map();
-  for (const section of ADMIN_IA_SECTIONS) {
+  for (const section of adminIaSections()) {
     for (const item of section.items) {
       for (const tab of item.tabs ?? []) {
-        const levels = ADMIN_IA_SETTINGS[`${item.id}/${tab.id}`] ?? {};
+        const levels = tabSettings(item, tab);
         const title = [
           section.name,
           item.name,

@@ -1,5 +1,5 @@
 import { service } from "@ember/service";
-import { ADMIN_IA_SETTINGS } from "discourse/admin/lib/admin-ia-settings";
+import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
@@ -17,7 +17,7 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
       section,
       item,
       tab,
-      settings: ADMIN_IA_SETTINGS[`${item.id}/${tab.id}`] ?? {},
+      settings: tabSettings(item, tab),
     };
   }
 

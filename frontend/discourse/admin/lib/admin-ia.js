@@ -1,5 +1,6 @@
 // Spike: generated from the admin IA handoff (data/structure.json, artifact 401 v10).
-// `currentHref` is the closest admin page that exists today.
+// `currentHref` is the closest admin page that exists today. Read it through
+// admin-ia-registry.js, which adds plugin features.
 
 export const ADMIN_IA_SECTIONS = [
   {
@@ -2225,13 +2226,3 @@ export const ADMIN_IA_SECTIONS = [
     ],
   },
 ];
-
-export function findAdminIaSection(id) {
-  return ADMIN_IA_SECTIONS.find((section) => section.id === id);
-}
-
-export function findAdminIaItem(sectionId, itemId) {
-  return findAdminIaSection(sectionId)?.items.find(
-    (item) => item.id === itemId && !item.shortcut
-  );
-}

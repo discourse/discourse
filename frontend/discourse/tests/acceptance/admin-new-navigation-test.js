@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
@@ -91,6 +92,29 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       currentURL(),
       "/admin/features/appearance/branding/fonts"
     );
+  });
+
+  test("plugins can add a feature to a section", async function (assert) {
+    withPluginApi((api) =>
+      api.addAdminFeature({
+        section: "talk-together",
+        item: { id: "polls", name: "Polls", icon: "chart-bar" },
+        tabs: [
+          { id: "settings", name: "Settings", settings: ["poll_enabled"] },
+        ],
+      })
+    );
+
+    await visit("/admin/features/talk-together");
+    await click(
+      ".admin-feature-card[data-feature-id='polls'] .admin-feature-card__link"
+    );
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/talk-together/polls/settings"
+    );
+    assert.dom(".d-page-header__title").hasText("Polls");
   });
 
   test("shortcut tiles go to the canonical item", async function (assert) {

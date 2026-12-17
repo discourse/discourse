@@ -2,7 +2,7 @@ import { service } from "@ember/service";
 import {
   findAdminIaItem,
   findAdminIaSection,
-} from "discourse/admin/lib/admin-ia";
+} from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemRoute extends DiscourseRoute {
