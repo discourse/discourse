@@ -4473,6 +4473,12 @@ RSpec.describe SessionController do
   end
 
   describe "#destroy" do
+    def account_created_data
+      get "/u/account-created"
+      preloaded = Nokogiri.HTML5(response.body).at_css("script#data-preloaded").text
+      JSON.parse(JSON.parse(preloaded)["accountCreated"])
+    end
+
     it "removes the session variable and the auth token cookies" do
       user = sign_in(Fabricate(:user))
       delete "/session/#{user.username}.json"
@@ -4480,6 +4486,32 @@ RSpec.describe SessionController do
       expect(response.status).to eq(302)
       expect(session[:current_user_id]).to be_blank
       expect(response.cookies["_t"]).to be_blank
+    end
+
+    it "clears the cookie session so the next visitor of the browser cannot read the previous user's account" do
+      user = create_user
+      previous_session_cookie = cookies["_forum_session"]
+      expect(previous_session_cookie).to be_present
+
+      expect(account_created_data["email"]).to eq(user.email)
+
+      delete "/session/#{user.username}.json"
+      expect(response.status).to eq(302)
+      expect(cookies["_forum_session"]).not_to eq(previous_session_cookie)
+
+      expect(account_created_data.keys).not_to include("username", "email")
+      expect(response.body).not_to include(user.email)
+
+      put "/u/update-activation-email",
+          params: {
+            email: "new-owner@example.com",
+          },
+          headers: {
+            "Accept" => "application/json",
+          },
+          xhr: true
+      expect(response.status).to eq(403)
+      expect(user.reload.email).not_to eq("new-owner@example.com")
     end
 
     it "returns the redirect URL in the body for XHR requests" do
