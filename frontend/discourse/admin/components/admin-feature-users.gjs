@@ -18,6 +18,7 @@ const LISTS = [
 // Spike: People › Users › All users is today's users list, in the tab.
 export default class AdminFeatureUsers extends Component {
   @tracked query = "active";
+  @tracked showEmails = false;
 
   lists = LISTS.map((value) => ({
     value,
@@ -27,6 +28,11 @@ export default class AdminFeatureUsers extends Component {
   @action
   selectList(value) {
     this.query = value;
+  }
+
+  @action
+  setShowEmails(value) {
+    this.showEmails = value;
   }
 
   <template>
@@ -39,7 +45,11 @@ export default class AdminFeatureUsers extends Component {
         @value={{this.query}}
       />
       {{#each (array this.query) key="@identity" as |query|}}
-        <AdminUsersList @query={{query}} />
+        <AdminUsersList
+          @onToggleEmails={{this.setShowEmails}}
+          @query={{query}}
+          @showEmails={{this.showEmails}}
+        />
       {{/each}}
     </div>
   </template>

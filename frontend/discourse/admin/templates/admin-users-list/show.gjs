@@ -8,8 +8,10 @@ export default <template>
       @asc={{list.asc}}
       @filter={{list.filter}}
       @model={{@model}}
+      @onToggleEmails={{@controller.setShowEmails}}
       @order={{list.order}}
       @query={{list.query}}
+      @showEmails={{@controller.showEmails}}
     />
   {{/each}}
 </template>

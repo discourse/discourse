@@ -241,7 +241,7 @@ acceptance("Admin - new navigation for moderators", function (needs) {
       .dom(
         ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
       )
-      .hasAttribute("href", "/admin/users/list/active");
+      .hasAttribute("href", "/admin/features/people/users");
   });
 
   test("admin-only features send moderators back", async function (assert) {

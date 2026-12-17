@@ -112,6 +112,7 @@ export default class AdminUsersList extends Component {
 
   constructor() {
     super(...arguments);
+    this._showEmails = this.args.showEmails ?? false;
     const { query, filter, order, asc, accountType, activation } = this.args;
     this.query = query;
     this.listFilter = filter;
@@ -285,6 +286,7 @@ export default class AdminUsersList extends Component {
   @action
   toggleEmailVisibility() {
     this._showEmails = !this._showEmails;
+    this.args.onToggleEmails?.(this._showEmails);
     this.resetFilters();
   }
 
