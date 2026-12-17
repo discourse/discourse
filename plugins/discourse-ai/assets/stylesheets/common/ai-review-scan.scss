@@ -59,6 +59,11 @@
     }
   }
 
+  &__reason.d-select {
+    width: var(--form-kit-medium-input);
+    max-width: 100%;
+  }
+
   &__blocker {
     color: var(--danger);
   }
