@@ -23,21 +23,22 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(unplaced).to eq([])
   end
 
-  # Tabs show their settings in place (`admin_tab` in settings.yml) or open the
-  # plugin's own page for that tab, never the plugin's catch-all page.
-  it "has no tab that only links to its plugin's page" do
+  # Tabs show their settings in place (`admin_tab` in settings.yml) or open an
+  # admin page by its route, so the feature's breadcrumbs and sidebar follow.
+  it "has no tab that links to an admin page by URL" do
     # Rewind's only setting is a hidden upcoming change; it has no admin page.
     exceptions = %w[rewind/settings]
 
     linking =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
-        features = YAML.safe_load_file(file, symbolize_names: true)[:features] || []
-        features.flat_map do |feature|
-          plugin_page = "/admin/plugins/#{feature.dig(:item, :plugin)}"
-          feature[:tabs]
-            .select { _1[:href]&.delete_suffix("/") == plugin_page }
-            .map { "#{feature.dig(:item, :id)}/#{_1[:id]}" }
-        end
+        declared = YAML.safe_load_file(file, symbolize_names: true)
+        tabs = [
+          *declared[:features]&.flat_map do |feature|
+            feature[:tabs].map { [feature.dig(:item, :id), _1] }
+          end,
+          *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
+        ]
+        tabs.filter_map { |item, tab| "#{item}/#{tab[:id]}" if tab[:href]&.start_with?("/admin") }
       end
 
     expect(linking).to match_array(exceptions)

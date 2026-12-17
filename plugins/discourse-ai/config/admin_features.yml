@@ -12,7 +12,11 @@ features:
     plugin: discourse-ai
   tabs:
   - id: settings
-    href: /admin/plugins/discourse-ai/ai-features
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - '11'
+    plugin: discourse-ai
 - section: moderation
   after: posts-triage
   item:
@@ -46,15 +50,30 @@ features:
     plugin: discourse-ai
   tabs:
   - id: models
-    href: /admin/plugins/discourse-ai/ai-llms
+    route: adminPlugins.show.discourse-ai-models
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: credentials
-    href: /admin/plugins/discourse-ai/ai-llms
+    route: adminPlugins.show.discourse-ai-secrets
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: tools
-    href: /admin/plugins/discourse-ai/ai-llms
+    route: adminPlugins.show.discourse-ai-tools
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: usage
-    href: /admin/plugins/discourse-ai/ai-llms
+    route: adminPlugins.show.discourse-ai-usage
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: logs
-    href: /admin/plugins/discourse-ai/ai-llms
+    route: adminPlugins.show.discourse-ai-logs
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: settings
 - section: ai
   after: llms-and-usage
@@ -74,7 +93,11 @@ features:
     current_href: /admin/site_settings/category/all_results?filter=ai_report
   tabs:
   - id: settings
-    href: /admin/site_settings/category/all_results?filter=ai_report
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - '10'
+    plugin: discourse-ai
 - section: ai
   after: automated-reports
   item:
@@ -85,8 +108,11 @@ features:
     toggle_setting: ai_bot_enabled
   tabs:
   - id: agents
+    route: adminPlugins.show.discourse-ai-agents
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: settings
-    href: /admin/plugins/discourse-ai/ai-personas
 - section: ai
   after: bot
   item:
@@ -161,5 +187,8 @@ tabs:
   tab:
     id: ai-spam-detection
     ai: true
-    href: /admin/config/spam
+    route: adminPlugins.show.discourse-ai-spam
+    route_models:
+    - discourse-ai
     toggle_setting: ai_spam_detection_enabled
+    plugin: discourse-ai

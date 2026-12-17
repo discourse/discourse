@@ -7,10 +7,13 @@ en:
           items:
             posts_triage:
               name: Posts triage
+              description: Let AI tag, categorize or flag new posts.
             review_queue_suggestions:
               name: Review queue suggestions
+              description: AI suggests an action for each item in the review queue.
             sentiment_analysis:
               name: Sentiment analysis
+              description: Track the mood of conversations over time.
             llms_and_usage:
               name: LLMs & usage
               description: The language models your AI features use, and what they cost.

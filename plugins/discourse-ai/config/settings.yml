@@ -565,13 +565,13 @@ discourse_ai:
     default: false
     client: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     admin_level: common
   ai_bot_show_model_name:
     default: true
     client: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
   ai_bot_enabled_llms:
     default: ""
     client: true
@@ -581,27 +581,27 @@ discourse_ai:
     enum: "DiscourseAi::Configuration::LlmEnumerator"
     refresh: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     admin_level: common
   ai_bot_enable_chat_warning:
     default: false
     client: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
   ai_bot_debugging_allowed_groups:
     type: group_list
     list_type: compact
     default: ""
     allow_any: false
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     field_format: "full"
   ai_bot_allowed_groups:
     type: group_list
     list_type: compact
     default: "3|14" # 3: @staff, 14: @trust_level_4
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     admin_level: common
     disallowed_groups: "0" # everyone
     field_format: "full"
@@ -613,25 +613,25 @@ discourse_ai:
     allow_any: false
     refresh: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     admin_level: common
     field_format: "full"
   ai_bot_add_to_header:
     default: false
     client: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
     admin_level: common
   ai_bot_add_to_community_section:
     default: true
     client: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
   ai_bot_github_access_token:
     default: ""
     secret: true
     area: "ai-features/bot"
-    admin_tab: bot/agents
+    admin_tab: bot/settings
   ai_bot_enable_docked_composer:
     default: false
     hidden: true
