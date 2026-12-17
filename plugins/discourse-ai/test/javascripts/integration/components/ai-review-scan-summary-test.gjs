@@ -3,6 +3,7 @@ import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 import AiReviewScanSummary from "discourse/plugins/discourse-ai/discourse/components/ai-review-scan-summary";
 
 const SUMMARY = {
@@ -16,6 +17,85 @@ const SUMMARY = {
 
 module("Integration | Component | AiReviewScanSummary", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("describes empty and completed queues without repeating the total", async function (assert) {
+    const summary = tracked({ ...SUMMARY, total: 0, scanned: 0, counts: {} });
+    await render(
+      <template>
+        <AiReviewScanSummary @initialSummary={{summary.value}} />
+      </template>
+    );
+
+    assert
+      .dom(".ai-scan-summary__status")
+      .hasText(i18n("discourse_ai.review_scan.empty"));
+
+    summary.value = { ...SUMMARY, total: 1, scanned: 1, counts: { spam: 1 } };
+    await settled();
+    assert
+      .dom(".ai-scan-summary__status")
+      .hasText(i18n("discourse_ai.review_scan.complete", { count: 1 }));
+  });
+
+  test("All clears only the outcome", async function (assert) {
+    let route;
+    this.owner.lookup("service:router").transitionTo = (...args) =>
+      (route = args);
+    await render(
+      <template>
+        <AiReviewScanSummary
+          @additionalFilters={{hash ai_outcome="spam" source="test"}}
+          @initialSummary={{SUMMARY}}
+          @outcome="spam"
+          @scoreType="8"
+        />
+      </template>
+    );
+
+    assert
+      .dom('[data-outcome="all"]')
+      .hasAttribute("aria-pressed", "false")
+      .hasText(i18n("discourse_ai.review_scan.all"));
+    await click('[data-outcome="all"]');
+    assert.strictEqual(route[1].queryParams.score_type, "8");
+    assert.deepEqual(JSON.parse(route[1].queryParams.additional_filters), {
+      source: "test",
+    });
+  });
+
+  test("exposes the selected outcome and clears it without clearing the reason", async function (assert) {
+    const patches = [];
+    const onFilter = (patch) => patches.push(patch);
+    await render(
+      <template>
+        <AiReviewScanSummary
+          @initialSummary={{SUMMARY}}
+          @onFilter={{onFilter}}
+          @outcome="other"
+          @scoreType="8"
+          @showReasonFilter={{true}}
+        />
+      </template>
+    );
+
+    assert.dom(".ai-scan-summary__reason").includesText("Spam");
+    assert
+      .dom('[data-outcome="other"]')
+      .hasAttribute(
+        "aria-pressed",
+        "true",
+        "the active filter remains available at zero"
+      );
+    assert
+      .dom('[data-outcome="spam"]')
+      .hasAttribute("aria-pressed", "false", "other outcomes are unselected");
+    await click('[data-outcome="other"]');
+    assert.deepEqual(
+      patches,
+      [{ outcome: null }],
+      "only the outcome is cleared"
+    );
+  });
 
   test("seeds, filters, scans, polls, refreshes, and shows blockers", async function (assert) {
     const patches = [];
@@ -55,21 +135,45 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
       </template>
     );
     assert.strictEqual(fetches, 0, "seeds without fetching");
-    assert.dom(".ai-scan-summary__total").includesText("3 of 5");
-    assert.dom(".ai-scan-summary__filters.--scoped").exists();
+    assert
+      .dom(".ai-scan-summary h2")
+      .hasText(i18n("discourse_ai.review_scan.title"));
+    const instructions = i18n("discourse_ai.review_scan.instructions");
+    assert
+      .dom(".ai-scan-summary__instructions")
+      .hasAttribute("aria-label", instructions)
+      .hasAttribute("title", instructions);
+    assert.dom(".ai-scan-summary__instructions .d-button-label").doesNotExist();
+    assert.dom('[data-outcome="all"]').hasAttribute("aria-pressed", "true");
+    assert
+      .dom(".ai-scan-summary__status")
+      .hasText(
+        i18n("discourse_ai.review_scan.progress", { scanned: 3, count: 5 })
+      );
+    assert.dom(".ai-scan-summary progress").hasAttribute("value", "3");
+    assert
+      .dom(".ai-scan-summary__scan-btn")
+      .hasAttribute(
+        "aria-label",
+        i18n("discourse_ai.review_scan.scan_remaining")
+      );
+    assert
+      .dom(".ai-scan-summary__filters")
+      .includesText(
+        i18n("discourse_ai.review_scan.in_filter"),
+        "counts are scoped to the selected reason"
+      );
     assert.dom('[data-outcome="other"]').doesNotExist();
     await click('[data-outcome="not_spam"]');
-    await click(".ai-scan-summary__total");
-    assert.deepEqual(patches, [
-      { outcome: "not_spam" },
-      { outcome: null, score_type: null },
-    ]);
+    await click('[data-outcome="all"]');
+    assert.deepEqual(patches, [{ outcome: "not_spam" }, { outcome: null }]);
     await click(".ai-scan-summary__scan-btn");
     assert.strictEqual(op, "start");
-    await waitUntil(() =>
-      find(".ai-scan-summary__total")?.textContent?.includes("5 of 5")
-    );
+    await waitUntil(() => !find(".ai-scan-summary progress"));
     assert.strictEqual(fetches, 2, "polls until scan completes");
+    assert
+      .dom(".ai-scan-summary__status")
+      .hasText(i18n("discourse_ai.review_scan.complete", { count: 5 }));
     assert.dom('[data-outcome="other"]').hasText("2 other actions");
     refreshKey.value++;
     await settled();
@@ -110,6 +214,9 @@ module("Integration | Component | AiReviewScanSummary", function (hooks) {
     gates[0].resolve();
     await done;
     assert.dom(".ai-scan-summary__total").includesText("4 of 5");
+    assert
+      .dom(".ai-scan-summary__reason")
+      .doesNotExist("the review index provides its own reason picker");
     await click('[data-outcome="spam"]');
     assert.strictEqual(route[0], "review.index");
     assert.strictEqual(route[1].queryParams.score_type, "9");
