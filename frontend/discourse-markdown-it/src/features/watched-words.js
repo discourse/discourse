@@ -159,6 +159,7 @@ function stepBackCodePoint(text, index) {
 function compareMatches(a, b) {
   return (
     a.index - b.index ||
+    (a.isSkip ? 1 : 0) - (b.isSkip ? 1 : 0) ||
     a.matcherIndex - b.matcherIndex ||
     b.text.length - a.text.length
   );
@@ -211,6 +212,18 @@ function nextPatternMatch(
           nextPos = afterSpan > match.index ? afterSpan : cutSpan.end;
         }
         if (nextPos > match.index) {
+          if (index < cutSpan.start && nextPos > index) {
+            return {
+              match: {
+                index: nextPos,
+                skipStart: index,
+                text: "",
+                isSkip: true,
+                matcherIndex: matcher.matcherIndex,
+              },
+              nextSearchPos: nextPos,
+            };
+          }
           pattern.lastIndex = nextPos;
         }
         continue;
@@ -289,9 +302,11 @@ function findSegmentMatches(
   replaceMatchers,
   linkMatchers,
   cache,
-  minIndex = 0
+  minIndex = 0,
+  linkLimit = MAX_MATCHES
 ) {
-  if (minIndex === 0 && cache.has(text)) {
+  const canUseCache = minIndex === 0 && linkLimit === MAX_MATCHES;
+  if (canUseCache && cache.has(text)) {
     return cache.get(text);
   }
 
@@ -302,10 +317,12 @@ function findSegmentMatches(
       streams.push(stream);
     }
   }
-  for (const matcher of linkMatchers) {
-    const stream = createMatcherStream(text, matcher, minIndex, null);
-    if (stream) {
-      streams.push(stream);
+  if (linkLimit > 0) {
+    for (const matcher of linkMatchers) {
+      const stream = createMatcherStream(text, matcher, minIndex, null);
+      if (stream) {
+        streams.push(stream);
+      }
     }
   }
 
@@ -331,7 +348,7 @@ function findSegmentMatches(
 
     const lastPos = best.index + best.text.length;
     const hitLimit = best.link
-      ? linkCount >= MAX_MATCHES
+      ? linkCount >= linkLimit
       : replaceCount >= MAX_MATCHES;
 
     if (hitLimit) {
@@ -358,7 +375,7 @@ function findSegmentMatches(
     }
   }
 
-  if (minIndex === 0) {
+  if (canUseCache) {
     cache.set(text, matches);
   }
   return matches;
@@ -369,16 +386,21 @@ function createLinkSegmentStream(segments, linkMatchers, linkCache) {
   let queue = [];
   let queueIdx = 0;
   let activeSeg = null;
+  let segAcceptedLinks = 0;
 
-  const loadSegment = (idx, minLocalIndex) => {
+  const loadSegment = (idx, minLocalIndex, remainingLinks) => {
     const seg = segments[idx];
-    const segMatches = findSegmentMatches(
-      seg.token.content,
-      [],
-      linkMatchers,
-      linkCache,
-      minLocalIndex
-    );
+    const segMatches =
+      remainingLinks > 0
+        ? findSegmentMatches(
+            seg.token.content,
+            [],
+            linkMatchers,
+            linkCache,
+            minLocalIndex,
+            remainingLinks
+          )
+        : [];
 
     activeSeg = seg;
     queue = segMatches.map((m) => ({
@@ -394,13 +416,24 @@ function createLinkSegmentStream(segments, linkMatchers, linkCache) {
   };
 
   const pullNext = (minIndex, isWinner) => {
-    if (
+    if (isWinner && activeSeg) {
+      segAcceptedLinks++;
+    }
+
+    if (activeSeg && segAcceptedLinks >= MAX_MATCHES) {
+      queue = [];
+      queueIdx = 0;
+    } else if (
       !isWinner &&
       activeSeg &&
       activeSeg.start < minIndex &&
       minIndex < activeSeg.end
     ) {
-      loadSegment(segIndex, minIndex - activeSeg.start);
+      loadSegment(
+        segIndex,
+        minIndex - activeSeg.start,
+        MAX_MATCHES - segAcceptedLinks
+      );
     } else if (queueIdx < queue.length) {
       queueIdx++;
     }
@@ -415,6 +448,7 @@ function createLinkSegmentStream(segments, linkMatchers, linkCache) {
       }
 
       segIndex++;
+      segAcceptedLinks = 0;
       while (segIndex < segments.length && segments[segIndex].isEmoji) {
         segIndex++;
       }
@@ -430,11 +464,11 @@ function createLinkSegmentStream(segments, linkMatchers, linkCache) {
       }
 
       const minLocalIndex = seg.start < minIndex ? minIndex - seg.start : 0;
-      loadSegment(segIndex, minLocalIndex);
+      loadSegment(segIndex, minLocalIndex, MAX_MATCHES);
     }
   };
 
-  const first = pullNext(0, true);
+  const first = pullNext(0, false);
   if (!first) {
     return null;
   }
@@ -495,6 +529,14 @@ function findAllMatches(
     }
 
     const best = streams[bestIdx].current;
+    if (best.isSkip) {
+      streams[bestIdx].advance(best.index, true, blockedNonEmojiEnd);
+      if (!streams[bestIdx].current) {
+        streams.splice(bestIdx, 1);
+      }
+      continue;
+    }
+
     matches.push(best);
     const lastPos = best.index + best.text.length;
 
@@ -527,12 +569,15 @@ function findAllMatches(
     for (let i = streams.length - 1; i >= 0; i--) {
       if (i !== bestIdx) {
         const stream = streams[i];
+        const skipOverlapped =
+          stream.current.isSkip && stream.current.skipStart < lastPos;
         const streamBlocked =
+          !stream.current.isSkip &&
           !stream.link &&
           blockedNonEmojiEnd > 0 &&
           !stream.current.overlapsEmoji &&
           stream.current.index < blockedNonEmojiEnd;
-        if (stream.current.index < lastPos || streamBlocked) {
+        if (skipOverlapped || stream.current.index < lastPos || streamBlocked) {
           stream.advance(lastPos, false, stream.link ? 0 : blockedNonEmojiEnd);
         }
       }
