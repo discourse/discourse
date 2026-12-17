@@ -3594,6 +3594,101 @@ HTML
       expect(cooked).not_to include("go")
     end
 
+    it "preserves eligible wildcard replacements between and before censored ranges so newly formed phrases are censored" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bluecat")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*cat",
+        replacement: "green",
+      )
+
+      cooked_between = PrettyText.cook("red/bobcat/bluecat :heart:")
+      expect(cooked_between).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3}/#{WordWatcher::REPLACEMENT_LETTER * 5}/#{WordWatcher::REPLACEMENT_LETTER * 7} <img ",
+      )
+      expect(cooked_between).to include('title=":heart:"')
+
+      cooked_upper = PrettyText.cook("red/bobcat/BLUECAT :heart:")
+      expect(cooked_upper).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3}/#{WordWatcher::REPLACEMENT_LETTER * 5}/#{WordWatcher::REPLACEMENT_LETTER * 7} <img ",
+      )
+
+      cooked_before = PrettyText.cook("bobcat/bluecat :heart:")
+      expect(cooked_before).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 5}/#{WordWatcher::REPLACEMENT_LETTER * 7} <img ",
+      )
+    end
+
+    it "preserves eligible wildcard emoji replacements between and before censored ranges" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bluecat")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*cat",
+        replacement: ":star:",
+      )
+
+      cooked_between = PrettyText.cook("red/bobcat/bluecat :heart:")
+      expect(cooked_between).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 3}/<img ")
+      expect(cooked_between).to include('title=":star:"')
+      expect(cooked_between).to include("/#{WordWatcher::REPLACEMENT_LETTER * 7} <img ")
+      expect(cooked_between).to include('title=":heart:"')
+
+      cooked_before = PrettyText.cook("bobcat/bluecat :heart:")
+      expect(cooked_before).to start_with("<p><img ")
+      expect(cooked_before).to include('title=":star:"')
+      expect(cooked_before).to include("/#{WordWatcher::REPLACEMENT_LETTER * 7} <img ")
+    end
+
+    it "preserves eligible regexp alternatives between and before censored ranges so newly formed phrases are censored" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|go",
+        replacement: "blue",
+      )
+
+      cooked_between = PrettyText.cook("red go sky green :heart:")
+      expect(cooked_between).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3} #{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+      expect(cooked_between).to include('title=":heart:"')
+
+      cooked_before = PrettyText.cook("public red go sky green :heart:")
+      expect(cooked_before).to start_with(
+        "<p>public #{WordWatcher::REPLACEMENT_LETTER * 3} #{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+    end
+
+    it "preserves eligible regexp emoji alternatives between censored ranges without matching artificial end anchors" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|news :heart:|go\s*$',
+        replacement: ":star:",
+      )
+
+      cooked_emoji = PrettyText.cook("red news :heart: green")
+      expect(cooked_emoji).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked_emoji).to include('title=":star:"')
+      expect(cooked_emoji).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 5}</p>")
+      expect(cooked_emoji).not_to include('title=":heart:"')
+
+      cooked_anchor = PrettyText.cook("red go green :heart:")
+      expect(cooked_anchor).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 3} go #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+      expect(cooked_anchor).not_to include('title=":star:"')
+    end
+
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")

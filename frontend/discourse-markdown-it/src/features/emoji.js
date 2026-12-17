@@ -448,7 +448,70 @@ function findCensoredRangesWithDenyList(
   return mappedRanges;
 }
 
-function findReplacerMatches(regex, str, unicode, censoredRanges) {
+function buildGapRegex(regexpString, flags, unicode) {
+  if (unicode || !regexpString.includes("$")) {
+    return null;
+  }
+
+  let out = "";
+  let changed = false;
+  let inCharClass = false;
+  for (let i = 0; i < regexpString.length; i++) {
+    const ch = regexpString[i];
+    if (ch === "\\") {
+      out += regexpString.slice(i, i + 2);
+      i++;
+      continue;
+    }
+    if (inCharClass) {
+      if (ch === "]") {
+        inCharClass = false;
+      }
+      out += ch;
+      continue;
+    }
+    if (ch === "[") {
+      inCharClass = true;
+      out += ch;
+      continue;
+    }
+    if (ch === "$") {
+      out += "(?!)";
+      changed = true;
+    } else {
+      out += ch;
+    }
+  }
+
+  return changed ? new RegExp(out, flags) : null;
+}
+
+function scanUncensoredGap(gapRegex, str, gapStart, gapEnd, unicode, out) {
+  const gapSlice = str.slice(0, gapEnd);
+  gapRegex.lastIndex = gapStart;
+  let match = gapRegex.exec(gapSlice);
+  while (match) {
+    const captured = match[1];
+    if (captured !== undefined) {
+      const matchIndex = match.index + match[0].indexOf(captured);
+      out.push({
+        start: matchIndex,
+        end: matchIndex + captured.length,
+      });
+    }
+    if (match[0].length === 0) {
+      gapRegex.lastIndex =
+        match.index +
+        (unicode && gapSlice.codePointAt(match.index) > 0xffff ? 2 : 1);
+      if (gapRegex.lastIndex > gapEnd) {
+        break;
+      }
+    }
+    match = gapRegex.exec(gapSlice);
+  }
+}
+
+function findReplacerMatches(regex, gapRegex, str, unicode, censoredRanges) {
   const out = [];
   regex.lastIndex = 0;
   let cIdx = 0;
@@ -477,7 +540,25 @@ function findReplacerMatches(regex, str, unicode, censoredRanges) {
           ) {
             lastOverlap++;
           }
-          regex.lastIndex = censoredRanges[lastOverlap].end;
+
+          let searchPos = fullStart;
+          const activeGapRegex = gapRegex || regex;
+          for (let r = cIdx; r <= lastOverlap; r++) {
+            const gapEnd = censoredRanges[r].start;
+            if (searchPos < gapEnd) {
+              scanUncensoredGap(
+                activeGapRegex,
+                str,
+                searchPos,
+                gapEnd,
+                unicode,
+                out
+              );
+            }
+            searchPos = censoredRanges[r].end;
+          }
+
+          regex.lastIndex = searchPos;
           cIdx = lastOverlap + 1;
           match = regex.exec(str);
           continue;
@@ -533,9 +614,15 @@ function applyEmoji(
 
     let anyReplaced = false;
 
-    for (const { regex, replacement, unicode } of watchedWordReplacers) {
+    for (const {
+      regex,
+      gapRegex,
+      replacement,
+      unicode,
+    } of watchedWordReplacers) {
       const matches = findReplacerMatches(
         regex,
+        gapRegex,
         content,
         unicode,
         censoredRanges
@@ -753,6 +840,7 @@ export function setup(helper) {
       ? Object.entries(md.options.discourse.watchedWordsReplace).map(
           ([regexpString, options]) => ({
             regex: new RegExp(regexpString, flags),
+            gapRegex: buildGapRegex(regexpString, flags, unicode),
             replacement: options.replacement ?? "",
             unicode,
           })
