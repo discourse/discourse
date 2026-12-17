@@ -17,8 +17,8 @@ module DiscourseAi
       DEFAULT_MAX_OUTPUT_BYTES = 5 * 1024 * 1024
       DEFAULT_OPEN_FILES = 64
 
-      PDF_TIMEOUT_SECONDS = 15
-      PDF_CPU_SECONDS = 15
+      PDF_TIMEOUT_SECONDS = 30
+      PDF_CPU_SECONDS = 30
       PDF_MAX_OUTPUT_BYTES = 20 * 1024 * 1024
 
       FORMAT_GEMS = {
@@ -80,7 +80,11 @@ module DiscourseAi
           FORMAT_GEMS.fetch(format) { raise ArgumentError, "Unsupported format: #{format}" }
         specs = collect_gem_specs(gem_names)
         load_paths = specs.flat_map(&:full_require_paths).uniq
-        gem_roots = specs.map(&:full_gem_path).uniq
+        gem_roots =
+          specs
+            .flat_map { |spec| [spec.full_gem_path, (spec.extension_dir if spec.have_extensions?)] }
+            .compact
+            .uniq
 
         read_paths =
           Discourse::SafeExec.existing_paths(
