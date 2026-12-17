@@ -28,7 +28,6 @@ const NOT_IN_PLACE_YET = [
   "embed-on-your-site/hosts",
   "embed-on-your-site/posts-and-topics",
   "localization/site-texts",
-  "login-and-authentication/discourse-id",
   "mcp-server/access",
   "mcp-server/activity",
   "mcp-server/authorizations",

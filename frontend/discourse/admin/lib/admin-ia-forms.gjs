@@ -14,6 +14,7 @@ import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowe
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
+import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
@@ -123,6 +124,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
+  "login-and-authentication/discourse-id": {
+    component: AdminFeatureDiscourseId,
+    embedsPage: true,
+  },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
     embedsPage: true,
