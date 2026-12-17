@@ -536,6 +536,23 @@ module(
       return results;
     }
 
+    /**
+     * Runs `check` with its results captured, and asserts that it recorded exactly `count`
+     * results, all of them failures.
+     */
+    function failsEach(
+      assert,
+      count,
+      check,
+      message = "each wrong expectation fails"
+    ) {
+      assert.deepEqual(
+        captured(assert, check).map((result) => result.result),
+        Array(count).fill(false),
+        message
+      );
+    }
+
     const SECTIONED = [
       { id: 1, name: "Apple", section: "fruit" },
       { id: 2, name: "Beet", section: "root" },
@@ -640,26 +657,6 @@ module(
           "a list is found by its identifier too"
         );
       });
-
-      test("the checks take a driver", async function (assert) {
-        await render(
-          <template>
-            <DSelect @identifier="fruit" @options={{ITEMS}} @value={{2}} />
-          </template>
-        );
-        const fruit = dSelect.byIdentifier("fruit");
-
-        assert.dSelect(fruit).hasValue("2");
-        assert.dSelect(fruit).hasName("Banana");
-
-        const results = captured(assert, () =>
-          assert.dSelect(fruit).hasValue("3")
-        );
-        assert.true(
-          results[0].message.includes("fruit"),
-          "a failure names the identifier"
-        );
-      });
     });
 
     module("reads", function () {
@@ -733,22 +730,23 @@ module(
         assert.strictEqual(select.option(9), null, "an unlisted value is null");
       });
 
-      test("root, listbox and optionElement reach the elements behind the reads", async function (assert) {
+      test("root, listbox, optionElement and optionElements reach the elements behind the reads", async function (assert) {
         await render(
           <template>
-            <DSelect
-              @noneOption={{true}}
-              @options={{ITEMS}}
-              @texts={{hash noneLabel="None"}}
-              @value={{2}}
-            />
+            <div class="picked"><DSelect
+                @noneOption={{true}}
+                @options={{ITEMS}}
+                @texts={{hash noneLabel="None"}}
+                @value={{2}}
+              /></div>
+            <div class="list"><DSelectList @options={{ITEMS}} /></div>
           </template>
         );
-        const select = dSelect();
+        const select = dSelect(".picked .d-select");
 
         assert.strictEqual(
           select.root(),
-          find(".d-select"),
+          find(".picked .d-select"),
           "the outer element"
         );
         assert.strictEqual(select.value(), "2", "the held value");
@@ -758,6 +756,7 @@ module(
           /closed/,
           "a closed select has no rows"
         );
+        assert.throws(() => select.optionElements(), /closed/);
         assert.throws(
           () => select.listbox(),
           /listbox/,
@@ -776,30 +775,15 @@ module(
           /option with value 9/,
           "an unlisted value fails, so a scoped check never falls back to the page"
         );
+        assert.deepEqual(
+          select.optionElements().map((row) => row.dataset.value),
+          ["", "1", "2", "3"],
+          "only this select's rows, in order"
+        );
+        assert.strictEqual(select.optionElements()[2], select.optionElement(2));
       });
 
-      test("combobox fails when no element has the combobox role", async function (assert) {
-        await render(
-          <template>
-            <div class="button"><DSelect
-                @options={{ITEMS}}
-                @variant="button"
-              /></div>
-            <div class="typeahead"><DSelect @options={{ITEMS}} /></div>
-          </template>
-        );
-
-        assert
-          .dom(dSelect(".typeahead .d-select").combobox())
-          .hasAttribute("role", "combobox");
-        assert.throws(
-          () => dSelect(".button .d-select").combobox(),
-          /no element with the combobox role/,
-          "a closed button select's trigger is a button"
-        );
-      });
-
-      test("searchField finds the field a search types into", async function (assert) {
+      test("combobox and searchField reach the element with the role and the field a search types into", async function (assert) {
         await render(
           <template>
             <div class="typeahead"><DSelect @options={{ITEMS}} /></div>
@@ -814,10 +798,18 @@ module(
             <div class="list"><DSelectList @options={{ITEMS}} /></div>
           </template>
         );
+        const typeahead = dSelect(".typeahead .d-select");
         const button = dSelect(".button .d-select");
+        const fixed = dSelect(".static .d-select");
 
+        assert.dom(typeahead.combobox()).hasAttribute("role", "combobox");
+        assert.throws(
+          () => button.combobox(),
+          /no element with the combobox role/,
+          "a closed button select's trigger is a button"
+        );
         assert
-          .dom(dSelect(".typeahead .d-select").searchField())
+          .dom(typeahead.searchField())
           .hasAttribute(
             "role",
             "combobox",
@@ -832,10 +824,26 @@ module(
           "a closed button select has none yet"
         );
         assert.throws(
-          () => dSelect(".static .d-select").searchField(),
+          () => fixed.searchField(),
           /no search field/,
           "a static select has none"
         );
+        assert.throws(
+          () => button.search("ban", { settle: false }),
+          /has no search field/,
+          "an unsettled search needs the field already there"
+        );
+        assert.throws(
+          () => button.paste("Banana", { settle: false }),
+          /has no search field/,
+          "so does an unsettled paste"
+        );
+        assert.dSelect(typeahead).hasSearchField();
+        assert.dSelect(fixed).hasNoSearchField();
+        failsEach(assert, 2, () => {
+          assert.dSelect(typeahead).hasNoSearchField();
+          assert.dSelect(fixed).hasSearchField();
+        });
 
         await button.search("ban");
         assert
@@ -844,10 +852,11 @@ module(
           .hasAttribute("type", "search");
       });
 
-      test("chipElement reaches a held chip on the surface that shows it", async function (assert) {
+      test("chips and chipElement read the held chips on the surface that shows them", async function (assert) {
         await render(
           <template>
             <div class="trigger"><DSelect
+                @lockedValues={{array 1}}
                 @multiple={{true}}
                 @options={{ITEMS}}
                 @value={{array 1 3}}
@@ -865,6 +874,15 @@ module(
         const trigger = dSelect(".trigger .d-select");
         const strip = dSelect(".strip .d-select");
 
+        assert.deepEqual(trigger.chips(), [
+          { value: "1", name: "Apple", label: "Apple", locked: true },
+          {
+            value: "3",
+            name: "Cherry pie",
+            label: "Cherry pie",
+            locked: false,
+          },
+        ]);
         assert
           .dom(trigger.chipElement(3))
           .hasAttribute("data-value", "3")
@@ -876,6 +894,11 @@ module(
         );
 
         await strip.open();
+        assert.deepEqual(
+          strip.chips().map((chip) => chip.label),
+          ["Banana", "Cherry pie"],
+          "an open static select reads every chip in its strip, past the trigger's cap"
+        );
         assert
           .dom(strip.chipElement(3))
           .includesText("Cherry pie", "an open strip shows chips past the cap");
@@ -904,49 +927,6 @@ module(
           [["create", "kiwi"]],
           "the create row carries the typed text"
         );
-      });
-
-      test("chips reads the held chips", async function (assert) {
-        await render(
-          <template>
-            <div class="trigger">
-              <DSelect
-                @lockedValues={{array 1}}
-                @multiple={{true}}
-                @options={{ITEMS}}
-                @value={{array 1 3}}
-              />
-            </div>
-            <div class="strip">
-              <DSelect
-                @hideSelected={{true}}
-                @maxVisibleChips={{1}}
-                @multiple={{true}}
-                @options={{ITEMS}}
-                @value={{array 2 3}}
-                @variant="static"
-              />
-            </div>
-          </template>
-        );
-        const strip = dSelect(".strip .d-select");
-
-        await strip.open();
-        assert.deepEqual(
-          strip.chips().map((chip) => chip.label),
-          ["Banana", "Cherry pie"],
-          "an open static select reads every chip in its strip, past the trigger's cap"
-        );
-
-        assert.deepEqual(dSelect(".trigger .d-select").chips(), [
-          { value: "1", name: "Apple", label: "Apple", locked: true },
-          {
-            value: "3",
-            name: "Cherry pie",
-            label: "Cherry pie",
-            locked: false,
-          },
-        ]);
       });
 
       test("query, placeholder, accessible name, value and name", async function (assert) {
@@ -1026,16 +1006,27 @@ module(
         );
         await select.close();
 
-        await render(<template><DSelect @options={{ITEMS}} /></template>);
+        await render(
+          <template>
+            <div class="list"><DSelectList
+                @allowCreate={{true}}
+                @createOption={{createTyped}}
+                @options={{ITEMS}}
+              /></div>
+            <div class="plain"><DSelect @options={{ITEMS}} /></div>
+          </template>
+        );
+        const plain = dSelect(".plain .d-select");
+        await dSelect(".list .d-select").search("kiwi");
         await assert.rejects(
-          dSelect().selectNone(),
+          plain.selectNone(),
           /none row was not found/,
           "a select without a none row fails"
         );
         await assert.rejects(
-          dSelect().selectCreate(),
+          plain.selectCreate(),
           /create row was not found/,
-          "a select that can't create fails"
+          "a select that can't create fails, even beside a list showing one"
         );
       });
 
@@ -1105,9 +1096,14 @@ module(
           await select.open();
           assert.dSelect(select).hasLockedValue(1).hasNoLockedValue(3);
           assert.false(surface in changes, `${surface}: nothing was removed`);
+          await select.close();
 
           await select.removeByName("Cherry pie");
-          assert.deepEqual(changes[surface], [1], `${surface}: unlocked`);
+          assert.deepEqual(
+            changes[surface],
+            [1],
+            `${surface}: an unlocked value is removed, even from a closed select`
+          );
           await select.close();
         }
 
@@ -1116,11 +1112,10 @@ module(
           .chipElement(1)
           .querySelector("button")
           .removeAttribute("aria-disabled");
-        const [enabled] = captured(assert, () =>
-          assert.dSelect(trigger).hasLockedValue(1)
-        );
-        assert.false(
-          enabled.result,
+        failsEach(
+          assert,
+          1,
+          () => assert.dSelect(trigger).hasLockedValue(1),
           "a lock mark on a remove control that is still enabled isn't a lock"
         );
       });
@@ -1163,15 +1158,17 @@ module(
         assert.true(onChange.calledOnceWith(2), "Enter picks the active row");
       });
 
-      test("open and close a typeahead, button and static select", async function (assert) {
+      test("open and close a typeahead, button and static select, and repeating either is harmless", async function (assert) {
         for (const variant of ["typeahead", "button", "static"]) {
           await render(
             <template>
               <DSelect @options={{ITEMS}} @variant={{variant}} />
             </template>
           );
-          const select = dSelect(".d-select");
+          const select = dSelect();
 
+          await select.close();
+          await select.open();
           await select.open();
           assert
             .dom("[role='listbox']")
@@ -1179,7 +1176,9 @@ module(
           assert
             .dom(".d-select")
             .hasAttribute("aria-expanded", "true", `${variant}: expanded`);
+          assert.dSelect().isOpen(`${variant}: open`);
 
+          await select.close();
           await select.close();
           assert
             .dom("[role='listbox']")
@@ -1187,28 +1186,8 @@ module(
           assert
             .dom(".d-select")
             .hasAttribute("aria-expanded", "false", `${variant}: collapsed`);
+          assert.dSelect().isClosed(`${variant}: closed`);
         }
-      });
-
-      test("select picks a row by value, scoped to its own select", async function (assert) {
-        const first = sinon.spy();
-        const second = sinon.spy();
-
-        await render(
-          <template>
-            <div class="first">
-              <DSelect @onChange={{first}} @options={{ITEMS}} />
-            </div>
-            <div class="second">
-              <DSelect @onChange={{second}} @options={{ITEMS}} />
-            </div>
-          </template>
-        );
-
-        await dSelect(".second .d-select").select(3);
-
-        assert.true(second.calledOnceWith(3), "the second select changed");
-        assert.false(first.called, "the first did not");
       });
 
       test("selectByName and selectByIndex", async function (assert) {
@@ -1249,44 +1228,31 @@ module(
         );
       });
 
-      test("search replaces a typeahead's held label instead of appending to it", async function (assert) {
-        await render(<template><Host @value={{2}} /></template>);
-        const select = dSelect(".d-select");
-
-        await select.search("cher");
-
-        assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.value),
-          ["3"],
-          "only the typed query filters the list"
-        );
-      });
-
-      test("search uses the panel filter on a button select", async function (assert) {
+      test("search types into a closed typeahead without clicking it, replacing its held label, and into a button select's panel filter", async function (assert) {
         await render(
-          <template><DSelect @options={{ITEMS}} @variant="button" /></template>
+          <template>
+            <div class="typeahead"><Host @value={{2}} /></div>
+            <div class="button"><DSelect
+                @options={{ITEMS}}
+                @variant="button"
+              /></div>
+          </template>
         );
-
-        await dSelect(".d-select").search("ban");
-
-        assert.dom(".d-select__filter").hasValue("ban");
-        assert.deepEqual(
-          findAll("[role='option']").map((option) => option.dataset.value),
-          ["2"]
-        );
-      });
-
-      test("search types into a closed typeahead without clicking it", async function (assert) {
-        await render(<template><DSelect @options={{ITEMS}} /></template>);
-        const select = dSelect();
+        const typeahead = dSelect(".typeahead .d-select");
+        const button = dSelect(".button .d-select");
         let clicks = 0;
-        select.root().addEventListener("click", () => clicks++);
+        typeahead.root().addEventListener("click", () => clicks++);
 
-        await select.search("ban");
-
+        await typeahead.search("cher");
         assert.strictEqual(clicks, 0, "typing alone opens it");
-        assert.dSelect(select).isOpen();
-        assert.dSelect(select).hasOptions([2]);
+        assert.dSelect(typeahead).isOpen();
+        assert
+          .dSelect(typeahead)
+          .hasOptions([3], "only the typed query filters the list");
+
+        await button.search("ban");
+        assert.dom(".d-select__filter").hasValue("ban");
+        assert.dSelect(button).hasOptions([2]);
       });
 
       test("search without settling types at once and waits only for the render", async function (assert) {
@@ -1395,37 +1361,27 @@ module(
         assert.deepEqual(onChange.lastCall.args[0], [1]);
       });
 
-      test("an unsettled search or paste needs a search field already there", async function (assert) {
-        await render(
-          <template><DSelect @options={{ITEMS}} @variant="button" /></template>
-        );
-        const select = dSelect();
-
-        assert.throws(
-          () => select.search("ban", { settle: false }),
-          /has no search field/
-        );
-        assert.throws(
-          () => select.paste("Banana", { settle: false }),
-          /has no search field/
-        );
-      });
-
       test("actions work in the mobile modal", async function (assert) {
         forceMobile();
         const onChange = sinon.spy();
 
         await render(
           <template>
-            <DSelect @onChange={{onChange}} @options={{ITEMS}} />
+            <DSelect @onChange={{onChange}} @options={{ITEMS}} @value={{2}} />
           </template>
         );
-        const select = dSelect(".d-select");
+        const select = dSelect();
 
+        assert.dSelect().hasLabel("Banana");
         await select.search("ban");
-        await select.select(2);
+        assert.dSelect().hasOptions([2]);
+        await select.close();
+        assert.dSelect().isClosed();
+        assert.dom(".d-select__panel").doesNotExist("the modal panel unmounts");
 
-        assert.true(onChange.calledOnceWith(2));
+        await select.search("che");
+        await select.select(3);
+        assert.true(onChange.calledOnceWith(3));
       });
 
       test("a typeahead resolves from the id on its input, and an element works as a root", async function (assert) {
@@ -1512,8 +1468,12 @@ module(
         const viewport = find(".d-select__content .d-virtual-list");
         viewport.scrollTop = viewport.scrollHeight;
         await waitUntil(() => find("[role='option'][data-value='300']"));
-        results = captured(assert, () => assert.dSelect().hasNoOption(2));
-        assert.false(results[0].result, "scrolled away, row 2 is not mounted");
+        failsEach(
+          assert,
+          1,
+          () => assert.dSelect().hasNoOption(2),
+          "scrolled away, row 2 is not mounted"
+        );
 
         await dSelect().search("Row 25");
         assert.dSelect().hasNoOption(300, "a narrowed list proves it");
@@ -1536,10 +1496,14 @@ module(
           .hasNoOption(3, "every loaded row is mounted, whatever the total");
       });
 
-      test("selection checks pass on the held state", async function (assert) {
+      test("selection checks pass on the held state, and a failure names the select", async function (assert) {
         await render(
           <template>
-            <div class="held"><DSelect @options={{ITEMS}} @value={{2}} /></div>
+            <div class="held"><DSelect
+                @identifier="fruit"
+                @options={{ITEMS}}
+                @value={{2}}
+              /></div>
             <div class="many">
               <DSelect
                 @multiple={{true}}
@@ -1552,10 +1516,9 @@ module(
             </div>
           </template>
         );
+        const held = dSelect.byIdentifier("fruit");
 
-        assert.dSelect(".held .d-select").hasValue("2");
-        assert.dSelect(".held .d-select").hasName("Banana");
-        assert.dSelect(".held .d-select").hasLabel("Banana");
+        assert.dSelect(held).hasValue("2").hasName("Banana").hasLabel("Banana");
         assert
           .dSelect(".many .d-select")
           .hasName(
@@ -1566,28 +1529,25 @@ module(
 
         await dSelect(".empty .d-select").open();
         assert.dSelect(".empty .d-select").hasNoSelectedOption();
-      });
-
-      test("selection checks fail with a message that names the select", async function (assert) {
-        await render(
-          <template><DSelect @options={{ITEMS}} @value={{2}} /></template>
-        );
 
         const results = captured(assert, () => {
-          assert.dSelect(".d-select").hasValue("3");
-          assert.dSelect(".d-select").hasName("Cherry pie");
-          assert.dSelect(".d-select").hasLabel("Cherry pie");
-          assert.dSelect(".d-select").hasNoSelection();
+          assert.dSelect(".held .d-select").hasValue("3");
+          assert.dSelect(".held .d-select").hasName("Cherry pie");
+          assert.dSelect(".held .d-select").hasLabel("Cherry pie");
+          assert.dSelect(".held .d-select").hasNoSelection();
+          assert.dSelect(held).hasValue("3");
         });
-
-        assert.strictEqual(results.length, 4, "each check records one result");
-        for (const result of results) {
-          assert.false(result.result, `fails: ${result.message}`);
-          assert.true(
-            result.message.includes(".d-select"),
-            `names the select: ${result.message}`
-          );
-        }
+        assert.deepEqual(
+          results.map((result) => [
+            result.result,
+            result.message.split(":")[0],
+          ]),
+          [
+            ...Array(4).fill([false, "DSelect .held .d-select"]),
+            [false, 'DSelect identifier "fruit"'],
+          ],
+          "each check records one failure that names the select"
+        );
       });
 
       test("option checks read the open panel", async function (assert) {
@@ -1614,7 +1574,7 @@ module(
         assert.dSelect(".d-select").hasNoSelectedOptionName("Apple");
         assert.dSelect(".d-select").hasListbox();
 
-        const results = captured(assert, () => {
+        failsEach(assert, 13, () => {
           assert.dSelect(".d-select").hasOption(9);
           assert.dSelect(".d-select").hasNoOption(1);
           assert.dSelect(".d-select").hasOptionName("Kiwi");
@@ -1629,11 +1589,6 @@ module(
           assert.dSelect(".d-select").hasNoSelectedOptionName("Banana");
           assert.dSelect(".d-select").hasNoListbox();
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(13).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("state checks", async function (assert) {
@@ -1650,6 +1605,12 @@ module(
                 @variant="static"
               />
             </div>
+            <div class="button"><DSelect
+                @disabled={{true}}
+                @options={{ITEMS}}
+                @variant="button"
+              /></div>
+            <div class="styled"><DSelect @options={{ITEMS}} /></div>
           </template>
         );
 
@@ -1659,11 +1620,12 @@ module(
         assert.dSelect(".locked .d-select").hasNoListbox();
         assert.dSelect(".clearable .d-select").hasClear();
         assert.dSelect(".clearable .d-select").isEnabled();
+        assert.dSelect(".button .d-select").isDisabled();
 
         await dSelect(".clearable .d-select").open();
         assert.dSelect(".clearable .d-select").isOpen();
 
-        const results = captured(assert, () => {
+        failsEach(assert, 7, () => {
           assert.dSelect(".clearable .d-select").isDisabled();
           assert.dSelect(".clearable .d-select").isClosed();
           assert.dSelect(".locked .d-select").isOpen();
@@ -1672,10 +1634,27 @@ module(
           assert.dSelect(".locked .d-select").hasListbox();
           assert.dSelect(".clearable .d-select").hasNoClear();
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(7).fill(false),
-          "each wrong expectation fails"
+
+        const styled = dSelect(".styled .d-select");
+        await styled.open();
+        styled.combobox().setAttribute("aria-expanded", "false");
+        failsEach(
+          assert,
+          2,
+          () => {
+            assert.dSelect(styled).isOpen();
+            assert.dSelect(styled).isClosed();
+          },
+          "a mounted panel that says it is collapsed is neither"
+        );
+        await styled.close();
+
+        styled.root().classList.add("--disabled");
+        failsEach(
+          assert,
+          1,
+          () => assert.dSelect(styled).isDisabled(),
+          "a class alone is not disabled"
         );
       });
 
@@ -1700,54 +1679,12 @@ module(
         assert.dSelect(".single-list .d-select").isSingle();
         assert.dSelect(".multiple-list .d-select").isMultiple();
 
-        const results = captured(assert, () => {
+        failsEach(assert, 4, () => {
           assert.dSelect(".single .d-select").isMultiple();
           assert.dSelect(".multiple .d-select").isSingle();
           assert.dSelect(".single-list .d-select").isMultiple();
           assert.dSelect(".multiple-list .d-select").isSingle();
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(4).fill(false),
-          "each wrong expectation fails"
-        );
-      });
-
-      test("isDisabled needs the control itself to be disabled", async function (assert) {
-        await render(
-          <template>
-            <div class="button"><DSelect
-                @disabled={{true}}
-                @options={{ITEMS}}
-                @variant="button"
-              /></div>
-            <div class="styled"><DSelect @options={{ITEMS}} /></div>
-          </template>
-        );
-        assert.dSelect(".button .d-select").isDisabled();
-
-        dSelect(".styled .d-select").root().classList.add("--disabled");
-        const results = captured(assert, () =>
-          assert.dSelect(".styled .d-select").isDisabled()
-        );
-        assert.false(results[0].result, "a class alone is not disabled");
-      });
-
-      test("isOpen and isClosed agree with aria-expanded", async function (assert) {
-        await render(<template><DSelect @options={{ITEMS}} /></template>);
-        const select = dSelect();
-        await select.open();
-        select.combobox().setAttribute("aria-expanded", "false");
-
-        const results = captured(assert, () => {
-          assert.dSelect(select).isOpen();
-          assert.dSelect(select).isClosed();
-        });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          [false, false],
-          "a mounted panel that says it is collapsed is neither"
-        );
       });
 
       test("checks for labels, chips, text, the active row and the none and create rows", async function (assert) {
@@ -1796,16 +1733,18 @@ module(
         assert.dSelect(single).hasNoneOption().hasNoneOption("None");
         assert.dSelect(single).hasNoCreateOption();
         assert.dSelect(single).hasActiveOption("");
-        const [otherNone] = captured(assert, () =>
-          assert.dSelect(single).hasNoneOption("Nothing")
+        failsEach(
+          assert,
+          1,
+          () => assert.dSelect(single).hasNoneOption("Nothing"),
+          "a none row with another label fails"
         );
-        assert.false(otherNone.result, "a none row with another label fails");
 
         await single.search("kiwi");
         assert.dSelect(single).hasCreateOption("kiwi");
         assert.dSelect(single).hasNoNoneOption();
 
-        const results = captured(assert, () => {
+        failsEach(assert, 11, () => {
           assert.dSelect(multi).hasChips([1]);
           assert.dSelect(plain).hasPlaceholder("Pick a vegetable");
           assert.dSelect(plain).hasAccessibleName("Vegetable");
@@ -1818,37 +1757,6 @@ module(
           assert.dSelect(multi).hasLockedValue(3);
           assert.dSelect(multi).hasNoLockedValue(1);
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(11).fill(false),
-          "each wrong expectation fails"
-        );
-      });
-
-      test("checks whether a select has a search field", async function (assert) {
-        await render(
-          <template>
-            <div class="typeahead"><DSelect @options={{ITEMS}} /></div>
-            <div class="static"><DSelect
-                @options={{ITEMS}}
-                @variant="static"
-              /></div>
-          </template>
-        );
-        const typeahead = dSelect(".typeahead .d-select");
-        const fixed = dSelect(".static .d-select");
-
-        assert.dSelect(typeahead).hasSearchField();
-        assert.dSelect(fixed).hasNoSearchField();
-        const results = captured(assert, () => {
-          assert.dSelect(typeahead).hasNoSearchField();
-          assert.dSelect(fixed).hasSearchField();
-        });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          [false, false],
-          "each wrong expectation fails"
-        );
       });
 
       test("checks chips by value and by name", async function (assert) {
@@ -1868,7 +1776,7 @@ module(
           .hasChipName("Apple")
           .hasNoChipName("Banana")
           .hasChipNames(["Apple", "Cherry pie"]);
-        const results = captured(assert, () => {
+        failsEach(assert, 7, () => {
           assert.dSelect(select).hasChip(2);
           assert.dSelect(select).hasNoChip(1);
           assert.dSelect(select).hasChipName("Fruit: Apple");
@@ -1879,11 +1787,6 @@ module(
             .dSelect(select)
             .hasChipNames(["Fruit: Apple", "Fruit: Cherry pie"]);
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(7).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("checks option names, descriptions and the empty message, chained", async function (assert) {
@@ -1912,7 +1815,7 @@ module(
           .hasOptionDescription(1, "Crisp")
           .hasNoOptionDescription(2)
           .hasNoMessage("empty");
-        const listed = captured(assert, () => {
+        failsEach(assert, 8, () => {
           assert
             .dSelect(select)
             .hasOptionNames(["Fruit: Apple", "Fruit: Beet"]);
@@ -1927,17 +1830,11 @@ module(
 
         await select.search("zzz");
         assert.dSelect(select).hasMessage("empty", "Nothing grows here");
-        const empty = captured(assert, () => {
+        failsEach(assert, 3, () => {
           assert.dSelect(select).hasMessage("empty", "Nothing here");
           assert.dSelect(select).hasMessage("empty", "Nothing grows");
           assert.dSelect(select).hasNoMessage("empty");
         });
-
-        assert.deepEqual(
-          [...listed, ...empty].map((result) => result.result),
-          Array(11).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("checks and reads each message the open list shows", async function (assert) {
@@ -1995,22 +1892,24 @@ module(
             `${kind}: no other`
           );
           assert.dSelect(select).hasMessage(kind).hasMessage(kind, text);
-          const results = captured(assert, () => {
-            assert.dSelect(select).hasMessage(kind, "Something else");
-            assert.dSelect(select).hasNoMessage(kind);
-            assert.dSelect(select).hasMessage("empty");
-          });
-          assert.deepEqual(
-            results.map((result) => result.result),
-            [false, false, false],
+          failsEach(
+            assert,
+            3,
+            () => {
+              assert.dSelect(select).hasMessage(kind, "Something else");
+              assert.dSelect(select).hasNoMessage(kind);
+              assert.dSelect(select).hasMessage("empty");
+            },
             `${kind}: each wrong expectation fails`
           );
 
           await select.close();
-          const closed = captured(assert, () =>
-            assert.dSelect(select).hasNoMessage(kind)
+          failsEach(
+            assert,
+            1,
+            () => assert.dSelect(select).hasNoMessage(kind),
+            `${kind}: a closed select fails`
           );
-          assert.false(closed[0].result, `${kind}: a closed select fails`);
           assert.throws(
             () => select.message(kind),
             /closed/,
@@ -2044,16 +1943,11 @@ module(
         assert.dom(turned.caretElement()).hasClass("d-icon-chevron-down");
         assert.throws(() => bare.caretElement(), /caret/);
 
-        const results = captured(assert, () => {
+        failsEach(assert, 3, () => {
           assert.dSelect(turned).hasCaret("angle-down");
           assert.dSelect(turned).hasNoCaret();
           assert.dSelect(bare).hasCaret();
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(3).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("checks and reads the trigger's icon", async function (assert) {
@@ -2101,16 +1995,11 @@ module(
           .hasClass("d-select__glyph");
         assert.throws(() => plain.iconElement(), /icon/);
 
-        const results = captured(assert, () => {
+        failsEach(assert, 3, () => {
           assert.dSelect(own).hasIcon("bolt");
           assert.dSelect(own).hasNoIcon();
           assert.dSelect(plain).hasIcon("star");
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(3).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("checks and reads a row's icon and the held-row marker", async function (assert) {
@@ -2139,7 +2028,7 @@ module(
           </template>
         );
         const rows = dSelect(".rows .d-select");
-        const closed = captured(assert, () =>
+        failsEach(assert, 1, () =>
           assert.dSelect(rows).hasOptionIcon(1, "bolt")
         );
         await rows.open();
@@ -2150,7 +2039,7 @@ module(
         assert.strictEqual(rows.option(2).selectedIcon, "star");
         assert.dom(rows.optionIconElement(1)).hasClass("d-icon-bolt");
         assert.throws(() => rows.optionIconElement(2), /icon/);
-        const wrong = captured(assert, () => {
+        failsEach(assert, 5, () => {
           assert.dSelect(rows).hasOptionIcon(1, "star");
           assert.dSelect(rows).hasOptionIcon(2, "bolt");
           assert.dSelect(rows).hasOptionIcon(9, "bolt");
@@ -2171,12 +2060,6 @@ module(
           boxes.option(1).selectedIcon,
           null,
           "a checkbox marker is not an icon"
-        );
-
-        assert.deepEqual(
-          [...closed, ...wrong].map((result) => result.result),
-          Array(6).fill(false),
-          "each wrong expectation fails"
         );
       });
 
@@ -2202,37 +2085,13 @@ module(
         assert.dSelect(captioned).hasCaption("Sort by").hasNoMoreChips();
         assert.dSelect(many).hasMoreChips("+2").hasNoCaption();
 
-        const results = captured(assert, () => {
+        failsEach(assert, 5, () => {
           assert.dSelect(captioned).hasCaption("Order");
           assert.dSelect(captioned).hasNoCaption();
           assert.dSelect(captioned).hasMoreChips("+2");
           assert.dSelect(many).hasMoreChips("2");
           assert.dSelect(many).hasNoMoreChips();
         });
-        assert.deepEqual(
-          results.map((result) => result.result),
-          Array(5).fill(false),
-          "each wrong expectation fails"
-        );
-      });
-
-      test("reads every listed row as an element, in order", async function (assert) {
-        await render(
-          <template>
-            <div class="picked"><DSelect @options={{ITEMS}} /></div>
-            <div class="list"><DSelectList @options={{ITEMS}} /></div>
-          </template>
-        );
-        const select = dSelect(".picked .d-select");
-
-        assert.throws(() => select.optionElements(), /closed/);
-        await select.open();
-        assert.deepEqual(
-          select.optionElements().map((row) => row.dataset.value),
-          ["1", "2", "3"],
-          "only this select's rows"
-        );
-        assert.strictEqual(select.optionElements()[1], select.optionElement(2));
       });
 
       test("reads the create row as an element, whatever its value", async function (assert) {
@@ -2277,7 +2136,7 @@ module(
         const bare = dSelect(".bare .d-select");
 
         assert.throws(() => framed.footerElement(), /closed/);
-        const closed = captured(assert, () => {
+        failsEach(assert, 2, () => {
           assert.dSelect(framed).hasFooter();
           assert.dSelect(framed).hasNoListHeader();
         });
@@ -2286,7 +2145,7 @@ module(
         assert.dSelect(framed).hasFooter().hasListHeader();
         assert.dom(framed.listHeaderElement()).hasText("Suggested");
         assert.dom("a", framed.footerElement()).hasAttribute("href", "/fruits");
-        const shown = captured(assert, () => {
+        failsEach(assert, 2, () => {
           assert.dSelect(framed).hasNoFooter();
           assert.dSelect(framed).hasNoListHeader();
         });
@@ -2296,16 +2155,10 @@ module(
         assert.dSelect(bare).hasNoFooter().hasNoListHeader();
         assert.throws(() => bare.footerElement(), /footer/);
         assert.throws(() => bare.listHeaderElement(), /list header/);
-        const missing = captured(assert, () => {
+        failsEach(assert, 2, () => {
           assert.dSelect(bare).hasFooter();
           assert.dSelect(bare).hasListHeader();
         });
-
-        assert.deepEqual(
-          [...closed, ...shown, ...missing].map((result) => result.result),
-          Array(6).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("checks and waits for the loading list", async function (assert) {
@@ -2321,28 +2174,22 @@ module(
         const opening = select.open();
         await waiting;
         assert.dSelect(select).hasLoadingList();
-        const loading = captured(assert, () => {
+        failsEach(assert, 1, () => {
           assert.dSelect(select).hasNoLoadingList();
         });
 
         release(ITEMS);
         await opening;
         assert.dSelect(select).hasNoLoadingList();
-        const loaded = captured(assert, () => {
+        failsEach(assert, 1, () => {
           assert.dSelect(select).hasLoadingList();
         });
 
         await select.close();
-        const closed = captured(assert, () => {
+        failsEach(assert, 2, () => {
           assert.dSelect(select).hasLoadingList();
           assert.dSelect(select).hasNoLoadingList();
         });
-
-        assert.deepEqual(
-          [...loading, ...loaded, ...closed].map((result) => result.result),
-          Array(4).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("rows paging in below the loaded ones are not the loading list", async function (assert) {
@@ -2401,14 +2248,14 @@ module(
         const select = dSelect(".single .d-select");
 
         assert.dSelect(select).hasNoPendingUpdate();
-        const idle = captured(assert, () => {
+        failsEach(assert, 1, () => {
           assert.dSelect(select).hasPendingUpdate();
         });
 
         const picking = select.select("later");
         await select.waitForPendingUpdate();
         assert.dSelect(select).hasPendingUpdate();
-        const pending = captured(assert, () => {
+        failsEach(assert, 1, () => {
           assert.dSelect(select).hasNoPendingUpdate();
         });
 
@@ -2419,12 +2266,6 @@ module(
 
         const list = dSelect(".list .d-select");
         assert.throws(() => assert.dSelect(list).hasNoPendingUpdate(), /list/);
-
-        assert.deepEqual(
-          [...idle, ...pending].map((result) => result.result),
-          Array(2).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("reads the label, a row's description and the panel as elements", async function (assert) {
@@ -2529,7 +2370,7 @@ module(
           .hasDividersBefore([2, 5])
           .hasNoGroupHeaders();
         assert.deepEqual(list.groupHeaders(), [], "a list with no groups");
-        const divider = captured(assert, () => {
+        failsEach(assert, 10, () => {
           assert.dSelect(list).hasDividerBefore(3);
           assert.dSelect(list).hasDividerAfter(5);
           assert.dSelect(list).hasNoDividerBefore(2);
@@ -2553,7 +2394,7 @@ module(
           .dSelect(grouped)
           .hasGroupHeaders(["Section fruit", "Section root"])
           .hasNoDividers();
-        const header = captured(assert, () => {
+        failsEach(assert, 2, () => {
           assert.dSelect(grouped).hasNoGroupHeaders();
           assert
             .dSelect(grouped)
@@ -2570,18 +2411,12 @@ module(
         );
         await shelved.close();
 
-        const closed = captured(assert, () => {
+        failsEach(assert, 3, () => {
           assert.dSelect(shelved).hasNoGroupHeaders();
           assert.dSelect(shelved).hasNoDividers();
           assert.dSelect(shelved).hasNoDividerBefore(1);
         });
         assert.throws(() => shelved.groupHeaders(), /closed/);
-
-        assert.deepEqual(
-          [...divider, ...header, ...closed].map((result) => result.result),
-          Array(15).fill(false),
-          "each wrong expectation fails"
-        );
       });
 
       test("waitForMessage waits for a message that shows while a load is pending", async function (assert) {
@@ -2614,38 +2449,6 @@ module(
         await opening;
         assert.dSelect(select).hasNoMessage("loading");
       });
-    });
-
-    test("repeated open and close are harmless for typeahead, button and static", async function (assert) {
-      for (const variant of ["typeahead", "button", "static"]) {
-        await render(
-          <template>
-            <DSelect @options={{ITEMS}} @variant={{variant}} />
-          </template>
-        );
-        const select = dSelect();
-        await select.close();
-        await select.open();
-        await select.open();
-        assert.dSelect().isOpen(`${variant}: open`);
-        await select.close();
-        await select.close();
-        assert.dSelect().isClosed(`${variant}: closed`);
-      }
-    });
-
-    test("close works on mobile", async function (assert) {
-      forceMobile();
-      await render(
-        <template><DSelect @options={{ITEMS}} @value={{2}} /></template>
-      );
-      const select = dSelect();
-      assert.dSelect().hasLabel("Banana");
-      await select.search("ban");
-      assert.dSelect().hasOptions([2]);
-      await select.close();
-      assert.dSelect().isClosed();
-      assert.dom(".d-select__panel").doesNotExist("the modal panel unmounts");
     });
 
     test("every closed option check records one named failure", async function (assert) {

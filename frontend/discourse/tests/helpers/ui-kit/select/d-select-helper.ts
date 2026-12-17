@@ -15,6 +15,13 @@ import DSelectDOM, {
   type DSelectTarget,
 } from "discourse/tests/helpers/ui-kit/select/d-select-dom";
 
+/** The chip surface each removal model removes from, as failures name it. */
+const CHIP_SURFACES = new Map([
+  ["trigger-chips", "trigger chip"],
+  ["panel-chips", "panel field chip"],
+  ["strip", "strip item"],
+]);
+
 /**
  * Drives a DSelect through its trigger, linked panel, and stable value hooks. Build one with
  * `dSelect()` or `dSelect.byIdentifier()`. Only its type is exported.
@@ -317,9 +324,7 @@ class DSelect {
 
   /** Selects the row whose visible text is exactly `text`. */
   async selectByText(text: string): Promise<void> {
-    await this.open();
-    const panel = this.#dom.panel;
-    const rows = panel ? this.#dom.options(panel) : [];
+    const rows = await this.#rows();
     const index = this.options().findIndex((option) => option.label === text);
     await click(this.#required(rows[index], `option with text ${text}`));
   }
@@ -422,78 +427,44 @@ class DSelect {
   }
 
   async #removeBy(hook: "value" | "name", key: unknown): Promise<void> {
-    switch (this.root().dataset.selectionRemoval) {
-      case "trigger-chips":
-        return this.#removeChip(
-          this.root(),
-          ".d-select__chip",
-          hook,
-          key,
-          "trigger chip"
-        );
-      case "panel-chips":
-        await this.open();
-        return this.#removeChip(
-          this.#dom.panel,
-          ".d-select__chips.--field .d-select__chip",
-          hook,
-          key,
-          "panel field chip"
-        );
-      case "strip":
-        await this.open();
-        return this.#removeChip(
-          this.#dom.panel,
-          ".d-select__strip-item",
-          hook,
-          key,
-          "strip item"
-        );
-      case "selected-rows":
-        return this.#removeSelectedRowBy(hook, key);
-      default:
-        throw new Error(
-          `DSelect ${this.#dom.description}: unknown selection removal model`
-        );
+    const removal = this.root().dataset.selectionRemoval ?? "";
+    if (removal === "selected-rows") {
+      const row = (await this.#rows()).find(
+        (option) =>
+          option.dataset[hook] === String(key) &&
+          option.getAttribute("aria-selected") === "true"
+      );
+      this.#refuseLocked(row, key);
+      await click(this.#required(row, `selected row for ${String(key)}`));
+      return;
     }
-  }
-
-  async #removeChip(
-    root: HTMLElement | null,
-    selector: string,
-    hook: "value" | "name",
-    key: unknown,
-    kind: string
-  ): Promise<void> {
-    const chip = Array.from(
-      root?.querySelectorAll<HTMLElement>(selector) ?? []
-    ).find((element) => element.dataset[hook] === String(key));
+    const surface = CHIP_SURFACES.get(removal);
+    if (!surface) {
+      throw new Error(
+        `DSelect ${this.#dom.description}: unknown selection removal model`
+      );
+    }
+    // Panel chips and strip items show only while the select is open.
+    if (removal !== "trigger-chips") {
+      await this.open();
+    }
+    const chip = this.#dom
+      .heldChips()
+      .find((element) => element.dataset[hook] === String(key));
     this.#refuseLocked(chip, key);
     await click(
       this.#required(
         chip?.querySelector("button"),
-        `${kind} for ${String(key)}`
+        `${surface} for ${String(key)}`
       )
     );
   }
 
-  async #removeSelectedRowBy(
-    hook: "value" | "name",
-    key: unknown
-  ): Promise<void> {
+  /** Opens the select and lists its rows, or none when it doesn't open. */
+  async #rows(): Promise<HTMLElement[]> {
     await this.open();
     const panel = this.#dom.panel;
-    const row =
-      panel &&
-      this.#dom
-        .options(panel)
-        .find(
-          (option) =>
-            option.dataset[hook] === String(key) &&
-            option.getAttribute("aria-selected") === "true"
-        );
-    this.#refuseLocked(row, key);
-    await click(this.#required(row, `selected row for ${String(key)}`));
+    return panel ? this.#dom.options(panel) : [];
   }
 
   async #search(text: string): Promise<void> {
@@ -506,20 +477,16 @@ class DSelect {
     hook: "value" | "name" | "logicalIndex",
     value: unknown
   ): Promise<void> {
-    await this.open();
-    const panel = this.#dom.panel;
-    const option =
-      panel &&
-      this.#dom
-        .options(panel)
-        .find((element) => element.dataset[hook] === String(value));
+    const option = (await this.#rows()).find(
+      (element) => element.dataset[hook] === String(value)
+    );
     await click(this.#required(option, `option with ${hook} ${String(value)}`));
   }
 
   async #selectKind(kind: "none" | "create"): Promise<void> {
-    await this.open();
-    const panel = this.#dom.panel;
-    const row = panel?.querySelector<HTMLElement>(`[role="option"].--${kind}`);
+    const row = (await this.#rows()).find((option) =>
+      option.classList.contains(`--${kind}`)
+    );
     await click(this.#required(row, `${kind} row`));
   }
 }

@@ -452,7 +452,7 @@ export default class DSelectDOM {
    * @returns The chip's element.
    */
   chipElement(value: unknown): HTMLElement {
-    const chip = this.#heldChips().find(
+    const chip = this.heldChips().find(
       (element) => element.dataset.value === String(value)
     );
     if (!chip) {
@@ -464,11 +464,29 @@ export default class DSelectDOM {
   }
 
   /**
-   * Reads the held chips, in the order they are shown: the open panel's field or strip when the
-   * select keeps them there, otherwise the trigger's (or the list's) own chips.
+   * Finds the held chips' elements on the surface that shows them. That is the open panel's field
+   * or strip when the select keeps them there, and otherwise the trigger or the list.
+   *
+   * @returns The chips' elements, in the order they are shown.
    */
+  heldChips(): HTMLElement[] {
+    const panel = this.panel;
+    switch (panel && this.root.dataset.selectionRemoval) {
+      case "strip":
+        return DSelectDOM.#held(panel, ".d-select__strip-item");
+      case "panel-chips":
+        return DSelectDOM.#held(
+          panel,
+          ".d-select__chips.--field .d-select__chip"
+        );
+      default:
+        return DSelectDOM.#held(this.root, ".d-select__chip");
+    }
+  }
+
+  /** Reads the held chips, in the order they are shown. */
   readChips(): DSelectChipRead[] {
-    return this.#heldChips().map((chip) => ({
+    return this.heldChips().map((chip) => ({
       value: chip.dataset.value ?? "",
       name: chip.dataset.name ?? "",
       label: DSelectDOM.#text(
@@ -593,20 +611,5 @@ export default class DSelectDOM {
         setSize: setSize == null ? null : Number(setSize),
       };
     });
-  }
-
-  #heldChips(): HTMLElement[] {
-    const panel = this.panel;
-    switch (panel && this.root.dataset.selectionRemoval) {
-      case "strip":
-        return DSelectDOM.#held(panel, ".d-select__strip-item");
-      case "panel-chips":
-        return DSelectDOM.#held(
-          panel,
-          ".d-select__chips.--field .d-select__chip"
-        );
-      default:
-        return DSelectDOM.#held(this.root, ".d-select__chip");
-    }
   }
 }
