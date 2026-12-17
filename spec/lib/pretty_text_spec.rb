@@ -2333,6 +2333,38 @@ HTML
       expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
     end
 
+    it "preserves leading-wildcard replacements beside an emoji sharing the same suffix" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*cat",
+        replacement: "animal",
+      )
+
+      expect(PrettyText.cook("bobcat!")).to eq("<p>animal!</p>")
+
+      cooked_dog = PrettyText.cook("bobcat!:dog:")
+      expect(cooked_dog).to start_with("<p>animal!<img ")
+      expect(cooked_dog).to include('title=":dog:"')
+
+      cooked_bang = PrettyText.cook("bobcat!:CAT:")
+      expect(cooked_bang).to start_with("<p>animal!<img ")
+      expect(cooked_bang).to include('title=":cat:"')
+
+      cooked_slash = PrettyText.cook("bobcat/:CAT:")
+      expect(cooked_slash).to start_with("<p>animal/<img ")
+      expect(cooked_slash).to include('title=":cat:"')
+
+      cooked_upper = PrettyText.cook("BOBCAT!:CAT:")
+      expect(cooked_upper).to start_with("<p>animal!<img ")
+      expect(cooked_upper).to include('title=":cat:"')
+
+      cooked_both = PrettyText.cook("bobcat!:CAT: and bobcat!:dog:")
+      expect(cooked_both.scan("animal!").size).to eq(2)
+      expect(cooked_both).to include('title=":cat:"')
+      expect(cooked_both).to include('title=":dog:"')
+    end
+
     it "replaces leading-wildcard watched words with emoji shortcodes" do
       Fabricate(
         :watched_word,
@@ -2895,11 +2927,34 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
-        word: "big news :heart|news :heart: :smile:",
+        word: "BIG NEWS :heart|news :heart: :smile:",
         replacement: ":rocket:",
       )
 
       expect(PrettyText.cook("foo :heart: :smile:")).to eq("<p>foo REPL</p>")
+
+      cooked_direct = PrettyText.cook("news :heart: :smile:")
+      expect(cooked_direct.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_direct).not_to include("news")
+
+      cooked_without_winner = PrettyText.cook("big news :heart: :smile:")
+      expect(cooked_without_winner).to start_with("<p>big <img ")
+      expect(cooked_without_winner.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_without_winner).not_to include("news")
+
+      cooked_prefixed = PrettyText.cook("our big news :heart: :smile:")
+      expect(cooked_prefixed).to start_with("<p>our big <img ")
+      expect(cooked_prefixed.scan('title=":rocket:"').size).to eq(1)
+
+      cooked_upper_alt = PrettyText.cook("BIG NEWS :heart: :smile:")
+      expect(cooked_upper_alt).to start_with("<p>BIG <img ")
+      expect(cooked_upper_alt.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_upper_alt).not_to include("NEWS")
+
+      cooked_double_without_winner =
+        PrettyText.cook("big news :heart: :smile: and big news :heart: :smile:")
+      expect(cooked_double_without_winner.scan('title=":rocket:"').size).to eq(2)
+      expect(cooked_double_without_winner).not_to include("news")
 
       cooked_overlap = PrettyText.cook("very big news :heart: :smile:")
       expect(cooked_overlap.scan('title=":tada:"').size).to eq(1)
