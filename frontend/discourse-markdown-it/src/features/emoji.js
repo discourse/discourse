@@ -210,7 +210,7 @@ function applyEmoji(
   }
 
   if (content && watchedWordReplacers) {
-    for (const { regex, replacement } of watchedWordReplacers) {
+    for (const { regex, replacement, unicode } of watchedWordReplacers) {
       regex.lastIndex = 0;
       let match = regex.exec(content);
       if (!match) {
@@ -230,7 +230,8 @@ function applyEmoji(
         }
         if (match[0].length === 0) {
           regex.lastIndex =
-            match.index + (content.codePointAt(match.index) > 0xffff ? 2 : 1);
+            match.index +
+            (unicode && content.codePointAt(match.index) > 0xffff ? 2 : 1);
         }
         match = regex.exec(content);
       }
@@ -376,12 +377,16 @@ export function setup(helper) {
 
   helper.registerPlugin((md) => {
     const replacers = md.options.discourse.watchedWordsReplace
-      ? Object.entries(md.options.discourse.watchedWordsReplace)
-          .filter(([, options]) => !options.html)
-          .map(([regexpString, options]) => ({
-            regex: new RegExp(regexpString, "gu"),
-            replacement: options.replacement ?? "",
-          }))
+      ? Object.entries(md.options.discourse.watchedWordsReplace).map(
+          ([regexpString, options]) => {
+            const unicode = regexpString.includes("(?<!\\S)\\S*|(?<=\\S)");
+            return {
+              regex: new RegExp(regexpString, unicode ? "gu" : "g"),
+              replacement: options.replacement ?? "",
+              unicode,
+            };
+          }
+        )
       : [];
     const watchedWordReplacers = replacers.length > 0 ? replacers : null;
 
