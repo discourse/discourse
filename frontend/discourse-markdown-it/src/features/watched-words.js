@@ -28,7 +28,7 @@ function emojiTokenCode(token) {
   return null;
 }
 
-function coversWholeEmojiSpan(matchStart, matchEnd, emojiSpans) {
+function inspectEmojiOverlap(matchStart, matchEnd, emojiSpans) {
   let lo = 0;
   let hi = emojiSpans.length;
   while (lo < hi) {
@@ -41,11 +41,11 @@ function coversWholeEmojiSpan(matchStart, matchEnd, emojiSpans) {
   }
 
   if (lo === emojiSpans.length || emojiSpans[lo].start >= matchEnd) {
-    return false;
+    return { overlaps: false, partial: false, cutSpan: null };
   }
 
   if (emojiSpans[lo].start < matchStart || emojiSpans[lo].end > matchEnd) {
-    return false;
+    return { overlaps: true, partial: true, cutSpan: emojiSpans[lo] };
   }
 
   let lastLo = lo;
@@ -59,7 +59,11 @@ function coversWholeEmojiSpan(matchStart, matchEnd, emojiSpans) {
     }
   }
 
-  return emojiSpans[lastLo].end <= matchEnd;
+  if (emojiSpans[lastLo].end > matchEnd) {
+    return { overlaps: true, partial: true, cutSpan: emojiSpans[lastLo] };
+  }
+
+  return { overlaps: true, partial: false, cutSpan: null };
 }
 
 function emitRange(nodes, segments, cursor, from, to, level, state) {
@@ -160,7 +164,14 @@ function compareMatches(a, b) {
   );
 }
 
-function nextPatternMatch(text, matcher, searchPos, minIndex, emojiSpans) {
+function nextPatternMatch(
+  text,
+  matcher,
+  searchPos,
+  minIndex,
+  emojiSpans,
+  blockedNonEmojiEnd = 0
+) {
   const pattern = matcher.pattern;
   pattern.lastIndex = searchPos;
 
@@ -184,7 +195,42 @@ function nextPatternMatch(text, matcher, searchPos, minIndex, emojiSpans) {
       continue;
     }
 
-    if (emojiSpans && !coversWholeEmojiSpan(index, end, emojiSpans)) {
+    let overlapsEmoji = false;
+    if (emojiSpans && emojiSpans.length > 0) {
+      const overlap = inspectEmojiOverlap(index, end, emojiSpans);
+      if (overlap.partial) {
+        const cutSpan = overlap.cutSpan;
+        let nextPos;
+        if (index < cutSpan.start) {
+          const prevBoundary = stepBackCodePoint(text, cutSpan.start);
+          nextPos = match.index < prevBoundary ? prevBoundary : cutSpan.start;
+        } else if (match.index < cutSpan.start) {
+          nextPos = cutSpan.start;
+        } else {
+          const afterSpan = stepBackCodePoint(text, cutSpan.end);
+          nextPos = afterSpan > match.index ? afterSpan : cutSpan.end;
+        }
+        if (nextPos > match.index) {
+          pattern.lastIndex = nextPos;
+        }
+        continue;
+      }
+      overlapsEmoji = overlap.overlaps;
+    }
+
+    if (
+      !overlapsEmoji &&
+      blockedNonEmojiEnd > 0 &&
+      index < blockedNonEmojiEnd
+    ) {
+      if (end > blockedNonEmojiEnd) {
+        const prevBoundary = stepBackCodePoint(text, blockedNonEmojiEnd);
+        const rewind =
+          match.index < prevBoundary ? prevBoundary : blockedNonEmojiEnd;
+        if (rewind > match.index) {
+          pattern.lastIndex = rewind;
+        }
+      }
       continue;
     }
 
@@ -196,6 +242,7 @@ function nextPatternMatch(text, matcher, searchPos, minIndex, emojiSpans) {
         link: matcher.link,
         html: matcher.html,
         matcherIndex: matcher.matcherIndex,
+        overlapsEmoji,
       },
       nextSearchPos: pattern.lastIndex,
     };
@@ -219,7 +266,7 @@ function createMatcherStream(text, matcher, minIndex, emojiSpans) {
     current: first.match,
     nextSearchPos: first.nextSearchPos,
     link: matcher.link,
-    advance(nextMinIndex, isWinner) {
+    advance(nextMinIndex, isWinner, blockedNonEmojiEnd = 0) {
       const searchPos = isWinner
         ? this.nextSearchPos
         : stepBackCodePoint(text, nextMinIndex);
@@ -228,7 +275,8 @@ function createMatcherStream(text, matcher, minIndex, emojiSpans) {
         matcher,
         searchPos,
         nextMinIndex,
-        emojiSpans
+        emojiSpans,
+        blockedNonEmojiEnd
       );
       this.current = next ? next.match : null;
       this.nextSearchPos = next ? next.nextSearchPos : text.length;
@@ -316,7 +364,7 @@ function findSegmentMatches(
   return matches;
 }
 
-function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
+function createLinkSegmentStream(segments, linkMatchers, linkCache) {
   let segIndex = -1;
   let queue = [];
   let queueIdx = 0;
@@ -326,9 +374,9 @@ function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
     const seg = segments[idx];
     const segMatches = findSegmentMatches(
       seg.token.content,
-      replaceMatchers,
+      [],
       linkMatchers,
-      cache,
+      linkCache,
       minLocalIndex
     );
 
@@ -337,9 +385,10 @@ function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
       index: seg.start + m.index,
       text: m.text,
       replacement: m.replacement,
-      link: m.link,
+      link: true,
       html: m.html,
       matcherIndex: m.matcherIndex,
+      overlapsEmoji: false,
     }));
     queueIdx = 0;
   };
@@ -392,6 +441,7 @@ function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
 
   return {
     current: first,
+    link: true,
     advance(minIndex, isWinner) {
       this.current = pullNext(minIndex, isWinner);
     },
@@ -404,7 +454,8 @@ function findAllMatches(
   replaceMatchers,
   linkMatchers,
   emojiSpans,
-  cache
+  cache,
+  linkCache
 ) {
   if (emojiSpans.length === 0) {
     return findSegmentMatches(text, replaceMatchers, linkMatchers, cache);
@@ -418,46 +469,22 @@ function findAllMatches(
     }
   }
 
-  if (streams.length === 0) {
-    const segmentMatches = [];
-    for (const seg of segments) {
-      if (seg.isEmoji) {
-        continue;
-      }
-
-      const segMatches = findSegmentMatches(
-        seg.token.content,
-        replaceMatchers,
-        linkMatchers,
-        cache
-      );
-
-      for (const segMatch of segMatches) {
-        segmentMatches.push({
-          index: seg.start + segMatch.index,
-          text: segMatch.text,
-          replacement: segMatch.replacement,
-          link: segMatch.link,
-          html: segMatch.html,
-          matcherIndex: segMatch.matcherIndex,
-        });
-      }
+  if (linkMatchers.length > 0) {
+    const linkStream = createLinkSegmentStream(
+      segments,
+      linkMatchers,
+      linkCache
+    );
+    if (linkStream) {
+      streams.push(linkStream);
     }
-
-    return segmentMatches;
-  }
-
-  const segmentStream = createSegmentStream(
-    segments,
-    replaceMatchers,
-    linkMatchers,
-    cache
-  );
-  if (segmentStream) {
-    streams.push(segmentStream);
   }
 
   const matches = [];
+  let segCursor = 0;
+  let countSegIdx = -1;
+  let segReplaceCount = 0;
+  let blockedNonEmojiEnd = 0;
 
   while (streams.length > 0) {
     let bestIdx = 0;
@@ -471,10 +498,43 @@ function findAllMatches(
     matches.push(best);
     const lastPos = best.index + best.text.length;
 
-    streams[bestIdx].advance(lastPos, true);
+    if (!best.link && !best.overlapsEmoji) {
+      while (
+        segCursor < segments.length &&
+        segments[segCursor].end <= best.index
+      ) {
+        segCursor++;
+      }
+
+      if (segCursor < segments.length && !segments[segCursor].isEmoji) {
+        if (segCursor !== countSegIdx) {
+          countSegIdx = segCursor;
+          segReplaceCount = 0;
+          blockedNonEmojiEnd = 0;
+        }
+        segReplaceCount++;
+        if (segReplaceCount >= MAX_MATCHES) {
+          blockedNonEmojiEnd = segments[segCursor].end;
+        }
+      }
+    }
+
+    streams[bestIdx].advance(
+      lastPos,
+      true,
+      streams[bestIdx].link ? 0 : blockedNonEmojiEnd
+    );
     for (let i = streams.length - 1; i >= 0; i--) {
-      if (i !== bestIdx && streams[i].current.index < lastPos) {
-        streams[i].advance(lastPos, false);
+      if (i !== bestIdx) {
+        const stream = streams[i];
+        const streamBlocked =
+          !stream.link &&
+          blockedNonEmojiEnd > 0 &&
+          !stream.current.overlapsEmoji &&
+          stream.current.index < blockedNonEmojiEnd;
+        if (stream.current.index < lastPos || streamBlocked) {
+          stream.advance(lastPos, false, stream.link ? 0 : blockedNonEmojiEnd);
+        }
       }
       if (!streams[i].current) {
         streams.splice(i, 1);
@@ -537,6 +597,8 @@ export function setup(helper) {
 
     const allowEmojiRuns = replaceMatchers.length > 0;
     const cache = new Map();
+    const replaceOnlyCache = new Map();
+    const linkCache = new Map();
 
     const applyWatchedWords = (state) => {
       for (let j = 0, l = state.tokens.length; j < l; j++) {
@@ -677,13 +739,16 @@ export function setup(helper) {
               text += segText;
             }
 
+            const activeLinkMatchers = htmlLinkLevel === 0 ? linkMatchers : [];
+            const activeCache = htmlLinkLevel === 0 ? cache : replaceOnlyCache;
             const matches = findAllMatches(
               text,
               segments,
               replaceMatchers,
-              linkMatchers,
+              activeLinkMatchers,
               emojiSpans,
-              cache
+              activeCache,
+              linkCache
             );
 
             if (matches.length === 0) {
@@ -741,6 +806,16 @@ export function setup(helper) {
                   token.markup = "linkify";
                   token.info = "auto";
                   nodes.push(token);
+                } else {
+                  emitRange(
+                    nodes,
+                    segments,
+                    cursor,
+                    matches[ln].index,
+                    matches[ln].index + matches[ln].text.length,
+                    level,
+                    state
+                  );
                 }
               } else if (matches[ln].html) {
                 token = new state.Token("html_inline", "", 0);
