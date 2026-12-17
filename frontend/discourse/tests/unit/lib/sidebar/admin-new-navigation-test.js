@@ -41,6 +41,17 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "a child of a covered page"
     );
     assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminCustomizeThemes.show.index",
+          {},
+          route("adminCustomizeThemes.show", {}, route("adminCustomizeThemes"))
+        )
+      ),
+      "appearance",
+      "a detail page reached from an embedded tab"
+    );
+    assert.strictEqual(
       activeSectionId(route("admin.dashboard")),
       undefined,
       "Home"
