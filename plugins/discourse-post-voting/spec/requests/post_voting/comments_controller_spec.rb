@@ -379,16 +379,17 @@ RSpec.describe PostVoting::CommentsController do
       expect(body["cooked"]).to eq("<p>this is some new raw</p>")
     end
 
-    it "rejects an over-limit comment update without cooking" do
+    it "rejects an over-limit comment update without cooking and reports normalized length" do
       sign_in(comment.user)
-      oversized = "a" * (SiteSetting.post_voting_comment_max_raw_length + 10)
+      SiteSetting.post_voting_comment_max_raw_length = 50
+      oversized = "#{"a" * 25}#{"\n" * 5}#{"b" * 25}"
       allow(PrettyText).to receive(:cook).and_call_original
 
       put "/post_voting/comments.json", params: { comment_id: comment.id, raw: oversized }
 
       expect(response.status).to eq(403)
-      expect(response.parsed_body["errors"].first).to start_with(
-        "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
+      expect(response.parsed_body["errors"].first).to eq(
+        "Raw is limited to 50 characters; you entered 51.",
       )
       expect(PrettyText).not_to have_received(:cook)
     end

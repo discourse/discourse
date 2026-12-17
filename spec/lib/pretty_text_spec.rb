@@ -2794,15 +2794,23 @@ HTML
       expect(cooked).to include("[file|attachment]")
     end
 
-    it "bounds reference links expanded through url bbcode" do
+    it "bounds reference links expanded through url bbcode without dropping explicit bbcode urls" do
       href = "https://example.com/#{"y" * 15_900}"
       cooked = PrettyText.cook(%([a]: #{href}\n\n) + ("[url]*[a]*[/url] " * 200))
-      direct = PrettyText.cook("[url]https://example.com/abc[/url]")
 
       expect(cooked.bytesize).to be < 200_000
       expect(cooked).to include('data-bbcode="true"')
       expect(cooked).to include("[<em>a</em>]")
-      expect(direct).to include('href="https://example.com/abc"')
+
+      explicit =
+        PrettyText.cook(
+          %([a]: /u "#{title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 200) +
+            "\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
+        )
+      doc = Nokogiri::HTML5.fragment(explicit)
+      expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
+        ["Explicit guide", "https://example.com/guide"],
+      )
     end
   end
 

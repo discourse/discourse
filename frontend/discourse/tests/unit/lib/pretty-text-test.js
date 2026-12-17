@@ -406,12 +406,23 @@ module("Unit | Utility | pretty-text", function (hooks) {
       "over-budget attachment reference links collapse without crashing"
     );
 
+    const bbcodeHref = `https://example.com/${"y".repeat(15_900)}`;
     const bbcodeUrlCooked = build().cook(
-      `[a]: https://example.com/${"y".repeat(15_900)}\n\n${"[url]*[a]*[/url] ".repeat(200)}`
+      `[a]: ${bbcodeHref}\n\n${"[url]*[a]*[/url] ".repeat(200)}`
     );
     assert.true(
       bbcodeUrlCooked.length < 200_000,
       "references expanded through url bbcode stay bounded"
+    );
+
+    const explicitBbcodeCooked = build().cook(
+      `[a]: /u "${title}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(200)}\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+    assert.true(
+      explicitBbcodeCooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode matching a reference destination stays clickable after budget exhaustion"
     );
   });
 
