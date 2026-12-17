@@ -89,6 +89,30 @@ RSpec.describe PostsController do
       expect(PollVote.where(poll_id: poll.id).count).to eq(1)
     end
 
+    it "returns 422 with a single error and without cooking when an oversized edit contains a NUL byte" do
+      user = Fabricate(:user, trust_level: TrustLevel[1])
+      post = PostCreator.create!(user, title: "Poll edit with NUL byte topic", raw: poll_raw)
+      poll = post.polls.first
+
+      sign_in(user)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      prefix = "#{poll_raw}\na\u0000"
+      oversized = prefix + ("b" * (SiteSetting.max_post_length + 1 - prefix.length))
+      put "/posts/#{post.id}.json", params: { post: { raw: oversized } }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["error_type"]).to be_nil
+      expect(response.parsed_body["errors"]).to eq(
+        [
+          "Body is limited to #{SiteSetting.max_post_length} characters; you entered #{SiteSetting.max_post_length + 1}.",
+        ],
+      )
+      expect(PrettyText).not_to have_received(:cook)
+      expect(Poll.where(post_id: post.id).count).to eq(1)
+      expect(PollOption.where(poll_id: poll.id).count).to eq(2)
+    end
+
     it "preserves the poll when an admin edits an oversized static doc post" do
       post = PostCreator.create!(admin, title: "Guidelines with poll topic", raw: poll_raw)
       SiteSetting.guidelines_topic_id = post.topic_id

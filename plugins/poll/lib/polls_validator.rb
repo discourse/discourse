@@ -9,14 +9,12 @@ module DiscoursePoll
     end
 
     def validate_polls
-      raw = PostCreator.canonicalize_raw(@post.raw)
-
-      if ::PostValidator.raw_exceeds_max_length?(@post, raw: raw)
+      if ::PostValidator.raw_exceeds_max_length?(@post)
         message =
           I18n.t(
             "errors.messages.too_long_validation",
             count: ::PostValidator.max_post_length_for(@post),
-            length: raw.length,
+            length: @post.raw.to_s.length,
           )
         @post.errors.add(:raw, message) unless @post.errors.added?(:raw, message)
         return false
@@ -25,7 +23,7 @@ module DiscoursePoll
       polls = {}
 
       DiscoursePoll::Poll
-        .extract(raw, @post.topic_id, @post.user_id, enforce_max_length: false)
+        .extract(@post.raw, @post.topic_id, @post.user_id, enforce_max_length: false)
         .each do |poll|
           return false unless valid_arguments?(poll)
           return false unless valid_numbers?(poll)
