@@ -53,8 +53,9 @@ class DiscourseAi::Utils::PdfToText
 
     raise Discourse::InvalidParameters.new("Failed to download PDF") if pdf_path.nil?
 
-    require "pdf/reader"
+    file_path = pdf_path.respond_to?(:path) ? pdf_path.path : pdf_path.to_s
+    pages = DiscourseAi::Completions::SandboxedDocumentExtractor.extract_pdf_pages(file_path)
 
-    PDF::Reader.open(pdf_path) { |reader| reader.pages.each { |page| yield page.text } }
+    pages.each { |text| yield text }
   end
 end
