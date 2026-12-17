@@ -2592,6 +2592,62 @@ var bar = 'bar';
     assert.true(cookedTadaPhrase.includes('title=":star:"'));
     assert.false(cookedTadaPhrase.includes('title=":tada:"'));
 
+    const singlePassCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          enable_inline_emoji_translation: false,
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [
+          { "(blue(?! red)|red)": { case_sensitive: false } },
+          { "(secret)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(unused)": {
+            word: "unused",
+            replacement: "other",
+            case_sensitive: false,
+          },
+          "((?<=secret )tag)": {
+            word: "(?<=secret )tag",
+            replacement: "LEAKED",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      singlePassCensorEngine
+        .cook("blue red :heart:")
+        .startsWith(`<p>blue ${"\u25a0".repeat(3)} <img `)
+    );
+    assert.strictEqual(
+      singlePassCensorEngine.cook("before red:heart: today"),
+      `<p>before ${"\u25a0".repeat(3)}:heart: today</p>`
+    );
+    assert.true(
+      singlePassCensorEngine
+        .cook("secret tag :heart:")
+        .startsWith(`<p>${"\u25a0".repeat(6)} tag <img `)
+    );
+
+    const emojiOnlyEngine = build(
+      deepMerge({}, rawOpts, {
+        featuresOverride: ["emoji"],
+        censoredRegexp: [{ "(red)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(unused)": {
+            word: "unused",
+            replacement: "other",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(emojiOnlyEngine.cook("red :heart:").startsWith("<p>red <img "));
+
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
