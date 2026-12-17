@@ -151,7 +151,7 @@ class FileHelper
 
         if tmp.size > max_file_size
           unless retain_on_max_file_size_exceeded
-            tmp.close
+            tmp.close!
             tmp = nil
           end
 
