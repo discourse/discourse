@@ -4,6 +4,8 @@ export default <template>
   {{#each (array @model) key="key" as |model|}}
     <AdminFeatureTab
       @item={{model.item}}
+      @onChangeQueryParams={{@controller.changeTabQueryParams}}
+      @queryParams={{@controller.tabQueryParams}}
       @settings={{model.settings}}
       @tab={{model.tab}}
     />

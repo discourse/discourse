@@ -4,6 +4,7 @@ import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { translationShortcut } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
@@ -112,6 +113,24 @@ acceptance("Admin - new navigation (spike)", function (needs) {
         ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
       )
       .hasClass("active");
+  });
+
+  test("the Users tab keeps its list and filter in the URL", async function (assert) {
+    ["new", "staff"].forEach((list) =>
+      pretender.get(`/admin/users/list/${list}.json`, (request) => {
+        assert.step(`${list} ${request.queryParams.filter}`);
+        return response([]);
+      })
+    );
+
+    await visit("/admin/features/people/users/all-users?list=new&filter=sam");
+    await click(".admin-feature-users__lists input[value='staff']");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/people/users/all-users?list=staff"
+    );
+    assert.verifySteps(["new sam", "staff undefined"]);
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {

@@ -19,12 +19,12 @@ const LISTS = [
   "bots",
 ];
 
-// Spike: People › Users › All users is today's users list, in the tab.
+// Spike: People › Users › All users is today's users list, in the tab. The
+// list, filters and sorting come from the tab's query params.
 export default class AdminFeatureUsers extends Component {
   @service currentUser;
   @service router;
 
-  @tracked query = "active";
   @tracked showEmails = false;
 
   lists = LISTS.map((value) => ({
@@ -32,9 +32,13 @@ export default class AdminFeatureUsers extends Component {
     label: i18n(`admin.users.nav.${value}`),
   }));
 
+  get query() {
+    return this.args.queryParams?.list ?? "active";
+  }
+
   @action
   selectList(value) {
-    this.query = value;
+    this.args.onChangeQueryParams({ list: value === "active" ? null : value });
   }
 
   @action
@@ -85,7 +89,12 @@ export default class AdminFeatureUsers extends Component {
       />
       {{#each (array this.query) key="@identity" as |query|}}
         <AdminUsersList
+          @accountType={{@queryParams.account_type}}
+          @activation={{@queryParams.activation}}
+          @asc={{@queryParams.asc}}
+          @filter={{or @queryParams.filter @queryParams.username}}
           @onToggleEmails={{this.setShowEmails}}
+          @order={{@queryParams.order}}
           @query={{query}}
           @showEmails={{this.showEmails}}
         />
