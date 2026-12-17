@@ -1120,6 +1120,26 @@ RSpec.describe Reviewable, type: :model do
       expect(results.first).to eq first_reviewable
     end
 
+    it "passes the viewing user to a custom filter that accepts it" do
+      admin = Fabricate(:admin)
+      reviewable = Fabricate(:reviewable)
+      contexts = []
+      Reviewable.add_custom_filter(
+        [
+          :target_id,
+          Proc.new do |results, value, context|
+            contexts << context
+            results.where(target_id: value)
+          end,
+        ],
+      )
+
+      results = Reviewable.list_for(admin, additional_filters: { target_id: reviewable.target_id })
+
+      expect(results).to eq([reviewable])
+      expect(contexts).to eq([{ user: admin, status: :pending }])
+    end
+
     it "exposes a custom filter through the Type and Reason filters" do
       admin = Fabricate(:admin)
       type_reviewable = Fabricate(:reviewable)

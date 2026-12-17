@@ -225,6 +225,46 @@ describe TopicQuery do
     end
   end
 
+  describe "assigned lists" do
+    fab!(:admin)
+    let!(:whisper_topic) { Fabricate(:topic_with_op) }
+    let!(:whisper) do
+      Fabricate(:post, topic: whisper_topic, user: admin, post_type: Post.types[:whisper])
+    end
+
+    before do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      Fabricate(:post_assignment, post: whisper, assigned_to: user2, assigned_by_user: admin)
+    end
+
+    it "does not list a topic only assigned through an unreadable whisper" do
+      expect(TopicQuery.new(user).list_messages_assigned(user2).topics).to be_empty
+      expect(
+        TopicQuery.new(user).list_group_topics_assigned(assign_allowed_group).topics,
+      ).to be_empty
+
+      expect(TopicQuery.new(admin).list_messages_assigned(user2).topics).to contain_exactly(
+        whisper_topic,
+      )
+      expect(
+        TopicQuery.new(admin).list_group_topics_assigned(assign_allowed_group).topics,
+      ).to contain_exactly(whisper_topic)
+    end
+
+    it "does not list a private message only assigned through an unreadable whisper" do
+      private_message = Fabricate(:private_message_post, user: admin).topic
+      Fabricate(:topic_allowed_user, topic: private_message, user: user2)
+      whisper =
+        Fabricate(:post, topic: private_message, user: admin, post_type: Post.types[:whisper])
+      Fabricate(:post_assignment, post: whisper, assigned_to: user2, assigned_by_user: admin)
+
+      expect(TopicQuery.new(user2).list_private_messages_assigned(user2).topics).to be_empty
+      expect(TopicQuery.new(admin).list_private_messages_assigned(user2).topics).to contain_exactly(
+        private_message,
+      )
+    end
+  end
+
   describe "assigned filter" do
     it "filters topics assigned to a user" do
       assigned_topic = Fabricate(:post).topic
@@ -270,6 +310,17 @@ describe TopicQuery do
 
       expect(query.topics.length).to eq(1)
       expect(query.topics.first).to eq(assigned_topic)
+    end
+
+    it "filters assigned topics for anonymous visitors when assigns are public" do
+      assigned_topic = Fabricate(:post).topic
+      Assigner.new(assigned_topic, user).assign(user)
+      SiteSetting.assigns_public = true
+
+      expect(TopicQuery.new(nil, assigned: user.username).list_latest.topics).to contain_exactly(
+        assigned_topic,
+      )
+      expect(TopicQuery.new(nil, assigned: "nobody").list_latest.topics).to be_empty
     end
 
     it "ignores the assigned filter for scoped users" do

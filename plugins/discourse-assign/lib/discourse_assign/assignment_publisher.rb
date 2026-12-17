@@ -37,7 +37,12 @@ module DiscourseAssign
         assigned_type = assignment.assigned_to_type
 
         after_commit("the unassignment", assignment_id: assignment.id, topic_id:, post_id:) do
-          target = post_id ? Post.find_by(id: post_id, topic_id:) : Topic.find_by(id: topic_id)
+          target =
+            if post_id
+              Post.with_deleted.find_by(id: post_id, topic_id:)
+            else
+              Topic.with_deleted.find_by(id: topic_id)
+            end
           next if !target || Assignment.active.exists?(target:)
 
           publish(target, assigned_type:)

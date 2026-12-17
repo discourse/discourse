@@ -102,6 +102,8 @@ class Assignment < ActiveRecord::Base
       assigned_to_id: assigned_to_id,
       assigned_to_type: assigned_to_type,
       assignment_id: id,
+      target_type: target_type,
+      target_id: target_id,
     )
   end
 

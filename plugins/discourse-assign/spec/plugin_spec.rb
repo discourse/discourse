@@ -201,6 +201,49 @@ RSpec.describe DiscourseAssign do
           .load
       end.to raise_error(Discourse::InvalidAccess)
     end
+
+    context "with an unreadable whisper assignment" do
+      fab!(:admin)
+      fab!(:whisper_topic, :topic_with_op)
+      fab!(:whisper) do
+        Fabricate(:post, topic: whisper_topic, user: admin, post_type: Post.types[:whisper])
+      end
+
+      before do
+        SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+        Fabricate(:post_assignment, post: whisper, assigned_to: user, assigned_by_user: admin)
+      end
+
+      it "only matches the assignment for whisper readers" do
+        expect(
+          PostsFilter
+            .new("assigned_to:#{user.username}", guardian: Guardian.new(user))
+            .search
+            .pluck(:topic_id),
+        ).not_to include(whisper_topic.id)
+
+        expect(
+          PostsFilter
+            .new("assigned_to:nobody", guardian: Guardian.new(user))
+            .search
+            .pluck(:topic_id),
+        ).to include(whisper_topic.id)
+
+        expect(
+          PostsFilter
+            .new("assigned_to:#{user.username}", guardian: Guardian.new(admin))
+            .search
+            .pluck(:topic_id),
+        ).to include(whisper_topic.id)
+
+        expect(
+          PostsFilter
+            .new("assigned_to:nobody", guardian: Guardian.new(admin))
+            .search
+            .pluck(:topic_id),
+        ).not_to include(whisper_topic.id)
+      end
+    end
   end
 
   describe "Events" do

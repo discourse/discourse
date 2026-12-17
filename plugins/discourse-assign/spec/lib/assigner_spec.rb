@@ -1041,6 +1041,118 @@ RSpec.describe Assigner do
     end
   end
 
+  describe "tracking posts for post targets the topic audience cannot see" do
+    fab!(:admin)
+    fab!(:tracking_topic, :topic)
+    fab!(:whisper_group, :group)
+
+    before do
+      Fabricate(:post, topic: tracking_topic, user: admin)
+      SiteSetting.assigns_public = true
+      SiteSetting.whispers_allowed_groups = whisper_group.id.to_s
+    end
+
+    it "does not create a tracking post for a hidden post target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin, hidden: true)
+
+      expect {
+        described_class.new(post, admin).assign(admin, note: "hidden target note")
+      }.not_to change { tracking_topic.posts.count }
+    end
+
+    it "does not create a tracking post for a trashed post target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin)
+      described_class.new(post, admin).assign(admin)
+      post.update!(deleted_at: 1.minute.ago)
+      trashed_post = Post.with_deleted.find(post.id)
+
+      expect { described_class.new(trashed_post, admin).unassign }.not_to change {
+        tracking_topic.posts.count
+      }
+    end
+
+    it "still creates a whisper tracking post for a whisper target" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin, post_type: Post.types[:whisper])
+
+      expect { described_class.new(post, admin).assign(admin, note: "whisper note") }.to change {
+        tracking_topic.posts.count
+      }.by(1)
+      expect(tracking_topic.posts.last).to be_whisper
+    end
+
+    it "redacts previously trashed tracking posts when the target moves topics" do
+      post = Fabricate(:post, topic: tracking_topic, user: admin)
+      described_class.new(post, admin).assign(admin, note: "moved note")
+      tracking_post = PostCustomField.find_by(name: "action_code_post_id", value: post.id.to_s).post
+      tracking_post.trash!(admin)
+
+      destination = Fabricate(:topic_with_op)
+      post.update!(topic: destination, post_number: 2, sort_order: 2)
+
+      redacted = Post.with_deleted.find(tracking_post.id)
+      expect(redacted.deleted_at).to be_present
+      expect(redacted.raw).to be_empty
+      expect(redacted.cooked).to be_empty
+      expect(redacted.action_code).to be_nil
+      expect(redacted.custom_fields).not_to include(
+        "action_code_post_id",
+        "action_code_path",
+        "action_code_who",
+      )
+    end
+  end
+
+  describe "unassign broadcasts for deleted targets" do
+    fab!(:admin)
+    fab!(:category_group, :group)
+    fab!(:private_category) { Fabricate(:private_category, group: category_group) }
+    fab!(:category_member) { Fabricate(:user, groups: [category_group]) }
+    fab!(:delete_all_group, :group)
+    fab!(:delete_all_member) { Fabricate(:user, groups: [delete_all_group]) }
+    fab!(:delete_all_category_member) do
+      Fabricate(:user, groups: [delete_all_group, category_group])
+    end
+
+    before do
+      SiteSetting.delete_all_posts_and_topics_allowed_groups = delete_all_group.id.to_s
+      SiteSetting.unassign_creates_tracking_post = false
+      assign_allowed_group.add(delete_all_member)
+      assign_allowed_group.add(category_member)
+      assign_allowed_group.add(delete_all_category_member)
+    end
+
+    def unassign_audience_ids(topic)
+      Fabricate(
+        :topic_assignment,
+        topic: topic,
+        target: topic,
+        assigned_to: admin,
+        assigned_by_user: admin,
+      )
+      topic.trash!(admin)
+      deleted_topic = Topic.with_deleted.find(topic.id)
+
+      messages =
+        MessageBus.track_publish("/staff/topic-assignment") do
+          described_class.new(deleted_topic, admin).unassign
+        end
+
+      messages.flat_map(&:user_ids)
+    end
+
+    it "does not broadcast deleted targets to assigners who cannot see them" do
+      deleted_topic_ids =
+        unassign_audience_ids(Fabricate(:topic_with_op, category: private_category, user: admin))
+      expect(deleted_topic_ids).to include(admin.id, delete_all_category_member.id)
+      expect(deleted_topic_ids).not_to include(delete_all_member.id, category_member.id)
+
+      deleted_private_message_ids =
+        unassign_audience_ids(Fabricate(:private_message_post, user: admin).topic)
+      expect(deleted_private_message_ids).to include(admin.id)
+      expect(deleted_private_message_ids).not_to include(delete_all_member.id, category_member.id)
+    end
+  end
+
   describe "assign_emailer" do
     fab!(:post)
     fab!(:moderator)
