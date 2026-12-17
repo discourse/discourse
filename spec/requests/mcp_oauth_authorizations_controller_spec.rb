@@ -171,6 +171,37 @@ describe McpOauthAuthorizationsController do
     expect(response.headers["Content-Security-Policy"]).to include("frame-ancestors 'none'")
   end
 
+  it "keeps the link to the app that opened authorization in a popup" do
+    sign_in(admin)
+    client =
+      McpOauthClient.create!(
+        client_id: "popup-client",
+        name: "Popup client",
+        registration_type: "pre_registered",
+        trust_state: "approved",
+        redirect_uris: ["https://client.example.com/callback"],
+      )
+    params = {
+      client_id: client.client_id,
+      redirect_uri: client.redirect_uris.first,
+      response_type: "code",
+      code_challenge: "a" * 43,
+      code_challenge_method: "S256",
+      resource: DiscourseMcp.resource_url,
+      scope: "mcp:profile:read",
+    }
+
+    get "/oauth2/mcp/authorize", params: params
+
+    expect(response.status).to eq(200)
+    expect(response.headers["Cross-Origin-Opener-Policy"]).to eq("unsafe-none")
+
+    post "/oauth2/mcp/authorize", params: params.merge(decision: "approve")
+
+    expect(response).to redirect_to(/\A#{Regexp.escape(client.redirect_uris.first)}\?code=/)
+    expect(response.headers["Cross-Origin-Opener-Policy"]).to eq("unsafe-none")
+  end
+
   it "rejects an authorization request without the initial scope" do
     sign_in(admin)
     client =
@@ -194,6 +225,9 @@ describe McpOauthAuthorizationsController do
         }
 
     expect(response.status).to eq(403)
+    expect(response.headers["Cross-Origin-Opener-Policy"]).to eq(
+      SiteSetting.cross_origin_opener_policy_header,
+    )
   end
 
   it "explains when only some requested scopes can be granted" do

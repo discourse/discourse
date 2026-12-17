@@ -199,6 +199,7 @@ export default class BlogSettings extends Component {
             @disabled={{@blog.category_locked}}
             @format="full"
             @name="category_id"
+            @showOptional={{false}}
             @title={{i18n "blog.admin.blog_category"}}
             @type="select"
             as |field|
@@ -224,6 +225,7 @@ export default class BlogSettings extends Component {
             }}
             @format="full"
             @name="category_id"
+            @showOptional={{false}}
             @title={{i18n "blog.admin.blog_category"}}
             @type="custom"
             as |field|

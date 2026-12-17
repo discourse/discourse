@@ -33,7 +33,6 @@ ja:
         edit: 編集
         activate: アクティベーション
         preview: プレビュー
-        customize: カスタマイズ
         customized_theme_name: "%{name} (カスタム)"
         import: インポート
         export: エクスポート
@@ -49,7 +48,7 @@ ja:
           body: 本文
           author: 作成者
           tags: タグ
-        settings_button: 設定
+        settings: 設定
       review:
         create: リンクを作成
         copy: コピー
@@ -71,6 +70,11 @@ ja:
       drafts: 下書き
       pages: ページ
       preview: プレビュー
+      article_settings:
+        kind: タイプ
+        tab_general: 一般
+        tab_seo: SEO
+      path: URL
       author: 作成者
       unpublish: 公開を取り消す
       appearance_link: 外観

@@ -335,6 +335,7 @@ end
 #  email_digests                                  :boolean
 #  email_in_reply_to                              :boolean          default(TRUE), not null
 #  email_level                                    :integer          default(1), not null
+#  email_level_when_assigned                      :integer
 #  email_messages_level                           :integer          default(0), not null
 #  email_previous_replies                         :integer          default(2), not null
 #  enable_allowed_pm_users                        :boolean          default(FALSE), not null

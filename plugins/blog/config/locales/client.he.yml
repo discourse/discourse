@@ -35,7 +35,6 @@ he:
         edit: עריכה
         activate: הפעלה
         preview: תצוגה מקדימה
-        customize: התאמה אישית
         customized_theme_name: "%{name} (מותאם אישית)"
         import: ייבוא
         export: ייצוא
@@ -51,7 +50,7 @@ he:
           body: body
           author: מחבר/ת
           tags: תגיות
-        settings_button: הגדרות
+        settings: הגדרות
       review:
         create: יצירת קישור
         copy: העתקה
@@ -75,7 +74,11 @@ he:
       pages: עמודים
       preview: תצוגה מקדימה
       article_settings:
+        kind: סוג
         kind_page: עמוד
+        tab_general: כללי
+        tab_seo: SEO
+      path: כתובת
       author: מחבר/ת
       unpublish: משיכת הפרסום
       appearance_link: מראה

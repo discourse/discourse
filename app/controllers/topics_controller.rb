@@ -492,7 +492,9 @@ class TopicsController < ApplicationController
           )
         end
 
-        changes.delete(:tags) if PostRevisor.tag_change_noop?(topic, incoming)
+        if !changes.key?(:category_id) && PostRevisor.tag_change_noop?(topic, incoming)
+          changes.delete(:tags)
+        end
 
         # resolve to name strings before passing to PostRevisor
         changes[:tags] = resolve_tag_names(topic) if changes.has_key?(:tags)

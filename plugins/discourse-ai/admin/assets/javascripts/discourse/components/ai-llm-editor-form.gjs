@@ -60,15 +60,14 @@ export default class AiLlmEditorForm extends Component {
   @cached
   get formData() {
     if (this.args.llmTemplate) {
-      let [id, modelName] = this.args.llmTemplate.split(/-(.*)/);
-      if (id === "none") {
-        return { provider_params: {} };
-      }
-
+      const [id, modelName] = this.args.llmTemplate.split(/-(.*)/);
       const info = this.args.llms.resultSetMeta.presets.find(
         (item) => item.id === id
       );
-      const modelInfo = info.models.find((item) => item.name === modelName);
+      const modelInfo = info?.models?.find((item) => item.name === modelName);
+      if (!modelInfo) {
+        return { provider_params: {} };
+      }
 
       return {
         max_prompt_tokens: modelInfo.tokens,

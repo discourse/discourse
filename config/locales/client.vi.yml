@@ -3417,6 +3417,15 @@ vi:
       collapsed_replies:
         other: "%{count} trả lời"
       collapse: "Thu gọn"
+      minimap:
+        aria_value_op: "Tút gốc"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Đã ghim"
+        replies_count:
+          other: "%{count} trả lời"
+        likes_count:
+          other: "%{count} lượt thích"
       category_settings:
         convert_existing: "Chuyển đổi các bài viết hiện có"
         convert_existing_description: "Các bài viết hiện có trong chuyên mục này sẽ không sử dụng phản hồi phân cấp cho đến khi được chuyển đổi. Chạy tính năng này một lần để chuyển sang giao diện phản hồi phân cấp."
@@ -4066,15 +4075,8 @@ vi:
           edit_post: "Sửa tút"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Hiển thị dạng xuất kèm theo các bổ sung và loại bỏ nội tuyến"
-            button: "HTML"
-          side_by_side:
-            title: "Hiển thị dạng xuất với các điểm khác biệt cạnh nhau"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Hiển thị nguyên bản với các điểm khác biệt cạnh nhau"
-            button: "Thô"
+          content: "Nội dung"
+          raw: "Thô"
       raw_email:
         displays:
           raw:
@@ -4206,8 +4208,6 @@ vi:
       no_description: "Hãy thêm mô tả cho chuyên mục này"
       change_in_category_topic: "Sửa mô tả"
       latest_topics: "Chủ đề mới nhất"
-      description_expand: "Hiện thêm"
-      description_collapse: "Thu gọn"
       already_used: "Màu này đã được dùng bởi chuyên mục khác"
       color_palette: "Bảng màu"
       security: "Bảo mật"
@@ -5750,9 +5750,6 @@ vi:
             server_settings:
               title: "Cài đặt máy chủ"
               header_description: "Thiết lập cài đặt cho email được gửi đến các thành viên của bạn."
-            preview_summary:
-              title: "Xem trước tóm tắt"
-              header_description: "Xem trước nội dung của tập san email đã gửi cho các thành viên không hoạt động"
             advanced_test:
               title: "Kiểm tra nâng cao"
               header_description: "Xem cách Discourse xử lý các email đã nhận."
@@ -5804,7 +5801,6 @@ vi:
           header_description: "Các plugin giúp nâng cao cộng đồng của bạn với các tính năng bổ sung. Cả các plugin được cài đặt sẵn và plugin tùy chỉnh đều được liệt kê bên dưới."
         api_keys:
           title: "Khóa API"
-          header_description: "Tính năng khóa API cho phép bạn tích hợp Discourse một cách an toàn với các hệ thống bên ngoài và tự động hóa các hành động. Quản trị viên có thể tạo khóa với phạm vi cụ thể để kiểm soát quyền truy cập vào tài nguyên và dữ liệu nhạy cảm. Phạm vi giới hạn chức năng, đảm bảo tính bảo mật được nâng cao."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -6077,7 +6073,6 @@ vi:
         no_custom_groups: "Tạo một nhóm mới"
       api_keys:
         title: "Khóa API"
-        description: "Tính năng khóa API cho phép bạn tích hợp Discourse một cách an toàn với các hệ thống bên ngoài và tự động hóa các hành động. Quản trị viên có thể tạo khóa với phạm vi cụ thể để kiểm soát quyền truy cập vào tài nguyên và dữ liệu nhạy cảm. Phạm vi giới hạn chức năng, đảm bảo tính bảo mật được nâng cao."
         add: "Thêm khóa API"
         edit: "Sửa"
         save: "Lưu lại"
@@ -6089,6 +6084,9 @@ vi:
         revoked: "Đã thu hồi"
         delete: Xóa vĩnh viễn
         no_api_keys: "Bạn chưa có khóa API nào."
+        ip_access:
+          any: "Bất kỳ"
+          restricted: "Bị giới hạn"
       api:
         generate_master: "Tạo Master API Key"
         none: "Không có API keys nào kích hoạt lúc này."
@@ -6117,6 +6115,9 @@ vi:
         single_user: "Người dùng đơn lẻ"
         user_placeholder: Điền tên đăng nhập
         description_placeholder: Khóa này sẽ được sử dụng để làm gì?
+        ip:
+          site: "Trang web mặc định"
+          default_label: "Trang web mặc định:"
         save: Lưu
         revoked: Đã thu hồi
         expires: Hết hạn
@@ -6127,12 +6128,8 @@ vi:
           never: Không bao giờ
           until: "Đến %{date}"
         delete: Xóa vĩnh viễn
-        not_shown_again: Khóa này sẽ không được hiển thị lại. Đảm bảo bạn chụp một bản sao trước khi tiếp tục.
         continue: Tiếp tục
         scopes:
-          description: |
-            Khi sử dụng phạm vi, bạn có thể hạn chế khóa API đối với một tập hợp các điểm cuối cụ thể.
-            Bạn cũng có thể xác định tham số nào sẽ được phép. Sử dụng dấu phẩy để phân tách nhiều giá trị.
           title: Phạm vi
           one_or_more: Phải chọn ít nhất một phạm vi.
           granular: Dạng hạt
@@ -6915,6 +6912,7 @@ vi:
           footer:
             text: "Footer"
             title: "HTML cơ bản sẽ được hiển thị ở cuối trang"
+          email: "Thư điện tử (Email)"
           embedded_scss:
             text: "Nhúng CSS"
             title: "CSS cần được thêm vào khi nhúng bình luận Discourse vào một trang web khác"
@@ -7083,7 +7081,6 @@ vi:
         settings: "Cài đặt"
         templates: "Templates"
         templates_title: "Mẫu email"
-        preview_digest: "Tóm tắt bản xem trước"
         advanced_test:
           title: "Kiểm tra nâng cao"
           desc: "Xem cách Discourse xử lý email nhận được. Để có thể xử lý email một cách chính xác, vui lòng dán vào bên dưới toàn bộ thông báo email gốc."
@@ -7109,7 +7106,10 @@ vi:
         send_test: "Gửi email thử nghiệm"
         sent_test: "đã gửi!"
         delivery_method: "Phương thức gửi"
-        preview_digest_desc: "Xem trước nội dung của tập san email đã gửi cho các thành viên không hoạt động."
+        preview_types:
+          digest: "Tóm tắt"
+        preview_default_theme: "Trang web mặc định"
+        preview_subject: "Tiêu đề"
         refresh: "Tải lại"
         send_digest_label: "Gửi kết quả này tới:"
         send_digest: "Gửi"
@@ -7119,7 +7119,6 @@ vi:
         text: "text"
         html_preview: "Xem trước nội dung email"
         last_seen_user: "Người dùng cuối cùng được nhìn thấy:"
-        no_result: "Không tìm thấy kết quả cho tóm tắt."
         reply_key: "Phím trả lời"
         post_link_with_smtp: "Thông tin về Post & SMTP"
         skipped_reason: "Bỏ qua lý do"
@@ -7202,6 +7201,8 @@ vi:
           no_previous: "Không có giá trị trước đó."
           deleted: "Không có giá trị mới, bản ghi đã được xóa."
           filter_date_time: "Lọc ngày và giờ"
+          api_key_allowed_ips_default: "Trang web mặc định"
+          api_key_allowed_ips_none: "Không"
           actions:
             permanently_delete_post_revisions: "xóa vĩnh viễn các bản sửa đổi của tút"
             delete_user: "xóa người dùng"
@@ -7496,6 +7497,15 @@ vi:
               description: "Đối với các trường nhập liệu, bạn có thể chỉ định loại dữ liệu đầu vào mong đợi (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Xem trước template"
+        tabs:
+          template: "Template"
+          translations: "Bản dịch"
+        translations:
+          kinds:
+            description: "Mô tả"
+            choice: "Tùy chọn"
+          save: "Lưu bản dịch"
+          preview: "Xem trước"
         field_placeholders:
           validations: "Nhập các trường hợp xác thực ở đây"
           id: "nhập-id-tại đây"
@@ -8068,6 +8078,8 @@ vi:
           modal_no: "Không, chỉ áp dụng thay đổi về sau"
         simple_list:
           add_item: "Thêm mục…"
+        ip_address_list:
+          remove_entry: "Xóa %{entry}"
         json_schema:
           edit: Khởi chạy trình chỉnh sửa
           modal_title: "Chỉnh sửa %{name}"

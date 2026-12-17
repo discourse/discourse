@@ -197,6 +197,10 @@ tr_TR:
     emotion_surprise:
       title: "😲 Şaşırma"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "Yeni konu onayı"
+        invite_only: "Sadece davetliler"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -228,8 +232,6 @@ tr_TR:
           name: "Görüntü oluşturma..."
         image_generation_custom:
           name: "Özel"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -931,6 +933,11 @@ tr_TR:
       errors:
         disabled: "AI çeviri özelliği tam olarak yapılandırılmamıştır."
         all_posts_translated: "Bu konudaki tüm gönderiler zaten çevrilmiştir."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Görüntülemeler"
+          posts: "Gönderi"
     llm_credit_allocation:
       limit_exceeded_user: "Bu topluluk bugün için AI kredi limitine ulaşmıştır. Lütfen %{reset_time} sonra tekrar deneyin veya daha fazla bilgi için site yöneticinize başvurun."
       limit_exceeded_admin: "AI kredi limitinize ulaştınız. Lütfen %{reset_time} sonra tekrar deneyin."

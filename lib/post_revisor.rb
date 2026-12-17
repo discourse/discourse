@@ -42,15 +42,25 @@ class PostRevisor
       @diff ||= {}
     end
 
+    def validate_category_tags(category, fields)
+      if fields.key?(:tags) && guardian.can_tag_topics?
+        @tag_selection =
+          DiscourseTagging::TagSelection.new(topic:, guardian:, category:, tags: fields[:tags])
+        @tag_selection.valid?
+      else
+        DiscourseTagging.validate_category_tags(guardian, topic, category, topic.tags.map(&:name))
+      end
+    end
+
     def apply_tag_changes(tag_value)
       return unless guardian.can_tag_topics?
 
       prev_tags = topic.tags.map(&:name).sort
       return if tag_value.blank? && prev_tags.blank?
 
-      success = DiscourseTagging.tag_topic(topic, guardian, tag_value)
-
-      unless success
+      selection =
+        @tag_selection || DiscourseTagging::TagSelection.new(topic:, guardian:, tags: tag_value)
+      unless selection.apply
         check_result(false)
         return
       end
@@ -150,24 +160,7 @@ class PostRevisor
       tc.topic.category_id = nil
       tc.topic.reviewables.update_all(category_id: nil)
     elsif new_category.nil? || tc.guardian.can_move_topic_to_category?(new_category_id)
-      tags =
-        if fields[:tags].present?
-          input = fields[:tags]
-          if input.first.is_a?(String)
-            input
-          else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            names += Tag.visible(tc.guardian).where(id: ids).pluck(:name) if ids.present?
-            names
-          end
-        elsif fields.has_key?(:tags)
-          []
-        else
-          tc.topic.tags.map(&:name)
-        end
-      if new_category &&
-           !DiscourseTagging.validate_category_tags(tc.guardian, tc.topic, new_category, tags)
+      if new_category && !tc.validate_category_tags(new_category, fields)
         tc.check_result(false)
         next
       end
@@ -397,7 +390,10 @@ class PostRevisor
       @fields[:post_type] = @fields[:post_type].to_i
       return false unless validate_post_type
     end
-    if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+    # Only the destination's tag selection can tell whether resubmitted tags need new parents.
+    changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
+    if @fields.key?(:tags) && !changing_category &&
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags])
       @fields.delete(:tags)
     end
 
@@ -980,7 +976,10 @@ class PostRevisor
   def update_category_description
     return unless (category = Category.find_by(topic_id: @topic.id))
 
-    if @post.sync_category_description(category)
+    if @post.sync_category_description(
+         category,
+         notify_category_change: !@opts[:skip_category_description_event],
+       )
       @category_changed = category
     else
       @post.errors.add(:base, I18n.t("category.errors.description_incomplete"))

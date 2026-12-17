@@ -251,4 +251,56 @@ describe "Admin Customize Form Templates" do
       end
     end
   end
+
+  describe "when translating a form template" do
+    let(:translations_page) { PageObjects::Pages::FormTemplateTranslations.new }
+    let(:dialog) { PageObjects::Components::Dialog.new }
+
+    fab!(:bug_report) { Fabricate(:form_template, name: "Bug report", template: <<~YAML) }
+          - type: dropdown
+            id: platform
+            attributes:
+              label: Platform
+            choices: [PC]
+        YAML
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|fr"
+    end
+
+    it "lets the admin translate, preview, save, and review texts whose original changed" do
+      form_template_page.visit_edit(bug_report).click_translate_tab
+      translations_page
+        .select_language("fr")
+        .fill_in_translation("Platform", "Plateforme")
+        .fill_in_translation("PC", "Ordinateur")
+        .preview
+      expect(translations_page).to have_preview_label("Plateforme")
+
+      translations_page.close_preview.save
+      expect(translations_page).to have_language_option("2 of 3")
+
+      bug_report.update!(template: bug_report.template.sub("label: Platform", "label: Device"))
+      page.refresh
+
+      expect(translations_page).to have_review_note("Platform")
+      translations_page.keep_translation.save
+      expect(translations_page).to have_no_review_note
+      expect(translations_page).to have_translation("Device", "Plateforme")
+
+      form_template_page.visit_edit(bug_report)
+      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac]"))
+      form_template_page.click_save_button
+      expect(dialog).to have_content(
+        I18n.t(
+          "admin_js.admin.form_templates.translation_removal_confirm",
+          count: 1,
+          languages: "French (Français)",
+        ),
+      )
+      dialog.click_yes
+      expect(page).to have_current_path("/admin/customize/form-templates")
+    end
+  end
 end

@@ -1445,6 +1445,7 @@ a.inline-editable-field {
 @import "admin/customize";
 @import "admin/customize-install-theme";
 @import "admin/api";
+@import "admin/ip-address-list";
 @import "admin/backups";
 @import "admin/plugins";
 @import "admin/site-settings";
@@ -1465,7 +1466,6 @@ a.inline-editable-field {
 @import "admin/posters_by_member_type_report";
 @import "admin/admin_section_landing_page";
 @import "admin/admin_user_fields";
-@import "admin/mini_profiler";
 @import "admin/schema_setting_editor";
 @import "admin/customize_show_schema";
 @import "admin/admin_bulk_users_delete_modal";

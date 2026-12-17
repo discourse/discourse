@@ -12,6 +12,9 @@ en:
         categories:
           documentation: "Documentation"
   js:
+    category_types:
+      documentation:
+        permission_hint: "By default, only staff can create new documentation topics. Use %{settings} to change this."
     documentation:
       placement:
         section_unavailable: "The selected section is full or no longer available. Your topic will be published without adding it to the sidebar."
@@ -41,6 +44,7 @@ en:
         add_all: "Add all topics"
         later: "Organize later"
       simple_mode:
+        label: "Simplify the topic list, use smaller post avatars, and collapse comments by default."
         show_comments:
           one: "Show %{count} comment"
           other: "Show %{count} comments"

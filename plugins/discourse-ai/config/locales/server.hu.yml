@@ -11,6 +11,9 @@ hu:
     emotion_neutral:
       title: "😐 Semleges"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Meghívóval"
     tools:
       catalog_names:
         create_category: "Kategória létrehozása"
@@ -140,3 +143,8 @@ hu:
     ai_staff_action_logger:
       updated: "frissítve"
       removed: "eltávolítva"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Megtekintések"
+          posts: "Bejegyzések"

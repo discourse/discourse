@@ -38,12 +38,19 @@ lv:
             canned_reply:
               label: "Atbilde"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spams"
       review_bulk:
         refresh: "Pārlādēt"
         columns:
           user: "Lietotājs"
+          reason: "Iemesls"
           created: "Radīts"
           status: "Statuss"
+      review_scan:
+        pagination:
+          previous: "Iepriekšējais"
+          next: "Nākamais"
       copied: "Nokopēts"
       ai_decoded_transcript:
         type: "Tips"
@@ -274,6 +281,14 @@ lv:
           primary: "Primārais"
           relevance: "Nozīmīgums"
         primary_badge: "Primārais"
+        activity:
+          views: "Skatījumi"
+          posts: "Ieraksti"
+          topics: "Tēmas"
+          participant_posts:
+            zero: "%{count} raksti"
+            one: "%{count} raksts"
+            other: "%{count} raksti"
         hierarchy:
           topics_count:
             zero: "%{count} tēmas"

@@ -215,8 +215,10 @@ en:
 
     ai_translation_enabled: "Enable the AI translation feature"
     ai_reviewable_action_suggestions_enabled: "Generate action suggestions for pending review queue items."
-    ai_reviewable_action_decision_model: "Send pending review items, including flagged private content, to this decision model for action suggestions. Leave blank to disable."
-    ai_reviewable_action_min_confidence: "Minimum confidence required to show a suggested review action, from 0 to 1."
+    ai_reviewable_action_decision_model: "The model receives pending items, including flagged private content. For replies, it may also receive public excerpts from the same topic. AI audit logs can retain these excerpts. Leave blank to disable."
+    ai_reviewable_detection_min_confidence: "How confident AI must be that the reported issue is present or absent. For example, 0.85 means 85% confidence."
+    ai_reviewable_action_min_confidence: "How confident AI must be in a specific moderation action before recommending it."
+    ai_reviewable_action_custom_instructions: "For future scans. Example: Members often paste translated drafts. Fast typing alone is not spam."
     ai_dsa_classification_decision_model: "Choose the model used to suggest community rules and categories during DSA classification. Leave blank to disable suggestions."
     ai_translation_locale_detector_decision_model: "Decision model that detects the language of content before it is translated. Content in a language it cannot place confidently is left to the locale detector agent. Leave blank to detect every language with the agent."
     ai_translation_category_scope: "Choose which categories AI translation can use. Include and exclude options use {{setting:ai_translation_categories}}. Personal messages are controlled by {{setting:ai_translation_personal_messages}}."
@@ -274,6 +276,9 @@ en:
       flagged_by_nsfw: The AI plugin flagged this after classifying at least one of the attached images as NSFW.
 
   reports:
+    concept_activity:
+      title: "Concept activity"
+      description: "Which inferred concepts people viewed and posted about in the period, with post sentiment, neighbor concepts and top participants."
     sentiment_analysis:
       title: "Sentiment analysis"
       description: "This report provides sentiment analysis for posts, grouped by category, with positive, negative, and neutral scores for each post and category."
@@ -368,6 +373,25 @@ en:
       description: "Posts classified with the emotion surprise using the selected emotion classification backend."
 
   discourse_ai:
+    review_queue:
+      approve_user: "Approve user"
+      fast_typing_time: "Fast typing (%{seconds}s)"
+      reasons:
+        fast_typer: "Fast typing"
+        suspect_user: "Suspect profile"
+        auto_silence_regex: "First-post pattern"
+        watched_word: "Watched word"
+        email_spam: "Email spam header"
+        email_auth_res_enqueue: "Email authentication"
+        post_count: "First posts"
+        group: "Group approval"
+        new_topics_unless_allowed_groups: "New topic approval"
+        category: "Category approval"
+        staged: "Staged user"
+        must_approve_users: "Account approval"
+        invite_only: "Invite only"
+        contains_media: "Embedded media"
+        queued_by_staff: "Queued by staff"
     ask_ai_reports:
       no_model: "Configure a default AI language model before generating reports."
       no_asks: "There are no questions matching the report settings in this period."
@@ -439,7 +463,16 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_setup_guide: "Get site setup guide"
+        get_source_version: "Get source version"
+        read_source: "Read source"
+        search_source: "Search source"
+        list_authoring_guides: "List authoring guides"
+        read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
+        get_post_replies: "Get post replies"
+        get_topic_view_stats: "Get topic view stats"
+        list_latest_posts: "List latest posts"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -461,8 +494,6 @@ en:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -1024,6 +1055,18 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_get_post_replies:
+          read_private:
+            name: "Read private"
+            description: "Include replies the requester can see. The agent can use private results in shared conversations."
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Read private"
+            description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1117,6 +1160,9 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_get_post_replies: "Get post replies"
+        discourse_get_topic_view_stats: "Get topic view stats"
+        discourse_list_latest_posts: "List latest posts"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1124,6 +1170,12 @@ en:
         read_site_setting: "Read site setting"
         list_upcoming_changes: "List upcoming changes"
         list_mcp_activity: "List your AI agent activity"
+        discourse_get_setup_guide: "Get site setup guide"
+        discourse_source_version: "Get source version"
+        discourse_read_source: "Read source"
+        discourse_search_source: "Search source"
+        discourse_list_authoring_guides: "List authoring guides"
+        discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
         generate_appearance_change: "Building palettes"
         save_appearance_change: "Save appearance change"
@@ -1196,6 +1248,9 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
+        discourse_get_topic_view_stats: "Get daily view counts for a topic"
+        discourse_list_latest_posts: "List the newest posts on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1203,6 +1258,12 @@ en:
         read_site_setting: "Read the current value of a site setting"
         list_upcoming_changes: "List available upcoming changes and their rollout state"
         list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
+        discourse_get_setup_guide: "Get the guide for setting up this site, with its current settings"
+        discourse_source_version: "Report this site's Discourse version and Git revision"
+        discourse_read_source: "Read a source file in this site's Discourse checkout"
+        discourse_search_source: "Find text in this site's Discourse source files"
+        discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
+        discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
         generate_appearance_change: "Build readable palettes and pick fonts from brand colors or a website"
         save_appearance_change: "Save palettes or a new theme without making them live"
@@ -1257,6 +1318,9 @@ en:
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Got the replies around post %{post_id}"
+        discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
+        discourse_list_latest_posts: "Listed the newest posts"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1301,6 +1365,12 @@ en:
           one: "Found %{count} destination"
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
+        discourse_get_setup_guide: "Read the site setup guide"
+        discourse_source_version: "Checked the site's Discourse version"
+        discourse_read_source: "Read the source file %{path}"
+        discourse_search_source: "Searched the source for '%{query}'"
+        discourse_list_authoring_guides: "Listed the authoring guides"
+        discourse_read_authoring_guide: "Read the authoring guide %{path}"
         list_upcoming_changes: "Listing upcoming changes"
         list_mcp_activity:
           one: "Listing your AI agent activity from the last day"
@@ -1581,6 +1651,18 @@ en:
       list_mcp_activity:
         errors:
           not_allowed: "Only administrators can view AI agent activity."
+      get_setup_guide:
+        errors:
+          not_allowed: "Only administrators can read the site setup guide."
+      get_source_version:
+        errors:
+          not_allowed: "Only administrators can check the site's source version."
+      source:
+        errors:
+          not_allowed: "Only administrators can read the site's source code."
+      authoring_guides:
+        errors:
+          not_allowed: "Only administrators can read the site's authoring guides."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
@@ -1893,6 +1975,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      activity_report:
+        dashboard_label: "Concepts"
+        metrics:
+          views: "Views"
+          posts: "Posts"
       filter:
         description: "Filter topics by inferred concept"
         concepts_any: "Include topics matching any of these concepts"

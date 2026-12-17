@@ -31,6 +31,7 @@ import {
   sectionHeight,
   sectionLinkCount,
   sectionLinks,
+  sidebarLinkUrl,
   topicLinkAttributes,
 } from "../../lib/doc-index-tree.js";
 import {
@@ -109,11 +110,11 @@ const SectionRow = <template>
     @categoryId={{@categoryId}}
     @clearAllInSection={{@editor.clearAllInSection}}
     @controls={{@controls}}
-    @duplicateHrefs={{@editor.duplicateHrefs}}
     @duplicateTitles={{@editor.duplicateTitles}}
     @group={{@group}}
     @isAutoIndexSection={{@editor.isAutoIndexSection @section}}
     @isBatchDragging={{@editor.isBatchDragging}}
+    @isDuplicateHref={{@editor.isDuplicateHref}}
     @isFirstSection={{@editor.isFirstSection}}
     @isItemSelected={{@editor.isItemSelected}}
     @isSectionSelected={{@editor.isSectionSelected}}
@@ -296,21 +297,21 @@ export default class DocCategoryIndexEditor extends Component {
 
   @cached
   get duplicateHrefs() {
-    const counts = new Map();
+    const seen = new Set();
+    const duplicates = new Set();
     for (const section of this.allSections) {
-      for (const link of sectionLinks(section)) {
-        if (link.href) {
-          counts.set(link.href, (counts.get(link.href) || 0) + 1);
+      for (const { href } of sectionLinks(section)) {
+        const url = sidebarLinkUrl(href);
+        if (!url) {
+          continue;
         }
+        if (seen.has(url)) {
+          duplicates.add(url);
+        }
+        seen.add(url);
       }
     }
-    const dupes = new Set();
-    for (const [href, count] of counts) {
-      if (count > 1) {
-        dupes.add(href);
-      }
-    }
-    return dupes;
+    return duplicates;
   }
 
   @cached
@@ -452,6 +453,11 @@ export default class DocCategoryIndexEditor extends Component {
     return this.allSections.flatMap((section) =>
       sectionLinks(section).filter((link) => this.selectedItems.has(link))
     );
+  }
+
+  @bind
+  isDuplicateHref(href) {
+    return this.duplicateHrefs.has(sidebarLinkUrl(href));
   }
 
   @bind

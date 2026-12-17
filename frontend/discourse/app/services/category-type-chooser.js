@@ -2,7 +2,9 @@ import Service, { service } from "@ember/service";
 import { emojiExists } from "pretty-text/emoji";
 import { categoryTextColor } from "discourse/lib/category-type-utils";
 import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
+import { AUTO_GROUPS } from "discourse/lib/constants";
 import { applyValueTransformer } from "discourse/lib/transformer";
+import PermissionType from "discourse/models/permission-type";
 
 function unusedColor(palette, used) {
   const preset = palette.find((color) => !used.has(color));
@@ -73,6 +75,21 @@ export default class CategoryTypeChooser extends Service {
     return { ...defaults, name: taken ? "" : defaults.name };
   }
 
+  permissionDefaultsFor(typeIds = []) {
+    for (const id of typeIds) {
+      const permissions = this.#defaults.get(id)?.permissions;
+      if (permissions) {
+        return { typeId: id, permissions };
+      }
+    }
+
+    return {
+      permissions: this.#groupPermissions({
+        [AUTO_GROUPS.everyone.id]: PermissionType.FULL,
+      }),
+    };
+  }
+
   reset() {
     this.nameConflicts = {};
     this.#defaults.clear();
@@ -118,14 +135,26 @@ export default class CategoryTypeChooser extends Service {
         "category-default-colors",
         { backgroundColor: color, textColor: categoryTextColor(color) }
       );
-      this.#defaults.set(type.id, {
+      const defaults = {
         name: settings.name ?? type.name,
         style_type: useEmoji ? "emoji" : "icon",
         emoji: useEmoji ? emoji : null,
         icon: type.svg_icon ?? "square-full",
         color: backgroundColor,
         text_color: textColor,
-      });
+      };
+      if (settings.permissions) {
+        defaults.permissions = this.#groupPermissions(settings.permissions);
+      }
+      this.#defaults.set(type.id, defaults);
     }
+  }
+
+  #groupPermissions(permissions) {
+    return Object.entries(permissions).map(([groupId, permissionType]) => ({
+      group_id: Number(groupId),
+      group_name: this.site.groupsById[groupId].name,
+      permission_type: permissionType,
+    }));
   }
 }

@@ -47,6 +47,7 @@ en:
       topic_already_in_column: "This topic already has a card in that column."
       invalid_assignee: "Could not find user or group named '%{name}'."
       topic_does_not_match_constraints: "This topic does not match the board's category and tag constraints."
+      topic_outside_column_retention_limit: "The destination column keeps only the most recently active topics, and this topic falls outside that limit."
       unknown_tag_name: "Unknown tag name: '%{tag_name}'"
       unknown_tag_names: "Unknown tag names: %{tag_names}"
       cannot_assign: "You do not have permission to assign."

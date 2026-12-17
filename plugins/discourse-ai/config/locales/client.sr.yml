@@ -37,12 +37,19 @@ sr:
             canned_reply:
               label: "Odgovori"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Nepoželjno"
       review_bulk:
         refresh: "Osveži"
         columns:
           user: "Korisnik"
+          reason: "Razlog"
           created: "Napravljeno"
           status: "Status"
+      review_scan:
+        pagination:
+          previous: "Prethodno"
+          next: "Dalje"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
@@ -266,6 +273,15 @@ sr:
           primary: "Primarna"
           relevance: "Relevantnost"
         primary_badge: "Primarna"
+        activity:
+          views: "Pregledi"
+          posts: "Poruka"
+          topics: "Teme"
+          top_topics: "Top teme"
+          participant_posts:
+            one: "%{count} poruka"
+            few: "%{count} poruka"
+            other: "%{count} poruka"
         hierarchy:
           topics_count:
             one: "%{count} tema"

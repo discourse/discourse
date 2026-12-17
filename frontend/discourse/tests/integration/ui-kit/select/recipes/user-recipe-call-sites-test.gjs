@@ -561,8 +561,9 @@ module(
     module("admin API keys", function () {
       test("a single-user key is created for the picked username", async function (assert) {
         stubUserSearch();
+        // With site-wide allowed addresses, creating the key asks no confirmation.
         pretender.get("/admin/api/keys/scopes.json", () =>
-          response({ scopes: {} })
+          response({ scopes: {}, default_allowed_ips: ["192.0.2.1"] })
         );
         let data;
         pretender.post("/admin/api/keys", (request) => {

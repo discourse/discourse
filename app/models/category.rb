@@ -142,20 +142,23 @@ class Category < ActiveRecord::Base
   validates :slug, exclusion: { in: RESERVED_SLUGS }
   validates :color, format: { with: /\A(\h{6}|\h{3})\z/ }
   validates :text_color, format: { with: /\A(\h{6}|\h{3})\z/ }
+  validates :simple_description, length: { maximum: CategoryCreator::MAX_DESCRIPTION_LENGTH }
 
   before_validation :normalize_default_top_period
   before_validation :normalize_minimum_required_tags
+  before_validation :normalize_simple_description, if: :description_mode_simple?
 
   before_save :apply_permissions
   before_save :downcase_email
   before_save :downcase_name
   before_save :ensure_category_setting
   before_save :clear_posting_review_groups_for_non_group_modes
+  before_save :cook_simple_description, if: :description_mode_simple?
   after_create :create_category_definition
   after_create :delete_category_permalink
   after_update :rename_category_definition, if: :saved_change_to_name?
   after_update :create_category_permalink, if: :saved_change_to_slug?
-  after_update :revise_category_definition, if: :saved_change_to_description?
+  after_update :update_category_definition
   after_update :run_plugin_category_update_param_callbacks
   after_update :enqueue_category_hashtag_remap, if: :saved_change_to_hashtag_ref?
   after_update :clear_page_not_found_topics_cache, if: :saved_change_to_read_restricted?
@@ -311,10 +314,13 @@ class Category < ActiveRecord::Base
                 :has_children,
                 :subcategory_count
 
+  attr_accessor :acting_user
+
   # Allows us to skip creating the category definition topic in tests.
   attr_accessor :skip_category_definition, :skip_publish
 
   enum :style_type, { square: 0, icon: 1, emoji: 2 }
+  enum :description_mode, { topic: 0, simple: 1 }, prefix: true, validate: true
 
   def self.normalize_sql(expr)
     "lower(unaccent(#{expr}))"
@@ -619,11 +625,16 @@ class Category < ActiveRecord::Base
   end
 
   # Internal: Generate the text of post prompting to enter category description.
-  def self.post_template
-    I18n.t("category.post_template", replace_paragraph: I18n.t("category.replace_paragraph"))
+  def self.post_template(locale: I18n.locale)
+    I18n.t(
+      "category.post_template",
+      locale:,
+      replace_paragraph: I18n.t("category.replace_paragraph", locale:),
+    )
   end
 
   def create_category_definition
+    return unless description_mode_topic?
     return if skip_category_definition || custom_fields[SKIP_DEFINITION_CUSTOM_FIELD]
 
     Topic.transaction do
@@ -640,10 +651,54 @@ class Category < ActiveRecord::Base
       t.save!(validate: false)
       update_column(:topic_id, t.id)
       post = t.posts.build(raw: description || post_template, user: user)
+      if description.nil?
+        post.custom_fields[Post::CATEGORY_DESCRIPTION_PROMPT_PREFIX] = post.raw.lstrip[..50]
+      end
       post.save!(validate: false)
       update_column(:description, post.cooked) if description.present?
 
       t
+    end
+  end
+
+  def normalize_simple_description
+    if will_save_change_to_description? && !will_save_change_to_simple_description?
+      self.simple_description = description
+    end
+  end
+
+  def cook_simple_description
+    unless will_save_change_to_simple_description? || will_save_change_to_description_mode? ||
+             will_save_change_to_description?
+      return
+    end
+
+    self.description = simple_description.presence&.then { |raw| PrettyText.cook(raw) }
+  end
+
+  def update_category_definition
+    if saved_change_to_description_mode?
+      definition = topic
+      topic_mode = description_mode_topic?
+      if definition
+        actor = acting_user || Discourse.system_user
+        if definition.visible? != topic_mode
+          definition.update_status("visible", topic_mode, actor, silent: true)
+        end
+        if definition.pinned_at.present? != topic_mode
+          definition.update_status("pinned", topic_mode, actor, silent: true)
+        end
+      end
+      return unless topic_mode
+
+      if (post = definition&.first_post)
+        update_column(:description, post.category_description_from_cooked)
+      else
+        update_column(:description, nil)
+        create_category_definition
+      end
+    elsif description_mode_topic? && saved_change_to_description?
+      revise_category_definition
     end
   end
 
@@ -653,7 +708,12 @@ class Category < ActiveRecord::Base
 
     # NOTE: Revising the first post will also update the category description,
     # see PostRevisor#update_category_description
-    topic.first_post.revise(user, { raw: description }, skip_validations: true)
+    topic.first_post.revise(
+      user,
+      { raw: description },
+      skip_validations: true,
+      skip_category_description_event: true,
+    )
   end
 
   def trash_category_definition
@@ -669,6 +729,8 @@ class Category < ActiveRecord::Base
   end
 
   def topic_url
+    return if topic_id.blank?
+
     if has_attribute?("topic_slug")
       Topic.relative_url(topic_id, self[:topic_slug])
     else
@@ -1304,6 +1366,7 @@ class Category < ActiveRecord::Base
 
     Category
       .joins("LEFT JOIN topics ON categories.topic_id = topics.id AND topics.deleted_at IS NULL")
+      .where(description_mode: :topic)
       .where.not(id: SiteSetting.uncategorized_category_id)
       .where(topics: { id: nil })
       .find_each { |category| category.create_category_definition }
@@ -1521,7 +1584,11 @@ class Category < ActiveRecord::Base
   end
 
   def clear_site_cache
-    Site.clear_cache
+    if saved_change_to_description? || saved_change_to_description_mode? || saved_change_to_locale?
+      Site.clear_category_localization_cache
+    else
+      Site.clear_cache
+    end
   end
 
   def on_custom_fields_change
@@ -1547,6 +1614,7 @@ end
 #  default_top_period                        :string(20)       default("all")
 #  default_view                              :string(50)
 #  description                               :text
+#  description_mode                          :integer          default("topic"), not null
 #  email_in                                  :string
 #  email_in_allow_strangers                  :boolean          default(FALSE)
 #  emoji                                     :string
@@ -1568,6 +1636,7 @@ end
 #  read_restricted                           :boolean          default(FALSE), not null
 #  search_priority                           :integer          default(0)
 #  show_subcategory_list                     :boolean          default(FALSE)
+#  simple_description                        :text
 #  slug                                      :string           not null
 #  sort_ascending                            :boolean
 #  sort_order                                :string

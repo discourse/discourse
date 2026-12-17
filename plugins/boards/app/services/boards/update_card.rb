@@ -27,16 +27,21 @@ module Boards
 
     model :board
     policy :can_write
-    model :card
-    policy :can_see_card_topic
-    policy :notes_within_length_limit
-    model :column
-    step :capture_original_state
 
-    step :resolve_promotion
-    step :update_attributes
-    step :place_and_save
-    step :log_history
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :card
+      policy :can_see_card_topic
+      policy :notes_within_length_limit
+      model :column
+      step :capture_original_state
+      step :resolve_promotion
+      step :update_attributes
+      step :place_and_save
+      only_if(:placed_topic_card) { step :enforce_column_retention }
+      step :log_history
+    end
 
     private
 
@@ -46,6 +51,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock_for_card_changes!
     end
 
     def fetch_card(board:, params:)
@@ -179,7 +188,7 @@ module Boards
       needs_placement =
         context[:promoted] || column.id != card.column_id || raw.key?("after_card_id")
 
-      Card.transaction do
+      Card.transaction(requires_new: true) do
         column_changed = !context[:promoted] && column.id != card.column_id
         column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
@@ -239,6 +248,14 @@ module Boards
       else
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.topic_already_in_column"))
       end
+    end
+
+    def placed_topic_card(card:, original_column_id:)
+      card.topic? && (context[:promoted] || card.column_id != original_column_id)
+    end
+
+    def enforce_column_retention(card:, column:)
+      TopicSync.enforce_column_retention!(card:, column:)
     end
 
     # TODO (martin) These are very light on details for now,

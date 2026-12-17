@@ -172,6 +172,9 @@ he:
     emotion_surprise:
       title: "😲 הפתעה"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "בהזמנה בלבד"
     ai_artifact:
       link: "הצגה בלשונית חדשה"
       copy_embed: "העתקת הטמעה"
@@ -198,8 +201,6 @@ he:
           name: "יצירת תמונות…"
         image_generation_custom:
           name: "מותאם"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -659,6 +660,11 @@ he:
       errors:
         disabled: "יכולת התרגום של הבינה המלאכותית אינה מוגדרת במלואה."
         all_posts_translated: "כל הפוסטים בנושא הזה כבר מתורגמים."
+    concepts:
+      activity_report:
+        metrics:
+          views: "צפיות"
+          posts: "פרסומים"
     errors:
       quota_exceeded: "חרגת מהמכסה למודל הזה. נא לנסות שוב בעוד %{relative_time}."
       quota_required: "חובה לציין כמות אסימונים מרבית, שימושים או עלות למודל הזה"

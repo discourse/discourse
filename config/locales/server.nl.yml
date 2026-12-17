@@ -792,11 +792,11 @@ nl:
             linkable_type:
               invalid: "is ongeldig"
         api_key:
-          base:
-            at_least_one_granular_scope: "er moet er minimaal één worden geselecteerd"
           attributes:
             expires_at:
               in_the_past: "moet in de toekomst zijn."
+          base:
+            at_least_one_granular_scope: "er moet er minimaal één worden geselecteerd"
       <<: *errors
   uncategorized_category_name: "Ongecategoriseerd"
   general_category_name: "Algemeen"
@@ -826,8 +826,6 @@ nl:
     invalid_date: "Datum heeft een ongeldige notatie, gebruik JJJJ-MM-DD"
   category:
     topic_prefix: "Over de categorie %{category}"
-    replace_paragraph: "(Vervang deze eerste alinea door een korte beschrijving van de nieuwe categorie. Deze leidraad wordt weergegeven in het categorieselectiegebied, dus probeer deze onder de 200 tekens te houden.)"
-    post_template: "%{replace_paragraph}\n\nGebruik de volgende alinea's voor een langere beschrijving, of om richtlijnen of regels voor de categorie op te stellen:\n\n- Waarom zouden mensen deze categorie gebruiken? Waar dient deze voor?\n\n- Op welke punten onderscheidt deze categorie zich van andere categorieën die we al hebben?\n\n- Wat dienen topics in deze categorie over het algemeen te bevatten?\n\n- Hebben we deze categorie nodig? Kunnen we deze samenvoegen met een andere categorie of subcategorie?\n"
     errors:
       not_found: "Categorie niet gevonden!"
       self_lockout: "Je staat op het punt om categoriestoestemmingen te wijzigen op een manier die je eigen toegang verwijderd. Weet je zeker dat je door wilt gaan?"
@@ -2471,7 +2469,6 @@ nl:
     show_preview_for_form_templates: "Schakel het voorbeeld voor formuliersjablonenfunctie in"
     lazy_load_categories_groups: "Laad categorie-informatie op luie wijze, alleen voor gebruikers van deze groepen. Dit verbetert de prestaties op sites met veel categorieën."
     enable_auto_grid_images: "Afbeeldingen worden automatisch tussen [grid]-tags geplaatst wanneer er 3 of meer afbeeldingen worden geüpload in de editor."
-    enable_new_checkbox_style: "Schakel de vernieuwde stijl in voor FormKit selectievakjes."
     experimental_impersonation_time_limit_minutes: "Hoelang het duurt voordat een impersonatiesessie automatisch wordt beëindigd."
     page_loading_indicator: "Configureer de laadindicator die wordt weergegeven tijdens paginanavigatie binnen Discourse. 'Spinner' is een indicator voor een volledige pagina. 'Slider' geeft een smalle balk weer bovenaan het scherm."
     show_user_menu_avatars: "Gebruikersavatars weergeven in het gebruikersmenu"
@@ -2489,9 +2486,7 @@ nl:
     nested_replies_default_sort: "Standaard sorteeralgoritme voor de weergave met geneste antwoorden."
     nested_replies_max_depth: "Maximale visuele nestdiepte voor antwoorden in thread. Berichten die dieper zijn dan dit tonen een link 'Doorgaan met deze thread'."
     nested_replies_cap_nesting_depth: "Beperk antwoordnesting op de maximale visuele diepte. Als dit is ingeschakeld, worden antwoorden op het diepste niveau opnieuw gelijkliggend in plaats van onderliggend."
-    floating_dismiss_topics_on_mobile: "Toont een zwevende knop 'Negeren...' op mobiel voor de topiclijst voor eenvoudigere toegang en om ruimte vrij te maken bovenaan de topiclijst"
     enable_simplified_category_creation: "Maakt eenvoudigere flow voor het maken van categorieën mogelijk met minder opties en een schonere interface."
-    reporting_improvements: "Verbeteringen in de navigatie, het ontwerp en de bruikbaarheid van de beheerdersrapporten van Discourse."
     modernize_foundation_theme: "Deze wijziging introduceert ontwerpwijzigingen van het Foundation-thema in Discourse."
     errors:
       invalid_css_color: "Ongeldige kleur. Voer een kleurnaam of hexadecimale waarde in."
@@ -4912,13 +4907,6 @@ nl:
                 label: "Registreren"
               invite_only:
                 label: "Alleen op uitnodiging"
-          must_approve_users:
-            description: "Wil je accounts van leden goedkeuren?"
-            choices:
-              "no":
-                label: "Nee, nieuwe mensen kunnen direct lid worden"
-              "yes":
-                label: "Ja, nieuwe mensen moeten door moderators worden goedgekeurd"
   search_logs:
     graph_title: "Aantal zoekopdrachten"
   onebox:

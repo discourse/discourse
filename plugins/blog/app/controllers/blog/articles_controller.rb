@@ -76,6 +76,9 @@ module ::Blog
           @template_variables =
             template_variables(
               article: ArticleVariables.new(publication, preview_token: @theme_preview_token),
+              related: -> do
+                Publication.publicly_visible.related_to(publication).with_article_details
+              end,
             )
         end
         on_failed_policy(:requested_path_is_current) do |publication:|

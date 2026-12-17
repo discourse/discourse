@@ -14,11 +14,13 @@ module ::Blog
     def authoring
       BlogTheme::ListSampleArticles.call(service_params) do
         on_success do |publications:, publication:|
+          listing = publications.first(LISTING_SAMPLE_SIZE)
           variables =
             TemplateVariables.new(
-              publications: publications.first(LISTING_SAMPLE_SIZE),
+              publications: listing,
               article:
                 publication ? ArticleVariables.new(publication) : ArticleVariables.placeholder,
+              related: -> { listing.first(Publication::RELATED_LIMIT) },
             )
           render json:
                    ThemeAuthoringSerializer.new(

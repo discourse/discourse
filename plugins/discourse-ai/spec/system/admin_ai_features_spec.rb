@@ -241,7 +241,8 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.click_set_up_module("review_queue")
     form.field("ai_reviewable_action_suggestions_enabled").check
     form.field("ai_reviewable_action_decision_model").select(model.id.to_s)
-    form.field("ai_reviewable_action_min_confidence").fill_in("0.85")
+    form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
+    form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
     form.submit
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
 
@@ -249,7 +250,8 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("review_queue")
     expect(ai_features_page).to have_feature_decision_model("reviewable_action", model)
-    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.85)
+    expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
+    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
   end
 
   it "lets admins discover mixed sentiment backends without workflows" do

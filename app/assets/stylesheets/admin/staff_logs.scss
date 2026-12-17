@@ -135,6 +135,13 @@
     }
   }
 
+  @include viewport.from(md) {
+    td.details.--api-key-update {
+      width: 25%;
+      max-width: 24vw;
+    }
+  }
+
   td.context {
     max-width: 20vw;
   }

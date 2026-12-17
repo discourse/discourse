@@ -2827,7 +2827,83 @@ RSpec.describe Post do
     end
   end
 
-  describe "#publish_changes_to_client!" do
+  describe "#publish_change_to_clients! inside a transaction" do
+    fab!(:post)
+
+    let(:channel) { "/topic/#{post.topic_id}" }
+
+    it "publishes post changes and stats to the audience of the committed category" do
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created)
+            post.publish_change_to_clients!(:revised, reload_topic: true)
+            Topic.find(post.topic_id).update!(category:)
+          end
+        end
+
+      expect(messages).to contain_exactly(
+        have_attributes(group_ids: [group.id], data: include(type: :created, id: post.id)),
+        have_attributes(group_ids: [group.id], data: include(type: :stats, id: post.topic_id)),
+        have_attributes(
+          group_ids: [group.id],
+          data: include(type: :revised, id: post.id, reload_topic: true),
+        ),
+      )
+    end
+
+    it "keeps each post's options when the caller reuses a hash" do
+      reply = Fabricate(:post, topic: post.topic)
+      options = { skip_topic_stats: true, reload_topic: false }
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created, options)
+            options[:reload_topic] = true
+            reply.publish_change_to_clients!(:created, options)
+          end
+        end
+
+      expect(messages.map(&:data)).to contain_exactly(
+        include(type: :created, id: post.id, reload_topic: false),
+        include(type: :created, id: reply.id, reload_topic: true),
+      )
+    end
+
+    it "discards post changes and topic stats when the outer transaction rolls back" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            Post.transaction(requires_new: true) do
+              post.publish_change_to_clients!(:created)
+              post.publish_change_to_clients!(:revised)
+            end
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
+    it "skips creation but still publishes revisions for a post trashed before commit" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created)
+            post.update!(deleted_at: Time.current)
+            post.publish_change_to_clients!(:revised)
+          end
+        end
+
+      expect(messages.map(&:data)).to contain_exactly(include(type: :revised, id: post.id))
+    end
+  end
+
+  describe "#publish_change_to_clients!" do
     fab!(:user1, :user)
     fab!(:user3, :user)
     fab!(:topic) { Fabricate(:private_message_topic, user: user1) }
@@ -2838,8 +2914,9 @@ RSpec.describe Post do
     end
     let(:user2) { topic.allowed_users.last }
 
-    it "send message to all users participating in private conversation" do
+    it "sends the post and topic stats to all private message participants" do
       freeze_time
+      participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
@@ -2854,37 +2931,22 @@ RSpec.describe Post do
       messages =
         MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
 
-      created_message = messages.select { |msg| msg.data[:type] == :created }.first
-      expect(created_message).to be_present
-      expect(created_message.data).to eq(message)
-      expect(created_message.user_ids.sort).to eq([user1.id, user2.id, user3.id].sort)
-
-      stats_message = messages.select { |msg| msg.data[:type] == :created }.first
-      expect(stats_message).to be_present
-      expect(stats_message.user_ids.sort).to eq([user1.id, user2.id, user3.id].sort)
-    end
-
-    it "also publishes topic stats" do
-      messages =
-        MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
-
-      stats_message = messages.select { |msg| msg.data[:type] == :stats }.first
-      expect(stats_message).to be_present
+      expect(messages).to contain_exactly(
+        have_attributes(data: message, user_ids: match_array(participants)),
+        have_attributes(data: include(type: :stats), user_ids: match_array(participants)),
+      )
     end
 
     it "skips publishing topic stats when requested" do
+      options = { skip_topic_stats: true }.freeze
+
       messages =
         MessageBus.track_publish("/topic/#{topic.id}") do
-          post.publish_change_to_clients!(:anything, { skip_topic_stats: true })
+          post.publish_change_to_clients!(:created, options)
         end
 
-      stats_message = messages.select { |msg| msg.data[:type] == :stats }.first
-      expect(stats_message).to be_blank
-
-      # ensure that :skip_topic_stats did not get merged with the message
-      other_message = messages.select { |msg| msg.data[:type] == :anything }.first
-      expect(other_message).to be_present
-      expect(other_message.data.key?(:skip_topic_stats)).to be_falsey
+      expect(messages.map(&:data)).to contain_exactly(include(type: :created))
+      expect(messages.first.data).not_to have_key(:skip_topic_stats)
     end
 
     it "includes moderators only when they can see the private message" do

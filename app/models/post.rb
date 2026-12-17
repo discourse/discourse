@@ -93,6 +93,7 @@ class Post < ActiveRecord::Base
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
   RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
+  CATEGORY_DESCRIPTION_PROMPT_PREFIX = "category_description_prompt_prefix"
 
   SHORT_POST_CHARS = 1200
   WORD_PATTERN = /[[:word:]]+/
@@ -272,27 +273,12 @@ class Post < ActiveRecord::Base
   end
 
   def publish_change_to_clients!(type, opts = {})
-    # special failsafe for posts missing topics consistency checks should fix,
-    # but message is safe to skip
-    return unless topic
+    if %i[created revised].include?(type) && DB.transaction_open?
+      publish_change_after_commit(id, type, opts.dup)
+      return
+    end
 
-    skip_topic_stats = opts.delete(:skip_topic_stats)
-
-    message = {
-      id: id,
-      post_number: post_number,
-      updated_at: Time.now,
-      user_id: user_id,
-      last_editor_id: last_editor_id,
-      type: type,
-      version: version,
-    }
-
-    message[:username] = user&.username if type == :created
-    message.merge!(opts)
-
-    publish_message!("/topic/#{topic_id}", message)
-    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+    publish_change_now!(type, **opts)
   end
 
   def publish_message!(channel, message, opts = {})
@@ -675,18 +661,57 @@ class Post < ActiveRecord::Base
     sync_category_description
   end
 
-  def sync_category_description(category = nil)
+  def sync_category_description(category = nil, notify_category_change: true)
     category ||= Category.find_by(topic_id:)
     return unless category
+    return category if category.description_mode_simple?
 
-    if (html = Category.first_paragraph_description(cooked))
-      new_description = html unless html.starts_with?(Category.post_template[..50])
-      return category if category.description == new_description
-      category.update_column(:description, new_description)
+    html = Category.first_paragraph_description(cooked)
+    return unless html
+
+    new_description = category_description_from_cooked(html)
+    return category if category.description == new_description
+
+    updated =
+      Category.where(id: category.id, description_mode: :topic).update_all(
+        description: new_description,
+      )
+    if updated > 0
+      category.description = new_description
       category.publish_category
-      Site.clear_cache
-      category
+      if notify_category_change
+        DB.after_commit do
+          Site.clear_category_localization_cache
+          DiscourseEvent.trigger(:category_description_changed, category)
+        end
+      end
     end
+    category
+  end
+
+  def category_description_from_cooked(html = Category.first_paragraph_description(cooked))
+    return unless html
+
+    source = raw.lstrip
+    prompt_prefix = custom_fields[CATEGORY_DESCRIPTION_PROMPT_PREFIX]
+    return if prompt_prefix.present? && source.start_with?(prompt_prefix)
+    return if source.start_with?("(Replace this first paragraph with a brief description")
+
+    # Older bundled placeholders start with a parenthesis. Avoid loading every locale
+    # on ordinary About edits, while still checking customized templates.
+    other_locales =
+      if source.start_with?("(", "（")
+        I18n.available_locales
+      else
+        overrides =
+          TranslationOverride
+            .where(translation_key: %w[category.post_template category.replace_paragraph])
+            .distinct
+            .pluck(:locale)
+        I18n.available_locales & overrides.map(&:to_sym)
+      end
+    locales = [I18n.locale, SiteSetting.default_locale.to_sym, :en] | other_locales
+    html unless locales.any? { |locale| source.start_with?(Category.post_template(locale:)[..50]) }
   end
 
   def is_reply_by_email?
@@ -1338,7 +1363,38 @@ class Post < ActiveRecord::Base
     SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
   end
 
+  protected
+
+  def publish_change_now!(type, skip_topic_stats: false, **opts)
+    return unless topic
+
+    message = {
+      id: id,
+      post_number: post_number,
+      updated_at: Time.now,
+      user_id: user_id,
+      last_editor_id: last_editor_id,
+      type: type,
+      version: version,
+    }
+
+    message[:username] = user&.username if type == :created
+    message.merge!(opts)
+
+    publish_message!("/topic/#{topic_id}", message)
+    Topic.publish_stats_to_clients!(topic.id, type) unless skip_topic_stats
+  end
+
   private
+
+  def publish_change_after_commit(post_id, type, opts)
+    DB.after_commit do
+      posts = type == :revised ? Post.with_deleted : Post.all
+      posts.find_by(id: post_id)&.publish_change_now!(type, **opts)
+    rescue StandardError => error
+      Discourse.warn_exception(error, message: "Failed to publish a committed post change")
+    end
+  end
 
   def enforce_interactive_bot_post_limits
     return unless user&.interactive_bot? && !user.staff?

@@ -77,17 +77,17 @@ class HotlinkedMediaDownloader
           src,
           max_file_size: SiteSetting.max_image_size_kb.kilobytes,
           retain_on_max_file_size_exceeded: true,
+          read_timeout: 15,
           tmp_file_name: @tmp_file_name,
           follow_redirect: true,
-          read_timeout: 15,
         )
     rescue StandardError => e
       if SiteSetting.verbose_upload_logging
         Rails.logger.warn("Verbose Upload Logging: Error '#{e.message}' while downloading #{src}")
       end
 
-      if e.is_a?(OpenURI::HTTPError) && e.io&.status&.first.to_i == TOO_MANY_REQUESTS
-        raise RateLimitedError.new(e.io.meta.to_h["retry-after"])
+      if e.is_a?(FinalDestination::HTTPError) && e.status == TOO_MANY_REQUESTS
+        raise RateLimitedError.new(e.headers["retry-after"])
       end
 
       if (retries -= 1) > 0 && !Rails.env.test?

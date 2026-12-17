@@ -181,6 +181,76 @@ describe PostRevisor do
       expect(post.reload.topic.category_id).to eq(new_category.id)
     end
 
+    it "counts a mandatory parent towards the new category's required tag group" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      parent = Fabricate(:tag)
+      child = Fabricate(:tag, name: "child")
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      required_group =
+        Fabricate(:tag_group, tags: [parent], permissions: { "everyone" => :readonly })
+      category =
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 1),
+          ],
+        )
+      post = create_post
+
+      expect(post.revise(post.user, category_id: category.id, tags: [child.name.upcase])).to eq(
+        true,
+      )
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+    end
+
+    it "only counts a new mandatory parent when the editor resubmits the child and can tag" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag)
+      parent = Fabricate(:tag)
+      post = create_post(tags: [child.name])
+      group = Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      category =
+        Fabricate(
+          :category,
+          allowed_tag_groups: [group.name],
+          allow_global_tags: false,
+          minimum_required_tags: 2,
+        )
+
+      expect(post.revise(post.user, category_id: category.id)).to eq(false)
+      expect(post.reload.topic.category).not_to eq(category)
+
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:staff]
+      changes = { category_id: category.id, tags: [child.name] }
+      expect(post.revise(post.user, changes)).to eq(false)
+      expect(post.reload.topic.category).not_to eq(category)
+      expect(post.topic.tags).to contain_exactly(child)
+
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      expect(post.revise(post.user, changes)).to eq(true)
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+    end
+
+    it "skips the tag change event when the resolved tags are already on the topic" do
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      child = Fabricate(:tag)
+      parent = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
+      post = create_post(tags: [child.name])
+      category = Fabricate(:category, minimum_required_tags: 2)
+
+      events =
+        DiscourseEvent.track_events(:topic_tags_changed) do
+          post.revise(post.user, category_id: category.id, tags: [child.name])
+        end
+
+      expect(post.reload.topic.category).to eq(category)
+      expect(post.topic.tags).to contain_exactly(child, parent)
+      expect(events).to be_empty
+    end
+
     it "allows category change with localized tags" do
       SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
       SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

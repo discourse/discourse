@@ -3,8 +3,7 @@
 require_relative "../support/live_fake_media"
 
 # Uses two independent Chromium sessions and native RTCPeerConnection.
-# Only microphone/camera capture is faked; CI=1 avoids core's fixed local
-# remote-debugging-port so both browsers can run concurrently.
+# Only microphone/camera capture is faked.
 describe "Live rooms without a microphone", allow_network: ["*.local"] do
   with_select_controls(false)
 

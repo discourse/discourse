@@ -782,6 +782,157 @@ RSpec.describe Boards::TopicSync do
     end
   end
 
+  it "publishes the refresh to the board's owners at commit" do
+    board = Fabricate(:boards_board, category_ids: [category.id], created_by: admin)
+    Fabricate(:boards_column, board:, tag: tag_a)
+    topic.tags = [tag_a]
+
+    messages =
+      MessageBus.track_publish("/boards/#{board.id}") do
+        Boards::Card.transaction(requires_new: true) do
+          described_class.sync_topic(topic)
+          board
+            .access_control_lists
+            .find_by!(permission: Acl::Permissions::OWNER)
+            .update!(allowed_user_ids: [co_owner.id])
+        end
+      end
+
+    expect(messages.sole.user_ids).to contain_exactly(co_owner.id)
+  end
+
+  it "batches placements and updates across matching boards and columns" do
+    topic.tags = [tag_a, tag_b]
+    board = Fabricate(:boards_board, category_ids: [category.id], created_by: admin)
+    Fabricate(:boards_column, board:, tag: tag_a)
+    single = track_sql_queries { described_class.sync_topic(topic) }
+    expect(board.cards.where(topic:).count).to eq(1)
+
+    3.times do
+      other = Fabricate(:boards_board, category_ids: [category.id], created_by: admin)
+      Fabricate(:boards_column, board: other, tag: tag_a)
+      Fabricate(:boards_column, board: other, tag: tag_b)
+    end
+
+    multiple = track_sql_queries { described_class.sync_topic(topic) }
+    expect(Boards::Card.where(topic:).count).to eq(7)
+    expect(multiple.length).to be <= single.length
+  end
+
+  it "breaks ties on topic ID consistently in live sync and backfill" do
+    board = Fabricate(:boards_board, category_ids: [category.id])
+    column = Fabricate(:boards_column, board:, tag: tag_a)
+    topic.tags = [tag_a]
+    newer_topic = Fabricate(:topic, category:, bumped_at: topic.bumped_at)
+    newer_topic.tags = [tag_a]
+    Fabricate(:boards_topic_card, board:, column:, topic:)
+    floater = Fabricate(:boards_card, board:, column:)
+
+    stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+      described_class.sync_topic(newer_topic)
+      expect(column.cards).to contain_exactly(floater, have_attributes(topic_id: newer_topic.id))
+
+      expect { described_class.backfill_board(board) }.not_to change { column.cards.order(:id).ids }
+    end
+  end
+
+  describe ".backfill_board with a card moved after planning" do
+    subject(:result) { described_class.backfill_board(board) }
+
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:source) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:destination) { Fabricate(:boards_column, board:, tag: tag_b) }
+    fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      topic.tags = [tag_b]
+      allow(described_class).to receive(
+        :apply_bulk_changes,
+      ).and_wrap_original do |apply, board_ids, **plan|
+        card.update!(column: destination)
+
+        apply.call(board_ids, **plan)
+      end
+    end
+
+    it "preserves the card ID in its new column" do
+      result
+
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card.id, column: destination),
+      )
+    end
+  end
+
+  describe ".sync_topic with a stale topic instance" do
+    subject(:result) { described_class.sync_topic(topic_snapshot) }
+
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:source) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:destination) { Fabricate(:boards_column, board:, tag: tag_b) }
+    fab!(:card) { Fabricate(:boards_topic_card, board:, column: source, topic:) }
+
+    let(:topic_snapshot) { Topic.find(topic.id) }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      topic.tags = [tag_a]
+    end
+
+    it "reconciles using the latest tags and preserves the moved card" do
+      expect(topic_snapshot.tag_ids).to contain_exactly(tag_a.id)
+      topic.tags = [tag_b]
+      card.update!(column: destination)
+
+      result
+
+      expect(board.cards.where(topic:)).to contain_exactly(
+        have_attributes(id: card.id, column: destination),
+      )
+    end
+  end
+
+  describe "reconciling an untagged card outside a matching tagged column's retention limit" do
+    fab!(:older_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 2.days.ago) }
+    fab!(:newer_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:tagged_column) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:untagged_column) { Fabricate(:boards_column, board:) }
+    fab!(:older_card) do
+      Fabricate(:boards_topic_card, board:, column: untagged_column, topic: older_topic)
+    end
+    fab!(:newer_card) do
+      Fabricate(:boards_topic_card, board:, column: tagged_column, topic: newer_topic)
+    end
+
+    it "keeps the untagged card during backfill on an unfiltered board" do
+      board.update!(category_ids: [])
+
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+        described_class.backfill_board(board)
+      end
+
+      expect(board.cards).to contain_exactly(older_card, newer_card)
+    end
+
+    it "removes the untagged card during backfill" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+        described_class.backfill_board(board)
+      end
+
+      expect(board.cards).to contain_exactly(newer_card)
+    end
+
+    it "removes the untagged card during topic sync" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 1) do
+        described_class.sync_topic(older_topic)
+      end
+
+      expect(board.cards).to contain_exactly(newer_card)
+    end
+  end
+
   describe ".sync_topic" do
     subject(:result) { described_class.sync_topic(topic) }
 
@@ -804,6 +955,57 @@ RSpec.describe Boards::TopicSync do
 
       expect(messages).to be_empty
       expect(board.cards.pluck(:id)).to eq([card.id])
+    end
+  end
+
+  describe ".sync_topic for a capped recency column" do
+    subject(:result) { described_class.sync_topic(topic) }
+
+    fab!(:older_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 3.days.ago) }
+    fab!(:recent_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:column) { Fabricate(:boards_column, board:, tag: tag_a, default_sort: "recency") }
+    fab!(:older_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: older_topic, position: 10)
+    end
+    fab!(:recent_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: recent_topic, position: 0)
+    end
+
+    before { topic.update!(tags: [tag_a], bumped_at: 2.days.ago) }
+
+    it "evicts the least recently bumped topic regardless of card position" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 2) { result }
+
+      expect(column.cards).to contain_exactly(recent_card, have_attributes(topic_id: topic.id))
+    end
+  end
+
+  describe ".sync_topic after changing the tag on a capped column" do
+    subject(:result) { described_class.sync_topic(topic) }
+
+    fab!(:stale_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 2.days.ago) }
+    fab!(:newer_stale_topic) { Fabricate(:topic, category:, tags: [tag_a], bumped_at: 1.day.ago) }
+    fab!(:retained_topic) do
+      Fabricate(:topic, category:, tags: [tag_a, tag_b], bumped_at: 4.days.ago)
+    end
+    fab!(:board) { Fabricate(:boards_board, category_ids: [category.id]) }
+    fab!(:column) { Fabricate(:boards_column, board:, tag: tag_a) }
+    fab!(:stale_card) { Fabricate(:boards_topic_card, board:, column:, topic: stale_topic) }
+    fab!(:newer_stale_card) do
+      Fabricate(:boards_topic_card, board:, column:, topic: newer_stale_topic)
+    end
+    fab!(:retained_card) { Fabricate(:boards_topic_card, board:, column:, topic: retained_topic) }
+
+    before do
+      topic.update!(tags: [tag_b], bumped_at: 3.days.ago)
+      column.update!(tag: tag_b)
+    end
+
+    it "removes cards for the old tag and retains the matching card" do
+      stub_const(described_class, :MAX_CARDS_PER_COLUMN, 2) { result }
+
+      expect(column.cards).to contain_exactly(retained_card, have_attributes(topic_id: topic.id))
     end
   end
 

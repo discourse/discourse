@@ -125,6 +125,14 @@ export default {
       );
 
       api.registerValueTransformer(
+        "post-avatar-size",
+        ({ value, context }) =>
+          inDocSimpleMode(siteSettings, context.post.topic?.category)
+            ? "tiny"
+            : value
+      );
+
+      api.registerValueTransformer(
         "topic-list-columns",
         ({ value: columns, context }) => {
           if (!inDocSimpleMode(siteSettings, context.category)) {

@@ -1555,6 +1555,8 @@ be:
         label: "сартаваць па"
         top: "Топ тэм"
         new: "Новы"
+      minimap:
+        pinned: "Замацаваныя"
       pinned_reply: "Замацаваныя"
     share_target:
       new_message: "Новае паведамленне"
@@ -1714,11 +1716,6 @@ be:
           previous: "Папярэдняя версія"
           next: "Наступная версія"
           last: "Апошняя версія"
-        displays:
-          inline:
-            title: "Паказаць атрыманы вынік з дададзенымі і выдаленымі элементамі ў радку"
-          side_by_side_markdown:
-            title: "Паказаць адрозненні ў крыніцах побач"
       bookmarks:
         name: "Назва"
     category:
@@ -1751,8 +1748,6 @@ be:
       delete_confirm: "Вы ўпэўнены, што хочаце выдаліць гэту катэгорыю?"
       delete_error: "Пры выдаленні катэгорыі адбылася памылка."
       latest_topics: "Апошнія тэмы"
-      description_expand: "Паказаць больш"
-      description_collapse: "Паказаць менш"
       already_used: "Гэты колер ужо выкарыстоўваецца іншай катэгорыяй"
       security: "Бяспека"
       permissions:
@@ -2652,6 +2647,7 @@ be:
           enable: "Уключыць"
           disable: "Адключыць"
           add: "Дадаць"
+          email: "Электронная пошта"
           all_filter: "Усе"
           active_filter: "Актыўныя"
         schema:
@@ -2698,6 +2694,9 @@ be:
         user: "Карыстальнік"
         test_email_address: "адрас электроннай пошты для праверкі"
         sent_test: "адпраўлена!"
+        preview_types:
+          digest: "Зводка"
+        preview_subject: "Тэма"
         refresh: "Абнавіць"
         send_digest: "Адправіць"
         format: "Фармат"
@@ -2753,6 +2752,7 @@ be:
           details: "Падрабязнасці"
           new_value: "Новае"
           modal_title: "Падрабязнасці"
+          api_key_allowed_ips_none: "Няма"
           actions:
             delete_user: "выдаленне карыстальніка"
             change_trust_level: "змяненне ўзроўню даверу"
@@ -2855,6 +2855,13 @@ be:
               key: "абавязкова"
             type:
               key: "тып"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Апісанне"
+            choice: "Варыянт"
+          preview: "Перадпрагляд"
         field_placeholders:
           choices:
             first: "Варыянт 1"

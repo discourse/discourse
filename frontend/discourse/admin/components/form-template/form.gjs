@@ -18,6 +18,7 @@ const OUTPUT_ANSWER_EXAMPLE = "{{ answers.name }}";
 export default class FormTemplateForm extends Component {
   @service router;
   @service dialog;
+  @service languageNameLookup;
   @service modal;
 
   @tracked formSubmitted = false;
@@ -90,6 +91,38 @@ export default class FormTemplateForm extends Component {
     },
   ];
   #outputForm = null;
+  #leaving = false;
+
+  #confirmLeave = (transition) => {
+    const routeChanging = transition.to?.name !== transition.from?.name;
+    if (
+      this.#leaving ||
+      transition.isAborted ||
+      (transition.queryParamsOnly && !routeChanging) ||
+      !this.#hasUnsavedChanges
+    ) {
+      return;
+    }
+
+    transition.abort();
+    this.dialog.yesNoConfirm({
+      message: i18n("form_kit.dirty_form"),
+      didConfirm: () => {
+        this.#leaving = true;
+        transition.retry();
+      },
+    });
+  };
+
+  constructor() {
+    super(...arguments);
+    this.router.on("routeWillChange", this.#confirmLeave);
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.router.off("routeWillChange", this.#confirmLeave);
+  }
 
   get outputAnswerExample() {
     return OUTPUT_ANSWER_EXAMPLE;
@@ -110,6 +143,14 @@ export default class FormTemplateForm extends Component {
     );
   }
 
+  get #hasUnsavedChanges() {
+    return (
+      this.templateName !== (this.args.model?.name || "") ||
+      this.templateContent !== (this.args.model?.template || "") ||
+      Boolean(this.#outputForm?.isDirty)
+    );
+  }
+
   @action
   registerOutputForm(api) {
     this.#outputForm = api;
@@ -117,8 +158,8 @@ export default class FormTemplateForm extends Component {
 
   @action
   onSubmit() {
-    if (!this.formSubmitted) {
-      this.formSubmitted = true;
+    if (this.formSubmitted) {
+      return;
     }
 
     const postData = {
@@ -128,23 +169,21 @@ export default class FormTemplateForm extends Component {
     };
 
     if (this.isEditing) {
-      postData["id"] = this.args.model.id;
+      postData.id = this.args.model.id;
     }
 
-    FormTemplate.createOrUpdateTemplate(postData)
-      .then(() => {
-        this.formSubmitted = false;
-        this.#outputForm?.reset();
-        this.router.transitionTo("adminCustomizeFormTemplates.index");
-      })
-      .catch((e) => {
-        popupAjaxError(e);
-        this.formSubmitted = false;
-      });
+    this.#save(postData);
+  }
+
+  /** The leave check below covers the output template too, so FormKit skips its own. */
+  @action
+  skipOutputDirtyCheck() {
+    return false;
   }
 
   @action
   onCancel() {
+    this.#leaving = true;
     this.router.transitionTo("adminCustomizeFormTemplates.index");
   }
 
@@ -155,6 +194,7 @@ export default class FormTemplateForm extends Component {
       didConfirm: () => {
         FormTemplate.deleteTemplate(this.args.model.id)
           .then(() => {
+            this.#leaving = true;
             this.router.transitionTo("adminCustomizeFormTemplates.index");
           })
           .catch(popupAjaxError);
@@ -196,6 +236,43 @@ export default class FormTemplateForm extends Component {
         this.showFormTemplateFormPreview = true;
       })
       .catch(popupAjaxError);
+  }
+
+  #save(postData) {
+    this.formSubmitted = true;
+    FormTemplate.createOrUpdateTemplate(postData)
+      .then(() => {
+        this.formSubmitted = false;
+        this.#leaving = true;
+        this.#outputForm?.reset();
+        this.router.transitionTo("adminCustomizeFormTemplates.index");
+      })
+      .catch((e) => {
+        this.formSubmitted = false;
+        const removals =
+          e.jqXHR?.status === 409 && e.jqXHR.responseJSON?.translation_removals;
+        if (removals) {
+          this.#confirmTranslationRemoval(postData, removals);
+        } else {
+          popupAjaxError(e);
+        }
+      });
+  }
+
+  #confirmTranslationRemoval(postData, removals) {
+    const count = Object.values(removals).reduce((sum, n) => sum + n, 0);
+    const languages = Object.keys(removals)
+      .map((locale) => this.languageNameLookup.getLanguageName(locale))
+      .join(", ");
+
+    this.dialog.yesNoConfirm({
+      message: i18n("admin.form_templates.translation_removal_confirm", {
+        count,
+        languages,
+      }),
+      didConfirm: () =>
+        this.#save({ ...postData, confirm_translation_removal: true }),
+    });
   }
 
   <template>
@@ -251,6 +328,7 @@ export default class FormTemplateForm extends Component {
 
       <Form
         @data={{this.outputData}}
+        @onDirtyCheck={{this.skipOutputDirtyCheck}}
         @onRegisterApi={{this.registerOutputForm}}
         as |form|
       >

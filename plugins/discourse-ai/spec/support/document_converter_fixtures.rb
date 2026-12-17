@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "zip"
+
 module DocumentConverterFixtures
   def with_document_file(extension, contents)
     tempfile = Tempfile.new(["document", ".#{extension}"])

@@ -134,7 +134,11 @@ end
 Discourse::Application.routes.draw do
   mount DiscourseAi::Engine, at: "discourse-ai"
 
-  get "/review/bulk" => "discourse_ai/ai_moderation/reviewable_suggestions#index"
+  scope "/review/bulk", controller: "discourse_ai/ai_moderation/reviewable_suggestions" do
+    get "/" => :index
+    get "/summary" => :summary
+    post "/scan" => :scan
+  end
 
   scope "/admin/plugins/discourse-ai", constraints: AdminConstraint.new do
     get "/ask-ai-reports/:report_id/subjects/:subject_id/asks" =>
@@ -295,6 +299,7 @@ Discourse::Application.routes.draw do
       end
       collection do
         get :tree
+        get :activity
         post :curate
         post :seed
       end

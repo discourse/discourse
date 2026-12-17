@@ -13,6 +13,10 @@ has the reference's Tags menu, built from `site.tags`, and each card shows its f
 tag above the title. A blog with no tagged articles shows an "All articles" link in
 the menu's place.
 
+Below an article's discussion, a row of up to three cards links to more articles,
+built from `related_articles` in the layout template. Like the reference's, the cards
+have no heading and no images.
+
 The theme keeps this site's identity, approved articles, author names, archive
 search, feeds, and native discussion section. It does not copy the reference's
 marketing links, logo, article images, analytics, or scripts. Article bylines

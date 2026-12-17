@@ -31,7 +31,6 @@ fa_IR:
         edit: ویرایش
         activate: فعال کردن
         preview: پیش‌نمایش
-        customize: سفارشی‌سازی
         import: ورود داده‌ها
         export: خروجی گرفتن
         active: فعال
@@ -46,7 +45,7 @@ fa_IR:
           body: body
           author: نویسنده
           tags: برچسب‌ها
-        settings_button: تنظیم
+        settings: تنظیم
       review:
         create: ایجاد پیوند
         copy: کپی
@@ -70,7 +69,11 @@ fa_IR:
       pages: صفحه
       preview: پیش‌نمایش
       article_settings:
+        kind: نوع
         kind_page: صفحه
+        tab_general: عمومی
+        tab_seo: سئو
+      path: نشانی اینترنتی
       author: نویسنده
       unpublish: لغو انتشار
       appearance_link: ظاهر

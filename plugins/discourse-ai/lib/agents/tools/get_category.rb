@@ -12,7 +12,7 @@ module DiscourseAi
             name: name,
             description:
               "Read a category's settings by ID, including its description, colors, parent, and whether it can be deleted. Use Find category to look up an ID by name or slug.",
-            parameters: category_parameters(:category_id),
+            parameters: mcp_parameters(:category_id),
           }
         end
 
@@ -49,7 +49,7 @@ module DiscourseAi
             return error_response(I18n.t("discourse_ai.ai_bot.get_category.errors.invalid_id"))
           end
 
-          { category: category_operation.read!(category_id, guardian:, require_visibility: true) }
+          { category: mcp_operation.read!(category_id, guardian:, require_visibility: true) }
         rescue Discourse::InvalidAccess, DiscourseMcp::ToolError
           error_response(I18n.t("discourse_ai.ai_bot.get_category.errors.not_found"))
         end
