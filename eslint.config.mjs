@@ -107,8 +107,8 @@ export default [
       "themes/*/test/**/*.{js,gjs,ts,gts}",
     ],
     ignores: [
-      // The helpers map the markup, and the engine's own tests pin it.
-      "frontend/discourse/tests/helpers/**",
+      // The select's helpers map the markup, and the engine's own tests pin it.
+      "frontend/discourse/tests/helpers/ui-kit/select/**",
       "frontend/discourse/tests/integration/ui-kit/select/d-select/**",
       "frontend/discourse/tests/integration/ui-kit/select/d-select-list/**",
       "frontend/discourse/tests/unit/ui-kit/select/**",

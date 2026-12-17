@@ -123,7 +123,7 @@ export class DSelectAssertions {
   /** Checks for a clear button inside this trigger. */
   hasClear(message?: string): this {
     this.context
-      .dom(this.#dom.root.querySelector(".d-select__clear"))
+      .dom(this.#dom.clearButton)
       .exists(this.#message("has a clear button", message));
     return this;
   }
@@ -341,7 +341,7 @@ export class DSelectAssertions {
   /** Checks this trigger has no clear button. */
   hasNoClear(message?: string): this {
     this.context
-      .dom(this.#dom.root.querySelector(".d-select__clear"))
+      .dom(this.#dom.clearButton)
       .doesNotExist(this.#message("has no clear button", message));
     return this;
   }

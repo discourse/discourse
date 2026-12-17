@@ -357,6 +357,11 @@ export default class DSelectDOM {
     return this.root.querySelector(".d-select__caret");
   }
 
+  /** The trigger's clear button, or `null` when it shows none. */
+  get clearButton(): HTMLElement | null {
+    return this.root.querySelector(".d-select__clear");
+  }
+
   /**
    * The icon the trigger shows before its label: the select's own icon, or else the held option's
    * icon or glyph. Chips draw their own icons, which don't count.
