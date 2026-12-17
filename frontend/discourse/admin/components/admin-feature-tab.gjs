@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
@@ -43,6 +45,10 @@ export default class AdminFeatureTab extends Component {
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
+      <AdminFeatureToggle
+        @name={{@tab.name}}
+        @setting={{toggleSettingFor @item.id @tab.id}}
+      />
       {{#if @tab.description}}
         <p class="admin-feature-tab__description">{{@tab.description}}</p>
       {{/if}}

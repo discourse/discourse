@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureCard from "discourse/admin/components/admin-feature-card";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { i18n } from "discourse-i18n";
 
 const settingsTab = (id) => ({ id, name: id, hasSettings: true });
 
@@ -33,7 +34,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".admin-feature-card__tab:not(.--more)").exists({ count: 4 });
     assert.dom(".admin-feature-card__tab.--more").hasText("+2");
     assert
-      .dom(".admin-feature-card")
+      .dom(".admin-feature-card__link")
       .hasAttribute("href", "/admin/features/moderation/watched-words");
   });
 
@@ -66,7 +67,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-card").hasAttribute("href", "/logs");
+    assert.dom(".admin-feature-card__link").hasAttribute("href", "/logs");
   });
 
   test("shortcuts point at their canonical item", async function (assert) {
@@ -86,13 +87,15 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     );
 
     assert
-      .dom(".admin-feature-card.--shortcut")
+      .dom(".admin-feature-card.--shortcut .admin-feature-card__link")
       .hasAttribute(
         "href",
         "/admin/features/member-experience/localization/ai-translation"
       );
-    assert
-      .dom(".admin-feature-card__lives-in")
-      .hasText("Lives in Member experience");
+    assert.dom(".admin-feature-card__lives-in").hasText(
+      i18n("admin.new_navigation.card.lives_in", {
+        section: "Member experience",
+      })
+    );
   });
 });

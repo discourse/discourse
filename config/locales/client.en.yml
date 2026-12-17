@@ -7985,6 +7985,8 @@ en:
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
+        toggle:
+          label: "Turn %{name} on or off"
         favorite:
           add: "Favorite"
           added: "Favorited"

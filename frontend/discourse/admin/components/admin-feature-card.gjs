@@ -1,9 +1,11 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
   firstTab,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -46,14 +48,18 @@ export default class AdminFeatureCard extends Component {
   }
 
   <template>
-    <a
+    <div
       class="admin-feature-card {{if @item.shortcut '--shortcut'}}"
       data-feature-id={{@item.id}}
-      href={{this.href}}
     >
       <div class="admin-feature-card__header">
         <span class="admin-feature-card__icon">{{dIcon @item.icon}}</span>
-        <h3 class="admin-feature-card__title">{{@item.name}}</h3>
+        <h3 class="admin-feature-card__title">
+          <a
+            class="admin-feature-card__link"
+            href={{this.href}}
+          >{{@item.name}}</a>
+        </h3>
         {{#if @item.isNew}}
           <span class="admin-feature-card__badge">{{i18n
               "admin.new_navigation.card.new"
@@ -90,6 +96,12 @@ export default class AdminFeatureCard extends Component {
           {{/if}}
         </ul>
       {{/if}}
-    </a>
+      {{#unless @item.shortcut}}
+        <AdminFeatureToggle
+          @name={{@item.name}}
+          @setting={{toggleSettingFor @item.id}}
+        />
+      {{/unless}}
+    </div>
   </template>
 }

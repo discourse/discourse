@@ -14,7 +14,7 @@ describe "Admin new navigation" do
   it "finds a feature from the sidebar and changes one of its settings" do
     visit "/admin"
     find(section_link("your-site")).click
-    find(".admin-feature-card[data-feature-id='about-your-site']").click
+    find(".admin-feature-card[data-feature-id='about-your-site'] .admin-feature-card__link").click
     find(".admin-feature-item__tab[data-tab-id='legal'] a").click
 
     settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
@@ -26,10 +26,25 @@ describe "Admin new navigation" do
 
   it "opens today's page for features that aren't settings, keeping its section active" do
     visit "/admin/features/appearance"
-    find(".admin-feature-card[data-feature-id='themes-and-components']").click
+    find(
+      ".admin-feature-card[data-feature-id='themes-and-components'] .admin-feature-card__link",
+    ).click
 
     expect(page).to have_current_path("/admin/config/customize/themes")
     expect(page).to have_css("#{section_link("appearance")}.active")
+  end
+
+  it "switches a feature off from its card" do
+    visit "/admin/features/recognition"
+    toggle =
+      PageObjects::Components::DToggleSwitch.new(
+        ".admin-feature-card[data-feature-id='badges'] .d-toggle-switch__checkbox",
+      )
+    toggle.toggle
+
+    expect(toggle).to be_unchecked
+
+    try_until_success { expect(SiteSetting.enable_badges).to eq(false) }
   end
 
   it "reverts a setting from Recent changes" do

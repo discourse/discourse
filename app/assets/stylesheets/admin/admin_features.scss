@@ -30,6 +30,7 @@
 }
 
 .admin-feature-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5em;
@@ -40,9 +41,8 @@
   color: var(--primary);
 
   &:hover,
-  &:focus-visible {
+  &:focus-within {
     border-color: var(--tertiary);
-    color: var(--primary);
   }
 
   &.--shortcut {
@@ -65,6 +65,21 @@
     background: var(--tertiary-very-low);
     color: var(--tertiary);
     flex-shrink: 0;
+  }
+
+  &__link {
+    color: inherit;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .admin-feature-toggle {
+    position: relative;
+    margin-top: auto;
   }
 
   &__title {

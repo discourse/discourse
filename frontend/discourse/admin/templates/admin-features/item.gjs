@@ -1,5 +1,7 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -32,6 +34,10 @@ export default <template>
       </:breadcrumbs>
       <:actions as |actions|>
         <AdminFeatureFavorite @actions={{actions}} />
+        <AdminFeatureToggle
+          @name={{@model.item.name}}
+          @setting={{toggleSettingFor @model.item.id}}
+        />
       </:actions>
       <:tabs>
         {{#each @model.item.tabs as |tab|}}

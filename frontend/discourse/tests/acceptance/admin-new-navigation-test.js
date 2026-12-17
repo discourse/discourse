@@ -50,7 +50,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
   test("item page shows tabs with common settings first", async function (assert) {
     await visit("/admin/features/appearance");
-    await click(".admin-feature-card[data-feature-id='branding']");
+    await click(
+      ".admin-feature-card[data-feature-id='branding'] .admin-feature-card__link"
+    );
 
     assert.strictEqual(
       currentURL(),
@@ -72,7 +74,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     await visit("/admin/features/ai");
 
     assert
-      .dom(".admin-feature-card.--shortcut[data-feature-id='translation']")
+      .dom(
+        ".admin-feature-card.--shortcut[data-feature-id='translation'] .admin-feature-card__link"
+      )
       .hasAttribute(
         "href",
         "/admin/features/member-experience/localization/ai-translation"
