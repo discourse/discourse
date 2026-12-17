@@ -2510,6 +2510,46 @@ HTML
       WatchedWord.destroy_all
       Fabricate(
         :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "book",
+        replacement: "https://example.com/books",
+      )
+      many_books_raw = "#{(["book"] * 60).join(" ")} :heart: #{(["book"] * 60).join(" ")}"
+      expect(PrettyText.cook(many_books_raw).scan('href="https://example.com/books"').size).to eq(
+        120,
+      )
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "pencil",
+        replacement: "pen",
+      )
+      expect(PrettyText.cook(many_books_raw).scan('href="https://example.com/books"').size).to eq(
+        120,
+      )
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "colour",
+        replacement: "color",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "finale",
+        replacement: "end",
+      )
+      dense_follow_raw = "book finale :heart: #{(["colour"] * 100).join(" ")}"
+      cooked_dense_follow = PrettyText.cook(dense_follow_raw)
+      expect(cooked_dense_follow).to include(
+        '<p><a href="https://example.com/books" rel="noopener nofollow ugc">book</a> end <img ',
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
         action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
