@@ -1,5 +1,9 @@
 const MAX_MATCHES = 100;
 
+export function compileWatchedWordRegexp(regexpString, options) {
+  return new RegExp(regexpString, options.case_sensitive ? "gu" : "gui");
+}
+
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -56,10 +60,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: false,
             html: options.html,
@@ -73,10 +74,7 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
+            pattern: compileWatchedWordRegexp(regexpString, options),
             replacement: options.replacement,
             link: true,
           });

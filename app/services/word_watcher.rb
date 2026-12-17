@@ -240,11 +240,12 @@ class WordWatcher
       regexp = word.gsub(/([.*+?^${}()|\[\]\\])/, '\\\\\1')
 
       if bounded_wildcards
-        regexp = bounded_word_regexp(regexp, word)
-      else
-        # Convert wildcards to regexp
-        regexp = regexp.gsub("\\*", '\S*')
+        regexp = regexp.sub(/\A\\\*/) { leading_wildcard_regexp }
+        regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_wildcard_length(word)}}" }
       end
+
+      # Convert wildcards to regexp
+      regexp = regexp.gsub("\\*", '\S*')
 
       regexp = match_word_regexp(regexp) if match_word
       regexp
@@ -252,7 +253,12 @@ class WordWatcher
   end
 
   def self.inner_wildcard_length(word)
-    bounded_wildcard_length(inner_wildcards(word))
+    count = inner_wildcards(word)
+    return MAX_INNER_WILDCARD_LENGTH if count <= MAX_INNER_WILDCARDS
+
+    length = MAX_INNER_WILDCARD_LENGTH
+    length -= 1 while length > 0 && (length + 1)**count > MAX_WILDCARD_COMBINATIONS
+    length
   end
 
   def self.wildcard_budget_exceeded?(word)
@@ -266,42 +272,10 @@ class WordWatcher
   end
   private_class_method :inner_wildcards
 
-  def self.bounded_wildcard_length(count)
-    return MAX_INNER_WILDCARD_LENGTH if count <= MAX_INNER_WILDCARDS
-
-    length = MAX_INNER_WILDCARD_LENGTH
-    length -= 1 while length > 0 && (length + 1)**count > MAX_WILDCARD_COMBINATIONS
-    length
+  def self.leading_wildcard_regexp
+    "(?:(?<!\\S)\\S*|(?<=\\S)(?:(?![#{SPACELESS_SCRIPTS}])#{WORD_CHARS})*)"
   end
-  private_class_method :bounded_wildcard_length
-
-  def self.bounded_word_regexp(regexp, word)
-    inner_count = inner_wildcards(word)
-    full_inner = bounded_wildcard_length(inner_count)
-
-    return expand_wildcards(regexp, full_inner) if !word.start_with?("*")
-
-    body = regexp.delete_prefix("\\*")
-    mid_inner = bounded_wildcard_length(inner_count + 1)
-    mid_leading = [
-      (MAX_WILDCARD_COMBINATIONS / (mid_inner + 1)**inner_count) - 1,
-      MAX_INNER_WILDCARD_LENGTH,
-    ].min
-
-    if mid_inner == full_inner
-      "(?:(?<!\\S)\\S*|(?<=\\S)\\S{0,#{mid_leading}})#{expand_wildcards(body, full_inner)}"
-    else
-      start_branch = "(?:(?<!\\S)\\S*)?#{expand_wildcards(body, full_inner)}"
-      mid_branch = "(?<=\\S)\\S{1,#{mid_leading}}#{expand_wildcards(body, mid_inner)}"
-      "(?:#{start_branch}|#{mid_branch})"
-    end
-  end
-  private_class_method :bounded_word_regexp
-
-  def self.expand_wildcards(regexp, inner_length)
-    regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_length}}" }.gsub("\\*", '\S*')
-  end
-  private_class_method :expand_wildcards
+  private_class_method :leading_wildcard_regexp
 
   def self.censor(html)
     regexps = compiled_regexps_for_action(:censor)
