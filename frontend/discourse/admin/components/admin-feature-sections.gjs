@@ -18,7 +18,6 @@ import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersect
 import { i18n } from "discourse-i18n";
 
 const FILTER_MIN_SETTINGS = 8;
-const TOC_MIN_SECTIONS = 3;
 
 // The band of the viewport a section has to reach to be the one "in view".
 const IN_VIEW_MARGIN = "-15% 0px -75% 0px";
@@ -124,12 +123,14 @@ export default class AdminFeatureSections extends Component {
       : null;
   }
 
-  get showHeadings() {
+  // A page with more than one section names each and lists them beside it.
+  get sectioned() {
     return this.all.length > 1;
   }
 
+  // The settings decide which sections this site has, so the list waits.
   get showToc() {
-    return this.all.length >= TOC_MIN_SECTIONS;
+    return this.sectioned && !this.loading;
   }
 
   get currentSection() {
@@ -198,7 +199,7 @@ export default class AdminFeatureSections extends Component {
       <div
         class={{dConcatClass
           "admin-feature-sections__layout"
-          (if this.showToc "--with-toc")
+          (if this.sectioned "--with-toc")
         }}
       >
         <DConditionalLoadingSpinner
@@ -250,7 +251,7 @@ export default class AdminFeatureSections extends Component {
                 threshold=0
               }}
             >
-              {{#if (or this.showHeadings part.toggleSetting)}}
+              {{#if (or this.sectioned part.toggleSetting)}}
                 <header class="admin-feature-section__header">
                   <h2 class="admin-feature-section__title">{{part.name}}</h2>
                   {{#if part.count}}

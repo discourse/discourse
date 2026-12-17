@@ -171,7 +171,7 @@ module("Integration | Component | AdminFeatureSections", function (hooks) {
       .hasText(i18n("admin.new_navigation.page.none_changed"));
   });
 
-  test("several sections get headings, and three or more a list of them", async function (assert) {
+  test("several sections get headings and a list of them", async function (assert) {
     const tabs = [
       {
         id: "sweet",
@@ -221,7 +221,9 @@ module("Integration | Component | AdminFeatureSections", function (hooks) {
       </template>
     );
     assert.dom(".admin-feature-section__title").exists({ count: 2 });
-    assert.dom(".admin-feature-toc").doesNotExist("two sections need no list");
+    assert
+      .dom(".admin-feature-toc__link")
+      .exists({ count: 2 }, "two sections are listed too");
   });
 
   test("a section's own switch sits in its heading", async function (assert) {
