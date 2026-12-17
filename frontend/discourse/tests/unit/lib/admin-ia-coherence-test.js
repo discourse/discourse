@@ -18,7 +18,6 @@ const NOT_IN_PLACE_YET = [
   "backups/backups",
   "backups/logs",
   "badges/groupings",
-  "branding/color-palettes",
   "composer/form-templates",
   "dashboard/engagement",
   "dashboard/highlights",

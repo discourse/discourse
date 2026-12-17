@@ -13,6 +13,7 @@ import AdminEmailServerSettings from "discourse/admin/components/admin-email-ser
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
+import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
@@ -90,6 +91,10 @@ const ADMIN_IA_FORMS = {
   },
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "branding/color-palettes": {
+    component: AdminFeatureColorPalettes,
+    embedsPage: true,
+  },
   "discussion/posting": { component: AdminHeatPresets },
   "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
   "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
