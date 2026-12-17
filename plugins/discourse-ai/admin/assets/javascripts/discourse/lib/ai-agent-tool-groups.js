@@ -9,6 +9,7 @@ const TOOL_GROUPS = {
     "Read",
     "ReadPost",
     "GetTopicViewStats",
+    "ListLatestPosts",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",
