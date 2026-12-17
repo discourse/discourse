@@ -43,7 +43,6 @@ const NOT_IN_PLACE_YET = [
   "reports/reports",
   "search/synonyms",
   "support/settings",
-  "users/user-fields",
 ];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);

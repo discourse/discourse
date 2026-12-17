@@ -24,6 +24,7 @@ import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-sea
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
+import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
@@ -151,6 +152,7 @@ const ADMIN_IA_FORMS = {
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  "users/user-fields": { component: AdminFeatureUserFields, embedsPage: true },
   "updates/upcoming-changes": {
     component: AdminFeatureUpcomingChanges,
     embedsPage: true,

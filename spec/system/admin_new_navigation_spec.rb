@@ -66,12 +66,14 @@ describe "Admin new navigation" do
   end
 
   it "opens today's page for tabs it doesn't embed, keeping its section active" do
-    visit "/admin/features/people/users"
-    find(".admin-feature-item__tab[data-tab-id='user-fields'] a").click
+    visit "/admin/features/member-experience/localization"
+    find(".admin-feature-item__tab[data-tab-id='site-texts'] a").click
 
-    expect(page).to have_current_path("/admin/config/user-fields")
-    expect(page).to have_css("#{section_link("people")}.active")
-    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/people/users']")
+    expect(page).to have_current_path(%r{\A/admin/customize/site_texts})
+    expect(page).to have_css("#{section_link("member-experience")}.active")
+    expect(page).to have_css(
+      ".d-breadcrumbs__item a[href='/admin/features/member-experience/localization']",
+    )
   end
 
   it "switches a feature off from its card, once confirmed" do
