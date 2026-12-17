@@ -3444,7 +3444,7 @@ HTML
       expect(cooked_anchored).not_to include('title=":tada:"')
     end
 
-    it "preserves contextual emoji phrase replacements when censorship splits a prefix or flanks both sides" do
+    it "preserves contextual emoji phrase replacements when censorship splits a prefix" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "note")
       Fabricate(
@@ -3464,8 +3464,10 @@ HTML
       expect(cooked_schoolbook).to include('title=":star:"')
 
       expect(PrettyText.cook("book club :heart:")).to include('title=":star:"')
+    end
 
-      WatchedWord.destroy_all
+    it "preserves contextual emoji phrase replacements flanked by censored words" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
@@ -3481,7 +3483,7 @@ HTML
       expect(cooked_flanked).not_to include('title=":heart:"')
     end
 
-    it "preserves lookaround context involving emojis, optional suffixes beside censored digits, and consistent replacement counts" do
+    it "preserves lookahead context involving emojis alongside unrelated censored words" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
@@ -3494,8 +3496,11 @@ HTML
       cooked_ahead = PrettyText.cook("secret tag :heart:")
       expect(cooked_ahead).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} label <img ")
       expect(cooked_ahead).to include('title=":heart:"')
+    end
 
-      WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+    it "preserves lookbehind context involving emojis alongside unrelated censored words" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -3506,8 +3511,10 @@ HTML
       cooked_behind = PrettyText.cook(":heart: tag secret")
       expect(cooked_behind).to include('title=":heart:"')
       expect(cooked_behind).to end_with(" label #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+    end
 
-      WatchedWord.destroy_all
+    it "preserves optional non-digit suffixes beside censored digits" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "123")
       Fabricate(
         :watched_word,
@@ -3520,8 +3527,10 @@ HTML
       expect(cooked_digits).to include('title=":star:"')
       expect(cooked_digits).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 3}</p>")
       expect(cooked_digits).not_to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "keeps contextual replacement counts consistent regardless of unrelated censorship" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
@@ -3535,6 +3544,45 @@ HTML
       expect(cooked_public_count.scan("dog").size).to eq(101)
       expect(cooked_secret_count.scan("dog").size).to eq(101)
       expect(cooked_secret_count).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} dog ")
+    end
+
+    it "resumes after a censored-overlapping replacement so later eligible matches still censor newly formed phrases" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red go")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go",
+        replacement: "blue",
+      )
+
+      cooked_lower = PrettyText.cook("red go go go sky :heart:")
+      expect(cooked_lower).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} #{WordWatcher::REPLACEMENT_LETTER * 8} <img ",
+      )
+      expect(cooked_lower).to include('title=":heart:"')
+
+      cooked_upper = PrettyText.cook("red GO go go sky :heart:")
+      expect(cooked_upper).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} #{WordWatcher::REPLACEMENT_LETTER * 8} <img ",
+      )
+      expect(cooked_upper).to include('title=":heart:"')
+    end
+
+    it "resumes after a censored-overlapping emoji phrase match so a later eligible emoji phrase still replaces" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red go")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go :heart: go",
+        replacement: ":star:",
+      )
+
+      cooked = PrettyText.cook("red go :heart: go :heart: go")
+      expect(cooked).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} <img ")
+      expect(cooked.scan('title=":heart:"').size).to eq(1)
+      expect(cooked.scan('title=":star:"').size).to eq(1)
+      expect(cooked).not_to include("go")
     end
 
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
@@ -4906,6 +4954,57 @@ HTML
         expect(large_elapsed).to be < 1
         expect(large_elapsed).to be < (small_elapsed * 7 + 0.05)
       end
+    end
+
+    it "cooks repeated censored-overlapping replacement candidates in roughly linear time" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red go")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go",
+        replacement: "blue",
+      )
+
+      PrettyText.cook("warm up the v8 context")
+      small_raw = "#{"red go go go " * 1_000}:heart:"
+      large_raw = "#{"red go go go " * 4_000}:heart:"
+
+      small_elapsed = 3.times.map { Benchmark.realtime { PrettyText.cook(small_raw) } }.sort[1]
+      large_cooked = nil
+      large_elapsed =
+        3.times.map { Benchmark.realtime { large_cooked = PrettyText.cook(large_raw) } }.sort[1]
+
+      expect(large_cooked.scan("blue").size).to eq(4_000)
+      expect(large_cooked.count(WordWatcher::REPLACEMENT_LETTER)).to eq(24_000)
+      expect(large_cooked).to include('title=":heart:"')
+      expect(large_elapsed).to be < 1
+      expect(large_elapsed).to be < (small_elapsed * 7 + 0.05)
+    end
+
+    it "skips greedy regexp spans across many censored ranges in roughly linear time" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "x")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?:a x )*a z",
+        replacement: "REPL",
+      )
+
+      PrettyText.cook("warm up the v8 context")
+      small_raw = "#{"a x " * 2_000}a z :heart:"
+      large_raw = "#{"a x " * 8_000}a z :heart:"
+
+      small_elapsed = 3.times.map { Benchmark.realtime { PrettyText.cook(small_raw) } }.sort[1]
+      large_cooked = nil
+      large_elapsed =
+        3.times.map { Benchmark.realtime { large_cooked = PrettyText.cook(large_raw) } }.sort[1]
+
+      expect(large_cooked).to include(" REPL <img ")
+      expect(large_cooked.count(WordWatcher::REPLACEMENT_LETTER)).to eq(8_000)
+      expect(large_cooked).to include('title=":heart:"')
+      expect(large_elapsed).to be < 1
+      expect(large_elapsed).to be < (small_elapsed * 7 + 0.05)
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
