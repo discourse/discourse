@@ -37,21 +37,16 @@ require "active_support/core_ext/object/blank"
 require "active_support/core_ext/string/access"
 require "active_support/core_ext/enumerable"
 require "encodings"
-if format == "html"
-  require "nokogiri"
-  Object.const_set(
-    :SiteSetting,
-    Module.new do
-      def self.allowed_href_schemes
-        ENV["DISCOURSE_ALLOWED_HREF_SCHEMES"].to_s
-      end
-    end,
-  )
-end
+require "nokogiri" if format == "html"
 require "completions/text_normalization"
 require entry[0]
 
 converter = Object.const_get(entry[1])
-result = converter.convert(path).to_s
+result =
+  if format == "html"
+    converter.convert(path, allowed_href_schemes: ENV["DISCOURSE_ALLOWED_HREF_SCHEMES"].to_s).to_s
+  else
+    converter.convert(path).to_s
+  end
 STDOUT.binmode
 STDOUT.write(result)
