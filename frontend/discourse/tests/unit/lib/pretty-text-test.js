@@ -2479,7 +2479,7 @@ var bar = 'bar';
         },
         censoredRegexp: [
           { "(blue(?! red)|red)": { case_sensitive: false } },
-          { "(secret)": { case_sensitive: false } },
+          { "(secret|green sky)": { case_sensitive: false } },
         ],
         watchedWordsReplace: {
           "(unused)": {
@@ -2487,9 +2487,9 @@ var bar = 'bar';
             replacement: "other",
             case_sensitive: false,
           },
-          "((?<=secret )tag)": {
-            word: "(?<=secret )tag",
-            replacement: "LEAKED",
+          "((?<=go )teal)": {
+            word: "(?<=go )teal",
+            replacement: "green",
             case_sensitive: false,
           },
         },
@@ -2507,8 +2507,8 @@ var bar = 'bar';
     );
     assert.true(
       singlePassCensorEngine
-        .cook("secret tag :heart:")
-        .startsWith(`<p>${"\u25a0".repeat(6)} tag <img `)
+        .cook("secret go teal sky :heart:")
+        .startsWith(`<p>${"\u25a0".repeat(6)} go ${"\u25a0".repeat(9)} <img `)
     );
 
     const emojiOnlyEngine = build(
@@ -2968,7 +2968,7 @@ var bar = 'bar';
     assert.false(cookedLongRun.includes("news"));
   });
 
-  test("watched words contextual assertions preserve genuine boundaries alongside censorship", function (assert) {
+  test("watched words contextual assertions preserve emoji context and disjoint censorship", function (assert) {
     const clubEngine = build(
       deepMerge({}, rawOpts, {
         siteSettings: { watched_words_regular_expressions: true },
@@ -2991,16 +2991,21 @@ var bar = 'bar';
     const flankedEngine = build(
       deepMerge({}, rawOpts, {
         siteSettings: { watched_words_regular_expressions: true },
-        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        censoredRegexp: [{ "(secret|123)": { case_sensitive: false } }],
         watchedWordsReplace: {
           "(^\\s*big news :heart:|\\bnews :heart:(?: \\W{3})?)": {
             word: "^\\s*big news :heart:|\\bnews :heart:(?: \\W{3})?",
             replacement: ":star:",
             case_sensitive: false,
           },
-          "(tag(?= secret|\\s*$))": {
-            word: "tag(?= secret|\\s*$)",
+          "(tag(?= :heart:))": {
+            word: "tag(?= :heart:)",
             replacement: "label",
+            case_sensitive: false,
+          },
+          "((?<!old )note :smile:(?: \\D+)?)": {
+            word: "(?<!old )note :smile:(?: \\D+)?",
+            replacement: ":sunny:",
             case_sensitive: false,
           },
         },
@@ -3012,11 +3017,14 @@ var bar = 'bar';
     assert.true(cookedFlanked.includes('title=":star:"'));
     assert.true(cookedFlanked.endsWith(" ■■■■■■</p>"));
 
-    const cookedTag = flankedEngine.cook("tag secret :heart:");
-    assert.true(cookedTag.startsWith("<p>tag ■■■■■■ <img "));
-    assert.false(cookedTag.includes("label"));
-    assert.strictEqual(flankedEngine.cook("tag secret"), "<p>tag ■■■■■■</p>");
-    assert.strictEqual(flankedEngine.cook("tag"), "<p>label</p>");
+    const cookedAhead = flankedEngine.cook("secret tag :heart:");
+    assert.true(cookedAhead.startsWith("<p>■■■■■■ label <img "));
+    assert.true(cookedAhead.includes('title=":heart:"'));
+
+    const cookedDigits = flankedEngine.cook("note :smile: 123");
+    assert.true(cookedDigits.includes('title=":sunny:"'));
+    assert.true(cookedDigits.endsWith(" ■■■</p>"));
+    assert.false(cookedDigits.includes('title=":smile:"'));
   });
 
   test("watched words replace with bad regex", function (assert) {
