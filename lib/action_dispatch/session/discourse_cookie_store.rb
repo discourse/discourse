@@ -25,8 +25,12 @@ class ActionDispatch::Session::DiscourseCookieStore < ActionDispatch::Session::C
   end
 
   def session_has_changed?(request, session)
-    _, original_session = load_session(request)
-    new_session = session.to_hash
-    original_session != new_session
+    original_session = request_cookie_session(request) || load_session(request).last
+    original_session != session.to_hash
+  end
+
+  def request_cookie_session(request)
+    data = get_cookie(request)
+    data.stringify_keys if data.is_a?(Hash)
   end
 end
