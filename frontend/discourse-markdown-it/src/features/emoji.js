@@ -199,7 +199,7 @@ function applyEmoji(
   enableShortcuts,
   inlineEmoji,
   customEmojiTranslation,
-  watchedWordsReplace,
+  watchedWordReplacers,
   emojiDenyList
 ) {
   let result = null;
@@ -209,20 +209,34 @@ function applyEmoji(
     content = emojiUnicodeReplacer(content);
   }
 
-  if (content && watchedWordsReplace) {
-    Object.entries(watchedWordsReplace).forEach(([regexpString, options]) => {
-      if (content.match(regexpString)) {
-        const regex = new RegExp(regexpString, "g");
-        const matches = content.match(regex);
-
-        matches.forEach(() => {
-          const matchingRegex = regex.exec(content);
-          if (matchingRegex) {
-            content = content.replace(matchingRegex[1], options.replacement);
-          }
-        });
+  if (content && watchedWordReplacers) {
+    for (const { regex, replacement } of watchedWordReplacers) {
+      regex.lastIndex = 0;
+      let match = regex.exec(content);
+      if (!match) {
+        continue;
       }
-    });
+
+      const parts = [];
+      let lastPos = 0;
+      while (match) {
+        const captured = match[1];
+        if (captured !== undefined) {
+          const matchIndex = match.index + match[0].indexOf(captured);
+          if (matchIndex >= lastPos) {
+            parts.push(content.slice(lastPos, matchIndex), replacement);
+            lastPos = matchIndex + captured.length;
+          }
+        }
+        if (match[0].length === 0) {
+          regex.lastIndex =
+            match.index + (content.codePointAt(match.index) > 0xffff ? 2 : 1);
+        }
+        match = regex.exec(content);
+      }
+      parts.push(content.slice(lastPos));
+      content = parts.join("");
+    }
   }
 
   // prevent denied emoji and aliases from being rendered
@@ -361,6 +375,16 @@ export function setup(helper) {
   });
 
   helper.registerPlugin((md) => {
+    const replacers = md.options.discourse.watchedWordsReplace
+      ? Object.entries(md.options.discourse.watchedWordsReplace)
+          .filter(([, options]) => !options.html)
+          .map(([regexpString, options]) => ({
+            regex: new RegExp(regexpString, "gu"),
+            replacement: options.replacement ?? "",
+          }))
+      : [];
+    const watchedWordReplacers = replacers.length > 0 ? replacers : null;
+
     md.core.ruler.push("emoji", (state) =>
       md.options.discourse.helpers.textReplace(state, (c, s) =>
         applyEmoji(
@@ -370,7 +394,7 @@ export function setup(helper) {
           md.options.discourse.features.emojiShortcuts,
           md.options.discourse.features.inlineEmoji,
           md.options.discourse.customEmojiTranslation,
-          md.options.discourse.watchedWordsReplace,
+          watchedWordReplacers,
           md.options.discourse.emojiDenyList
         )
       )
