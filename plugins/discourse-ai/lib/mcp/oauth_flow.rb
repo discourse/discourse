@@ -293,17 +293,13 @@ module DiscourseAi
           uri.to_s
         end
 
-<<<<<<< refs/backport/target
-        def token_request(server:, endpoint:, auth_method:, params:)
+        def token_request(server:, endpoint:, auth_method:, client_id:, client_secret:, params:)
           connection =
             Faraday.new(request: { timeout: server.timeout_seconds }) do |builder|
               builder.request :url_encoded
               builder.adapter FinalDestination::FaradayAdapter
             end
 
-=======
-        def token_request(server:, endpoint:, auth_method:, client_id:, client_secret:, params:)
->>>>>>> refs/backport/source
           validate_endpoint!(endpoint)
 
           headers = { "Accept" => "application/json" }
