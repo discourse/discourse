@@ -3367,10 +3367,25 @@ var bar = 'bar';
             replacement: ":sunny:",
             case_sensitive: true,
           },
+          "((?<price>USD) \\k<price>|(?<unit>kg) \\k<price>(?=bag+))": {
+            word: "(?<price>USD) \\k<price>|(?<unit>kg) \\k<price>(?=bag+)",
+            replacement: "DOLLARS",
+            case_sensitive: true,
+          },
+          "((?<color>blue)|news :heart: green|news :heart:\\k<color>(?= +green))":
+            {
+              word: "(?<color>blue)|news :heart: green|news :heart:\\k<color>(?= +green)",
+              replacement: ":star:",
+              case_sensitive: true,
+            },
         },
       })
     );
 
+    assert.strictEqual(
+      multiCensorLookaheadEngine.cook("ordinary text"),
+      "<p>ordinary text</p>"
+    );
     assert.strictEqual(
       multiCensorLookaheadEngine.cook("red go sky amber green :heart:"),
       multiCensorLookaheadEngine.cook("RED go sky amber green :heart:")
@@ -3380,6 +3395,10 @@ var bar = 'bar';
         .cook("top news :heart: green")
         .includes('title=":star:"')
     );
+    const cookedNamedBackref =
+      multiCensorLookaheadEngine.cook("news :heart: green");
+    assert.true(cookedNamedBackref.includes('title=":star:"'));
+    assert.false(cookedNamedBackref.includes('title=":heart:"'));
     const cookedTopNeg = multiCensorLookaheadEngine.cook(
       `top ${"note :smile: ".repeat(28)}green`
     );
