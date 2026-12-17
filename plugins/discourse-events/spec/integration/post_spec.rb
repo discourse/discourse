@@ -1214,4 +1214,13 @@ describe Post do
       expect(serialized[:basic_event][:ends_at]).to eq("2025-09-07T21:00:00")
     end
   end
+
+  it "skips calendar and event validation cooking when raw exceeds max_post_length" do
+    post = Fabricate(:post)
+    post.raw = "[event start='2025-09-07 18:30']\n[/event]\n" + ("a" * SiteSetting.max_post_length)
+    allow(PrettyText).to receive(:cook).and_call_original
+
+    expect(post.valid?).to eq(false)
+    expect(PrettyText).not_to have_received(:cook)
+  end
 end

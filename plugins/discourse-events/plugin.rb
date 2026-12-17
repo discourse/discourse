@@ -693,6 +693,7 @@ after_initialize do
 
   validate(:post, :validate_calendar) do |force = nil|
     return unless raw_changed? || force
+    return if ::PostValidator.raw_exceeds_max_length?(self)
 
     validator = DiscourseEvents::Calendar::Validator.new(self)
     validator.validate_calendar
@@ -701,6 +702,7 @@ after_initialize do
   validate(:post, :validate_event) do |force = nil|
     return unless raw_changed? || force
     return if is_first_post?
+    return if ::PostValidator.raw_exceeds_max_length?(self)
 
     # Skip if not a calendar topic
     return if !topic&.first_post&.custom_fields&.[](DiscourseEvents::CALENDAR_CUSTOM_FIELD)

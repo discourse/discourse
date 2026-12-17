@@ -61,6 +61,7 @@ after_initialize do
 
   validate(:post, :validate_policy) do
     return unless raw_changed? || wiki_changed?
+    return if ::PostValidator.raw_exceeds_max_length?(self)
 
     validator = DiscoursePolicy::PostValidator.new(self)
     return unless validator.validate_post
