@@ -7,10 +7,10 @@ features:
   item:
     id: data-explorer
     icon: chart-line
-    current_href: /admin/plugins/explorer
-    plugin: explorer
+    current_href: /admin/plugins/discourse-data-explorer
+    plugin: discourse-data-explorer
     toggle_setting: data_explorer_enabled
   tabs:
   - id: queries
   - id: settings
-    href: /admin/plugins/explorer
+    href: /admin/plugins/discourse-data-explorer

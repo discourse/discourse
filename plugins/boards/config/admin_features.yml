@@ -6,9 +6,10 @@ features:
   item:
     id: boards
     icon: table-columns
-    current_href: /admin/site_settings/category/all_results?filter=boards
+    current_href: /admin/plugins/boards
     is_new: true
+    plugin: boards
   tabs:
   - id: boards
   - id: settings
-    href: /admin/site_settings/category/all_results?filter=boards
+    href: /admin/plugins/boards

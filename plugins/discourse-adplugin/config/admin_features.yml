@@ -6,14 +6,14 @@ features:
   item:
     id: ads
     icon: rectangle-ad
-    current_href: /admin/plugins/adplugin
-    plugin: adplugin
+    current_href: /admin/plugins/discourse-adplugin
+    plugin: discourse-adplugin
     toggle_setting: discourse_adplugin_enabled
   tabs:
   - id: ad-slots
   - id: house-ads
-    href: /admin/plugins/adplugin
+    href: /admin/plugins/discourse-adplugin
   - id: dfp-gam
-    href: /admin/plugins/adplugin
+    href: /admin/plugins/discourse-adplugin
   - id: settings
-    href: /admin/plugins/adplugin
+    href: /admin/plugins/discourse-adplugin

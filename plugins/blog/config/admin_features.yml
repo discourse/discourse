@@ -7,10 +7,11 @@ features:
   item:
     id: blog
     icon: newspaper
-    current_href: /admin/site_settings/category/all_results?filter=blog
+    current_href: /admin/plugins/blog
+    plugin: blog
   tabs:
   - id: blogs
   - id: themes
-    href: /admin/site_settings/category/all_results?filter=blog
+    href: /admin/plugins/blog
   - id: settings
-    href: /admin/site_settings/category/all_results?filter=blog
+    href: /admin/plugins/blog

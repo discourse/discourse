@@ -7,10 +7,10 @@ features:
   item:
     id: events
     icon: calendar-days
-    current_href: /admin/plugins/discourse-calendar
-    plugin: discourse-calendar
+    current_href: /admin/plugins/discourse-events
+    plugin: discourse-events
     toggle_setting: discourse_events_enabled
   tabs:
   - id: settings
   - id: holidays
-    href: /admin/plugins/discourse-calendar
+    href: /admin/plugins/discourse-events

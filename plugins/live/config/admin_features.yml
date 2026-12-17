@@ -7,14 +7,15 @@ features:
   item:
     id: live
     icon: video
-    current_href: /admin/site_settings/category/all_results?filter=live
+    current_href: /admin/plugins/live
     is_new: true
+    plugin: live
     toggle_setting: live_enabled
   tabs:
   - id: live-rooms
   - id: recordings
-    href: /admin/site_settings/category/all_results?filter=live
+    href: /admin/plugins/live
   - id: reports
-    href: /admin/site_settings/category/all_results?filter=live
+    href: /admin/plugins/live
   - id: settings
-    href: /admin/site_settings/category/all_results?filter=live
+    href: /admin/plugins/live
