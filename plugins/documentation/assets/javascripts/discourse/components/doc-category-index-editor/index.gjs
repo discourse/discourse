@@ -31,6 +31,7 @@ import {
   sectionHeight,
   sectionLinkCount,
   sectionLinks,
+  sidebarLinkUrl,
   topicLinkAttributes,
 } from "../../lib/doc-index-tree.js";
 import {
@@ -296,21 +297,21 @@ export default class DocCategoryIndexEditor extends Component {
 
   @cached
   get duplicateHrefs() {
-    const counts = new Map();
+    const hrefsByUrl = new Map();
     for (const section of this.allSections) {
-      for (const link of sectionLinks(section)) {
-        if (link.href) {
-          counts.set(link.href, (counts.get(link.href) || 0) + 1);
+      for (const { href } of sectionLinks(section)) {
+        if (href) {
+          const url = sidebarLinkUrl(href);
+          let hrefs = hrefsByUrl.get(url);
+          if (!hrefs) {
+            hrefs = [];
+            hrefsByUrl.set(url, hrefs);
+          }
+          hrefs.push(href);
         }
       }
     }
-    const dupes = new Set();
-    for (const [href, count] of counts) {
-      if (count > 1) {
-        dupes.add(href);
-      }
-    }
-    return dupes;
+    return new Set([...hrefsByUrl.values()].filter((hrefs) => hrefs.length > 1).flat());
   }
 
   @cached

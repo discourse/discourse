@@ -8,6 +8,7 @@ import DiscourseURL from "discourse/lib/url";
 import { escapeExpression, unicodeSlugify } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 import { SIDEBAR_DOCS_PANEL } from "../services/doc-category-sidebar.js";
+import { sidebarLinkUrl } from "./doc-index-tree.js";
 
 const sidebarPanelClassBuilder = (BaseCustomSidebarPanel) =>
   class DocCategorySidebarPanel extends BaseCustomSidebarPanel {
@@ -223,9 +224,9 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
 
     const path = new URL(this.href, window.location.origin).pathname;
     return (
-      path === `/t/${slug}/${id}` ||
-      path === `/t/${slug}` ||
-      path === `/t/${id}`
+      path === getURL(`/t/${slug}/${id}`) ||
+      path === getURL(`/t/${slug}`) ||
+      path === getURL(`/t/${id}`)
     );
   }
 
@@ -234,7 +235,7 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get href() {
-    return this.#data.href;
+    return sidebarLinkUrl(this.#data.href);
   }
 
   get text() {
