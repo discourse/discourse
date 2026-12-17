@@ -38,9 +38,10 @@ module DiscourseAi
         cpu_seconds: DEFAULT_CPU_SECONDS,
         memory_bytes: DEFAULT_MEMORY_BYTES,
         max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES,
-        max_chars: TextNormalization::MAX_EXTRACTED_TEXT_CHARS
+        max_chars: nil
       )
-        extra_args = ["--max-chars", max_chars.to_s]
+        extra_args = []
+        extra_args += ["--max-chars", max_chars.to_s] if max_chars
         if format == "html"
           extra_args += ["--allowed-href-schemes", SiteSetting.allowed_href_schemes.to_s]
         end

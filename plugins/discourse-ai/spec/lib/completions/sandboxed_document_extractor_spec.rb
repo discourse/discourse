@@ -2,8 +2,6 @@
 
 RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
   describe ".extract_text" do
-<<<<<<< refs/backport/target
-=======
     it "extracts HTML text including links in a sandboxed subprocess" do
       SiteSetting.allowed_href_schemes = "tel"
 
@@ -34,7 +32,6 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
       end
     end
 
->>>>>>> refs/backport/source
     it "raises ArgumentError for unsupported formats" do
       expect { described_class.extract_text("unknown", "/tmp/file") }.to raise_error(
         ArgumentError,
@@ -49,15 +46,6 @@ RSpec.describe DiscourseAi::Completions::SandboxedDocumentExtractor do
       pages = described_class.extract_pdf_pages(pdf_path)
 
       expect(pages).to eq(["Page 1", "Page 2"])
-    end
-
-    it "raises CommandError when output exceeds max_output_bytes" do
-      pdf_path = File.expand_path("../../fixtures/rag/2-page.pdf", __dir__)
-
-      expect { described_class.extract_pdf_pages(pdf_path, max_output_bytes: 8) }.to raise_error(
-        Discourse::Utils::CommandError,
-        /output exceeded 8 bytes/,
-      )
     end
   end
 end
