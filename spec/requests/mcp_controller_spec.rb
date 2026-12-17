@@ -363,11 +363,15 @@ describe "MCP transport" do
     McpPrimitive.create!(kind: "tool", identifier: "discourse_upload_file", enabled: true)
     authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
     upload_token = McpOauthAccessToken.issue!(authorization:)
-    upload_headers =
-      headers.merge(
-        "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
-        "HTTP_MCP_NAME" => "discourse_upload_file",
-      )
+    stub_request(:get, "https://example.com/logo.png").to_return(
+      status: 200,
+      body: File.binread(Rails.root.join("spec/fixtures/images/logo.png")),
+      headers: {
+        "Content-Type" => "image/png",
+      },
+    )
+
+    io = StringIO.new
     upload_payload =
       payload.deep_merge(
         params: {
@@ -379,22 +383,25 @@ describe "MCP transport" do
         },
       )
 
-    Scheduler::Defer.pause
-    Scheduler::Defer.async = true
-    50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: admin.id) {} }
+    Scheduler::Defer.capture_later do |jobs|
+      post "/mcp",
+           params: upload_payload.to_json,
+           headers:
+             headers.merge(
+               "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
+               "HTTP_MCP_NAME" => "discourse_upload_file",
+             ),
+           env: {
+             "rack.hijack" => -> { io },
+           }
+      expect(response.status).to eq(418)
+      expect(jobs).to include(
+        include(desc: start_with("hijack mcp create"), current_user: admin.id, force: false),
+      )
+    end
 
-    post "/mcp",
-         params: upload_payload.to_json,
-         headers: upload_headers,
-         env: {
-           "rack.hijack" => -> { StringIO.new },
-         }
-    expect(response.status).to eq(503)
-  ensure
-    Scheduler::Defer.stop!
-    Scheduler::Defer.async = false
-    Scheduler::Defer.resume
-    Scheduler::Defer.do_all_work
+    expect(io.string).to start_with("HTTP/1.1 200")
+    expect(Upload.where(user_id: admin.id).count).to eq(1)
   end
 
   it "rejects a token revoked while a tool call waits to run" do
