@@ -1,0 +1,28 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: security
+  after: settings
+  tab:
+    id: captcha
+    settings:
+      common:
+      - discourse_captcha_enabled
+      - discourse_captcha_provider
+      - hcaptcha_site_key
+      - hcaptcha_secret_key
+      - recaptcha_v3_site_key
+      - recaptcha_v3_secret_key
+      advanced:
+      - recaptcha_v2_site_key
+      - recaptcha_v2_secret_key
+      - recaptcha_v3_score_threshold
+    toggle_setting: discourse_captcha_enabled
+- section: login-and-security
+  item: security
+  after: captcha
+  tab:
+    id: captcha-test
+    href: /admin/config/security

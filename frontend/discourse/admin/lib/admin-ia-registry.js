@@ -7,7 +7,7 @@ import {
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
 import {
-  insertAfter,
+  placeAfter,
   pluginFeatures,
   pluginFeatureTabs,
   settingLevels,
@@ -22,8 +22,10 @@ function withPluginTabs(item) {
     return item;
   }
 
-  const tabs = [...item.tabs];
-  extra.forEach(({ after, tab }) => insertAfter(tabs, after, tab));
+  const tabs = placeAfter(
+    [...item.tabs],
+    extra.map(({ after, tab }) => ({ after, entry: tab }))
+  );
   return {
     ...item,
     tabs,
@@ -33,10 +35,13 @@ function withPluginTabs(item) {
 
 export function adminIaSections() {
   return ADMIN_IA_SECTIONS.map((section) => {
-    const items = section.items.map((item) => withPluginTabs(item));
-    pluginFeatures(section.id).forEach(({ after, item }) =>
-      insertAfter(items, after, item)
-    );
+    const items = placeAfter(
+      section.items.map((item) => withPluginTabs(item)),
+      pluginFeatures(section.id).map(({ after, item }) => ({
+        after,
+        entry: item,
+      }))
+    ).filter((item) => item.shortcut || item.tabs.length);
 
     return {
       ...localizeAdminIaSection(section),

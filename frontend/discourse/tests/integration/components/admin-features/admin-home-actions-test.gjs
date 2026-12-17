@@ -1,12 +1,14 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHomeActions from "discourse/admin/components/admin-home-actions";
+import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
 module("Integration | Component | AdminHomeActions", function (hooks) {
   setupRenderingTest(hooks);
+  setupPluginFeatures(hooks);
 
   hooks.beforeEach(function () {
     pretender.get("/admin/config/site_settings.json", () =>

@@ -1,0 +1,15 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: people
+  item: users
+  after: user-fields
+  tab:
+    id: user-notes
+    settings:
+      common:
+      - user_notes_enabled
+      - user_notes_icon_placement
+      - user_notes_moderators_delete
+    toggle_setting: user_notes_enabled

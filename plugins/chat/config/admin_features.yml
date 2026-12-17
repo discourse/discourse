@@ -1,0 +1,47 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: talk-together
+  after: discussion
+  item:
+    id: chat
+    icon: comment
+    current_href: /admin/plugins/chat
+    plugin: chat
+    toggle_setting: chat_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - chat_enabled
+      - enable_public_channels
+      - chat_separate_sidebar_mode
+      - chat_allowed_groups
+      - direct_message_enabled_groups
+      - chat_allow_uploads
+      - chat_channel_retention_days
+      - chat_dm_retention_days
+      - chat_allow_archiving_channels
+      advanced:
+      - chat_search_enabled
+      - chat_preferred_index
+      - chat_homepage_channel
+      - chat_max_direct_message_users
+      - chat_pinning_messages_allowed_groups
+      - allow_chat_in_anonymous_mode
+      - chat_minimum_message_length
+      - max_mentions_per_chat_message
+      - chat_editing_grace_period
+      - chat_editing_grace_period_max_diff_low_trust
+      - chat_editing_grace_period_max_diff_high_trust
+      - chat_auto_silence_duration
+      - chat_allowed_messages_for_trust_level_0
+      - chat_allowed_messages_for_other_trust_levels
+      - chat_silence_user_sensitivity
+      - chat_auto_silence_from_flags_duration
+      - chat_duplicate_message_sensitivity
+      - chat_message_flag_allowed_groups
+      - chat_archive_destination_topic_status
+  - id: incoming-webhooks
+    href: /admin/plugins/chat

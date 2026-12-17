@@ -1,6 +1,24 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            subscriptions:
+              name: Subscriptions
+              description: Sell memberships that add people to groups, powered by Stripe.
+          tabs:
+            subscriptions:
+              products:
+                name: Products
+              coupons:
+                name: Coupons
+              subscriptions:
+                name: Subscriptions
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_subscriptions: "Discourse Subscriptions"

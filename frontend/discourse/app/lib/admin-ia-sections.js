@@ -53,7 +53,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.content.sharing",
       "adminConfig.content.statsAndThresholds",
     ],
-    plugins: ["chat", "discourse-calendar"],
+    plugins: [],
   },
   {
     id: "organize-and-publish",
@@ -64,19 +64,13 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminPermalinks",
       "adminPermalinks.settings",
     ],
-    plugins: [
-      "discourse-doc-categories",
-      "discourse-policy",
-      "discourse-post-voting",
-      "discourse-solved",
-      "discourse-topic-voting",
-    ],
+    plugins: [],
   },
   {
     id: "collaborate",
     icon: "handshake",
     routes: [],
-    plugins: ["automation", "discourse-assign", "discourse-workflows"],
+    plugins: [],
   },
   {
     id: "member-experience",
@@ -88,7 +82,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.userDefaults.settings",
       "adminSiteText",
     ],
-    plugins: ["discourse-follow"],
+    plugins: [],
   },
   {
     id: "writing",
@@ -107,11 +101,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "recognition",
     icon: "award",
     routes: ["adminBadges", "adminBadges.settings"],
-    plugins: [
-      "discourse-gamification",
-      "discourse-narrative-bot",
-      "discourse-rewind",
-    ],
+    plugins: [],
   },
   {
     id: "people",
@@ -136,7 +126,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.login.authenticators",
       "adminConfig.login.discourse-id",
       "adminConfig.login.discourseconnect",
-      "adminConfig.login.plugin-tab",
       "adminConfig.login.settings",
       "adminConfig.security.settings",
       "adminLogs",
@@ -162,7 +151,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminWatchedWords.action",
       "review",
     ],
-    plugins: ["discourse-ai"],
+    plugins: [],
     moderator: true,
   },
   {
@@ -174,25 +163,20 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminReports",
       "adminReports.dashboardSettings",
     ],
-    plugins: ["explorer"],
+    plugins: [],
     moderator: true,
   },
   {
     id: "ai",
     icon: "wand-magic-sparkles",
     routes: [],
-    plugins: ["discourse-ai"],
+    plugins: [],
   },
   {
     id: "integrations",
     icon: "plug",
     routes: [],
-    plugins: [
-      "chat-integration",
-      "discourse-github",
-      "discourse-patreon",
-      "rss_polling",
-    ],
+    plugins: [],
   },
   {
     id: "developers",
@@ -222,7 +206,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "monetization",
     icon: "coins",
     routes: [],
-    plugins: ["adplugin", "discourse-affiliate", "discourse-subscriptions"],
+    plugins: [],
   },
   {
     id: "advanced",

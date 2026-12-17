@@ -1,6 +1,117 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            posts_triage:
+              name: Posts triage
+            review_queue_suggestions:
+              name: Review queue suggestions
+            sentiment_analysis:
+              name: Sentiment analysis
+            llms_and_usage:
+              name: LLMs & usage
+              description: The language models your AI features use, and what they cost.
+            ai_helper:
+              name: AI Helper
+              description: Help members proofread, translate and improve what they write.
+            automated_reports:
+              name: Automated reports
+              description: Scheduled AI reports on what's happening in your community.
+            bot:
+              name: Bot
+              description: AI agents members can chat with in PMs, chat and topics.
+            concepts:
+              name: Concepts
+              description: Find the themes and ideas people keep talking about.
+            embeddings:
+              name: Embeddings
+              description: Power related topics and semantic search.
+            image_caption:
+              name: Image caption
+              description: Suggest captions and alt text for uploaded images.
+            ai_search:
+              name: AI search
+            sentiment_and_emotion:
+              name: Sentiment and emotion
+              description: Classify posts by sentiment and emotion.
+            summaries:
+              name: Summaries
+              description: Catch up on long topics and chat channels in seconds.
+            translation:
+              name: Translation
+            spam_detection:
+              name: Spam detection
+            discord_integration:
+              name: Discord integration
+              description: Bring your AI agents into your Discord server.
+          tabs:
+            localization:
+              ai_translation:
+                name: AI translation
+                description: Translate posts so everyone can read them in their own language.
+            search:
+              ai_search:
+                name: AI search
+                description: AI-powered search that understands what people mean.
+            spam:
+              ai_spam_detection:
+                name: AI spam detection
+                description: Catch spam from new members before anyone sees it.
+            posts_triage:
+              settings:
+                name: Settings
+            review_queue_suggestions:
+              settings:
+                name: Settings
+            sentiment_analysis:
+              settings:
+                name: Settings
+            llms_and_usage:
+              models:
+                name: Models
+              credentials:
+                name: Credentials
+              tools:
+                name: Tools
+              usage:
+                name: Usage
+              logs:
+                name: Logs
+              settings:
+                name: Settings
+            ai_helper:
+              settings:
+                name: Settings
+            automated_reports:
+              settings:
+                name: Settings
+            bot:
+              agents:
+                name: Agents
+              settings:
+                name: Settings
+            concepts:
+              settings:
+                name: Settings
+            embeddings:
+              settings:
+                name: Settings
+            image_caption:
+              settings:
+                name: Settings
+            sentiment_and_emotion:
+              settings:
+                name: Settings
+            summaries:
+              settings:
+                name: Settings
+            discord_integration:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       api:
         scopes:
           descriptions:

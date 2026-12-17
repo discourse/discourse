@@ -1,0 +1,71 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  item:
+    id: chat-integrations
+    icon: comments
+    current_href: /admin/plugins/chat-integration
+    plugin: chat-integration
+    toggle_setting: chat_integration_enabled
+  tabs:
+  - id: providers
+    settings:
+      common:
+      - chat_integration_enabled
+      advanced:
+      - chat_integration_discourse_username
+      - chat_integration_delay_seconds
+      form:
+      - chat_integration_slack_username
+      - chat_integration_slack_enabled
+      - chat_integration_slack_access_token
+      - chat_integration_slack_incoming_webhook_token
+      - chat_integration_slack_excerpt_length
+      - chat_integration_slack_outbound_webhook_url
+      - chat_integration_slack_icon_url
+      - chat_integration_slack_transcript_quote
+      - chat_integration_telegram_enabled
+      - chat_integration_telegram_access_token
+      - chat_integration_telegram_api_base_url
+      - chat_integration_telegram_excerpt_length
+      - chat_integration_telegram_enable_slash_commands
+      - chat_integration_discord_enabled
+      - chat_integration_discord_message_content
+      - chat_integration_discord_excerpt_length
+      - chat_integration_guilded_enabled
+      - chat_integration_guilded_excerpt_length
+      - chat_integration_mattermost_enabled
+      - chat_integration_mattermost_webhook_url
+      - chat_integration_mattermost_incoming_webhook_token
+      - chat_integration_mattermost_icon_url
+      - chat_integration_mattermost_excerpt_length
+      - chat_integration_matrix_enabled
+      - chat_integration_matrix_homeserver
+      - chat_integration_matrix_access_token
+      - chat_integration_matrix_excerpt_length
+      - chat_integration_matrix_use_notice
+      - chat_integration_zulip_enabled
+      - chat_integration_zulip_server
+      - chat_integration_zulip_bot_email_address
+      - chat_integration_zulip_bot_api_key
+      - chat_integration_zulip_excerpt_length
+      - chat_integration_rocketchat_enabled
+      - chat_integration_rocketchat_webhook_url
+      - chat_integration_rocketchat_excerpt_length
+      - chat_integration_gitter_enabled
+      - chat_integration_groupme_enabled
+      - chat_integration_groupme_excerpt_length
+      - chat_integration_groupme_bot_ids
+      - chat_integration_groupme_instance_names
+      - chat_integration_teams_enabled
+      - chat_integration_teams_excerpt_length
+      - chat_integration_powerautomate_enabled
+      - chat_integration_powerautomate_excerpt_length
+      - chat_integration_webex_enabled
+      - chat_integration_webex_excerpt_length
+      - chat_integration_google_enabled
+      - chat_integration_google_excerpt_length
+  - id: settings
+    href: /admin/plugins/chat-integration

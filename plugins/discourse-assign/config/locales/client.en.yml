@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            assign:
+              name: Assign
+              description: Give topics and posts an owner, a person or a group, so nothing slips through.
+          tabs:
+            assign:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       api:
         scopes:
           descriptions:

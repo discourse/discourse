@@ -1,0 +1,413 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: moderation
+  after: spam
+  item:
+    id: posts-triage
+    icon: filter
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    href: /admin/plugins/discourse-ai/ai-features
+- section: moderation
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    icon: list-check
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_reviewable_action_suggestions_enabled
+      - ai_reviewable_action_decision_model
+      - ai_reviewable_action_min_confidence
+      - ai_reviewable_action_custom_instructions
+- section: analytics
+  after: data-explorer
+  item:
+    id: sentiment-analysis
+    icon: face-smile-beam
+    current_href: /admin/dashboard/sentiment
+    ai: true
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_admin_dashboard_enabled
+      - ai_admin_dashboard_highlights_agent
+      - ai_admin_dashboard_highlights_category_scope
+      - ai_admin_dashboard_highlights_categories
+- section: ai
+  item:
+    id: llms-and-usage
+    icon: microchip
+    current_href: /admin/plugins/discourse-ai/ai-llms
+    plugin: discourse-ai
+  tabs:
+  - id: models
+    href: /admin/plugins/discourse-ai/ai-llms
+  - id: credentials
+    href: /admin/plugins/discourse-ai/ai-llms
+  - id: tools
+    href: /admin/plugins/discourse-ai/ai-llms
+  - id: usage
+    href: /admin/plugins/discourse-ai/ai-llms
+  - id: logs
+    href: /admin/plugins/discourse-ai/ai-llms
+  - id: settings
+    settings:
+      common:
+      - discourse_ai_enabled
+      - ai_artifact_security
+      - ai_artifact_authoring_allowed_groups
+      - ai_default_llm_model
+      advanced:
+      - ai_sentiment_model_configs
+      - ai_hugging_face_tei_reranker_endpoint
+      - ai_hugging_face_tei_reranker_api_key
+      - ai_google_custom_search_api_key
+      - ai_google_custom_search_cx
+      - ai_google_custom_search_url
+      - ai_spam_detection_enabled
+      - ai_spam_detection_max_post_count
+      - ai_spam_detection_max_trust_level
+      - ai_dsa_classification_decision_model
+      - ai_audit_logs_detailed_retention_days
+      - ai_audit_logs_purge_after_days
+- section: ai
+  after: llms-and-usage
+  item:
+    id: ai-helper
+    icon: wand-magic-sparkles
+    current_href: /admin/plugins/discourse-ai/ai-features
+    plugin: discourse-ai
+    toggle_setting: ai_helper_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_helper_enabled
+      - composer_ai_helper_allowed_groups
+      - ai_helper_allowed_in_pm
+      - post_ai_helper_allowed_groups
+      - ai_helper_enabled_features
+      advanced:
+      - ai_helper_automatic_chat_thread_title
+      - ai_helper_automatic_chat_thread_title_delay
+      - ai_helper_proofreader_agent
+      - ai_helper_title_suggestions_agent
+      - ai_helper_explain_agent
+      - ai_helper_post_illustrator_agent
+      - ai_helper_smart_dates_agent
+      - ai_helper_translator_agent
+      - ai_helper_markdown_tables_agent
+      - ai_helper_custom_prompt_agent
+      - ai_helper_chat_thread_title_agent
+- section: ai
+  after: ai-helper
+  item:
+    id: automated-reports
+    icon: file-invoice
+    current_href: /admin/site_settings/category/all_results?filter=ai_report
+  tabs:
+  - id: settings
+    href: /admin/site_settings/category/all_results?filter=ai_report
+- section: ai
+  after: automated-reports
+  item:
+    id: bot
+    icon: robot
+    current_href: /admin/plugins/discourse-ai/ai-personas
+    plugin: discourse-ai
+    toggle_setting: ai_bot_enabled
+  tabs:
+  - id: agents
+    settings:
+      common:
+      - ai_bot_enabled
+      - ai_bot_enabled_llms
+      - ai_bot_allowed_groups
+      - ai_bot_public_sharing_allowed_groups
+      - ai_bot_add_to_header
+      advanced:
+      - ai_bot_show_model_name
+      - ai_bot_enable_chat_warning
+      - ai_bot_debugging_allowed_groups
+      - ai_bot_add_to_community_section
+      - ai_bot_github_access_token
+  - id: settings
+    href: /admin/plugins/discourse-ai/ai-personas
+- section: ai
+  after: bot
+  item:
+    id: concepts
+    icon: lightbulb
+    current_href: /admin/site_settings/category/all_results?filter=concept
+    is_new: true
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - inferred_concepts_enabled
+      - inferred_concepts_min_posts
+      - inferred_concepts_min_likes
+      - inferred_concepts_lookback_days
+      advanced:
+      - inferred_concepts_daily_topics_limit
+      - inferred_concepts_min_views
+      - inferred_concepts_daily_posts_limit
+      - inferred_concepts_post_min_likes
+      - inferred_concepts_generate_agent
+      - inferred_concepts_match_agent
+      - inferred_concepts_deduplicate_agent
+      - inferred_concepts_match_decision_model
+      - inferred_concepts_backfill_maximum_topics_per_hour
+      - inferred_concepts_backfill_max_age_days
+      - inferred_concepts_backfill_minimum_word_count
+      - inferred_concepts_seed_topics_limit
+- section: ai
+  after: concepts
+  item:
+    id: embeddings
+    icon: diagram-project
+    current_href: /admin/plugins/discourse-ai/ai-embeddings
+    plugin: discourse-ai
+    toggle_setting: ai_embeddings_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_embeddings_enabled
+      - ai_embeddings_selected_model
+      - ai_embeddings_semantic_related_topics_enabled
+      - ai_embeddings_semantic_search_enabled
+      - ai_embeddings_semantic_quick_search_enabled
+      advanced:
+      - ai_embeddings_generate_for_pms
+      - ai_embeddings_semantic_related_topics
+      - ai_embeddings_semantic_related_include_closed_topics
+      - ai_embeddings_semantic_related_age_penalty
+      - ai_embeddings_semantic_related_age_time_scale
+      - ai_embeddings_semantic_search_use_hyde
+      - ai_embeddings_semantic_search_hyde_agent
+- section: ai
+  after: embeddings
+  item:
+    id: image-caption
+    icon: image
+    current_href: /admin/site_settings/category/all_results?filter=ai_helper_image_caption
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_image_caption_agent
+      - ai_post_image_captions_enabled
+      - ai_post_image_captions_per_post_limit
+      - ai_post_image_captions_backfill_hourly_rate
+      - ai_post_image_captions_backfill_max_age_days
+- section: ai
+  after: image-caption
+  item:
+    id: ai-search
+    icon: magnifying-glass
+    current_href: /admin/plugins/discourse-ai/ai-features
+    shortcut: true
+    canonical_item: search
+    canonical_section: member-experience
+    canonical_tab: ai-search
+  tabs: []
+- section: ai
+  after: ai-search
+  item:
+    id: sentiment-and-emotion
+    icon: face-grin-beam
+    current_href: /admin/site_settings/category/all_results?filter=sentiment
+    toggle_setting: ai_sentiment_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_sentiment_enabled
+      - ai_sentiment_emotion_enabled
+      - ai_sentiment_backfill_maximum_posts_per_hour
+      advanced:
+      - ai_sentiment_sentiment_classification_strategy
+      - ai_sentiment_sentiment_agent
+      - ai_sentiment_sentiment_decision_model
+      - ai_sentiment_emotion_classification_strategy
+      - ai_sentiment_emotion_agent
+      - ai_sentiment_emotion_decision_model
+      - ai_sentiment_backfill_post_max_age_days
+- section: ai
+  after: sentiment-and-emotion
+  item:
+    id: summaries
+    icon: list-ul
+    current_href: /admin/site_settings/category/all_results?filter=summar
+    toggle_setting: ai_summarization_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_summarization_enabled
+      - ai_summaries_for_crawlers
+      - ai_pm_summarization_allowed_groups
+      - ai_summary_gists_enabled
+      advanced:
+      - ai_summarization_agent
+      - ai_chat_summarization_agent
+      - ai_summary_gists_agent
+      - ai_summary_backfill_topic_max_age_days
+      - ai_summary_backfill_maximum_topics_per_hour
+      - ai_summary_backfill_minimum_word_count
+- section: ai
+  after: summaries
+  item:
+    id: translation
+    icon: language
+    current_href: /admin/config/localization
+    shortcut: true
+    canonical_item: localization
+    canonical_section: member-experience
+    canonical_tab: ai-translation
+  tabs: []
+- section: ai
+  after: translation
+  item:
+    id: posts-triage
+    icon: filter
+    current_href: /admin/plugins/discourse-ai/ai-features
+    shortcut: true
+    canonical_item: posts-triage
+    canonical_section: moderation
+  tabs: []
+- section: ai
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    icon: list-check
+    current_href: /admin/plugins/discourse-ai/ai-features
+    shortcut: true
+    canonical_item: review-queue-suggestions
+    canonical_section: moderation
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs: []
+- section: ai
+  after: review-queue-suggestions
+  item:
+    id: spam-detection
+    icon: robot
+    current_href: /admin/plugins/discourse-ai/ai-spam
+    shortcut: true
+    canonical_item: spam
+    canonical_section: moderation
+    canonical_tab: ai-spam-detection
+  tabs: []
+- section: ai
+  after: spam-detection
+  item:
+    id: sentiment-analysis
+    icon: face-smile-beam
+    current_href: /admin/dashboard/sentiment
+    shortcut: true
+    canonical_item: sentiment-analysis
+    canonical_section: analytics
+  tabs: []
+- section: ai
+  after: sentiment-analysis
+  item:
+    id: discord-integration
+    icon: discord
+    current_href: /admin/site_settings/category/all_results?filter=discord
+    shortcut: true
+    canonical_item: discord-integration
+    canonical_section: integrations
+  tabs: []
+- section: integrations
+  after: chat-integrations
+  item:
+    id: discord-integration
+    icon: discord
+    current_href: /admin/site_settings/category/all_results?filter=discord
+    ai: true
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - ai_discord_search_enabled
+      - ai_discord_app_id
+      - ai_discord_app_public_key
+      - ai_discord_search_mode
+      - ai_discord_search_agent
+      - ai_discord_allowed_guilds
+tabs:
+- section: member-experience
+  item: localization
+  after: site-texts
+  tab:
+    id: ai-translation
+    ai: true
+    settings:
+      common:
+      - ai_translation_enabled
+      - ai_translation_backfill_hourly_rate
+      - ai_translation_category_scope
+      - ai_translation_categories
+      - ai_translation_personal_messages
+      advanced:
+      - ai_translation_locale_detector_agent
+      - ai_translation_locale_detector_decision_model
+      - ai_translation_post_raw_translator_agent
+      - ai_translation_topic_title_translator_agent
+      - ai_translation_short_text_translator_agent
+      - ai_translation_include_bot_content
+      - ai_translation_backfill_start_date
+      - ai_translation_verbose_logs
+    toggle_setting: ai_translation_enabled
+- section: member-experience
+  item: search
+  after: synonyms
+  tab:
+    id: ai-search
+    ai: true
+    settings:
+      common:
+      - ai_discover_enabled
+      - ai_ask_ai_enabled
+      - ai_ask_ai_report_weekly_enabled
+      - ai_ask_ai_search_categories
+      - ai_ask_ai_external_sources
+      - ai_ask_ai_allowed_groups
+      advanced:
+      - ai_discover_agent
+      - ai_ask_ai_report_agent
+      - ai_ask_ai_report_exclude_groups
+      - ai_ask_ai_report_max_asks
+      - ai_ask_ai_report_recipient_groups
+      - ai_ask_ai_summary_detail
+      - ai_ask_ai_related_count
+      - ai_ask_ai_search_intent_decision_model
+      - ai_ask_ai_agent
+      - ai_ask_ai_query_rewriter_agent
+      - ai_ask_ai_follow_up_agent
+      - ai_ask_ai_keyword_search_enabled
+      - ai_ask_ai_semantic_search_enabled
+      - ai_ask_ai_search_max_age_days
+      - ai_ask_ai_endorsed_reply_groups
+      - ai_ask_ai_external_sources_timeout
+- section: moderation
+  item: spam
+  after: settings
+  tab:
+    id: ai-spam-detection
+    ai: true
+    href: /admin/config/spam
+    toggle_setting: ai_spam_detection_enabled

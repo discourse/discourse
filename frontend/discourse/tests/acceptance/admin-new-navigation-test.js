@@ -1,7 +1,9 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { translationShortcut } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
@@ -131,6 +133,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("shortcut tiles go to the canonical item", async function (assert) {
+    addAdminFeature(translationShortcut());
     await visit("/admin/features/ai");
 
     assert

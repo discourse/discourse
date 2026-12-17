@@ -1,13 +1,15 @@
-// Spike: features plugins add to the admin IA with `api.addAdminFeature`.
+// Spike: features plugins add to the admin IA, in config/admin_features.yml
+// or with `api.addAdminFeature`.
 // Lives in the app bundle so the sidebar can place them.
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
 import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+import PreloadStore from "discourse/lib/preload-store";
 
-let features = [];
-let featureTabs = [];
+let added = { features: [], tabs: [] };
+let preloaded;
 
 // `settings` lists site setting names (shown as common) or is an object of
 // levels: `{ common, advanced, legacy }`.
@@ -20,31 +22,63 @@ const pluginTab = (tab) => ({
   hasSettings: Object.values(settingLevels(tab.settings)).some((s) => s.length),
 });
 
-export function addAdminFeature({ section, after, item, tabs }) {
-  features.push({
+function feature({ section, after, item, tabs = [] }) {
+  const pluginTabs = tabs.map(pluginTab);
+  return {
     section,
     after,
-    item: { ...item, tabs: tabs.map(pluginTab) },
-  });
+    item: {
+      ...item,
+      moderator: item.moderator || pluginTabs.some((tab) => tab.moderator),
+      tabs: pluginTabs,
+    },
+  };
+}
+
+const featureTab = ({ section, item, after, tab }) => ({
+  section,
+  item,
+  after,
+  tab: pluginTab(tab),
+});
+
+// Features plugins declare in config/admin_features.yml (preloaded for staff,
+// enabled or not) and those added with the JS API.
+function registered() {
+  if (!preloaded) {
+    const data = PreloadStore.get("adminFeatures");
+    preloaded = {
+      features: (data?.features ?? []).map(feature),
+      tabs: (data?.tabs ?? []).map(featureTab),
+    };
+  }
+  return {
+    features: [...preloaded.features, ...added.features],
+    tabs: [...preloaded.tabs, ...added.tabs],
+  };
+}
+
+export function addAdminFeature(options) {
+  added.features.push(feature(options));
 }
 
 // A tab a plugin adds to an existing item, e.g. "Polls" on Writing › Composer.
-export function addAdminFeatureTab({ section, item, after, tab }) {
-  featureTabs.push({ section, item, after, tab: pluginTab(tab) });
+export function addAdminFeatureTab(options) {
+  added.tabs.push(featureTab(options));
 }
 
 export function resetAdminFeatures() {
-  features = [];
-  featureTabs = [];
+  added = { features: [], tabs: [] };
+  preloaded = undefined;
 }
 
 export function pluginFeatureTabs(itemId) {
-  return featureTabs.filter(({ item }) => item === itemId);
+  return registered().tabs.filter(({ item }) => item === itemId);
 }
 
 // The setting a plugin named to switch its feature (or tab) on and off.
 export function pluginToggleSetting(itemId, tabId) {
-  const item = features.find((f) => f.item.id === itemId)?.item;
+  const item = registered().features.find((f) => f.item.id === itemId)?.item;
   if (!tabId) {
     return item?.toggleSetting;
   }
@@ -55,10 +89,25 @@ export function pluginToggleSetting(itemId, tabId) {
   return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
 }
 
-// Inserts `entry` after the entry with id `afterId`, or at the end.
-export function insertAfter(list, afterId, entry) {
-  const index = list.findIndex((x) => x.id === afterId);
-  index === -1 ? list.push(entry) : list.splice(index + 1, 0, entry);
+// Places `{ after, entry }`s into `list` after the entry with id `after`,
+// following chains (b after a, a after core) whatever the order they come in;
+// the rest go at the end.
+export function placeAfter(list, entries) {
+  let pending = entries;
+  while (pending.length) {
+    const ready = pending.filter(
+      ({ after }) => !after || list.some((x) => x.id === after)
+    );
+    if (!ready.length) {
+      break;
+    }
+    ready.forEach(({ after, entry }) => {
+      const index = list.findIndex((x) => x.id === after);
+      index === -1 ? list.push(entry) : list.splice(index + 1, 0, entry);
+    });
+    pending = pending.filter((e) => !ready.includes(e));
+  }
+  pending.forEach(({ entry }) => list.push(entry));
   return list;
 }
 
@@ -66,7 +115,7 @@ const isPlaced = ({ section }) =>
   ADMIN_IA_NAV_SECTIONS.some((s) => s.id === section);
 
 export function pluginFeatures(sectionId) {
-  return features.filter(({ section }) => section === sectionId);
+  return registered().features.filter(({ section }) => section === sectionId);
 }
 
 export function pluginFeatureItems(sectionId) {
@@ -76,8 +125,8 @@ export function pluginFeatureItems(sectionId) {
 // Features whose section doesn't exist; the sidebar lists their first page
 // under "Other pages" so it stays reachable.
 export function unplacedFeatureLinks() {
-  return features
-    .filter((feature) => !isPlaced(feature))
+  return registered()
+    .features.filter((f) => !isPlaced(f))
     .flatMap(({ item }) => {
       const tab = item.tabs.find((t) => t.route || t.href);
       if (!tab) {
@@ -101,7 +150,9 @@ export function adminIaNavSections() {
     const section = localizeAdminIaSection(navSection);
     const tabs = [
       ...pluginFeatureItems(section.id).flatMap((item) => item.tabs),
-      ...featureTabs.filter((t) => t.section === section.id).map((t) => t.tab),
+      ...registered()
+        .tabs.filter((t) => t.section === section.id)
+        .map((t) => t.tab),
     ];
     if (!tabs.length) {
       return section;

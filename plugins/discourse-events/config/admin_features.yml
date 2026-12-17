@@ -1,0 +1,55 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: talk-together
+  after: live
+  item:
+    id: events
+    icon: calendar-days
+    current_href: /admin/plugins/discourse-calendar
+    plugin: discourse-calendar
+    toggle_setting: discourse_events_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - discourse_events_enabled
+      - holiday_calendar_topic_id
+      - calendar_categories
+      - discourse_post_event_enabled
+      - discourse_post_event_allowed_on_groups
+      - events_calendar_categories
+      - sidebar_show_upcoming_events
+      - calendar_first_day_of_week
+      advanced:
+      - holiday_status_emoji
+      - delete_expired_event_posts_after
+      - all_day_event_start_time
+      - all_day_event_end_time
+      - calendar_event_display
+      - calendar_categories_outlet
+      - working_days
+      - working_day_start_hour
+      - working_day_end_hour
+      - close_to_working_day_hours_extension
+      - calendar_automatic_holidays_enabled
+      - event_participation_buttons
+      - displayed_invitees_limit
+      - display_post_event_date_on_topic_title
+      - discourse_post_event_recurring_topic_mode
+      - use_local_event_date
+      - discourse_post_event_edit_notifications_time_extension
+      - discourse_post_event_allowed_custom_fields
+      - sort_categories_by_event_start_date_enabled
+      - disable_resorting_on_categories_enabled
+      - map_events_to_color
+      - map_events_title
+      - calendar_upcoming_events_default_view
+      - calendar_upcoming_events_default_category
+      - livestream_zoom_enabled
+      - livestream_zoom_sdk_key
+      - livestream_zoom_sdk_secret
+      - livestream_enable_modal_chat_on_mobile
+  - id: holidays
+    href: /admin/plugins/discourse-calendar

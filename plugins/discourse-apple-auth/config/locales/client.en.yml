@@ -6,3 +6,14 @@ en:
         title: "Sign in with Apple"
         sr_title: "Sign in with Apple"
         message: "Authenticating with Apple"
+  admin_js:
+    admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          tabs:
+            login_providers:
+              apple:
+                name: Apple
+                description: Sign in with Apple.
+      # END admin IA registry strings

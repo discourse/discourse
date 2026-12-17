@@ -1,6 +1,7 @@
 import { module, test } from "qunit";
 import {
   findAdminIaItem,
+  findAdminIaSection,
   tabSettings,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
@@ -10,6 +11,7 @@ import {
   addAdminFeatureTab,
   resetAdminFeatures,
 } from "discourse/lib/admin-ia-plugin-features";
+import PreloadStore from "discourse/lib/preload-store";
 import {
   activeSectionId,
   newNavigationSections,
@@ -95,6 +97,48 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.spoilers" }),
       "writing"
+    );
+  });
+
+  test("features plugins declare in config/admin_features.yml are preloaded", function (assert) {
+    const feature = (id, after) => ({
+      section: "talk-together",
+      after,
+      item: { id, icon: "comment" },
+      tabs: [{ id: "settings", settings: { advanced: ["x"] } }],
+    });
+    PreloadStore.store("adminFeatures", {
+      features: [feature("b", "a"), feature("a", "discussion")],
+      tabs: [
+        {
+          section: "login-and-security",
+          item: "login-providers",
+          tab: { id: "apple", toggleSetting: "apple_enabled" },
+        },
+      ],
+    });
+
+    const ids = findAdminIaSection("talk-together").items.map((i) => i.id);
+    assert.deepEqual(ids.slice(0, 3), ["discussion", "a", "b"], "in order");
+    assert.true(findAdminIaItem("talk-together", "a").tabs[0].hasSettings);
+    assert.deepEqual(
+      findAdminIaItem("login-and-security", "login-providers").tabs.map(
+        (t) => t.id
+      ),
+      ["apple"]
+    );
+    assert.strictEqual(
+      toggleSettingFor("login-providers", "apple"),
+      "apple_enabled"
+    );
+
+    PreloadStore.remove("adminFeatures");
+  });
+
+  test("a core item whose tabs all come from plugins is hidden without them", function (assert) {
+    assert.strictEqual(
+      findAdminIaItem("login-and-security", "login-providers"),
+      undefined
     );
   });
 

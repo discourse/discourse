@@ -1,0 +1,145 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: monetization
+  item:
+    id: ads
+    icon: rectangle-ad
+    current_href: /admin/plugins/adplugin
+    plugin: adplugin
+    toggle_setting: discourse_adplugin_enabled
+  tabs:
+  - id: ad-slots
+    settings:
+      common:
+      - discourse_adplugin_enabled
+      - no_ads_for_personal_messages
+      - no_ads_for_groups
+      - no_ads_for_categories
+      - house_ads_frequency
+      - ads_txt
+      - adsense_publisher_code
+      - dfp_publisher_id
+      - carbonads_serve_id
+      advanced:
+      - no_ads_for_restricted_categories
+      - no_ads_for_tags
+      - house_ads_after_nth_topic
+      - house_ads_after_nth_post
+      - house_ads_after_nth_root
+      - ad_plugin_enable_tracking
+      - ad_plugin_routes_enabled
+      - adsense_exclude_groups
+      - dfp_publisher_id_mobile
+      - dfp_exclude_groups
+      - amazon_exclude_groups
+      - carbonads_placement
+      - carbonads_exclude_groups
+      - adbutler_publisher_id
+      - adbutler_exclude_groups
+      - adbutler_adserver_hostname
+      form:
+      - adsense_topic_list_top_code
+      - adsense_topic_list_top_ad_sizes
+      - adsense_mobile_topic_list_top_code
+      - adsense_mobile_topic_list_top_ad_size
+      - adsense_above_site_header_code
+      - adsense_above_site_header_ad_sizes
+      - adsense_mobile_above_site_header_code
+      - adsense_mobile_above_site_header_ad_size
+      - adsense_topic_above_post_stream_code
+      - adsense_topic_above_post_stream_ad_sizes
+      - adsense_mobile_topic_above_post_stream_code
+      - adsense_mobile_topic_above_post_stream_ad_size
+      - adsense_topic_above_suggested_code
+      - adsense_topic_above_suggested_ad_sizes
+      - adsense_mobile_topic_above_suggested_code
+      - adsense_mobile_topic_above_suggested_ad_size
+      - adsense_post_bottom_code
+      - adsense_post_bottom_ad_sizes
+      - adsense_mobile_post_bottom_code
+      - adsense_mobile_post_bottom_ad_size
+      - adsense_nth_post_code
+      - dfp_topic_list_top_code
+      - dfp_topic_list_top_ad_sizes
+      - dfp_mobile_topic_list_top_code
+      - dfp_mobile_topic_list_top_ad_sizes
+      - dfp_target_topic_list_top_key_code
+      - dfp_target_topic_list_top_value_code
+      - dfp_above_site_header_code
+      - dfp_above_site_header_ad_sizes
+      - dfp_mobile_above_site_header_code
+      - dfp_mobile_above_site_header_ad_sizes
+      - dfp_target_above_site_header_key_code
+      - dfp_target_above_site_header_value_code
+      - dfp_topic_above_post_stream_code
+      - dfp_topic_above_post_stream_ad_sizes
+      - dfp_mobile_topic_above_post_stream_code
+      - dfp_mobile_topic_above_post_stream_ad_sizes
+      - dfp_target_topic_above_post_stream_key_code
+      - dfp_target_topic_above_post_stream_value_code
+      - dfp_topic_above_suggested_code
+      - dfp_topic_above_suggested_ad_sizes
+      - dfp_mobile_topic_above_suggested_code
+      - dfp_mobile_topic_above_suggested_ad_sizes
+      - dfp_target_topic_above_suggested_key_code
+      - dfp_target_topic_above_suggested_value_code
+      - dfp_nth_post_code
+      - dfp_post_bottom_code
+      - dfp_post_bottom_ad_sizes
+      - dfp_mobile_post_bottom_code
+      - dfp_mobile_post_bottom_ad_sizes
+      - dfp_target_post_bottom_key_code
+      - dfp_target_post_bottom_value_code
+      - amazon_topic_list_top_src_code
+      - amazon_topic_list_top_ad_width_code
+      - amazon_topic_list_top_ad_height_code
+      - amazon_mobile_topic_list_top_src_code
+      - amazon_mobile_topic_list_top_ad_width_code
+      - amazon_mobile_topic_list_top_ad_height_code
+      - amazon_above_site_header_src_code
+      - amazon_above_site_header_ad_width_code
+      - amazon_above_site_header_ad_height_code
+      - amazon_mobile_above_site_header_src_code
+      - amazon_mobile_above_site_header_ad_width_code
+      - amazon_mobile_above_site_header_ad_height_code
+      - amazon_topic_above_post_stream_src_code
+      - amazon_topic_above_post_stream_ad_width_code
+      - amazon_topic_above_post_stream_ad_height_code
+      - amazon_mobile_topic_above_post_stream_src_code
+      - amazon_mobile_topic_above_post_stream_ad_width_code
+      - amazon_mobile_topic_above_post_stream_ad_height_code
+      - amazon_topic_above_suggested_src_code
+      - amazon_topic_above_suggested_ad_width_code
+      - amazon_topic_above_suggested_ad_height_code
+      - amazon_mobile_topic_above_suggested_src_code
+      - amazon_mobile_topic_above_suggested_ad_width_code
+      - amazon_mobile_topic_above_suggested_ad_height_code
+      - amazon_post_bottom_src_code
+      - amazon_nth_post_code
+      - amazon_post_bottom_ad_width_code
+      - amazon_post_bottom_ad_height_code
+      - amazon_mobile_post_bottom_src_code
+      - amazon_mobile_post_bottom_ad_width_code
+      - amazon_mobile_post_bottom_ad_height_code
+      - carbonads_above_site_header_enabled
+      - carbonads_topic_list_top_enabled
+      - carbonads_above_post_stream_enabled
+      - adbutler_topic_list_top_zone_id
+      - adbutler_mobile_topic_list_top_zone_id
+      - adbutler_above_site_header_zone_id
+      - adbutler_mobile_above_site_header_zone_id
+      - adbutler_topic_above_post_stream_zone_id
+      - adbutler_mobile_topic_above_post_stream_zone_id
+      - adbutler_topic_above_suggested_zone_id
+      - adbutler_mobile_topic_above_suggested_zone_id
+      - adbutler_post_bottom_zone_id
+      - adbutler_mobile_post_bottom_zone_id
+      - adbutler_nth_post
+  - id: house-ads
+    href: /admin/plugins/adplugin
+  - id: dfp-gam
+    href: /admin/plugins/adplugin
+  - id: settings
+    href: /admin/plugins/adplugin

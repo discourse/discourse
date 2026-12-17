@@ -6,6 +6,18 @@ en:
         welcome_message: "Send all new users a welcome message with a quick start guide"
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            discobot:
+              name: Discobot
+              description: A friendly bot that teaches new members how to use the forum.
+          tabs:
+            discobot:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_narrative_bot: "Discourse Narrative Bot"

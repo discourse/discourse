@@ -1,0 +1,27 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: organize-and-publish
+  after: solved
+  item:
+    id: topic-voting
+    icon: check-to-slot
+    current_href: /admin/plugins/discourse-topic-voting
+    plugin: discourse-topic-voting
+    toggle_setting: topic_voting_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - topic_voting_enabled
+      - topic_voting_enable_vote_limits
+      - topic_voting_show_who_voted
+      - topic_voting_alert_votes_left
+      - topic_voting_tl1_vote_limit
+      advanced:
+      - topic_voting_show_votes_on_profile
+      - topic_voting_tl0_vote_limit
+      - topic_voting_tl2_vote_limit
+      - topic_voting_tl3_vote_limit
+      - topic_voting_tl4_vote_limit

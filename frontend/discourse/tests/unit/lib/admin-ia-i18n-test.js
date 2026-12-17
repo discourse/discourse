@@ -6,6 +6,8 @@ import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
+import { translationShortcut } from "discourse/tests/helpers/admin-ia-helpers";
 
 module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);
@@ -35,6 +37,7 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
   });
 
   test("shortcuts name the section they live in", function (assert) {
+    addAdminFeature(translationShortcut());
     const ai = adminIaSections().find((s) => s.id === "ai");
     const shortcut = ai.items.find((i) => i.id === "translation");
 

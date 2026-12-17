@@ -1,0 +1,31 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  after: salesforce
+  item:
+    id: zendesk
+    icon: headset
+    current_href: /admin/site_settings/category/all_results?filter=zendesk
+    toggle_setting: zendesk_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - zendesk_url
+      - zendesk_enabled
+      - zendesk_create_ticket_allowed_groups
+      - zendesk_jobs_api_token
+      - zendesk_jobs_email
+      - zendesk_autogenerate_categories
+      - sync_comments_from_zendesk
+      advanced:
+      - zendesk_view_ticket_allowed_groups
+      - zendesk_oauth_client_id
+      - zendesk_oauth_client_secret
+      - zendesk_autogenerate_all_categories
+      - zendesk_job_push_all_posts
+      - zendesk_job_push_only_author_posts
+      - zendesk_incoming_webhook_token
+      - zendesk_tags

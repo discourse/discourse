@@ -1,0 +1,29 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: collaborate
+  after: assign
+  item:
+    id: workflows
+    icon: code-branch
+    current_href: /admin/plugins/discourse-workflows
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: workflows
+    settings:
+      common:
+      - discourse_workflows_ai_authoring_enabled
+  - id: executions
+    href: /admin/plugins/discourse-workflows
+  - id: variables
+    href: /admin/plugins/discourse-workflows
+  - id: credentials
+    href: /admin/plugins/discourse-workflows
+  - id: data-tables
+    href: /admin/plugins/discourse-workflows
+  - id: templates
+    href: /admin/plugins/discourse-workflows
+  - id: settings
+    href: /admin/plugins/discourse-workflows

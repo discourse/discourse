@@ -1,0 +1,18 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: login-providers
+  after: openid-connect
+  tab:
+    id: lti
+    settings:
+      common:
+      - lti_enabled
+      - lti_authorization_endpoint
+      - lti_client_ids
+      - lti_platform_issuer_id
+      - lti_platform_public_key
+      - lti_email_verified
+    toggle_setting: lti_enabled

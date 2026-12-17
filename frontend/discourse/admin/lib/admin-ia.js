@@ -250,140 +250,12 @@ export const ADMIN_IA_SECTIONS = [
           },
         ],
       },
-      {
-        id: "chat",
-        icon: "comment",
-        currentHref: "/admin/plugins/chat",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-          {
-            id: "incoming-webhooks",
-            href: "/admin/plugins/chat",
-          },
-        ],
-      },
-      {
-        id: "live",
-        icon: "video",
-        currentHref: "/admin/site_settings/category/all_results?filter=live",
-        tabs: [
-          {
-            id: "live-rooms",
-            hasSettings: true,
-          },
-          {
-            id: "recordings",
-            href: "/admin/site_settings/category/all_results?filter=live",
-          },
-          {
-            id: "reports",
-            href: "/admin/site_settings/category/all_results?filter=live",
-          },
-          {
-            id: "settings",
-            href: "/admin/site_settings/category/all_results?filter=live",
-          },
-        ],
-        isNew: true,
-      },
-      {
-        id: "events",
-        icon: "calendar-days",
-        currentHref: "/admin/plugins/discourse-calendar",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-          {
-            id: "holidays",
-            href: "/admin/plugins/discourse-calendar",
-          },
-        ],
-      },
     ],
   },
   {
     id: "organize-and-publish",
     icon: "book-open",
     items: [
-      {
-        id: "documentation",
-        icon: "book",
-        currentHref: "/admin/plugins/discourse-doc-categories",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "solved",
-        icon: "square-check",
-        currentHref: "/admin/plugins/discourse-solved",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "topic-voting",
-        icon: "check-to-slot",
-        currentHref: "/admin/plugins/discourse-topic-voting",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "blog",
-        icon: "newspaper",
-        currentHref: "/admin/site_settings/category/all_results?filter=blog",
-        tabs: [
-          {
-            id: "blogs",
-            hasSettings: true,
-          },
-          {
-            id: "themes",
-            href: "/admin/site_settings/category/all_results?filter=blog",
-          },
-          {
-            id: "settings",
-            href: "/admin/site_settings/category/all_results?filter=blog",
-          },
-        ],
-      },
-      {
-        id: "post-voting",
-        icon: "arrow-up-wide-short",
-        currentHref: "/admin/plugins/discourse-post-voting",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "policies",
-        icon: "file-signature",
-        currentHref: "/admin/plugins/discourse-policy",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
       {
         id: "tracking-and-seo",
         icon: "chart-pie",
@@ -419,86 +291,7 @@ export const ADMIN_IA_SECTIONS = [
   {
     id: "collaborate",
     icon: "handshake",
-    items: [
-      {
-        id: "boards",
-        icon: "table-columns",
-        currentHref: "/admin/site_settings/category/all_results?filter=boards",
-        tabs: [
-          {
-            id: "boards",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/site_settings/category/all_results?filter=boards",
-          },
-        ],
-        isNew: true,
-      },
-      {
-        id: "assign",
-        icon: "user-tag",
-        currentHref: "/admin/plugins/discourse-assign",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "workflows",
-        icon: "code-branch",
-        currentHref: "/admin/plugins/discourse-workflows",
-        tabs: [
-          {
-            id: "workflows",
-            hasSettings: true,
-          },
-          {
-            id: "executions",
-            href: "/admin/plugins/discourse-workflows",
-          },
-          {
-            id: "variables",
-            href: "/admin/plugins/discourse-workflows",
-          },
-          {
-            id: "credentials",
-            href: "/admin/plugins/discourse-workflows",
-          },
-          {
-            id: "data-tables",
-            href: "/admin/plugins/discourse-workflows",
-          },
-          {
-            id: "templates",
-            href: "/admin/plugins/discourse-workflows",
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-workflows",
-          },
-        ],
-        isNew: true,
-      },
-      {
-        id: "automation",
-        icon: "bolt",
-        currentHref: "/admin/plugins/automation",
-        tabs: [
-          {
-            id: "automations",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/automation",
-          },
-        ],
-      },
-    ],
+    items: [],
   },
   {
     id: "member-experience",
@@ -542,11 +335,6 @@ export const ADMIN_IA_SECTIONS = [
             id: "site-texts",
             route: "adminSiteText",
           },
-          {
-            id: "ai-translation",
-            ai: true,
-            hasSettings: true,
-          },
         ],
       },
       {
@@ -562,34 +350,6 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "synonyms",
             href: "/admin/site_settings/category/all_results?filter=search",
-          },
-          {
-            id: "ai-search",
-            ai: true,
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "presence",
-        icon: "signal",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=presence",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "follow",
-        icon: "user-plus",
-        currentHref: "/admin/plugins/discourse-follow",
-        tabs: [
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-follow",
           },
         ],
       },
@@ -607,14 +367,6 @@ export const ADMIN_IA_SECTIONS = [
         tabs: [
           {
             id: "formatting",
-            hasSettings: true,
-          },
-          {
-            id: "polls",
-            hasSettings: true,
-          },
-          {
-            id: "templates",
             hasSettings: true,
           },
           {
@@ -638,10 +390,6 @@ export const ADMIN_IA_SECTIONS = [
             id: "gifs",
             hasSettings: true,
             covers: ["adminConfig.gifs.settings"],
-          },
-          {
-            id: "reactions",
-            hasSettings: true,
           },
         ],
       },
@@ -688,56 +436,6 @@ export const ADMIN_IA_SECTIONS = [
           },
         ],
       },
-      {
-        id: "gamification",
-        icon: "trophy",
-        currentHref: "/admin/plugins/discourse-gamification",
-        tabs: [
-          {
-            id: "leaderboards",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-gamification",
-          },
-        ],
-      },
-      {
-        id: "rewind",
-        icon: "clock-rotate-left",
-        currentHref: "/admin/plugins/discourse-rewind",
-        tabs: [
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-rewind",
-          },
-        ],
-        isNew: true,
-      },
-      {
-        id: "anniversaries",
-        icon: "cake-candles",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=anniversar",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "discobot",
-        icon: "robot",
-        currentHref: "/admin/plugins/discourse-narrative-bot",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
     ],
   },
   {
@@ -759,10 +457,6 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "user-fields",
             route: "adminUserFields",
-          },
-          {
-            id: "user-notes",
-            hasSettings: true,
           },
           {
             id: "settings",
@@ -831,36 +525,7 @@ export const ADMIN_IA_SECTIONS = [
         id: "login-providers",
         icon: "key",
         currentHref: "/admin/config/login-and-authentication",
-        tabs: [
-          {
-            id: "apple",
-            hasSettings: true,
-          },
-          {
-            id: "amazon",
-            hasSettings: true,
-          },
-          {
-            id: "microsoft",
-            hasSettings: true,
-          },
-          {
-            id: "oauth2",
-            hasSettings: true,
-            route: "adminConfig.login.plugin-tab",
-            routeModels: ["oauth2"],
-          },
-          {
-            id: "openid-connect",
-            hasSettings: true,
-            route: "adminConfig.login.plugin-tab",
-            routeModels: ["oidc"],
-          },
-          {
-            id: "lti",
-            hasSettings: true,
-          },
-        ],
+        tabs: [],
       },
       {
         id: "security",
@@ -871,14 +536,6 @@ export const ADMIN_IA_SECTIONS = [
             id: "settings",
             hasSettings: true,
             covers: ["adminConfig.security.settings"],
-          },
-          {
-            id: "captcha",
-            hasSettings: true,
-          },
-          {
-            id: "captcha-test",
-            href: "/admin/config/security",
           },
         ],
       },
@@ -1035,36 +692,7 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             covers: ["adminConfig.spam.settings"],
           },
-          {
-            id: "ai-spam-detection",
-            ai: true,
-            href: "/admin/config/spam",
-          },
         ],
-      },
-      {
-        id: "posts-triage",
-        icon: "filter",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        tabs: [
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-ai/ai-features",
-          },
-        ],
-        ai: true,
-      },
-      {
-        id: "review-queue-suggestions",
-        icon: "list-check",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-        ai: true,
       },
     ],
   },
@@ -1124,323 +752,17 @@ export const ADMIN_IA_SECTIONS = [
         ],
         moderator: true,
       },
-      {
-        id: "data-explorer",
-        icon: "chart-line",
-        currentHref: "/admin/plugins/explorer",
-        tabs: [
-          {
-            id: "queries",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/explorer",
-          },
-        ],
-      },
-      {
-        id: "sentiment-analysis",
-        icon: "face-smile-beam",
-        currentHref: "/admin/dashboard/sentiment",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-        ai: true,
-      },
     ],
   },
   {
     id: "ai",
     icon: "wand-magic-sparkles",
-    items: [
-      {
-        id: "llms-and-usage",
-        icon: "microchip",
-        currentHref: "/admin/plugins/discourse-ai/ai-llms",
-        tabs: [
-          {
-            id: "models",
-            href: "/admin/plugins/discourse-ai/ai-llms",
-          },
-          {
-            id: "credentials",
-            href: "/admin/plugins/discourse-ai/ai-llms",
-          },
-          {
-            id: "tools",
-            href: "/admin/plugins/discourse-ai/ai-llms",
-          },
-          {
-            id: "usage",
-            href: "/admin/plugins/discourse-ai/ai-llms",
-          },
-          {
-            id: "logs",
-            href: "/admin/plugins/discourse-ai/ai-llms",
-          },
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "ai-helper",
-        icon: "wand-magic-sparkles",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "automated-reports",
-        icon: "file-invoice",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=ai_report",
-        tabs: [
-          {
-            id: "settings",
-            href: "/admin/site_settings/category/all_results?filter=ai_report",
-          },
-        ],
-      },
-      {
-        id: "bot",
-        icon: "robot",
-        currentHref: "/admin/plugins/discourse-ai/ai-personas",
-        tabs: [
-          {
-            id: "agents",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-ai/ai-personas",
-          },
-        ],
-      },
-      {
-        id: "concepts",
-        icon: "lightbulb",
-        currentHref: "/admin/site_settings/category/all_results?filter=concept",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-        isNew: true,
-      },
-      {
-        id: "embeddings",
-        icon: "diagram-project",
-        currentHref: "/admin/plugins/discourse-ai/ai-embeddings",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "image-caption",
-        icon: "image",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=ai_helper_image_caption",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "ai-search",
-        icon: "magnifying-glass",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        shortcut: true,
-        canonicalItem: "search",
-        canonicalSection: "member-experience",
-        canonicalTab: "ai-search",
-      },
-      {
-        id: "sentiment-and-emotion",
-        icon: "face-grin-beam",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=sentiment",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "summaries",
-        icon: "list-ul",
-        currentHref: "/admin/site_settings/category/all_results?filter=summar",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "translation",
-        icon: "language",
-        currentHref: "/admin/config/localization",
-        shortcut: true,
-        canonicalItem: "localization",
-        canonicalSection: "member-experience",
-        canonicalTab: "ai-translation",
-      },
-      {
-        id: "posts-triage",
-        icon: "filter",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        shortcut: true,
-        canonicalItem: "posts-triage",
-        canonicalSection: "moderation",
-      },
-      {
-        id: "review-queue-suggestions",
-        icon: "list-check",
-        currentHref: "/admin/plugins/discourse-ai/ai-features",
-        shortcut: true,
-        canonicalItem: "review-queue-suggestions",
-        canonicalSection: "moderation",
-      },
-      {
-        id: "spam-detection",
-        icon: "robot",
-        currentHref: "/admin/plugins/discourse-ai/ai-spam",
-        shortcut: true,
-        canonicalItem: "spam",
-        canonicalSection: "moderation",
-        canonicalTab: "ai-spam-detection",
-      },
-      {
-        id: "sentiment-analysis",
-        icon: "face-smile-beam",
-        currentHref: "/admin/dashboard/sentiment",
-        shortcut: true,
-        canonicalItem: "sentiment-analysis",
-        canonicalSection: "analytics",
-      },
-      {
-        id: "discord-integration",
-        icon: "discord",
-        currentHref: "/admin/site_settings/category/all_results?filter=discord",
-        shortcut: true,
-        canonicalItem: "discord-integration",
-        canonicalSection: "integrations",
-      },
-    ],
+    items: [],
   },
   {
     id: "integrations",
     icon: "plug",
-    items: [
-      {
-        id: "chat-integrations",
-        icon: "comments",
-        currentHref: "/admin/plugins/chat-integration",
-        tabs: [
-          {
-            id: "providers",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/chat-integration",
-          },
-        ],
-      },
-      {
-        id: "discord-integration",
-        icon: "discord",
-        currentHref: "/admin/site_settings/category/all_results?filter=discord",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-        ai: true,
-      },
-      {
-        id: "github",
-        icon: "github",
-        currentHref: "/admin/plugins/discourse-github",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "patreon",
-        icon: "patreon",
-        currentHref: "/admin/plugins/discourse-patreon",
-        tabs: [
-          {
-            id: "filters",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-patreon",
-          },
-        ],
-      },
-      {
-        id: "salesforce",
-        icon: "salesforce",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=salesforce",
-        tabs: [
-          {
-            id: "settings",
-            href: "/admin/site_settings/category/all_results?filter=salesforce",
-          },
-        ],
-      },
-      {
-        id: "zendesk",
-        icon: "headset",
-        currentHref: "/admin/site_settings/category/all_results?filter=zendesk",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "rss-polling",
-        icon: "rss",
-        currentHref: "/admin/plugins/rss_polling",
-        tabs: [
-          {
-            id: "feeds",
-            hasSettings: true,
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/rss_polling",
-          },
-        ],
-      },
-    ],
+    items: [],
   },
   {
     id: "developers",
@@ -1557,11 +879,6 @@ export const ADMIN_IA_SECTIONS = [
             id: "safe-mode",
             href: "/safe-mode",
           },
-          {
-            id: "styleguide",
-            hasSettings: true,
-            href: "/styleguide",
-          },
         ],
       },
       {
@@ -1582,65 +899,7 @@ export const ADMIN_IA_SECTIONS = [
   {
     id: "monetization",
     icon: "coins",
-    items: [
-      {
-        id: "ads",
-        icon: "rectangle-ad",
-        currentHref: "/admin/plugins/adplugin",
-        tabs: [
-          {
-            id: "ad-slots",
-            hasSettings: true,
-          },
-          {
-            id: "house-ads",
-            href: "/admin/plugins/adplugin",
-          },
-          {
-            id: "dfp-gam",
-            href: "/admin/plugins/adplugin",
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/adplugin",
-          },
-        ],
-      },
-      {
-        id: "affiliate",
-        icon: "tag",
-        currentHref: "/admin/plugins/discourse-affiliate",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-          },
-        ],
-      },
-      {
-        id: "subscriptions",
-        icon: "credit-card",
-        currentHref: "/admin/plugins/discourse-subscriptions",
-        tabs: [
-          {
-            id: "products",
-            hasSettings: true,
-          },
-          {
-            id: "coupons",
-            href: "/admin/plugins/discourse-subscriptions",
-          },
-          {
-            id: "subscriptions",
-            href: "/admin/plugins/discourse-subscriptions",
-          },
-          {
-            id: "settings",
-            href: "/admin/plugins/discourse-subscriptions",
-          },
-        ],
-      },
-    ],
+    items: [],
   },
   {
     id: "advanced",

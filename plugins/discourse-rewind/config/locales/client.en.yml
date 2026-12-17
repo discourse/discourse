@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            rewind:
+              name: Rewind
+              description: A yearly recap that shows each member their year in your community.
+          tabs:
+            rewind:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_rewind: "Discourse Rewind"

@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            chat:
+              name: Chat
+              description: Real-time channels and direct messages that sit right alongside your topics.
+          tabs:
+            chat:
+              settings:
+                name: Settings
+              incoming_webhooks:
+                name: Incoming webhooks
+      # END admin IA registry strings
       site_settings:
         categories:
           chat: Chat

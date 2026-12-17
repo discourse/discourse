@@ -1,10 +1,12 @@
 import { module, test } from "qunit";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import {
   activeSectionId,
   movedUrls,
   newNavigationSections,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
+import { chatFeature } from "discourse/tests/helpers/admin-ia-helpers";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
 
@@ -51,6 +53,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
   });
 
   test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
+    addAdminFeature(chatFeature());
     const links = [
       { name: "chat", routeModels: ["chat"] },
       { name: "custom", routeModels: ["my-custom-plugin"] },

@@ -1,0 +1,17 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: login-providers
+  after: amazon
+  tab:
+    id: microsoft
+    settings:
+      common:
+      - microsoft_auth_enabled
+      - microsoft_auth_client_id
+      - microsoft_auth_client_secret
+      - microsoft_auth_email_verified
+      - microsoft_auth_tenant_id
+    toggle_setting: microsoft_auth_enabled

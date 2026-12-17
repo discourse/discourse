@@ -1,0 +1,35 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  after: github
+  item:
+    id: patreon
+    icon: patreon
+    current_href: /admin/plugins/discourse-patreon
+    plugin: discourse-patreon
+    toggle_setting: patreon_enabled
+  tabs:
+  - id: filters
+    settings:
+      common:
+      - patreon_enabled
+      - patreon_login_enabled
+      - patreon_client_id
+      - patreon_client_secret
+      - patreon_creator_discourse_username
+      - patreon_creator_access_token
+      - patreon_donation_prompt_enabled
+      advanced:
+      - patreon_api_version
+      - patreon_webhook_secret
+      - patreon_creator_refresh_token
+      - patreon_declined_pledges_grace_period_days
+      - max_patreon_api_reqs_per_hr
+      - max_patreon_api_reqs_per_day
+      - patreon_verbose_log
+      - patreon_donation_prompt_show_after_topics
+      - patreon_donation_prompt_campaign_url
+  - id: settings
+    href: /admin/plugins/discourse-patreon

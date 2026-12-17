@@ -1,0 +1,16 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: member-experience
+  after: search
+  item:
+    id: presence
+    icon: signal
+    current_href: /admin/site_settings/category/all_results?filter=presence
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - presence_enabled
+      - presence_max_users_shown

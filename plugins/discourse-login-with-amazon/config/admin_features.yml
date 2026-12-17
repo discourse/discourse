@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: login-providers
+  after: apple
+  tab:
+    id: amazon
+    settings:
+      common:
+      - enable_login_with_amazon
+      - login_with_amazon_client_id
+      - login_with_amazon_client_secret
+      - login_with_amazon_scope
+      - login_with_amazon_overrides_email
+      - login_with_amazon_user_can_connect
+      - login_with_amazon_user_can_revoke
+    toggle_setting: enable_login_with_amazon

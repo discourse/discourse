@@ -1,0 +1,31 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: organize-and-publish
+  after: documentation
+  item:
+    id: solved
+    icon: square-check
+    current_href: /admin/plugins/discourse-solved
+    plugin: discourse-solved
+    toggle_setting: solved_enabled
+  tabs:
+  - id: settings
+    settings:
+      common:
+      - solved_enabled
+      - show_who_marked_solved
+      - allow_solved_on_all_topics
+      - accept_all_solutions_allowed_groups
+      - solved_topics_auto_close_hours
+      - show_filter_by_solved_status
+      - prioritize_solved_topics_in_search
+      advanced:
+      - allow_solved_in_groups
+      - solved_quote_length
+      - disable_solved_education_message
+      - accept_solutions_topic_author
+      - solved_add_schema_markup
+      - enable_solved_tags
+      - enable_solved_shared_issues

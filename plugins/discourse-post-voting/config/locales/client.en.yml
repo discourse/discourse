@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            post_voting:
+              name: Post voting
+              description: Q&A-style topics where the best answers rise to the top.
+          tabs:
+            post_voting:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_post_voting: "Discourse Post Voting"

@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: developers
+  item: developer
+  after: safe-mode
+  tab:
+    id: styleguide
+    href: /styleguide
+    settings:
+      common:
+      - styleguide_enabled
+      - styleguide_allowed_groups

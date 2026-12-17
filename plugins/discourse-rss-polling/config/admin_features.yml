@@ -1,0 +1,24 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  after: zendesk
+  item:
+    id: rss-polling
+    icon: rss
+    current_href: /admin/plugins/rss_polling
+    plugin: rss_polling
+    toggle_setting: rss_polling_enabled
+  tabs:
+  - id: feeds
+    settings:
+      common:
+      - rss_polling_enabled
+      - rss_polling_frequency
+      - rss_polling_feed_request_timeout
+      - rss_polling_verbose_logging
+      - rss_polling_use_pubdate
+      - rss_polling_update_tags
+  - id: settings
+    href: /admin/plugins/rss_polling

@@ -1,12 +1,15 @@
 import { module, test } from "qunit";
 import { homeActions } from "discourse/admin/lib/admin-ia-actions";
+import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
 
 const site = { chat_enabled: true, enable_gifs: false };
 const isOn = (setting) => site[setting];
 const labels = (actions) =>
   actions.map((a) => (a.type === "toggle" ? `${a.on} ${a.name}` : a.term));
 
-module("Unit | Lib | admin IA actions", function () {
+module("Unit | Lib | admin IA actions", function (hooks) {
+  setupPluginFeatures(hooks);
+
   test("offers the opposite of a feature's current state", function (assert) {
     assert.deepEqual(labels(homeActions("chat", isOn)), ["false Chat", "chat"]);
     assert.deepEqual(labels(homeActions("gif", isOn)), [

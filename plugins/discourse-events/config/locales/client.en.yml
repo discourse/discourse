@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            events:
+              name: Events
+              description: Add events to topics, collect RSVPs and show everything on a calendar.
+          tabs:
+            events:
+              settings:
+                name: Settings
+              holidays:
+                name: Holidays
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_post_event: "Discourse Event"
