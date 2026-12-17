@@ -80,14 +80,8 @@ describe "MCP transport" do
 
   it "defers discourse_upload_file in the authenticated user's defer bucket" do
     McpPrimitive.create!(kind: "tool", identifier: "discourse_upload_file", enabled: true)
-    upload_grant =
-      DiscourseMcp::OAuth::AuthorizationGrant.create!(
-        user: admin,
-        client: client,
-        redirect_uri: client.redirect_uris.first,
-        requested_scopes: [DiscourseMcp::INITIAL_SCOPE, DiscourseMcp::Scopes::CONTENT_WRITE],
-      )
-    upload_token = McpOauthAccessToken.issue!(authorization: upload_grant)
+    authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
+    upload_token = McpOauthAccessToken.issue!(authorization: authorization)
     stub_request(:get, "https://example.com/logo.png").to_return(
       status: 200,
       body: File.binread(Rails.root.join("spec/fixtures/images/logo.png")),
