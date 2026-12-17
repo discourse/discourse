@@ -1,6 +1,5 @@
 import { buildEmojiUrl, isCustomEmoji } from "pretty-text/emoji";
 import { translations } from "pretty-text/emoji/data";
-import { compileWatchedWordRegexp } from "./watched-words.js";
 
 const MAX_NAME_LENGTH = 60;
 const ZERO_WIDTH_SPACE = 0x200b;
@@ -200,25 +199,14 @@ function applyEmoji(
   enableShortcuts,
   inlineEmoji,
   customEmojiTranslation,
-  watchedWordReplacers,
-  emojiDenyList
+  emojiDenyList,
+  applyOnlyEmoji = true
 ) {
   let result = null;
   let start = 0;
 
   if (emojiUnicodeReplacer) {
     content = emojiUnicodeReplacer(content);
-  }
-
-  if (content && watchedWordReplacers) {
-    for (const { regex, replacement } of watchedWordReplacers) {
-      content = content.replace(regex, (fullMatch, captured) => {
-        if (captured === undefined) {
-          return fullMatch;
-        }
-        return fullMatch.replace(captured, () => replacement);
-      });
-    }
   }
 
   // prevent denied emoji and aliases from being rendered
@@ -283,15 +271,41 @@ function applyEmoji(
     result.push(text);
   }
 
+  if (applyOnlyEmoji) {
+    applyOnlyEmojiClassToTokens(result);
+  }
+
+  return result;
+}
+
+export function applyEmojiToContent(
+  content,
+  state,
+  { applyOnlyEmoji = true } = {}
+) {
+  const discourse = state.md.options.discourse;
+  return applyEmoji(
+    content,
+    state,
+    discourse.emojiUnicodeReplacer,
+    discourse.features.emojiShortcuts,
+    discourse.features.inlineEmoji,
+    discourse.customEmojiTranslation,
+    discourse.emojiDenyList,
+    applyOnlyEmoji
+  );
+}
+
+export function applyOnlyEmojiClassToTokens(tokens) {
   // we check for a result <= 5 because we support maximum 3 large emojis
   // EMOJI SPACE EMOJI SPACE EMOJI => 5 tokens
-  if (result && result.length > 0 && result.length <= 5) {
+  if (tokens && tokens.length > 0 && tokens.length <= 5) {
     // we ensure line starts and ends with an emoji
     // and has no more than 3 emojis
     if (
-      result[0].type === "emoji" &&
-      result[result.length - 1].type === "emoji" &&
-      result.filter((r) => r.type === "emoji").length <= 3
+      tokens[0].type === "emoji" &&
+      tokens[tokens.length - 1].type === "emoji" &&
+      tokens.filter((r) => r.type === "emoji").length <= 3
     ) {
       let onlyEmojiLine = true;
       let index = 0;
@@ -309,7 +323,7 @@ function applyEmoji(
         // and be a space
         if (
           t.type === "text" &&
-          ((result[index - 1] && result[index - 1].type !== "emoji") ||
+          ((tokens[index - 1] && tokens[index - 1].type !== "emoji") ||
             t.content !== " ")
         ) {
           onlyEmojiLine = false;
@@ -318,14 +332,14 @@ function applyEmoji(
         // exit as soon as possible
         if (onlyEmojiLine) {
           index += 1;
-          checkNextToken(result[index]);
+          checkNextToken(tokens[index]);
         }
       };
 
-      checkNextToken(result[index]);
+      checkNextToken(tokens[index]);
 
       if (onlyEmojiLine) {
-        result.forEach((r) => {
+        tokens.forEach((r) => {
           if (r.type === "emoji") {
             applyOnlyEmojiClass(r);
           }
@@ -333,13 +347,11 @@ function applyEmoji(
       }
     }
   }
-
-  return result;
 }
 
 function applyOnlyEmojiClass(token) {
   token.attrs.forEach((attr) => {
-    if (attr[0] === "class") {
+    if (attr[0] === "class" && !attr[1].includes("only-emoji")) {
       attr[1] = `${attr[1]} only-emoji`;
     }
   });
@@ -357,27 +369,9 @@ export function setup(helper) {
   });
 
   helper.registerPlugin((md) => {
-    const watchedWordReplacers = md.options.discourse.watchedWordsReplace
-      ? Object.entries(md.options.discourse.watchedWordsReplace)
-          .filter(([, options]) => options.replacement && !options.html)
-          .map(([regexpString, options]) => ({
-            regex: compileWatchedWordRegexp(regexpString, options),
-            replacement: options.replacement,
-          }))
-      : null;
-
     md.core.ruler.push("emoji", (state) =>
       md.options.discourse.helpers.textReplace(state, (c, s) =>
-        applyEmoji(
-          c,
-          s,
-          md.options.discourse.emojiUnicodeReplacer,
-          md.options.discourse.features.emojiShortcuts,
-          md.options.discourse.features.inlineEmoji,
-          md.options.discourse.customEmojiTranslation,
-          watchedWordReplacers,
-          md.options.discourse.emojiDenyList
-        )
+        applyEmojiToContent(c, s)
       )
     );
   });

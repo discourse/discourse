@@ -1963,6 +1963,34 @@ var bar = 'bar';
       opts,
       `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
     );
+
+    const singlePassOpts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(discourse)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "discourse",
+            replacement: "Discourse forum",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(bravo)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "bravo",
+            replacement: ":smile:",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "DISCOURSE :smile:",
+      singlePassOpts,
+      `<p>Discourse forum <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "[BRAVO](https://example.com)",
+      singlePassOpts,
+      '<p><a href="https://example.com">BRAVO</a></p>'
+    );
   });
 
   test("watched words replace every match in a token-dense paragraph", function (assert) {
