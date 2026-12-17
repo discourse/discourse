@@ -1197,7 +1197,7 @@ class SessionController < ApplicationController
   end
 
   def signup_user_fields_missing?
-    params[:user_fields].blank? && UserField.required.where(show_on_signup: true).exists?
+    params[:user_fields].blank? && UserField.where(show_on_signup: true).exists?
   end
 
   def signup_full_name_missing?
