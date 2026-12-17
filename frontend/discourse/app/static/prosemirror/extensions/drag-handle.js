@@ -1,5 +1,6 @@
 import { cancel } from "@ember/runloop";
-import { NodeSelection } from "prosemirror-state";
+import { closeHistory } from "prosemirror-history";
+import { NodeSelection, Selection, TextSelection } from "prosemirror-state";
 import NodeMenu from "discourse/components/composer/node-menu";
 import { nodeActionsFor } from "discourse/lib/composer/rich-editor-extensions";
 import { iconElement } from "discourse/lib/icon-library";
@@ -51,7 +52,6 @@ function opensMenu(event, { isIpadOS }) {
 class DragHandleView {
   #view;
   #pluginParams;
-  #NodeSelection;
   #touchFirst;
   #shortcuts;
   #previousAriaKeyShortcuts;
@@ -95,9 +95,12 @@ class DragHandleView {
   // handle back after an edit.
   #onFocus = () => {
     if (this.#touchFirst) {
-      this.#quiet = false;
+      this.#cancelRetarget();
+      this.#pointerTarget = null;
+      this.syncCaret();
+    } else {
+      this.#render();
     }
-    this.#render();
   };
 
   #releaseFocus = (event) => {
@@ -109,7 +112,12 @@ class DragHandleView {
   };
 
   #track = (event) => {
-    if (!this.#view.editable || this.#menu?.expanded) {
+    if (
+      event.pointerType === "touch" ||
+      event.target.closest(".ProseMirror") !== this.#view.dom ||
+      !this.#view.editable ||
+      this.#menu?.expanded
+    ) {
       return;
     }
 
@@ -216,6 +224,7 @@ class DragHandleView {
       return false;
     }
 
+    this.#dragEndedAt = null;
     this.#cancelRetarget();
     this.#dismissHint();
     const bounds = this.handle.getBoundingClientRect();
@@ -283,6 +292,7 @@ class DragHandleView {
 
   #onClick = async (event) => {
     if (
+      event.detail > 0 &&
       this.#dragEndedAt !== null &&
       event.timeStamp - this.#dragEndedAt < 500
     ) {
@@ -297,7 +307,6 @@ class DragHandleView {
   constructor(view, pluginParams) {
     this.#view = view;
     this.#pluginParams = pluginParams;
-    this.#NodeSelection = pluginParams.pmState.NodeSelection;
 
     const { capabilities, tooltip } = this.#pluginParams.getContext();
     this.#touchFirst = capabilities.touchFirst;
@@ -326,6 +335,8 @@ class DragHandleView {
 
     if (this.#touchFirst) {
       view.dom.classList.add("has-touch-drag-handle");
+      // A tap at the current caret fires neither focus nor a selection change.
+      view.dom.addEventListener("click", this.#onFocus);
     } else {
       this.#tooltip = tooltip.register(this.handle, {
         identifier: "composer-block-hint",
@@ -393,6 +404,7 @@ class DragHandleView {
         return;
       }
 
+      const menuDoc = this.#view.state.doc;
       const items = nodeActionsFor(
         target.node.type.name,
         {
@@ -441,7 +453,16 @@ class DragHandleView {
           className: MENU_IDENTIFIER,
           items,
           run: (item) => {
-            this.#endSelection(false);
+            if (
+              this.#destroyed ||
+              !this.#view.editable ||
+              this.#view.state.doc !== menuDoc
+            ) {
+              this.#menu?.close();
+              return;
+            }
+            // Undo must restore the writer's selection, not the menu highlight.
+            this.#endSelection();
             this.#menu?.close();
             this.#applying = true;
             try {
@@ -449,9 +470,7 @@ class DragHandleView {
             } finally {
               this.#applying = false;
             }
-            // An action that rebuilds its block leaves the old element behind;
-            // the block it selected is where the handle belongs now.
-            if (this.#pointerTarget && !this.#resolve(this.#pointerTarget)) {
+            if (this.#pointerTarget && this.#view.state.doc !== menuDoc) {
               this.#pointerTarget = this.#caretTarget;
             }
             if (item.announcement) {
@@ -461,7 +480,12 @@ class DragHandleView {
         },
       });
 
-      if (this.#destroyed || closed) {
+      if (
+        this.#destroyed ||
+        closed ||
+        this.#view.state.doc !== menuDoc ||
+        !this.#view.editable
+      ) {
         menu?.destroy?.();
         return;
       }
@@ -485,7 +509,10 @@ class DragHandleView {
 
   /** The current block used by touch placement and keyboard commands. */
   syncCaret({ docChanged = false } = {}) {
-    if (docChanged && !this.#applying) {
+    if (!this.#view.editable && this.#dragTarget) {
+      this.#finishDrag();
+    }
+    if (!this.#view.editable || (docChanged && !this.#applying)) {
       // An open menu's items carry the positions the document had when it
       // opened, and an edit from elsewhere moves them: closing is the honest
       // answer. The handle itself stays out of the way of whoever is typing,
@@ -504,7 +531,7 @@ class DragHandleView {
     const { selection } = this.#view.state;
     if (!this.#view.editable) {
       this.#caretTarget = null;
-    } else if (selection instanceof this.#NodeSelection) {
+    } else if (selection instanceof NodeSelection) {
       this.#caretTarget = this.#resolveAt(selection.from);
     } else {
       this.#caretTarget =
@@ -525,6 +552,7 @@ class DragHandleView {
     this.#cleanupPointerDrag();
     this.#tooltip?.destroy();
     this.#view.dom.classList.remove("has-touch-drag-handle");
+    this.#view.dom.removeEventListener("click", this.#onFocus);
     this.#menu?.destroy?.();
     this.handle.remove();
     this.#dropIndicator.remove();
@@ -558,7 +586,6 @@ class DragHandleView {
     window.removeEventListener("keydown", this.#cancelOnEscape, true);
     this.#preview?.remove();
     this.#preview = null;
-    this.#endSelection();
     this.#dragAutoscroll?.stop();
     this.#dragAutoscroll = null;
     this.#lastDragEvent = null;
@@ -567,6 +594,7 @@ class DragHandleView {
     this.#hideDropIndicator();
     this.#view.dom.classList.remove("is-dragging-block");
     this.handle.classList.remove("is-dragging");
+    this.#endSelection();
     this.#render();
   }
 
@@ -591,6 +619,20 @@ class DragHandleView {
   }
 
   #dropAt(event) {
+    if (!this.#dragTarget || !this.#view.editable) {
+      return null;
+    }
+    const editor = this.#view.dom.getBoundingClientRect();
+    const viewport = this.#visibleEditorBounds(editor);
+    const gutter = this.#desktopHandleOffset();
+    if (
+      event.clientX < editor.left - gutter ||
+      event.clientX > editor.right + gutter ||
+      event.clientY < viewport.top ||
+      event.clientY > viewport.bottom
+    ) {
+      return null;
+    }
     const source = this.#resolve(this.#dragTarget);
     let target = this.#blockAt(event);
     if (!source || !target) {
@@ -609,7 +651,9 @@ class DragHandleView {
     for (; target; target = this.#enclosing(target)) {
       const drop = this.#dropBeside(source, target, event);
       if (drop !== null) {
-        return drop || null;
+        return drop && drop.top >= viewport.top && drop.top <= viewport.bottom
+          ? drop
+          : null;
       }
     }
 
@@ -774,20 +818,22 @@ class DragHandleView {
 
     const viewport = this.#visibleEditorBounds(editor);
     const center = block.top + line / 2;
-    const top =
-      this.#touchFirst && center >= viewport.top && center <= viewport.bottom
-        ? Math.max(
-            viewport.top,
-            Math.min(
-              center - this.handle.offsetHeight / 2,
-              viewport.bottom - this.handle.offsetHeight
-            )
-          )
-        : block.top + Math.max(line - this.handle.offsetHeight, 0) / 2;
-    if (
-      top < viewport.top ||
-      top + this.handle.offsetHeight > viewport.bottom
+    const height = this.handle.offsetHeight;
+    let top = block.top + Math.max(line - height, 0) / 2;
+    if (block.top < viewport.top && block.bottom >= viewport.top + height) {
+      // A tall block's first line may have scrolled out of reach.
+      top = viewport.top;
+    } else if (
+      this.#touchFirst &&
+      center >= viewport.top &&
+      center <= viewport.bottom
     ) {
+      top = Math.max(
+        viewport.top,
+        Math.min(center - height / 2, viewport.bottom - height)
+      );
+    }
+    if (top < viewport.top || top + height > viewport.bottom) {
       this.#hideHandle();
       return;
     }
@@ -875,34 +921,32 @@ class DragHandleView {
 
   #placeDraggedHandle(event) {
     const editor = this.#view.dom.getBoundingClientRect();
-    const handle = this.handle.getBoundingClientRect();
-    const top = Math.min(
-      Math.max(event.clientY - this.#dragOffsetY, editor.top),
-      Math.max(editor.top, editor.bottom - handle.height)
-    );
-
-    this.handle.style.top = `${this.#toHost({ top, left: 0 }).top}px`;
-
-    const preview = this.#preview;
     const viewport = this.#visibleEditorBounds(editor);
+    const top = Math.max(
+      viewport.top,
+      Math.min(
+        event.clientY - this.#dragOffsetY,
+        viewport.bottom - this.handle.offsetHeight
+      )
+    );
+    const preview = this.#preview;
     const gap = this.#touchFirst ? 48 : 16;
     const left = Math.max(
       editor.left,
       Math.min(event.clientX + 12, editor.right - preview.offsetWidth)
     );
     const above = event.clientY - gap - preview.offsetHeight;
-    const local = this.#toHost({
-      left,
-      top:
-        above >= viewport.top
-          ? above
-          : Math.min(
-              event.clientY + gap,
-              viewport.bottom - preview.offsetHeight
-            ),
-    });
-    preview.style.left = `${local.left}px`;
-    preview.style.top = `${local.top}px`;
+    const previewTop = Math.max(
+      viewport.top,
+      Math.min(
+        above >= viewport.top ? above : event.clientY + gap,
+        viewport.bottom - preview.offsetHeight
+      )
+    );
+    const origin = this.#hostOrigin();
+    this.handle.style.top = `${top - origin.top}px`;
+    preview.style.left = `${left - origin.left}px`;
+    preview.style.top = `${previewTop - origin.top}px`;
   }
 
   /**
@@ -940,6 +984,7 @@ class DragHandleView {
       return;
     }
 
+    this.#endSelection();
     const tr = this.#view.state.tr.deleteRange(
       source.pos,
       source.pos + source.node.nodeSize
@@ -961,20 +1006,19 @@ class DragHandleView {
     }
 
     tr.insert(insertPos, dropTarget.content);
-    tr.setSelection(this.#NodeSelection.create(tr.doc, insertPos));
     this.#applying = true;
     try {
-      this.#view.dispatch(tr.scrollIntoView());
+      commitBlock(this.#view, tr, source, insertPos);
     } finally {
       this.#applying = false;
     }
-    this.#endSelection(false);
     this.#pointerTarget = this.#resolveAt(insertPos);
-    this.#view.focus();
+    this.#pluginParams.getContext().a11y.announce(i18n("composer.node.moved"));
   }
 
   #showDropIndicator(event) {
     const dropTarget = this.#dropAt(event);
+    this.#preview.classList.toggle("--inactive", !dropTarget);
     if (!dropTarget) {
       this.#hideDropIndicator();
       return;
@@ -1097,14 +1141,14 @@ class DragHandleView {
     }
 
     const { state, dispatch } = this.#view;
-    const selection = this.#NodeSelection.create(state.doc, resolved.pos);
+    const selection = NodeSelection.create(state.doc, resolved.pos);
     this.#previousSelection = { state, selection };
     this.#view.dom.classList.add("has-block-actions");
     dispatch(state.tr.setSelection(selection));
     return resolved;
   }
 
-  #endSelection(restore = true) {
+  #endSelection() {
     const previous = this.#previousSelection;
     if (!previous) {
       return;
@@ -1114,7 +1158,6 @@ class DragHandleView {
     const { state } = this.#view;
     // A click elsewhere or an intervening edit owns the new selection.
     if (
-      restore &&
       !this.#destroyed &&
       state.doc === previous.state.doc &&
       state.selection.eq(previous.selection)
@@ -1126,6 +1169,33 @@ class DragHandleView {
       );
     }
   }
+}
+
+// Block edits are a single undo step, independent of typing on either side.
+function commitBlock(view, tr, source, destination) {
+  if (destination !== undefined) {
+    const { selection } = view.state;
+    const block = tr.doc.nodeAt(destination);
+    const first = Selection.findFrom(tr.doc.resolve(destination), 1, true);
+    if (first && first.from < destination + block.nodeSize) {
+      // Keep the caret's offset when the same block moves. A drop into or
+      // out of a list can change its shape, so fall back to its first line.
+      const followsCaret =
+        block === source.node &&
+        selection instanceof TextSelection &&
+        selection.head > source.pos &&
+        selection.head < source.pos + source.node.nodeSize;
+      const caret = followsCaret
+        ? destination + selection.head - source.pos
+        : first.$from.end();
+      tr.setSelection(TextSelection.create(tr.doc, caret));
+    } else {
+      tr.setSelection(NodeSelection.create(tr.doc, destination));
+    }
+  }
+  view.dispatch(closeHistory(tr.scrollIntoView()));
+  view.dispatch(closeHistory(view.state.tr));
+  view.focus();
 }
 
 function sharedNodeActions(params) {
@@ -1163,8 +1233,8 @@ function sharedNodeActions(params) {
       announcement: i18n("composer.node.duplicated"),
       action: () => {
         if (view.editable) {
-          view.dispatch(view.state.tr.insert(pos + node.nodeSize, node));
-          view.focus();
+          const copy = pos + node.nodeSize;
+          commitBlock(view, view.state.tr.insert(copy, node), params, copy);
         }
       },
     });
@@ -1180,8 +1250,10 @@ function sharedNodeActions(params) {
       dangerous: true,
       action: () => {
         if (view.editable) {
-          view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
-          view.focus();
+          commitBlock(
+            view,
+            view.state.tr.deleteRange(pos, pos + node.nodeSize)
+          );
         }
       },
     }
@@ -1208,9 +1280,7 @@ function moveBlock({ node, pos, view }, direction) {
   const tr = view.state.tr
     .delete(pos, pos + node.nodeSize)
     .insert(nextPos, node);
-  tr.setSelection(NodeSelection.create(tr.doc, nextPos));
-  view.dispatch(tr.scrollIntoView());
-  view.focus();
+  commitBlock(view, tr, { node, pos }, nextPos);
 }
 
 /** @type {import("discourse/lib/composer/rich-editor-extensions").RichEditorExtension} */
@@ -1226,7 +1296,7 @@ const extension = {
       pmState: { Plugin, PluginKey },
     } = pluginParams;
 
-    let handle = null;
+    const handles = new WeakMap();
 
     return new Plugin({
       key: new PluginKey("dragHandle"),
@@ -1236,6 +1306,7 @@ const extension = {
         // focused". This extension registers last, so a node with a menu of its
         // own — a table cell, say — answers first and this never fires there.
         handleKeyDown: (view, event) => {
+          const handle = handles.get(view);
           const { capabilities } = pluginParams.getContext();
           if (!view.editable || !opensMenu(event, capabilities) || !handle) {
             return false;
@@ -1251,7 +1322,14 @@ const extension = {
       },
 
       view: (view) => {
-        handle = new DragHandleView(view, pluginParams);
+        // A node view can reuse the outer plugins to edit its own content.
+        // Its document is a fragment of the post and has no block gutter.
+        if (view.state.doc.type !== view.state.schema.topNodeType) {
+          return {};
+        }
+
+        const handle = new DragHandleView(view, pluginParams);
+        handles.set(view, handle);
 
         return {
           update: (updatedView, previousState) =>
@@ -1260,7 +1338,7 @@ const extension = {
             }),
           destroy: () => {
             handle.destroy();
-            handle = null;
+            handles.delete(view);
           },
         };
       },

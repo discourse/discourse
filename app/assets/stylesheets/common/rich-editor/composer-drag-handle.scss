@@ -126,6 +126,11 @@
   box-shadow: var(--shadow-dropdown);
   padding: var(--space-1) var(--space-2);
   font-size: var(--font-down-1);
+
+  &.--inactive {
+    opacity: 0.6;
+    box-shadow: none;
+  }
 }
 
 .composer-drag-handle__drop-indicator {

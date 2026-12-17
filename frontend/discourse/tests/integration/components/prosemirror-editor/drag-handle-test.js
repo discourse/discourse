@@ -10,6 +10,7 @@ import {
   waitFor,
   waitUntil,
 } from "@ember/test-helpers";
+import { redo, undo } from "prosemirror-history";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -223,6 +224,30 @@ module(
           "true",
           "it remains hidden from assistive technology"
         );
+    });
+
+    test("a long block keeps its handle reachable after its first line scrolls away", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      const block = view.dom.firstElementChild;
+      const scrollport = view.dom.parentElement;
+      sinon.stub(handle(), "offsetHeight").get(() => 24);
+      sinon.stub(view, "posAtCoords").returns({ pos: 1 });
+      sinon.stub(scrollport, "clientHeight").get(() => 100);
+      sinon.stub(scrollport, "clientTop").get(() => 0);
+      sinon
+        .stub(scrollport, "getBoundingClientRect")
+        .returns(new DOMRect(0, 10, 200, 100));
+      sinon
+        .stub(block, "getBoundingClientRect")
+        .returns(new DOMRect(0, -200, 200, 400));
+      await triggerEvent(view.dom, "pointermove", { clientX: 15, clientY: 50 });
+      assert.dom(handle()).hasClass("--visible", "the grip remains available");
+      assert.strictEqual(
+        parseFloat(handle().style.top),
+        local({ top: 10 }).top,
+        "it lines up with the visible top edge"
+      );
     });
 
     test("nested list items have their own drag target", async function (assert) {
@@ -589,8 +614,28 @@ module(
         .get(() => true);
 
       const [editor] = await setupRichEditor(assert, DOC);
-      editor.view.focus();
+      const { view } = editor;
+      view.focus();
       await settled();
+      view.dispatch(view.state.tr.insertText("x"));
+      await settled();
+      assert
+        .dom(handle())
+        .doesNotHaveClass("--visible", "typing clears the touch grip");
+      const other = view.dom.children[1].getBoundingClientRect();
+      await triggerEvent(view.dom, "pointermove", {
+        pointerType: "touch",
+        clientX: other.left + 5,
+        clientY: other.top + 3,
+      });
+      assert
+        .dom(handle())
+        .doesNotHaveClass(
+          "--visible",
+          "scrolling a finger across text does not retarget the grip"
+        );
+      await triggerEvent(view.dom, "click");
+      await waitFor(".composer-drag-handle.--visible");
 
       assert
         .dom(".composer-drag-handle")
@@ -878,7 +923,7 @@ module(
       });
       await triggerEvent(handle(), "pointermove", {
         pointerId: 1,
-        clientX: last.right + 100,
+        clientX: last.right - 5,
         clientY: last.bottom - 2,
       });
 
@@ -1099,6 +1144,114 @@ module(
       assert
         .dom(".composer-drag-handle__drop-indicator")
         .doesNotHaveClass("--visible", "the destination clears after dropping");
+    });
+
+    test("drag, typing and undo keep the caret in the text", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 6))
+      );
+      await dragOnto(view, view.dom.children[0], view.dom.children[2], {
+        after: true,
+      });
+      view.dispatch(view.state.tr.insertText("!"));
+      assert.strictEqual(
+        view.state.doc.lastChild.textContent,
+        "First! paragraph.",
+        "typing edits the moved block in place"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        view.state.doc.lastChild.textContent,
+        "First paragraph.",
+        "undo removes only the typing"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        view.state.doc.firstChild.textContent,
+        "First paragraph.",
+        "one more undo puts the paragraph back"
+      );
+      assert.strictEqual(
+        view.state.selection.head,
+        6,
+        "undo restores the pre-drag caret"
+      );
+      redo(view.state, view.dispatch);
+      await settled();
+      assert.strictEqual(
+        view.state.doc.lastChild.textContent,
+        "First paragraph.",
+        "redo restores the move"
+      );
+      assert.strictEqual(
+        view.state.selection.$cursor?.parent,
+        view.state.doc.lastChild,
+        "redo leaves a caret inside the moved paragraph"
+      );
+    });
+
+    test("dragging past the side of the composer withdraws the drop", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      await hoverBlock(view, 0);
+      stubPointerCapture(handle());
+      const last = view.dom.children[2].getBoundingClientRect();
+      const to = {
+        pointerId: 1,
+        clientX: view.dom.getBoundingClientRect().right + 100,
+        clientY: last.bottom - 2,
+      };
+      await triggerEvent(handle(), "pointerdown", {
+        button: 0,
+        pointerId: 1,
+        clientX: 20,
+        clientY: 20,
+      });
+      await triggerEvent(handle(), "pointermove", to);
+      assert
+        .dom(".composer-drag-handle__preview")
+        .hasClass("--inactive", "the preview dims outside the editor");
+      assert
+        .dom(".composer-drag-handle__drop-indicator")
+        .doesNotHaveClass("--visible", "no drop is offered outside");
+      await triggerEvent(handle(), "pointerup", to);
+      assert.strictEqual(
+        editor.value,
+        DOC,
+        "releasing beside the composer cancels the drag"
+      );
+    });
+
+    test("disabling the editor during a drag cancels the gesture", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC);
+      const { view } = editor;
+      await hoverBlock(view, 0);
+      stubPointerCapture(handle());
+      const last = view.dom.children[2].getBoundingClientRect();
+      const to = {
+        pointerId: 1,
+        clientX: last.left + 5,
+        clientY: last.bottom - 2,
+      };
+      await triggerEvent(handle(), "pointerdown", {
+        button: 0,
+        pointerId: 1,
+        clientX: 20,
+        clientY: 20,
+      });
+      await triggerEvent(handle(), "pointermove", to);
+      view.setProps({ editable: () => false });
+      await triggerEvent(handle(), "pointerup", to);
+      assert
+        .dom(".composer-drag-handle__preview")
+        .doesNotExist("the preview disappears");
+      assert.strictEqual(
+        editor.value,
+        DOC,
+        "a read-only editor rejects the pending move"
+      );
     });
 
     test("a block can be dragged upward", async function (assert) {
@@ -1415,6 +1568,46 @@ module(
       );
     });
 
+    test("typing after Duplicate edits the copy and leaves the original intact", async function (assert) {
+      const [editor] = await setupRichEditor(assert, DOC, { withMenus: true });
+      const { view } = editor;
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, 6))
+      );
+      await hoverBlock(view, 0);
+      await click(".composer-drag-handle");
+      await waitFor(".composer-node-menu__duplicate");
+      await click(".composer-node-menu__duplicate");
+      view.dispatch(view.state.tr.insertText("!"));
+      assert.strictEqual(
+        view.state.doc.firstChild.textContent,
+        "First paragraph.",
+        "the source stays intact"
+      );
+      assert.strictEqual(
+        view.state.doc.child(1).textContent,
+        "First! paragraph.",
+        "the caret follows the copy"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        view.state.doc.childCount,
+        4,
+        "undoing typing keeps the copy"
+      );
+      undo(view.state, view.dispatch);
+      assert.strictEqual(
+        view.state.doc.childCount,
+        3,
+        "the next undo removes the duplicate"
+      );
+      assert.strictEqual(
+        view.state.selection.head,
+        6,
+        "the original caret is restored"
+      );
+    });
+
     test("delete removes the block", async function (assert) {
       const [editor] = await setupRichEditor(assert, DOC);
       const items = nodeActionsFor("paragraph", firstBlock(editor.view));
@@ -1436,11 +1629,14 @@ module(
       assert.true(
         editor.value.startsWith("Second paragraph.\n\nFirst paragraph.")
       );
-      assert.true(editor.view.state.selection instanceof NodeSelection);
+      assert.true(
+        editor.view.state.selection instanceof TextSelection,
+        "the writer can resume typing"
+      );
       assert.strictEqual(
-        editor.view.state.selection.node.textContent,
+        editor.view.state.selection.$head.parent.textContent,
         "First paragraph.",
-        "the moved block remains selected"
+        "the caret follows the moved paragraph"
       );
     });
 

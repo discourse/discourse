@@ -16,6 +16,18 @@ RSpec.describe "Composer - ProseMirror - Block drag handle" do
     expect(composer).to have_rich_editor_blocks("Hello there again!")
   end
 
+  it "resumes typing inside the paragraph moved by keyboard" do
+    open_composer
+    composer.type_content("First line\nSecond line!")
+    composer.send_keys(:left)
+    composer.send_keys(%i[alt enter])
+    find(".composer-node-menu__move-up").click
+    expect(page).to have_no_css(".composer-node-menu")
+    page.send_keys(" moved")
+
+    expect(composer).to have_rich_editor_blocks("Second line moved!", "First line")
+  end
+
   it "keeps the block handle beside the active line on touch devices", mobile: true do
     open_composer
     composer.type_content("A paragraph with enough words to wrap across several lines on a phone.")
@@ -29,6 +41,28 @@ RSpec.describe "Composer - ProseMirror - Block drag handle" do
     expect(paragraph["x"] + paragraph["width"]).to be <= bounds["x"]
     handle.click
     expect(page).to have_css(".composer-node-menu__duplicate")
+  end
+
+  it "moves a paragraph by touch", mobile: true do
+    open_composer
+    composer.type_content("Alpha\nBeta\nGamma")
+    rich.find("p", text: "Alpha").click
+    grip = find(".composer-drag-handle.--touch.--visible").native.bounding_box
+    row = rich.find("p", text: "Gamma").native.bounding_box
+    page.driver.with_browser_page do |browser|
+      browser.touchscreen.drag(
+        from: {
+          x: grip["x"] + grip["width"] / 2,
+          y: grip["y"] + grip["height"] / 2,
+        },
+        to: {
+          x: row["x"] + row["width"] / 2,
+          y: row["y"] + row["height"] - 1,
+        },
+      )
+    end
+
+    expect(composer).to have_rich_editor_blocks("Beta", "Gamma", "Alpha")
   end
 
   it "explains both gestures until the block menu opens" do
