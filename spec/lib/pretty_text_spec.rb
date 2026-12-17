@@ -2277,6 +2277,36 @@ HTML
       expect(PrettyText.cook("blue cat和darkblue cat").scan("https://example.com/").size).to eq(2)
     end
 
+    it "keeps watched-word leading-wildcard replacements consistent when emojis are present" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: "raincap",
+      )
+
+      expect(PrettyText.cook("red cap/infrared cap")).to eq("<p>raincap/raincap</p>")
+
+      cooked_with_emoji = PrettyText.cook("red cap/infrared cap :smile:")
+      expect(cooked_with_emoji).to include("<p>raincap/raincap <img ")
+      expect(cooked_with_emoji).not_to include("infraraincap")
+
+      cooked_upper_with_emoji = PrettyText.cook("RED CAP/INFRARED CAP :smile:")
+      expect(cooked_upper_with_emoji).to include("<p>raincap/raincap <img ")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+
+      cooked_emoji_replacement = PrettyText.cook("red cap/infrared cap")
+      expect(cooked_emoji_replacement.scan('title=":smile:"').size).to eq(2)
+      expect(cooked_emoji_replacement).not_to include("infra")
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
