@@ -277,89 +277,38 @@ describe "MCP remote file uploads" do
       end
     end
 
-    it "limits each user to one in-flight deferred call and schedules in the user's queue bucket" do
+    it "schedules deferred MCP upload calls in the authenticated user's queue bucket" do
       png_base64 =
         Base64.strict_encode64(File.binread(Rails.root.join("spec/fixtures/images/logo.png")))
       member_token = token_for(member)
       other_token = token_for(other_member)
       arguments = { upload_type: "composer", image_data: png_base64, filename: "logo.png" }
 
-      first_io = StringIO.new
-      other_io = StringIO.new
-
-      Scheduler::Defer.capture_later do
-        post "/mcp",
-             params: upload_payload(arguments, id: 1).to_json,
-             headers: mcp_headers(member_token),
-             env: {
-               "rack.hijack" => -> { first_io },
-             }
-        expect(response.status).to eq(418)
-
-        post "/mcp",
-             params: upload_payload(arguments, id: 2).to_json,
-             headers: mcp_headers(member_token),
-             env: {
-               "rack.hijack" => -> { StringIO.new },
-             }
-        expect(response.status).to eq(429)
-        expect(response.headers["Retry-After"].to_i).to be >= 1
-        expect(response.parsed_body.dig("error", "code")).to eq(-32_000)
-        expect(response.parsed_body.dig("error", "message")).to eq("Rate limit exceeded")
-        expect(McpAuditLog.last).to have_attributes(
-          user_id: member.id,
-          outcome: "rate_limited",
-          http_status: 429,
-        )
-
-        post "/mcp",
-             params: upload_payload(arguments, id: 3).to_json,
-             headers: mcp_headers(other_token),
-             env: {
-               "rack.hijack" => -> { other_io },
-             }
-        expect(response.status).to eq(418)
-      end
-
-      expect(first_io.string).to start_with("HTTP/1.1 200")
-      expect(other_io.string).to start_with("HTTP/1.1 200")
-
-      Scheduler::Defer.stubs(:later).raises(WorkQueue::WorkQueueFull.new)
-      post "/mcp",
-           params: upload_payload(arguments, id: 4).to_json,
-           headers: mcp_headers(member_token),
-           env: {
-             "rack.hijack" => -> { StringIO.new },
-           }
-      expect(response.status).to eq(503)
-      Scheduler::Defer.unstub(:later)
-
-      after_503_io = StringIO.new
-      Scheduler::Defer.capture_later do
-        post "/mcp",
-             params: upload_payload(arguments, id: 5).to_json,
-             headers: mcp_headers(member_token),
-             env: {
-               "rack.hijack" => -> { after_503_io },
-             }
-        expect(response.status).to eq(418)
-      end
-      expect(after_503_io.string).to start_with("HTTP/1.1 200")
-
       Scheduler::Defer.pause
       Scheduler::Defer.async = true
       50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
 
-      user_bucket_io = StringIO.new
+      member_io = StringIO.new
+      other_io = StringIO.new
       post "/mcp",
-           params: upload_payload(arguments, id: 6).to_json,
+           params: upload_payload(arguments, id: 1).to_json,
            headers: mcp_headers(member_token),
            env: {
-             "rack.hijack" => -> { user_bucket_io },
+             "rack.hijack" => -> { member_io },
            }
       expect(response.status).to eq(418)
+
+      post "/mcp",
+           params: upload_payload(arguments, id: 2).to_json,
+           headers: mcp_headers(other_token),
+           env: {
+             "rack.hijack" => -> { other_io },
+           }
+      expect(response.status).to eq(418)
+
       Scheduler::Defer.do_all_work
-      expect(user_bucket_io.string).to start_with("HTTP/1.1 200")
+      expect(member_io.string).to start_with("HTTP/1.1 200")
+      expect(other_io.string).to start_with("HTTP/1.1 200")
     ensure
       Scheduler::Defer.stop!
       Scheduler::Defer.async = false

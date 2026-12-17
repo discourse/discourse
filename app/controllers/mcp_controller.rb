@@ -1,19 +1,6 @@
 # frozen_string_literal: true
 
 class McpController < ApplicationController
-  DEFERRED_INFLIGHT_TTL_SECONDS = 60
-  DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS = 1
-  RELEASE_DEFERRED_SLOT_SCRIPT = DiscourseRedis::EvalHelper.new <<~LUA
-    if redis.call("get", KEYS[1]) == ARGV[1] then
-      return redis.call("del", KEYS[1])
-    else
-      return 0
-    end
-  LUA
-  private_constant :DEFERRED_INFLIGHT_TTL_SECONDS,
-                   :DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS,
-                   :RELEASE_DEFERRED_SLOT_SCRIPT
-
   skip_before_action :check_xhr,
                      :preload_json,
                      :verify_authenticity_token,
@@ -52,7 +39,7 @@ class McpController < ApplicationController
 
     payload = JSON.parse(raw_payload)
     if deferred_tool_call?(payload, request_context)
-      enqueue_deferred_tool_call(payload:, request_context:)
+      hijack(user_id: request_context.user_id) { render_mcp_response(payload) }
     else
       render_mcp_response(payload, request_context:)
     end
@@ -102,54 +89,9 @@ class McpController < ApplicationController
     render_authentication_error(error)
   end
 
-  def enqueue_deferred_tool_call(payload:, request_context:)
-    slot_key = deferred_slot_key(request_context.user_id)
-    token = SecureRandom.hex(16)
-    if !Discourse.redis.set(slot_key, token, nx: true, ex: DEFERRED_INFLIGHT_TTL_SECONDS)
-      return(
-        render_rate_limited(
-          retry_after_seconds: DEFERRED_INFLIGHT_RETRY_AFTER_SECONDS,
-          request_context:,
-        )
-      )
-    end
-
-    handed_off = false
-    begin
-      hijack(user_id: request_context.user_id) do
-        render_mcp_response(payload)
-      ensure
-        release_deferred_slot(slot_key:, token:)
-      end
-      handed_off = response.status == 418
-    ensure
-      release_deferred_slot(slot_key:, token:) if !handed_off
-    end
-  end
-
-  def deferred_slot_key(user_id)
-    "mcp-deferred-inflight:#{user_id}"
-  end
-
-  def release_deferred_slot(slot_key:, token:)
-    namespaced_key =
-      (
-        if Discourse.redis.respond_to?(:namespace_key)
-          Discourse.redis.namespace_key(slot_key)
-        else
-          slot_key
-        end
-      )
-    RELEASE_DEFERRED_SLOT_SCRIPT.eval(Discourse.redis, [namespaced_key], [token])
-  end
-
   def render_rate_limit_error(error, request_context)
-    render_rate_limited(retry_after_seconds: error.available_in, request_context:)
-  end
-
-  def render_rate_limited(retry_after_seconds:, request_context:)
     record_rate_limited_audit(request_context)
-    response.set_header("Retry-After", retry_after_seconds.to_s)
+    response.set_header("Retry-After", error.available_in.to_s)
     render json: jsonrpc_error(nil, -32_000, "Rate limit exceeded"), status: :too_many_requests
   end
 

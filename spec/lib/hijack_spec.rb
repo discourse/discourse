@@ -226,6 +226,32 @@ RSpec.describe Hijack do
     expect(ran).to eq(false)
   end
 
+  it "runs the hijacked block on the defer thread even when dequeued before hijack.call finishes" do
+    Scheduler::Defer.async = true
+    request_thread = Thread.current
+    executed_thread = nil
+    done = Queue.new
+    io = StringIO.new
+    slow_tester = Hijack::Tester.new
+    slow_tester.request.env["rack.hijack"] = lambda do
+      sleep 0.05
+      io
+    end
+
+    slow_tester.hijack_test do
+      executed_thread = Thread.current
+      render plain: "off-worker"
+      done << true
+    end
+
+    expect(slow_tester.response.status).to eq(418)
+    expect(done.pop(timeout: 5)).to eq(true)
+    expect(executed_thread).not_to eq(request_thread)
+  ensure
+    Scheduler::Defer.stop!(finish_work: true)
+    Scheduler::Defer.async = false
+  end
+
   it "handles the queue being full" do
     Scheduler::Defer.stubs(:later).raises(WorkQueue::WorkQueueFull.new)
 
