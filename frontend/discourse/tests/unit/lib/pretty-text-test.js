@@ -1826,6 +1826,156 @@ var bar = 'bar';
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
   });
 
+  test("watched words replace stays consistent alongside emojis", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{M}\\p{N}\\p{Pc}]*)red cap)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "*red cap",
+            replacement: "raincap",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "red cap/infrared cap",
+      opts,
+      "<p>raincap/raincap</p>"
+    );
+    assert.cookedOptions(
+      "red cap/infrared cap :smile:",
+      opts,
+      `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+
+    const singlePassOpts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(discourse)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "discourse",
+            replacement: "Discourse forum",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(bravo)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "bravo",
+            replacement: ":smile:",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "DISCOURSE :smile:",
+      singlePassOpts,
+      `<p>Discourse forum <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "[BRAVO](https://example.com)",
+      singlePassOpts,
+      '<p><a href="https://example.com">BRAVO</a></p>'
+    );
+    assert.cookedOptions(
+      "[DISCOURSE :smile:](https://example.com)",
+      singlePassOpts,
+      `<p><a href="https://example.com">DISCOURSE <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></a></p>`
+    );
+
+    const blankAndEmojiOpts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(astrafiller)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "astrafiller",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(:smile:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: ":smile:",
+            replacement: ":heart:",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "Before astrafiller after",
+      blankAndEmojiOpts,
+      "<p>Before  after</p>"
+    );
+    assert.cookedOptions(
+      ":smile:",
+      blankAndEmojiOpts,
+      `<p><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji only-emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+
+    const linkAndCensorOpts = {
+      censoredRegexp: [
+        {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            { case_sensitive: false },
+        },
+      ],
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "cat",
+            replacement: "https://example.com",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(smile)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "smile",
+            replacement: "https://example.com",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions("red cat", linkAndCensorOpts, "<p>■■■■■■■</p>");
+    assert.cookedOptions(
+      "smile :smile:",
+      linkAndCensorOpts,
+      `<p><a href="https://example.com">smile</a> <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+  });
+
+  test("watched words replace every match in a token-dense paragraph", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(fun)(?=\\W|$)": {
+          word: "fun",
+          replacement: "times",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const segments = Array.from({ length: 100 }, () => "**fun**");
+    const expected = Array.from(
+      { length: 100 },
+      () => "<strong>times</strong>"
+    );
+
+    assert.cookedOptions(
+      segments.join(" "),
+      opts,
+      `<p>${expected.join(" ")}</p>`
+    );
+  });
+
+  test("quote headers use the display name captured by the last username attribute", function (assert) {
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3, username:y"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="y" data-display-name="A, post:2, username:x" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A, post:2, username:x:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="x" data-display-name="A" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+  });
+
   test("watched words link", function (assert) {
     const opts = {
       watchedWordsLink: {
@@ -1842,6 +1992,951 @@ var bar = 'bar';
       opts,
       '<p>test <a href="https://discourse.org">fun</a> funny</p>'
     );
+  });
+
+  test("watched words replace and link adjacent to emojis", function (assert) {
+    const adjacentOpts = {
+      siteSettings: { enable_emoji_shortcuts: true },
+      watchedWordsReplace: {
+        "(?:\\W|^)(:wave:)(?=\\W|$)": {
+          regexp: ":wave:",
+          replacement: "waving",
+          case_sensitive: true,
+        },
+        "(?:\\W|^)(bye :\\()(?=\\W|$)": {
+          regexp: "bye :\\(",
+          replacement: "goodbye",
+          case_sensitive: false,
+        },
+      },
+      watchedWordsLink: {
+        "(?:\\W|^)(film\\S*)(?=\\W|$)": {
+          regexp: "film\\S*",
+          replacement: "https://example.com/films",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    assert.cookedOptions(
+      ":WAVE:",
+      adjacentOpts,
+      `<p><img src="/images/emoji/twitter/wave.png?v=${v}" title=":wave:" class="emoji only-emoji" alt=":wave:" loading="lazy" width="20" height="20"></p>`
+    );
+
+    assert.cookedOptions("bye :(", adjacentOpts, "<p>goodbye</p>");
+
+    assert.cookedOptions(
+      "films!:heart:",
+      adjacentOpts,
+      `<p><a href="https://example.com/films">films!</a><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+  });
+
+  test("watched words per-segment link budget and overlapping emoji phrases", function (assert) {
+    const perSegmentBudgetOpts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(colour)(?=\\W|$)": {
+          regexp: "colour",
+          replacement: "color",
+          case_sensitive: false,
+        },
+        "(?:\\W|^)(finale)(?=\\W|$)": {
+          regexp: "finale",
+          replacement: "end",
+          case_sensitive: false,
+        },
+      },
+      watchedWordsLink: {
+        "(?:\\W|^)(book)(?=\\W|$)": {
+          regexp: "book",
+          replacement: "https://example.com/books",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const perSegmentEngine = build(
+      deepMerge({}, rawOpts, perSegmentBudgetOpts)
+    );
+    const manyBooks = perSegmentEngine.cook(
+      `${Array(60).fill("book").join(" ")} :heart: ${Array(60).fill("book").join(" ")}`
+    );
+    assert.strictEqual(
+      manyBooks.match(/href="https:\/\/example\.com\/books"/g)?.length,
+      120
+    );
+
+    const denseFollow = perSegmentEngine.cook(
+      `book finale :heart: ${Array(100).fill("colour").join(" ")}`
+    );
+    assert.true(
+      denseFollow.startsWith(
+        '<p><a href="https://example.com/books">book</a> end <img '
+      )
+    );
+
+    const overlappingEmojiEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(I love :heart:)(?=\\W|$)": {
+            regexp: "I love :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(love :heart:)(?=\\W|$)": {
+            regexp: "love :heart:",
+            replacement: ":smile:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:heart:)(?=\\W|$)": {
+            regexp: ":heart:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:wave:)(?=\\W|$)": {
+            regexp: ":wave:",
+            replacement: "hello",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const phrases = Array(51).fill("I love :heart:").join(" ");
+    const leadingWave = overlappingEmojiEngine.cook(`:wave: ${phrases}`);
+    assert.true(leadingWave.startsWith("<p>hello <img "));
+    assert.strictEqual(leadingWave.match(/title=":star:"/g)?.length, 51);
+
+    const trailingWave = overlappingEmojiEngine.cook(`${phrases} :wave:`);
+    assert.true(trailingWave.endsWith(" hello</p>"));
+    assert.strictEqual(trailingWave.match(/title=":star:"/g)?.length, 51);
+
+    const rewindOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(great :heart:)(?=\\W|$)": {
+            regexp: "great :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(:heart: :heart:)(?=\\W|$)": {
+            regexp: ":heart: :heart:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great :smile: now)(?=\\W|$)": {
+            regexp: "great :smile: now",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(now now)(?=\\W|$)": {
+            regexp: "now now",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(okay soon)(?=\\W|$)": {
+            regexp: "okay soon",
+            replacement: "good",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(soon :wave: soon)(?=\\W|$)": {
+            regexp: "soon :wave: soon",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const emojiPair = rewindOverlapEngine.cook("great :heart: :heart: :heart:");
+    assert.strictEqual(emojiPair.match(/title=":star:"/g)?.length, 1);
+    assert.strictEqual(emojiPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(emojiPair.includes('title=":heart:"'));
+
+    const emojiThenTextPair = rewindOverlapEngine.cook(
+      "great :smile: now now now"
+    );
+    assert.strictEqual(emojiThenTextPair.match(/title=":star:"/g)?.length, 1);
+    assert.strictEqual(emojiThenTextPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(emojiThenTextPair.includes("now"));
+
+    const textThenEmojiPair = rewindOverlapEngine.cook(
+      "okay soon :wave: soon :wave: soon"
+    );
+    assert.true(textThenEmojiPair.startsWith("<p>good <img "));
+    assert.strictEqual(textThenEmojiPair.match(/title=":wave:"/g)?.length, 1);
+    assert.strictEqual(textThenEmojiPair.match(/title=":sunny:"/g)?.length, 1);
+    assert.false(textThenEmojiPair.includes("soon"));
+
+    const singleCharOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(say I)(?=\\W|$)": {
+            regexp: "say I",
+            replacement: "X",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(I :heart: I)(?=\\W|$)": {
+            regexp: "I :heart: I",
+            replacement: "Y",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(film\\S*)(?=\\W|$)": {
+            regexp: "film\\S*",
+            replacement: "movie",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const singleCharOverlap = singleCharOverlapEngine.cook(
+      "say I :heart: I :heart: I"
+    );
+    assert.true(singleCharOverlap.startsWith("<p>X <img "));
+    assert.true(singleCharOverlap.endsWith(" Y</p>"));
+    assert.strictEqual(singleCharOverlap.match(/title=":heart:"/g)?.length, 1);
+
+    assert.strictEqual(
+      singleCharOverlapEngine.cook("film films!:heart: film"),
+      "<p>movie movie movie</p>"
+    );
+
+    const unicodeZeroWidthEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "((?=\\p{L}))": {
+            word: "(?=\\p{L})",
+            replacement: "!",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+    assert.true(
+      unicodeZeroWidthEngine
+        .cook("中\u{10400} :heart:")
+        .startsWith("<p>!中!\u{10400} <img ")
+    );
+  });
+
+  test("watched words link and replace precedence inside HTML anchors", function (assert) {
+    const plainOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go)(?=\\W|$)": {
+            word: "go go",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great now)(?=\\W|$)": {
+            word: "great now",
+            replacement: "super",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(now now)(?=\\W|$)": {
+            word: "now now",
+            replacement: "soon",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: ":statue_of_liberty:",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(york\\S*)(?=\\W|$)": {
+            word: "york*",
+            replacement: "https://example.com/york",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const plainOverlap = plainOverlapEngine.cook("lets go go go");
+    assert.strictEqual(plainOverlap.match(/title=":tada:"/g)?.length, 1);
+    assert.strictEqual(plainOverlap.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(plainOverlap.includes("go"));
+
+    assert.true(
+      plainOverlapEngine
+        .cook("great now now now :heart:")
+        .startsWith("<p>super soon <img ")
+    );
+
+    const replaceAndLink = plainOverlapEngine.cook("new york/yorkshire");
+    assert.true(replaceAndLink.includes('title=":statue_of_liberty:"'));
+    assert.true(
+      replaceAndLink.includes(
+        '/<a href="https://example.com/york">yorkshire</a></p>'
+      )
+    );
+
+    const htmlAnchorEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go\\S*)(?=\\W|$)": {
+            word: "go go*",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(york\\S*)(?=\\W|$)": {
+            word: "york*",
+            replacement: "https://example.com/york",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      htmlAnchorEngine.cook(
+        '<a href="https://example.org">new york/yorkshire</a>'
+      ),
+      '<p><a href="https://example.org">NYC/yorkshire</a></p>'
+    );
+
+    const anchorInactiveLinkEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great :tada:)(?=\\W|$)": {
+            word: "great :tada:",
+            replacement: "<b>excellent</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(very new)(?=\\W|$)": {
+            word: "very new",
+            replacement: "https://example.com/very-new",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      anchorInactiveLinkEngine.cook(
+        '<a href="https://example.org">very new york</a>'
+      ),
+      '<p><a href="https://example.org">very NYC</a></p>'
+    );
+    assert.strictEqual(
+      anchorInactiveLinkEngine.cook("very great :tada: today"),
+      "<p>very <b>excellent</b> today</p>"
+    );
+  });
+
+  test("watched words censorship precedence and Unicode boundaries alongside emojis", function (assert) {
+    const censorAndBoundaryEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}])|(?<=[\\u4E00-\\u9FFF])|(?=[\\u4E00-\\u9FFF]))(red watermelon)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}])|(?=[\\u4E00-\\u9FFF])|(?<=[\\u4E00-\\u9FFF]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(watermelon)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "watermelon",
+              replacement: "X",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "cat",
+              replacement: "X",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(a\\S*)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "a*",
+              replacement: "done",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(xb\\S{0,20}cd :heart:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "xb*cd :heart:",
+              replacement: ":smile:",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("watermelon red watermelon :heart:")
+        .startsWith(`<p>X ${"\u25a0".repeat(14)} <img `)
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("cat catalog :heart:")
+        .startsWith("<p>X catalog <img ")
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("astronomy :heart: :smile:")
+        .startsWith("<p>done <img ")
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook(`xb${"\u{10400}".repeat(11)}cd :heart:`)
+        .includes('title=":smile:"')
+    );
+
+    const lookaroundCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          { "(red(?= watermelon))": { case_sensitive: false } },
+          { "((?<=berry )blue)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(watermelon)": {
+            word: "watermelon",
+            replacement: "X",
+            case_sensitive: false,
+          },
+          "(berry)": {
+            word: "berry",
+            replacement: "Y",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      lookaroundCensorEngine
+        .cook("watermelon red watermelon :heart:")
+        .startsWith(`<p>X ${"\u25a0".repeat(3)} X <img `)
+    );
+    assert.true(
+      lookaroundCensorEngine
+        .cook("berry blue :heart:")
+        .startsWith(`<p>Y ${"\u25a0".repeat(4)} <img `)
+    );
+
+    const emojiShortcodeCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(heart)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(tada)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(:heart:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: ":heart:",
+              replacement: ":star:",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(great :tada:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "great :tada:",
+              replacement: "excellent :star:",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    const cookedHeartPair = emojiShortcodeCensorEngine.cook("heart :heart:");
+    assert.true(cookedHeartPair.startsWith(`<p>${"\u25a0".repeat(5)} <img `));
+    assert.true(cookedHeartPair.includes('title=":star:"'));
+    assert.false(cookedHeartPair.includes('title=":heart:"'));
+
+    const cookedTadaPhrase = emojiShortcodeCensorEngine.cook("great :tada:");
+    assert.true(cookedTadaPhrase.startsWith("<p>excellent <img "));
+    assert.true(cookedTadaPhrase.includes('title=":star:"'));
+    assert.false(cookedTadaPhrase.includes('title=":tada:"'));
+  });
+
+  test("watched words single-pass censorship, feature overrides, and lookarounds alongside emojis", function (assert) {
+    const singlePassCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: {
+          enable_inline_emoji_translation: false,
+          watched_words_regular_expressions: true,
+        },
+        censoredRegexp: [
+          { "(blue(?! red)|red)": { case_sensitive: false } },
+          { "(secret)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(unused)": {
+            word: "unused",
+            replacement: "other",
+            case_sensitive: false,
+          },
+          "((?<=secret )tag)": {
+            word: "(?<=secret )tag",
+            replacement: "LEAKED",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      singlePassCensorEngine
+        .cook("blue red :heart:")
+        .startsWith(`<p>blue ${"\u25a0".repeat(3)} <img `)
+    );
+    assert.strictEqual(
+      singlePassCensorEngine.cook("before red:heart: today"),
+      `<p>before ${"\u25a0".repeat(3)}:heart: today</p>`
+    );
+    assert.true(
+      singlePassCensorEngine
+        .cook("secret tag :heart:")
+        .startsWith(`<p>${"\u25a0".repeat(6)} tag <img `)
+    );
+
+    const emojiOnlyEngine = build(
+      deepMerge({}, rawOpts, {
+        featuresOverride: ["emoji"],
+        censoredRegexp: [{ "(red)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(unused)": {
+            word: "unused",
+            replacement: "other",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(emojiOnlyEngine.cook("red :heart:").startsWith("<p>red <img "));
+
+    const negativeLookaroundEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?<!secret )NY)": {
+            word: "(?<!secret )NY",
+            replacement: "NY City",
+            case_sensitive: false,
+          },
+          "(tag(?! secret))": {
+            word: "tag(?! secret)",
+            replacement: "<b>label</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        },
+      })
+    );
+
+    const cookedNegSingle = negativeLookaroundEngine.cook("secret NY :heart:");
+    assert.true(
+      cookedNegSingle.startsWith(`<p>${"\u25a0".repeat(6)} NY City <img `)
+    );
+    assert.false(cookedNegSingle.includes("NY City City"));
+
+    const cookedNegLink = negativeLookaroundEngine.cook(
+      "[:heart: secret NY](https://example.org)"
+    );
+    assert.true(cookedNegLink.includes(`${"\u25a0".repeat(6)} NY</a>`));
+    assert.false(cookedNegLink.includes("NY City"));
+
+    assert.true(
+      negativeLookaroundEngine
+        .cook("tag secret :heart:")
+        .startsWith(`<p><b>label</b> ${"\u25a0".repeat(6)} <img `)
+    );
+  });
+
+  test("watched words denied emoji boundaries and punctuation or anchored alternatives beside censored words", function (assert) {
+    const deniedBoundaryEngine = build(
+      deepMerge({}, rawOpts, {
+        emojiDenyList: ["smile"],
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(unused)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "unused",
+              replacement: "other",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      deniedBoundaryEngine
+        .cook("red:smile:wood :heart:")
+        .startsWith("<p>redwood <img ")
+    );
+
+    const nestedDeniedEngine = build(
+      deepMerge({}, rawOpts, {
+        emojiDenyList: ["heart", "smile"],
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(foo)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "foo",
+              replacement: "bar",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      nestedDeniedEngine
+        .cook("foo red:sm:heart:ile:wood :star:")
+        .startsWith("<p>bar redwood <img ")
+    );
+
+    const optionalPunctEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?:\\W{3} )?news :heart:(?: \\W{3})?)": {
+            word: "(?:\\W{3} )?news :heart:(?: \\W{3})?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedPrefixPunct = optionalPunctEngine.cook("secret news :heart:");
+    assert.true(cookedPrefixPunct.startsWith(`<p>${"\u25a0".repeat(6)} <img `));
+    assert.true(cookedPrefixPunct.includes('title=":star:"'));
+    assert.false(cookedPrefixPunct.includes('title=":heart:"'));
+
+    const cookedSuffixPunct = optionalPunctEngine.cook("news :heart: secret");
+    assert.true(cookedSuffixPunct.includes('title=":star:"'));
+    assert.true(cookedSuffixPunct.includes(`> ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedSuffixPunct.includes('title=":heart:"'));
+
+    const anchoredAlternativeEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "(^\\s*big news :heart:|news :heart:)": {
+            word: "^\\s*big news :heart:|news :heart:",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(hot :smile: today\\s*$|hot :smile:)": {
+            word: "hot :smile: today\\s*$|hot :smile:",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedAnchoredStart = anchoredAlternativeEngine.cook(
+      "secret big news :heart:"
+    );
+    assert.true(
+      cookedAnchoredStart.startsWith(`<p>${"\u25a0".repeat(6)} big <img `)
+    );
+    assert.true(cookedAnchoredStart.includes('title=":star:"'));
+    assert.false(cookedAnchoredStart.includes('title=":heart:"'));
+
+    const cookedAnchoredEnd = anchoredAlternativeEngine.cook(
+      "hot :smile: today secret"
+    );
+    assert.true(cookedAnchoredEnd.includes('title=":sunny:"'));
+    assert.true(cookedAnchoredEnd.includes(` today ${"\u25a0".repeat(6)}</p>`));
+    assert.false(cookedAnchoredEnd.includes('title=":smile:"'));
+
+    const consumingClassEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          { "(_id)": { case_sensitive: false } },
+          { "(private note)": { case_sensitive: false } },
+          { "(秘密)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(news :heart:(?: \\W+)?)": {
+            word: "news :heart:(?: \\W+)?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(note :smile:(?: \\S+!)?)": {
+            word: "note :smile:(?: \\S+!)?",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(info :tada:(?: [^\u4e00-\u9fa5]+)?)": {
+            word: "info :tada:(?: [^\u4e00-\u9fa5]+)?",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedUnderscore = consumingClassEngine.cook("news :heart: _id");
+    assert.true(cookedUnderscore.includes('title=":star:"'));
+    assert.true(cookedUnderscore.includes(`> ${"\u25a0".repeat(3)}</p>`));
+    assert.false(cookedUnderscore.includes('title=":heart:"'));
+
+    const cookedSpace = consumingClassEngine.cook("note :smile: private note!");
+    assert.true(cookedSpace.includes('title=":sunny:"'));
+    assert.true(cookedSpace.includes(`> ${"\u25a0".repeat(12)}!</p>`));
+    assert.false(cookedSpace.includes('title=":smile:"'));
+
+    const cookedHan = consumingClassEngine.cook("info :tada: 秘密");
+    assert.true(cookedHan.includes('title=":rocket:"'));
+    assert.true(cookedHan.includes(`> ${"\u25a0".repeat(2)}</p>`));
+    assert.false(cookedHan.includes('title=":tada:"'));
+  });
+
+  test("watched words dense replacements and regexp fallbacks beside emojis", function (assert) {
+    const htmlAnchorEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go\\S*)(?=\\W|$)": {
+            word: "go go*",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
+    assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
+    assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(goHeart.includes('title=":heart:"'));
+
+    const linkCapOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new book)(?=\\W|$)": {
+            word: "new book",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(book)(?=\\W|$)": {
+            word: "book",
+            replacement: "https://example.com/books",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const splitBooks = `${Array(60).fill("book").join(" ")} new book ${Array(60)
+      .fill("book")
+      .join(" ")} :heart:`;
+    const cookedSplitBooks = linkCapOverlapEngine.cook(splitBooks);
+    assert.strictEqual(
+      cookedSplitBooks.match(/href="https:\/\/example\.com\/books"/g)?.length,
+      100
+    );
+    assert.true(cookedSplitBooks.includes(" NYC "));
+
+    const partialCutOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "(very big)": {
+            word: "very big",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(BIG NEWS :heart|news :heart: :smile:)": {
+            word: "BIG NEWS :heart|news :heart: :smile:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedWithoutWinner = partialCutOverlapEngine.cook(
+      "big news :heart: :smile:"
+    );
+    assert.true(cookedWithoutWinner.startsWith("<p>big <img "));
+    assert.strictEqual(
+      cookedWithoutWinner.match(/title=":rocket:"/g)?.length,
+      1
+    );
+    assert.false(cookedWithoutWinner.includes("news"));
+
+    const cookedPartialOverlap = partialCutOverlapEngine.cook(
+      "very big news :heart: :smile:"
+    );
+    assert.strictEqual(
+      cookedPartialOverlap.match(/title=":tada:"/g)?.length,
+      1
+    );
+    assert.strictEqual(
+      cookedPartialOverlap.match(/title=":rocket:"/g)?.length,
+      1
+    );
+    assert.false(cookedPartialOverlap.includes("news"));
+
+    const suffixBesideEmojiEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)((?:(?<!\\S)\\S*|(?<=\\S)\\w*)cat)(?=\\W|$)": {
+            word: "*cat",
+            replacement: "animal",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedCatBang = suffixBesideEmojiEngine.cook("bobcat!:CAT:");
+    assert.true(cookedCatBang.startsWith("<p>animal!<img "));
+    assert.true(cookedCatBang.includes('title=":cat:"'));
+
+    const cookedCatSlash = suffixBesideEmojiEngine.cook("bobcat/:CAT:");
+    assert.true(cookedCatSlash.startsWith("<p>animal/<img "));
+    assert.true(cookedCatSlash.includes('title=":cat:"'));
+
+    const cookedDoubleCat = suffixBesideEmojiEngine.cook("bobcat!:CAT::CAT:");
+    assert.true(cookedDoubleCat.startsWith("<p>animal!<img "));
+    assert.strictEqual(cookedDoubleCat.match(/title=":cat:"/g)?.length, 2);
+
+    const emojiSpanningSuffixEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(hello :dog: (?:(?<!\\S)\\S*|(?<=\\S)\\w*)cat)(?=\\W|$)": {
+            word: "hello :dog: *cat",
+            replacement: "animal",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedTripleCat = emojiSpanningSuffixEngine.cook(
+      "hello :dog: bobcat!:CAT::CAT::CAT:"
+    );
+    assert.true(cookedTripleCat.startsWith("<p>animal!<img "));
+    assert.strictEqual(cookedTripleCat.match(/title=":cat:"/g)?.length, 3);
+
+    const lookbehindFallbackEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "(cat!:dog|(?<!red )cat!)": {
+            word: "cat!:dog|(?<!red )cat!",
+            replacement: "pet!",
+            case_sensitive: false,
+          },
+          "(fox!:dog|(?<=red )fox!)": {
+            word: "fox!:dog|(?<=red )fox!",
+            replacement: "vixen!",
+            case_sensitive: false,
+          },
+          "(owl!:DOG|owl!(?=:dog:))": {
+            word: "owl!:DOG|owl!(?=:dog:)",
+            replacement: "bird!",
+            case_sensitive: false,
+          },
+          "(bat!:DOG|bat!(?=:$))": {
+            word: "bat!:DOG|bat!(?=:$)",
+            replacement: "wing!",
+            case_sensitive: false,
+          },
+          "(A.* :heart|idea :heart: :smile:)": {
+            word: "A.* :heart|idea :heart: :smile:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+          "(X+ news :heart|news :heart: :smile:)": {
+            word: "X+ news :heart|news :heart: :smile:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      lookbehindFallbackEngine
+        .cook("red cat!:DOG:")
+        .startsWith("<p>red cat!<img ")
+    );
+    assert.true(
+      lookbehindFallbackEngine
+        .cook("red fox!:DOG:")
+        .startsWith("<p>red vixen!<img ")
+    );
+    assert.true(
+      lookbehindFallbackEngine.cook("owl!:dog:").startsWith("<p>bird!<img ")
+    );
+    assert.true(
+      lookbehindFallbackEngine.cook("bat!:dog:").startsWith("<p>bat!<img ")
+    );
+    const cookedBadIdea = lookbehindFallbackEngine.cook(
+      "a bad idea :heart: :smile:"
+    );
+    assert.true(cookedBadIdea.startsWith("<p>a bad <img "));
+    assert.strictEqual(cookedBadIdea.match(/title=":rocket:"/g)?.length, 1);
+    const cookedLongRun = lookbehindFallbackEngine.cook(
+      `${"x".repeat(40)} news :heart: :smile:`
+    );
+    assert.strictEqual(cookedLongRun.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(cookedLongRun.includes("news"));
   });
 
   test("watched words replace with bad regex", function (assert) {
