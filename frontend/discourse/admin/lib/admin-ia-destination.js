@@ -1,10 +1,16 @@
-// Spike: where a feature tab takes you. Tabs with settings render in place;
-// the rest open the admin page that has that functionality today.
+// Spike: where a feature tab takes you. Tabs with settings or an embedded
+// page render in place; the rest open the admin page that has that
+// functionality today.
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 
-export function opensElsewhere(tab) {
-  return !tab.hasSettings && Boolean(tab.route || tab.href);
+function rendersInPlace(item, tab) {
+  return tab.hasSettings || Boolean(adminIaForm(item, tab)?.embedsPage);
+}
+
+export function opensElsewhere(item, tab) {
+  return !rendersInPlace(item, tab) && Boolean(tab.route || tab.href);
 }
 
 export function firstTab(item) {
-  return item.tabs.find((tab) => tab.hasSettings) ?? item.tabs[0];
+  return item.tabs.find((tab) => rendersInPlace(item, tab)) ?? item.tabs[0];
 }

@@ -43,7 +43,7 @@ export default <template>
       </:actions>
       <:tabs>
         {{#each @model.item.tabs as |tab|}}
-          {{#if (opensElsewhere tab)}}
+          {{#if (opensElsewhere @model.item tab)}}
             <DNavItem
               class="admin-feature-item__tab --elsewhere"
               data-tab-id={{tab.id}}

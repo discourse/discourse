@@ -134,4 +134,28 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .dom(".admin-feature-tab__advanced")
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }));
   });
+
+  test("embeds today's page above the common settings", async function (assert) {
+    const item = { id: "emoji-and-reactions" };
+    const tab = {
+      id: "emoji",
+      name: "Emoji",
+      hasSettings: true,
+      route: "adminEmojis",
+    };
+    const settings = { common: ["enable_emoji"] };
+    pretender.get("/admin/config/emoji.json", () =>
+      response([{ name: "party_parrot", url: "/images/avatar.png" }])
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
+    assert.dom("[data-setting='enable_emoji']").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
 });

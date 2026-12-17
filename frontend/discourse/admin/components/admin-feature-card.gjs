@@ -40,7 +40,7 @@ export default class AdminFeatureCard extends Component {
     }
 
     const tab = firstTab(item);
-    if (opensElsewhere(tab)) {
+    if (opensElsewhere(item, tab)) {
       return tab.href
         ? getURL(tab.href)
         : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));

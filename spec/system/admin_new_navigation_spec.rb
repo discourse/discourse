@@ -35,14 +35,22 @@ describe "Admin new navigation" do
     expect(page).to have_no_css("[data-setting='tos_url']")
   end
 
-  it "opens today's page for features that aren't settings, keeping its section active" do
+  it "embeds today's page in the feature's tab" do
     visit "/admin/features/appearance"
     find(
       ".admin-feature-card[data-feature-id='themes-and-components'] .admin-feature-card__link",
     ).click
 
-    expect(page).to have_current_path("/admin/config/customize/themes")
-    expect(page).to have_css("#{section_link("appearance")}.active")
+    expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
+    expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
+  end
+
+  it "opens today's page for tabs it doesn't embed, keeping its section active" do
+    visit "/admin/features/people/users"
+    find(".admin-feature-item__tab[data-tab-id='all-users'] a").click
+
+    expect(page).to have_current_path("/admin/users/list/active")
+    expect(page).to have_css("#{section_link("people")}.active")
   end
 
   it "switches a feature off from its card" do

@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
-import { ADMIN_IA_FORMS } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -10,19 +10,27 @@ import { i18n } from "discourse-i18n";
 // Spike: one tab of a feature page is a form: a purpose-built one, or the
 // tab's common settings. "Advanced settings" links to the bare settings UI
 // (All settings, filtered to this tab). Legacy settings are only counted.
-// Functionality that isn't a setting (lists, editors, logs) opens the admin
-// page that has it today, unless the form embeds that page.
+// Functionality that isn't a setting (lists, editors, logs) is today's page,
+// embedded above the settings, or a button that opens it.
 export default class AdminFeatureTab extends Component {
   get form() {
-    return ADMIN_IA_FORMS[this.key];
+    return adminIaForm(this.args.item, this.args.tab);
   }
 
   get key() {
     return `${this.args.item?.id}/${this.args.tab.id}`;
   }
 
+  get embeddedPage() {
+    return this.form?.embedsPage ? this.form.component : null;
+  }
+
+  get inlineForm() {
+    return this.form?.embedsPage ? null : this.form?.component;
+  }
+
   get common() {
-    return this.form?.embedsPage ? [] : (this.args.settings.common ?? []);
+    return this.form?.ownsSettings ? [] : (this.args.settings.common ?? []);
   }
 
   get settingsCount() {
@@ -55,7 +63,11 @@ export default class AdminFeatureTab extends Component {
         <p class="admin-feature-tab__description">{{@tab.description}}</p>
       {{/if}}
 
-      {{#if this.hasPage}}
+      {{#if this.embeddedPage}}
+        <div class="admin-feature-tab__page-embed">
+          <this.embeddedPage />
+        </div>
+      {{else if this.hasPage}}
         <DButton
           class="btn-default admin-feature-tab__page"
           @href={{@tab.href}}
@@ -73,8 +85,8 @@ export default class AdminFeatureTab extends Component {
         <AdminAreaSettings @names={{this.common}} @showBreadcrumb={{false}} />
       {{/if}}
 
-      {{#if this.form}}
-        <this.form.component />
+      {{#if this.inlineForm}}
+        <this.inlineForm />
       {{/if}}
 
       {{#if this.settingsCount}}
