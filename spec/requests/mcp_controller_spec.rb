@@ -446,6 +446,15 @@ describe "MCP transport" do
       JSON.parse(incomplete_io.string.split("\r\n\r\n", 2).last).dig("result", "isError"),
     ).to eq(true)
     expect(Upload.where(user_id: admin.id).count).to eq(1)
+
+    50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: admin.id) {} }
+    post "/mcp",
+         params: request_payload.to_json,
+         headers: upload_headers,
+         env: {
+           "rack.hijack" => -> { StringIO.new },
+         }
+    expect(response.status).to eq(503)
   ensure
     Scheduler::Defer.stop!
     Scheduler::Defer.async = false
