@@ -416,12 +416,8 @@ jobs:
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins' && env.TEST_IMPACT_MODE != 'none'
         run: |
           if [ "$TEST_IMPACT_MODE" = list ]; then
-            # bin/qunit runs one plugin's files at a time.
-            status=0
-            for plugin in $(cut -d/ -f2 tmp/test-impact-files.txt | sort -u); do
-              bin/qunit --standalone $(grep "^plugins/$plugin/" tmp/test-impact-files.txt) || status=1
-            done
-            exit $status
+            mapfile -t paths < tmp/test-impact-files.txt
+            bin/qunit --standalone "${paths[@]}"
           else
             bin/rake 'plugin:qunit[*]'
           fi
