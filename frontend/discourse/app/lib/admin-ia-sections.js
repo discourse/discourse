@@ -22,13 +22,34 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminSection.account",
     ],
     plugins: [],
-    moderator: true,
-    moderatorItems: [
+    items: [
+      {
+        id: "about-your-site",
+        icon: "circle-info",
+      },
+      {
+        id: "setup-wizard",
+        icon: "wand-magic",
+      },
+      {
+        id: "manage-account",
+        icon: "id-card",
+      },
+      {
+        id: "support",
+        icon: "life-ring",
+      },
       {
         id: "updates",
         icon: "arrows-rotate",
+        moderator: true,
+      },
+      {
+        id: "email-settings",
+        icon: "gear",
       },
     ],
+    moderator: true,
   },
   {
     id: "appearance",
@@ -46,6 +67,28 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminCustomizeThemes",
     ],
     plugins: [],
+    items: [
+      {
+        id: "themes-and-components",
+        icon: "paintbrush",
+      },
+      {
+        id: "branding",
+        icon: "palette",
+      },
+      {
+        id: "interface-and-layout",
+        icon: "table-cells",
+      },
+      {
+        id: "navigation",
+        icon: "diagram-project",
+      },
+      {
+        id: "welcome-banner",
+        icon: "sign-hanging",
+      },
+    ],
   },
   {
     id: "talk-together",
@@ -61,6 +104,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.content.statsAndThresholds",
     ],
     plugins: [],
+    items: [
+      {
+        id: "discussion",
+        icon: "comment-dots",
+      },
+    ],
   },
   {
     id: "organize-and-publish",
@@ -72,12 +121,19 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminPermalinks.settings",
     ],
     plugins: [],
+    items: [
+      {
+        id: "tracking-and-seo",
+        icon: "chart-pie",
+      },
+    ],
   },
   {
     id: "collaborate",
     icon: "handshake",
     routes: [],
     plugins: [],
+    items: [],
   },
   {
     id: "member-experience",
@@ -90,6 +146,24 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminSiteText",
     ],
     plugins: [],
+    items: [
+      {
+        id: "notifications",
+        icon: "bell",
+      },
+      {
+        id: "user-defaults",
+        icon: "circle-user",
+      },
+      {
+        id: "localization",
+        icon: "globe",
+      },
+      {
+        id: "search",
+        icon: "magnifying-glass",
+      },
+    ],
   },
   {
     id: "writing",
@@ -103,12 +177,32 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmojis.settings",
     ],
     plugins: [],
+    items: [
+      {
+        id: "composer",
+        icon: "pen-to-square",
+      },
+      {
+        id: "emoji-and-reactions",
+        icon: "face-grin-hearts",
+      },
+      {
+        id: "uploads-and-previews",
+        icon: "file-image",
+      },
+    ],
   },
   {
     id: "recognition",
     icon: "award",
     routes: ["adminBadges", "adminBadges.settings"],
     plugins: [],
+    items: [
+      {
+        id: "badges",
+        icon: "certificate",
+      },
+    ],
   },
   {
     id: "people",
@@ -123,17 +217,19 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminUsersList.show",
     ],
     plugins: [],
-    moderator: true,
-    moderatorItems: [
+    items: [
       {
         id: "users",
         icon: "users",
+        moderator: true,
       },
       {
         id: "groups",
         icon: "user-group",
+        moderator: true,
       },
     ],
+    moderator: true,
   },
   {
     id: "login-and-security",
@@ -147,6 +243,21 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.security.settings",
     ],
     plugins: [],
+    items: [
+      {
+        id: "login-and-authentication",
+        icon: "unlock",
+      },
+      {
+        id: "login-providers",
+        icon: "key",
+        empty: true,
+      },
+      {
+        id: "security",
+        icon: "lock",
+      },
+    ],
   },
   {
     id: "moderation",
@@ -168,21 +279,36 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "review",
     ],
     plugins: [],
-    moderator: true,
-    moderatorItems: [
+    items: [
       {
         id: "review",
         icon: "flag",
+        moderator: true,
+      },
+      {
+        id: "moderation",
+        icon: "gavel",
       },
       {
         id: "watched-words",
         icon: "eye",
+        moderator: true,
       },
       {
         id: "logs-and-screening",
         icon: "user-shield",
+        moderator: true,
+      },
+      {
+        id: "trust-levels",
+        icon: "user-shield",
+      },
+      {
+        id: "spam",
+        icon: "robot",
       },
     ],
+    moderator: true,
   },
   {
     id: "analytics",
@@ -194,29 +320,33 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminReports.dashboardSettings",
     ],
     plugins: [],
-    moderator: true,
-    moderatorItems: [
+    items: [
       {
         id: "dashboard",
         icon: "gauge-high",
+        moderator: true,
       },
       {
         id: "reports",
         icon: "chart-bar",
+        moderator: true,
       },
     ],
+    moderator: true,
   },
   {
     id: "ai",
     icon: "wand-magic-sparkles",
     routes: [],
     plugins: [],
+    items: [],
   },
   {
     id: "integrations",
     icon: "plug",
     routes: [],
     plugins: [],
+    items: [],
   },
   {
     id: "developers",
@@ -241,12 +371,39 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminWebHooks",
     ],
     plugins: [],
+    items: [
+      {
+        id: "api-keys",
+        icon: "key",
+      },
+      {
+        id: "webhooks",
+        icon: "arrows-rotate",
+      },
+      {
+        id: "mcp-server",
+        icon: "plug",
+      },
+      {
+        id: "embed-on-your-site",
+        icon: "code",
+      },
+      {
+        id: "developer",
+        icon: "keyboard",
+      },
+      {
+        id: "rate-limits",
+        icon: "rocket",
+      },
+    ],
   },
   {
     id: "monetization",
     icon: "coins",
     routes: [],
     plugins: [],
+    items: [],
   },
   {
     id: "advanced",
@@ -268,5 +425,27 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminSiteSettingsCategory",
     ],
     plugins: [],
+    items: [
+      {
+        id: "all-settings",
+        icon: "gears",
+      },
+      {
+        id: "plugins",
+        icon: "puzzle-piece",
+      },
+      {
+        id: "backups",
+        icon: "box-archive",
+      },
+      {
+        id: "email-logs",
+        icon: "square-envelope",
+      },
+      {
+        id: "problem-checks",
+        icon: "heart-pulse",
+      },
+    ],
   },
 ];

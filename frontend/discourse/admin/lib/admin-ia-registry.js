@@ -20,6 +20,20 @@ import PreloadStore from "discourse/lib/preload-store";
 const sectionName = (id) =>
   localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
 
+const destination = (tab) =>
+  !tab.hasSettings &&
+  (tab.href ?? [tab.route, ...(tab.routeModels ?? [])].join("/"));
+
+// Tabs that all open the same page are one page: keep the first, so the
+// feature has no tabs to pick from (e.g. Dashboard).
+function withoutSamePageTabs(item) {
+  const [first, ...rest] = item.tabs ?? [];
+  const page = first && destination(first);
+  return page && rest.length && rest.every((tab) => destination(tab) === page)
+    ? { ...item, tabs: [first] }
+    : item;
+}
+
 function withPluginTabs(item) {
   const extra = pluginFeatureTabs(item.id);
   if (!extra.length) {
@@ -60,7 +74,7 @@ function withModeratorShortcuts(sections) {
 export function adminIaSections() {
   const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
-      section.items.map((item) => withPluginTabs(item)),
+      section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
       pluginFeatures(section.id).map(({ after, item }) => ({
         after,
         entry: item,
@@ -101,7 +115,9 @@ export function visibleAdminIaSections(user) {
 // The sections All features lists: moderators reach their features through
 // Moderation only, so admins can point at one place.
 export function listedAdminIaSections(user) {
-  const sections = visibleAdminIaSections(user);
+  const sections = visibleAdminIaSections(user).filter(
+    (section) => section.items.length
+  );
   return user?.admin
     ? sections
     : sections.filter((section) => section.id === MODERATION_SECTION);

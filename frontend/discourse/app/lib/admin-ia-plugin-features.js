@@ -165,29 +165,50 @@ export function unplacedFeatureLinks() {
     });
 }
 
-// The sidebar's sections, with the routes and plugins that added features
-// cover, for highlighting and for keeping placed plugins out of "Other pages".
+// A nav section's items, with the features plugins add (in place) and the core
+// items that only plugins give tabs to (kept only when some do).
+function navItems(section, pluginTabs) {
+  const items = section.items.map((item) => {
+    const extra = pluginTabs.filter((t) => t.item === item.id);
+    return extra.length
+      ? {
+          ...item,
+          empty: false,
+          moderator: item.moderator || extra.some((t) => t.tab.moderator),
+        }
+      : item;
+  });
+  return placeAfter(
+    items,
+    pluginFeatures(section.id).map(({ after, item }) => ({
+      after,
+      entry: item,
+    }))
+  ).filter((item) => item.shortcut || (!item.empty && item.tabs?.length !== 0));
+}
+
+// The sidebar's sections, with their items, and the routes and plugins that
+// added features cover, for highlighting and for keeping placed plugins out of
+// "Other pages".
 export function adminIaNavSections() {
   return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
     const section = localizeAdminIaSection(navSection);
+    const pluginTabs = registered().tabs.filter(
+      (t) => t.section === section.id
+    );
+    const items = navItems(section, pluginTabs);
     const tabs = [
       ...pluginFeatureItems(section.id).flatMap((item) => item.tabs),
-      ...registered()
-        .tabs.filter((t) => t.section === section.id)
-        .map((t) => t.tab),
+      ...pluginTabs.map((t) => t.tab),
     ];
     if (!tabs.length) {
-      return section;
+      return { ...section, items };
     }
-
-    const moderatorItems = pluginFeatureItems(section.id).filter(
-      (item) => item.moderator
-    );
 
     return {
       ...section,
+      items,
       moderator: section.moderator || tabs.some((tab) => tab.moderator),
-      moderatorItems: [...(section.moderatorItems ?? []), ...moderatorItems],
       routes: [
         ...section.routes,
         ...tabs.map((tab) => tab.route).filter(Boolean),

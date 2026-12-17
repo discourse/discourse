@@ -109,6 +109,24 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("a section with one feature links to it; an empty one is left out", function (assert) {
+    const links = () =>
+      newNavigationSections({ router: {} }).find((s) => s.name === "features")
+        .links;
+    const link = (id) =>
+      links().find((l) => l.name === `admin_ia_section_${id}`);
+
+    assert.deepEqual(link("talk-together").routeModels, [
+      "talk-together",
+      "discussion",
+    ]);
+    assert.strictEqual(link("collaborate"), undefined);
+    assert.deepEqual(link("people").routeModels, ["people"]);
+
+    addAdminFeature(chatFeature());
+    assert.deepEqual(link("talk-together").routeModels, ["talk-together"]);
+  });
+
   test("movedUrls", function (assert) {
     const urls = ["/admin/a", "/admin/b", "/admin/c"];
 

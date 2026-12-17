@@ -12,10 +12,16 @@ function firstModel(tab) {
   return tab.routeModels?.[0];
 }
 
+// A feature that is one page has no tabs to pick from.
+function singlePage(tabs) {
+  return (tabs ?? []).length < 2;
+}
+
 export default <template>
   <div class="admin-feature-item" data-feature-id={{@model.item.id}}>
     <DPageHeader
       @descriptionLabel={{@model.item.description}}
+      @hideTabs={{singlePage @model.item.tabs}}
       @titleLabel={{@model.item.name}}
     >
       <:breadcrumbs>

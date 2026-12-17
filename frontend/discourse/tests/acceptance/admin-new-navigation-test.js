@@ -195,7 +195,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
   test("All features can be filtered", async function (assert) {
     await visit("/admin/features");
-    assert.dom(".admin-features__section").exists({ count: 17 });
+    assert
+      .dom(".admin-features__section")
+      .exists({ count: 13 }, "sections with features");
 
     await fillIn(".admin-features__filter", "watched words");
     assert.dom(".admin-feature-card").exists({ count: 1 });
@@ -245,6 +247,16 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       "/admin/features/talk-together/polls/settings"
     );
     assert.dom(".d-page-header__title").hasText("Polls");
+  });
+
+  test("a section with one feature opens it", async function (assert) {
+    await visit("/admin/features/organize-and-publish");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/organize-and-publish/tracking-and-seo/analytics"
+    );
+    assert.dom(".admin-feature-item__tab").exists({ count: 5 });
   });
 
   test("shortcut tiles go to the canonical item", async function (assert) {

@@ -72,7 +72,7 @@ describe "Admin new navigation" do
   end
 
   it "switches a feature off from its card" do
-    visit "/admin/features/recognition"
+    visit "/admin/features"
     toggle =
       PageObjects::Components::DToggleSwitch.new(
         ".admin-feature-card[data-feature-id='badges'] .d-toggle-switch__checkbox",

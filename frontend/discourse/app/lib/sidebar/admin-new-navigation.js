@@ -81,34 +81,53 @@ export function pinnedLinks({ moderator = false } = {}) {
   }));
 }
 
+// A link straight to a feature (a shortcut opens the feature's home).
+function featureLink(section, item) {
+  return {
+    name: `admin_ia_feature_${item.id}`,
+    route: "adminFeatures.item",
+    routeModels: item.shortcut
+      ? [item.canonicalSection, item.canonicalItem]
+      : [section.id, item.id],
+    text: localizeAdminIaItem(item).name,
+    icon: item.icon,
+  };
+}
+
 // What moderators get under Features. Moderation is their only section, so
 // it shows its features directly: its own, then the shortcuts to features
 // that live elsewhere (opening their home), minus what's already pinned.
 export function moderatorFeatureLinks() {
-  const sections = adminIaNavSections()
-    .filter((section) => section.moderator)
-    .map((section) => ({
-      id: section.id,
-      items: (section.moderatorItems ?? []).map((item) => ({
-        ...item,
-        moderator: true,
-      })),
-    }));
+  const sections = adminIaNavSections().filter((section) => section.moderator);
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
   const pinned = new Set(MODERATOR_PINNED.map((link) => link.item));
 
   return [
-    ...(moderation?.items ?? []).map((item) => ({ section: moderation, item })),
+    ...(moderation?.items ?? [])
+      .filter((item) => item.moderator)
+      .map((item) => ({ section: moderation, item })),
     ...moderatorShortcuts(sections),
   ]
-    .filter(({ item }) => !pinned.has(item.id))
-    .map(({ section, item }) => ({
-      name: `admin_ia_feature_${item.id}`,
-      route: "adminFeatures.item",
-      routeModels: [section.id, item.id],
-      text: localizeAdminIaItem(item).name,
-      icon: item.icon,
-    }));
+    .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
+    .map(({ section, item }) => featureLink(section, item));
+}
+
+// A section link; a section with a single feature links to the feature.
+function sectionLink(section, router) {
+  const link =
+    section.items.length === 1
+      ? featureLink(section, section.items[0])
+      : {
+          route: "adminFeatures.section",
+          routeModels: [section.id],
+          text: section.name,
+          icon: section.icon,
+        };
+  return {
+    ...link,
+    name: `admin_ia_section_${section.id}`,
+    currentWhen: () => activeSectionId(router.currentRoute) === section.id,
+  };
 }
 
 function routeNames(routeInfo) {
@@ -238,15 +257,9 @@ export function newNavigationSections({
           text: i18n("admin.new_navigation.sidebar.all_features"),
           icon: "table-cells",
         },
-        ...sections.map((section) => ({
-          name: `admin_ia_section_${section.id}`,
-          route: "adminFeatures.section",
-          routeModels: [section.id],
-          text: section.name,
-          icon: section.icon,
-          currentWhen: () =>
-            activeSectionId(router.currentRoute) === section.id,
-        })),
+        ...sections
+          .filter((section) => section.items.length)
+          .map((section) => sectionLink(section, router)),
       ];
 
   return [

@@ -251,4 +251,27 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       "shortcuts open the feature's home"
     );
   });
+
+  test("tabs that all open the same page collapse", function (assert) {
+    const tabIds = (section, item) =>
+      findAdminIaItem(section, item).tabs.map((tab) => tab.id);
+
+    assert.deepEqual(tabIds("analytics", "dashboard"), ["highlights"]);
+    assert.deepEqual(tabIds("your-site", "setup-wizard"), ["setup-wizard"]);
+    assert.deepEqual(
+      tabIds("recognition", "badges"),
+      ["badges", "groupings", "settings"],
+      "not when a tab has settings"
+    );
+  });
+
+  test("All features leaves out sections without features", function (assert) {
+    const ids = listedAdminIaSections({ admin: true }).map((s) => s.id);
+
+    assert.false(ids.includes("collaborate"));
+    addAdminFeature(polls("collaborate"));
+    assert.true(
+      listedAdminIaSections({ admin: true }).some((s) => s.id === "collaborate")
+    );
+  });
 });

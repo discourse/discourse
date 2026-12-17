@@ -10,9 +10,13 @@ export default class AdminFeaturesSectionRoute extends DiscourseRoute {
     return findAdminIaSection(params.section_id, this.currentUser);
   }
 
+  // A section with a single feature is that feature.
   afterModel(model) {
+    const [item, ...others] = model?.items ?? [];
     if (!model) {
       this.router.replaceWith("adminFeatures.index");
+    } else if (item && !others.length && !item.shortcut) {
+      this.router.replaceWith("adminFeatures.item", model.id, item.id);
     }
   }
 

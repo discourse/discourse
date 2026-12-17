@@ -714,22 +714,22 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "traffic",
-            href: "/admin/dashboard",
+            route: "adminDashboard",
             moderator: true,
           },
           {
             id: "engagement",
-            href: "/admin/dashboard",
+            route: "adminDashboard",
             moderator: true,
           },
           {
             id: "search",
-            href: "/admin/dashboard",
+            route: "adminDashboard",
             moderator: true,
           },
           {
             id: "system",
-            href: "/admin/dashboard",
+            route: "adminDashboard",
             moderator: true,
           },
         ],
