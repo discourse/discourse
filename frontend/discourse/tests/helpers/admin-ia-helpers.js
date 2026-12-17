@@ -3,6 +3,7 @@ import {
   addAdminFeature,
   resetAdminFeatures,
 } from "discourse/lib/admin-ia-plugin-features";
+import PreloadStore from "discourse/lib/preload-store";
 
 // Features like the ones bundled plugins declare in config/admin_features.yml
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.
@@ -33,6 +34,20 @@ export const translationShortcut = () => ({
   },
   tabs: [],
 });
+
+// A few core tabs' settings as site_settings.yml places them (preloaded as
+// `adminTabSettings`).
+export const tabSettings = () => ({
+  "branding/logo": {
+    common: ["logo_small", "logo"],
+    advanced: ["digest_logo"],
+  },
+  "discussion/posting": { legacy: ["title_prettify", "allow_uppercase_posts"] },
+});
+
+export function setupTabSettings(hooks) {
+  hooks.beforeEach(() => PreloadStore.store("adminTabSettings", tabSettings()));
+}
 
 export function setupPluginFeatures(hooks) {
   hooks.beforeEach(() => {

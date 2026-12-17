@@ -124,9 +124,14 @@ RSpec.describe ApplicationLayoutPreloader do
       )
     end
 
+    it "preloads each tab's settings by level" do
+      tab_settings = JSON.parse(preloader.preloaded_data["adminTabSettings"])
+      expect(tab_settings["about-your-site/general"]["common"]).to include("title")
+    end
+
     it "skips them without the upcoming change or for non-staff" do
       SiteSetting.admin_new_navigation = false
-      expect(preloader.preloaded_data).not_to have_key("adminFeatures")
+      expect(preloader.preloaded_data.keys).not_to include("adminFeatures", "adminTabSettings")
 
       SiteSetting.admin_new_navigation = true
       preloader =

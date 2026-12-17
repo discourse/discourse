@@ -13,12 +13,8 @@ export function levelOptions() {
   }));
 }
 
-let homes;
 function settingHomes() {
-  if (homes) {
-    return homes;
-  }
-  homes = new Map();
+  const homes = new Map();
   for (const section of adminIaSections()) {
     for (const item of section.items) {
       for (const tab of item.tabs ?? []) {
@@ -63,13 +59,14 @@ export function tabFilter(key) {
 // limits the result to those settings (e.g. one tab's).
 export function groupAllSettings(settings, level = "all", names = null) {
   const groups = new Map();
+  const homes = settingHomes();
   let hiddenLegacy = 0;
 
   for (const setting of settings) {
     if (names && !names.has(setting.setting)) {
       continue;
     }
-    const home = settingHomes().get(setting.setting) ?? {
+    const home = homes.get(setting.setting) ?? {
       level: "advanced",
       title: i18n("admin.new_navigation.all_settings.no_other_home"),
       order: Infinity,

@@ -23,6 +23,31 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
+  it "places settings exactly on the new admin navigation's settings tabs" do
+    registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
+    item = nil
+    settings_tabs =
+      registry
+        .lines
+        .each_cons(2)
+        .filter_map do |line, following|
+          item = $1 if line =~ /^ {8}id: "(.+)"/
+          "#{item}/#{$1}" if line =~ /^ {12}id: "(.+)"/ && following.include?("hasSettings: true")
+        end
+
+    files = [site_setting_file, *Dir[Rails.root.join("plugins/*/config/settings.yml")]]
+    placed =
+      files.flat_map do |file|
+        YAML
+          .load_file(file, aliases: true)
+          .values
+          .grep(Hash)
+          .flat_map { |category| category.values.grep(Hash).filter_map { _1["admin_tab"] } }
+      end
+
+    expect(placed.uniq).to match_array(settings_tabs)
+  end
+
   it "has no duplicate keys" do
     duplicates = DuplicateKeyFinder.new.find_duplicates(site_setting_file)
     expect(duplicates).to be_empty

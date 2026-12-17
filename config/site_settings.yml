@@ -114,100 +114,139 @@ required:
     client: true
     default: "Discourse"
     area: "about"
+    admin_tab: about-your-site/general
+    admin_level: common
     localizable:
       max_length: 255
   site_description:
     default: ""
     area: "about"
+    admin_tab: about-your-site/general
+    admin_level: common
     localizable:
       max_length: 1000
   short_site_description:
     default: ""
     client: true
     area: "about"
+    admin_tab: about-your-site/general
+    admin_level: common
   contact_email:
     default: ""
     type: email
     area: "about|notifications|legal"
+    admin_tab: about-your-site/general
+    admin_level: common
     client: true
   contact_url:
     default: ""
     area: "about|legal"
+    admin_tab: about-your-site/general
+    admin_level: common
   notification_email:
     default: "noreply@unconfigured.discourse.org"
     type: email
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   site_contact_username:
     default: ""
     type: username
     area: "about"
+    admin_tab: about-your-site/general
+    admin_level: common
   site_contact_group_name:
     default: ""
     type: group
     area: "about"
+    admin_tab: about-your-site/general
   exclude_rel_nofollow_domains:
     client: true
     default: ""
     type: list
     list_type: simple
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   company_name:
     default: ""
     area: "about|legal"
+    admin_tab: about-your-site/general
+    admin_level: common
   company_url:
     default: ""
     area: "about|legal"
+    admin_tab: about-your-site/general
+    admin_level: common
 
 branding:
   logo:
     default: -5
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   logo_small:
     default: -6
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   digest_logo:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
   mobile_logo:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   logo_dark:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   logo_small_dark:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
   mobile_logo_dark:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
   large_icon:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   manifest_icon:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
   manifest_screenshots:
     type: list
     list_type: simple
     client: true
     default: ""
+    admin_tab: branding/logo
   favicon:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   apple_touch_icon:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
   generate_topic_og_image:
     default: false
     client: true
@@ -216,6 +255,8 @@ branding:
     default: ""
     client: true
     type: upload
+    admin_tab: branding/logo
+    admin_level: common
   twitter_summary_large_image:
     default: ""
     type: upload
@@ -224,38 +265,49 @@ branding:
     default: ""
     type: upload
     client: true
+    admin_tab: branding/logo
 
 basic:
   display_local_time_in_user_card:
     client: true
     default: false
     area: "localization"
+    admin_tab: localization/languages
   support_mixed_text_direction:
     client: true
     default: false
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
   categories_topics:
     default: 0
     validator: "CategoriesTopicsValidator"
     area: "interface"
+    admin_tab: interface-and-layout/settings
+    admin_level: common
   suggested_topics:
     client: true
     default: 5
     max: 2000
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   limit_suggested_to_category:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   suggested_topics_unread_max_days_old:
     default: 90
     min: 0
     max: 36500
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   suggested_topics_max_days_old:
     default: 365
     min: 7
     max: 36500
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   ga_version:
     type: enum
     default: v4_gtag
@@ -263,28 +315,38 @@ basic:
       - v3_analytics
       - v4_gtag
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   ga_universal_tracking_code:
     client: true
     default: ""
     regex: "^(UA|G)-[\\w-]+"
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   ga_universal_domain_name:
     client: true
     default: "auto"
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
   ga_universal_auto_link_domains:
     default: ""
     type: list
     list_type: simple
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
   gtm_container_id:
     client: true
     default: ""
     regex: "^GTM-"
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   google_site_verification_token:
     default: ""
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   top_menu:
     client: true
     refresh: true
@@ -295,6 +357,8 @@ basic:
     allow_any: false
     choices: "TopMenu.choices"
     area: "interface"
+    admin_tab: interface-and-layout/settings
+    admin_level: common
     upcoming_change_default_override:
       upcoming_change: "enable_unified_new"
       new_default: "latest|new|hot|categories"
@@ -305,11 +369,14 @@ basic:
     default: ""
     enum: "HomepageSiteSetting"
     area: "interface"
+    admin_tab: interface-and-layout/settings
+    admin_level: common
   custom_homepage_crawler_route:
     type: enum
     default: "latest"
     choices: "TopMenu.crawler_homepage_choices"
     area: "interface"
+    admin_tab: interface-and-layout/settings
   post_menu:
     client: true
     type: list
@@ -329,6 +396,7 @@ basic:
       - reply
       - addTranslation
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   post_menu_hidden_items:
     client: true
     type: list
@@ -346,6 +414,7 @@ basic:
       - reply
       - addTranslation
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   share_links:
     client: true
     type: list
@@ -357,10 +426,13 @@ basic:
       - facebook
       - email
     area: "sharing"
+    admin_tab: discussion/posting
+    admin_level: common
   allow_username_in_share_links:
     client: true
     default: true
     area: "sharing"
+    admin_tab: discussion/posting
   share_quote_visibility:
     client: true
     type: enum
@@ -370,6 +442,7 @@ basic:
       - anonymous
       - all
     area: "sharing"
+    admin_tab: discussion/posting
   share_quote_buttons:
     client: true
     type: list
@@ -381,22 +454,29 @@ basic:
       - facebook
       - email
     area: "sharing"
+    admin_tab: discussion/posting
   desktop_category_page_style:
     client: true
     enum: "CategoryPageStyle"
     default: "categories_boxes"
     area: "categories|interface"
+    admin_tab: discussion/categories
+    admin_level: common
   mobile_category_page_style:
     client: true
     enum: "MobileCategoryPageStyle"
     default: "categories_with_featured_topics"
     area: "categories|interface"
+    admin_tab: discussion/categories
+    admin_level: common
   category_colors:
     client: true
     type: list
     list_type: color
     default: "BF1E2E|F1592A|F7941D|9EB83B|3AB54A|12A89D|25AAE2|0E76BD|652D90|92278F|ED207B|8C6238|231F20|808281|B3B5B4|E45735"
     area: "categories|interface"
+    admin_tab: discussion/categories
+    admin_level: common
   max_category_nesting:
     client: true
     default: 2
@@ -407,6 +487,7 @@ basic:
   enable_direct_s3_uploads:
     client: true
     default: false
+    admin_tab: interface-and-layout/settings
   enable_upload_debug_mode:
     default: false
     hidden: true
@@ -418,14 +499,18 @@ basic:
     client: true
     default: 30
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   topics_per_period_in_top_summary:
     default: 20
     min: 1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   topics_per_period_in_top_page:
     default: 50
     min: 1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   top_page_default_timeframe:
     client: true
     default: "yearly"
@@ -438,22 +523,30 @@ basic:
       - weekly
       - daily
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   fixed_category_positions:
     client: true
     default: false
     area: "categories|interface"
+    admin_tab: discussion/categories
+    admin_level: common
   fixed_category_positions_on_create:
     client: true
     default: false
     area: "categories|interface"
+    admin_tab: discussion/categories
   enable_badges:
     client: true
     default: true
     area: "badges"
+    admin_tab: badges/settings
+    admin_level: common
   show_badges_in_post_header:
     client: true
     default: true
     area: "badges"
+    admin_tab: badges/settings
+    admin_level: common
   enable_badge_sql:
     client: true
     default: false
@@ -464,6 +557,8 @@ basic:
     min: 0
     max: 6
     area: "badges"
+    admin_tab: badges/settings
+    admin_level: common
   whispers_allowed_groups:
     type: group_list
     list_type: compact
@@ -472,6 +567,8 @@ basic:
     refresh: true
     disallowed_groups: "0|4|5"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
     upcoming_change_default_override:
       upcoming_change: "update_whispers_allowed_groups_default"
       new_default: "3"
@@ -484,27 +581,36 @@ basic:
     disallowed_groups: "4"
     mandatory_values: "1|2" # auto groups admins & moderators
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   push_notifications_prompt:
     default: true
     client: true
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
   push_notifications_icon:
     default: ""
     type: upload
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
   enable_desktop_push_notifications:
     default: true
     client: true
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
   push_notification_time_window_mins:
     default: 1
     min: 0
     area: "notifications"
+    admin_tab: notifications/settings
   push_notification_trusted_hosts:
     default: "fcm.googleapis.com|updates.push.services.mozilla.com|push.apple.com|notify.windows.com"
     type: host_list
     list_type: simple
     area: "notifications"
+    admin_tab: notifications/settings
   push_notification_localization_max_wait_mins:
     default: 3
     min: 0
@@ -512,6 +618,8 @@ basic:
   short_title:
     default: ""
     max: 12
+    admin_tab: interface-and-layout/settings
+    admin_level: common
   vapid_public_key_bytes:
     default: ""
     client: true
@@ -532,6 +640,8 @@ basic:
     type: list
     list_type: font
     area: "fonts"
+    admin_tab: branding/fonts
+    admin_level: common
     allow_any: false
     client: true
   heading_font:
@@ -541,19 +651,25 @@ basic:
     type: list
     list_type: font
     area: "fonts"
+    admin_tab: branding/fonts
+    admin_level: common
     allow_any: false
     client: true
   enable_sitemap:
     default: true
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
+    admin_level: common
   sitemap_page_size:
     default: 10000
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
   enable_user_tips:
     client: true
     default: false
     refresh: true
     area: "users"
+    admin_tab: users/settings
   page_loading_indicator:
     client: true
     type: enum
@@ -562,26 +678,31 @@ basic:
       - spinner
       - slider
     area: "navigation"
+    admin_tab: navigation/settings
   show_user_menu_avatars:
     client: true
     default: false
     area: "interface"
+    admin_tab: interface-and-layout/settings
   about_page_hidden_groups:
     default: ""
     type: group_list
     disallowed_groups: "0|4|5"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   about_page_extra_groups:
     client: true
     default: ""
     type: group_list
     disallowed_groups: "4"
     area: "about"
+    admin_tab: about-your-site/general
   about_page_extra_groups_initial_members:
     client: true
     default: 6
     type: integer
     area: "about"
+    admin_tab: about-your-site/general
   about_page_extra_groups_order:
     client: true
     default: "alphabetically"
@@ -591,15 +712,18 @@ basic:
       - "order of creation"
       - "order of theme setting"
     area: "about"
+    admin_tab: about-your-site/general
   about_page_extra_groups_show_description:
     client: true
     default: false
     type: bool
     area: "about"
+    admin_tab: about-your-site/general
   adobe_analytics_tags_url:
     default: ""
     regex: "assets.adobedtm.com"
     area: "analytics"
+    admin_tab: tracking-and-seo/analytics
   extended_site_description:
     default: ""
     max: 10_000
@@ -660,6 +784,8 @@ basic:
     enum: "InterfaceColorSelectorSetting"
     default: "disabled"
     area: "interface"
+    admin_tab: interface-and-layout/settings
+    admin_level: common
   promote_upcoming_changes_on_status:
     default: "beta"
     type: enum
@@ -680,27 +806,38 @@ login:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   must_approve_users:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   invite_only:
     refresh: true
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   invite_code:
     default: ""
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   enable_local_logins:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   enable_local_logins_via_email:
     client: true
     default: true
     validator: "EnableLocalLoginsViaEmailValidator"
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   enable_local_logins_via_code:
     client: true
     default: false
@@ -721,6 +858,7 @@ login:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
     depends_on:
       - enable_local_logins_via_code
   random_username_adjectives:
@@ -728,6 +866,7 @@ login:
     list_type: compact
     default: "agile|amber|azure|bold|brave|breezy|bright|calm|candid|cheery|civic|clever|cosmic|crisp|curious|daring|deft|eager|earnest|fabled|gentle|golden|happy|hardy|hearty|humble|jolly|keen|kind|lively|lucid|lunar|mellow|merry|mighty|nimble|noble|plucky|proud|quick|quiet|rapid|rustic|silent|silver|smart|snappy|solar|stellar|sunny|swift|tidy|upbeat|valiant|vivid|warm|witty|zesty"
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
     validator: "RandomUsernameWordListValidator"
     depends_on:
       - enable_random_usernames
@@ -736,6 +875,7 @@ login:
     list_type: compact
     default: "acorn|badger|beacon|bison|breeze|brook|canyon|cedar|comet|condor|coral|cougar|coyote|crane|cricket|dolphin|ember|falcon|fern|finch|fjord|fox|gecko|glacier|harbor|heron|hawk|ibis|jaguar|lagoon|lark|lemur|lynx|maple|marmot|meadow|meteor|nebula|newt|orca|osprey|otter|owl|panda|pebble|penguin|pine|prairie|puffin|quokka|raven|reef|river|sequoia|sparrow|summit|tundra|walrus|willow|wren|zephyr"
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
     validator: "RandomUsernameWordListValidator"
     depends_on:
       - enable_random_usernames
@@ -747,18 +887,25 @@ login:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   allow_new_registrations:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   enable_signup_cta:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   enable_discourse_id:
     default: false
     validator: "EnableDiscourseIdValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: common
   discourse_id_client_id:
     default: ""
     hidden: true
@@ -776,13 +923,19 @@ login:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_client_id:
     default: ""
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_client_secret:
     default: ""
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_prompt:
     default: ""
     type: list
@@ -792,137 +945,194 @@ login:
       - "consent"
       - "select_account"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_hd:
     default: ""
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_hd_groups_service_account_admin_email:
     default: ""
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_hd_groups_service_account_json:
     default: ""
     textarea: true
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_hd_groups:
     default: false
     validator: GoogleOauth2HdGroupsValidator
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_hd_groups_allowed:
     default: ""
     type: list
     list_type: simple
     validator: GoogleOauth2HdGroupsAllowedValidator
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   google_oauth2_verbose_logging:
     default: false
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   enable_twitter_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   twitter_consumer_key:
     default: ""
     regex: "^[\\w+-]+$"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   twitter_consumer_secret:
     default: ""
     regex: "^[\\w+-]+$"
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   enable_facebook_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   facebook_app_id:
     client: true
     default: ""
     regex: "^\\d+$"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   facebook_app_secret:
     default: ""
     regex: "^[a-f0-9]+$"
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   enable_github_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   github_client_id:
     default: ""
     regex: "^[a-zA-Z0-9\\.]+$"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   github_client_secret:
     default: ""
     regex: "^[a-f0-9]+$"
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   enable_discord_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   discord_client_id:
     default: ""
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   discord_secret:
     default: ""
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   discord_trusted_guilds:
     default: ""
     type: list
     list_type: simple
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   enable_linkedin_oidc_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   linkedin_oidc_client_id:
     default: ""
     regex: "^[a-z0-9]+$"
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   linkedin_oidc_client_secret:
     default: ""
     regex: "^[a-zA-Z0-9_=\\.]+$"
     secret: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
+    admin_level: form
   auth_skip_create_confirm:
     default: false
     client: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_immediately:
     default: true
     client: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_overrides_email:
     default: false
     validator: "SsoOverridesEmailValidator"
     client: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_overrides_username:
     default: false
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_overrides_avatar:
     default: false
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_overrides_name:
     default: false
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   auth_require_interaction:
     default: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   enable_discourse_connect:
     client: true
     default: false
     validator: "EnableSsoValidator"
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_allowed_redirect_domains:
     default: ""
     type: list
     list_type: simple
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   verbose_discourse_connect_logging:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   verbose_upload_logging:
     hidden: true
     default: false
@@ -936,35 +1146,48 @@ login:
     default: ""
     regex: '^https?:\/\/.+[^\/]$'
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_secret:
     default: ""
     secret: true
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_overrides_groups:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_overrides_bio:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_overrides_avatar:
     default: false
     client: true
     area: "authenticators"
+    admin_tab: login-and-authentication/social-logins
   discourse_connect_overrides_profile_background:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_overrides_location:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_overrides_website:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_overrides_card_background:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_not_approved_url:
     default: ""
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   discourse_connect_csrf_protection:
     default: true
     hidden: true
@@ -972,6 +1195,8 @@ login:
   enable_discourse_connect_provider:
     default: false
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_provider_secrets:
     default: ""
     type: list
@@ -981,6 +1206,8 @@ login:
       key: "sso_provider.key_placeholder"
       value: "sso_provider.value_placeholder"
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
+    admin_level: common
   discourse_connect_provider_claims:
     default: "name|email|admin|moderator|groups|avatar_url|profile_background_url|card_background_url"
     type: list
@@ -996,62 +1223,79 @@ login:
       - profile_background_url
       - card_background_url
     area: "discourseconnect"
+    admin_tab: login-and-authentication/discourseconnect
   blocked_email_domains:
     default: "mailinator.com"
     type: host_list
     list_type: simple
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   allowed_email_domains:
     default: ""
     type: host_list
     list_type: simple
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   normalize_emails:
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   auto_approve_email_domains:
     default: ""
     type: host_list
     list_type: simple
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   hide_email_address_taken:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   log_out_strict:
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   pending_users_reminder_delay_minutes:
     min: -1
     default: 480
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
     upcoming_change_default_override:
       upcoming_change: "update_pending_users_reminder_default"
       new_default: 30
   persistent_sessions:
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   maximum_session_age:
     default: 1440
     min: 1
     max: 175200
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   show_signup_form_email_instructions:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   show_signup_form_username_instructions:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   show_signup_form_full_name_instructions:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   show_signup_form_password_instructions:
     client: true
     default: false
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
 
 users:
   min_username_length:
@@ -1059,16 +1303,21 @@ users:
     default: 3
     validator: "MinUsernameLengthValidator"
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   max_username_length:
     client: true
     default: 20
     validator: "MaxUsernameLengthValidator"
     area: "users"
+    admin_tab: users/settings
   unicode_usernames:
     default: false
     client: true
     validator: "UnicodeUsernameValidator"
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
   allowed_unicode_username_characters:
     validator: "UnicodeUsernameAllowlistValidator"
     default: ""
@@ -1081,59 +1330,77 @@ users:
       zh_CN: '\p{Han}'
       zh_TW: '\p{Han}'
     area: "localization"
+    admin_tab: localization/languages
   reserved_usernames:
     type: list
     list_type: compact
     default: "admin|moderator|administrator|mod|sys|system|community|info|you|name|username|user|nickname|discourse|discourseorg|discourseforum|support|all|here|random-username"
     mandatory_values: "admin|moderator|administrator|mod|sys|system|you|name|username|user|nickname|discourse|discourseorg|discourseforum|all|here|random-username"
     area: "users"
+    admin_tab: users/settings
   min_password_length:
     client: true
     default: 10
     min: 8
     max: 500
     requires_confirmation: "simple"
+    admin_tab: users/settings
+    admin_level: common
   min_admin_password_length:
     client: true
     default: 15
     min: 8
     max: 500
     requires_confirmation: "simple"
+    admin_tab: users/settings
   password_unique_characters:
     default: 6
     min: 1
     max: 10
     requires_confirmation: "simple"
     area: "users"
+    admin_tab: users/settings
   block_common_passwords:
     default: true
     requires_confirmation: "simple"
     area: "users"
+    admin_tab: users/settings
   username_change_period:
     default: 3
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   email_editable:
     client: true
     default: true
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   logout_redirect:
     client: true
     default: ""
     area: "users"
+    admin_tab: users/settings
   full_name_requirement:
     type: enum
     default: hidden_at_signup
     enum: "FullNameRequirement"
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   enable_names:
     client: true
     default: true
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   invite_expiry_days:
     default: 90
     client: true
     max: 36500
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   invites_per_page:
     client: true
     default: 40
@@ -1142,27 +1409,33 @@ users:
     client: true
     default: 60
     area: "users"
+    admin_tab: users/settings
   delete_all_posts_max:
     client: true
     default: 15
     min: 1
     area: "users"
+    admin_tab: users/settings
   delete_all_posts_background_threshold:
     client: true
     default: 200
     min: 1
     area: "users"
+    admin_tab: users/settings
   delete_user_self_max_post_count:
     default: 1
     min: -1
     area: "users"
+    admin_tab: users/settings
   redirect_users_to_top_page:
     default: true
     area: "users"
+    admin_tab: users/settings
   prioritize_username_in_ux:
     client: true
     default: true
     area: "users"
+    admin_tab: users/settings
   prioritize_full_name_in_ux:
     client: true
     default: false
@@ -1172,24 +1445,30 @@ users:
     default: 48
     min: 1
     area: "users"
+    admin_tab: users/settings
   purge_unactivated_users_grace_period_days:
     default: 14
     max: 36500
     area: "users"
+    admin_tab: users/settings
   public_user_custom_fields:
     type: list
     list_type: simple
     default: ""
     area: "users"
+    admin_tab: users/settings
   staff_user_custom_fields:
     type: list
     list_type: simple
     default: ""
     area: "users"
+    admin_tab: users/settings
   enable_user_directory:
     client: true
     default: true
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   directory_hourly_refresh_max_users:
     default: 100
     hidden: true
@@ -1201,9 +1480,12 @@ users:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   allow_likes_in_anonymous_mode:
     default: false
     client: true
+    admin_tab: users/settings
   anonymous_posting_allowed_groups:
     default: "1|2|11" # auto group admins, moderators and trust_level_1
     type: group_list
@@ -1212,37 +1494,47 @@ users:
     disallowed_groups: "4"
     validator: "AtLeastOneGroupValidator"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   anonymous_account_duration_minutes:
     default: 10080
     max: 99000
     area: "users"
+    admin_tab: users/settings
   allow_users_to_hide_profile:
     default: true
     client: true
     area: "users"
+    admin_tab: users/settings
   hide_user_profiles_from_public:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
   hide_new_user_profiles:
     default: true
     area: "users"
+    admin_tab: users/settings
   allow_featured_topic_on_user_profiles:
     default: true
     client: true
     area: "users"
+    admin_tab: users/settings
   show_inactive_accounts:
     default: false
     area: "users"
+    admin_tab: users/settings
   allowed_user_website_domains:
     default: ""
     type: list
     list_type: simple
     area: "users"
+    admin_tab: users/settings
   hide_suspension_reasons:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
     upcoming_change_default_override:
       upcoming_change: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons"
       new_default: true
@@ -1250,38 +1542,45 @@ users:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
     upcoming_change_default_override:
       upcoming_change: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons"
       new_default: true
   log_personal_messages_views:
     default: false
     area: "users"
+    admin_tab: users/settings
   ignored_users_count_message_threshold:
     default: 5
     client: true
     min: 1
     area: "users"
+    admin_tab: users/settings
   ignored_users_message_gap_days:
     default: 365
     client: true
     min: 1
     max: 36500
     area: "users"
+    admin_tab: users/settings
   clean_up_inactive_users_after_days:
     default: 0
     min: 0
     max: 36500
     area: "users"
+    admin_tab: users/settings
     requires_confirmation: "simple"
   clean_up_unused_staged_users_after_days:
     default: 365
     min: 0
     max: 36500
     area: "users"
+    admin_tab: users/settings
   user_selected_primary_groups:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
   max_notifications_per_user:
     default: 10000
     hidden: true
@@ -1291,6 +1590,7 @@ users:
     default: true
     client: true
     area: "users"
+    admin_tab: users/settings
   gravatar_name:
     default: Gravatar
     client: true
@@ -1312,31 +1612,43 @@ users:
   use_email_for_username_and_name_suggestions:
     default: false
     area: "users"
+    admin_tab: users/settings
   use_name_for_username_suggestions:
     default: true
     area: "users"
+    admin_tab: users/settings
   hide_user_activity_tab:
     default: false
     client: true
     area: "users"
+    admin_tab: users/settings
   delete_associated_accounts_on_password_reset:
     default: false
     area: "users"
+    admin_tab: users/settings
   enable_user_status:
     client: true
     default: false
     area: "users"
+    admin_tab: users/settings
+    admin_level: common
 
 groups:
   enable_group_directory:
     client: true
     default: true
+    admin_tab: groups/settings
+    admin_level: common
   group_in_subject:
     default: false
+    admin_tab: groups/settings
+    admin_level: common
   enable_category_group_moderation:
     client: true
     default: false
     area: "group_permissions|categories"
+    admin_tab: groups/group-permissions
+    admin_level: common
   max_automatic_membership_email_domains:
     default: 50
     hidden: true
@@ -1351,6 +1663,8 @@ posting:
       zh_CN: 8
       zh_TW: 8
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   min_first_post_length:
     client: true
     min: 1
@@ -1360,10 +1674,12 @@ posting:
       zh_CN: 8
       zh_TW: 8
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   prevent_uploads_only_posts:
     client: true
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   min_personal_message_post_length:
     client: true
     min: 1
@@ -1373,15 +1689,20 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_post_length:
     client: true
     default: 32000
     max: 150000
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   topic_featured_link_enabled:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   body_min_entropy:
     default: 7
     locale_default:
@@ -1389,10 +1710,13 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   min_topic_views_for_delete_confirm:
     client: true
     default: 5000
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   min_topic_title_length:
     client: true
     default: 15
@@ -1402,12 +1726,16 @@ posting:
       zh_CN: 6
       zh_TW: 6
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   max_topic_title_length:
     client: true
     default: 255
     min: 5
     max: 255
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   title_min_entropy:
     default: 10
     locale_default:
@@ -1415,18 +1743,24 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   allow_uppercase_posts:
     default: false
     locale_default:
       ja: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   max_consecutive_replies:
     default: 3
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_filtered_replies_view:
     default: false
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   title_prettify:
     default: true
     locale_default:
@@ -1434,34 +1768,46 @@ posting:
       zh_CN: false
       zh_TW: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   title_remove_extraneous_space:
     default: false
     locale_default:
       en: true
       en_GB: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   title_fancy_entities:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   min_personal_message_title_length:
     client: true
     default: 2
     min: 1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_emojis_in_title:
     default: 1
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
+    admin_level: common
   default_emoji_reactions:
     type: emoji_list
     default: +1|heart|tada
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   allow_uncategorized_topics:
     client: true
     default: false
     refresh: true
     validator: "AllowUncategorizedTopicsValidator"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   remove_and_replace_uncategorized:
     default: false
     client: true
@@ -1478,6 +1824,7 @@ posting:
     type: enum
     enum: "DuplicateTopicTitlesSiteSetting"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   allow_duplicate_topic_titles:
     default: false
     hidden: true
@@ -1492,9 +1839,12 @@ posting:
       zh_CN: 4
       zh_TW: 4
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   enable_system_message_replies:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   personal_message_enabled_groups:
     default: "1|2|11" # auto group admins, moderators, trust_level_1
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1503,22 +1853,29 @@ posting:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   editing_grace_period:
     default: 300
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   editing_grace_period_max_diff:
     default: 100
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   editing_grace_period_max_diff_high_trust:
     default: 400
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   staff_edit_locks_post:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   shared_drafts_category:
     type: category
     default: ""
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   shared_drafts_allowed_groups:
     default: "1|2" # auto group admins and moderators
     type: group_list
@@ -1527,42 +1884,56 @@ posting:
     disallowed_groups: "4"
     validator: "AtLeastOneGroupValidator"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   post_edit_time_limit:
     default: 1440
     max: 10080
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   tl2_post_edit_time_limit:
     default: 43200
     max: 525600
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   edit_history_visible_to_public:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   delete_removed_posts_after:
     client: true
     default: 24
     max: 876000
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   notify_users_after_responses_deleted_on_flagged_post:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_ai_content_labelling_in_composer:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   traditional_markdown_linebreaks:
     client: true
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_markdown_typographer:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   enable_markdown_linkify:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   markdown_linkify_tlds:
     client: true
     type: list
@@ -1570,6 +1941,7 @@ posting:
     list_type: compact
     validator: "MarkdownLinkifyTldsValidator"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   markdown_typographer_quotation_marks:
     client: true
     type: list
@@ -1581,56 +1953,79 @@ posting:
       cs: "„|“|‚|‘"
       fr: "«\xA0|\xA0»|‹\xA0|\xA0›"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   suppress_reply_directly_below:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   suppress_reply_directly_above:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   suppress_reply_when_quoting:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   remove_full_quote:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_reply_history:
     default: 1
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   post_undo_action_window_mins:
     default: 10
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_mentions:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   max_mentions_per_post:
     default: 10
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
   max_quotes_per_post:
     default: 50
     min: 0
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_users_notified_per_group_mention:
     default: 100
     client: true
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
   newuser_max_replies_per_topic:
     default: 3
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   newuser_max_mentions_per_post:
     default: 2
     area: "notifications"
+    admin_tab: notifications/settings
   here_mention:
     default: "here"
     validator: "NotUsernameValidator"
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   max_here_mentioned:
     default: 10
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   here_mention_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1639,6 +2034,8 @@ posting:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   title_max_word_length:
     default: 30
     locale_default:
@@ -1647,21 +2044,26 @@ posting:
       zh_CN: 50
       zh_TW: 50
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   allowed_link_domains:
     default: ""
     type: list
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   newuser_max_links:
     default: 2
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   newuser_max_embedded_media:
     client: true
     default: 5
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   newuser_max_attachments:
     client: true
     default: 0
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   post_excerpt_maxlength:
     default: 300
     max: 1000
@@ -1670,6 +2072,7 @@ posting:
       zh_CN: 120
       zh_TW: 120
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   topic_excerpt_maxlength:
     default: 220
     max: 1000
@@ -1678,10 +2081,12 @@ posting:
       zh_CN: 120
       zh_TW: 120
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   default_subcategory_on_read_only_category:
     client: true
     default: false
     area: "posts_and_topics|categories"
+    admin_tab: discussion/posting
   hide_disabled_create_topic_button:
     client: true
     default: false
@@ -1690,27 +2095,36 @@ posting:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   show_pinned_excerpt_desktop:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   display_name_on_posts:
     client: true
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   show_time_gap_days:
     default: 7
     max: 36500
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
   default_code_lang:
     client: true
     default: "auto"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   autohighlight_all_code:
     client: true
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   highlighted_languages:
     default: "bash|c|cpp|csharp|css|diff|go|graphql|ini|java|javascript|json|kotlin|lua|makefile|markdown|objectivec|perl|php|php-template|plaintext|python|python-repl|r|ruby|rust|scss|shell|sql|swift|typescript|xml|yaml|wasm"
     choices: "HighlightJs.languages"
@@ -1718,6 +2132,7 @@ posting:
     client: true
     list_type: compact
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   show_copy_button_on_codeblocks:
     client: true
     default: true
@@ -1725,25 +2140,33 @@ posting:
   delete_old_hidden_posts:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_emoji:
     default: true
     client: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
+    admin_level: common
   enable_emoji_shortcuts:
     default: true
     client: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
+    admin_level: common
   emoji_set:
     default: "twitter"
     client: true
     enum: "EmojiSetSiteSetting"
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
+    admin_level: common
   emoji_autocomplete_min_chars:
     client: true
     default: 0
     locale_default:
       fr: 1
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
   enable_inline_emoji_translation:
     client: true
     default: false
@@ -1753,12 +2176,15 @@ posting:
       ja: true
       ko: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
   emoji_deny_list:
     type: emoji_list
     default: ""
     client: true
     refresh: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
+    admin_level: common
   emoji_picker_pinned_groups:
     type: list
     list_type: simple
@@ -1768,18 +2194,25 @@ posting:
     refresh: true
     validator: "EmojiPickerPinnedGroupsValidator"
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
   enable_gifs:
     default: false
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
   klipy_api_key:
     default: ""
     secret: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
   klipy_file_detail:
     default: "webp"
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
     type: enum
     choices:
       - webp
@@ -1788,6 +2221,8 @@ posting:
     default: "high"
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
     type: enum
     choices:
       - high
@@ -1798,22 +2233,31 @@ posting:
     default: "US"
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
   klipy_locale:
     default: "en_US"
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
   klipy_limit_infinite_search_results:
     default: false
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
   klipy_max_results_limit:
     default: 240
     client: true
     area: "gifs"
+    admin_tab: emoji-and-reactions/gifs
+    admin_level: common
     min: 24
   approve_post_count:
     default: 0
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   approve_unless_allowed_groups:
     default: "1|2|10" # auto groups admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1822,6 +2266,7 @@ posting:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   approve_new_topics_unless_allowed_groups:
     default: "1|2|10" # auto groups admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1830,24 +2275,32 @@ posting:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   approve_suspect_users:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   approve_unless_staged:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   notify_about_queued_posts_after:
     type: float
     default: 24
     min: 0
     area: "notifications"
+    admin_tab: notifications/settings
   auto_close_messages_post_count:
     default: 500
+    admin_tab: discussion/posting
   auto_close_topics_post_count:
     default: 10000
+    admin_tab: discussion/posting
+    admin_level: common
   auto_close_topics_create_linked_topic:
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   code_formatting_style:
     client: true
     type: enum
@@ -1856,67 +2309,88 @@ posting:
       - code-fences
       - 4-spaces-indent
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   embed_any_origin:
     default: false
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
+    admin_level: common
   embed_topics_list:
     default: false
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
+    admin_level: common
   embed_set_canonical_url:
     default: false
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
+    admin_level: common
   embed_unlisted:
     default: false
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   import_embed_unlisted:
     default: true
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   embed_truncate:
     default: true
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
+    admin_level: common
   embed_support_markdown:
     default: false
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   allowed_embed_selectors:
     default: ""
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   allowed_href_schemes:
     client: true
     default: ""
     type: list
     list_type: compact
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_allowed_message_recipients:
     default: 30
     min: 1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   disable_watched_word_checking_in_user_fields:
     hidden: true
     default: false
   watched_words_regular_expressions:
     client: true
     default: false
+    admin_tab: discussion/posting
   enable_fast_edit:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   old_post_notice_days:
     default: 14
     max: 36500
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   new_user_notice_tl:
     default: 2
     enum: "TrustLevelSetting"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   returning_user_notice_tl:
     default: 2
     enum: "TrustLevelSetting"
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   returning_users_days:
     default: 120
     max: 36500
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   skip_review_media_groups:
     default: "1|2|10" # auto groups admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1925,22 +2399,29 @@ posting:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   blur_tl0_flagged_posts_media:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   enable_page_publishing:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   show_published_pages_login_required:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   skip_auto_delete_reply_likes:
     default: 5
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   review_every_post:
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   max_draft_length:
     default: 150_000
     max: 150_000
@@ -1953,6 +2434,7 @@ posting:
     min: 5
     max: 255
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -1960,6 +2442,7 @@ posting:
     default: 5000
     max: 150000
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -1967,6 +2450,7 @@ posting:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -1987,10 +2471,14 @@ content_localization:
     requires_confirmation: "simple"
     validator: "AllowedUserLocalesValidator"
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
   content_localization_enabled:
     client: true
     default: false
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
   content_localization_supported_locales:
     default: ""
     type: list
@@ -1999,6 +2487,8 @@ content_localization:
     allow_any: false
     enum: "LocaleSiteSetting"
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
     validator: "ContentLocalizationLocalesValidator"
   content_localization_language_switcher:
     type: enum
@@ -2010,6 +2500,8 @@ content_localization:
     client: true
     refresh: true
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
     validator: "LanguageSwitcherSettingValidator"
     depends_on:
       - "content_localization_enabled"
@@ -2021,10 +2513,12 @@ content_localization:
     default: "1|2" # admin, moderator
     disallowed_groups: "4"
     area: "localization"
+    admin_tab: localization/languages
   content_localization_allow_author_localization:
     default: true
     client: true
     area: "localization"
+    admin_tab: localization/languages
   content_localization_max_locales:
     default: 10
     client: true
@@ -2033,15 +2527,19 @@ content_localization:
   content_localization_crawler_param:
     default: false
     area: "localization"
+    admin_tab: localization/languages
     validator: "ContentLocalizationCrawlerParamValidator"
   content_localization_use_default_locale_when_unsupported:
     default: true
     area: "localization"
+    admin_tab: localization/languages
   set_locale_from_accept_language_header:
     default: false
     client: true
     validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
+    admin_tab: localization/languages
+    admin_level: common
     depends_on:
       - "allowed_user_locales"
   set_locale_from_cookie:
@@ -2049,6 +2547,7 @@ content_localization:
     client: true
     validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
+    admin_tab: localization/languages
     depends_on:
       - "allowed_user_locales"
   set_locale_from_param:
@@ -2056,6 +2555,7 @@ content_localization:
     client: true
     validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
+    admin_tab: localization/languages
     depends_on:
       - "allowed_user_locales"
 
@@ -2064,10 +2564,13 @@ nested_replies:
     default: false
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: common
   nested_replies_default:
     default: false
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2075,6 +2578,7 @@ nested_replies:
     default: false
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2196,6 +2700,7 @@ nested_replies:
       - new
       - old
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2206,6 +2711,7 @@ nested_replies:
     min: 1
     max: 10
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2213,6 +2719,7 @@ nested_replies:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2231,12 +2738,15 @@ email:
     default: 10
     client: true
     area: "email"
+    admin_tab: email-settings/settings
   personal_email_time_window_seconds:
     default: 20
     area: "email"
+    admin_tab: email-settings/settings
   email_posts_context:
     default: 5
     area: "email"
+    admin_tab: email-settings/settings
   digest_min_excerpt_length:
     default: 100
     locale_default:
@@ -2244,40 +2754,51 @@ email:
       zh_CN: 50
       zh_TW: 50
     area: "email"
+    admin_tab: email-settings/settings
   digest_topics:
     default: 5
     min: 1
     max: 20
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   digest_posts:
     default: 5
     min: 0
     max: 20
     area: "email"
+    admin_tab: email-settings/settings
   digest_other_topics:
     default: 5
     min: 0
     max: 20
     area: "email"
+    admin_tab: email-settings/settings
   suppress_digest_email_after_days:
     default: 180
     max: 36500
     area: "email"
+    admin_tab: email-settings/settings
   digest_suppress_categories:
     type: category_list
     default: ""
     area: "email|categories"
+    admin_tab: email-settings/settings
   digest_suppress_tags:
     type: tag_list
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
   disable_digest_emails:
     default: false
     client: true
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   apply_custom_styles_to_digest:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   enable_email_theme_header_and_footer:
     default: false
     client: true
@@ -2292,67 +2813,105 @@ email:
     default: "#2F70AC"
     validator: "CssColorValidator"
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   email_accent_fg_color:
     type: color
     default: "#FFFFFF"
     validator: "CssColorValidator"
     area: "email"
+    admin_tab: email-settings/settings
   email_link_color:
     type: color
     default: "#006699"
     validator: "CssColorValidator"
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   show_topic_featured_link_in_digest:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   email_custom_headers:
     default: "Auto-Submitted: auto-generated"
     area: "email"
+    admin_tab: email-settings/settings
   email_subject:
     default: "[%{site_name}] %{optional_pm}%{optional_cat}%{topic_title}"
     area: "email"
+    admin_tab: email-settings/settings
   simple_email_subject:
     default: false
     client: true
+    admin_tab: email-settings/settings
   reply_by_email_enabled:
     default: false
     validator: "ReplyByEmailEnabledValidator"
+    admin_tab: email-settings/settings
+    admin_level: common
   reply_by_email_address:
     default: ""
     validator: "ReplyByEmailAddressValidator"
+    admin_tab: email-settings/settings
+    admin_level: common
   alternative_reply_by_email_addresses:
     default: ""
     validator: "AlternativeReplyByEmailAddressesValidator"
     area: "email"
+    admin_tab: email-settings/settings
   find_related_post_with_key:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: legacy
   manual_polling_enabled:
     default: false
+    admin_tab: email-settings/settings
   pop3_polling_enabled:
     default: false
     validator: "POP3PollingEnabledSettingValidator"
-  pop3_polling_ssl: true
-  pop3_polling_openssl_verify: true
-  pop3_polling_period_mins: 5
-  pop3_polling_host: ""
-  pop3_polling_port: 995
-  pop3_polling_username: ""
+    admin_tab: email-settings/settings
+  pop3_polling_ssl:
+    default: true
+    admin_tab: email-settings/settings
+  pop3_polling_openssl_verify:
+    default: true
+    admin_tab: email-settings/settings
+  pop3_polling_period_mins:
+    default: 5
+    admin_tab: email-settings/settings
+  pop3_polling_host:
+    default: ""
+    admin_tab: email-settings/settings
+  pop3_polling_port:
+    default: 995
+    admin_tab: email-settings/settings
+  pop3_polling_username:
+    default: ""
+    admin_tab: email-settings/settings
   pop3_polling_password:
     default: ""
     secret: true
-  pop3_polling_delete_from_server: true
-  log_mail_processing_failures: false
+    admin_tab: email-settings/settings
+  pop3_polling_delete_from_server:
+    default: true
+    admin_tab: email-settings/settings
+  log_mail_processing_failures:
+    default: false
+    admin_tab: email-settings/settings
   incoming_email_prefer_html:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   strip_incoming_email_lines:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   email_in:
     default: false
     client: true
     area: "email"
+    admin_tab: email-settings/settings
   email_in_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2361,9 +2920,11 @@ email:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   email_in_authserv_id:
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
   email_in_spam_header:
     type: enum
     default: "none"
@@ -2373,15 +2934,21 @@ email:
       - X-Spam-Status
       - X-SES-Spam-Verdict
     area: "email"
+    admin_tab: email-settings/settings
   enable_smtp:
     default: false
     client: true
+    admin_tab: email-settings/settings
   email_prefix:
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   email_site_title:
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   disable_emails:
     client: true
     type: enum
@@ -2391,92 +2958,122 @@ email:
       - "yes"
       - "non-staff"
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   strip_images_from_short_emails:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: legacy
   short_email_length:
     default: 2800
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: legacy
   display_name_on_email_from:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   unsubscribe_via_email:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   unsubscribe_via_email_footer:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   disallow_reply_by_email_after_days:
     default: 90
     max: 36500
     area: "email"
+    admin_tab: email-settings/settings
   delete_email_logs_after_days:
     default: 90
     max: 36500
     area: "email"
+    admin_tab: email-settings/settings
   max_emails_per_day_per_user:
     default: 100
     area: "email"
+    admin_tab: email-settings/settings
+    admin_level: common
   enable_staged_users:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   email_in_allow_system_user_fallback:
     default: false
     hidden: true
   maximum_staged_users_per_email:
     default: 10
     area: "email"
+    admin_tab: email-settings/settings
   maximum_recipients_per_new_group_email:
     default: 10
     min: 1
     area: "email"
+    admin_tab: email-settings/settings
   auto_generated_allowlist:
     default: ""
     type: list
     list_type: simple
     area: "email"
+    admin_tab: email-settings/settings
   block_auto_generated_emails:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   ignore_by_title:
     type: list
     list_type: simple
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
   ignore_by_title_regex:
     default: ""
     area: "email"
+    admin_tab: email-settings/settings
   mailgun_api_key:
     default: ""
     regex: '^((key-)?\h{32}|\h{32}-\h{8}-\h{8})$'
     secret: true
+    admin_tab: email-settings/settings
   sendgrid_verification_key:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   aws_sns_topic_arn_allowlist:
     default: ""
     type: list
     list_type: simple
+    admin_tab: email-settings/settings
   mailjet_webhook_token:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   mailpace_webhook_token:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   mandrill_authentication_key:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   postmark_webhook_token:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   sparkpost_webhook_token:
     default: ""
     secret: true
+    admin_tab: email-settings/settings
   bounce_score_threshold:
     client: true
     default: 4
     min: 1
     area: "email"
+    admin_tab: email-settings/settings
   bounce_score_erode_on_send:
     default: 0.1
     hidden: true
@@ -2484,24 +3081,29 @@ email:
     default: 1
     min: 1
     area: "email"
+    admin_tab: email-settings/settings
   hard_bounce_score:
     default: 2
     min: 2
     area: "email"
+    admin_tab: email-settings/settings
   reset_bounce_score_after_days:
     default: 30
     max: 36500
     area: "email"
+    admin_tab: email-settings/settings
   blocked_attachment_content_types:
     type: list
     default: "pkcs7|x-vcard|pgp-keys|pgp-signature"
     list_type: compact
     area: "email"
+    admin_tab: email-settings/settings
   blocked_attachment_filenames:
     type: list
     default: "smime.p7s|signature.asc|winmail.dat"
     list_type: compact
     area: "email"
+    admin_tab: email-settings/settings
   forwarded_emails_behaviour:
     type: enum
     default: hide
@@ -2510,15 +3112,19 @@ email:
       - quote
       - create_replies
     area: "email"
+    admin_tab: email-settings/settings
   always_show_trimmed_content:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   trim_incoming_emails:
     default: true
     area: "email"
+    admin_tab: email-settings/settings
   private_email:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   email_custom_template:
     default: ""
     hidden: true
@@ -2533,19 +3139,24 @@ email:
     max: 51200
     type: file_size_restriction
     area: "email"
+    admin_tab: email-settings/settings
   post_excerpts_in_emails:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   raw_email_max_length:
     default: 220000
     area: "email"
+    admin_tab: email-settings/settings
   raw_rejected_email_max_length:
     default: 4000
     area: "email"
+    admin_tab: email-settings/settings
   delete_rejected_email_after_days:
     default: 90
     validator: "DeleteRejectedEmailAfterDaysValidator"
     area: "email"
+    admin_tab: email-settings/settings
   enable_secondary_emails:
     client: true
     default: true
@@ -2556,6 +3167,7 @@ email:
   require_change_email_confirmation:
     default: false
     area: "email"
+    admin_tab: email-settings/settings
   allow_email_invites:
     default: true
     client: true
@@ -2569,6 +3181,7 @@ email:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
 
 files:
   max_image_size_kb:
@@ -2576,11 +3189,15 @@ files:
     default: 10240
     max: 102400
     type: file_size_restriction
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   max_attachment_size_kb:
     client: true
     default: 10240
     max: 1024000
     type: file_size_restriction
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   system_user_max_attachment_size_kb:
     default: 0
     max: 4096000
@@ -2590,6 +3207,7 @@ files:
     default: 40
     min: 5
     max: 150
+    admin_tab: uploads-and-previews/files
   max_export_file_size_kb:
     hidden: true
     default: 50000
@@ -2599,18 +3217,23 @@ files:
     default: "wasm|jpg|jpeg|png|woff|woff2|svg|eot|ttf|otf|gif|webp|avif|js"
     type: list
     list_type: file_types
+    admin_tab: uploads-and-previews/files
   authorized_extensions:
     client: true
     default: "jpg|jpeg|png|gif|heic|heif|webp|avif|svg|jxl"
     refresh: true
     type: list
     list_type: file_types
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   authorized_extensions_for_staff:
     client: true
     default: ""
     refresh: true
     type: list
     list_type: file_types
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   export_authorized_extensions:
     hidden: true
     default: "zip"
@@ -2620,48 +3243,71 @@ files:
     default: "1|1.5|2"
     type: list
     list_type: compact
+    admin_tab: uploads-and-previews/files
   max_image_width:
     client: true
     default: 690
+    admin_tab: uploads-and-previews/files
   max_image_height:
     client: true
     default: 500
+    admin_tab: uploads-and-previews/files
   download_remote_images_to_local:
     default: true
-  download_remote_images_threshold: 10
+    admin_tab: uploads-and-previews/files
+    admin_level: common
+  download_remote_images_threshold:
+    default: 10
+    admin_tab: uploads-and-previews/files
   disabled_image_download_domains:
     type: list
     list_type: simple
     default: ""
+    admin_tab: uploads-and-previews/files
   block_hotlinked_media:
     default: false
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   block_hotlinked_media_exceptions:
     default: ""
     type: list
     regex: '\A((https?:\/\/.+)(\|https?:\/\/.+[|$])*)?\z'
-  create_thumbnails: true
+    admin_tab: uploads-and-previews/files
+  create_thumbnails:
+    default: true
+    admin_tab: uploads-and-previews/files
   animated_topic_thumbnails:
     default: false
-  clean_up_uploads: true
+    admin_tab: uploads-and-previews/files
+  clean_up_uploads:
+    default: true
+    admin_tab: uploads-and-previews/files
   clean_orphan_uploads_grace_period_hours:
     default: 48
     max: 168
+    admin_tab: uploads-and-previews/files
   purge_deleted_uploads_grace_period_days:
     default: 30
     max: 36500
+    admin_tab: uploads-and-previews/files
   prevent_anons_from_downloading_files:
     default: false
     client: true
+    admin_tab: uploads-and-previews/files
   secure_uploads:
     default: false
     client: true
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   secure_uploads_allow_embed_images_in_emails:
     default: true
+    admin_tab: uploads-and-previews/files
   secure_uploads_max_email_embed_image_size_kb:
     default: 1024
     min: 1
     max: 10240
     type: file_size_restriction
+    admin_tab: uploads-and-previews/files
   secure_uploads_pm_only:
     default: false
     hidden: true
@@ -2669,14 +3315,18 @@ files:
   enable_s3_uploads:
     default: false
     client: true
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   enable_s3_transfer_acceleration:
     default: false
     hidden: true
   s3_use_iam_profile:
     default: false
+    admin_tab: uploads-and-previews/files
   s3_access_key_id:
     default: ""
     secret: true
+    admin_tab: uploads-and-previews/files
   s3_max_age:
     default: 31556952
     min: 60
@@ -2690,24 +3340,31 @@ files:
   s3_secret_access_key:
     default: ""
     secret: true
+    admin_tab: uploads-and-previews/files
   s3_role_arn:
     default: ""
     min: 20
     max: 2048 # https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+    admin_tab: uploads-and-previews/files
   s3_role_session_name:
     default: ""
     min: 2
     max: 64
     regex: '^[\w+=,.@\-]+$' # https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+    admin_tab: uploads-and-previews/files
   s3_region:
     default: "us-east-1"
     enum: "S3RegionSiteSetting"
+    admin_tab: uploads-and-previews/files
   s3_upload_bucket:
     default: ""
     regex: '^[a-z0-9\-\/_]+$' # can't use '.' when using HTTPS
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   s3_endpoint:
     default: ""
     regex: '^https?:\/\/.+[^\/]$'
+    admin_tab: uploads-and-previews/files
   s3_http_continue_timeout:
     default: 1
     hidden: true
@@ -2717,12 +3374,17 @@ files:
   s3_cdn_url:
     default: ""
     regex: '^https?:\/\/.+[^\/]$'
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   s3_use_cdn_url_for_all_uploads:
     default: false
+    admin_tab: uploads-and-previews/files
   s3_configure_tombstone_policy:
     default: true
+    admin_tab: uploads-and-previews/files
   s3_use_acls:
     default: true
+    admin_tab: uploads-and-previews/files
   s3_enable_access_control_tags:
     default: false
     hidden: true
@@ -2749,7 +3411,10 @@ files:
   allow_profile_backgrounds:
     client: true
     default: true
-  automatically_download_gravatars: true
+    admin_tab: uploads-and-previews/files
+  automatically_download_gravatars:
+    default: true
+    admin_tab: uploads-and-previews/files
   uploaded_avatars_allowed_groups:
     default: "10"
     type: group_list
@@ -2757,10 +3422,14 @@ files:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   default_avatars:
     default: ""
     type: url_list
     client: true
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   avatar_sizes:
     default: "24|48|72|96|144|288"
     type: list
@@ -2776,14 +3445,17 @@ files:
     default: "/letter_avatar_proxy/v4/letter/{first_letter}/{color}/{size}.png"
     client: true
     regex: '^((https?:)?\/)?\/.+[^\/]'
+    admin_tab: uploads-and-previews/files
   external_emoji_url:
     default: ""
     client: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/emoji
   restrict_letter_avatar_colors:
     default: ""
     type: list
     list_type: color
+    admin_tab: uploads-and-previews/files
   selectable_avatars_mode:
     default: disabled
     client: true
@@ -2798,17 +3470,23 @@ files:
       - staff
       - no_one
     validator: "SelectableAvatarsModeValidator"
+    admin_tab: uploads-and-previews/files
   selectable_avatars_random_on_signup:
     default: true
+    admin_tab: uploads-and-previews/files
   selectable_avatars:
     default: ""
     client: true
     type: uploaded_image_list
-  allow_all_attachments_for_group_messages: false
+    admin_tab: uploads-and-previews/files
+  allow_all_attachments_for_group_messages:
+    default: false
+    admin_tab: uploads-and-previews/files
   image_quality:
     enum: "ImageQualitySetting"
     client: true
     default: 90
+    admin_tab: uploads-and-previews/files
   png_to_jpg_quality:
     default: 0
     min: 0
@@ -2827,17 +3505,23 @@ files:
   allow_staff_to_upload_any_file_in_pm:
     default: true
     client: true
-  strip_image_metadata: true
+    admin_tab: uploads-and-previews/files
+  strip_image_metadata:
+    default: true
+    admin_tab: uploads-and-previews/files
+    admin_level: common
   min_ratio_to_crop:
     type: float
     default: 0.22
     min: 0
     max: 1
+    admin_tab: uploads-and-previews/files
   simultaneous_uploads:
     client: true
     default: 15
     min: 0
     max: 30
+    admin_tab: uploads-and-previews/files
   decompressed_theme_max_file_size_mb:
     default: 1000
     hidden: true
@@ -2847,6 +3531,7 @@ files:
   composer_media_optimization_image_enabled:
     default: true
     client: true
+    admin_tab: uploads-and-previews/files
   composer_media_optimization_image_bytes_optimization_threshold:
     default: 524288
     hidden: true
@@ -2890,29 +3575,37 @@ files:
   video_conversion_enabled:
     default: false
     validator: "VideoConversionEnabledValidator"
+    admin_tab: uploads-and-previews/files
   video_conversion_service:
     type: enum
     default: "aws_mediaconvert"
     choices:
       - "aws_mediaconvert"
+    admin_tab: uploads-and-previews/files
   mediaconvert_role_arn:
     default: ""
+    admin_tab: uploads-and-previews/files
   mediaconvert_endpoint:
     default: ""
     hidden: true
   mediaconvert_output_subdirectory:
     default: "transcoded"
     validator: "MediaconvertOutputSubdirectoryValidator"
+    admin_tab: uploads-and-previews/files
 
 trust:
   default_trust_level:
     default: 0
     enum: "TrustLevelSetting"
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   default_invitee_trust_level:
     default: 1
     enum: "TrustLevelSetting"
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   create_topic_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2921,6 +3614,8 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   topic_timers_allowed_groups:
     default: "1|2|14" # auto group admins, moderators, trust_level_4
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2929,6 +3624,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   edit_wiki_post_allowed_groups:
     default: "1|2|11" # auto group admins, moderators, trust_level_1
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2937,6 +3633,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   edit_post_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2945,6 +3642,8 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   self_wiki_allowed_groups:
     default: "1|2|13" # auto group admins, moderators, trust_level_3
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2953,6 +3652,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   send_email_messages_allowed_groups:
     default: "1|2|14" # auto group admins, moderators, trust_level_4
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2961,6 +3661,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   flag_post_allowed_groups:
     default: "1|2|11" # auto group admins, moderators, trust_level_1
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2969,13 +3670,19 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "flags|group_permissions"
+    admin_tab: moderation/settings
+    admin_level: common
   allow_all_users_to_flag_illegal_content:
     default: false
     area: "flags"
+    admin_tab: moderation/settings
+    admin_level: common
     client: true
   email_address_to_report_illegal_content:
     default: ""
     area: "flags"
+    admin_tab: moderation/settings
+    admin_level: common
     client: true
   post_links_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
@@ -2985,6 +3692,8 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   embedded_media_post_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2993,6 +3702,8 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   profile_background_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -3001,6 +3712,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   user_card_background_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -3009,6 +3721,7 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   invite_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -3017,6 +3730,8 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   ignore_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -3025,91 +3740,128 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
-  allow_flagging_staff: true
-  send_tl1_welcome_message: true
-  send_tl2_promotion_message: true
+    admin_tab: groups/group-permissions
+  allow_flagging_staff:
+    default: true
+    admin_tab: trust-levels/settings
+  send_tl1_welcome_message:
+    default: true
+    admin_tab: trust-levels/settings
+    admin_level: common
+  send_tl2_promotion_message:
+    default: true
+    admin_tab: trust-levels/settings
+    admin_level: common
   tl1_requires_topics_entered:
     default: 5
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl1_requires_read_posts:
     default: 30
     client: true
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   tl1_requires_time_spent_mins:
     default: 10
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_topics_entered:
     default: 20
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_read_posts:
     default: 100
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_time_spent_mins:
     default: 60
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_days_visited:
     default: 15
     max: 36500
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   tl2_requires_likes_received:
     default: 1
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_likes_given:
     default: 1
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl2_requires_topic_reply_count:
     default: 3
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_time_period:
     default: 100
     min: 1
     max: 1000000
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_days_visited:
     default: 50
     max: 36500
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   tl3_requires_topics_replied_to:
     default: 10
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_topics_viewed:
     default: 25
     max: 100
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_topics_viewed_cap:
     default: 250
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_posts_read:
     default: 25
     max: 100
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_posts_read_cap:
     default: 2000
     max: 99000
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_topics_viewed_all_time:
     default: 200
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_posts_read_all_time:
     default: 500
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_max_flagged:
     default: 5
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_promotion_min_duration:
     default: 100
     max: 10000
     area: "trust_levels"
+    admin_tab: trust-levels/settings
+    admin_level: common
   tl3_requires_likes_given:
     default: 30
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_requires_likes_received:
     default: 20
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   tl3_links_no_follow:
     default: false
     client: true
     area: "trust_levels"
+    admin_tab: trust-levels/settings
   delete_all_posts_and_topics_allowed_groups:
     default: "1|2" # auto group admins, moderators
     mandatory_values: "1|2" # auto group admins, moderators
@@ -3118,24 +3870,30 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   edit_all_topic_groups:
     default: "13"
     type: group_list
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   edit_all_post_groups:
     default: "1|2|14" # auto group admins, moderators, and TL4
     mandatory_values: "1|2" # auto group admins, moderators
     type: group_list
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
 
 security:
-  detailed_404: false
+  detailed_404:
+    default: false
+    admin_tab: security/settings
   enforce_second_factor_on_external_auth:
     client: true
     default: true
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
   enforce_second_factor:
     client: true
     type: enum
@@ -3145,8 +3903,12 @@ security:
       - "staff"
       - "all"
     area: "login"
+    admin_tab: login-and-authentication/sign-up-and-login
+    admin_level: common
   force_https:
     default: false
+    admin_tab: security/settings
+    admin_level: common
   same_site_cookies:
     default: Lax
     hidden: true
@@ -3157,36 +3919,52 @@ security:
       - Disabled
       - None
     regex: "^(Lax|Strict|Disabled|None)$"
-  enable_escaped_fragments: true
-  allow_index_in_robots_txt: true
+  enable_escaped_fragments:
+    default: true
+    admin_tab: security/settings
+    admin_level: legacy
+  allow_index_in_robots_txt:
+    default: true
+    admin_tab: security/settings
   allow_indexing_non_canonical_urls:
     default: true
     hidden: true
   moderators_manage_categories:
     default: false
     client: true
+    admin_tab: security/settings
+    admin_level: common
   moderators_manage_groups:
     default: false
     client: true
+    admin_tab: security/settings
   moderators_change_post_ownership:
     client: true
     default: false
+    admin_tab: security/settings
   change_post_ownership_allowed_groups:
     type: group_list
     list_type: compact
     default: ""
     disallowed_groups: "4"
+    admin_tab: security/settings
   moderators_view_emails:
     client: true
     default: false
+    admin_tab: security/settings
+    admin_level: common
   moderators_view_ips:
     default: true
     client: true
+    admin_tab: security/settings
   moderators_view_sso_details:
     default: false
     client: true
+    admin_tab: security/settings
   moderators_change_trust_levels:
     default: true
+    admin_tab: security/settings
+    admin_level: common
   non_crawler_user_agents:
     hidden: true
     default: "trident|webkit|gecko|chrome|safari|msie|opera|goanna|discourse"
@@ -3228,70 +4006,92 @@ security:
     default: ""
     type: list
     list_type: simple
+    admin_tab: security/settings
+    admin_level: common
   keep_old_ip_address_count:
     default: 0
     hidden: true
   use_admin_ip_allowlist:
     default: false
     client: true
+    admin_tab: security/settings
+    admin_level: common
   blocked_ip_blocks:
     default: ""
     type: list
     list_type: compact
+    admin_tab: security/settings
   allowed_internal_hosts:
     default: ""
     type: list
+    admin_tab: security/settings
   allowed_onebox_iframes:
     default: "*"
     type: list
     allow_any: false
     choices: "['*'] + Onebox::Engine.all_iframe_origins"
+    admin_tab: security/settings
   allowed_iframes:
     default: "https://www.google.com/maps/embed?|https://www.openstreetmap.org/export/embed.html?|https://calendar.google.com/calendar/embed?|https://codepen.io/*/embed/preview/|https://www.instagram.com/|https://open.spotify.com/"
     type: list
     list_type: simple
     client: true
     validator: "AllowedIframesValidator"
+    admin_tab: security/settings
+    admin_level: common
   allowed_crawler_user_agents:
     type: list
     default: ""
     list_type: compact
     requires_confirmation: "simple"
+    admin_tab: security/settings
   blocked_crawler_user_agents:
     type: list
     default: "mauibot|semrushbot|ahrefsbot|blexbot|seo spider"
     list_type: compact
     requires_confirmation: "simple"
+    admin_tab: security/settings
   slow_down_crawler_user_agents:
     type: list
     default: "gptbot|claudebot|anthropic-ai|brightbot"
     list_type: compact
     requires_confirmation: "simple"
-  slow_down_crawler_rate: 60
+    admin_tab: security/settings
+  slow_down_crawler_rate:
+    default: 60
+    admin_tab: security/settings
   llms_txt:
     default: ""
     type: upload
     authorized_extensions: "txt|md"
     max_file_size_kb: 512
+    admin_tab: security/settings
   content_security_policy:
     default: true
     requires_confirmation: "simple_on_disable"
+    admin_tab: security/settings
+    admin_level: common
   content_security_policy_report_only:
     default: false
+    admin_tab: security/settings
   content_security_policy_report_uri:
     default: ""
     regex: '\Ahttps?://[^\s;,]+\z'
     regex_error: "site_settings.errors.invalid_csp_report_uri"
+    admin_tab: security/settings
   content_security_policy_frame_ancestors:
     default: true
+    admin_tab: security/settings
   content_security_policy_script_src:
     type: simple_list
     default: ""
     validator: "CspScriptSrcValidator"
+    admin_tab: security/settings
   invalidate_inactive_admin_email_after_days:
     default: 365
     min: 0
     max: 36500
+    admin_tab: security/settings
   allow_embedding_site_in_an_iframe:
     default: false
     hidden: true
@@ -3305,12 +4105,16 @@ security:
     default: false
     client: true
     requires_confirmation: "simple_on_enable"
+    admin_tab: security/settings
   suppress_secured_categories_from_admin:
     default: false
+    admin_tab: security/settings
   include_secure_categories_in_tag_counts:
     default: false
+    admin_tab: security/settings
   display_personal_messages_tag_counts:
     default: false
+    admin_tab: security/settings
   cross_origin_opener_policy_header:
     default: "same-origin-allow-popups"
     type: enum
@@ -3339,19 +4143,28 @@ onebox:
       ja: 200
       zh_CN: 200
       zh_TW: 200
+    admin_tab: uploads-and-previews/onebox
   blocked_onebox_domains:
     default: ""
     type: host_list
     list_type: compact
+    admin_tab: uploads-and-previews/onebox
+    admin_level: common
   max_oneboxes_per_post:
     default: 50
     client: true
+    admin_tab: uploads-and-previews/onebox
+    admin_level: common
   allowed_inline_onebox_domains:
     default: ""
     type: list
     list_type: compact
+    admin_tab: uploads-and-previews/onebox
+    admin_level: common
   enable_inline_onebox_on_all_domains:
     default: true
+    admin_tab: uploads-and-previews/onebox
+    admin_level: common
   inline_onebox_user_agent:
     default: ""
     hidden: true
@@ -3363,9 +4176,11 @@ onebox:
     type: enum
     enum: "OneboxLocaleSiteSetting"
     area: "localization"
+    admin_tab: localization/languages
   force_custom_user_agent_hosts:
     default: "http://codepen.io"
     type: list
+    admin_tab: uploads-and-previews/onebox
   force_get_hosts:
     default: "us.battle.net|news.yahoo.com|*.medium.com"
     type: list
@@ -3373,57 +4188,97 @@ onebox:
   facebook_app_access_token:
     default: ""
     secret: true
+    admin_tab: uploads-and-previews/onebox
+    admin_level: form
   block_onebox_on_redirect:
     default: false
+    admin_tab: uploads-and-previews/onebox
   github_onebox_access_tokens:
     default: ""
     type: list
     secret: true
     list_type: secret
+    admin_tab: uploads-and-previews/onebox
+    admin_level: form
 spam:
-  add_rel_nofollow_to_user_content: true
+  add_rel_nofollow_to_user_content:
+    default: true
+    admin_tab: spam/settings
+    admin_level: common
   hide_post_sensitivity:
     type: enum
     enum: "ReviewableSensitivitySetting"
     default: 6
-  cooldown_minutes_after_hiding_posts: 10
+    admin_tab: spam/settings
+    admin_level: common
+  cooldown_minutes_after_hiding_posts:
+    default: 10
+    admin_tab: spam/settings
   silence_new_user_sensitivity:
     type: enum
     enum: "ReviewableSensitivitySetting"
     default: 3
     area: "flags"
+    admin_tab: moderation/settings
   num_users_to_silence_new_user:
     default: 3
     area: "flags"
-  notify_mods_when_user_silenced: false
+    admin_tab: moderation/settings
+  notify_mods_when_user_silenced:
+    default: false
+    admin_tab: spam/settings
   flag_sockpuppets:
     default: false
     area: "flags"
-  newuser_spam_host_threshold: 3
+    admin_tab: moderation/settings
+  newuser_spam_host_threshold:
+    default: 3
+    admin_tab: spam/settings
+    admin_level: common
   allowed_spam_host_domains:
     default: ""
     type: list
     list_type: simple
+    admin_tab: spam/settings
+    admin_level: common
   levenshtein_distance_spammer_emails:
     default: 2
     max: 3
-  max_new_accounts_per_registration_ip: 3
-  min_ban_entries_for_roll_up: 5
-  max_age_unmatched_emails: 365
-  max_age_unmatched_ips: 365
+    admin_tab: spam/settings
+    admin_level: legacy
+  max_new_accounts_per_registration_ip:
+    default: 3
+    admin_tab: spam/settings
+    admin_level: common
+  min_ban_entries_for_roll_up:
+    default: 5
+    admin_tab: spam/settings
+    admin_level: legacy
+  max_age_unmatched_emails:
+    default: 365
+    admin_tab: spam/settings
+  max_age_unmatched_ips:
+    default: 365
+    admin_tab: spam/settings
   num_flaggers_to_close_topic:
     default: 5
     area: "flags"
+    admin_tab: moderation/settings
+    admin_level: common
   auto_close_topic_sensitivity:
     type: enum
     enum: "ReviewableSensitivitySetting"
     default: 9
+    admin_tab: spam/settings
   num_hours_to_close_topic:
     default: 4
     min: 1
+    admin_tab: spam/settings
   auto_respond_to_flag_actions:
     default: true
     area: "flags"
+    admin_tab: moderation/settings
+    admin_level: common
   min_first_post_typing_time:
     default: 3000
     hidden: true
@@ -3435,18 +4290,29 @@ spam:
       - low
       - standard
       - high
-  auto_silence_fast_typers_on_first_post: true
+    admin_tab: spam/settings
+  auto_silence_fast_typers_on_first_post:
+    default: true
+    admin_tab: spam/settings
+    admin_level: common
   auto_silence_fast_typers_max_trust_level:
     default: 0
     enum: "TrustLevelSetting"
-  auto_silence_first_post_regex: ""
+    admin_tab: spam/settings
+  auto_silence_first_post_regex:
+    default: ""
+    admin_tab: spam/settings
   high_trust_flaggers_auto_hide_posts:
     default: true
     area: "flags"
+    admin_tab: moderation/settings
   cooldown_hours_until_reflag:
     default: 24
     min: 0
-  slow_mode_prevents_editing: true
+    admin_tab: spam/settings
+  slow_mode_prevents_editing:
+    default: true
+    admin_tab: spam/settings
 
   reviewable_claiming:
     client: true
@@ -3456,28 +4322,43 @@ spam:
       - disabled
       - optional
       - required
+    admin_tab: spam/settings
 
   reviewable_default_topics:
     default: false
     client: true
+    admin_tab: spam/settings
   reviewable_default_visibility:
     client: true
     type: enum
     default: low
     enum: "ReviewablePrioritySetting"
+    admin_tab: spam/settings
   reviewable_low_priority_threshold:
     default: 0
     min: 0
+    admin_tab: spam/settings
   reviewable_revision_reasons:
     default: "Duplicate|Does not meet posting guidelines"
     type: list
     client: true
+    admin_tab: spam/settings
 
 rate_limits:
-  unique_posts_mins: 5
-  rate_limit_create_topic: 15
-  rate_limit_create_post: 5
-  rate_limit_new_user_create_post: 30
+  unique_posts_mins:
+    default: 5
+    admin_tab: rate-limits/settings
+  rate_limit_create_topic:
+    default: 15
+    admin_tab: rate-limits/settings
+    admin_level: common
+  rate_limit_create_post:
+    default: 5
+    admin_tab: rate-limits/settings
+    admin_level: common
+  rate_limit_new_user_create_post:
+    default: 30
+    admin_tab: rate-limits/settings
   max_interactive_bot_posts_per_day:
     default: 1000
     min: 1
@@ -3498,72 +4379,128 @@ rate_limits:
   rate_limit_search_user:
     hidden: true
     default: 30
-  max_topics_per_day: 20
-  max_personal_messages_per_day: 20
+  max_topics_per_day:
+    default: 20
+    admin_tab: rate-limits/settings
+    admin_level: common
+  max_personal_messages_per_day:
+    default: 20
+    admin_tab: rate-limits/settings
   limit_admin_personal_messages_per_day:
     default: 0
     min: 0
     hidden: true
-  max_likes_per_day: 50
-  max_bookmarks_per_day: 20
+  max_likes_per_day:
+    default: 50
+    admin_tab: rate-limits/settings
+    admin_level: common
+  max_bookmarks_per_day:
+    default: 20
+    admin_tab: rate-limits/settings
   max_flags_per_day:
     default: 20
     area: "flags"
-  max_edits_per_day: 30
-  max_invites_per_day: 10
-  max_topic_invitations_per_day: 30
-  max_topic_invitations_per_minute: 5
-  max_topics_in_first_day: 3
-  max_replies_in_first_day: 10
-  tl1_max_topics_in_first_day: 6
-  tl1_max_replies_in_first_day: 30
-  tl2_additional_likes_per_day_multiplier: 1.5
-  tl3_additional_likes_per_day_multiplier: 2
-  tl4_additional_likes_per_day_multiplier: 3
-  tl2_additional_edits_per_day_multiplier: 1.5
-  tl3_additional_edits_per_day_multiplier: 2
-  tl4_additional_edits_per_day_multiplier: 3
+    admin_tab: moderation/settings
+    admin_level: common
+  max_edits_per_day:
+    default: 30
+    admin_tab: rate-limits/settings
+    admin_level: common
+  max_invites_per_day:
+    default: 10
+    admin_tab: rate-limits/settings
+    admin_level: common
+  max_topic_invitations_per_day:
+    default: 30
+    admin_tab: rate-limits/settings
+  max_topic_invitations_per_minute:
+    default: 5
+    admin_tab: rate-limits/settings
+  max_topics_in_first_day:
+    default: 3
+    admin_tab: rate-limits/settings
+    admin_level: common
+  max_replies_in_first_day:
+    default: 10
+    admin_tab: rate-limits/settings
+    admin_level: common
+  tl1_max_topics_in_first_day:
+    default: 6
+    admin_tab: rate-limits/settings
+  tl1_max_replies_in_first_day:
+    default: 30
+    admin_tab: rate-limits/settings
+  tl2_additional_likes_per_day_multiplier:
+    default: 1.5
+    admin_tab: rate-limits/settings
+  tl3_additional_likes_per_day_multiplier:
+    default: 2
+    admin_tab: rate-limits/settings
+  tl4_additional_likes_per_day_multiplier:
+    default: 3
+    admin_tab: rate-limits/settings
+  tl2_additional_edits_per_day_multiplier:
+    default: 1.5
+    admin_tab: rate-limits/settings
+  tl3_additional_edits_per_day_multiplier:
+    default: 2
+    admin_tab: rate-limits/settings
+  tl4_additional_edits_per_day_multiplier:
+    default: 3
+    admin_tab: rate-limits/settings
   tl2_additional_flags_per_day_multiplier:
     default: 1.5
     area: "flags"
+    admin_tab: moderation/settings
   tl3_additional_flags_per_day_multiplier:
     default: 2
     area: "flags"
+    admin_tab: moderation/settings
   tl4_additional_flags_per_day_multiplier:
     default: 3
     area: "flags"
+    admin_tab: moderation/settings
   alert_admins_if_errors_per_minute:
     client: true
     default: 0
+    admin_tab: rate-limits/settings
   alert_admins_if_errors_per_hour:
     client: true
     default: 0
+    admin_tab: rate-limits/settings
   max_prints_per_hour_per_user:
     default: 5
     client: true
     min: 0
+    admin_tab: rate-limits/settings
   max_logins_per_ip_per_hour:
     min: 1
     default: 30
+    admin_tab: rate-limits/settings
   max_logins_per_ip_per_minute:
     min: 1
     default: 6
+    admin_tab: rate-limits/settings
   max_post_deletions_per_minute:
     min: 0
     default: 2
+    admin_tab: rate-limits/settings
   max_post_deletions_per_day:
     min: 0
     default: 10
+    admin_tab: rate-limits/settings
   invite_link_max_redemptions_limit:
     min: 1
     max: 1000000
     default: 5000
     client: true
+    admin_tab: rate-limits/settings
   invite_link_max_redemptions_limit_users:
     min: 1
     max: 1000000
     default: 10
     client: true
+    admin_tab: rate-limits/settings
   max_allowed_secondary_emails:
     default: 10
     hidden: true
@@ -3658,6 +4595,8 @@ developer:
   enable_safe_mode:
     default: true
     client: true
+    admin_tab: developer/settings
+    admin_level: common
   include_associated_account_ids:
     default: false
     hidden: true
@@ -3694,16 +4633,22 @@ navigation:
     type: enum
     enum: "NavigationMenuSiteSetting"
     area: "navigation"
+    admin_tab: navigation/settings
+    admin_level: common
   default_navigation_menu_categories:
     type: category_list
     default: ""
     client: true
     area: "navigation|categories"
+    admin_tab: navigation/settings
+    admin_level: common
   default_navigation_menu_tags:
     type: tag_list
     default: ""
     client: true
     area: "navigation"
+    admin_tab: navigation/settings
+    admin_level: common
   default_sidebar_switch_panel_position:
     default: "bottom"
     type: enum
@@ -3712,12 +4657,15 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+    admin_tab: navigation/settings
   mobile_footer_navigation_tabs:
     default: "*"
     type: list
     list_type: mobile_footer_tabs
     client: true
     area: "navigation"
+    admin_tab: navigation/settings
+    admin_level: common
     depends_on:
       - mobile_footer_navigation
     # Recheck visibility on every toggle, including when the experiment is turned off.
@@ -3734,13 +4682,17 @@ embedding:
     default: false
     client: true
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
+    admin_level: common
   embed_full_app_signin_flow:
     default: true
     client: true
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   suppress_third_party_analytics_in_embed:
     default: true
     area: "embedding"
+    admin_tab: embed-on-your-site/settings
   embed_by_username:
     default: ""
     type: username
@@ -3766,49 +4718,73 @@ legal:
     client: true
     default: ""
     area: "legal"
+    admin_tab: about-your-site/legal
+    admin_level: common
   privacy_policy_url:
     client: true
     default: ""
     area: "legal"
+    admin_tab: about-your-site/legal
+    admin_level: common
   faq_url:
     client: true
     default: ""
     area: "legal"
+    admin_tab: about-your-site/legal
+    admin_level: common
   log_anonymizer_details:
     default: true
     area: "legal"
+    admin_tab: about-your-site/legal
+    admin_level: common
   display_eu_visitor_stats:
     default: false
     client: true
     area: "legal"
+    admin_tab: about-your-site/legal
+    admin_level: common
 
 backups:
   site_archived:
     default: false
     client: true
+    admin_tab: backups/settings
   enable_backups:
     default: true
     client: true
+    admin_tab: backups/settings
+    admin_level: common
   allow_restore:
     default: false
+    admin_tab: backups/settings
+    admin_level: common
   backup_location:
     default: "local"
     type: enum
     enum: "BackupLocationSiteSetting"
     client: true
+    admin_tab: backups/settings
+    admin_level: common
   maximum_backups:
     client: true
     default: 5
+    admin_tab: backups/settings
+    admin_level: common
   remove_older_backups:
     client: true
     default: ""
+    admin_tab: backups/settings
   backup_frequency:
     min: 0
     max: 30
     default: 7
+    admin_tab: backups/settings
+    admin_level: common
   s3_backup_bucket:
     default: ""
     regex: '^[a-z0-9\-\/]+$' # can't use '.' when using HTTPS
+    admin_tab: backups/settings
+    admin_level: common
   s3_inventory_bucket:
     hidden: true
     default: ""
@@ -3818,10 +4794,16 @@ backups:
     default: ""
   s3_disable_cleanup:
     default: false
+    admin_tab: backups/settings
   backup_time_of_day:
     default: "3:30"
     regex: "^((0?(0|1|2|3|4|5|6|7|8|9)|(10|11|12|13|14|15|16|17|18|19|20|21|22|23))):\\d\\d$"
-  backup_with_uploads: true
+    admin_tab: backups/settings
+    admin_level: common
+  backup_with_uploads:
+    default: true
+    admin_tab: backups/settings
+    admin_level: common
   backup_gzip_compression_level_for_uploads:
     default: 1
     min: 1
@@ -3829,6 +4811,7 @@ backups:
     hidden: true
   include_thumbnails_in_backups:
     default: false
+    admin_tab: backups/settings
   include_s3_uploads_in_backups:
     default: false
     hidden: true
@@ -3863,19 +4846,28 @@ search:
       zh_TW: 1
       ko: 1
       ja: 1
+    admin_tab: search/settings
+    admin_level: common
   allow_anonymous_search:
     default: true
     refresh: true
+    admin_tab: search/settings
+    admin_level: common
   search_tokenize_chinese:
     default: false
     validator: "SearchTokenizeChineseValidator"
+    admin_tab: search/settings
   search_tokenize_japanese:
     default: false
     validator: "SearchTokenizeJapaneseValidator"
-  search_prefer_recent_posts: false
+    admin_tab: search/settings
+  search_prefer_recent_posts:
+    default: false
+    admin_tab: search/settings
   search_recent_posts_size:
     default: 1000000
     max: 10000000
+    admin_tab: search/settings
   search_recent_regular_posts_offset_post_id:
     default: 0
     hidden: true
@@ -3885,12 +4877,16 @@ search:
   log_search_queries:
     client: true
     default: true
+    admin_tab: search/settings
+    admin_level: common
   search_query_log_max_size:
     default: 1000000
     max: 1000000
+    admin_tab: search/settings
   search_query_log_max_retention_days:
     default: 365 # 1 year
     max: 1825 # 5 years
+    admin_tab: search/settings
   search_ignore_accents:
     default: false
     locale_default:
@@ -3907,6 +4903,8 @@ search:
       ro: true
       sk: true
       tr_TR: true
+    admin_tab: search/settings
+    admin_level: common
   category_search_priority_low_weight:
     default: 0.8
     hidden: true
@@ -3925,35 +4923,47 @@ search:
     client: true
     type: enum
     enum: "SearchSortOrderSiteSetting"
+    admin_tab: search/settings
+    admin_level: common
   search_experience:
     default: search_icon
     client: true
     type: enum
     enum: "SearchExperienceSiteSetting"
     themeable: true
+    admin_tab: search/settings
+    admin_level: common
 
 uncategorized:
   version_checks:
     client: true
     default: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
   include_in_discourse_discover:
     default: false
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
   new_version_emails:
     default: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
   send_welcome_message: true
 
   suppress_uncategorized_badge:
     client: true
     default: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
 
   header_dropdown_category_count:
     client: true
     default: 8
     area: "navigation|categories"
+    admin_tab: navigation/settings
 
   slug_generation_method:
     default: "ascii"
@@ -3970,88 +4980,122 @@ uncategorized:
     list_type: simple
     validator: "RegexpListValidator"
     area: "permalinks"
+    admin_tab: tracking-and-seo/permalinks
+    admin_level: common
 
   minimum_topics_similar:
     default: 50
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
 
   previous_visit_timeout_hours:
     default: 1
     area: "users"
+    admin_tab: users/settings
   staff_like_weight: 3
   topic_view_duration_hours:
     default: 8
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
   user_profile_view_duration_hours:
     default: 8
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
 
   # Summary mode
   summary_score_threshold:
     default: 15
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   summary_posts_required:
     default: 50
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   summary_likes_required:
     default: 1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   summary_percent_filter:
     default: 20
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   summary_max_results:
     default: 100
     area: "posts_and_topics"
+    admin_tab: discussion/posting
   summary_timeline_button:
     client: true
     default: false
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
 
   automatic_topic_heat_values:
     default: true
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
 
   # View heat thresholds
   topic_views_heat_low:
     client: true
     default: 1000
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   topic_views_heat_medium:
     client: true
     default: 2000
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   topic_views_heat_high:
     client: true
     default: 3500
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
 
   # Post/Like heat thresholds
   topic_post_like_heat_low:
     client: true
     default: 0.5
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   topic_post_like_heat_medium:
     client: true
     default: 1.0
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   topic_post_like_heat_high:
     client: true
     default: 2.0
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
 
   # History edit heat thresholds
   history_hours_low:
     client: true
     default: 12
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   history_hours_medium:
     client: true
     default: 24
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   history_hours_high:
     client: true
     default: 48
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
 
   # Cold map thresholds
   cold_age_days_low:
@@ -4059,38 +5103,51 @@ uncategorized:
     max: 36500
     client: true
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   cold_age_days_medium:
     default: 90
     max: 36500
     client: true
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
   cold_age_days_high:
     default: 180
     max: 36500
     client: true
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
+    admin_level: form
 
   # Warnings
   educate_until_posts:
     default: 2
     area: "users"
+    admin_tab: users/settings
   get_a_room_threshold:
     default: 3
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
   dont_feed_the_trolls_threshold:
     default: 2
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
   dominating_topic_minimum_percent:
     default: 40
     area: "stats_and_thresholds"
+    admin_tab: discussion/posting
   pm_warn_user_last_seen_months_ago:
     default: 24
     area: "users"
+    admin_tab: users/settings
 
   global_notice:
     default: ""
     client: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
   has_login_hint:
     default: false
     hidden: true
@@ -4126,6 +5183,7 @@ uncategorized:
     default: ""
     validator: "DefaultComposerCategoryValidator"
     area: "posts_and_topics|categories"
+    admin_tab: discussion/posting
 
   moderator_guide_topic:
     type: "topic"
@@ -4139,47 +5197,58 @@ uncategorized:
   use_site_small_logo_as_system_avatar:
     default: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   enable_listing_suspended_users_on_search:
     default: false
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   disable_system_edit_notifications:
     default: true
     area: "notifications"
+    admin_tab: notifications/settings
+    admin_level: common
 
   disable_category_edit_notifications:
     default: false
     area: "notifications"
+    admin_tab: notifications/settings
 
   disable_tags_edit_notifications:
     default: false
     area: "notifications"
+    admin_tab: notifications/settings
 
   notification_consolidation_threshold:
     default: 3
     min: 0
     area: "notifications"
+    admin_tab: notifications/settings
 
   likes_notification_consolidation_window_mins:
     default: 120
     min: 1
     area: "notifications"
+    admin_tab: notifications/settings
 
   linked_notification_consolidation_window_mins:
     default: 120
     min: 1
     area: "notifications"
+    admin_tab: notifications/settings
 
   delete_drafts_older_than_n_days:
     default: 180
     max: 36500
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   delete_merged_stub_topics_after_days:
     default: 7
     min: -1
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   backup_drafts_to_pm_length:
     default: 0
@@ -4211,6 +5280,7 @@ uncategorized:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   read_time_word_count:
     default: 500
@@ -4220,19 +5290,24 @@ uncategorized:
       zh_CN: 350
       zh_TW: 350
     area: "posts_and_topics"
+    admin_tab: discussion/posting
+    admin_level: legacy
 
   topic_page_title_includes_category:
     default: true
     client: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   native_app_install_banner_ios:
     default: false
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   native_app_install_banner_android:
     default: false
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   ios_app_id:
     default: "1173672076"
@@ -4250,20 +5325,26 @@ uncategorized:
     default: ""
     textarea: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   app_association_ios:
     default: ""
     textarea: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   share_anonymized_statistics:
     default: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
 
   enable_powered_by_discourse:
     default: true
     client: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
+    admin_level: common
 
   auto_handle_queued_age:
     default: 60
@@ -4284,6 +5365,7 @@ uncategorized:
     list_type: "compact"
     client: true
     area: "site_admin"
+    admin_tab: about-your-site/site-admin
 
   always_include_topic_excerpts:
     default: false
@@ -4293,6 +5375,7 @@ uncategorized:
     default: true
     client: true
     area: "users"
+    admin_tab: users/settings
 
   max_bulk_invites:
     default: 50000
@@ -4324,12 +5407,14 @@ uncategorized:
   allow_changing_staged_user_tracking:
     default: false
     area: "users"
+    admin_tab: users/settings
 
   splash_screen_image:
     default: ""
     type: upload
     authorized_extensions: "svg"
     area: "interface"
+    admin_tab: interface-and-layout/settings
     validator: "UploadSettingValidator"
 
   suggest_weekends_in_date_pickers:
@@ -4340,11 +5425,13 @@ uncategorized:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   show_topic_map_in_topics_without_replies:
     client: true
     default: true
     area: "posts_and_topics"
+    admin_tab: discussion/posting
 
   enable_site_owner_onboarding:
     client: true
@@ -4359,146 +5446,194 @@ uncategorized:
     default: true
     themeable: true
     area: "interface"
+    admin_tab: interface-and-layout/settings
+    admin_level: common
   welcome_banner_image:
     client: true
     default: ""
     type: upload
     area: "interface"
+    admin_tab: interface-and-layout/settings
   welcome_banner_text_color:
     client: true
     type: color
     default: ""
     validator: "CssColorWithBlankValidator"
     area: "interface"
+    admin_tab: interface-and-layout/settings
   welcome_banner_location:
     client: true
     enum: "WelcomeBannerLocation"
     default: "above_topic_content"
     area: "interface"
+    admin_tab: interface-and-layout/settings
   welcome_banner_page_visibility:
     client: true
     enum: "WelcomeBannerPageVisibility"
     default: "top_menu_pages"
     area: "interface"
+    admin_tab: interface-and-layout/settings
 
 user_preferences:
   default_email_digest_frequency:
     enum: "DigestEmailSiteSetting"
     default: 10080
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_include_tl0_in_digests:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_email_level:
     enum: "EmailLevelSiteSetting"
     default: 1
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_email_messages_level:
     enum: "EmailLevelSiteSetting"
     default: 0
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_email_mailing_list_mode:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_email_mailing_list_mode_frequency:
     enum: "MailingListModeSiteSetting"
     default: 1
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   disable_mailing_list_mode:
     default: true
     client: true
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_email_previous_replies:
     enum: "PreviousRepliesSiteSetting"
     default: 2
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_email_in_reply_to:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_hide_profile:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_hide_presence:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_other_new_topic_duration_minutes:
     enum: "NewTopicDurationSiteSetting"
     default: 2880
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_auto_track_topics_after_msecs:
     enum: "AutoTrackDurationSiteSetting"
     default: 300000
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_notification_level_when_replying:
     enum: "NotificationLevelWhenReplyingSiteSetting"
     default: 2
     area: "notifications"
+    admin_tab: notifications/settings
   default_other_external_links_in_new_tab:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_other_enable_quoting:
     default: true
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_enable_smart_lists:
     default: true
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_dynamic_favicon:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_skip_new_user_tips:
     default: false
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_other_like_notification_frequency:
     enum: "LikeNotificationFrequencySiteSetting"
     default: 1
     area: "notifications"
+    admin_tab: notifications/settings
 
   default_topics_automatic_unpin:
     default: true
     client: true
     area: "user_defaults"
+    admin_tab: user-defaults/settings
 
   default_categories_watching:
     type: category_list
     default: ""
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
+    admin_level: common
   default_categories_tracking:
     type: category_list
     default: ""
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
   default_categories_muted:
     type: category_list
     default: ""
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
+    admin_level: common
   default_categories_watching_first_post:
     type: category_list
     default: ""
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
   default_categories_normal:
     type: category_list
     default: ""
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
   mute_all_categories_by_default:
     default: false
     client: true
     area: "categories|user_defaults"
+    admin_tab: discussion/categories
 
   default_tags_watching:
     type: tag_list
     default: ""
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_tags_tracking:
     type: tag_list
     default: ""
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_tags_muted:
     type: tag_list
     default: ""
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   default_tags_watching_first_post:
     type: tag_list
     default: ""
     area: "user_defaults"
+    admin_tab: user-defaults/settings
 
   default_text_size:
     type: enum
@@ -4506,6 +5641,8 @@ user_preferences:
     client: true
     choices: "DefaultTextSizeSetting.values"
     area: "fonts"
+    admin_tab: branding/fonts
+    admin_level: common
 
   default_title_count_mode:
     type: enum
@@ -4514,52 +5651,68 @@ user_preferences:
       - notifications
       - contextual
     area: "user_defaults"
+    admin_tab: user-defaults/settings
+    admin_level: common
   enable_offline_indicator:
     default: false
     client: true
     area: "user_defaults"
+    admin_tab: user-defaults/settings
   default_sidebar_link_to_filtered_list:
     default: false
     area: "navigation"
+    admin_tab: navigation/settings
   default_sidebar_show_count_of_new_items:
     default: false
     area: "navigation"
+    admin_tab: navigation/settings
+    admin_level: common
   default_composition_mode:
     default: 1
     enum: "CompositionModeSiteSetting"
     area: "posts_and_topics|user_defaults"
+    admin_tab: discussion/posting
   default_other_enable_markdown_monospace_font:
     default: true
     area: "posts_and_topics|user_defaults"
+    admin_tab: discussion/posting
   default_watched_precedence_over_muted:
     client: true
     default: false
     area: "categories_and_tags|user_defaults"
+    admin_tab: discussion/tags
 
 mcp:
   mcp_server_enabled:
     default: true
     client: true
     area: "mcp"
+    admin_tab: mcp-server/settings
+    admin_level: common
     requires_confirmation: simple_on_enable
   mcp_server_instructions:
     default: ""
     textarea: true
     area: "mcp"
+    admin_tab: mcp-server/settings
+    admin_level: common
   mcp_cache_ttl_ms:
     default: 300000
     min: 0
     max: 86400000
     area: "mcp"
+    admin_tab: mcp-server/settings
   mcp_oauth_client_id_metadata_policy:
     type: enum
     default: "any_domain"
     enum: "McpOauthClientIdMetadataPolicy"
     area: "mcp"
+    admin_tab: mcp-server/settings
   mcp_oauth_client_id_metadata_domains:
     type: host_list
     default: ""
     area: "mcp"
+    admin_tab: mcp-server/settings
     depends_on:
       - mcp_oauth_client_id_metadata_policy
     depends_on_values:
@@ -4570,6 +5723,8 @@ mcp:
   mcp_oauth_dynamic_client_registration:
     default: true
     area: "mcp"
+    admin_tab: mcp-server/settings
+    admin_level: common
     depends_on:
       - mcp_oauth_client_id_metadata_policy
     depends_on_values:
@@ -4582,26 +5737,33 @@ mcp:
     min: 5
     max: 1440
     area: "mcp"
+    admin_tab: mcp-server/settings
+    admin_level: common
   mcp_refresh_token_lifetime_days:
     default: 30
     min: 1
     max: 365
     area: "mcp"
+    admin_tab: mcp-server/settings
   mcp_authorization_code_lifetime_seconds:
     default: 300
     min: 60
     max: 600
     area: "mcp"
+    admin_tab: mcp-server/settings
   mcp_global_rate_limit_per_minute:
     default: 120
     min: 10
     max: 10000
     area: "mcp"
+    admin_tab: mcp-server/settings
+    admin_level: common
   mcp_audit_log_retention_days:
     default: 90
     min: 1
     max: 3650
     area: "mcp"
+    admin_tab: mcp-server/settings
   mcp_max_request_bytes:
     default: 1048576
     min: 16384
@@ -4617,11 +5779,17 @@ api:
   retain_web_hook_events_period_days:
     default: 30
     max: 36500
+    admin_tab: api-keys/settings
+    admin_level: common
   retain_web_hook_events_aggregate_days:
     default: 720
     max: 36500
+    admin_tab: api-keys/settings
+    admin_level: common
   retry_web_hook_events:
     default: false
+    admin_tab: api-keys/settings
+    admin_level: common
   api_key_last_used_epoch:
     default: "" # Value is added in a migration
     hidden: true
@@ -4629,6 +5797,8 @@ api:
     default: 180
     max: 36500
     area: "api_keys"
+    admin_tab: api-keys/settings
+    admin_level: common
   revoke_api_keys_maxlife_days:
     default: 0
     max: 36500
@@ -4638,6 +5808,8 @@ api:
     type: list
     list_type: ip_address
     area: "api_keys"
+    admin_tab: api-keys/settings
+    admin_level: common
     requires_confirmation: "simple"
     validator: "IpListSettingValidator"
 
@@ -4645,6 +5817,8 @@ user_api:
   allow_user_api_key_scopes:
     default: "read|write|message_bus|push|notifications|session_info|one_time_password"
     type: list
+    admin_tab: api-keys/user-api-keys
+    admin_level: common
   allow_user_api_key_client_scopes:
     default: ""
     type: list
@@ -4660,6 +5834,7 @@ user_api:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   allowed_user_api_push_urls:
     default: ""
     type: list
@@ -4667,9 +5842,13 @@ user_api:
   allowed_user_api_auth_redirects:
     default: "https://api.discourse.org/api/auth_redirect|discourse://auth_redirect"
     type: list
+    admin_tab: api-keys/user-api-keys
+    admin_level: common
   revoke_user_api_keys_unused_days:
     default: 180
     max: 36500
+    admin_tab: api-keys/user-api-keys
+    admin_level: common
   revoke_user_api_keys_maxlife_days:
     default: 0
     max: 36500
@@ -4696,6 +5875,8 @@ tags:
     default: true
     refresh: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   tag_style:
     client: true
     type: enum
@@ -4706,23 +5887,31 @@ tags:
       - box
     preview: '<div class="discourse-tags"><span class="discourse-tag {{value}}">tag1</span><span class="discourse-tag {{value}}">tag2</span></div>'
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   max_tags_per_topic:
     default: 5
     client: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   enable_max_tags_per_email_subject:
     default: false
     client: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   max_tags_per_email_subject:
     default: 5
     client: true
     min: 0
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   max_tag_length:
     default: 20
     client: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   create_tag_allowed_groups:
     default: "1|2|13" # auto group admins, moderators, trust_level_3
     mandatory_values: "1" # auto group admins
@@ -4731,6 +5920,8 @@ tags:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   edit_tags_allowed_groups:
     default: "1|2" # auto group admins, moderators
     mandatory_values: "1|2" # auto group admins, moderators
@@ -4739,6 +5930,7 @@ tags:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   tag_topic_allowed_groups:
     default: "1|2|10" # auto group admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -4748,27 +5940,34 @@ tags:
     disallowed_groups: "4"
     client: true
     area: "group_permissions"
+    admin_tab: groups/group-permissions
+    admin_level: common
   max_tag_search_results:
     client: true
     default: 5
     min: 1
     max: 1000
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   max_tags_in_filter_list:
     client: true
     default: 30
     min: 1
     refresh: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   tags_sort_alphabetically:
     client: true
     default: false
     refresh: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   tags_listed_by_group:
     client: true
     default: false
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   pm_tags_allowed_for_groups:
     type: group_list
     list_type: compact
@@ -4777,27 +5976,35 @@ tags:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
+    admin_tab: groups/group-permissions
   suppress_overlapping_tags_in_list:
     default: false
     client: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
   remove_muted_tags_from_latest:
     client: true
     type: enum
     default: always
     enum: RemoveMutedTagsFromLatestSiteSetting
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
 
   force_lowercase_tags:
     default: true
     client: true
     area: "categories_and_tags"
+    admin_tab: discussion/tags
+    admin_level: common
   create_post_for_category_and_tag_changes:
     default: false
     area: "categories_and_tags|categories"
+    admin_tab: discussion/tags
   automatically_clean_unused_tags:
     default: false
     area: "categories_and_tags|categories"
+    admin_tab: discussion/tags
 
 dashboard:
   site_traffic_explorer_event_limit:
@@ -4806,6 +6013,8 @@ dashboard:
     min: 1
     max: 1000000
     area: "reports"
+    admin_tab: reports/settings
+    admin_level: common
   verbose_user_stat_count_logging:
     hidden: true
     default: false
@@ -4854,6 +6063,8 @@ experimental:
     default: true
     client: true
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
   enable_new_reordering_controls:
     default: false
     client: true
@@ -4957,18 +6168,26 @@ experimental:
   enable_form_templates:
     client: true
     default: true
+    admin_tab: updates/experimental
+    admin_level: common
   dsa_reporting_enabled:
     client: true
     default: false
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
   dsa_notice_group:
     default: "1"
     type: group
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
   dsa_community_rules:
     type: objects
     default: []
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
     schema:
       name: Community rule
       identifier: ground
@@ -4989,6 +6208,8 @@ experimental:
     default: ""
     type: email
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
   experimental_impersonation_time_limit_minutes:
     default: 15
     hidden: true
@@ -5006,6 +6227,8 @@ experimental:
     client: true
     default: true
     area: "experimental"
+    admin_tab: updates/experimental
+    admin_level: common
   lazy_load_categories_groups:
     default: ""
     type: group_list

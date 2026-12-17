@@ -3,6 +3,7 @@ import {
   groupAllSettings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
+import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { i18n } from "discourse-i18n";
 
 const setting = (name, value = "", def = "") => ({
@@ -22,7 +23,9 @@ const settings = [
   setting("not_in_the_ia"),
 ];
 
-module("Unit | Lib | admin IA all settings", function () {
+module("Unit | Lib | admin IA all settings", function (hooks) {
+  setupTabSettings(hooks);
+
   test("groups settings by their home, in IA order, homeless last", function (assert) {
     assert.deepEqual(titles(groupAllSettings(settings)), [
       ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],

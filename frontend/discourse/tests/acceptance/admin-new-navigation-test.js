@@ -3,12 +3,16 @@ import { test } from "qunit";
 import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { translationShortcut } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  setupTabSettings,
+  translationShortcut,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
+  setupTabSettings(needs.hooks);
   needs.settings({
     admin_new_navigation: true,
     enable_command_center: false,

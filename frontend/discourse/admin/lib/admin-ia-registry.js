@@ -1,7 +1,6 @@
 // Spike: the admin IA registry, including features plugins added with
 // `api.addAdminFeature`.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { ADMIN_IA_SETTINGS } from "discourse/admin/lib/admin-ia-settings";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
@@ -12,6 +11,7 @@ import {
   pluginFeatureTabs,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
+import PreloadStore from "discourse/lib/preload-store";
 
 const sectionName = (id) =>
   localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
@@ -82,10 +82,12 @@ export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
   );
 }
 
-// Site settings for a tab, by level.
+// Site settings for a tab, by level: a plugin tab lists its own; core tabs
+// come from each setting's `admin_tab` and `admin_level` in site_settings.yml
+// (preloaded as `adminTabSettings`).
 export function tabSettings(item, tab) {
   if (tab.settings) {
     return settingLevels(tab.settings);
   }
-  return ADMIN_IA_SETTINGS[`${item.id}/${tab.id}`] ?? {};
+  return PreloadStore.get("adminTabSettings")?.[`${item.id}/${tab.id}`] ?? {};
 }

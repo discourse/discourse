@@ -124,7 +124,10 @@ class ApplicationLayoutPreloader
       )
     end
 
-    @preloaded["adminFeatures"] = MultiJson.dump(admin_features) if preload_admin_features?
+    if preload_admin_features?
+      @preloaded["adminFeatures"] = MultiJson.dump(admin_features)
+      @preloaded["adminTabSettings"] = MultiJson.dump(SiteSetting.admin_tab_settings)
+    end
   end
 
   def preload_admin_features?

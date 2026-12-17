@@ -38,6 +38,19 @@ const polls = (section = "talk-together") => ({
 module("Unit | Lib | admin IA registry", function (hooks) {
   hooks.afterEach(() => resetAdminFeatures());
 
+  test("core tabs take their settings from site_settings.yml placements", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/general": { common: ["title"], advanced: ["x"] },
+    });
+
+    const item = findAdminIaItem("your-site", "about-your-site");
+    assert.deepEqual(tabSettings(item, item.tabs[0]), {
+      common: ["title"],
+      advanced: ["x"],
+    });
+    assert.deepEqual(tabSettings(item, { id: "nothing-here" }), {});
+  });
+
   test("a plugin feature joins its section", function (assert) {
     addAdminFeature(polls());
 
