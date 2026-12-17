@@ -149,11 +149,11 @@ module Jobs
       seen_recently =
         user.last_seen_at && user.last_seen_at > SiteSetting.email_time_window_mins.minutes.ago
 
-      if !args[:force_respect_seen_recently] &&
-           (
-             always_email_regular?(user, type) || always_email_private_message?(user, type) ||
-               user.staged
-           )
+      ignore_activity =
+        args[:ignore_activity] || always_email_regular?(user, type) ||
+          always_email_private_message?(user, type)
+
+      if !args[:force_respect_seen_recently] && (ignore_activity || user.staged)
         seen_recently = false
       end
 
@@ -187,14 +187,14 @@ module Jobs
           end
         end
 
-        unless always_email_regular?(user, type) || always_email_private_message?(user, type)
+        unless ignore_activity
           if notification&.read? || post&.seen?(user)
             return skip_message(SkippedEmailLog.reason_types[:user_email_notification_already_read])
           end
         end
       end
 
-      skip_reason_type = skip_email_for_post(post, user)
+      skip_reason_type = skip_email_for_post(post, user, ignore_activity: args[:ignore_activity])
       return skip_message(skip_reason_type) if skip_reason_type.present?
 
       # Make sure that mailer exists
@@ -260,7 +260,7 @@ module Jobs
     end
 
     # If this email has a related post, don't send an email if it's been deleted or seen recently.
-    def skip_email_for_post(post, user)
+    def skip_email_for_post(post, user, ignore_activity:)
       return false unless post
 
       return SkippedEmailLog.reason_types[:user_email_topic_nil] if post.topic.blank?
@@ -274,7 +274,7 @@ module Jobs
       end
 
       already_read =
-        user.user_option.email_level != UserOption.email_level_types[:always] &&
+        !ignore_activity && user.user_option.email_level != UserOption.email_level_types[:always] &&
           PostTiming.exists?(
             topic_id: post.topic_id,
             post_number: post.post_number,
