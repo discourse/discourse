@@ -1,6 +1,9 @@
 import { module, test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import {
+  firstTab,
+  opensElsewhere,
+} from "discourse/admin/lib/admin-ia-destination";
 
 // Pages outside the admin app, which can't render inside a feature tab.
 const OUTSIDE_ADMIN = [
@@ -51,14 +54,23 @@ const NOT_IN_PLACE_YET = [
   "tracking-and-seo/search-engines",
   "updates/manage-updates",
   "updates/upcoming-changes",
-  "updates/what-s-new",
   "users/user-fields",
   "welcome-banner/settings",
 ];
 
+// Features whose first tab opens another page, so they open on a later tab.
+const OPENS_ON_A_LATER_TAB = [
+  "backups",
+  "embed-on-your-site",
+  "mcp-server",
+  "reports",
+];
+
+const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
+
 module("Unit | Lib | admin IA coherence", function () {
   test("every tab renders inside its feature page, apart from the listed ones", function (assert) {
-    const leaving = ADMIN_IA_SECTIONS.flatMap((section) => section.items)
+    const leaving = items
       .flatMap((item) =>
         (item.tabs ?? [])
           .filter((tab) => opensElsewhere(item, tab))
@@ -67,5 +79,14 @@ module("Unit | Lib | admin IA coherence", function () {
       .sort();
 
     assert.deepEqual(leaving, [...OUTSIDE_ADMIN, ...NOT_IN_PLACE_YET].sort());
+  });
+
+  test("features open on their first tab", function (assert) {
+    const later = items
+      .filter((item) => item.tabs?.length && firstTab(item) !== item.tabs[0])
+      .map((item) => item.id)
+      .sort();
+
+    assert.deepEqual(later, OPENS_ON_A_LATER_TAB);
   });
 });

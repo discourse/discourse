@@ -22,6 +22,7 @@ import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes"
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
+import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -135,6 +136,7 @@ const ADMIN_IA_FORMS = {
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
   ...Object.fromEntries(
     WATCHED_WORD_ACTIONS.map((actionKey) => [
       `watched-words/${actionKey.replace("_", "-")}`,
