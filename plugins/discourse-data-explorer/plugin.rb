@@ -348,13 +348,12 @@ after_initialize do
     require_relative "lib/discourse_data_explorer/ai_query_generator"
     require_relative "lib/discourse_data_explorer/query_generation"
     require_relative "lib/discourse_data_explorer/admin_assistant/capability"
-    require_relative "lib/discourse_data_explorer/admin_assistant/query_draft"
     require_relative "lib/discourse_data_explorer/admin_assistant/generate_query"
-    require_relative "lib/discourse_data_explorer/admin_assistant/create_query"
+    require_relative "lib/discourse_data_explorer/agent_tools"
 
     admin_assistant_tools = [
       DiscourseDataExplorer::AdminAssistant::GenerateQuery,
-      DiscourseDataExplorer::AdminAssistant::CreateQuery,
+      DiscourseDataExplorer::AgentTools::CreateQuery,
     ]
 
     register_modifier(:admin_assistant_tools) { |tools, _agent| tools + admin_assistant_tools }
@@ -362,7 +361,16 @@ after_initialize do
       DiscourseDataExplorer::AdminAssistant::Capability.unavailable_explanation(context&.user)
     end
 
-    DiscourseAi.register_tools(admin_assistant_tools, plugin: self)
+    DiscourseAi.register_tools(
+      [
+        *admin_assistant_tools,
+        DiscourseDataExplorer::AgentTools::GetQuery,
+        DiscourseDataExplorer::AgentTools::RunQuery,
+        DiscourseDataExplorer::AgentTools::UpdateQuery,
+        DiscourseDataExplorer::AgentTools::DeleteQuery,
+      ],
+      plugin: self,
+    )
 
     DiscourseAi.register_feature(
       module_name: :data_explorer,

@@ -122,6 +122,7 @@ class DiscoursePluginRegistry
   define_filtered_register :notification_consolidation_plans
 
   define_filtered_register :email_unsubscribers
+  define_filtered_register :email_unsubscribe_options
 
   define_filtered_register :user_destroyer_on_content_deletion_callbacks
 

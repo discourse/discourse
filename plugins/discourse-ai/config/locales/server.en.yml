@@ -1651,6 +1651,8 @@ en:
       list_mcp_activity:
         errors:
           not_allowed: "Only administrators can view AI agent activity."
+      mcp_tool:
+        invalid_arguments: "The tool arguments are not valid: %{problems}"
       get_setup_guide:
         errors:
           not_allowed: "Only administrators can read the site setup guide."

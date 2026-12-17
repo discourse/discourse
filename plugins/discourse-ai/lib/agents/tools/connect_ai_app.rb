@@ -28,6 +28,10 @@ module DiscourseAi
           }
         end
 
+        def self.upfront?
+          true
+        end
+
         def self.custom_system_message
           <<~TEXT
             Administrators can connect their own AI app, such as Claude, ChatGPT or Cursor, to this site's MCP server and have it work on the site for them. Offer this at most once per conversation, in one short sentence after answering, and only when it would really help: the request needs many repetitive changes, a long multi-step job, or something none of your tools can do. Don't offer it for things you can do yourself. Theme work has its own handoff, theme_app_handoff; use that for themes.
