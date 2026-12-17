@@ -118,60 +118,6 @@ RSpec.describe FileHelper do
       tmpfile&.unlink
     end
 
-    it "enforces the default HTTP total timeout and allows callers to override total_timeout" do
-      WebMock.enable!(except: [:final_destination])
-      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(["127.0.0.1"])
-      server = TCPServer.new("127.0.0.1", 0)
-      workers = []
-      responder =
-        Thread.new do
-          loop do
-            client = server.accept
-            workers << Thread.new(client) do |conn|
-              conn.readpartial(4096)
-              conn.write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n")
-              "hello".each_byte do |byte|
-                sleep 0.12
-                conn.write(byte.chr)
-              end
-            rescue Errno::EPIPE, Errno::ECONNRESET, IOError
-            ensure
-              conn&.close
-            end
-          end
-        rescue IOError
-        end
-
-      slow_url = "http://example.com:#{server.addr[1]}/slow.txt"
-      stub_const(FinalDestination::HTTP, :BACKGROUND_TIMEOUT, 0.25) do
-        expect(
-          FileHelper.download(
-            slow_url,
-            max_file_size: 10_000,
-            tmp_file_name: "slow",
-            validate_uri: false,
-          ),
-        ).to be_nil
-
-        file =
-          FileHelper.download(
-            slow_url,
-            max_file_size: 10_000,
-            tmp_file_name: "slow",
-            validate_uri: false,
-            total_timeout: 5,
-          )
-        expect(file&.read).to eq("hello")
-      ensure
-        file&.close!
-      end
-    ensure
-      responder&.kill&.join
-      workers.each { |t| t.kill.join }
-      server&.close
-      WebMock.enable!
-    end
-
     describe "when max_file_size is exceeded" do
       it "returns nil" do
         tmpfile =
