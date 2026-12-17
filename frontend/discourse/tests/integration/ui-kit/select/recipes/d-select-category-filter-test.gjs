@@ -86,7 +86,7 @@ module(
         assert.dom(".d-select").hasClass("d-select-category-filter");
         await select().open();
         assert.true(
-          find("[role='option']").classList.contains("x-category-filter")
+          select().optionElements()[0].classList.contains("x-category-filter")
         );
       });
 

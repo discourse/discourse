@@ -63,7 +63,7 @@ module(
       );
       await dSelect(".d-select-timezone").open();
 
-      assert.dom(".d-select__panel").doesNotIncludeText("Workflow default");
+      assert.dSelect(".d-select-timezone").hasNoNoneOption();
     });
   }
 );

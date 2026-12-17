@@ -751,6 +751,24 @@ module PageObjects
           find(option_selector) { |row| row["data-value"] == value.to_s }
         end
 
+        # The listed rows, in order, as elements, for checks on the markup each row draws. A read,
+        # like `options`: on a windowed list, only the mounted rows.
+        def option_elements
+          require_open
+          find(linked_panel_selector).all(
+            "[role='listbox'] [role='option'][data-value]",
+            minimum: 0,
+            wait: 0,
+          )
+        end
+
+        # The row that creates a value from the search, found by its kind, so a recipe that keys
+        # the created value its own way needs no special lookup.
+        def create_option_element
+          require_open
+          find("#{option_selector}.--create")
+        end
+
         # The icon or glyph a listed row draws before its label, for checks on its own markup,
         # such as an image. Waits for it, like `find`.
         def option_icon_element(value)

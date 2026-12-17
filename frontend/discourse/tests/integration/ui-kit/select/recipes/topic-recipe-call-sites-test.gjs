@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { click, findAll, render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ChooseMessage from "discourse/components/choose-message";
 import ChooseTopic from "discourse/components/choose-topic";
@@ -57,11 +57,13 @@ function stubTopicLookup() {
   return requests;
 }
 
-/** The titles of the listed options, in order. */
+/** The titles of the topic picker's options, in order. */
 function optionTitles() {
-  return findAll("[role='option'] .d-topic-option__title").map((title) =>
-    title.textContent.trim()
-  );
+  return dSelect(".choose-topic .d-select")
+    .optionElements()
+    .map((row) =>
+      row.querySelector(".d-topic-option__title").textContent.trim()
+    );
 }
 
 module(

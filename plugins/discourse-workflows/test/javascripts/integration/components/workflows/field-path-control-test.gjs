@@ -208,9 +208,12 @@ module(
         });
         const picker = ".workflows-field-path";
 
-        assert
-          .dom(`${picker} [data-value='vanished'] .d-select__chip-label`)
-          .hasText("vanished");
+        assert.strictEqual(
+          dSelect(picker)
+            .chips()
+            .find((chip) => chip.value === "vanished")?.label,
+          "vanished"
+        );
 
         await dSelect(picker).select("score");
 

@@ -401,9 +401,12 @@ module(
         );
         const select = dSelect();
         await select.open();
-        assert
-          .dom("[role='option'].x-select-tag-group")
-          .exists("uses the new group recipe");
+        assert.true(
+          select
+            .optionElements()
+            .some((row) => row.classList.contains("x-select-tag-group")),
+          "uses the new group recipe"
+        );
         await select.selectByText("Kind");
 
         assert.dom(".value-probe").hasAttribute("data-value", "Area|Kind");

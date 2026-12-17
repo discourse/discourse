@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { findAll, render, settled } from "@ember/test-helpers";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -16,11 +16,11 @@ const SITE_GROUPS = [
   { id: 12, name: "sales", full_name: null, automatic: false },
 ];
 
-/** The option whose text includes `text`. */
+/** The open select's row whose text includes `text`. */
 function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
+  return dSelect()
+    .optionElements()
+    .find((row) => row.textContent.includes(text));
 }
 
 module(

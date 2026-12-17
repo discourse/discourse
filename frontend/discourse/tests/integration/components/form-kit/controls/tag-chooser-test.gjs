@@ -245,7 +245,11 @@ module(
       );
       await dSelect(".form-kit__control-tag-chooser").open();
 
-      assert.dom("[role='option'].x-select-tag").exists();
+      assert.true(
+        dSelect(".form-kit__control-tag-chooser")
+          .optionElements()
+          .some((row) => row.classList.contains("x-select-tag"))
+      );
     });
 
     test("@prioritizeRecentTags reaches the search", async function (assert) {

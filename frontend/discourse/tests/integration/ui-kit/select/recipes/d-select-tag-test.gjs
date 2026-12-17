@@ -3,8 +3,6 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import {
-  find,
-  findAll,
   render,
   settled,
   setupOnerror,
@@ -89,11 +87,11 @@ function stubRequiredGroup({ min = 2, blankOnly = false } = {}) {
   });
 }
 
-/** The option whose text includes `text`. */
+/** The open select's row whose text includes `text`. */
 function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
+  return dSelect()
+    .optionElements()
+    .find((row) => row.textContent.includes(text));
 }
 
 /** A controlled `DSelectTag`, as a call site would own it. */
@@ -662,9 +660,10 @@ module(
         await dSelect().search("rock");
 
         assert.deepEqual(
-          findAll("[role='option'] .discourse-tag").map((tag) =>
-            tag.textContent.trim()
-          ),
+          dSelect()
+            .optionElements()
+            .flatMap((row) => [...row.querySelectorAll(".discourse-tag")])
+            .map((tag) => tag.textContent.trim()),
           ["rock", "alpha-rock", "rock-band"]
         );
       });
@@ -720,7 +719,7 @@ module(
         await dSelect().open();
         await dSelect().search("newtag");
 
-        assert.dom("[role='option'].--create").hasText("Add “newtag”");
+        assert.dom(dSelect().createOptionElement()).hasText("Add “newtag”");
         await dSelect().press("Enter");
 
         assert.deepEqual(onChange.lastCall.args[0], [
@@ -796,7 +795,7 @@ module(
         assert.dSelect().hasOptionName("bug", "the first list");
 
         await typeIn(dSelect().searchField(), "fresh");
-        const createRow = find("[role='option'].--create");
+        const createRow = dSelect().createOptionElement();
         assert.true(Boolean(createRow?.id), "the create row has an id");
         assert
           .dom(dSelect().combobox())
@@ -975,7 +974,7 @@ module(
             searches.some(({ queryParams }) => queryParams.q === "available")
           );
           answerSearches();
-          await waitUntil(() => find("[role='option']"));
+          await waitUntil(() => dSelect().optionElements().length > 0);
           assert
             .dSelect()
             .hasOptionLabels(
@@ -1116,7 +1115,7 @@ module(
         }
         await select.search("fresh!");
         assert
-          .dom("[role='option'].--create")
+          .dom(select.createOptionElement())
           .hasText("Add “fresh”", "a distinct cleaned name remains creatable");
       });
 
@@ -1152,11 +1151,12 @@ module(
           1,
           "blocked names are excluded"
         );
+        const [child] = select.optionElements();
         assert
-          .dom("[role='option']")
+          .dom(child)
           .includesText("Requires parent", "the source reason is visible");
         assert
-          .dom("[role='option'] .sr-only")
+          .dom(".sr-only", child)
           .hasText(
             i18n("tagging.tag_count_hidden", { count: 1 }),
             "count has an accessible singular phrase"
@@ -1178,7 +1178,7 @@ module(
           await dSelect().open();
 
           assert
-            .dom("[role='option'] .discourse-tag-count")
+            .dom(".discourse-tag-count", dSelect().optionElements()[0])
             .hasText("12 uses", "a translator can reword or reorder the badge");
         } finally {
           tagging.tag_count_badge = original;
@@ -1545,7 +1545,7 @@ module(
           .dom(".d-tag-option", optionNamed("fresh"))
           .exists("a listed tag draws as a tag whatever its data says");
         assert
-          .dom("[role='option'].--create")
+          .dom(select.createOptionElement())
           .hasText("Add “fre”", "the create row draws the create text");
       });
 

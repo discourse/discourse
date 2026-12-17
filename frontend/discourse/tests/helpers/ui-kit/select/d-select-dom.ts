@@ -550,6 +550,15 @@ export default class DSelectDOM {
     return row;
   }
 
+  /** The row that creates a value from the search, or `null` when none is listed. */
+  createOption(): HTMLElement | null {
+    return (
+      this.options(this.openPanel()).find(
+        (row) => DSelectDOM.#kind(row) === "create"
+      ) ?? null
+    );
+  }
+
   /**
    * Reads the listed rows of the open panel, in order.
    *

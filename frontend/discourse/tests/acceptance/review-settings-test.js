@@ -48,9 +48,7 @@ acceptance("Review settings with the new select controls", function (needs) {
     assert.dSelect(OFF_TOPIC).hasValue("0");
 
     await dSelect(OFF_TOPIC).open();
-    assert
-      .dom("[role='option'].--none")
-      .doesNotExist("a priority can't be emptied");
+    assert.dSelect(OFF_TOPIC).hasNoNoneOption("a priority can't be emptied");
   });
 
   test("a picked priority is saved for its flag type", async function (assert) {

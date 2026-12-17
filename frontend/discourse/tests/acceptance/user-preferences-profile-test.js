@@ -281,9 +281,12 @@ acceptance(
         dSelect(TIMEZONE_FIELD).groupHeaders().length > 0,
         "the zones are listed by region"
       );
-      assert
-        .dom(".d-select__panel")
-        .doesNotIncludeText(i18n("timezone_input.device"));
+      assert.false(
+        dSelect(TIMEZONE_FIELD)
+          .groupHeaders()
+          .includes(i18n("timezone_input.device")),
+        "no group offers the viewer's own zone"
+      );
     });
   }
 );

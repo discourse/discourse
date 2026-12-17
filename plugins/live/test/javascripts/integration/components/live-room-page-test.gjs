@@ -928,13 +928,11 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
 
     await dSelect(field).open();
 
-    const rnnoise = dSelect(field).optionElement("ai:rnnoise");
-    assert
-      .dom(".d-select__option-content > span:first-child", rnnoise)
-      .hasText(
-        i18n("live.voice_settings.noise_suppression_ai_modes.ai_rnnoise.name"),
-        "an AI mode is named by its engine"
-      );
+    assert.strictEqual(
+      dSelect(field).option("ai:rnnoise")?.label,
+      i18n("live.voice_settings.noise_suppression_ai_modes.ai_rnnoise.name"),
+      "an AI mode is named by its engine"
+    );
     assert
       .dSelect(field)
       .hasOptionDescription(

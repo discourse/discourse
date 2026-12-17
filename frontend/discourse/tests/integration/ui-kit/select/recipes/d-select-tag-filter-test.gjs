@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { action as emberAction } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { find, findAll, render, rerender, settled } from "@ember/test-helpers";
+import { find, render, rerender, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
@@ -37,11 +37,11 @@ function stubSearch(rows = ROWS, extra = {}) {
   return requests;
 }
 
-/** The option whose text includes `text`. */
+/** The open select's row whose text includes `text`. */
 function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
+  return dSelect()
+    .optionElements()
+    .find((row) => row.textContent.includes(text));
 }
 
 /** Whether the open select lists a row named `name`. */

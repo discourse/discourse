@@ -401,11 +401,10 @@ const PROBES = {
     );
   },
   async selectedIcon(assert) {
-    if (!document.querySelector("[role='option']")) {
-      await dSelect().open();
-    }
-    if (!document.querySelector("[role='option']")) {
-      await dSelect().search("e");
+    const select = dSelect();
+    await select.open();
+    if (!select.optionElements().length) {
+      await select.search("e");
     }
     assert.strictEqual(
       dSelect().options()[0]?.selectedIcon,

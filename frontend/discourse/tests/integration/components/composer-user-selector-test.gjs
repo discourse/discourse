@@ -47,9 +47,9 @@ module("Integration | Component | ComposerUserSelector", function (hooks) {
     await render(<template><ComposerUserSelector /></template>);
     await click("#private-message-users");
 
-    assert.dom("[role='option']").doesNotExist();
     assert
       .dSelect()
+      .hasOptions([])
       .hasMessage("empty", i18n("select_user.type_to_search_with_groups"));
   });
 });

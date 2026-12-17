@@ -2201,6 +2201,53 @@ module(
         );
       });
 
+      test("reads every listed row as an element, in order", async function (assert) {
+        await render(
+          <template>
+            <div class="picked"><DSelect @options={{ITEMS}} /></div>
+            <div class="list"><DSelectList @options={{ITEMS}} /></div>
+          </template>
+        );
+        const select = dSelect(".picked .d-select");
+
+        assert.throws(() => select.optionElements(), /closed/);
+        await select.open();
+        assert.deepEqual(
+          select.optionElements().map((row) => row.dataset.value),
+          ["1", "2", "3"],
+          "only this select's rows"
+        );
+        assert.strictEqual(select.optionElements()[1], select.optionElement(2));
+      });
+
+      test("reads the create row as an element, whatever its value", async function (assert) {
+        const createNew = (filter) => ({ id: `new:${filter}`, name: filter });
+        await render(
+          <template>
+            <DSelect
+              @allowCreate={{true}}
+              @createOption={{createNew}}
+              @options={{ITEMS}}
+            />
+          </template>
+        );
+        const select = dSelect();
+
+        assert.throws(() => select.createOptionElement(), /closed/);
+        await select.search("an");
+        assert.strictEqual(
+          select.createOptionElement(),
+          select.optionElement("new:an"),
+          "the row that creates the typed text, beside a match"
+        );
+        assert.strictEqual(select.optionElements().length, 2);
+        await select.search("");
+        assert.throws(
+          () => select.createOptionElement(),
+          /the create option was not found/
+        );
+      });
+
       test("checks and reads the footer and the list header", async function (assert) {
         await render(
           <template>

@@ -233,13 +233,11 @@ module("Integration | Component | LiveVoiceSettingsModal", function (hooks) {
       .dSelect(NOISE_SUPPRESSION)
       .hasOptions(NOISE_SUPPRESSION_MODES, "every mode is offered");
 
-    const rnnoise = dSelect(NOISE_SUPPRESSION).optionElement("ai:rnnoise");
-    assert
-      .dom(".d-select__option-content > span:first-child", rnnoise)
-      .hasText(
-        i18n("live.voice_settings.noise_suppression_ai_modes.ai_rnnoise.name"),
-        "an AI mode is named by its engine"
-      );
+    assert.strictEqual(
+      dSelect(NOISE_SUPPRESSION).option("ai:rnnoise")?.label,
+      i18n("live.voice_settings.noise_suppression_ai_modes.ai_rnnoise.name"),
+      "an AI mode is named by its engine"
+    );
     assert
       .dSelect(NOISE_SUPPRESSION)
       .hasOptionDescription(

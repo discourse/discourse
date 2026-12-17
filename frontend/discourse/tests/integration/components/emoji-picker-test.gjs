@@ -1,7 +1,6 @@
 import {
   click,
   fillIn,
-  findAll,
   focus,
   render,
   triggerKeyEvent,
@@ -321,10 +320,10 @@ module("Integration | Component | EmojiPickerContent", function (hooks) {
       assert.dSelect(TONE).hasOptions([1, 2, 3, 4, 5, 6]);
       assert.dSelect(TONE).hasOptionLabels([1, 2, 3, 4, 5, 6].map(toneName));
       assert.deepEqual(
-        findAll("[role='option'] img.emoji").map((img) => [
-          img.getAttribute("src"),
-          img.getAttribute("alt"),
-        ]),
+        dSelect(TONE)
+          .optionElements()
+          .flatMap((row) => [...row.querySelectorAll("img.emoji")])
+          .map((img) => [img.getAttribute("src"), img.getAttribute("alt")]),
         [1, 2, 3, 4, 5, 6].map((scale) => [clapUrl(scale), ""])
       );
     });

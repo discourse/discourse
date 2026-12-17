@@ -1,4 +1,4 @@
-import { click, findAll, render, settled } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
@@ -28,9 +28,11 @@ const TOPICS = [
 
 /** The titles of the listed topics, in order. */
 function optionTitles() {
-  return findAll(`${MODAL} [role='option'] .d-topic-option__title`).map(
-    (title) => title.textContent.trim()
-  );
+  return dSelect(SELECT)
+    .optionElements()
+    .map((row) =>
+      row.querySelector(".d-topic-option__title").textContent.trim()
+    );
 }
 
 module(

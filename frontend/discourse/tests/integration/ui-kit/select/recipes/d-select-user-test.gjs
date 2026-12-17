@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, findAll, render, settled } from "@ember/test-helpers";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -67,11 +67,11 @@ function stubUserSearch({ users = USERS, groups = GROUPS } = {}) {
   return requests;
 }
 
-/** The option whose text includes `text`. */
+/** The open select's row whose text includes `text`. */
 function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
+  return dSelect()
+    .optionElements()
+    .find((row) => row.textContent.includes(text));
 }
 
 module(
@@ -727,7 +727,7 @@ module(
       assert
         .dom(".d-user-option__status img.emoji")
         .hasAttribute("alt", "", "the emoji doesn't add its code to the name");
-      assert.dom("[role='option'] [role='button']").doesNotExist();
+      assert.dom("[role='button']", select.optionElement("bob")).doesNotExist();
     });
 
     test("an action row draws its icon property once, and a record field named icon draws nothing", async function (assert) {

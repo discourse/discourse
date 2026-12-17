@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, findAll, render } from "@ember/test-helpers";
+import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -53,11 +53,13 @@ function stubTopicLookup(topics = TOPICS) {
   return requests;
 }
 
-/** The titles of the listed options, in order. */
+/** The titles of the open select's options, in order. */
 function optionTitles() {
-  return findAll("[role='option'] .d-topic-option__title").map((title) =>
-    title.textContent.trim()
-  );
+  return dSelect()
+    .optionElements()
+    .map((row) =>
+      row.querySelector(".d-topic-option__title").textContent.trim()
+    );
 }
 
 module(
@@ -172,9 +174,12 @@ module(
         "Cats",
         "Closed birds",
       ]);
-      assert
-        .dom("[role='option'] .d-topic-option__title img.emoji")
-        .exists("emoji codes in titles draw as emoji");
+      assert.true(
+        select
+          .optionElements()
+          .some((row) => row.querySelector(".d-topic-option__title img.emoji")),
+        "emoji codes in titles draw as emoji"
+      );
 
       await select.search("cats");
 
@@ -198,7 +203,7 @@ module(
       await select.open();
       await select.search("e");
 
-      const [closed, plain] = findAll("[role='option']");
+      const [closed, plain] = select.optionElements();
       assert.dom(".topic-status", closed).exists("the closed status shows");
       assert.dom(".d-topic-option__title", closed).hasText("Closed birds");
       assert
@@ -225,11 +230,10 @@ module(
         </template>
       );
 
+      const held = dSelect(".one .d-select").labelElement();
+      assert.dom(".d-topic-selection__title", held).hasText("Dogs are great");
       assert
-        .dom(".one .d-select__presentation .d-topic-selection__title")
-        .hasText("Dogs are great");
-      assert
-        .dom(".one .d-select__presentation .badge-category__name")
+        .dom(".badge-category__name", held)
         .hasText(category.name, "the held topic's category shows beside it");
       assert
         .dom(".many .badge-category__name")
@@ -247,7 +251,9 @@ module(
       await select.open();
       await select.search("dogs");
 
-      const badges = find("[role='option'] .d-topic-option__category");
+      const badges = select
+        .optionElements()[0]
+        .querySelector(".d-topic-option__category");
       const [parent, child] = [
         ...badges.querySelectorAll(".badge-category__wrapper"),
       ].map((badge) => badge.getBoundingClientRect());
@@ -297,9 +303,10 @@ module(
           <div style="width: 300px"><DSelectTopicList /></div>
         </template>
       );
-      await dSelect(".d-select.--list").search("birds");
+      const list = dSelect(".d-select.--list");
+      await list.search("birds");
 
-      const [open, closed] = findAll("[role='option']");
+      const [open, closed] = list.optionElements();
       const box = (selector, row) =>
         row.querySelector(selector).getBoundingClientRect();
       assert.strictEqual(

@@ -189,13 +189,15 @@ module(
         );
         category.style_type = "emoji";
         category.emoji = "rocket";
-        const emojiIn = (scope) =>
-          find(`${scope} [data-category-id='${category.id}'] img.emoji`);
+        const emojiIn = (element) =>
+          element.querySelector(
+            `[data-category-id='${category.id}'] img.emoji`
+          );
 
         await render(
           <template><DSelectCategory @value={{category.id}} /></template>
         );
-        const held = emojiIn(".d-select");
+        const held = emojiIn(dSelect().root());
         assert.strictEqual(
           held?.getAttribute("alt"),
           "",
@@ -207,7 +209,7 @@ module(
         );
 
         await dSelect().open();
-        const row = emojiIn("[role='option']");
+        const row = emojiIn(dSelect().optionElement(category.id));
         assert.strictEqual(
           row?.getAttribute("alt"),
           "",
@@ -308,7 +310,9 @@ module(
 
         await select(".single").open();
         assert.true(
-          find("[role='option']").classList.contains("x-select-category"),
+          select(".single")
+            .optionElements()[0]
+            .classList.contains("x-select-category"),
           "rows go through the select-category kind"
         );
       });
@@ -1311,7 +1315,7 @@ module(
         );
 
         await select().search("Category");
-        const rows = findAll("[role='option']");
+        const rows = select().optionElements();
         assert.strictEqual(
           rows.length,
           5,
@@ -1402,9 +1406,9 @@ module(
             `${variant.name}: only the name match`
           );
           assert.false(
-            findAll("[role='option']").some((row) =>
-              /all subcategories/i.test(row.textContent)
-            ),
+            select()
+              .optionElements()
+              .some((row) => /all subcategories/i.test(row.textContent)),
             `${variant.name}: no bulk action row`
           );
         }
@@ -1612,7 +1616,7 @@ module(
 
         assert.true(Math.abs(offset()) < 0.5, `aligned (off by ${offset()})`);
 
-        for (const option of findAll("[role='option']")) {
+        for (const option of select().optionElements()) {
           option.style.setProperty("--d-select-option-padding-inline", "2em");
           option.style.setProperty("--d-select-option-gap", "1.5em");
           option.style.setProperty("--d-select-option-marker-size", "2em");

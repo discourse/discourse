@@ -1196,11 +1196,9 @@ module(
       await click(tree.nodes[0].element);
 
       assert.deepEqual(
-        [
-          ...document.querySelectorAll(
-            `${inputFields.fields.tags.selector} .d-select__chip-label`
-          ),
-        ].map((chip) => chip.textContent.trim()),
+        dSelect(`${inputFields.fields.tags.selector} .d-select`)
+          .chips()
+          .map((chip) => chip.label),
         ["dog", "123", "猫"],
         "the localized name is kept when coming back to the object"
       );

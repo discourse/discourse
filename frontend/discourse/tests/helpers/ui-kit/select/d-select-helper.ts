@@ -98,6 +98,15 @@ class DSelect {
     return element;
   }
 
+  /**
+   * The row that creates a value from the search, for checks on its text or markup. It is found by
+   * its kind, so a recipe that gives the created value its own key needs no special lookup.
+   * Requires an open select, and fails when no create row is listed.
+   */
+  createOptionElement(): Element {
+    return this.#required(this.#dom.createOption(), "the create option");
+  }
+
   /** Focuses the select's own input, or its trigger when it has no input. */
   async focus(): Promise<void> {
     await focus(this.#dom.controller);
@@ -182,6 +191,14 @@ class DSelect {
    */
   optionElement(value: unknown): HTMLElement {
     return this.#dom.optionElement(value);
+  }
+
+  /**
+   * The listed rows, in order, for checks on the markup each row draws. Requires an open select.
+   * On a windowed list, only the mounted rows.
+   */
+  optionElements(): HTMLElement[] {
+    return this.#dom.options(this.#dom.openPanel());
   }
 
   /**

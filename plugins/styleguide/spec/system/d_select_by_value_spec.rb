@@ -62,6 +62,8 @@ describe "UiKit | DSelect page object by value" do
         [:options],
         [:option_values],
         [:option_element, "draft"],
+        [:option_elements],
+        [:create_option_element],
         [:has_option?, "draft"],
         [:has_no_option?, "draft"],
         [:has_options?, "draft"],
@@ -139,6 +141,9 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select).to have_option_name("Scheduled")
     expect(default_select).to have_no_option_name("Missing")
     expect(default_select.option_values).to eq(%w[draft published archived scheduled])
+    expect(default_select.option_elements.map { |row| row["data-value"] }).to eq(
+      %w[draft published archived scheduled],
+    )
     expect(default_select).to have_no_option_icon("draft")
     expect(default_select.option("draft").icon).to be_nil
     expect(default_select.option("draft").selected_icon).to eq("check")
@@ -298,6 +303,7 @@ describe "UiKit | DSelect page object by value" do
     expect(bag).to have_no_option_description("tyre-levers")
     bag.search("bell")
     expect(bag).to have_create_option("bell")
+    expect(bag.create_option_element["data-value"]).to eq("bell")
     expect(bag).to have_no_create_option("horn")
     using_wait_time(0) do
       expect(bag.has_create_option?("horn")).to eq(false)

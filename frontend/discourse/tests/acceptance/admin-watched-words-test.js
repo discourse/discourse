@@ -342,8 +342,8 @@ acceptance("Admin - Watched Words", function (needs) {
       .dSelect(words)
       .hasOptions([], "a word saved without case sensitivity matches any case");
     assert
-      .dom(".d-select__content")
-      .includesText(i18n("admin.watched_words.form.exists"));
+      .dSelect(words)
+      .hasMessage("empty", i18n("admin.watched_words.form.exists"));
 
     await words.search("Fennel");
 
@@ -383,8 +383,11 @@ acceptance("Admin - Watched Words", function (needs) {
 
     assert.dSelect(words).hasOptions([], "offers no word past the limit");
     assert
-      .dom(".d-select__content")
-      .includesText(i18n("admin.watched_words.form.too_long", { max: 100 }));
+      .dSelect(words)
+      .hasMessage(
+        "empty",
+        i18n("admin.watched_words.form.too_long", { max: 100 })
+      );
 
     await words.search(`${"a".repeat(98)}***`);
 

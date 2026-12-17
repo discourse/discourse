@@ -684,9 +684,9 @@ acceptance("Admin - User Index - new select controls", function (needs) {
 
     await dSelect(select).open();
     assert.deepEqual(
-      [...document.querySelectorAll("[role='option']")].map((option) =>
-        option.textContent.trim().replace(/\s+/g, " ")
-      ),
+      dSelect(select)
+        .optionElements()
+        .map((option) => option.textContent.trim().replace(/\s+/g, " ")),
       [
         "New user Level 0",
         "Basic user Level 1",

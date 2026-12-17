@@ -606,7 +606,7 @@ acceptance(
       const select = dSelect(field);
       await select.open();
 
-      assert.dom(".d-select__content").includesText("Light (default)");
+      assert.dSelect(select).hasNoneOption("Light (default)");
       await select.select(3);
 
       await select.open();

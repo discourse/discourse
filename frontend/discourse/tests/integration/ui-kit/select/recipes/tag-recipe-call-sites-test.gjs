@@ -41,11 +41,11 @@ function stubSearch(rows = ROWS, extra = {}) {
   return requests;
 }
 
-/** The option whose text includes `text`. */
+/** The tag filter's row whose text includes `text`. */
 function optionNamed(text) {
-  return findAll("[role='option']").find((row) =>
-    row.textContent.includes(text)
-  );
+  return dSelect(".d-select-tag-filter")
+    .optionElements()
+    .find((row) => row.textContent.includes(text));
 }
 
 const TOP_TAGS = [
@@ -401,12 +401,12 @@ module(
               .includes("tag level"),
             "not the category drop"
           );
-          await dSelect(".intersection .d-select-tag-filter").open();
-          assert.dom("[role='option']").exists("the intersection drop is open");
+          const intersection = dSelect(".intersection .d-select-tag-filter");
+          await intersection.open();
+          const rows = intersection.optionElements();
+          assert.true(rows.length > 0, "the intersection drop is open");
           assert.true(
-            findAll("[role='option']").every((row) =>
-              row.classList.contains("x-intersection")
-            ),
+            rows.every((row) => row.classList.contains("x-intersection")),
             "the intersection drop's rows"
           );
         });
@@ -436,7 +436,9 @@ module(
           );
 
           await dSelect(".intersection .d-select-tag-filter").open();
-          const intersectionRows = findAll("[role='option']");
+          const intersectionRows = dSelect(
+            ".intersection .d-select-tag-filter"
+          ).optionElements();
           assert.true(intersectionRows.length > 0, "the intersection is open");
           assert.true(
             intersectionRows.every((row) => row.classList.contains("x-filter")),
@@ -445,7 +447,9 @@ module(
           await dSelect(".intersection .d-select-tag-filter").close();
 
           await dSelect(".single .d-select-tag-filter").open();
-          const dropRows = findAll("[role='option']");
+          const dropRows = dSelect(
+            ".single .d-select-tag-filter"
+          ).optionElements();
           assert.true(dropRows.length > 0, "the tag drop is open");
           assert.true(
             dropRows.every((row) => row.classList.contains("x-filter")),

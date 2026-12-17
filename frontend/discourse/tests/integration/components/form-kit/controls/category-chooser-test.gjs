@@ -124,7 +124,11 @@ module(
       assert.dom(`${CONTROL}.select-kit`).doesNotExist();
 
       await dSelect(CONTROL).open();
-      assert.dom("[role='option'].x-select-category").exists();
+      assert.true(
+        dSelect(CONTROL)
+          .optionElements()
+          .some((row) => row.classList.contains("x-select-category"))
+      );
 
       await dSelect(CONTROL).select(1);
       await formKit().submit();

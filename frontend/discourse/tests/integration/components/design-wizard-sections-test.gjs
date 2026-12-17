@@ -444,11 +444,12 @@ module(
         .dSelect(body)
         .hasOptions([...MAIN_FONTS, ...MORE_FONTS].map((font) => font.key));
       assert
-        .dom(".d-select__content")
-        .hasClass(
-          "design-wizard__font-select-content",
-          "the list takes the wizard's colors and stacks above it"
-        );
+        .dom(
+          dSelect(body)
+            .panelElement()
+            .closest(".design-wizard__font-select-content")
+        )
+        .exists("the list takes the wizard's colors and stacks above it");
     });
 
     test("reports a picked font's key to its own field's handler", async function (assert) {
