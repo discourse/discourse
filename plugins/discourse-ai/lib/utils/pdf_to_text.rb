@@ -48,6 +48,10 @@ class DiscourseAi::Utils::PdfToText
     @execution_context = execution_context
   end
 
+  PDF_EXTRACTION_TIMEOUT_SECONDS = 180
+  PDF_EXTRACTION_CPU_SECONDS = 180
+  PDF_EXTRACTION_MAX_OUTPUT_BYTES = 50 * 1024 * 1024
+
   def extract_text
     pdf_path =
       if upload.local?
@@ -58,8 +62,15 @@ class DiscourseAi::Utils::PdfToText
 
     raise Discourse::InvalidParameters.new("Failed to download PDF") if pdf_path.nil?
 
-    require "pdf/reader"
+    file_path = pdf_path.respond_to?(:path) ? pdf_path.path : pdf_path.to_s
+    pages =
+      DiscourseAi::Completions::SandboxedDocumentExtractor.extract_pdf_pages(
+        file_path,
+        timeout: PDF_EXTRACTION_TIMEOUT_SECONDS,
+        cpu_seconds: PDF_EXTRACTION_CPU_SECONDS,
+        max_output_bytes: PDF_EXTRACTION_MAX_OUTPUT_BYTES,
+      )
 
-    PDF::Reader.open(pdf_path) { |reader| reader.pages.each { |page| yield page.text } }
+    pages.each { |text| yield text }
   end
 end
