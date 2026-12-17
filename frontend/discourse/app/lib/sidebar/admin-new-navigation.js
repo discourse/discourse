@@ -2,6 +2,8 @@ import {
   adminIaNavSections,
   unplacedFeatureLinks,
 } from "discourse/lib/admin-ia-plugin-features";
+import { withoutPrefix } from "discourse/lib/get-url";
+import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
@@ -78,11 +80,77 @@ export function unplacedPluginLinks(pluginLinks) {
   );
 }
 
-// Moderators get the same navigation, trimmed to what they can use.
+// Where `url` ends up when a favorite is dropped before the link at `index`
+// (undefined appends). Returns undefined when nothing moves.
+export function movedUrls(urls, url, index = urls.length) {
+  const from = urls.indexOf(url);
+  if (from === -1 || index === from || index === from + 1) {
+    return;
+  }
+  const moved = urls.filter((other) => other !== url);
+  moved.splice(index > from ? index - 1 : index, 0, url);
+  return moved;
+}
+
+// An admin link dragged in from the page, as a favorite.
+function droppedAdminPage(link) {
+  const url = link && new URL(link.value, window.location.origin);
+  const path = url && withoutPrefix(url.pathname);
+  if (url?.origin === window.location.origin && /^\/admin(\/|$)/.test(path)) {
+    return { url: path + url.search, title: link.name, icon: "link" };
+  }
+}
+
+function favoritesSection(favorites) {
+  return {
+    name: "favorites",
+    text: i18n("admin.new_navigation.sidebar.favorites"),
+    collapsedByDefault: false,
+    headerActions: [
+      {
+        id: "add_favorite_page",
+        icon: "star",
+        label: "admin.new_navigation.favorite.add_this_page",
+      },
+    ],
+    onLinkMove: ({ value }, index) => {
+      const urls = movedUrls(
+        favorites.pages.map((page) => page.url),
+        value,
+        index
+      );
+      if (urls) {
+        favorites.reorder(urls);
+      }
+    },
+    onLinkDrop: (payload) => {
+      const page = droppedAdminPage(extractDroppedWebLink(payload));
+      if (page) {
+        favorites.add(page);
+      }
+    },
+    links: favorites.pages.map((page) => ({
+      name: `admin_ia_favorite_${page.url}`,
+      href: page.url,
+      text: page.title,
+      icon: page.icon,
+      hoverType: "icon",
+      hoverValue: "xmark",
+      hoverTitle: i18n("admin.new_navigation.favorite.remove"),
+      hoverAction: (event, done) => {
+        event.preventDefault();
+        favorites.remove(page.url).finally(done);
+      },
+    })),
+  };
+}
+
+// Moderators get the same navigation, trimmed to what they can use. Favorites
+// (the admin-features-favorites service) are admin-only.
 export function newNavigationSections({
   router,
   moderator = false,
-  favorites = [],
+  favorites,
   pluginLinks = [],
   extraLinks = [],
 }) {
@@ -103,21 +171,7 @@ export function newNavigationSections({
       hideSectionHeader: true,
       links: pinnedLinks({ moderator }),
     },
-    ...(favorites.length
-      ? [
-          {
-            name: "favorites",
-            text: i18n("admin.new_navigation.sidebar.favorites"),
-            collapsedByDefault: false,
-            links: favorites.map((page) => ({
-              name: `admin_ia_favorite_${page.url}`,
-              href: page.url,
-              text: page.title,
-              icon: page.icon,
-            })),
-          },
-        ]
-      : []),
+    ...(favorites && !moderator ? [favoritesSection(favorites)] : []),
     {
       name: "features",
       text: i18n("admin.new_navigation.sidebar.features"),

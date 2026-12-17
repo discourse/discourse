@@ -28,6 +28,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       const page = Object.fromEntries(new URLSearchParams(request.requestBody));
       return helper.response({ pages: [page] });
     });
+    server.delete("/admin/features/favorites.json", () =>
+      helper.response({ pages: [] })
+    );
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
@@ -147,6 +150,26 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert
       .dom(".sidebar-section[data-section-name='admin-favorites']")
       .includesText("Branding › Fonts");
+  });
+
+  test("any admin page can be added to Favorites and removed again", async function (assert) {
+    await visit("/admin/all-settings");
+    await click(
+      ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-header-button"
+    );
+
+    assert
+      .dom(".sidebar-section[data-section-name='admin-favorites']")
+      .includesText("All settings");
+
+    await click(
+      ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-hover-button"
+    );
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-link"
+      )
+      .doesNotExist();
   });
 
   test("Home greets the admin and suggests recent pages", async function (assert) {

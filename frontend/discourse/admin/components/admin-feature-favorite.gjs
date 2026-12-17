@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
+import { currentAdminPage } from "discourse/admin/lib/admin-ia-page";
 
 // Spike: star the current admin page (a feature or one of its tabs).
 export default class AdminFeatureFavorite extends Component {
@@ -10,10 +10,7 @@ export default class AdminFeatureFavorite extends Component {
   toggle = () => this.adminFeaturesFavorites.toggle(this.page);
 
   get page() {
-    return {
-      ...pageForRoute(this.router.currentRoute),
-      url: this.router.currentURL,
-    };
+    return currentAdminPage(this.router);
   }
 
   get isFavorite() {

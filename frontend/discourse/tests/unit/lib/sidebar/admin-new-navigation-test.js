@@ -1,6 +1,7 @@
 import { module, test } from "qunit";
 import {
   activeSectionId,
+  movedUrls,
   newNavigationSections,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
@@ -87,6 +88,60 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         "admin_ia_section_moderation",
         "admin_ia_section_analytics",
       ]
+    );
+  });
+
+  test("movedUrls", function (assert) {
+    const urls = ["/admin/a", "/admin/b", "/admin/c"];
+
+    assert.deepEqual(movedUrls(urls, "/admin/c", 0), [
+      "/admin/c",
+      "/admin/a",
+      "/admin/b",
+    ]);
+    assert.deepEqual(movedUrls(urls, "/admin/a", undefined), [
+      "/admin/b",
+      "/admin/c",
+      "/admin/a",
+    ]);
+    assert.strictEqual(movedUrls(urls, "/admin/b", 2), undefined, "no-op");
+    assert.strictEqual(movedUrls(urls, "/latest", 0), undefined, "not ours");
+  });
+
+  test("Favorites reorder by drag and take admin links dropped in", function (assert) {
+    const calls = [];
+    const favorites = {
+      pages: [
+        { url: "/admin/users", title: "Users", icon: "users" },
+        { url: "/admin/badges", title: "Badges", icon: "certificate" },
+      ],
+      reorder: (urls) => calls.push(["reorder", urls]),
+      add: (page) => calls.push(["add", page.url]),
+    };
+    const section = newNavigationSections({ router: {}, favorites }).find(
+      (s) => s.name === "favorites"
+    );
+    const dropped = (url) => ({
+      getURLs: () => [url],
+      getHTML: () => null,
+      getText: () => null,
+      getStringData: () => null,
+    });
+
+    section.onLinkMove({ value: "/admin/badges" }, 0);
+    section.onLinkDrop(dropped(`${window.location.origin}/admin/backups`));
+    section.onLinkDrop(dropped("https://example.com/admin/backups"));
+
+    assert.deepEqual(calls, [
+      ["reorder", ["/admin/badges", "/admin/users"]],
+      ["add", "/admin/backups"],
+    ]);
+    assert.strictEqual(
+      newNavigationSections({ router: {}, favorites, moderator: true }).find(
+        (s) => s.name === "favorites"
+      ),
+      undefined,
+      "not for moderators"
     );
   });
 });

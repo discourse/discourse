@@ -7991,6 +7991,8 @@ en:
         favorite:
           add: "Favorite"
           added: "Favorited"
+          add_this_page: "Add this page to Favorites"
+          remove: "Remove from Favorites"
         home:
           title: "Home"
           greeting_morning: "Good morning, %{name}"

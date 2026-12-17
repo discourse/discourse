@@ -66,6 +66,29 @@ describe "Admin new navigation" do
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
 
+  it "reorders Favorites by dragging them in the sidebar" do
+    AdminFavoritePage.create!(user: admin, url: "/admin/backups", title: "Backups", position: 1)
+    AdminFavoritePage.create!(user: admin, url: "/admin/badges", title: "Badges", position: 2)
+    visit "/admin"
+
+    rows = "[data-section-name='admin-favorites'] li[data-sidebar-custom-link]"
+    drag_and_drop(
+      source: "#{rows}:first-child",
+      target: "#{rows}:last-child",
+      target_position: {
+        x: 30,
+        y: 26,
+      },
+    )
+
+    expect(page).to have_css("#{rows}:first-child", text: "Badges")
+    try_until_success do
+      expect(AdminFavoritePage.where(user: admin).order(:position).pluck(:title)).to eq(
+        %w[Badges Backups],
+      )
+    end
+  end
+
   it "lists every setting by its new home in All settings" do
     visit "/admin/all-settings"
 

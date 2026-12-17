@@ -25,16 +25,25 @@ export default class AdminFeaturesFavorites extends Service {
     return this.pages.some((page) => page.url === url);
   }
 
-  toggle({ url, title, icon }) {
-    return this.has(url)
-      ? this.#save(
-          this.pages.filter((page) => page.url !== url),
-          { type: "DELETE", data: { url } }
-        )
-      : this.#save([...this.pages, { url, title, icon }], {
-          type: "POST",
-          data: { url, title, icon },
-        });
+  toggle(page) {
+    return this.has(page.url) ? this.remove(page.url) : this.add(page);
+  }
+
+  add({ url, title, icon }) {
+    if (this.has(url)) {
+      return;
+    }
+    return this.#save([...this.pages, { url, title, icon }], {
+      type: "POST",
+      data: { url, title, icon },
+    });
+  }
+
+  remove(url) {
+    return this.#save(
+      this.pages.filter((page) => page.url !== url),
+      { type: "DELETE", data: { url } }
+    );
   }
 
   reorder(urls) {

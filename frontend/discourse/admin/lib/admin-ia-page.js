@@ -25,6 +25,16 @@ function routeNames(routeInfo) {
   return names;
 }
 
+// Spike: the current admin page as a favorite. Pages the IA doesn't know
+// about are named from the document title.
+export function currentAdminPage(router) {
+  const page = pageForRoute(router.currentRoute) ?? {
+    title: document.title.split(" - ")[0],
+    icon: "link",
+  };
+  return { ...page, url: router.currentURL };
+}
+
 // Spike: a title and icon for the current admin page, for history and
 // favorites. Pages the IA doesn't know about return undefined.
 export function pageForRoute(routeInfo) {

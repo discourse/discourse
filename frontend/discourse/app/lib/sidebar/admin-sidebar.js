@@ -23,6 +23,15 @@ let additionalAdminSidebarSectionLinks = {};
 // Section headers can only render links, so anything that is an action rather
 // than a destination is resolved here by the id the nav map declares.
 const SECTION_HEADER_ACTIONS = {
+  add_favorite_page: {
+    available: ({ currentUser }) => currentUser?.admin,
+    // the IA registry is admin-only, so it stays out of the main bundle
+    action: async ({ adminFeaturesFavorites, router }) => {
+      const { currentAdminPage } =
+        await import("discourse/admin/lib/admin-ia-page");
+      return adminFeaturesFavorites.add(currentAdminPage(router));
+    },
+  },
   design_wizard: {
     available: ({ currentUser }) => currentUser?.can_run_design_wizard,
     action: ({ designWizard, router }) =>
@@ -152,6 +161,22 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
     }
   }
 
+  get hoverType() {
+    return this.adminSidebarNavLink.hoverType;
+  }
+
+  get hoverValue() {
+    return this.adminSidebarNavLink.hoverValue;
+  }
+
+  get hoverTitle() {
+    return this.adminSidebarNavLink.hoverTitle;
+  }
+
+  get hoverAction() {
+    return this.adminSidebarNavLink.hoverAction;
+  }
+
   get #hasUnseenFeatures() {
     return (
       this.adminSidebarNavLink.name === "admin_whats_new" &&
@@ -175,6 +200,10 @@ function defineAdminSection(
   headerActionContext
 ) {
   const AdminNavSection = class extends BaseCustomSidebarSection {
+    moveLink = (...args) => this.adminNavSectionData.onLinkMove?.(...args);
+
+    dropLink = (...args) => this.adminNavSectionData.onLinkDrop?.(...args);
+
     constructor() {
       super(...arguments);
       this.adminNavSectionData = adminNavSectionData;
@@ -214,6 +243,10 @@ function defineAdminSection(
 
     get displaySection() {
       return true;
+    }
+
+    get linkDropEnabled() {
+      return Boolean(this.adminNavSectionData.onLinkMove);
     }
 
     get collapsedByDefault() {
@@ -439,13 +472,13 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       const pluginLinks = session.get("safe_mode")
         ? []
         : pluginAdminRouteLinks(router);
-      const favorites = getOwnerWithFallback(this).lookup(
+      const adminFeaturesFavorites = getOwnerWithFallback(this).lookup(
         "service:admin-features-favorites"
-      ).pages;
+      );
       return newNavigationSections({
         router,
         moderator: !currentUser.admin,
-        favorites,
+        favorites: adminFeaturesFavorites,
         pluginLinks,
         extraLinks,
       }).map((section) =>
@@ -454,7 +487,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
           this.adminSidebarStateManager,
           router,
           currentUser,
-          { currentUser, designWizard, router }
+          { adminFeaturesFavorites, currentUser, designWizard, router }
         )
       );
     }
