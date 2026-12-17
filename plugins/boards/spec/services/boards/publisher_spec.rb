@@ -43,6 +43,32 @@ RSpec.describe Boards::Publisher do
   let(:channel) { "/boards/#{board.id}" }
   let(:test_client_id) { "abc123" }
 
+  describe ".publish_board_updates_after_commit" do
+    it "skips boards whose audience is empty at commit" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Boards::Board.transaction(requires_new: true) do
+            described_class.publish_board_updates_after_commit([board.id])
+            board.access_control_lists.delete_all
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
+    it "skips boards archived before commit" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Boards::Board.transaction(requires_new: true) do
+            described_class.publish_board_updates_after_commit([board.id])
+            board.update!(archived: true)
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+  end
+
   describe ".publish_card_created!" do
     it "publishes a card_created message to group, direct user, and owner audiences" do
       messages =

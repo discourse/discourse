@@ -14,7 +14,7 @@ on:
 jobs:
   backport:
     if: |
-      github.repository == 'discourse/discourse' && (
+      contains(fromJSON('["discourse/discourse", "discourse/discourse-private-mirror"]'), github.repository) && (
         github.event_name == 'push' ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository &&
           (github.event.action == 'completed' ||

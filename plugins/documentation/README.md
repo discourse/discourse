@@ -6,6 +6,8 @@ For more information, see https://meta.discourse.org/t/322376
 
 When the visual index editor is available, admins can draft sections, subsections, and manual links on the **Documentation** tab while creating their first documentation category. Saving the category enables the plugin and publishes the sidebar. Canceling or removing the Documentation type before saving leaves the plugin disabled.
 
+In a new public Documentation category, only staff can start topics by default. Everyone can read, and signed-in members can reply. Admins can adjust these permissions on the **Security** tab. Adding Documentation to an existing category keeps its permissions.
+
 When converting a category, admins can add its eligible topics on save. In the sidebar editor, **Add all topics** previews the missing topics in an existing section of your choice or suggests a new “All topics” section. Use **Review topics** to pick individual topics. When only subcategories have missing topics, **Review subcategory topics** opens with **Include subcategories** checked.
 
 Removing the Documentation type restores the default sidebar on the category and its topics. Adding the type again restores the saved index.

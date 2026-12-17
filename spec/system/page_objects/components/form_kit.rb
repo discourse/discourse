@@ -180,8 +180,7 @@ module PageObjects
           item = menu.find(".form-kit__control-menu-item[data-value='#{value}'] .btn")
           item.click
         when "radio-group"
-          radio = component.find("input[type='radio'][value='#{value}']")
-          radio.click
+          component.choose(option: value, allow_label_click: true, visible: :all)
         when "question"
           value == true ? accept : refuse
         else

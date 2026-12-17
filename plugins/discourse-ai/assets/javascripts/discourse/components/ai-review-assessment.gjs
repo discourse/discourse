@@ -26,12 +26,12 @@ export function markAiSuggestionAttempted(suggestionId) {
   attemptedSuggestionIds.add(suggestionId);
 }
 
-export function formatConfidence(v) {
+export function formatConfidence(v, fixed = false) {
   if (typeof v !== "number" || Number.isNaN(v)) {
     return null;
   }
-  const t = Math.floor(Math.min(1, Math.max(0, v)) * 1000 + 1e-9);
-  return `${t % 10 === 0 ? t / 10 : (t / 10).toFixed(1)}%`;
+  const percent = Math.floor(Math.min(1, Math.max(0, v)) * 1000 + 1e-9) / 10;
+  return `${fixed ? percent.toFixed(1) : percent}%`;
 }
 
 export function currentAiAssessment(reviewable) {
@@ -67,30 +67,23 @@ export default class AiReviewAssessment extends Component {
       detail,
       verdict,
       confidence,
-      action_confidence,
       lifts_silence,
       custom_instructions_used,
     } = this.args.assessment;
     const uncertain = outcome === "uncertain";
-    const label = detail === "action_uncertain" ? detail : outcome;
-    const explanation = outcome === "waiting" ? outcome : detail;
+    const likely = detail === "action_uncertain" && verdict;
+    const badge = likely && verdict === "spam" ? "spam" : outcome;
+    const label = !uncertain && verdict ? verdict : outcome;
     const percent = detail !== "refused" && formatConfidence(confidence);
-    const action = formatConfidence(action_confidence);
+
     return {
-      icon: ICONS[outcome],
-      mod: `--${outcome.replaceAll("_", "-")}`,
-      label: i18n(`${PREFIX}.outcome_${label}`),
+      icon: ICONS[badge],
+      mod: `--${badge.replaceAll("_", "-")}`,
+      label: likely
+        ? i18n(`${PREFIX}.likely_${verdict}`, { percent })
+        : i18n(`${PREFIX}.outcome_${label}`),
       meta: [
-        uncertain && verdict && percent
-          ? i18n(`${PREFIX}.verdict`, {
-              verdict: i18n(`${PREFIX}.outcome_${verdict}`),
-              percent,
-            })
-          : percent,
-        action && i18n(`${PREFIX}.action_confidence`, { percent: action }),
-        explanation &&
-          explanation !== "action_uncertain" &&
-          i18n(`${PREFIX}.details.${explanation}`),
+        ...this.#details(percent),
         lifts_silence && i18n(`${PREFIX}.lifts_silence`),
         custom_instructions_used && i18n(`${PREFIX}.custom_instructions`),
       ]
@@ -99,6 +92,36 @@ export default class AiReviewAssessment extends Component {
       canEdit:
         uncertain && this.args.showInstructionsLink && this.currentUser?.admin,
     };
+  }
+
+  #details(percent) {
+    const { outcome, detail, verdict, action_confidence, ranked_action_label } =
+      this.args.assessment;
+    if (ranked_action_label) {
+      return [
+        i18n(`${PREFIX}.ranked_action`, {
+          action: ranked_action_label,
+          percent: formatConfidence(action_confidence, true),
+        }),
+      ];
+    }
+
+    const action = formatConfidence(action_confidence);
+    if (detail === "action_uncertain") {
+      return [i18n(`${PREFIX}.outcome_action_uncertain`), action];
+    }
+
+    const explanation = outcome === "waiting" ? outcome : detail;
+    return [
+      outcome === "uncertain" && verdict && percent
+        ? i18n(`${PREFIX}.verdict`, {
+            verdict: i18n(`${PREFIX}.outcome_${verdict}`),
+            percent,
+          })
+        : percent,
+      action && i18n(`${PREFIX}.action_confidence`, { percent: action }),
+      explanation && i18n(`${PREFIX}.details.${explanation}`),
+    ];
   }
 
   <template>
