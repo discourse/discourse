@@ -522,7 +522,7 @@ RSpec.describe WordWatcher do
     it "anchors leading wildcards optionally and bounds inner wildcards while keeping trailing wildcards" do
       regexp = described_class.word_to_regexp("*f*ck*", match_word: false, bounded_wildcards: true)
       expect(regexp).to eq(
-        "(?:(?<!\\S)\\S*)?f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
+        "(?:(?<!\\S)\\S*|(?<=\\S)(?<!#{described_class::WORD_CHARS})#{described_class::WORD_CHARS}*)?f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
       )
     end
 
@@ -552,14 +552,17 @@ RSpec.describe WordWatcher do
       Fabricate(:watched_word, word: "*c*ns*r*", action: WatchedWord.actions[:censor])
       Fabricate(:watched_word, word: "example.com/*/offer", action: WatchedWord.actions[:block])
 
+      leading =
+        "(?:(?<!\\S)\\S*|(?<=\\S)(?<!#{described_class::WORD_CHARS})#{described_class::WORD_CHARS}*)?"
+
       expect(described_class.regexps_for_action(:replace).keys.first).to include(
-        "(?:(?<!\\S)\\S*)?f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
+        "#{leading}f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
       )
       expect(described_class.regexps_for_action(:link).keys.first).to include(
-        "(?:(?<!\\S)\\S*)?b\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}d\\S*",
+        "#{leading}b\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}d\\S*",
       )
       expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
-        "(?:(?<!\\S)\\S*)?c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*",
+        "#{leading}c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*",
       )
       expect(described_class.new("example.com/#{"x" * 40}/offer").should_block?).to be_present
     end
