@@ -529,7 +529,8 @@ acceptance(
       assert
         .dSelect(domains)
         .hasOptions([], "nothing to add")
-        .hasEmptyMessage(
+        .hasMessage(
+          "empty",
           i18n("admin.groups.manage.membership.email_domains.not_allowed")
         );
     });

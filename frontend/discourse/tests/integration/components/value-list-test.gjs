@@ -196,8 +196,8 @@ module("Integration | Component | ValueList", function (hooks) {
     const add = ".value-list .d-select";
     await dSelect(add).open();
     assert
-      .dom(".d-select__type-hint")
-      .doesNotExist("the list doesn't ask for new values");
+      .dSelect(add)
+      .hasNoMessage("typeHint", "the list doesn't ask for new values");
 
     await dSelect(add).search("zed");
     assert
@@ -207,7 +207,8 @@ module("Integration | Component | ValueList", function (hooks) {
       );
     assert
       .dSelect(add)
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         i18n("admin.site_settings.value_list.not_a_choice", { value: "zed" }),
         "and says why"
       );
@@ -219,7 +220,8 @@ module("Integration | Component | ValueList", function (hooks) {
       .hasNoCreateOption("a value can't hold the list's separator");
     assert
       .dSelect(add)
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         i18n("admin.site_settings.compact_list.not_allowed"),
         "and says why"
       );
@@ -361,7 +363,8 @@ module("Integration | Component | ValueList", function (hooks) {
     await dSelect(".value-list .d-select").open();
     assert
       .dSelect(".value-list .d-select")
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         i18n("d_select.type_to_add"),
         "with every choice held, it asks for a typed value"
       );

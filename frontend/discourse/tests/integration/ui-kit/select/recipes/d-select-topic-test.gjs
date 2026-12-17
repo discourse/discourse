@@ -74,8 +74,8 @@ module(
       assert.deepEqual(requests, [], "nothing is searched");
       assert.deepEqual(optionTitles(), []);
       assert
-        .dom(".d-select__min-chars")
-        .doesNotExist("no keep-typing hint: any term searches");
+        .dSelect()
+        .hasNoMessage("minChars", "no keep-typing hint: any term searches");
     });
 
     test("searches topics by title, URL or id with a term, restricted to the archetype, and is named for it", async function (assert) {
@@ -472,9 +472,9 @@ module(
 
       assert.deepEqual(requests, [], "nothing is searched");
       assert
-        .dom(".d-select__min-chars")
-        .doesNotExist("no keep-typing hint: any term searches");
-      assert.dSelect().hasNoEmptyMessage("and no empty result");
+        .dSelect()
+        .hasNoMessage("minChars", "no keep-typing hint: any term searches")
+        .hasNoMessage("empty", "and no empty result");
     });
 
     test("leaves out the excluded topics", async function (assert) {

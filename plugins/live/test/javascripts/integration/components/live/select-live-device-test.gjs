@@ -51,7 +51,7 @@ module("Integration | Component | Live | SelectLiveDevice", function (hooks) {
 
     assert
       .dSelect(SELECT)
-      .hasNoEmptyMessage("an unanswered device list never reads as empty");
+      .hasNoMessage("empty", "an unanswered device list never reads as empty");
 
     listing.resolve([SYSTEM_DEFAULT, DESK_MIC]);
     await Promise.all([rendered, opened]);

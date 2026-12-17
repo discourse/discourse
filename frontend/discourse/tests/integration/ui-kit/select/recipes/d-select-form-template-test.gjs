@@ -136,7 +136,8 @@ module(
 
       assert
         .dSelect()
-        .hasEmptyMessage(
+        .hasMessage(
+          "empty",
           "No form templates yet",
           "the field stays usable and says why"
         );
@@ -151,7 +152,10 @@ module(
 
       assert
         .dSelect(select)
-        .hasEmptyMessage(i18n("d_select.no_results_for", { query: "tandem" }));
+        .hasMessage(
+          "empty",
+          i18n("d_select.no_results_for", { query: "tandem" })
+        );
     });
   }
 );

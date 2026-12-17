@@ -111,8 +111,8 @@ module(
         const tagRows = TOP_TAGS.filter((tag) => lists(tag.name));
         assert.strictEqual(tagRows.length, 1, "the cap holds the list");
         assert
-          .dom(".d-select__narrow")
-          .hasText(i18n("tagging.filter_to_narrow_tags"));
+          .dSelect()
+          .hasMessage("moreResults", i18n("tagging.filter_to_narrow_tags"));
         assert
           .dom(".d-select__footer")
           .doesNotExist("the hint is the engine's, not a footer");
@@ -533,7 +533,7 @@ module(
         await render(<template><DSelectTagFilter /></template>);
         await dSelect().open();
 
-        assert.dom(".d-select__narrow").hasText("Type to find more");
+        assert.dSelect().hasMessage("moreResults", "Type to find more");
       });
 
       test("a kind extension reaches the tag counts", async function (assert) {

@@ -330,8 +330,9 @@ module(
 
         await allowed.open();
         assert
-          .dom(".d-select__type-hint")
-          .hasText(
+          .dSelect(allowed)
+          .hasMessage(
+            "typeHint",
             i18n("d_select.search_or_add"),
             "the list says it takes more"
           );
@@ -342,7 +343,7 @@ module(
         await allowed.close();
 
         await standard.open();
-        assert.dom(".d-select__type-hint").doesNotExist();
+        assert.dSelect(standard).hasNoMessage("typeHint");
         await standard.search("newtag");
         assert
           .dSelect(standard)
@@ -352,8 +353,8 @@ module(
         site.set("can_create_tag", false);
         await allowed.open();
         assert
-          .dom(".d-select__type-hint")
-          .doesNotExist("this user can't create tags");
+          .dSelect(allowed)
+          .hasNoMessage("typeHint", "this user can't create tags");
         await allowed.search("othertag");
         assert
           .dSelect(allowed)
@@ -1480,8 +1481,9 @@ module(
         );
         await dSelect().open();
         assert
-          .dom(".d-select__limit")
-          .hasText(
+          .dSelect()
+          .hasMessage(
+            "limit",
             i18n("tagging.required_tags_progress", { count: 2, selected: 0 })
           );
 
@@ -1491,8 +1493,8 @@ module(
         ];
         await settled();
         assert
-          .dom(".d-select__limit")
-          .hasText(i18n("tagging.max_tags_reached", { count: 2 }));
+          .dSelect()
+          .hasMessage("limit", i18n("tagging.max_tags_reached", { count: 2 }));
       });
 
       test("a row's count and the create row take their texts from the options", async function (assert) {

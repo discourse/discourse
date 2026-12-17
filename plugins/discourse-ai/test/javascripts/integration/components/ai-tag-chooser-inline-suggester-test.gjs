@@ -1,5 +1,5 @@
 import { trackedObject } from "@ember/reactive/collections";
-import { click, render, waitFor } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Category from "discourse/models/category";
@@ -50,11 +50,14 @@ module("Integration | Component | AI tag suggester", function (hooks) {
     const suggesting = click(
       optionWithText(i18n("discourse_ai.ai_helper.suggest"))
     );
-    await waitFor(".d-select__loading-status");
+    await dSelect().waitForMessage("loading");
 
     assert
-      .dom(".d-select__loading-status")
-      .hasText(i18n("discourse_ai.ai_helper.context_menu.loading"));
+      .dSelect()
+      .hasMessage(
+        "loading",
+        i18n("discourse_ai.ai_helper.context_menu.loading")
+      );
 
     resolveSuggestions();
     await suggesting;
@@ -196,8 +199,5 @@ module("Integration | Component | AI category suggester", function (hooks) {
       "the composer keeps its original category"
     );
     assert.dSelect().isClosed("the suggester finishes with the chooser closed");
-    assert
-      .dom(".d-select__loading-status")
-      .doesNotExist("refusing the suggestion still finishes the update");
   });
 });

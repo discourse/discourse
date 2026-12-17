@@ -50,6 +50,6 @@ module("Integration | Component | ComposerUserSelector", function (hooks) {
     assert.dom("[role='option']").doesNotExist();
     assert
       .dSelect()
-      .hasEmptyMessage(i18n("select_user.type_to_search_with_groups"));
+      .hasMessage("empty", i18n("select_user.type_to_search_with_groups"));
   });
 });

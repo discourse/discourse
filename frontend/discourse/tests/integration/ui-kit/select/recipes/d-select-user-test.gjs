@@ -160,8 +160,12 @@ module(
       ]);
       assert.true(select.options().length > 0, "the recent users are listed");
       assert
-        .dom(".d-select__type-hint")
-        .hasText(i18n("select_user.recent_users"), "they aren't everybody");
+        .dSelect(select)
+        .hasMessage(
+          "typeHint",
+          i18n("select_user.recent_users"),
+          "they aren't everybody"
+        );
 
       await select.search("bo");
       assert.deepEqual(
@@ -176,7 +180,7 @@ module(
 
       assert.deepEqual(requests[2], { term: "", topic_id: "12", limit: "6" });
       assert.true(select.options().length > 0, "the topic's users are listed");
-      assert.dom(".d-select__type-hint").doesNotExist();
+      assert.dSelect(select).hasNoMessage("typeHint");
     });
 
     test("lists nobody before typing without recent users, or with staged ones", async function (assert) {
@@ -198,7 +202,8 @@ module(
         await select.open();
         assert
           .dSelect(select)
-          .hasEmptyMessage(
+          .hasMessage(
+            "empty",
             i18n("select_user.type_to_search"),
             "nothing was searched yet"
           );
@@ -836,12 +841,14 @@ module(
       assert.strictEqual(requests[0].last_seen_users, "true");
       assert.true(select.options().length > 1, "then the recent users");
       assert
-        .dom(".d-select__type-hint")
-        .hasText(i18n("select_user.recent_users_with_groups"));
+        .dSelect(select)
+        .hasMessage("typeHint", i18n("select_user.recent_users_with_groups"));
 
       await select.search("bo");
-      assert.dSelect(select).hasOptions(["author", "bob"]);
-      assert.dom(".d-select__type-hint").doesNotExist();
+      assert
+        .dSelect(select)
+        .hasOptions(["author", "bob"])
+        .hasNoMessage("typeHint");
     });
 
     module("with a call-site loader", function () {
@@ -890,7 +897,7 @@ module(
           MANY_GROUPS.map((group) => group.name),
           "every row the loader answers is listed"
         );
-        assert.dom(".d-select__type-hint").doesNotExist();
+        assert.dSelect(select).hasNoMessage("typeHint");
         assert
           .dom(".d-group-option .d-icon-users", optionNamed("g1"))
           .exists("a group row is drawn as one");

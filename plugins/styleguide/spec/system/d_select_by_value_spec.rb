@@ -66,6 +66,9 @@ describe "UiKit | DSelect page object by value" do
         [:has_no_option_labels?, "Draft"],
         [:has_no_create_option?],
         [:has_no_selected_option?],
+        %i[message empty],
+        %i[has_message? empty],
+        %i[has_no_message? empty],
       ].each do |name, *args|
         expect { other.public_send(name, *args) }.to raise_error(
           Capybara::ExpectationNotMet,
@@ -129,17 +132,19 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select.query).to eq("pub")
     expect(default_select).to be_open
     expect(page.evaluate_script("window.dSelectClicks")).to eq(0)
-    expect(default_select).to have_no_empty_message
+    expect(default_select).to have_no_message(:empty)
+    expect(default_select.message(:empty)).to be_nil
     expect(default_select).to have_search_field
     default_select.search("zzz")
     no_results = I18n.t("js.d_select.no_results_for", query: "zzz")
-    expect(default_select).to have_empty_message(no_results)
-    expect(default_select).to have_no_empty_message("No results")
+    expect(default_select).to have_message(:empty)
+    expect(default_select).to have_message(:empty, no_results)
+    expect(default_select.message(:empty)).to eq(no_results)
     using_wait_time(0) do
-      expect(default_select.has_empty_message?("No results")).to eq(false)
-      expect(default_select.has_no_empty_message?).to eq(false)
-      expect(default_select.has_no_empty_message?(no_results)).to eq(false)
+      expect(default_select.has_message?(:empty, "No results")).to eq(false)
+      expect(default_select.has_no_message?(:empty)).to eq(false)
     end
+    expect { default_select.message(:nope) }.to raise_error(/unknown message kind nope/)
     default_select.close
     expect(page).to have_css("[data-identifier='sg-default'][data-trigger][aria-expanded='false']")
 
@@ -248,6 +253,7 @@ describe "UiKit | DSelect page object by value" do
     maximum = select_at("sg-maximum")
     maximum.open
     expect(maximum).to have_disabled_option("12")
+    expect(maximum).to have_message(:limit, I18n.t("js.d_select.maximum", count: 3))
     maximum.close
 
     visit "/styleguide/molecules/select?group=showcases"
@@ -303,6 +309,10 @@ describe "UiKit | DSelect page object by value" do
     expect(elements).to have_value("N")
 
     visit "/styleguide/molecules/select?group=data"
+    min_chars = select_at("sg-min-chars")
+    min_chars.open
+    expect(min_chars).to have_message(:min_chars, I18n.t("js.d_select.min_chars", count: 3))
+    min_chars.close
     # Row 60 of 5,000 is not mounted when the list opens.
     large = select_at("sg-large-list")
     large.select(60)

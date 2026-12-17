@@ -984,8 +984,8 @@ acceptance(
       await dSelect(CO_AUTHORS).open();
 
       assert
-        .dom(".d-select__limit")
-        .exists("the select says the limit is reached");
+        .dSelect(CO_AUTHORS)
+        .hasMessage("limit", undefined, "the select says the limit is reached");
     });
   }
 );

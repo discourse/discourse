@@ -69,6 +69,17 @@ module PageObjects
         # One held chip, as `chips` reads it.
         Chip = Struct.new(:value, :name, :label, :locked, keyword_init: true)
 
+        # The element that shows each message the open list can show, by kind.
+        MESSAGES = {
+          empty: ".d-select__empty",
+          error: ".d-select__error",
+          limit: ".d-select__limit",
+          loading: ".d-select__loading-status",
+          min_chars: ".d-select__min-chars",
+          more_results: ".d-select__narrow",
+          type_hint: ".d-select__type-hint",
+        }.freeze
+
         # Reads one row into an `Option`'s fields. Shared by `options` and the walk over a windowed
         # list, so both read a row the same way.
         READ_ROW_JS = <<~'JS'
@@ -242,6 +253,15 @@ module PageObjects
         # The held name; a multi-select's names joined with commas.
         def name
           root["data-name"]
+        end
+
+        # The text the open list shows for the `kind` message, or nil when it shows none. A read,
+        # like `options`.
+        def message(kind)
+          selector = message_selector(kind)
+          require_open
+          element = first(selector, minimum: 0, wait: 0)
+          element && message_text(element)
         end
 
         # The text in the search field, "" when there is none. A read, like `options`.
@@ -465,19 +485,17 @@ module PageObjects
           kind_match?("none", nil, negative: true)
         end
 
-        # Whether the open panel says that no option matches, with exactly `text`.
-        def has_empty_message?(text)
+        # Whether the open list shows the `kind` message, with exactly `text` when given.
+        def has_message?(kind, text = nil)
+          selector = message_selector(kind)
           require_open
-          page.has_css?("#{linked_panel_selector} .d-select__empty", exact_text: text.to_s)
+          page.has_css?(selector) { |element| text.nil? || message_text(element) == text.to_s }
         end
 
-        # Whether the open panel doesn't say that no option matches, or, given `text`, doesn't
-        # say it with that text.
-        def has_no_empty_message?(text = nil)
+        def has_no_message?(kind)
+          selector = message_selector(kind)
           require_open
-          selector = "#{linked_panel_selector} .d-select__empty"
-          return page.has_no_css?(selector) if text.nil?
-          page.has_no_css?(selector, exact_text: text.to_s)
+          page.has_no_css?(selector)
         end
 
         def has_option?(value)
@@ -823,6 +841,16 @@ module PageObjects
           root_state = disabled ? "[aria-disabled='true']" : ":not([aria-disabled='true'])"
           "#{root_selector} .d-select__input#{input}, " \
             "#{root_selector}:not(:has(.d-select__input))#{root_state}"
+        end
+
+        def message_selector(kind)
+          shown = MESSAGES[kind.to_sym] or raise ArgumentError, "unknown message kind #{kind}"
+          "#{linked_panel_selector} #{shown}"
+        end
+
+        # An error's text leaves out its retry button.
+        def message_text(element)
+          (element.first(".d-select__error-message", minimum: 0, wait: 0) || element).text.strip
         end
 
         def kind_selector(kind, text)

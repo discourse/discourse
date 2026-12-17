@@ -159,7 +159,8 @@ module("Integration | Component | SimpleList", function (hooks) {
     await dSelect(".simple-list-input .d-select").search("hot");
     assert
       .dSelect(".simple-list-input .d-select")
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         "No choice matches “hot”. This setting only takes its listed choices."
       );
   });

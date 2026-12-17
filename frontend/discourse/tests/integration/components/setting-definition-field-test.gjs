@@ -1406,7 +1406,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert
       .dSelect(control)
       .hasNoCreateOption("a wildcard host can't be added")
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         i18n("admin.site_settings.host_list.not_allowed"),
         "says why instead of reporting no results"
       );
@@ -1615,7 +1616,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     await dSelect(control).search("x|y");
     assert
       .dSelect(control)
-      .hasEmptyMessage(
+      .hasMessage(
+        "empty",
         i18n("admin.site_settings.compact_list.not_allowed"),
         "says why instead of reporting no results"
       );

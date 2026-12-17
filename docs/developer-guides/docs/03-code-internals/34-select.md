@@ -966,6 +966,8 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | Read the held value and name        | `value()`, `name()`                                                                                | `value`, `name`                                                                               |
 | Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                     | `query`, `placeholder`, `accessible_name`                                                     |
 | Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                            | `options`, `option(value)`, `chips`                                                           |
+| Read a message                      | `message(kind)`                                                                                    | `message(kind)`                                                                               |
+| Wait for a message                  | `waitForMessage(kind)`                                                                             | the checks wait                                                                               |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` | `root`, `combobox`, `search_field`, `listbox`, `option_element(value)`, `chip_element(value)` |
 
 | Check                    | `assert.dSelect()`                                                                                                                      | System spec                                                                                                                                                       |
@@ -982,7 +984,7 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    | `have_option_description(value, text)`, `have_no_option_description(value)`                                                                                       |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                | `have_options(*values)`, `have_option_labels(*labels)`, `have_option_names(*names)`                                                                               |
 | The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 | `have_none_option(label)`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                                             |
-| The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                                            | `have_empty_message(text)`, `have_no_empty_message`                                                                                                               |
+| Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          | `have_message(kind, text)`, `have_no_message(kind)`                                                                                                               |
 
 Each check means the same in both layers. A check for something that is there or not, such as a
 row or the clear button, has a negative form in both. A check that states a whole value, such as
@@ -1005,6 +1007,13 @@ Actions open the select when they need its list, so `select` and `remove` work o
 `search` and `paste` type into a closed typeahead without clicking it, and open a select whose
 search field is in its list first. Checks and reads of the rows need an open select and fail on a
 closed one, so open it first. A negative check can't pass because the list is closed.
+
+The open list shows a message for an empty result, a limit, a hint, an error or a load. Its kind
+is one of `empty`, `limit`, `minChars`, `typeHint`, `moreResults`, `error` and `loading`, written
+`:min_chars`, `:type_hint` and `:more_results` in system specs. The text is optional in
+`hasMessage`, and an error's text leaves out its retry button. A message that shows while a load
+is pending can't be checked after the select settles, because settling waits for the load. In
+QUnit, `waitForMessage` waits for it instead.
 
 In QUnit, `search` and `paste` wait for the select to settle. To check what it shows before it
 answers, pass `{ settle: false }`: the text goes into a search field that is already there, and
@@ -1029,6 +1038,6 @@ matchers. In a system spec, write the negative form (`to have_no_option`, `to be
 `not_to have_option`: the negated form waits the whole Capybara timeout before it passes.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the label, the placeholder, the empty message and the search field.
+rows, descriptions, chips, the label, the placeholder, the messages and the search field.
 Reach the part through the helpers instead. A test that measures one of these parts, such as where
 a description sits, can turn the rule off for that line and say why.

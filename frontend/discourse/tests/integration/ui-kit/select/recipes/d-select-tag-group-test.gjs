@@ -54,8 +54,12 @@ module(
       const select = dSelect();
       await select.open();
       assert
-        .dom(".d-select__limit")
-        .exists("the multiple-selection cap is reached");
+        .dSelect(select)
+        .hasMessage(
+          "limit",
+          undefined,
+          "the multiple-selection cap is reached"
+        );
       assert.true(
         select.options().find((option) => option.label === "Kind").disabled,
         "another group cannot be added"

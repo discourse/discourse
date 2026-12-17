@@ -562,7 +562,7 @@ module(
         );
         await select().open();
 
-        assert.dom(".d-select__error").doesNotExist("the list loads");
+        assert.dSelect(select()).hasNoMessage("error", "the list loads");
         assert.true(optionValues().includes("1"));
       });
 
