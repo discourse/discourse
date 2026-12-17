@@ -11,6 +11,7 @@ export function opensElsewhere(item, tab) {
   return !rendersInPlace(item, tab) && Boolean(tab.route || tab.href);
 }
 
+// A feature opens on its first tab, even when that tab is a page elsewhere.
 export function firstTab(item) {
-  return item.tabs.find((tab) => rendersInPlace(item, tab)) ?? item.tabs[0];
+  return item.tabs[0];
 }

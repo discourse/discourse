@@ -554,7 +554,7 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "settings",
-            href: "/review",
+            route: "review.settings",
           },
         ],
         moderator: true,

@@ -249,6 +249,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".d-page-header__title").hasText("Polls");
   });
 
+  test("a feature whose first tab is a page elsewhere opens that page", async function (assert) {
+    await visit("/admin/features/analytics/reports");
+
+    assert.strictEqual(currentURL(), "/admin/reports");
+  });
+
   test("a section with one feature opens it", async function (assert) {
     await visit("/admin/features/organize-and-publish");
 

@@ -16,6 +16,6 @@ module("Unit | Lib | admin-ia-destination", function () {
 
     assert.true(opensElsewhere(item, item.tabs[0]));
     assert.false(opensElsewhere(item, item.tabs[1]));
-    assert.strictEqual(firstTab(item).id, "flags");
+    assert.strictEqual(firstTab(item).id, "elsewhere");
   });
 });

@@ -277,6 +277,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminWatchedWords",
       "adminWatchedWords.action",
       "review",
+      "review.settings",
     ],
     plugins: [],
     items: [
