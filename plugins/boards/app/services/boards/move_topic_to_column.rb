@@ -3,6 +3,7 @@
 module Boards
   class MoveTopicToColumn
     include Service::Base
+    include BoardWriteLock
 
     params do
       attribute :board_id, :integer
@@ -29,7 +30,7 @@ module Boards
       policy :topic_matches_constraints
       step :apply_topic_mutations
       model :card, :place_topic_card
-      step :enforce_column_retention
+      step :ensure_topic_placement
     end
 
     only_if(:card_newly_created) { step :publish_card_created }
@@ -45,16 +46,12 @@ module Boards
       guardian.can_write_board?(board)
     end
 
-    def lock_board(board:)
-      board.lock_for_card_changes!
-    end
-
     def fetch_topic(params:)
       Topic.find_by(id: params.topic_id)
     end
 
     def can_see_topic(topic:, guardian:)
-      guardian.can_see?(topic)
+      guardian.can_discover_topic?(topic)
     end
 
     def fetch_column(board:, params:)
@@ -73,24 +70,17 @@ module Boards
       TopicMutator.apply!(topic:, column:, guardian:, changes:)
     end
 
-    def place_topic_card(board:, topic:, column:, params:, guardian:)
-      card = board.cards.find_or_initialize_by(topic:, column:)
-
-      card.assign_attributes(card_type: :topic, updated_by_id: guardian.user.id)
-      card.created_by_id ||= guardian.user.id
-
-      if card.new_record?
-        CardOrdering.append_to_column!(card, column)
-        card.save!
-      else
-        CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
-      end
-
-      card
+    def place_topic_card(topic:, column:, params:, guardian:)
+      CardOrdering.place_topic_card!(
+        topic:,
+        column:,
+        acting_user: guardian.user,
+        after_card_id: params.after_card_id,
+      )
     end
 
-    def enforce_column_retention(card:, column:)
-      TopicSync.enforce_column_retention!(card:, column:)
+    def ensure_topic_placement(card:, column:, guardian:)
+      TopicSync.ensure_placement!(card:, column:, guardian:)
     end
 
     def card_newly_created(card:)
