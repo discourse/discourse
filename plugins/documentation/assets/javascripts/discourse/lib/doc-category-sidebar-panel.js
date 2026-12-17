@@ -1,7 +1,7 @@
 import { cached } from "@glimmer/tracking";
 import { trustHTML } from "@ember/template";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
-import getURL, { samePrefix } from "discourse/lib/get-url";
+import getURL, { samePrefix, withoutPrefix } from "discourse/lib/get-url";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
 import DiscourseURL from "discourse/lib/url";
@@ -211,22 +211,21 @@ class DocCategorySidebarSectionLink extends BaseCustomSidebarSectionLink {
     const currentTopicRouteInfo = this.#router.currentRoute?.find(
       (route) => route.name === "topic"
     );
+    const href = this.href;
 
     if (
       !currentTopicRouteInfo ||
-      !DiscourseURL.isInternal(this.href) ||
-      !samePrefix(this.href)
+      !DiscourseURL.isInternal(href) ||
+      !samePrefix(href)
     ) {
       return false;
     }
 
     const { slug, id } = currentTopicRouteInfo.params;
 
-    const path = new URL(this.href, window.location.origin).pathname;
+    const path = withoutPrefix(new URL(href, window.location.origin).pathname);
     return (
-      path === getURL(`/t/${slug}/${id}`) ||
-      path === getURL(`/t/${slug}`) ||
-      path === getURL(`/t/${id}`)
+      path === `/t/${slug}/${id}` || path === `/t/${slug}` || path === `/t/${id}`
     );
   }
 
