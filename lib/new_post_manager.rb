@@ -234,6 +234,8 @@ class NewPostManager
   end
 
   def perform
+    @args = @args.merge(raw: PostCreator.canonicalize_raw(@args[:raw])) if @args[:raw].is_a?(String)
+
     if (rejection = oversized_raw_result)
       return rejection
     end
@@ -373,15 +375,11 @@ class NewPostManager
     raw = @args[:raw].to_s
     return if raw.length <= SiteSetting.max_post_length
 
-    canonical_raw = PostCreator.canonicalize_raw(raw)
-    return if canonical_raw.length <= SiteSetting.max_post_length
-
-    probe_post = build_validation_post(raw: canonical_raw)
+    probe_post = build_validation_post(raw: raw)
     return if !PostValidator.raw_exceeds_max_length?(probe_post)
 
     max_length = PostValidator.max_post_length_for(probe_post)
-    message =
-      I18n.t("errors.messages.too_long_validation", count: max_length, length: canonical_raw.length)
+    message = I18n.t("errors.messages.too_long_validation", count: max_length, length: raw.length)
     probe_post.errors.add(:raw, message)
     result = NewPostResult.new(:created_post, false)
     result.check_errors_from(probe_post)
