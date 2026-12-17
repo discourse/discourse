@@ -249,7 +249,35 @@ describe "bin/qunit" do
     expect(result.err).to include("Too many test files", "Pass directories instead")
   end
 
-  it "prevents running files from multiple targets" do
+  it "shares the standalone server and build while isolating plugin filters" do
+    result =
+      run(
+        "--standalone",
+        plugin_test_file,
+        "plugins/#{other_plugin_name}/test",
+        env: {
+          "QUNIT_REUSE_BUILD" => nil,
+          "QUNIT_PARALLEL" => "4",
+        },
+      )
+
+    expect(result.status).to eq(0)
+    expect(result.out.scan("skipping server startup").size).to eq(1)
+    expect(result.out.scan("skipping ember build").size).to eq(1)
+    commands = result.out.scan(/Executing: (\[.+?\])\nwith env:/m).map { |args,| JSON.parse(args) }
+    expect(commands.map { |args| args[args.index("--query") + 1] }).to eq(
+      ["target=#{plugin_name}&testem=1", "target=#{other_plugin_name}&testem=1"],
+    )
+    expect(commands.map { |args| args[args.index("--file-path") + 1] }).to eq(
+      [
+        "discourse/plugins/#{plugin_name}/unit/example-test.js",
+        "discourse/plugins/#{other_plugin_name}/",
+      ],
+    )
+    expect(commands).to all(include("--load-balance", "--parallel", "4"))
+  end
+
+  it "prevents mixing core and plugin paths" do
     result = run(core_test_file, plugin_test_file)
     expect(result.status).to eq(1)
     expect(result.out).to include(
