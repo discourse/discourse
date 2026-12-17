@@ -18,15 +18,18 @@ module Boards
 
     model :board
     policy :can_write
-    model :topic
-    policy :can_see_topic
-    policy :can_edit_topic
-    model :column
-    policy :topic_matches_constraints
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :topic
+      policy :can_see_topic
+      policy :can_edit_topic
+      model :column
+      policy :topic_matches_constraints
       step :apply_topic_mutations
       model :card, :place_topic_card
+      step :enforce_column_retention
     end
 
     only_if(:card_newly_created) { step :publish_card_created }
@@ -40,6 +43,10 @@ module Boards
 
     def can_write(board:, guardian:)
       guardian.can_write_board?(board)
+    end
+
+    def lock_board(board:)
+      board.lock_for_card_changes!
     end
 
     def fetch_topic(params:)
@@ -80,6 +87,10 @@ module Boards
       end
 
       card
+    end
+
+    def enforce_column_retention(card:, column:)
+      TopicSync.enforce_column_retention!(card:, column:)
     end
 
     def card_newly_created(card:)

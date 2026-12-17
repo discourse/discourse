@@ -63,6 +63,34 @@ module AclTarget
   end
 
   class_methods do
+    # Returns the ACL grantees for the scoped targets without loading target or grantee records.
+    def acl_audiences_by_target_id(permissions:)
+      permissions = Array.wrap(permissions)
+      return {} if permissions.empty?
+
+      grants =
+        AccessControlList.where(
+          target_type: polymorphic_name,
+          target_id: all.reselect(arel_table[primary_key]),
+          permission: (permissions + [Acl::Permissions::OWNER]).uniq,
+        ).pluck(:target_id, :permission, :allowed_group_ids, :allowed_user_ids)
+
+      grants
+        .group_by(&:first)
+        .each_with_object({}) do |(target_id, entries), audiences|
+          group_ids =
+            entries
+              .flat_map do |_, permission, allowed_group_ids, _|
+                permission == Acl::Permissions::OWNER ? [] : allowed_group_ids
+              end
+              .uniq
+          user_ids = entries.flat_map(&:last).uniq
+          next if group_ids.empty? && user_ids.empty?
+
+          audiences[target_id] = { group_ids:, user_ids: }
+        end
+    end
+
     def acl_target_key
       name
     end
