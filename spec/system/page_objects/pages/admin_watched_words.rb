@@ -36,6 +36,12 @@ module PageObjects
         page.find(".watched-words-detail .btn-primary").click
       end
 
+      def upload_csv(path)
+        page.attach_file(path, make_visible: true) do
+          page.find(".watched-words-uploader label").click
+        end
+      end
+
       def has_error?(error)
         has_css?(".dialog-container .dialog-body", text: error)
       end
