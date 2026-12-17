@@ -147,6 +147,7 @@ lt:
       review_assessment:
         custom_instructions: "Individualūs nurodymai"
         outcome_spam: "Šlamštas"
+        outcome_inappropriate: "Nederamas"
       review_bulk:
         refresh: "Atnaujinti"
         columns:

@@ -68,6 +68,7 @@ ur:
       title: "مصنوعی ذہانت"
       review_assessment:
         outcome_spam: "سپَیم"
+        outcome_inappropriate: "نامناسب"
       review_bulk:
         refresh: "تازہ کریں"
         columns:

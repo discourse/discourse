@@ -141,7 +141,12 @@ module DiscourseMcp
     end
 
     def visible_post!(post_id, request_context, access: :read)
-      guardian = request_context.guardian
+      post = visible_post_for!(post_id, request_context.guardian)
+      ensure_private_message_scope!(post.topic, request_context, access:)
+      post
+    end
+
+    def visible_post_for!(post_id, guardian)
       post = Post.with_deleted.find_by(id: post_id)
       topic = Topic.with_deleted.find_by(id: post&.topic_id)
       post.association(:topic).target = topic if post && topic
@@ -150,7 +155,6 @@ module DiscourseMcp
         raise DiscourseMcp::ToolError, I18n.t("mcp.errors.post_not_found")
       end
 
-      ensure_private_message_scope!(topic, request_context, access:)
       post
     end
 

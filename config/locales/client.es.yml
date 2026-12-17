@@ -5196,15 +5196,15 @@ es:
           edit_post: "Editar publicación"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostrar la producción renderizada con adiciones y eleminaciones en línea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostrar las differencias con la producción renderizada lado a lado"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostrar las diferencias con la fuente sin procesar"
-            button: "Sin procesar"
+          content: "Contenido"
+          layout: "Diseño"
+          current_layout: "Diseño: %{layout}"
+          rendered: "Enriquecido"
+          raw: "Sin procesar"
+          unified: "Unificado"
+          split: "Lado a lado"
+          before: "Antes"
+          after: "Después"
       raw_email:
         displays:
           raw:
@@ -5350,15 +5350,14 @@ es:
       name: "Nombre de la categoría"
       name_and_style: "Nombre y estilo de la categoría"
       description_mode:
-        topic: "Modo de tema"
-        simple: "Modo simple"
-        topic_help: "Usar un tema «Acerca de» dedicado como descripción de la categoría. Ideal para descripciones más largas en las que puede interesarte la discusión y otras características de los temas."
-        simple_help: "Escribir la descripción de la categoría directamente en estos ajustes. Ideal para descripciones breves que no necesitan un tema dedicado."
-        topic_after_create: "Después de crear esta categoría, te llevaremos al tema «Acerca de» para que escribas la descripción."
-        topic_after_save: "Se creará un tema «Acerca de» cuando guardes esta categoría."
+        topic: "Acerca del tema"
+        simple: "Descripción corta"
+        topic_help: "El primer párrafo del tema «Acerca de» sirve como descripción breve de la categoría. Usa el resto para directrices detalladas, imágenes u otras características de los temas."
+        topic_after_create: "Después de crear la categoría, se abrirá un nuevo tema anclado «Acerca de esta categoría» para que lo edites. El primer párrafo se convierte en la descripción breve de la categoría. Usa el resto para directrices detalladas, imágenes u otras características de los temas."
+        topic_after_save: "Cuando guardes la categoría, Discourse creará un tema anclado «Acerca de esta categoría» para que lo edites. El primer párrafo se convierte en la descripción breve de la categoría. Usa el resto para directrices detalladas, imágenes u otras características de los temas."
         edit_topic: "Editar tema «Acerca de»"
         editor_label: "Descripción de la categoría"
-        placeholder: "Escribe una breve descripción de tu categoría y las directrices sobre cómo usarla. La descripción aparecerá en el área de selección de categorías."
+        placeholder: "Escribe una descripción breve de tu categoría…"
       choose_style: "Elegir el estilo de la categoría (estilo actual: %{style})"
       choose_style_with_icon: "Elegir el estilo de la categoría (actualmente, el icono «%{name}»)"
       choose_style_with_emoji: "Elegir el estilo de la categoría (actualmente, el emoji «%{name}»)"
@@ -5396,6 +5395,7 @@ es:
       view_all_topics: "Ver todos los temas (%{number})"
       already_used: "Este color ya ha sido usado para otra categoría"
       color_palette: "Paleta de colores"
+      text_color_palette: "Paleta de colores del texto"
       security: "Seguridad"
       security_add_group: "Añadir un grupo"
       permissions:
@@ -9684,6 +9684,10 @@ es:
       form_templates:
         nav_title: "Plantillas"
         title: "Plantillas de formularios"
+        back: "Volver a las plantillas de formulario"
+        translation_removal_confirm:
+          one: "Este cambio elimina %{count} traducción (%{languages}). Las traducciones de los campos eliminados, las opciones eliminadas y las opciones renombradas no se pueden conservar. ¿Guardar de todos modos?"
+          other: "Este cambio elimina %{count} traducciones (%{languages}). Las traducciones de los campos eliminados, las opciones eliminadas y las opciones renombradas no se pueden conservar. ¿Guardar de todos modos?"
         help: "Crea una estructura de plantillas que pueda utilizarse para crear nuevos temas."
         new_template: "Nueva plantilla"
         list_table:
@@ -9754,20 +9758,33 @@ es:
               description: "Para los campos de entrada, puedes especificar el tipo de entrada que se espera (texto|email|fecha|número|url|tel|color)"
         preview_modal:
           title: "Plantilla de vista previa"
-        localizations:
-          title: "Traducciones"
-          description: "Traduce el texto que ven los usuarios al rellenar este formulario. La estructura del formulario y la publicación resultante siguen usando la plantilla original."
-          source_language: "Idioma de origen"
-          source_language_description: "Selecciona el idioma de la plantilla de formulario anterior antes de añadir traducciones."
-          unknown_source_language: "Desconocido"
+        tabs:
+          template: "Plantilla"
+          translations: "Traducciones"
+        translations:
+          description: "Traduce el texto que ven los usuarios al rellenar este formulario. Todas las categorías que usan este formulario muestran las traducciones."
+          source_language: "Idioma original"
           language: "Idioma de la traducción"
-          translation_text: "Texto traducido (JSON)"
-          instructions: "Las nuevas traducciones comienzan con el texto de la plantilla de origen. Sustituye los valores de texto por tus traducciones, pero mantén sin cambios los ID de los campos y las claves de las opciones. Elimina las entradas que quieras dejar en el idioma de origen."
-          add: "Añadir traducción"
-          remove: "Eliminar traducción"
-          invalid_language: "Elige un idioma de traducción distinto del idioma de origen."
-          duplicate_language: "Este idioma ya tiene una traducción."
-          invalid_translations: "Introduce un objeto JSON con los ID de los campos y un texto traducido que no esté vacío. Usa «Eliminar traducción» para eliminar una traducción existente."
+          choose_language: "Selecciona un idioma"
+          locale_progress: "%{language} (%{translated} de %{total} traducidas)"
+          locale_needs_review:
+            one: "%{language} (%{count} traducción pendiente de revisar)"
+            other: "%{language} (%{count} traducciones pendientes de revisar)"
+          hint: "Deja una traducción en blanco para mostrar el texto original."
+          name_section: "Nombre del formulario"
+          kinds:
+            label: "Etiqueta"
+            description: "Descripción"
+            placeholder: "Marcador de posición"
+            none_label: "Texto cuando no hay nada seleccionado"
+            choice: "Opción"
+          original_changed: "El original ha cambiado después de traducirse. El original anterior era «%{previous}». Actualiza la traducción o mantenla."
+          keep: "Mantener traducción"
+          save: "Guardar traducción"
+          saved: "Traducción guardada"
+          preview: "Vista previa"
+          delete: "Eliminar traducción"
+          delete_confirm: "¿Eliminar la traducción al %{language} de este formulario?"
         field_placeholders:
           validations: "introduce aquí las validaciones"
           id: "introducir-id-aquí"

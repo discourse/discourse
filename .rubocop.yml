@@ -22,6 +22,21 @@ Discourse/UseSafeHttpClient:
   Exclude:
     - "docs/**/*"
 
+Discourse/UseSafeZipReader:
+  Exclude:
+    - "lib/compression/safe_zip_reader.rb"
+    - "lib/tasks/site.rake"
+    - "lib/tasks/themes.rake"
+    - "plugins/discourse-ai/script/document_extractors/zip_reader.rb"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+
+Discourse/NoUnsandboxedPdfReader:
+  Exclude:
+    - "plugins/discourse-ai/script/extract_document_text"
+    - "spec/**/*"
+    - "plugins/*/spec/**/*"
+
 Discourse/Plugins/CallRequiresPlugin:
   Include:
     - "plugins/*/app/controllers/**/*"

@@ -157,51 +157,35 @@ body.doc-simple-mode {
     display: none;
   }
 
+  .topic-area {
+    --topic-avatar-width: 24px;
+
+    .topic-avatar .avatar-flair {
+      --avatar-flair-size: 12px;
+      inset-inline-end: 0;
+    }
+
+    .deleted-user-avatar {
+      font-size: var(--font-0);
+    }
+
+    @include viewport.from(sm) {
+      @media (width <= 790px) {
+        .topic-avatar {
+          width: var(--topic-avatar-width);
+        }
+
+        .topic-body {
+          width: calc(100% - var(--topic-avatar-width) - 2px);
+        }
+      }
+    }
+  }
+
   .topic-post[data-post-number="1"] {
     .post-menu-area .like,
     .post-menu-area .reply {
       display: none;
-    }
-
-    .topic-avatar {
-      display: none;
-    }
-
-    .topic-body {
-      padding-top: 0;
-    }
-
-    .topic-meta-data .names {
-      display: none;
-    }
-
-    .topic-meta-data {
-      padding-block: 0;
-      font-size: var(--font-down-1);
-      justify-content: end;
-
-      .post-infos {
-        justify-content: end;
-      }
-    }
-
-    .boxed .contents {
-      padding-top: 0;
-    }
-
-    .cooked {
-      padding-top: 0;
-    }
-
-    .topic-body {
-      position: relative;
-      width: 100%;
-      margin-left: 0;
-    }
-
-    .cooked,
-    .post-menu-area {
-      padding-left: 0;
     }
   }
 }

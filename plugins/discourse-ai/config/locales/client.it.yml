@@ -167,6 +167,7 @@ it:
         custom_instructions: "Istruzioni personalizzate"
         outcome_not_spam: "Non è spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Inappropriato"
       review_bulk:
         refresh: "Aggiorna"
         columns:

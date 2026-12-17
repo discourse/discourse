@@ -718,7 +718,11 @@ class CategoriesController < ApplicationController
 
   def required_create_params
     required_param_keys.each { |key| params.require(key) }
-    category_params
+    return category_params if category_params.key?(:permissions)
+
+    types = [params[:category_type], *Array(params[:category_types])].compact_blank.uniq
+    permissions = Categories::TypeRegistry.default_permissions(types)
+    permissions ? category_params.to_h.merge(permissions:) : category_params
   end
 
   def category_params

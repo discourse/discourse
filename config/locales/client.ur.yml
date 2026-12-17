@@ -4777,15 +4777,8 @@ ur:
           edit_post: "پوسٹ میں ترمیم کریں"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "پیش کیا گیا نتیجہ اضافوں اور کمیوں کو ساتھ اِن لائن دکھائیں"
-            button: "HTML"
-          side_by_side:
-            title: "پیش کیے گیے نتیجہ کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "رَا سورس کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "رَا"
+          content: "مواد"
+          raw: "رَا"
       raw_email:
         displays:
           raw:
@@ -4911,8 +4904,6 @@ ur:
       validations:
         icon_required: "ایک آئکن منتخب کریں."
       name: "زمرے کا نام"
-      description_mode:
-        simple: "سادہ مَوڈ"
       icon_search_placeholder: "تلاش۔۔۔"
       description: "تفصیل"
       logo: "زمرے کا لوگو"
@@ -8325,9 +8316,16 @@ ur:
               type: "اسٹرنگ"
         preview_modal:
           title: "سانچہ دیکھیں"
-        localizations:
-          title: "ترجمہ"
-          unknown_source_language: "نامعلوم"
+        tabs:
+          template: "سانچہ"
+          translations: "ترجمہ"
+        translations:
+          kinds:
+            label: "عنوان"
+            description: "تفصیل"
+            choice: "اختيار"
+          save: "ترجمہ محفوظ"
+          preview: "جھلک دیکھیں"
         field_placeholders:
           validations: "یہاں توثیق درج کریں"
           id: "آئی-ڈی"

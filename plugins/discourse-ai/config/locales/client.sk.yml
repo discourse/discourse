@@ -167,6 +167,7 @@ sk:
         custom_instructions: "Vlastné pokyny"
         outcome_not_spam: "Nie spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Nevhodné"
       review_bulk:
         refresh: "Obnoviť"
         columns:

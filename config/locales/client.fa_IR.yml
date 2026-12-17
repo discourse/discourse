@@ -3824,15 +3824,7 @@ fa_IR:
           edit_post: "ویرایش نوشته"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "نمایش خروجی رندر با اضافات و از بین بردن درون خطی"
-            button: "HTML"
-          side_by_side:
-            title: "تفاوت‌های خروجی رندر شده را در کنار هم نمایش بده"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "تفاوت‌های سورس خام را در کنار هم نمایش بده"
-            button: "متن"
+          raw: "متن"
       raw_email:
         displays:
           raw:
@@ -3926,8 +3918,6 @@ fa_IR:
       validations:
         icon_required: "یک آیکون را انتخاب کنید."
       name: "نام دسته‌بندی"
-      description_mode:
-        simple: "حالت ساده"
       icon_search_placeholder: "جستجو…"
       description: "توضیحات"
       background_color: "رنگ"
@@ -6654,9 +6644,13 @@ fa_IR:
               description: "برای فیلدهای ورودی، می توانید نوع ورودی مورد انتظار را مشخص کنید (متن|ایمیل|تاریخ|عدد|url|تلفن|رنگ)"
         preview_modal:
           title: "پیش نمایش قالب"
-        localizations:
-          title: "ترجمه‌ها"
-          unknown_source_language: "ناشناس"
+        tabs:
+          template: "قالب"
+          translations: "ترجمه‌ها"
+        translations:
+          kinds:
+            description: "توضیح"
+          preview: "پیش‌نمایش"
         field_placeholders:
           id: "شناسه را اینجا وارد کنید"
           label: "برچسب را در اینجا وارد کنید"

@@ -50,6 +50,21 @@ module DiscourseAi
           scope.can_request_chat_summary?
         end
 
+        plugin.register_modifier(:chat_messages_serializer_meta) do |meta, result, guardian|
+          channel = result[:channel]
+          next meta if !channel
+
+          params = result[:params]
+          next meta if params.direction.present? && params.target_date.blank?
+          next meta if !guardian.can_request_chat_summary?
+
+          timezone = Time.find_zone(guardian.user.user_option.timezone) || Time.zone
+          meta.merge(
+            can_summarize_chat:
+              Strategies::ChatMessages.eligible?(channel, today: timezone.now.beginning_of_day),
+          )
+        end
+
         plugin.add_to_serializer(:topic_view, :summarizable) do
           scope.can_see_summary?(object.topic, cached_summary: ai_summary_record)
         end

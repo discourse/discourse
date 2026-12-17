@@ -5138,15 +5138,8 @@ sv:
           edit_post: "Ändra inlägg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Visa resultat med tillägg och borttagningar inbäddade"
-            button: "HTML"
-          side_by_side:
-            title: "Visa skillnader i renderad utmatning sida vid sida"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Visa skillnader i rådatan sida vid sida"
-            button: "Rå"
+          content: "Innehåll"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -5291,8 +5284,6 @@ sv:
         groups_required: "Välj minst en grupp för det här godkännandeläget."
       name: "Kategorins namn"
       name_and_style: "Kategorinamn och utseende"
-      description_mode:
-        simple: "Enkelt läge"
       choose_style: "Välj kategoriutseende (aktuellt: %{style})"
       choose_style_with_icon: "Välj kategoriutseende (ikonen %{name})"
       choose_style_with_emoji: "Välj kategoriutseende (emojin %{name})"
@@ -9545,9 +9536,16 @@ sv:
               description: "För inmatningsfält kan du ange vilken typ av inmatning som bör förväntas (text|e-post|datum|nummer|url|tel|färg)"
         preview_modal:
           title: "Förhandsgranskningsmall"
-        localizations:
-          title: "Översättningar"
-          unknown_source_language: "Okänd"
+        tabs:
+          template: "Mall"
+          translations: "Översättningar"
+        translations:
+          kinds:
+            label: "Text"
+            description: "Beskrivning"
+            choice: "Alternativ"
+          save: "Spara översättning"
+          preview: "Förhandsvisning"
         field_placeholders:
           validations: "ange valideringar här"
           id: "ange-id-här"

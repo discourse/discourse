@@ -4885,15 +4885,8 @@ zh_CN:
           edit_post: "编辑帖子"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "内联显示带有添加和删除的呈现输出"
-            button: "HTML"
-          side_by_side:
-            title: "并排显示呈现的输出差异"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "并排显示原始源代码差异"
-            button: "原始"
+          content: "内容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -5038,8 +5031,6 @@ zh_CN:
         groups_required: "为此审批模式选择至少一个群组。"
       name: "类别名称"
       name_and_style: "类别名称和样式"
-      description_mode:
-        simple: "简单模式"
       choose_style: "选择类别样式（当前为 %{style}）"
       choose_style_with_icon: "选择类别样式（目前为 %{name} 图标）"
       choose_style_with_emoji: "选择类别样式（目前为 %{name} 表情符号）"
@@ -9200,10 +9191,16 @@ zh_CN:
               description: "对于输入字段，您可以指定预期的输入类型 (text|email|date|number|url|tel|color)。"
         preview_modal:
           title: "预览模板"
-        localizations:
-          title: "翻译"
-          unknown_source_language: "未知"
-          remove: "移除翻译"
+        tabs:
+          template: "模板"
+          translations: "翻译"
+        translations:
+          kinds:
+            label: "标签"
+            description: "描述"
+            choice: "选项"
+          save: "保存翻译"
+          preview: "预览"
         field_placeholders:
           validations: "在此处输入验证"
           id: "在此输入 ID"
