@@ -498,11 +498,10 @@ class SecurityBackports
   end
 
   def verify_revision(pr:, branch:, version:, release:)
-    head = pr.dig("head", "ref")
-    base = pr.dig("base", "ref")
     number = pr.fetch("number")
     revision = pr.fetch("head").fetch("sha")
     label = "[#{version} · ##{number}](#{pr.fetch("html_url")})"
+    return wait_for_change(label) if moved?(pr: pr, release: release)
     problem = branch.problem(revision)
     if problem
       @results << "#{label} #{problem}. Check out the backport with \`gh pr checkout #{number}\`."
@@ -519,11 +518,7 @@ class SecurityBackports
       @results << "#{label} · #{statuses.join(", ")}"
       return
     end
-    if tip(head) != revision || tip(base) != release
-      @waiting += 1
-      @results << "#{label} changed during verification"
-      return
-    end
+    return wait_for_change(label) if moved?(pr: pr, release: release)
     tree = api("git/commits/#{revision}").fetch("tree").fetch("sha")
     @results << "#{label} passed"
     {
@@ -533,6 +528,16 @@ class SecurityBackports
       "base" => release,
       "tree" => tree,
     }
+  end
+
+  def moved?(pr:, release:)
+    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") || tip(pr.dig("base", "ref")) != release
+  end
+
+  def wait_for_change(label)
+    @waiting += 1
+    @results << "#{label} changed during verification"
+    nil
   end
 
   def blocking_workflows(pr:, release:)
