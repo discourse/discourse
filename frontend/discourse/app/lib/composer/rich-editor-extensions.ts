@@ -130,6 +130,8 @@ export interface PluginParams {
   pmCommands: typeof import("prosemirror-commands");
   /** ProseMirror list-schema module namespace. */
   pmSchemaList: typeof import("prosemirror-schema-list");
+  /** Extensions enabled for the editor instance after filtering by its Markdown options. */
+  extensions: readonly RichEditorExtension[];
   /** Schema used by the editor instance. */
   schema: Schema;
   /** Returns application context for the editor instance. */
@@ -330,6 +332,25 @@ export interface RichEditorExtension {
   keymap?: RichKeymap;
   /** Commands exposed on the editor view state. */
   commands?: (params: PluginParams) => Record<string, RichCommand>;
+  /**
+   * Preview components for fenced code blocks, keyed by language (the first
+   * word of the block's info string, case-insensitive). A `code_block` whose
+   * language has a component renders it in place of the code, with a toggle
+   * back to the source. It still serializes as the same Markdown fence.
+   *
+   * The block carries `data-language` while previewing, which is the hook for
+   * styling one language's preview — the node view's own class is shared by
+   * all of them. The preview receives the original code block and its source.
+   *
+   * An older core ignores this field, so a consumer needs no version check.
+   *
+   * Which preview mechanism to use: content written as a fenced code block
+   * registers here — one entry and a component. Content with its own markup
+   * (a wrapping tag, custom delimiters) defines its own node with a
+   * `preview_source` child and renders through `composer/preview-node-view`
+   * instead, since it also needs to parse and serialize that markup.
+   */
+  codeBlockPreviews?: Record<string, unknown>;
   /** Custom toolbar state contributed by the extension. */
   state?: StateFunction;
   /** Markdown features the extension's markup needs; see `MarkdownOptions.featuresOverride`. */
@@ -340,7 +361,6 @@ export interface RichEditorExtension {
 
 const registeredExtensions: RichEditorExtension[] = [];
 let defaultExtensionsRegistered = false;
-
 export function markDefaultExtensionsRegistered() {
   defaultExtensionsRegistered = true;
 }
