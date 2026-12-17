@@ -1,10 +1,10 @@
 import { censorFn } from "pretty-text/censored-words";
 import { buildEmojiUrl, isCustomEmoji } from "pretty-text/emoji";
 import { translations } from "pretty-text/emoji/data";
+import { applyCensoredRanges, CENSOR_CHAR } from "./censored.js";
 
 const MAX_NAME_LENGTH = 60;
 const ZERO_WIDTH_SPACE = 0x200b;
-const CENSOR_CHAR = String.fromCharCode(9632);
 
 function isValidEmojiPrecedingChar(charCode, state) {
   // Check common cases first (space/punct), then rare zero-width space
@@ -286,18 +286,65 @@ function findCensoredRanges(
   return ranges.length > 0 ? ranges : null;
 }
 
-function applyCensoredRanges(content, censoredRanges) {
+function stripDeniedEmoji(content, token, censoredRanges) {
   if (!censoredRanges || censoredRanges.length === 0) {
-    return content;
+    return content.replaceAll(token, "");
   }
 
+  const tokenLen = token.length;
   const parts = [];
+  const nextRanges = [];
   let lastPos = 0;
-  for (const { start, end } of censoredRanges) {
-    parts.push(content.slice(lastPos, start), CENSOR_CHAR.repeat(end - start));
-    lastPos = end;
+  let cIdx = 0;
+  let delta = 0;
+  let idx = content.indexOf(token);
+
+  while (idx !== -1) {
+    const tokenEnd = idx + tokenLen;
+
+    while (cIdx < censoredRanges.length && censoredRanges[cIdx].end <= idx) {
+      nextRanges.push({
+        start: censoredRanges[cIdx].start + delta,
+        end: censoredRanges[cIdx].end + delta,
+      });
+      cIdx++;
+    }
+
+    while (
+      cIdx < censoredRanges.length &&
+      censoredRanges[cIdx].start < tokenEnd
+    ) {
+      const range = censoredRanges[cIdx];
+      if (range.start < idx) {
+        nextRanges.push({
+          start: range.start + delta,
+          end: idx + delta,
+        });
+      }
+      if (range.end > tokenEnd) {
+        censoredRanges[cIdx] = { start: tokenEnd, end: range.end };
+        break;
+      }
+      cIdx++;
+    }
+
+    parts.push(content.slice(lastPos, idx));
+    lastPos = tokenEnd;
+    delta -= tokenLen;
+    idx = content.indexOf(token, lastPos);
   }
+
+  while (cIdx < censoredRanges.length) {
+    nextRanges.push({
+      start: censoredRanges[cIdx].start + delta,
+      end: censoredRanges[cIdx].end + delta,
+    });
+    cIdx++;
+  }
+
   parts.push(content.slice(lastPos));
+  censoredRanges.length = 0;
+  censoredRanges.push(...nextRanges);
   return parts.join("");
 }
 
@@ -319,8 +366,10 @@ function applyEmoji(
     content = emojiUnicodeReplacer(content);
   }
 
+  let censoredRanges = null;
+
   if (content && watchedWordReplacers) {
-    const censoredRanges = findCensoredRanges(
+    censoredRanges = findCensoredRanges(
       content,
       censor,
       state,
@@ -329,9 +378,13 @@ function applyEmoji(
       customEmojiTranslation
     );
 
+    let matchInput = censoredRanges
+      ? applyCensoredRanges(content, censoredRanges)
+      : content;
+
     for (const { regex, replacement, unicode } of watchedWordReplacers) {
       regex.lastIndex = 0;
-      let match = regex.exec(content);
+      let match = regex.exec(matchInput);
       if (!match) {
         continue;
       }
@@ -374,9 +427,9 @@ function applyEmoji(
         if (match[0].length === 0) {
           regex.lastIndex =
             match.index +
-            (unicode && content.codePointAt(match.index) > 0xffff ? 2 : 1);
+            (unicode && matchInput.codePointAt(match.index) > 0xffff ? 2 : 1);
         }
-        match = regex.exec(content);
+        match = regex.exec(matchInput);
       }
 
       if (censoredRanges) {
@@ -390,10 +443,11 @@ function applyEmoji(
       if (lastPos > 0 || parts.length > 0) {
         parts.push(content.slice(lastPos));
         content = parts.join("");
+        matchInput = censoredRanges
+          ? applyCensoredRanges(content, censoredRanges)
+          : content;
       }
     }
-
-    content = applyCensoredRanges(content, censoredRanges);
   }
 
   // prevent denied emoji and aliases from being rendered
@@ -401,12 +455,49 @@ function applyEmoji(
     emojiDenyList.forEach((emoji) => {
       const token = `:${emoji}:`;
       if (content.includes(token)) {
-        content = content.replaceAll(token, "");
+        content = stripDeniedEmoji(content, token, censoredRanges);
       }
     });
   }
 
   let end = content.length;
+  let cRangeIdx = 0;
+
+  const createTextToken = (segStart, segEnd) => {
+    const text = new state.Token("text", "", 0);
+    text.content = content.slice(segStart, segEnd);
+
+    if (censoredRanges) {
+      while (
+        cRangeIdx < censoredRanges.length &&
+        censoredRanges[cRangeIdx].end <= segStart
+      ) {
+        cRangeIdx++;
+      }
+
+      let tokenRanges = null;
+      let k = cRangeIdx;
+      while (k < censoredRanges.length && censoredRanges[k].start < segEnd) {
+        const rangeStart =
+          Math.max(censoredRanges[k].start, segStart) - segStart;
+        const rangeEnd = Math.min(censoredRanges[k].end, segEnd) - segStart;
+        if (rangeStart < rangeEnd) {
+          tokenRanges = tokenRanges || [];
+          tokenRanges.push({ start: rangeStart, end: rangeEnd });
+        }
+        if (censoredRanges[k].end <= segEnd) {
+          cRangeIdx = k + 1;
+        }
+        k++;
+      }
+
+      if (tokenRanges) {
+        text._censoredRanges = tokenRanges;
+      }
+    }
+
+    return text;
+  };
 
   for (let i = 0; i < content.length - 1; i++) {
     const match = matchEmojiAt(
@@ -422,9 +513,7 @@ function applyEmoji(
       result = result || [];
 
       if (i - start > 0) {
-        let text = new state.Token("text", "", 0);
-        text.content = content.slice(start, i);
-        result.push(text);
+        result.push(createTextToken(start, i));
       }
 
       result.push(buildEmojiToken(match.info, state));
@@ -435,9 +524,7 @@ function applyEmoji(
   }
 
   if (end < content.length) {
-    let text = new state.Token("text", "", 0);
-    text.content = content.slice(end);
-    result.push(text);
+    result.push(createTextToken(end, content.length));
   }
 
   // we check for a result <= 5 because we support maximum 3 large emojis
@@ -530,6 +617,7 @@ export function setup(helper) {
     const watchedWordReplacers = replacers.length > 0 ? replacers : null;
     const censoredRegexps = md.options.discourse.censoredRegexp;
     const censor =
+      md.options.discourse.features.censored &&
       watchedWordReplacers &&
       Array.isArray(censoredRegexps) &&
       censoredRegexps.length > 0
