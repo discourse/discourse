@@ -1566,9 +1566,10 @@ class BulkImport::Generic < BulkImport::Base
       SingleSignOnRecord.where(user_id: matches.keys).pluck(:user_id, :external_id).to_h
     # Email matches bypass process_user's external ID registration. Two such
     # matches can therefore claim the same previously unseen SSO identity.
-    source_external_ids = matches.transform_values do |row|
-      JSON.parse(row["sso_record"])["external_id"].presence if row["sso_record"].present?
-    end
+    source_external_ids =
+      matches.transform_values do |row|
+        JSON.parse(row["sso_record"])["external_id"].presence if row["sso_record"].present?
+      end
     external_id_counts = source_external_ids.values.compact.tally
     updates = []
     renamed_users = []
@@ -1593,8 +1594,18 @@ class BulkImport::Generic < BulkImport::Base
     end
 
     columns = %i[
-      username username_lower name title locale created_at date_of_birth last_seen_at
-      admin moderator trust_level uploaded_avatar_id
+      username
+      username_lower
+      name
+      title
+      locale
+      created_at
+      date_of_birth
+      last_seen_at
+      admin
+      moderator
+      trust_level
+      uploaded_avatar_id
     ]
     result = update_records(updates, "user", columns)
     if result[:updated_keys].any?

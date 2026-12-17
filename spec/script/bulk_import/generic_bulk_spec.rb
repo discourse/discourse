@@ -2027,9 +2027,11 @@ if generic_import_dependencies_available
         # The production batch writer commits its own transaction.
         allow(importer).to receive(:update_records) do |rows, name, columns, keys: [:id]|
           rows.each do |row|
-            name.classify.constantize.find_by!(row.slice(*keys)).update_columns(
-              row.slice(*columns).compact,
-            )
+            name
+              .classify
+              .constantize
+              .find_by!(row.slice(*keys))
+              .update_columns(row.slice(*columns).compact)
           end
           { updated_keys: rows.map { |row| row.fetch(keys.first) }, updated: rows.size }
         end
