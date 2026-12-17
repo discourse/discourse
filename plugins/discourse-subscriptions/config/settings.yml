@@ -1,26 +1,38 @@
 discourse_subscriptions:
   discourse_subscriptions_enabled:
     default: false
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_extra_nav_subscribe:
     default: false
     client: true
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_pricing_table_id:
     default: ''
     client: true
+    admin_tab: subscriptions/products
   discourse_subscriptions_pricing_table_enabled:
     default: false
     client: true
+    admin_tab: subscriptions/products
   discourse_subscriptions_public_key:
     default: ''
     client: true
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_secret_key:
     default: ''
     client: false
     secret: true
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_webhook_secret:
     default: ''
     client: false
     secret: true
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_currency:
     client: true
     default: "USD"
@@ -41,12 +53,17 @@ discourse_subscriptions:
       - PLN
       - CZK
       - SEK
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_campaign_enabled:
     client: true
     default: false
+    admin_tab: subscriptions/products
+    admin_level: common
   discourse_subscriptions_campaign_goal:
     client: true
     default: 100
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_type:
     client: true
     type: enum
@@ -54,6 +71,7 @@ discourse_subscriptions:
     choices:
       - Amount
       - Subscribers
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_banner_location:
     client: true
     type: enum
@@ -61,20 +79,25 @@ discourse_subscriptions:
     choices:
       - Top
       - Sidebar
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_banner_bg_image:
     client: true
     type: upload
     default: ""
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_banner_shadow_color:
     client: true
     type: color
     default: "2F70AC"
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_show_contributors:
     client: true
     default: true
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_product:
     client: true
     default: ""
+    admin_tab: subscriptions/products
   discourse_subscriptions_campaign_amount_raised:
     client: true
     default: 0.00
@@ -88,5 +111,7 @@ discourse_subscriptions:
     hidden: true
   discourse_subscriptions_enable_automatic_tax:
     default: false
+    admin_tab: subscriptions/products
   discourse_subscriptions_enable_verbose_logging:
     default: false
+    admin_tab: subscriptions/products

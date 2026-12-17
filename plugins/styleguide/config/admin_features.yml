@@ -8,7 +8,3 @@ tabs:
   tab:
     id: styleguide
     href: /styleguide
-    settings:
-      common:
-      - styleguide_enabled
-      - styleguide_allowed_groups

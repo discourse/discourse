@@ -12,8 +12,5 @@ features:
     toggle_setting: discourse_automation_enabled
   tabs:
   - id: automations
-    settings:
-      common:
-      - discourse_automation_enabled
   - id: settings
     href: /admin/plugins/automation

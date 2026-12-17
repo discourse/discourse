@@ -3,14 +3,19 @@ chat:
     section: "chat_general"
     default: true
     client: true
+    admin_tab: chat/settings
+    admin_level: common
   enable_public_channels:
     section: "chat_general"
     default: true
     client: true
+    admin_tab: chat/settings
+    admin_level: common
   chat_search_enabled:
     section: "chat_general"
     client: true
     default: true
+    admin_tab: chat/settings
   chat_separate_sidebar_mode:
     section: "chat_general"
     client: true
@@ -18,12 +23,15 @@ chat:
     type: enum
     enum: "Chat::SeparateSidebarModeSiteSetting"
     area: "navigation"
+    admin_tab: chat/settings
+    admin_level: common
   chat_preferred_index:
     section: "chat_general"
     client: true
     type: enum
     default: channels
     enum: "Chat::PreferredIndexSiteSetting"
+    admin_tab: chat/settings
   chat_homepage_channel:
     section: "chat_general"
     refresh: true
@@ -31,6 +39,7 @@ chat:
     default: ""
     enum: "Chat::HomepageChannelSiteSetting"
     area: "interface"
+    admin_tab: chat/settings
     depends_on:
       - default_homepage
     depends_on_values:
@@ -48,6 +57,8 @@ chat:
     client: true
     refresh: true
     area: "group_permissions"
+    admin_tab: chat/settings
+    admin_level: common
     field_format: "full"
   chat_max_direct_message_users:
     section: "chat_access"
@@ -56,6 +67,7 @@ chat:
     min: 0
     max: 100
     client: true
+    admin_tab: chat/settings
   direct_message_enabled_groups:
     section: "chat_access"
     default: "11" # @trust_level_1
@@ -64,6 +76,8 @@ chat:
     refresh: true
     validator: "Chat::DirectMessageEnabledGroupsValidator"
     area: "group_permissions"
+    admin_tab: chat/settings
+    admin_level: common
     field_format: "full"
   chat_pinning_messages_allowed_groups:
     section: "chat_access"
@@ -74,6 +88,7 @@ chat:
     allow_any: false
     refresh: true
     area: "group_permissions"
+    admin_tab: chat/settings
     field_format: "full"
   allow_chat_in_anonymous_mode:
     section: "chat_access"
@@ -81,6 +96,7 @@ chat:
     validator: "Chat::AllowChatInAnonymousModeValidator"
     depends_on:
       - "allow_anonymous_mode"
+    admin_tab: chat/settings
   chat_minimum_message_length:
     section: "chat_messages"
     unit: "characters"
@@ -89,11 +105,14 @@ chat:
     min: 1
     max: 50
     client: true
+    admin_tab: chat/settings
   chat_allow_uploads:
     section: "chat_messages"
     default: true
     client: true
     validator: "Chat::AllowUploadsValidator"
+    admin_tab: chat/settings
+    admin_level: common
   max_mentions_per_chat_message:
     section: "chat_messages"
     unit: "mentions"
@@ -103,6 +122,7 @@ chat:
     max: 10
     min: 0
     area: "notifications"
+    admin_tab: chat/settings
   chat_editing_grace_period:
     section: "chat_messages"
     unit: "seconds"
@@ -110,6 +130,7 @@ chat:
     type: integer
     default: 30
     min: 0
+    admin_tab: chat/settings
   chat_editing_grace_period_max_diff_low_trust:
     section: "chat_messages"
     unit: "characters"
@@ -117,6 +138,7 @@ chat:
     type: integer
     default: 10
     min: 0
+    admin_tab: chat/settings
   chat_editing_grace_period_max_diff_high_trust:
     section: "chat_messages"
     unit: "characters"
@@ -124,38 +146,45 @@ chat:
     type: integer
     default: 40
     min: 0
+    admin_tab: chat/settings
   chat_auto_silence_duration:
     section: "chat_moderation"
     unit: "minutes"
     default: 30
     min: 0
+    admin_tab: chat/settings
   chat_allowed_messages_for_trust_level_0:
     section: "chat_moderation"
     unit: "messages"
     default: 20
     min: 0
+    admin_tab: chat/settings
   chat_allowed_messages_for_other_trust_levels:
     section: "chat_moderation"
     unit: "messages"
     default: 40
     min: 0
+    admin_tab: chat/settings
   chat_silence_user_sensitivity:
     section: "chat_moderation"
     type: enum
     enum: "ReviewableSensitivitySetting"
     default: 6
+    admin_tab: chat/settings
   chat_auto_silence_from_flags_duration:
     section: "chat_moderation"
     unit: "minutes"
     default: 60
     min: 0
     area: "flags"
+    admin_tab: chat/settings
   chat_duplicate_message_sensitivity:
     section: "chat_moderation"
     type: float
     default: 0.5
     min: 0
     max: 1
+    admin_tab: chat/settings
   chat_message_flag_allowed_groups:
     section: "chat_moderation"
     default: "1|2|11" # @admins, @moderators, @trust_level_1
@@ -164,6 +193,7 @@ chat:
     allow_any: false
     refresh: true
     area: "flags|group_permissions"
+    admin_tab: chat/settings
     field_format: "full"
   chat_channel_retention_days:
     section: "chat_retention"
@@ -172,6 +202,8 @@ chat:
     client: true
     max: 3652 # 10 years
     min: 0
+    admin_tab: chat/settings
+    admin_level: common
   chat_dm_retention_days:
     section: "chat_retention"
     unit: "days"
@@ -179,15 +211,20 @@ chat:
     client: true
     max: 3652 # 10 years
     min: 0
+    admin_tab: chat/settings
+    admin_level: common
   chat_allow_archiving_channels:
     section: "chat_retention"
     default: false
     client: true
+    admin_tab: chat/settings
+    admin_level: common
   chat_archive_destination_topic_status:
     section: "chat_retention"
     type: enum
     default: archived
     enum: "Chat::ArchiveDestinationTopicStatusSiteSetting"
+    admin_tab: chat/settings
   chat_pinned_messages:
     default: false
     hidden: true

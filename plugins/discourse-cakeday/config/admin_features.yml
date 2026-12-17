@@ -10,9 +10,3 @@ features:
     current_href: /admin/site_settings/category/all_results?filter=anniversar
   tabs:
   - id: settings
-    settings:
-      common:
-      - cakeday_enabled
-      - cakeday_emoji
-      - cakeday_birthday_enabled
-      - cakeday_birthday_emoji

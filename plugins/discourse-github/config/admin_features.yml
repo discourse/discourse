@@ -12,20 +12,3 @@ features:
     toggle_setting: enable_discourse_github_plugin
   tabs:
   - id: settings
-    settings:
-      common:
-      - enable_discourse_github_plugin
-      form:
-      - github_linkback_enabled
-      - github_linkback_projects
-      - github_linkback_access_token
-      - github_linkback_maximum_links
-      - github_linkback_ignored_categories
-      - github_badges_enabled
-      - github_badges_repos
-      - github_permalinks_enabled
-      - github_pr_status_enabled
-      - github_webhook_secret
-      - github_permalinks_exclude
-      - github_silver_badge_min_commits
-      - github_gold_badge_min_commits

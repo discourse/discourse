@@ -12,27 +12,3 @@ features:
     toggle_setting: assign_enabled
   tabs:
   - id: settings
-    settings:
-      common:
-      - assign_enabled
-      - assigns_public
-      - unassign_on_close
-      - reassign_on_open
-      - remind_assigns_frequency
-      - max_assigned_topics
-      - assign_allowed_on_groups
-      - enable_assign_status
-      - assign_statuses
-      advanced:
-      - assigns_by_staff_mention
-      - unassign_creates_tracking_post
-      - assign_self_regex
-      - assign_other_regex
-      - unassign_on_group_archive
-      - invite_on_assign
-      - assigns_user_url_path
-      - assign_mailer
-      - pending_assign_reminder_threshold
-      - ignore_solved_topics_in_assigned_reminder
-      - assignment_status_on_solve
-      - assignment_status_on_unsolve

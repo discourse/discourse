@@ -10,7 +10,3 @@ features:
     current_href: /admin/site_settings/category/all_results?filter=presence
   tabs:
   - id: settings
-    settings:
-      common:
-      - presence_enabled
-      - presence_max_users_shown

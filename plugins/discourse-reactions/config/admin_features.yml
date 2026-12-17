@@ -7,13 +7,4 @@ tabs:
   after: gifs
   tab:
     id: reactions
-    settings:
-      common:
-      - discourse_reactions_enabled
-      - discourse_reactions_like_icon
-      - discourse_reactions_reaction_for_like
-      - discourse_reactions_enabled_reactions
-      - discourse_reactions_desaturated_reaction_panel
-      - discourse_reactions_excluded_from_like
-      - discourse_reactions_allow_any_emoji
     toggle_setting: discourse_reactions_enabled

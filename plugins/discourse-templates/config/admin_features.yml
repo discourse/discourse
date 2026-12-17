@@ -7,11 +7,4 @@ tabs:
   after: polls
   tab:
     id: templates
-    settings:
-      common:
-      - discourse_templates_enabled
-      - discourse_templates_categories
-      - discourse_templates_enable_private_templates
-      - discourse_templates_groups_allowed_private_templates
-      - discourse_templates_private_templates_tags
     toggle_setting: discourse_templates_enabled

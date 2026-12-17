@@ -7,9 +7,4 @@ tabs:
   after: user-fields
   tab:
     id: user-notes
-    settings:
-      common:
-      - user_notes_enabled
-      - user_notes_icon_placement
-      - user_notes_moderators_delete
     toggle_setting: user_notes_enabled

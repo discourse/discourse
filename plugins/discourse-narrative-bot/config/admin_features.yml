@@ -12,11 +12,3 @@ features:
     toggle_setting: discourse_narrative_bot_enabled
   tabs:
   - id: settings
-    settings:
-      common:
-      - discourse_narrative_bot_enabled
-      - disable_discourse_narrative_bot_welcome_post
-      - discourse_narrative_bot_welcome_post_type
-      - discourse_narrative_bot_welcome_post_delay
-      - discourse_narrative_bot_ignored_usernames
-      - discourse_narrative_bot_disable_public_replies

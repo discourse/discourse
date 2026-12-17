@@ -12,26 +12,5 @@ features:
     toggle_setting: discourse_gamification_enabled
   tabs:
   - id: leaderboards
-    settings:
-      common:
-      - discourse_gamification_enabled
-      - scorable_categories
-      - like_received_score_value
-      - solution_score_value
-      - post_created_score_value
-      - score_ranking_strategy
-      advanced:
-      - like_given_score_value
-      - user_invited_score_value
-      - time_read_score_value
-      - post_read_score_value
-      - topic_created_score_value
-      - flag_created_score_value
-      - day_visited_score_value
-      - reaction_received_score_value
-      - reaction_given_score_value
-      - chat_reaction_received_score_value
-      - chat_reaction_given_score_value
-      - chat_message_created_score_value
   - id: settings
     href: /admin/plugins/discourse-gamification

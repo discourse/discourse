@@ -12,9 +12,6 @@ features:
     plugin: discourse-workflows
   tabs:
   - id: workflows
-    settings:
-      common:
-      - discourse_workflows_ai_authoring_enabled
   - id: executions
     href: /admin/plugins/discourse-workflows
   - id: variables

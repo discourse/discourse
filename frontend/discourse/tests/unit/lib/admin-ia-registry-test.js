@@ -121,7 +121,10 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       section: "talk-together",
       after,
       item: { id, icon: "comment" },
-      tabs: [{ id: "settings", settings: { advanced: ["x"] } }],
+      tabs: [{ id: "settings" }],
+    });
+    PreloadStore.store("adminTabSettings", {
+      "a/settings": { advanced: ["x"] },
     });
     PreloadStore.store("adminFeatures", {
       features: [feature("b", "a"), feature("a", "discussion")],
@@ -136,7 +139,10 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
     const ids = findAdminIaSection("talk-together").items.map((i) => i.id);
     assert.deepEqual(ids.slice(0, 3), ["discussion", "a", "b"], "in order");
-    assert.true(findAdminIaItem("talk-together", "a").tabs[0].hasSettings);
+    const a = findAdminIaItem("talk-together", "a");
+    assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
+    assert.deepEqual(tabSettings(a, a.tabs[0]), { advanced: ["x"] });
+    assert.false(findAdminIaItem("talk-together", "b").tabs[0].hasSettings);
     assert.deepEqual(
       findAdminIaItem("login-and-security", "login-providers").tabs.map(
         (t) => t.id
@@ -151,6 +157,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.true(allToggleSettings().includes("enable_badges"));
 
     PreloadStore.remove("adminFeatures");
+    PreloadStore.remove("adminTabSettings");
   });
 
   test("a core item whose tabs all come from plugins is hidden without them", function (assert) {

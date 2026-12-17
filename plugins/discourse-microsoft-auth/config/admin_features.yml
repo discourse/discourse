@@ -7,11 +7,4 @@ tabs:
   after: amazon
   tab:
     id: microsoft
-    settings:
-      common:
-      - microsoft_auth_enabled
-      - microsoft_auth_client_id
-      - microsoft_auth_client_secret
-      - microsoft_auth_email_verified
-      - microsoft_auth_tenant_id
     toggle_setting: microsoft_auth_enabled

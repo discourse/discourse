@@ -12,23 +12,3 @@ features:
     toggle_setting: affiliate_enabled
   tabs:
   - id: settings
-    settings:
-      common:
-      - affiliate_enabled
-      - affiliate_amazon_co_uk
-      - affiliate_amazon_com
-      - affiliate_amazon_de
-      - affiliate_amazon_eu
-      advanced:
-      - affiliate_amazon_ca
-      - affiliate_amazon_cn
-      - affiliate_amazon_co_jp
-      - affiliate_amazon_com_au
-      - affiliate_amazon_com_br
-      - affiliate_amazon_com_mx
-      - affiliate_amazon_es
-      - affiliate_amazon_fr
-      - affiliate_amazon_in
-      - affiliate_amazon_it
-      - affiliate_amazon_nl
-      - affiliate_ldlc_com

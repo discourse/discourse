@@ -7,12 +7,4 @@ tabs:
   after: openid-connect
   tab:
     id: lti
-    settings:
-      common:
-      - lti_enabled
-      - lti_authorization_endpoint
-      - lti_client_ids
-      - lti_platform_issuer_id
-      - lti_platform_public_key
-      - lti_email_verified
     toggle_setting: lti_enabled

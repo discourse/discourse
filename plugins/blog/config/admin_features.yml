@@ -10,11 +10,6 @@ features:
     current_href: /admin/site_settings/category/all_results?filter=blog
   tabs:
   - id: blogs
-    settings:
-      common:
-      - blog_contributor_groups
-      - blog_editor_groups
-      - blog_publisher_groups
   - id: themes
     href: /admin/site_settings/category/all_results?filter=blog
   - id: settings

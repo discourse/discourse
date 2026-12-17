@@ -12,9 +12,5 @@ features:
     toggle_setting: data_explorer_enabled
   tabs:
   - id: queries
-    settings:
-      common:
-      - data_explorer_enabled
-      - data_explorer_ai_queries_enabled
   - id: settings
     href: /admin/plugins/explorer

@@ -12,13 +12,5 @@ features:
     toggle_setting: rss_polling_enabled
   tabs:
   - id: feeds
-    settings:
-      common:
-      - rss_polling_enabled
-      - rss_polling_frequency
-      - rss_polling_feed_request_timeout
-      - rss_polling_verbose_logging
-      - rss_polling_use_pubdate
-      - rss_polling_update_tags
   - id: settings
     href: /admin/plugins/rss_polling

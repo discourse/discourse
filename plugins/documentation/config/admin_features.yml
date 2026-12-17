@@ -10,8 +10,3 @@ features:
     plugin: discourse-doc-categories
   tabs:
   - id: settings
-    settings:
-      common:
-      - documentation_enabled
-      - documentation_docs_legacy_enabled
-      - documentation_homepage

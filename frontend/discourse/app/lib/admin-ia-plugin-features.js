@@ -17,13 +17,24 @@ export function settingLevels(settings) {
   return Array.isArray(settings) ? { common: settings } : (settings ?? {});
 }
 
-const pluginTab = (tab) => ({
+// Bundled plugins place settings with `admin_tab` in their settings.yml
+// (preloaded as `adminTabSettings`); the JS API can list them on the tab.
+function placedSettings(itemId, tab) {
+  return (
+    tab.settings ??
+    PreloadStore.get("adminTabSettings")?.[`${itemId}/${tab.id}`]
+  );
+}
+
+const pluginTab = (itemId, tab) => ({
   ...tab,
-  hasSettings: Object.values(settingLevels(tab.settings)).some((s) => s.length),
+  hasSettings: Object.values(settingLevels(placedSettings(itemId, tab))).some(
+    (s) => s.length
+  ),
 });
 
 function feature({ section, after, item, tabs = [] }) {
-  const pluginTabs = tabs.map(pluginTab);
+  const pluginTabs = tabs.map((tab) => pluginTab(item.id, tab));
   return {
     section,
     after,
@@ -39,7 +50,7 @@ const featureTab = ({ section, item, after, tab }) => ({
   section,
   item,
   after,
-  tab: pluginTab(tab),
+  tab: pluginTab(item, tab),
 });
 
 // Features plugins declare in config/admin_features.yml (preloaded for staff,

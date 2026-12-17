@@ -6,11 +6,4 @@ tabs:
   item: login-providers
   tab:
     id: apple
-    settings:
-      common:
-      - sign_in_with_apple_enabled
-      - apple_client_id
-      - apple_team_id
-      - apple_key_id
-      - apple_pem
     toggle_setting: sign_in_with_apple_enabled

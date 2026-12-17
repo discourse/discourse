@@ -7,14 +7,4 @@ tabs:
   after: formatting
   tab:
     id: polls
-    settings:
-      common:
-      - poll_enabled
-      - poll_maximum_options
-      - poll_edit_window_mins
-      - poll_create_allowed_groups
-      - poll_groupable_user_fields
-      - poll_export_data_explorer_query_id
-      - poll_export_ranked_choice_data_explorer_query_id
-      - poll_default_public
     toggle_setting: poll_enabled

@@ -2,6 +2,8 @@ plugins:
   discourse_automation_enabled:
     default: false
     client: true
+    admin_tab: automation/automations
+    admin_level: common
   discourse_automation_enable_recurring_debug:
     default: false
     hidden: true

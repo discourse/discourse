@@ -12,8 +12,3 @@ features:
     toggle_setting: policy_enabled
   tabs:
   - id: settings
-    settings:
-      common:
-      - policy_enabled
-      - create_policy_allowed_groups
-      - policy_easy_revoke

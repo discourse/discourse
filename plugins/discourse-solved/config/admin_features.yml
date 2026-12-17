@@ -12,20 +12,3 @@ features:
     toggle_setting: solved_enabled
   tabs:
   - id: settings
-    settings:
-      common:
-      - solved_enabled
-      - show_who_marked_solved
-      - allow_solved_on_all_topics
-      - accept_all_solutions_allowed_groups
-      - solved_topics_auto_close_hours
-      - show_filter_by_solved_status
-      - prioritize_solved_topics_in_search
-      advanced:
-      - allow_solved_in_groups
-      - solved_quote_length
-      - disable_solved_education_message
-      - accept_solutions_topic_author
-      - solved_add_schema_markup
-      - enable_solved_tags
-      - enable_solved_shared_issues

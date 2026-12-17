@@ -10,8 +10,5 @@ features:
     is_new: true
   tabs:
   - id: boards
-    settings:
-      common:
-      - boards_manage_board_allowed_groups
   - id: settings
     href: /admin/site_settings/category/all_results?filter=boards

@@ -7,18 +7,6 @@ tabs:
   after: settings
   tab:
     id: captcha
-    settings:
-      common:
-      - discourse_captcha_enabled
-      - discourse_captcha_provider
-      - hcaptcha_site_key
-      - hcaptcha_secret_key
-      - recaptcha_v3_site_key
-      - recaptcha_v3_secret_key
-      advanced:
-      - recaptcha_v2_site_key
-      - recaptcha_v2_secret_key
-      - recaptcha_v3_score_threshold
     toggle_setting: discourse_captcha_enabled
 - section: login-and-security
   item: security
