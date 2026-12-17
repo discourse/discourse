@@ -2169,10 +2169,17 @@ HTML
 
       censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
       prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
+      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
+
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
       expect(PrettyText.cook("red cat/infrared cat")).to eq(
         "<p>#{censored}/#{prefixed_censored}</p>",
       )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/#{hyphenated_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
     end
 
     it "keeps replacing and linking words that follow an earlier match in the same run" do
@@ -2191,8 +2198,14 @@ HTML
 
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
       expect(PrettyText.cook("red cat/infrared cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>goodgood</p>")
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
       expect(PrettyText.cook("blue cat/darkblue cat").scan("https://example.com/").size).to eq(2)
+      expect(PrettyText.cook("blue cat/deep-darkblue cat").scan("https://example.com/").size).to eq(
+        2,
+      )
+      expect(PrettyText.cook("blue cat和darkblue cat").scan("https://example.com/").size).to eq(2)
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
