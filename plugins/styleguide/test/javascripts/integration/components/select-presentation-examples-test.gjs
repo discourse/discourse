@@ -23,8 +23,8 @@ module(
 
       assert.true(orders.option("top").label.includes(t("sort_orders.top")));
       assert
-        .dom(".d-select__option-icon", orders.optionElement("top"))
-        .hasClass("d-icon-arrow-up", "the icon field draws the glyph");
+        .dSelect(orders)
+        .hasOptionIcon("top", "arrow-up", "the icon field draws the glyph");
       assert
         .dSelect(orders)
         .hasOptionDescription(
@@ -35,8 +35,8 @@ module(
 
       await orders.select("replies");
       assert
-        .dom(".d-select__trigger .d-icon-far-comment")
-        .exists("the trigger draws the held order's glyph");
+        .dSelect(orders)
+        .hasIcon("far-comment", "the trigger draws the held order's glyph");
     });
 
     test("settings win over the fields for the recommended order only", async function (assert) {
@@ -50,8 +50,12 @@ module(
           t("content.settings_recommended", { name: t("sort_orders.top") })
         );
       assert
-        .dom(".d-select__option-icon", orders.optionElement("top"))
-        .hasClass("d-icon-star", "the icon setting replaces the field's glyph");
+        .dSelect(orders)
+        .hasOptionIcon(
+          "top",
+          "star",
+          "the icon setting replaces the field's glyph"
+        );
       assert
         .dSelect(orders)
         .hasOptionDescription(
@@ -60,8 +64,8 @@ module(
           "the description setting replaces the summary"
         );
       assert
-        .dom(".d-select__option-icon", orders.optionElement("latest"))
-        .hasClass("d-icon-far-clock", "other orders keep their fields");
+        .dSelect(orders)
+        .hasOptionIcon("latest", "far-clock", "other orders keep their fields");
       assert
         .dSelect(orders)
         .hasOptionDescription("latest", t("sort_orders.latest_summary"));
@@ -72,18 +76,19 @@ module(
       await render(<template><HeldMarkSelectExample /></template>);
 
       assert
-        .dom(".d-select__trigger .d-icon-star")
-        .exists("the held default carries the mark before the list opens");
+        .dSelect()
+        .hasIcon(
+          "star",
+          "the held default carries the mark before the list opens"
+        );
 
       await dSelect().search("top");
       assert
-        .dom(".d-select__trigger .d-icon-star")
-        .exists("the trigger keeps the mark while searching");
+        .dSelect()
+        .hasIcon("star", "the trigger keeps the mark while searching");
 
       await dSelect().select("top");
-      assert
-        .dom(".d-select__trigger .d-icon-star")
-        .doesNotExist("an unmarked order shows no mark");
+      assert.dSelect().hasNoIcon("an unmarked order shows no mark");
     });
   }
 );

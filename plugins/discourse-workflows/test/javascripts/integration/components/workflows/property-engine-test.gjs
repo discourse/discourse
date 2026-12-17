@@ -2662,11 +2662,9 @@ module(
 
       assert.dom(".workflows-property-engine__add-attrs-btn").doesNotExist();
       assert
-        .dom(`${ATTRIBUTES} .d-select__caption`)
-        .hasText(i18n("discourse_workflows.property_engine.add_attributes"));
-      assert
-        .dom(`${ATTRIBUTES} .d-select__chips-more`)
-        .hasText(
+        .dSelect(ATTRIBUTES)
+        .hasCaption(i18n("discourse_workflows.property_engine.add_attributes"))
+        .hasMoreChips(
           "2",
           "counts the description and the always-shown placeholder"
         );

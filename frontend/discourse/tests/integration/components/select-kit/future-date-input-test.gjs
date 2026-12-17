@@ -379,8 +379,8 @@ module(
         const date = document
           .querySelector(".future-date-input__selection-date")
           .getBoundingClientRect();
-        const caret = document
-          .querySelector(".future-date-input .d-select__caret")
+        const caret = dSelect(".future-date-input .d-select")
+          .caretElement()
           .getBoundingClientRect();
         assert.true(
           caret.left - date.right < 16,

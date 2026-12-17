@@ -447,15 +447,10 @@ acceptance("User Preferences - Account", function (needs) {
     await flair.open();
 
     assert
-      .dom(
-        ".d-select__glyph .avatar-flair .d-icon-rocket",
-        flair.optionElement(44)
-      )
-      .exists("an icon flair is drawn before its group");
+      .dSelect(flair)
+      .hasOptionIcon(44, "rocket", "an icon flair is drawn before its group");
     assert
-      .dom(
-        flair.optionElement(47).querySelector(".d-select__glyph .avatar-flair")
-      )
+      .dom(".avatar-flair", flair.optionIconElement(47))
       .exists("an image flair is drawn before its group");
     assert
       .dSelect(flair)
@@ -466,8 +461,8 @@ acceptance("User Preferences - Account", function (needs) {
     await focus(".save-changes");
 
     assert
-      .dom(`${FLAIR} .d-select__glyph .avatar-flair .d-icon-rocket`)
-      .exists("the held flair is drawn in the field");
+      .dSelect(flair)
+      .hasIcon("rocket", "the held flair is drawn in the field");
 
     await click(".save-changes");
 

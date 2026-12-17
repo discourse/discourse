@@ -275,7 +275,7 @@ module(
         <template><TopicNotificationsTracking @levelId={{1}} /></template>
       );
 
-      assert.dom(`${PICKER} .d-select__caret`).doesNotExist();
+      assert.dSelect(PICKER).hasNoCaret();
     });
   }
 );

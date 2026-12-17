@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, render, settled } from "@ember/test-helpers";
+import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Badge from "discourse/models/badge";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -56,37 +56,38 @@ module(
 
       assert.dom(select.optionElement(1)).includesText("Spark");
       assert
-        .dom(".d-select__glyph .d-icon-bolt", select.optionElement(1))
-        .exists("an icon badge draws its icon");
+        .dSelect(select)
+        .hasOptionIcon(1, "bolt", "an icon badge draws its icon");
 
       assert.dom(select.optionElement(2)).includesText("Gardener");
       assert
-        .dom(".d-select__glyph img", select.optionElement(2))
+        .dom("img", select.optionIconElement(2))
         .hasAttribute(
           "src",
           "/images/gardener.png",
           "an image badge draws its image"
-        );
-      assert
-        .dom(".d-select__glyph img", select.optionElement(2))
+        )
         .hasAttribute("alt", "", "the image is decorative beside the name");
 
       assert
-        .dom(".d-select__glyph .d-icon-certificate", select.optionElement(3))
-        .exists("a class-style icon name is converted");
+        .dSelect(select)
+        .hasOptionIcon(
+          3,
+          "certificate",
+          "a class-style icon name is converted"
+        );
 
-      const both = select.optionElement(4);
       assert
-        .dom(".d-select__glyph img", both)
+        .dom("img", select.optionIconElement(4))
         .exists("a badge with an image draws it");
       assert
-        .dom(".d-select__glyph img", select.optionElement(5))
+        .dom("img", select.optionIconElement(5))
         .hasAttribute(
           "src",
           "/images/archivist.png",
           "a plain badge record from the server draws its image too"
         );
-      assert.dom(".d-icon", both).doesNotExist("and not its icon as well");
+      assert.dSelect(select).hasNoOptionIcon(4, "and not its icon as well");
     });
 
     test("shows the held badge's icon or image in the trigger", async function (assert) {
@@ -100,16 +101,14 @@ module(
       );
 
       assert
-        .dom(".d-select__trigger .d-select__glyph img")
+        .dom("img", dSelect().iconElement())
         .hasAttribute("src", "/images/gardener.png");
       assert.dSelect().hasLabel("Gardener");
 
       value.value = 1;
       await settled();
-      assert
-        .dom(".d-select__trigger .d-select__glyph .d-icon-bolt")
-        .exists("an icon badge shows its icon");
-      assert.dom(".d-select__trigger .d-select__glyph img").doesNotExist();
+      assert.dSelect().hasIcon("bolt", "an icon badge shows its icon");
+      assert.dom("img", dSelect().iconElement()).doesNotExist();
     });
 
     test("sizes icons and images from one variable", async function (assert) {
@@ -127,7 +126,7 @@ module(
       );
 
       assert.deepEqual(
-        size(find(".d-select__trigger .d-select__glyph img")),
+        size(dSelect().iconElement().querySelector("img")),
         ["30px", "30px"],
         "the held image follows the variable"
       );
@@ -135,12 +134,12 @@ module(
       const select = dSelect();
       await select.open();
       assert.deepEqual(
-        size(select.optionElement(1).querySelector(".d-select__glyph .d-icon")),
+        size(select.optionIconElement(1).querySelector(".d-icon")),
         ["30px", "30px"],
         "a listed icon follows the variable"
       );
       assert.deepEqual(
-        size(select.optionElement(2).querySelector(".d-select__glyph img")),
+        size(select.optionIconElement(2).querySelector("img")),
         ["30px", "30px"],
         "a listed image follows the variable"
       );
@@ -258,7 +257,7 @@ module(
       const select = await openWithDescriptions(options);
 
       const nameStart = (id) => {
-        const mark = select.optionElement(id).querySelector(".d-select__glyph");
+        const mark = select.optionIconElement(id);
         const text = [...mark.parentElement.childNodes].find(
           (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
         );

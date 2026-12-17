@@ -112,9 +112,7 @@ module(
       );
 
       assert.dSelect().hasLabel("Week");
-      assert
-        .dom(".d-select__trigger .d-icon-calendar-days")
-        .doesNotExist("without dates it is a plain choice");
+      assert.dSelect().hasNoIcon("without dates it is a plain choice");
 
       await dSelect().open();
 
@@ -143,10 +141,12 @@ module(
       assert.deepEqual(changes, ["yearly"]);
 
       await select.open();
-      const yearly = select.optionElement("yearly");
-      assert
-        .dom(".d-select__option-selected-icon.d-icon-check", yearly)
-        .exists("the held period is checked");
+      assert.dSelect(select).hasSelectedOption("yearly");
+      assert.strictEqual(
+        select.option("yearly").selectedIcon,
+        "check",
+        "the held period is checked"
+      );
     });
 
     test("period: a divider sets all time apart from the periods with dates", async function (assert) {
@@ -259,10 +259,12 @@ module(
         name: "Custom",
         description: "Nov 1, 2026 – Nov 15, 2026",
       });
-      const custom = select.optionElement("custom");
-      assert
-        .dom(".d-select__option-selected-icon.d-icon-check", custom)
-        .exists("the held range is checked like a held period");
+      assert.dSelect(select).hasSelectedOption("custom");
+      assert.strictEqual(
+        select.option("custom").selectedIcon,
+        "check",
+        "the held range is checked like a held period"
+      );
 
       await select.select("custom");
       assert.dom(".d-modal__title-text").hasText("Dates (UTC)");

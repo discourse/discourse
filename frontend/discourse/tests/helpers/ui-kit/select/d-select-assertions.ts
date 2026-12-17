@@ -63,6 +63,31 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the caption the trigger shows before the held value. */
+  hasCaption(text: string, message?: string): this {
+    const shown = this.#dom.caption;
+    this.context.pushResult({
+      result: shown === text,
+      actual: shown,
+      expected: text,
+      message: this.#message("has caption", message),
+    });
+    return this;
+  }
+
+  /** Checks the trigger shows a caret, with this icon when given. */
+  hasCaret(icon?: string, message?: string): this {
+    const caret = this.#dom.caret;
+    const shown = DSelectDOM.iconName(caret);
+    this.context.pushResult({
+      result: caret !== null && (icon === undefined || shown === icon),
+      actual: caret ? shown : "no caret",
+      expected: icon ?? "a caret",
+      message: this.#message(`has a caret${icon ? ` ${icon}` : ""}`, message),
+    });
+    return this;
+  }
+
   /** Checks a held chip has this value. */
   hasChip(value: unknown, message?: string): this {
     this.#chip("value", value, true, message);
@@ -155,6 +180,21 @@ export class DSelectAssertions {
   }
 
   /**
+   * Checks the icon the trigger shows before its label: the select's own icon, or else the held
+   * option's icon or glyph. A glyph counts by the icon inside it, and chips' icons don't count.
+   */
+  hasIcon(icon: string, message?: string): this {
+    const shown = DSelectDOM.iconName(this.#dom.icon);
+    this.context.pushResult({
+      result: shown === icon,
+      actual: shown,
+      expected: icon,
+      message: this.#message(`has icon ${icon}`, message),
+    });
+    return this;
+  }
+
+  /**
    * Checks the held label: the text a typeahead's input or the trigger shows. Fails on a
    * multi-select, which holds chips.
    */
@@ -222,6 +262,18 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the count the select shows for the chips it hides, as it reads, such as `+2`. */
+  hasMoreChips(text: string, message?: string): this {
+    const shown = this.#dom.moreChips;
+    this.context.pushResult({
+      result: shown === text,
+      actual: shown,
+      expected: text,
+      message: this.#message("has a hidden chip count", message),
+    });
+    return this;
+  }
+
   /** Checks the held name. Several names match in any order, because names resolve one by one. */
   hasName(name: string | readonly string[], message?: string): this {
     const names = typeof name === "string" ? [name] : [...name];
@@ -237,6 +289,30 @@ export class DSelectAssertions {
       names.sort(),
       description
     );
+    return this;
+  }
+
+  /** Checks the trigger shows no caption. */
+  hasNoCaption(message?: string): this {
+    const shown = this.#dom.caption;
+    this.context.pushResult({
+      result: shown === null,
+      actual: shown,
+      expected: null,
+      message: this.#message("has no caption", message),
+    });
+    return this;
+  }
+
+  /** Checks the trigger shows no caret. */
+  hasNoCaret(message?: string): this {
+    const caret = this.#dom.caret;
+    this.context.pushResult({
+      result: caret === null,
+      actual: DSelectDOM.iconName(caret),
+      expected: null,
+      message: this.#message("has no caret", message),
+    });
     return this;
   }
 
@@ -314,6 +390,18 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the trigger shows no icon before its label. */
+  hasNoIcon(message?: string): this {
+    const icon = this.#dom.icon;
+    this.context.pushResult({
+      result: icon === null,
+      actual: DSelectDOM.iconName(icon),
+      expected: null,
+      message: this.#message("has no icon", message),
+    });
+    return this;
+  }
+
   /** Checks no listbox shows: the select is closed, or its panel has no rows to pick. */
   hasNoListbox(message?: string): this {
     this.context
@@ -345,6 +433,18 @@ export class DSelectAssertions {
     return this;
   }
 
+  /** Checks the select hides no chips behind a count. */
+  hasNoMoreChips(message?: string): this {
+    const shown = this.#dom.moreChips;
+    this.context.pushResult({
+      result: shown === null,
+      actual: shown,
+      expected: null,
+      message: this.#message("has no hidden chip count", message),
+    });
+    return this;
+  }
+
   /** Checks the open panel offers the none row, optionally with exactly `label`. */
   hasNoneOption(label?: string, message?: string): this {
     this.#kindCheck("none", true, label, message);
@@ -366,6 +466,12 @@ export class DSelectAssertions {
   /** Checks the listed row with this value has no description. */
   hasNoOptionDescription(value: unknown, message?: string): this {
     this.#description(value, null, message);
+    return this;
+  }
+
+  /** Checks the listed row with this value draws no icon. */
+  hasNoOptionIcon(value: unknown, message?: string): this {
+    this.#optionIcon(value, null, message);
     return this;
   }
 
@@ -429,6 +535,12 @@ export class DSelectAssertions {
   /** Checks the description of the listed row with this value. */
   hasOptionDescription(value: unknown, text: string, message?: string): this {
     this.#description(value, text, message);
+    return this;
+  }
+
+  /** Checks the icon a listed row draws before its label. A glyph counts by the icon inside it. */
+  hasOptionIcon(value: unknown, icon: string, message?: string): this {
+    this.#optionIcon(value, icon, message);
     return this;
   }
 
@@ -723,6 +835,25 @@ export class DSelectAssertions {
       } else {
         assertion.exists(description);
       }
+    }, message);
+  }
+
+  /** Checks a listed row's icon, where `null` means it draws none. */
+  #optionIcon(value: unknown, icon: string | null, message?: string): void {
+    const expected = icon === null ? "no icon" : `icon ${icon}`;
+    this.#withPanel(() => {
+      const option = this.#dom
+        .readOptions()
+        .find((row) => row.value === String(value));
+      this.context.pushResult({
+        result: option !== undefined && option.icon === icon,
+        actual: option ? option.icon : "no such option",
+        expected: icon,
+        message: this.#message(
+          `option ${String(value)} has ${expected}`,
+          message
+        ),
+      });
     }, message);
   }
 

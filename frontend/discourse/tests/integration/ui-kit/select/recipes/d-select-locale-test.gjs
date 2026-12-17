@@ -145,7 +145,7 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__trigger .d-icon-language").exists();
+      assert.dSelect().hasIcon("language");
     });
 
     test("is named Language, or Languages when it holds several", async function (assert) {

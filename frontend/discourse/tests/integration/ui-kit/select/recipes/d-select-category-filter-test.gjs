@@ -113,11 +113,11 @@ module(
       test("the caret points right while closed and down while open", async function (assert) {
         await render(<template><DSelectCategoryFilter /></template>);
 
-        assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
+        assert.dSelect(select()).hasCaret("angle-right");
         await select().open();
-        assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
+        assert.dSelect(select()).hasCaret("angle-right");
         assert.strictEqual(
-          getComputedStyle(find(".d-select__caret")).rotate,
+          getComputedStyle(select().caretElement()).rotate,
           "90deg",
           "it turns to point down"
         );
@@ -134,11 +134,11 @@ module(
 
         await render(<template><DSelectCategoryFilter /></template>);
 
-        assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
+        assert.dSelect(select()).hasCaret("chevron-right");
         await select().open();
-        assert.dom(".d-select__caret").hasClass("d-icon-chevron-right");
+        assert.dSelect(select()).hasCaret("chevron-right");
         assert.strictEqual(
-          getComputedStyle(find(".d-select__caret")).rotate,
+          getComputedStyle(select().caretElement()).rotate,
           "-90deg",
           "it turns to point up"
         );

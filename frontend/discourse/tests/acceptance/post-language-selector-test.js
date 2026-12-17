@@ -48,7 +48,7 @@ acceptance("Post language selector | new select controls", function (needs) {
       .dSelect(SELECTOR)
       .hasLabel(i18n("post.localizations.post_language_selector.none"));
     assert.dom(`${SELECTOR} .d-icon-language`).exists();
-    assert.dom(`${SELECTOR} .d-select__caret`).doesNotExist();
+    assert.dSelect(SELECTOR).hasNoCaret();
   });
 
   test("lists the languages under its header and checks the post's", async function (assert) {

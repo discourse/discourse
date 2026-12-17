@@ -373,7 +373,7 @@ acceptance("Composer - Tags (compact on mobile)", function (needs) {
   test("the redesigned composer shows a tag count on mobile", async function (assert) {
     await visit("/new-topic?tags=public,other");
 
-    assert.dom(".tags-input .d-select__chips-more").hasText("2");
+    assert.dSelect(".tags-input .d-select").hasMoreChips("2");
     assert
       .dSelect(".tags-input .d-select")
       .hasChips([], "only the count shows");

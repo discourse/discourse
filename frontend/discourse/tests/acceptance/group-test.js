@@ -110,8 +110,8 @@ acceptance(
 
       assert.dSelect(SWITCHER).hasName("discourse", "it holds the group shown");
       assert
-        .dom(`${SWITCHER} .d-select__caret`)
-        .hasClass("d-icon-angle-right", "it keeps the old caret");
+        .dSelect(SWITCHER)
+        .hasCaret("angle-right", "it keeps the old caret");
 
       await dSelect(SWITCHER).open();
 

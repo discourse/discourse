@@ -848,14 +848,14 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     );
 
     assert
-      .dom(`${field} .d-select__caption`)
-      .hasText(
+      .dSelect(field)
+      .hasCaption(
         i18n("live.voice_settings.input_audio"),
         "the select's caption names the field"
       );
     assert
-      .dom(`${field} .d-select__leading-icon.d-icon-microphone`)
-      .exists("the select carries the row's icon");
+      .dSelect(field)
+      .hasIcon("microphone", "the select carries the row's icon");
     assert.dSelect(field).hasName("Desk mic", "it names the held microphone");
 
     await dSelect(field).select("headset");
@@ -914,8 +914,8 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     );
 
     assert
-      .dom(`${field} .d-select__caption`)
-      .hasText(
+      .dSelect(field)
+      .hasCaption(
         i18n("live.voice_settings.noise_suppression"),
         "the select's caption names the field"
       );
@@ -982,8 +982,8 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
     await click(".live-room-menu-trigger");
 
     assert
-      .dom(`${field} .d-select__caption`)
-      .hasText(
+      .dSelect(field)
+      .hasCaption(
         i18n("live.room.layout"),
         "the select's caption names the field"
       );

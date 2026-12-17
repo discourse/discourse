@@ -47,7 +47,7 @@ module("Integration | Component | AiGistToggle", function (hooks) {
       assert.dom(TOGGLE).hasAria("label", layoutName("compact"));
       assert.dom(`${TOGGLE} .d-icon-discourse-table`).exists();
       assert.dSelect(TOGGLE).hasLabel("");
-      assert.dom(`${TOGGLE} .d-select__caret`).doesNotExist();
+      assert.dSelect(TOGGLE).hasNoCaret();
     });
 
     test("lists both layouts with their icons and describes the expanded one", async function (assert) {

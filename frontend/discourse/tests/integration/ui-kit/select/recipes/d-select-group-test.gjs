@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, findAll, render, settled } from "@ember/test-helpers";
+import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -336,14 +336,13 @@ module(
         </template>
       );
 
-      assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
-
       const select = dSelect();
+      assert.dSelect(select).hasCaret("angle-right");
       await select.open();
 
-      assert.dom(".d-select__caret").hasClass("d-icon-angle-right");
+      assert.dSelect(select).hasCaret("angle-right");
       assert.strictEqual(
-        getComputedStyle(find(".d-select__caret")).rotate,
+        getComputedStyle(select.caretElement()).rotate,
         "90deg",
         "the caret turns to point down"
       );

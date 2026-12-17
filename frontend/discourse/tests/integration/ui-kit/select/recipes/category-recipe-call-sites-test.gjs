@@ -617,9 +617,7 @@ module(
             2,
             "two chips are drawn"
           );
-          assert
-            .dom(".d-select__chips-more", field)
-            .hasText("+2", "the others are counted");
+          assert.dSelect(field).hasMoreChips("+2", "the others are counted");
         }
       });
 

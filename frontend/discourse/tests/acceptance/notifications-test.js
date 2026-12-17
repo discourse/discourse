@@ -149,7 +149,7 @@ acceptance(
 
       const trigger = document.querySelector(FILTER);
       assert.dom(trigger).hasAttribute("role", "combobox");
-      assert.dom(".d-select__caption", trigger).hasText(caption);
+      assert.dSelect(FILTER).hasCaption(caption);
       assert.dSelect(FILTER).hasValue("all");
     });
 

@@ -48,8 +48,10 @@ module(
 
       assert.dSelect(LEVEL).hasValue("mention");
       assert
-        .dom(`${LEVEL} .d-select__caption`)
-        .hasText(i18n("chat.channel_settings.notification_settings_context"));
+        .dSelect(LEVEL)
+        .hasCaption(
+          i18n("chat.channel_settings.notification_settings_context")
+        );
 
       await dSelect(LEVEL).select("always");
 

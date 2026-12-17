@@ -970,6 +970,7 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | Read the group headers              | `groupHeaders()`                                                                                   | `group_headers`                                                                               |
 | Wait for a message                  | `waitForMessage(kind)`                                                                             | the checks wait                                                                               |
 | Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `optionElement(value)`, `chipElement(value)` | `root`, `combobox`, `search_field`, `listbox`, `option_element(value)`, `chip_element(value)` |
+| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                      | `caret_element`, `icon_element`, `option_icon_element(value)`                                 |
 
 | Check                    | `assert.dSelect()`                                                                                                                      | System spec                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -977,13 +978,16 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                                   | `have_placeholder`, `have_accessible_name`                                                                                                                        |
 | Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         | `be_open`, `be_closed`, `be_disabled`, `be_enabled`                                                                                                               |
 | Single or multiple       | `isSingle`, `isMultiple`                                                                                                                | `be_single`, `be_multiple`                                                                                                                                        |
+| The trigger              | `hasCaret(icon)`, `hasNoCaret`, `hasIcon(icon)`, `hasNoIcon`, `hasCaption(text)`, `hasNoCaption`                                        | `have_caret(icon)`, `have_no_caret`, `have_icon(icon)`, `have_no_icon`, `have_caption(text)`, `have_no_caption`                                                   |
 | The clear button         | `hasClear`, `hasNoClear`                                                                                                                | `have_clear`, `have_no_clear`                                                                                                                                     |
 | The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` | `have_chips(*values)`, `have_chip_names(*names)`, `have_chip`, `have_no_chip`, `have_chip_name`, `have_no_chip_name`, `have_locked_value`, `have_no_locked_value` |
+| The hidden chip count    | `hasMoreChips(text)`, `hasNoMoreChips`                                                                                                  | `have_more_chips(text)`, `have_no_more_chips`                                                                                                                     |
 | The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    | `have_search_field`, `have_no_search_field`                                                                                                                       |
 | The listbox              | `hasListbox`, `hasNoListbox`                                                                                                            | `have_listbox`, `have_no_listbox`                                                                                                                                 |
 | A listed row             | `hasOption`, `hasNoOption`, `hasOptionName`, `hasNoOptionName`                                                                          | `have_option`, `have_no_option`, `have_option_name`, `have_no_option_name`                                                                                        |
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms                                     |
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    | `have_option_description(value, text)`, `have_no_option_description(value)`                                                                                       |
+| A row's icon             | `hasOptionIcon(value, icon)`, `hasNoOptionIcon(value)`                                                                                  | `have_option_icon(value, icon)`, `have_no_option_icon(value)`                                                                                                     |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                | `have_options(*values)`, `have_option_labels(*labels)`, `have_option_names(*names)`                                                                               |
 | The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 | `have_none_option(label)`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                                             |
 | Messages                 | `hasMessage(kind, text)`, `hasNoMessage(kind)`                                                                                          | `have_message(kind, text)`, `have_no_message(kind)`                                                                                                               |
@@ -1001,6 +1005,12 @@ which leaves out what a custom row adds around it.
 In QUnit, each check returns the checker, so checks on one select can chain:
 `assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
 a longer chain takes more lines than separate checks.
+
+An icon is checked by its name, such as `globe`. The trigger's icon is the select's own `@icon`, or
+else the held option's icon or glyph. A glyph counts by the icon inside it, and an image glyph has
+no name. `option(value)` also reads a row's `icon`, and the icon that marks a held row as
+`selectedIcon` (`selected_icon` in system specs). `hasCaret` without an icon only looks for the
+caret. The hidden chip count is checked as it reads, such as `+2`.
 
 The label of the none row and the text of the create row are optional. Without them, the check
 only looks for the row. A locked value's chip is marked locked, and its remove control can't be
@@ -1039,14 +1049,17 @@ one of those elements to `assert.dom()` or to a Capybara matcher. `root` is the 
 element. `combobox` is the element with the combobox role, for checks on what assistive technology
 reaches, such as its ARIA attributes or focus. `searchField` is the field a search types into, for
 its value or for raw input events. On a typeahead the two are the same input; on a button select
-or a list they are not. `optionElement` is one listed row, and `chipElement` one held chip. Each
-fails when its element is missing.
+or a list they are not. `optionElement` is one listed row, and `chipElement` one held chip. The icon
+reads return the caret, the trigger's icon or one row's icon, for a check on its turn, size or
+image. Each fails when its element is missing.
 
 Reads return what is on the page now, without waiting, so check through the assertions and
 matchers. In a system spec, write the negative form (`to have_no_option`, `to be_closed`), never
 `not_to have_option`: the negated form waits the whole Capybara timeout before it passes.
 
 A lint rule stops tests outside the select's own suites from naming the parts these helpers read:
-rows, descriptions, chips, the label, the placeholder, the messages, group headers, dividers and
-the search field. Reach the part through the helpers instead. A test that measures one of these
-parts, such as where a description sits, can turn the rule off for that line and say why.
+rows, descriptions, chips, the trigger with its caret, icon and caption, the label, the
+placeholder, the hidden chip count, the messages, group headers, dividers and the search field.
+Reach the part through the helpers instead, and measure it through an element read. A test with
+no read for the part it needs, such as one that reads the stylesheets, can turn the rule off for
+that line and say why.

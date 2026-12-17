@@ -73,6 +73,8 @@ describe "UiKit | DSelect page object by value" do
         %i[message empty],
         %i[has_message? empty],
         %i[has_no_message? empty],
+        %i[has_option_icon? draft globe],
+        %i[has_no_option_icon? draft],
         [:group_headers],
         %i[has_group_headers? Fruit],
         [:has_no_group_headers?],
@@ -131,6 +133,13 @@ describe "UiKit | DSelect page object by value" do
     expect(default_select).to have_option_name("Scheduled")
     expect(default_select).to have_no_option_name("Missing")
     expect(default_select.option_values).to eq(%w[draft published archived scheduled])
+    expect(default_select).to have_no_option_icon("draft")
+    expect(default_select.option("draft").icon).to be_nil
+    expect(default_select.option("draft").selected_icon).to eq("check")
+    using_wait_time(0) do
+      expect(default_select.has_option_icon?("draft", "globe")).to eq(false)
+      expect(default_select.has_no_option_icon?("missing")).to eq(false)
+    end
     default_select.close
     # A typeahead opens from typing, like the QUnit `search`, without a click first.
     page.execute_script(
@@ -254,6 +263,18 @@ describe "UiKit | DSelect page object by value" do
       document.querySelector("[data-identifier='sg-locked-values'] [data-value='1'] button").removeAttribute("aria-disabled")
     JS
     using_wait_time(0) { expect(locked.has_locked_value?(1)).to eq(false) }
+    toggle_list = select_at("sg-static-toggle")
+    expect(toggle_list).to have_caption(I18n.t("js.styleguide.sections.select.static_toggle_label"))
+    expect(toggle_list).to have_no_more_chips
+    strip = select_at("sg-locked-strip")
+    expect(strip).to have_more_chips("+2")
+    expect(strip).to have_no_caption
+    using_wait_time(0) do
+      expect(toggle_list.has_caption?("Other")).to eq(false)
+      expect(toggle_list.has_no_caption?).to eq(false)
+      expect(strip.has_more_chips?("2")).to eq(false)
+      expect(strip.has_no_more_chips?).to eq(false)
+    end
     toggle = select_at("sg-toggle")
     toggle.search("Matter")
     expect(toggle).to have_option("matterhorn")
@@ -369,15 +390,47 @@ describe "UiKit | DSelect page object by value" do
     end
     grouped.close
 
+    icons = select_at("sg-row-icons")
+    expect(icons).to have_icon("eye-slash")
+    icons.open
+    expect(icons).to have_option_icon("public", "globe")
+    expect(icons.option("public").icon).to eq("globe")
+    expect(icons.option_icon_element("public")[:class]).to include("d-icon-globe")
+    using_wait_time(0) do
+      expect(icons.has_option_icon?("public", "lock")).to eq(false)
+      expect(icons.has_no_option_icon?("public")).to eq(false)
+      expect(icons.has_no_icon?).to eq(false)
+    end
+    icons.close
+    expect(select_at("sg-chip-icons")).to have_no_icon
+
+    visit "/styleguide/molecules/select?group=appearance"
+    caret = select_at("sg-caret")
+    expect(caret).to have_caret
+    expect(caret).to have_caret("caret-down")
+    expect(caret.caret_element[:class]).to include("d-icon-caret-down")
+    expect(caret).to have_no_icon
+    fixed = select_at("sg-icon")
+    expect(fixed).to have_icon("globe")
+    expect(fixed.icon_element[:class]).to include("d-icon-globe")
+    using_wait_time(0) do
+      expect(caret.has_caret?("caret-up")).to eq(false)
+      expect(caret.has_no_caret?).to eq(false)
+      expect(fixed.has_icon?("star")).to eq(false)
+      expect(fixed.has_no_icon?).to eq(false)
+    end
+
     visit "/styleguide/molecules/select?group=list"
     single_list = PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-single']")
     many_list =
       PageObjects::Components::UiKit::DSelect.at("[data-identifier='sg-list-hide-selected']")
     expect(single_list).to be_single
     expect(many_list).to be_multiple
+    expect(single_list).to have_no_caret
     using_wait_time(0) do
       expect(single_list.multiple?).to eq(false)
       expect(many_list.single?).to eq(false)
+      expect(single_list.has_caret?).to eq(false)
     end
   end
 

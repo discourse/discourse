@@ -407,9 +407,11 @@ const PROBES = {
     if (!document.querySelector("[role='option']")) {
       await dSelect().search("e");
     }
-    assert
-      .dom("[role='option'] .d-select__option-selected-icon.d-icon-star")
-      .exists("its icon marks the held options");
+    assert.strictEqual(
+      dSelect().options()[0]?.selectedIcon,
+      "star",
+      "its icon marks the held options"
+    );
   },
 };
 

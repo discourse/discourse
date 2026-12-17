@@ -60,6 +60,8 @@ module PageObjects
             :selected,
             :disabled,
             :active,
+            :icon,
+            :selected_icon,
             :locked,
             :position,
             :set_size,
@@ -80,15 +82,37 @@ module PageObjects
           type_hint: ".d-select__type-hint",
         }.freeze
 
+        # The name of an icon, or of the first icon inside a glyph, from its `d-icon-<name>` class.
+        # An image glyph has none.
+        ICON_NAME_JS = <<~'JS'
+          (element) => {
+            const icon = element?.matches(".d-icon") ? element : element?.querySelector(".d-icon");
+            const name = [...(icon?.classList ?? [])].find((className) => className.startsWith("d-icon-"));
+            return name ? name.slice("d-icon-".length) : null;
+          }
+        JS
+
+        # The icon or glyph the trigger shows before its label: the select's own icon, or else the
+        # held option's icon or glyph. Chips draw their own icons, which don't count.
+        TRIGGER_ICON_JS = <<~'JS'
+          (root) =>
+            root.querySelector(".d-select__leading-icon") ??
+            [...root.querySelectorAll(".d-select__selection-icon, .d-select__glyph")].find(
+              (icon) => !icon.closest(".d-select__chip")
+            ) ??
+            null
+        JS
+
         # Reads one row into an `Option`'s fields. Shared by `options` and the walk over a windowed
         # list, so both read a row the same way.
-        READ_ROW_JS = <<~'JS'
+        READ_ROW_JS = <<~JS
           (row) => {
+            const iconName = #{ICON_NAME_JS};
             const copy = row.cloneNode(true);
             copy
               .querySelectorAll('.d-select__option-description, .d-select__option-locked-hint, [aria-hidden="true"], svg')
               .forEach((part) => part.remove());
-            const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+            const text = (element) => (element?.textContent ?? "").replace(/\\s+/g, " ").trim();
             const number = (name) => (row.hasAttribute(name) ? Number(row.getAttribute(name)) : null);
             const kind = ["none", "create"].find((name) => row.classList.contains(`--${name}`)) ??
               (row.matches(".--action-header, .--action-footer") ? "action" : "option");
@@ -102,6 +126,8 @@ module PageObjects
               selected: row.getAttribute("aria-selected") === "true",
               disabled: row.getAttribute("aria-disabled") === "true",
               active: row.classList.contains("--active"),
+              icon: iconName(row.querySelector(".d-select__option-icon, .d-select__glyph")),
+              selected_icon: iconName(row.querySelector("svg.d-select__option-selected-icon")),
               locked: row.classList.contains("--locked"),
               position: number("aria-posinset"),
               set_size: number("aria-setsize"),
@@ -347,6 +373,15 @@ module PageObjects
           page.has_no_css?(root_selector) { placeholder == text.to_s }
         end
 
+        # Whether the trigger shows this caption before the held value.
+        def has_caption?(text)
+          page.has_css?("#{root_selector} .d-select__caption", exact_text: text.to_s)
+        end
+
+        def has_no_caption?
+          page.has_no_css?("#{root_selector} .d-select__caption")
+        end
+
         def has_accessible_name?(name)
           page.has_css?(root_selector) { accessible_name == name.to_s }
         end
@@ -361,6 +396,41 @@ module PageObjects
 
         def has_no_clear?
           page.has_no_css?("#{root_selector} .d-select__clear")
+        end
+
+        # Whether the trigger shows a caret, with this icon when given.
+        def has_caret?(icon = nil)
+          page.has_css?("#{root_selector} .d-select__caret#{icon && icon_class(icon)}")
+        end
+
+        def has_no_caret?
+          page.has_no_css?("#{root_selector} .d-select__caret")
+        end
+
+        # The trigger's caret, for checks on its own markup, such as its turn. Waits for it, like
+        # `find`.
+        def caret_element
+          find("#{root_selector} .d-select__caret")
+        end
+
+        # Whether the trigger shows this icon before its label: the select's own icon, or else
+        # the held option's icon or glyph. A glyph counts by the icon inside it.
+        def has_icon?(icon)
+          page.has_css?(root_selector) { trigger_icon_name == icon.to_s }
+        end
+
+        # Whether the trigger shows no icon before its label. An image glyph has no icon name.
+        def has_no_icon?
+          page.has_css?(root_selector) { trigger_icon_name.nil? }
+        end
+
+        # The icon or glyph the trigger shows before its label, for checks on its own markup,
+        # such as an image. Waits for it, like `find`.
+        def icon_element
+          page.document.synchronize do
+            page.evaluate_script("(#{TRIGGER_ICON_JS})(arguments[0])", root) ||
+              raise(Capybara::ElementNotFound, "DSelect #{@root} shows no icon")
+          end
         end
 
         # Waits for the select to be disabled. Use `enabled?` for the negative.
@@ -398,6 +468,15 @@ module PageObjects
 
         def has_no_chips?(*values)
           page.has_no_css?(root_selector) { chip_values == values.flatten.map(&:to_s) }
+        end
+
+        # Whether the select shows this count for the chips it hides, such as `+2`.
+        def has_more_chips?(text)
+          page.has_css?(more_chips_selector, exact_text: text.to_s)
+        end
+
+        def has_no_more_chips?
+          page.has_no_css?(more_chips_selector)
         end
 
         # A held chip with this value.
@@ -472,6 +551,17 @@ module PageObjects
         def has_no_option_description?(value, text = nil)
           return description_match?(value, nil) if text.nil?
           description_match?(value, text.to_s, negative: true)
+        end
+
+        # Whether the listed row with this value draws this icon before its label. A glyph counts
+        # by the icon inside it.
+        def has_option_icon?(value, icon)
+          icon_match?(value, icon)
+        end
+
+        # Whether the listed row with this value draws no icon. An image glyph has no icon name.
+        def has_no_option_icon?(value)
+          icon_match?(value, nil)
         end
 
         # Whether keyboard navigation is on the row with this value.
@@ -637,6 +727,12 @@ module PageObjects
         def option_element(value)
           require_open
           find(option_selector) { |row| row["data-value"] == value.to_s }
+        end
+
+        # The icon or glyph a listed row draws before its label, for checks on its own markup,
+        # such as an image. Waits for it, like `find`.
+        def option_icon_element(value)
+          option_element(value).find(".d-select__option-icon, .d-select__glyph")
         end
 
         # The held chip for `value`, as an element, for checks on the chip's own markup. Waits
@@ -1228,6 +1324,35 @@ module PageObjects
           page.public_send(matcher, panel) do
             option_in_windows?(panel, "#{row} .d-select__option-description", exact_text: text)
           end
+        end
+
+        # A row's icon is its own, or one inside its glyph. A row with no icon draws neither.
+        def icon_match?(value, icon)
+          require_open
+          panel = linked_panel_selector
+          row = "#{panel} [role='option'][data-value]#{hook_selector("value", value)}"
+          selector =
+            if icon.nil?
+              "#{row}:not(:has(.d-select__option-icon, .d-select__glyph .d-icon))"
+            else
+              "#{row} .d-select__option-icon#{icon_class(icon)}, " \
+                "#{row} .d-select__glyph .d-icon#{icon_class(icon)}"
+            end
+          page.has_css?(panel) { option_in_windows?(panel, selector) }
+        end
+
+        def icon_class(icon)
+          ".d-icon-#{Capybara::Selector::CSS.escape(icon.to_s)}"
+        end
+
+        def trigger_icon_name
+          page.evaluate_script("(#{ICON_NAME_JS})((#{TRIGGER_ICON_JS})(arguments[0]))", root)
+        end
+
+        # The hidden chip count sits in the trigger, or in the open panel's field.
+        def more_chips_selector
+          panel = open_panel ? ", #{linked_panel_selector} .d-select__chips-more" : ""
+          "#{root_selector} .d-select__chips-more#{panel}"
         end
 
         # Start at the top so a previous lookup cannot hide earlier, unmounted rows.

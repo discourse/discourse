@@ -625,8 +625,8 @@ module(
       assert.dSelect(FILTER).hasValue("unread");
       assert.dSelect(SORT).hasValue("priority");
       assert
-        .dom(`${FILTER} .d-select__caption`)
-        .hasText(i18n("chat.channel_list.options.filter"));
+        .dSelect(FILTER)
+        .hasCaption(i18n("chat.channel_list.options.filter"));
 
       await dSelect(SORT).open();
 

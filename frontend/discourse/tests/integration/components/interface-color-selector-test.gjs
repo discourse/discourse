@@ -58,7 +58,7 @@ module("Integration | Component | InterfaceColorSelector", function (hooks) {
         );
       assert.dom(`${SELECTOR} .d-icon-circle-half-stroke`).exists();
       assert.dSelect(SELECTOR).hasLabel("");
-      assert.dom(`${SELECTOR} .d-select__caret`).doesNotExist();
+      assert.dSelect(SELECTOR).hasNoCaret();
     });
 
     test("lists the three modes with their icons and checks the current one", async function (assert) {

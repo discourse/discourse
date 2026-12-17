@@ -311,7 +311,7 @@ module("Integration | Component | EmojiPickerContent", function (hooks) {
         .dom(`${TONE} img.emoji`)
         .hasAttribute("src", clapUrl(1))
         .hasAttribute("alt", "");
-      assert.dom(`${TONE} .d-select__caret`).doesNotExist();
+      assert.dSelect(TONE).hasNoCaret();
     });
 
     test("lists the six tones by name with their claps", async function (assert) {

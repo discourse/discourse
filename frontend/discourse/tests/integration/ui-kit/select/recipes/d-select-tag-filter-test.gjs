@@ -260,6 +260,7 @@ module(
             if (rule.cssRules) {
               collect(rule.cssRules);
             }
+            // eslint-disable-next-line no-restricted-syntax -- reads the stylesheets, not the page
             if (rule.selectorText?.includes("d-select__trigger")) {
               selectors.push(...rule.selectorText.split(","));
             }
@@ -673,15 +674,11 @@ module(
           customize?.();
           await render(<template><DSelectTagFilter /></template>);
 
-          assert
-            .dom(".d-select__caret")
-            .hasClass(`d-icon-${closed}`, `${name}: closed`);
+          assert.dSelect().hasCaret(closed, `${name}: closed`);
           await dSelect().open();
-          assert
-            .dom(".d-select__caret")
-            .hasClass(`d-icon-${closed}`, `${name}: open keeps the glyph`);
+          assert.dSelect().hasCaret(closed, `${name}: open keeps the glyph`);
           assert.strictEqual(
-            getComputedStyle(find(".d-select__caret")).rotate,
+            getComputedStyle(dSelect().caretElement()).rotate,
             turn,
             `${name}: open turns it`
           );
@@ -898,7 +895,7 @@ module(
         );
 
         assert.strictEqual(dSelect().chips().length, 1);
-        assert.dom(".d-select__chips-more").hasText("+2");
+        assert.dSelect().hasMoreChips("+2");
       });
 
       test("browses the top tags and searches every tag, as the single filter does", async function (assert) {
