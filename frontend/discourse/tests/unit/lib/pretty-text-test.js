@@ -2221,6 +2221,64 @@ var bar = 'bar';
         .cook("\u{10400} :heart:")
         .startsWith("<p>!\u{10400} <img ")
     );
+
+    const plainOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go)(?=\\W|$)": {
+            word: "go go",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great now)(?=\\W|$)": {
+            word: "great now",
+            replacement: "super",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(now now)(?=\\W|$)": {
+            word: "now now",
+            replacement: "soon",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: ":statue_of_liberty:",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(york\\S*)(?=\\W|$)": {
+            word: "york*",
+            replacement: "https://example.com/york",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const plainOverlap = plainOverlapEngine.cook("lets go go go");
+    assert.strictEqual(plainOverlap.match(/title=":tada:"/g)?.length, 1);
+    assert.strictEqual(plainOverlap.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(plainOverlap.includes("go"));
+
+    assert.true(
+      plainOverlapEngine
+        .cook("great now now now :heart:")
+        .startsWith("<p>super soon <img ")
+    );
+
+    const replaceAndLink = plainOverlapEngine.cook("new york/yorkshire");
+    assert.true(replaceAndLink.includes('title=":statue_of_liberty:"'));
+    assert.true(
+      replaceAndLink.includes(
+        '/<a href="https://example.com/york">yorkshire</a></p>'
+      )
+    );
   });
 
   test("watched words replace with bad regex", function (assert) {
