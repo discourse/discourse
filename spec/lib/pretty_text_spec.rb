@@ -2714,6 +2714,60 @@ HTML
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
+        word: "lets go",
+        replacement: ":tada:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go",
+        replacement: ":rocket:",
+      )
+      cooked_plain_overlap = PrettyText.cook("lets go go go")
+      expect(cooked_plain_overlap.scan('title=":tada:"').size).to eq(1)
+      expect(cooked_plain_overlap.scan('title=":rocket:"').size).to eq(1)
+      expect(cooked_plain_overlap).not_to include("go")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great now",
+        replacement: "super",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "now now",
+        replacement: "soon",
+      )
+      cooked_plain_before_emoji = PrettyText.cook("great now now now :heart:")
+      expect(cooked_plain_before_emoji).to start_with("<p>super soon <img ")
+      expect(cooked_plain_before_emoji).to include('title=":heart:"')
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "new york",
+        replacement: ":statue_of_liberty:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "york*",
+        replacement: "https://example.com/york",
+      )
+      cooked_replace_and_link = PrettyText.cook("new york/yorkshire")
+      expect(cooked_replace_and_link).to include('title=":statue_of_liberty:"')
+      expect(cooked_replace_and_link).to include(
+        '/<a href="https://example.com/york" rel="noopener nofollow ugc">yorkshire</a></p>',
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
         word: "astrafiller",
         replacement: nil,
       )

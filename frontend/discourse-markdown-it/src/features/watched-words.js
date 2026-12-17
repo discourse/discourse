@@ -204,29 +204,36 @@ function nextPatternMatch(text, matcher, searchPos, minIndex, emojiSpans) {
   return null;
 }
 
-function collectMatches(text, matchers, matches, limit, minIndex = 0) {
-  let added = 0;
-  const startPos = minIndex > 0 ? stepBackCodePoint(text, minIndex) : 0;
-
-  for (const matcher of matchers) {
-    if (added >= limit) {
-      break;
-    }
-
-    if (matcher.word.test(text)) {
-      let searchPos = startPos;
-      while (added < limit) {
-        const next = nextPatternMatch(text, matcher, searchPos, minIndex, null);
-        if (!next) {
-          break;
-        }
-
-        matches.push(next.match);
-        added++;
-        searchPos = next.nextSearchPos;
-      }
-    }
+function createMatcherStream(text, matcher, minIndex, emojiSpans) {
+  if (!matcher.word.test(text)) {
+    return null;
   }
+
+  const startPos = minIndex > 0 ? stepBackCodePoint(text, minIndex) : 0;
+  const first = nextPatternMatch(text, matcher, startPos, minIndex, emojiSpans);
+  if (!first) {
+    return null;
+  }
+
+  return {
+    current: first.match,
+    nextSearchPos: first.nextSearchPos,
+    link: matcher.link,
+    advance(nextMinIndex, isWinner) {
+      const searchPos = isWinner
+        ? this.nextSearchPos
+        : stepBackCodePoint(text, nextMinIndex);
+      const next = nextPatternMatch(
+        text,
+        matcher,
+        searchPos,
+        nextMinIndex,
+        emojiSpans
+      );
+      this.current = next ? next.match : null;
+      this.nextSearchPos = next ? next.nextSearchPos : text.length;
+    },
+  };
 }
 
 function findSegmentMatches(
@@ -240,15 +247,69 @@ function findSegmentMatches(
     return cache.get(text);
   }
 
-  const matches = [];
-  if (replaceMatchers.length > 0) {
-    collectMatches(text, replaceMatchers, matches, MAX_MATCHES, minIndex);
+  const streams = [];
+  for (const matcher of replaceMatchers) {
+    const stream = createMatcherStream(text, matcher, minIndex, null);
+    if (stream) {
+      streams.push(stream);
+    }
   }
-  if (linkMatchers.length > 0) {
-    collectMatches(text, linkMatchers, matches, MAX_MATCHES, minIndex);
+  for (const matcher of linkMatchers) {
+    const stream = createMatcherStream(text, matcher, minIndex, null);
+    if (stream) {
+      streams.push(stream);
+    }
   }
 
-  matches.sort(compareMatches);
+  const matches = [];
+  let replaceCount = 0;
+  let linkCount = 0;
+
+  while (streams.length > 0) {
+    let bestIdx = 0;
+    for (let i = 1; i < streams.length; i++) {
+      if (compareMatches(streams[i].current, streams[bestIdx].current) < 0) {
+        bestIdx = i;
+      }
+    }
+
+    const best = streams[bestIdx].current;
+    matches.push(best);
+    if (best.link) {
+      linkCount++;
+    } else {
+      replaceCount++;
+    }
+
+    const lastPos = best.index + best.text.length;
+    const hitLimit = best.link
+      ? linkCount >= MAX_MATCHES
+      : replaceCount >= MAX_MATCHES;
+
+    if (hitLimit) {
+      for (let i = streams.length - 1; i >= 0; i--) {
+        if (streams[i].link === best.link) {
+          streams.splice(i, 1);
+        } else if (streams[i].current.index < lastPos) {
+          streams[i].advance(lastPos, false);
+          if (!streams[i].current) {
+            streams.splice(i, 1);
+          }
+        }
+      }
+    } else {
+      streams[bestIdx].advance(lastPos, true);
+      for (let i = streams.length - 1; i >= 0; i--) {
+        if (i !== bestIdx && streams[i].current.index < lastPos) {
+          streams[i].advance(lastPos, false);
+        }
+        if (!streams[i].current) {
+          streams.splice(i, 1);
+        }
+      }
+    }
+  }
+
   if (minIndex === 0) {
     cache.set(text, matches);
   }
@@ -351,30 +412,9 @@ function findAllMatches(
 
   const streams = [];
   for (const matcher of replaceMatchers) {
-    if (!matcher.word.test(text)) {
-      continue;
-    }
-
-    const first = nextPatternMatch(text, matcher, 0, 0, emojiSpans);
-    if (first) {
-      streams.push({
-        current: first.match,
-        nextSearchPos: first.nextSearchPos,
-        advance(minIndex, isWinner) {
-          const searchPos = isWinner
-            ? this.nextSearchPos
-            : stepBackCodePoint(text, minIndex);
-          const next = nextPatternMatch(
-            text,
-            matcher,
-            searchPos,
-            minIndex,
-            emojiSpans
-          );
-          this.current = next ? next.match : null;
-          this.nextSearchPos = next ? next.nextSearchPos : text.length;
-        },
-      });
+    const stream = createMatcherStream(text, matcher, 0, emojiSpans);
+    if (stream) {
+      streams.push(stream);
     }
   }
 
