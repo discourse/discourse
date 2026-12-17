@@ -293,8 +293,13 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          before_post_id: SchemaDefinition.integer(minimum: 1),
-          replies_only: SchemaDefinition::BOOLEAN,
+          before_post_id:
+            SchemaDefinition.integer(
+              minimum: 1,
+              description: "Only list posts older than this post ID, to read the next page",
+            ),
+          replies_only:
+            SchemaDefinition::BOOLEAN.merge(description: "Leave out the first post of each topic"),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -303,28 +308,27 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        before_post_id = arguments["before_post_id"]
-        posts =
-          LatestPostsQuery
-            .new(user: request_context.user, guardian: request_context.guardian)
-            .public_posts(before_post_id:)
-            .to_a
-        rows =
-          (
-            if arguments.fetch("replies_only", false)
-              posts.select { |post| post.post_number > 1 }
-            else
-              posts
-            end
-          )
-
         ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            before_post_id: arguments["before_post_id"],
+            replies_only: arguments.fetch("replies_only", false),
+          ),
+        )
+      end
+
+      def self.list!(guardian:, before_post_id: nil, replies_only: false, include_raw: true)
+        posts =
+          LatestPostsQuery.new(user: guardian.user, guardian:).public_posts(before_post_id:).to_a
+        rows = replies_only ? posts.select { |post| post.post_number > 1 } : posts
+
+        {
           posts:
             rows.map do |post|
               ToolHelpers.evidence_post_json(
                 post,
-                excerpt: ToolHelpers.post_excerpt(post, request_context.guardian),
-                include_raw: true,
+                excerpt: ToolHelpers.post_excerpt(post, guardian),
+                include_raw:,
               )
             end,
           meta: {
@@ -335,10 +339,10 @@ module DiscourseMcp
             has_more: nil,
             page_was_full: posts.length == LatestPostsQuery::PAGE_SIZE,
             next_before_post_id: posts.last&.id,
-            replies_only_projection: arguments.fetch("replies_only", false),
+            replies_only_projection: replies_only,
             anonymous_cache_seconds: 60,
           },
-        )
+        }
       end
     end
 

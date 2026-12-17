@@ -471,6 +471,7 @@ en:
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
         get_topic_view_stats: "Get topic view stats"
+        list_latest_posts: "List latest posts"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1057,6 +1058,10 @@ en:
           read_private:
             name: "Read private"
             description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1151,6 +1156,7 @@ en:
         read: "Read topic"
         read_post: "Read post"
         discourse_get_topic_view_stats: "Get topic view stats"
+        discourse_list_latest_posts: "List latest posts"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1237,6 +1243,7 @@ en:
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
+        discourse_list_latest_posts: "List the newest posts on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1305,6 +1312,7 @@ en:
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
+        discourse_list_latest_posts: "Listed the newest posts"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
