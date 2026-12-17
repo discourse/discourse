@@ -877,7 +877,10 @@ class Topic < ActiveRecord::Base
 
     return [] if search_data.blank?
 
-    tsquery = Search.set_tsquery_weight_filter(search_data, "A")
+    unaccented_title = Search.unaccent(Search.ensure_bounded_tsquery!(search_data, param: :title))
+    Search.validate_tsquery_term!(unaccented_title, param: :title, unaccented: true)
+
+    tsquery = Search.set_tsquery_weight_filter(unaccented_title, "A", unaccented: true)
 
     if raw.present?
       cooked =
@@ -886,13 +889,18 @@ class Topic < ActiveRecord::Base
       prepared_data = cooked.present? && Search.prepare_data(cooked)
 
       if prepared_data.present?
-        raw_tsquery = Search.set_tsquery_weight_filter(prepared_data, "B")
-
-        tsquery = "#{tsquery} & #{raw_tsquery}"
+        tsquery =
+          Search.append_bounded_tsquery_term(
+            base_tsquery: tsquery,
+            base_term: unaccented_title,
+            term: prepared_data,
+            weight_filter: "B",
+            joiner: "|",
+          )
       end
     end
 
-    tsquery = Search.to_tsquery(term: tsquery, joiner: "|")
+    tsquery = Search.to_tsquery(term: tsquery, joiner: "|", unaccented: true)
 
     guardian = Guardian.new(user)
 
