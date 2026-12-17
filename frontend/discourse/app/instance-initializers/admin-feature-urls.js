@@ -1,0 +1,58 @@
+import HistoryLocation from "@ember/routing/history-location";
+import NoneLocation from "@ember/routing/none-location";
+import {
+  featureDetailUrl,
+  legacyDetailUrl,
+} from "discourse/admin/lib/admin-ia-feature-route";
+import DiscourseURL from "discourse/lib/url";
+
+// Spike (`admin_new_navigation`): for admins, detail pages of embedded tabs
+// read as children of the tab, e.g. /admin/users/1/sam is shown and linked
+// as /admin/features/people/users/all-users/1/sam. Routes and templates stay
+// today's; only how their URLs are spelled changes. Incoming feature URLs
+// are rewritten back (see the unknown route).
+function withFeatureUrls(Location, toFeatureUrl) {
+  return class extends Location {
+    formatURL(url) {
+      return super.formatURL(toFeatureUrl(url));
+    }
+
+    setURL(path) {
+      super.setURL(toFeatureUrl(path));
+    }
+  };
+}
+
+export default {
+  after: "url-redirects",
+
+  initialize(owner) {
+    const currentUser = owner.lookup("service:current-user");
+    const siteSettings = owner.lookup("service:site-settings");
+    if (!currentUser?.admin || !siteSettings.admin_new_navigation) {
+      return;
+    }
+
+    const router = owner.lookup("service:router");
+    const recognize = (path) => {
+      try {
+        return router.recognize(router.rootURL.replace(/\/$/, "") + path);
+      } catch {
+        return null;
+      }
+    };
+    const toFeatureUrl = (url) => featureDetailUrl(url, recognize);
+
+    DiscourseURL.rewrite(/^\/admin\/features\/.+/, (path) =>
+      legacyDetailUrl(path)
+    );
+    owner.register(
+      "location:history",
+      withFeatureUrls(HistoryLocation, toFeatureUrl)
+    );
+    owner.register(
+      "location:none",
+      withFeatureUrls(NoneLocation, toFeatureUrl)
+    );
+  },
+};

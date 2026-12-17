@@ -46,6 +46,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       helper.response({ pages: [] })
     );
     server.get("/admin/api/keys", () => helper.response({ keys: [] }));
+    server.get("/admin/themes", () =>
+      helper.response({
+        themes: [
+          {
+            id: 43,
+            name: "Local theme",
+            component: false,
+            enabled: true,
+            supported: true,
+            settings: [],
+            theme_fields: [],
+            child_themes: [],
+            parent_themes: [],
+          },
+        ],
+      })
+    );
   });
 
   test("today's page for an embedded tab opens inside the tab", async function (assert) {
@@ -57,12 +74,44 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
   });
 
-  test("a user's page stays put and links back into the Users tab", async function (assert) {
+  // The router keeps today's URL; the address bar and links show the feature one.
+  const addressBar = (owner) =>
+    // eslint-disable-next-line ember/no-private-routing-service -- only the location knows
+    owner.lookup("router:main").location.getURL();
+
+  test("a user's page reads as a child of the Users tab", async function (assert) {
+    const userUrl = "/admin/features/people/users/all-users/1/eviltrout";
+
     await visit("/admin/users/1/eviltrout");
-    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+    assert.strictEqual(addressBar(this.owner), userUrl);
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_section_people']")
+      .hasClass("active");
+    assert
+      .dom("a.btn[href$='/badges']")
+      .hasAttribute("href", `${userUrl}/badges`);
 
     await click(".d-breadcrumbs__item a[href='/admin/users/list']");
     assert.strictEqual(currentURL(), "/admin/features/people/users/all-users");
+
+    await visit(userUrl);
+    assert.strictEqual(addressBar(this.owner), userUrl);
+    assert.dom(".display-row.username").exists();
+  });
+
+  test("a theme's page reads as a child of the Themes tab", async function (assert) {
+    await visit("/admin/customize/themes/43");
+
+    assert.strictEqual(
+      addressBar(this.owner),
+      "/admin/features/appearance/themes-and-components/themes/43"
+    );
+    assert.dom(".admin-customize-themes-show").exists();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      )
+      .hasClass("active");
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
@@ -239,6 +288,12 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
     await visit("/admin");
 
     assert.strictEqual(currentURL(), "/admin");
+  });
+
+  test("detail pages keep today's URLs", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
   });
 });
 

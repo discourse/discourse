@@ -80,13 +80,21 @@ RSpec.describe Admin::AdminController do
     end
 
     it "doesn't serve the new pages to non-staff" do
-      %w[/admin/history /admin/features/people/users /admin/dashboard].each do |path|
-        expect(status_for(Fabricate(:user), path)).to eq(404), path
-      end
+      %w[
+        /admin/history
+        /admin/features/people/users
+        /admin/features/people/users/all-users/1/sam
+        /admin/dashboard
+      ].each { |path| expect(status_for(Fabricate(:user), path)).to eq(404), path }
     end
 
     it "serves feature pages to all staff, leaving what moderators can use to the app" do
-      %w[/admin/features /admin/features/people/users /admin/dashboard].each do |path|
+      %w[
+        /admin/features
+        /admin/features/people/users
+        /admin/features/people/users/all-users/1/sam
+        /admin/dashboard
+      ].each do |path|
         expect(status_for(admin, path)).to eq(200), path
         expect(status_for(moderator, path)).to eq(200), path
       end
