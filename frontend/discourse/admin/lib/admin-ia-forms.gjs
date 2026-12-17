@@ -8,15 +8,27 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
+import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
+import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
+import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
+import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
+</template>;
+
+// Today's routes check these permissions; a tab renders the page only for
+// users who have them.
+const allowedIf = (permissions, Page) => <template>
+  <AdminFeatureAllowed @permissions={{permissions}}><Page
+    /></AdminFeatureAllowed>
 </template>;
 
 const watchedWords = (actionKey) => <template>
@@ -53,6 +65,22 @@ const ADMIN_IA_FORMS = {
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "discussion/posting": { component: AdminHeatPresets },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
+  "logs-and-screening/screened-emails": {
+    component: allowedIf(["can_see_emails"], AdminScreenedEmails),
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-ips": {
+    component: allowedIf(["can_see_ip"], AdminScreenedIpAddresses),
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-urls": {
+    component: AdminScreenedUrls,
+    embedsPage: true,
+  },
+  "logs-and-screening/search-logs": {
+    component: AdminFeatureSearchLogs,
+    embedsPage: true,
+  },
   "moderation/flags": { component: FlagsSwitch, embedsPage: true },
   "themes-and-components/components": {
     component: Components,
