@@ -1663,6 +1663,40 @@ module(
         );
       });
 
+      test("isMultiple and isSingle tell how many values a select holds", async function (assert) {
+        await render(
+          <template>
+            <div class="single"><DSelect @options={{ITEMS}} /></div>
+            <div class="multiple"><DSelect
+                @multiple={{true}}
+                @options={{ITEMS}}
+              /></div>
+            <div class="single-list"><DSelectList
+                @multiple={{false}}
+                @options={{ITEMS}}
+              /></div>
+            <div class="multiple-list"><DSelectList @options={{ITEMS}} /></div>
+          </template>
+        );
+
+        assert.dSelect(".single .d-select").isSingle();
+        assert.dSelect(".multiple .d-select").isMultiple();
+        assert.dSelect(".single-list .d-select").isSingle();
+        assert.dSelect(".multiple-list .d-select").isMultiple();
+
+        const results = captured(assert, () => {
+          assert.dSelect(".single .d-select").isMultiple();
+          assert.dSelect(".multiple .d-select").isSingle();
+          assert.dSelect(".single-list .d-select").isMultiple();
+          assert.dSelect(".multiple-list .d-select").isSingle();
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          Array(4).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
       test("isDisabled needs the control itself to be disabled", async function (assert) {
         await render(
           <template>

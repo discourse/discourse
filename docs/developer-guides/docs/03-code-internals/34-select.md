@@ -972,6 +972,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | The held selection       | `hasValue`, `hasName`, `hasLabel`, `hasNoSelection`                                                                                     |
 | Shown text               | `hasPlaceholder`, `hasAccessibleName`                                                                                                   |
 | Open, closed, disabled   | `isOpen`, `isClosed`, `isDisabled`, `isEnabled`                                                                                         |
+| Single or multiple       | `isSingle`, `isMultiple`                                                                                                                |
 | The clear button         | `hasClear`, `hasNoClear`                                                                                                                |
 | The held chips           | `hasChips(values)`, `hasChipNames(names)`, `hasChip`, `hasNoChip`, `hasChipName`, `hasNoChipName`, `hasLockedValue`, `hasNoLockedValue` |
 | The search field         | `hasSearchField`, `hasNoSearchField`                                                                                                    |
