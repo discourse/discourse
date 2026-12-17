@@ -1981,7 +1981,170 @@ if generic_import_dependencies_available
       end
     end
 
-    describe "#update_delta_user_avatars" do
+    describe "updating existing users during a base import" do
+      fab!(:user) { Fabricate(:user, username: "SandboxUser", admin: true) }
+      let(:source_db) { SQLite3::Database.new(":memory:", results_as_hash: true) }
+      let(:importer) do
+        described_class.allocate.tap do |instance|
+          instance.instance_variable_set(:@source_db, source_db)
+          instance.instance_variable_set(
+            :@raw_connection,
+            ActiveRecord::Base.connection.raw_connection,
+          )
+          instance.instance_variable_set(:@encoder, PG::TextEncoder::CopyRow.new)
+          instance.instance_variable_set(
+            :@markdown,
+            Redcarpet::Markdown.new(Redcarpet::Render::HTML.new),
+          )
+          instance.instance_variable_set(:@import_issue_log, StringIO.new)
+          instance.instance_variable_set(:@users, {})
+          instance.instance_variable_set(:@groups, {})
+          instance.instance_variable_set(:@last_user_id, User.maximum(:id))
+          instance.instance_variable_set(:@emails, UserEmail.pluck(:email, :user_id).to_h)
+          instance.instance_variable_set(:@external_ids, {})
+          instance.instance_variable_set(:@usernames_lower, User.pluck(:username_lower).to_set)
+          instance.instance_variable_set(:@group_names_lower, Set.new)
+          instance.instance_variable_set(:@user_ids_by_username_lower, {})
+          instance.instance_variable_set(:@usernames_by_id, {})
+          instance.instance_variable_set(:@user_full_names_by_id, {})
+          instance.instance_variable_set(:@mapped_usernames, {})
+        end
+      end
+
+      before do
+        source_db.execute(<<~SQL)
+          CREATE TABLE users (
+            id INTEGER PRIMARY KEY, username TEXT, email TEXT, sso_record TEXT, anonymized INTEGER,
+            name TEXT, created_at TEXT, admin INTEGER, moderator INTEGER, bio TEXT, location TEXT,
+            website TEXT, avatar_upload_id INTEGER
+          )
+        SQL
+        source_db.execute(<<~SQL, [user.email.upcase])
+          INSERT INTO users (id, username, email, name, created_at, admin, moderator, bio)
+          VALUES (1, 'OriginalUser', ?, 'Original Name', '2012-03-01', 0, 1, 'Source bio')
+        SQL
+
+        # The production batch writer commits its own transaction.
+        allow(importer).to receive(:update_records) do |rows, name, columns, keys: [:id]|
+          rows.each do |row|
+            name.classify.constantize.find_by!(row.slice(*keys)).update_columns(
+              row.slice(*columns).compact,
+            )
+          end
+          { updated_keys: rows.map { |row| row.fetch(keys.first) }, updated: rows.size }
+        end
+      end
+
+      after { source_db.close }
+
+      it "only maps the source user when the option is disabled" do
+        stub_const(described_class, :UPDATE_EXISTING_USERS, false) { importer.import_users }
+
+        expect(importer.user_id_from_imported_id(1)).to eq(user.id)
+        expect(user.reload.username).to eq("SandboxUser")
+        expect(user.moderator).to eq(false)
+      end
+
+      it "updates the same account and profile, preserving staff flags from both sites" do
+        user.user_profile.update!(location: "Toronto")
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) do
+          importer.import_users
+          importer.import_user_profiles
+        end
+
+        expect(importer.user_id_from_imported_id(1)).to eq(user.id)
+        expect(importer.username_from_id(user.id)).to eq("OriginalUser")
+        expect(user.reload).to have_attributes(
+          username: "OriginalUser",
+          username_lower: "originaluser",
+          name: "Original Name",
+          created_at: Time.utc(2012, 3, 1),
+          admin: true,
+          moderator: true,
+        )
+        expect(user.user_profile.bio_raw).to eq("Source bio")
+        expect(user.user_profile.bio_cooked).to include("Source bio")
+        expect(user.user_profile.location).to eq("Toronto")
+      end
+
+      it "retains a destination moderator and grants source admin privileges" do
+        user.update_columns(admin: false, moderator: true)
+        source_db.execute("UPDATE users SET admin = 1, moderator = 0")
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload).to have_attributes(admin: true, moderator: true)
+      end
+
+      it "keeps a taken username without skipping the other updates" do
+        Fabricate(:user, username: "OriginalUser")
+        importer.instance_variable_get(:@usernames_lower) << "originaluser"
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload.username).to eq("SandboxUser")
+        expect(user.name).to eq("Original Name")
+      end
+
+      it "does not choose a winner when two source users match one account" do
+        source_db.execute(
+          "INSERT INTO users (id, username, email) VALUES (2, 'Other', ?)",
+          [user.email],
+        )
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(importer.user_id_from_imported_id(2)).to eq(user.id)
+        expect(user.reload.username).to eq("SandboxUser")
+        expect(user.moderator).to eq(false)
+      end
+
+      it "does not promote a user matched by a secondary address" do
+        address = "secondary@example.com"
+        Fabricate(:user_email, user: user, email: address, primary: false)
+        importer.instance_variable_get(:@emails)[address] = user.id
+        source_db.execute("UPDATE users SET email = ?", [address])
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload.moderator).to eq(false)
+      end
+
+      it "skips a match when the source external ID belongs to another user" do
+        importer.instance_variable_get(:@external_ids)["other"] = Fabricate(:user).id
+        source_db.execute("UPDATE users SET sso_record = ?", [{ external_id: "other" }.to_json])
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload.moderator).to eq(false)
+      end
+
+      it "skips both matches when they claim the same new external ID" do
+        other = Fabricate(:user)
+        importer.instance_variable_get(:@emails)[other.email] = other.id
+        importer.instance_variable_set(:@last_user_id, User.maximum(:id))
+        source_db.execute(<<~SQL, [other.email])
+          INSERT INTO users (id, username, email, admin) VALUES (2, 'Other', ?, 1)
+        SQL
+        source_db.execute("UPDATE users SET sso_record = ?", [{ external_id: "shared" }.to_json])
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload.moderator).to eq(false)
+        expect(other.reload.admin).to eq(false)
+      end
+
+      it "selects the imported avatar for an existing account" do
+        avatar = Fabricate(:user_avatar, user: user)
+        upload = Fabricate(:upload)
+        source_db.execute("UPDATE users SET avatar_upload_id = 42")
+        importer.instance_variable_set(:@uploads_db, source_db)
+        importer.instance_variable_set(:@uploads_mapping, { "42" => upload.id })
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) do
+          importer.import_users
+          importer.import_user_avatars
+        end
+
+        expect(user.reload.uploaded_avatar_id).to eq(upload.id)
+        expect(avatar.reload.custom_upload_id).to eq(upload.id)
+      end
+    end
+
+    describe "#update_user_avatars" do
       it "persists an upload reference only for an avatar that changed" do
         changed_user = Fabricate(:user)
         unchanged_user = Fabricate(:user)
@@ -2023,7 +2186,8 @@ if generic_import_dependencies_available
           { updated_keys: updated_keys }
         end
 
-        importer.update_delta_user_avatars
+        allow(importer).to receive(:delta_import?).and_return(true)
+        importer.update_user_avatars(importer.delta_update_mapping(:users))
 
         expect(changed_avatar.reload.custom_upload_id).to eq(new_upload.id)
         expect(

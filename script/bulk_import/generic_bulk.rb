@@ -23,6 +23,8 @@ class BulkImport::Generic < BulkImport::Base
   UPLOAD_DIRECTORY = ENV["UPLOAD_DIRECTORY"]
   MERGE_IMPORT = ENV["MERGE_IMPORT"].present?
   DELTA_IMPORT = ENV["DELTA_IMPORT"].present?
+  # Only enable for trusted sources: a primary email match can grant staff privileges.
+  UPDATE_EXISTING_USERS = ENV["UPDATE_EXISTING_USERS"] == "1"
   CONTENT_UPLOAD_REFERENCE_TYPES = %w[posts chat_messages]
   LAST_VIEWED_AT_PLACEHOLDER = "1970-01-01 00:00:00"
   # Same quote pairs as the BBCode parser accepts (QUOTATION_MARKS in discourse-markdown-it).
@@ -1489,8 +1491,18 @@ class BulkImport::Generic < BulkImport::Base
       ORDER BY id
     SQL
 
+    # process_user adds new addresses to @emails as it goes. Never update a user
+    # created earlier in this same import, even if another row shares its email.
+    last_existing_id = @last_user_id
+    matches = {} if UPDATE_EXISTING_USERS && !delta_import?
+    @matched_users = {}
     create_users(users) do |row|
       next if user_id_from_imported_id(row["id"]).present?
+
+      if matches && row["anonymized"] != 1 && row["email"].present?
+        id = @emails[row["email"].downcase]
+        matches[id] = row if id && id.between?(1, last_existing_id)
+      end
 
       if row["suspension"].present?
         suspension = JSON.parse(row["suspension"])
@@ -1541,7 +1553,94 @@ class BulkImport::Generic < BulkImport::Base
     end
 
     users.close
+    update_existing_users(matches) if matches.present?
     finish_delta_entity(:users, :users)
+  end
+
+  def update_existing_users(matches)
+    mapping_counts = Hash.new(0)
+    @users.each_value { |id| mapping_counts[id] += 1 if matches.key?(id) }
+    primary_emails =
+      UserEmail.where(user_id: matches.keys, primary: true).pluck(:user_id, :email).to_h
+    external_ids =
+      SingleSignOnRecord.where(user_id: matches.keys).pluck(:user_id, :external_id).to_h
+    # Email matches bypass process_user's external ID registration. Two such
+    # matches can therefore claim the same previously unseen SSO identity.
+    source_external_ids = matches.transform_values do |row|
+      JSON.parse(row["sso_record"])["external_id"].presence if row["sso_record"].present?
+    end
+    external_id_counts = source_external_ids.values.compact.tally
+    updates = []
+    renamed_users = []
+    User.unscoped.where(id: matches.keys).find_each do |user|
+      row = matches.fetch(user.id)
+      source_id = row["id"].to_i
+      external_id = source_external_ids[user.id]
+      if mapping_counts[user.id] != 1 || @users[source_id] != user.id ||
+           !primary_emails[user.id]&.casecmp?(row["email"]) ||
+           external_id_counts[external_id].to_i > 1 ||
+           conflicting_external_id?(external_id, user.id, external_ids[user.id])
+        log_import_issue("ambiguous existing user skipped", "user #{source_id}")
+        next
+      end
+
+      @matched_users[source_id] = user.id
+      update = existing_user_update(user, row)
+      if update[:username_lower] && update[:username_lower] != user.username_lower
+        renamed_users << user
+      end
+      updates << update
+    end
+
+    columns = %i[
+      username username_lower name title locale created_at date_of_birth last_seen_at
+      admin moderator trust_level uploaded_avatar_id
+    ]
+    result = update_records(updates, "user", columns)
+    if result[:updated_keys].any?
+      refresh_user_lookup_caches(result[:updated_keys], removed_users: renamed_users)
+    end
+    puts "  Existing users: #{matches.size} matched, #{result[:updated]} updated, " \
+           "#{matches.size - updates.size} skipped"
+  end
+
+  def conflicting_external_id?(external_id, user_id, destination_id)
+    return false unless external_id
+
+    (destination_id.present? && destination_id != external_id) ||
+      (@external_ids.key?(external_id) && @external_ids[external_id] != user_id)
+  end
+
+  def existing_user_update(user, row)
+    birthday = to_date(row["date_of_birth"])
+    update = {
+      id: user.id,
+      name: row["name"].presence,
+      title: row["title"].presence,
+      locale: row["locale"].presence,
+      created_at: to_datetime(row["created_at"]),
+      date_of_birth: birthday && Date.new(1904, birthday.month, birthday.day),
+      last_seen_at: [user.last_seen_at, to_datetime(row["last_seen_at"])].compact.max,
+      admin: user.admin || to_boolean(row["admin"]),
+      moderator: user.moderator || to_boolean(row["moderator"]),
+      trust_level: [user.trust_level, row["trust_level"]].compact.max,
+    }
+    if @uploads_db && row["avatar_upload_id"].present?
+      update[:uploaded_avatar_id] = upload_id_from_original_id(row["avatar_upload_id"])
+    end
+
+    if (username = fix_name(row["username"]).presence)
+      normalized = User.normalize_username(username)
+      if normalized != user.username_lower &&
+           (@usernames_lower.include?(normalized) || @group_names_lower.include?(normalized))
+        log_import_issue("existing username taken", "user #{row["id"]}")
+      else
+        @usernames_lower << normalized
+        update[:username] = username
+        update[:username_lower] = normalized
+      end
+    end
+    update
   end
 
   # Lets each source username that is already valid claim its name before an
@@ -1699,7 +1798,8 @@ class BulkImport::Generic < BulkImport::Base
   def import_user_profiles
     puts "", "Importing user profiles..."
 
-    update_delta_user_profiles if delta_import?
+    mapping = delta_import? ? delta_update_mapping(:users) : @matched_users
+    update_user_profiles(mapping) if mapping.present?
 
     users = query(<<~SQL)
       SELECT id, bio, location, website, anonymized
@@ -1726,21 +1826,22 @@ class BulkImport::Generic < BulkImport::Base
     users.close
   end
 
-  def update_delta_user_profiles
+  def update_user_profiles(mapping)
     rows = query("SELECT id, bio, location, website, anonymized FROM users ORDER BY id")
     updates =
       rows.filter_map do |row|
-        user_id = delta_update_mapping(:users)[row["id"].to_i]
+        user_id = mapping[row["id"].to_i]
         next unless user_id
         next if row["anonymized"] == 1
 
+        bio = delta_import? ? row["bio"] : row["bio"].presence
         update = {
           user_id: user_id,
-          location: row["location"],
-          website: row["website"],
-          bio_raw: row["bio"],
+          location: delta_import? ? row["location"] : row["location"].presence,
+          website: delta_import? ? row["website"] : row["website"].presence,
+          bio_raw: bio,
         }
-        update[:bio_cooked] = pre_cook(row["bio"].scrub.strip) unless row["bio"].nil?
+        update[:bio_cooked] = pre_cook(bio.scrub.strip) unless bio.nil?
         update
       end
     result =
@@ -1750,7 +1851,11 @@ class BulkImport::Generic < BulkImport::Base
         %i[location website bio_raw bio_cooked],
         keys: [:user_id],
       )
-    @delta_stats[:users][:updated_ids].merge(result[:updated_keys].map(&:to_i))
+    if delta_import?
+      @delta_stats[:users][:updated_ids].merge(result[:updated_keys].map(&:to_i))
+    else
+      puts "  Existing user profiles updated: #{result[:updated]}"
+    end
   ensure
     rows&.close
   end
@@ -3799,7 +3904,8 @@ class BulkImport::Generic < BulkImport::Base
 
     puts "", "Importing user avatars..."
 
-    update_delta_user_avatars if delta_import?
+    mapping = delta_import? ? delta_update_mapping(:users) : @matched_users
+    update_user_avatars(mapping) if mapping.present?
 
     avatars = query(<<~SQL)
       SELECT id, avatar_upload_id
@@ -3823,9 +3929,8 @@ class BulkImport::Generic < BulkImport::Base
     avatars.close
   end
 
-  def update_delta_user_avatars
-    existing_avatars =
-      UserAvatar.where(user_id: delta_update_mapping(:users).values).index_by(&:user_id)
+  def update_user_avatars(mapping)
+    existing_avatars = UserAvatar.where(user_id: mapping.values).index_by(&:user_id)
     rows = query(<<~SQL)
       SELECT id, avatar_upload_id
         FROM users
@@ -3835,7 +3940,7 @@ class BulkImport::Generic < BulkImport::Base
     SQL
     updates = []
     rows.each do |row|
-      user_id = delta_update_mapping(:users)[row["id"].to_i]
+      user_id = mapping[row["id"].to_i]
       upload_id = upload_id_from_original_id(row["avatar_upload_id"])
       avatar = existing_avatars[user_id]
       next unless user_id && upload_id && avatar
@@ -3843,6 +3948,11 @@ class BulkImport::Generic < BulkImport::Base
       updates << { id: avatar.id, user_id: user_id, custom_upload_id: upload_id }
     end
     result = update_records(updates, "user_avatar", [:custom_upload_id])
+    unless delta_import?
+      puts "  Existing user avatars updated: #{result[:updated]}"
+      return # import_upload_references handles the base import.
+    end
+
     users_by_avatar_id = updates.to_h { |update| [update[:id], update[:user_id]] }
     @delta_stats[:users][:updated_ids].merge(
       result[:updated_keys].filter_map { |id| users_by_avatar_id[id.to_i] },
