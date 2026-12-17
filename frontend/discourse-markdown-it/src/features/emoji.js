@@ -454,10 +454,34 @@ function isAsciiLetter(ch) {
   return (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
 }
 
-function pushCapturedMatch(match, out) {
+function overlapsCensoredRange(censoredRanges, start, end) {
+  if (!censoredRanges || start >= end) {
+    return false;
+  }
+  let lo = 0;
+  let hi = censoredRanges.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const range = censoredRanges[mid];
+    if (range.end <= start) {
+      lo = mid + 1;
+    } else if (range.start >= end) {
+      hi = mid - 1;
+    } else {
+      return true;
+    }
+  }
+  return false;
+}
+
+function pushCapturedMatch(match, out, censoredRanges = null) {
   const captured = match[1];
   const span = match.indices?.[1];
-  if (captured !== undefined && span) {
+  if (
+    captured !== undefined &&
+    span &&
+    !overlapsCensoredRange(censoredRanges, span[0], span[1])
+  ) {
     out.push({
       start: span[0],
       end: span[1],
@@ -956,9 +980,77 @@ function minConsumedSequence(source, startIdx, stopAtParen) {
   return { endIdx: stopAtParen ? i + 1 : i, minLen: minAcrossBranches };
 }
 
-function canMatchEmpty(source) {
+function getMinConsumedLen(source) {
   const res = minConsumedSequence(source, 0, false);
-  return res ? res.minLen === 0 : true;
+  return res ? res.minLen : 0;
+}
+
+function buildRelaxedBody(source, baseFlags) {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === "\\") {
+      const next = source[i + 1];
+      if (!next) {
+        return null;
+      }
+      if (next === "b" || next === "B") {
+        out += "(?:)";
+        i += 2;
+      } else {
+        out += source.slice(i, i + 2);
+        i += 2;
+      }
+    } else if (ch === "[") {
+      const end = skipCharClass(source, i);
+      out += source.slice(i, end);
+      i = end;
+    } else if (ch === "$") {
+      out += "(?:)";
+      i++;
+    } else if (ch === "(" && source[i + 1] === "?") {
+      const kind = source[i + 2];
+      if (kind === "=" || kind === "!") {
+        const close = findMatchingParen(source, i);
+        if (close === -1) {
+          return null;
+        }
+        out += "(?:)";
+        i = close + 1;
+      } else if (
+        kind === "<" &&
+        (source[i + 3] === "=" || source[i + 3] === "!")
+      ) {
+        const close = findMatchingParen(source, i);
+        if (close === -1) {
+          return null;
+        }
+        const lookbehind = source.slice(i, close + 1);
+        if (analyzeRightContext(lookbehind).hasRightContext) {
+          return null;
+        }
+        out += lookbehind;
+        i = close + 1;
+      } else {
+        out += "(";
+        i++;
+      }
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+
+  const relaxedFlags = baseFlags.replace("d", "");
+  try {
+    return {
+      global: new RegExp(out, `${relaxedFlags}g`),
+      sticky: new RegExp(out, `${relaxedFlags}y`),
+    };
+  } catch {
+    return null;
+  }
 }
 
 function analyzeRightContext(source) {
@@ -1054,11 +1146,13 @@ function analyzeRightContext(source) {
     i++;
   }
 
+  const minConsumedLen = getMinConsumedLen(source);
   return {
     hasRightContext,
     maxLookaheadLen,
     maxLookbehindLen,
-    canMatchEmpty: canMatchEmpty(source),
+    minConsumedLen,
+    canMatchEmpty: minConsumedLen === 0,
   };
 }
 
@@ -1137,9 +1231,12 @@ function splitTopLevelAlternation(source, flags) {
       pendingFiniteParts.push(part);
     } else {
       flushFinite();
+      const relaxed = buildRelaxedBody(wrapped, baseFlags);
       branches.push({
         global: new RegExp(wrapped, `${baseFlags}g`),
         sticky: new RegExp(wrapped, `${baseFlags}y`),
+        relaxedGlobal: relaxed?.global ?? null,
+        relaxedSticky: relaxed?.sticky ?? null,
         context,
       });
     }
@@ -1232,12 +1329,12 @@ function matchBoundedStickyAtStart(
   return bounded.exec(str);
 }
 
-function scanUncensoredGap(regex, str, gapStart, gapEnd, out) {
+function scanUncensoredGap(regex, str, gapStart, gapEnd, out, censoredRanges) {
   const gapSlice = str.slice(0, gapEnd);
   regex.lastIndex = gapStart;
   let match = regex.exec(gapSlice);
   while (match) {
-    pushCapturedMatch(match, out);
+    pushCapturedMatch(match, out, censoredRanges);
     if (match[0].length === 0) {
       regex.lastIndex =
         match.index + (gapSlice.codePointAt(match.index) > 0xffff ? 2 : 1);
@@ -1256,7 +1353,8 @@ function scanFiniteContextGap(
   gapEnd,
   maxLookaheadLen,
   boundedGlobalCache,
-  out
+  out,
+  censoredRanges
 ) {
   const checkEnd = Math.min(str.length, gapEnd + maxLookaheadLen);
   const checkStr = checkEnd < str.length ? str.slice(0, checkEnd) : str;
@@ -1265,7 +1363,7 @@ function scanFiniteContextGap(
   boundedGlobal.lastIndex = gapStart;
   let match = boundedGlobal.exec(checkStr);
   while (match) {
-    pushCapturedMatch(match, out);
+    pushCapturedMatch(match, out, censoredRanges);
     if (match[0].length === 0) {
       boundedGlobal.lastIndex = match.index + 1;
       if (boundedGlobal.lastIndex > gapEnd) {
@@ -1321,6 +1419,17 @@ function nextBranchGapMatch(
   }
 
   while (searchPos <= gapEnd) {
+    if (branch.relaxedGlobal) {
+      branch.relaxedGlobal.lastIndex = searchPos;
+      const relaxed = branch.relaxedGlobal.exec(gapSlice);
+      if (!relaxed) {
+        return null;
+      }
+      if (relaxed.index > searchPos) {
+        searchPos = relaxed.index;
+      }
+    }
+
     let m;
     if (state.match && state.match.index >= searchPos) {
       m = state.match;
@@ -1394,6 +1503,13 @@ function matchBranchStickyAt(
       return state.match;
     }
 
+    if (branch.relaxedSticky) {
+      branch.relaxedSticky.lastIndex = p;
+      if (!branch.relaxedSticky.exec(gapSlice)) {
+        return null;
+      }
+    }
+
     branch.sticky.lastIndex = p;
     const full = branch.sticky.exec(str);
     if (!full) {
@@ -1427,7 +1543,8 @@ function scanSplitBranchesGap(
   gapEnd,
   branchGlobalCaches,
   branchStickyCaches,
-  out
+  out,
+  censoredRanges
 ) {
   const gapSlice = str.slice(0, gapEnd);
   const count = branches.length;
@@ -1446,10 +1563,15 @@ function scanSplitBranchesGap(
 
       let m = current[b];
       if (m === undefined) {
+        const maxStart = gapEnd - branches[b].context.minConsumedLen;
+        if (maxStart < pos) {
+          current[b] = null;
+          continue;
+        }
         const prefixEnd =
           bestStart < Infinity
-            ? bestStart
-            : gapEnd + (branches[b].context.canMatchEmpty ? 1 : 0);
+            ? Math.min(bestStart, maxStart + 1)
+            : maxStart + 1;
         if (
           (bestStart < Infinity ||
             branches[b].context.maxLookaheadLen === Infinity) &&
@@ -1500,7 +1622,7 @@ function scanSplitBranchesGap(
       break;
     }
 
-    pushCapturedMatch(bestMatch, out);
+    pushCapturedMatch(bestMatch, out, censoredRanges);
     pos = bestMatch.index + Math.max(bestMatch[0].length, 1);
 
     if (pos > gapEnd) {
@@ -1602,7 +1724,8 @@ function findReplacerMatches(
                     gapEnd,
                     branchGlobalCaches,
                     branchStickyCaches,
-                    out
+                    out,
+                    censoredRanges
                   );
                 } else if (finiteRightContext) {
                   scanFiniteContextGap(
@@ -1612,16 +1735,30 @@ function findReplacerMatches(
                     gapEnd,
                     rightContext.maxLookaheadLen,
                     boundedCache,
-                    out
+                    out,
+                    censoredRanges
                   );
                 } else {
-                  scanUncensoredGap(regex, str, searchPos, gapEnd, out);
+                  scanUncensoredGap(
+                    regex,
+                    str,
+                    searchPos,
+                    gapEnd,
+                    out,
+                    censoredRanges
+                  );
                 }
               }
               searchPos = censoredRanges[r].end;
             }
-            regex.lastIndex = searchPos;
+            const minNext =
+              fullStart +
+              (unicode && str.codePointAt(fullStart) > 0xffff ? 2 : 1);
+            regex.lastIndex = Math.max(searchPos, minNext);
             cIdx = lastOverlap + 1;
+            if (regex.lastIndex > str.length) {
+              break;
+            }
           } else if (
             fullStart < censoredRanges[cIdx].start ||
             (fullStart === censoredRanges[cIdx].start &&
@@ -1638,19 +1775,31 @@ function findReplacerMatches(
               boundedCache
             );
             if (shorter) {
-              pushCapturedMatch(shorter, out);
+              pushCapturedMatch(shorter, out, censoredRanges);
             }
             if (fullStart === gapEnd) {
-              regex.lastIndex = censoredRanges[cIdx].end;
+              const minNext =
+                fullStart +
+                (unicode && str.codePointAt(fullStart) > 0xffff ? 2 : 1);
+              regex.lastIndex = Math.max(censoredRanges[cIdx].end, minNext);
               cIdx++;
+              if (regex.lastIndex > str.length) {
+                break;
+              }
             } else if (shorter) {
               regex.lastIndex = fullStart + Math.max(shorter[0].length, 1);
             } else {
               regex.lastIndex = fullStart + 1;
             }
           } else {
-            regex.lastIndex = censoredRanges[cIdx].end;
+            const minNext =
+              fullStart +
+              (unicode && str.codePointAt(fullStart) > 0xffff ? 2 : 1);
+            regex.lastIndex = Math.max(censoredRanges[cIdx].end, minNext);
             cIdx++;
+            if (regex.lastIndex > str.length) {
+              break;
+            }
           }
 
           match = regex.exec(str);
@@ -1658,7 +1807,7 @@ function findReplacerMatches(
         }
       }
 
-      pushCapturedMatch(match, out);
+      pushCapturedMatch(match, out, censoredRanges);
     }
     if (match[0].length === 0) {
       regex.lastIndex =
@@ -1933,6 +2082,7 @@ export function setup(helper) {
                   hasRightContext: false,
                   maxLookaheadLen: 0,
                   maxLookbehindLen: 0,
+                  minConsumedLen: 0,
                   canMatchEmpty: true,
                 }
               : analyzeRightContext(regexpString);
