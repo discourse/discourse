@@ -12,8 +12,6 @@ module DiscoursePoll
       raw = PostCreator.canonicalize_raw(@post.raw)
 
       if ::PostValidator.raw_exceeds_max_length?(@post, raw: raw)
-        return {} if !raw.include?("[/poll]")
-
         message =
           I18n.t(
             "errors.messages.too_long_validation",

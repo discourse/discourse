@@ -48,6 +48,8 @@ export default function makeEngine(
     }
   }
 
+  trackBbcodeUrlReferenceProvenance(engine);
+
   // top level markdown it notifier
   options.markdownIt = true;
   options.setup = true;
@@ -440,7 +442,6 @@ function setupLiteralizeUploadLabels(engine) {
 }
 
 const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
-const SIMPLE_URL_REGEX = /^https?:\/\//;
 
 function referenceAttributeLength(token) {
   let length = 0;
@@ -458,51 +459,79 @@ function textToken(state, content) {
   return token;
 }
 
-function getBbcodeReferenceHrefs(state, budgetState) {
-  if (budgetState.bbcodeReferenceHrefs) {
-    return budgetState.bbcodeReferenceHrefs;
-  }
-
-  const hrefs = new Set();
-  for (const ref of Object.values(state.env.references)) {
-    if (!ref?.href) {
-      continue;
-    }
-
-    const normalized = state.md.normalizeLink(ref.href);
-    hrefs.add(ref.href);
-    hrefs.add(normalized);
-
-    if (state.md.linkify) {
-      if (!normalized.includes(" ")) {
-        const match =
-          state.md.linkify.matchAtStart(normalized) ||
-          state.md.linkify.matchAtStart(`https://${normalized}`);
-        if (match) {
-          hrefs.add(match.url);
-        }
-      }
-    } else if (!SIMPLE_URL_REGEX.test(normalized)) {
-      hrefs.add(`https://${normalized}`);
-    }
-  }
-
-  budgetState.bbcodeReferenceHrefs = hrefs;
-  return hrefs;
+function isReferenceExpandedToken(token) {
+  return Boolean(token.meta?.label || token.meta?.referenceDerived);
 }
 
-function isReferenceExpandedToken(token, state, budgetState) {
-  if (token.meta?.label) {
-    return true;
+function firstUrlSourceIsReference(tokens) {
+  for (const token of tokens) {
+    if (token.type === "link_open") {
+      if (token.attrGet("href")) {
+        return isReferenceExpandedToken(token);
+      }
+    } else if (token.type === "text") {
+      return false;
+    }
   }
-
-  if (token.type === "link_open" && token.attrGet("data-bbcode") === "true") {
-    return getBbcodeReferenceHrefs(state, budgetState).has(
-      token.attrGet("href")
-    );
-  }
-
   return false;
+}
+
+function trackBbcodeUrlReferenceProvenance(engine) {
+  const urlRuleInfo = engine.inline.bbcode?.ruler.getRuleForTag("url");
+  if (!urlRuleInfo?.rule?.replace) {
+    return;
+  }
+
+  const originalInlineParse = engine.inline.parse.bind(engine.inline);
+  let captureUrlTokens = null;
+
+  engine.inline.parse = function (src, md, env, outTokens) {
+    const capture = captureUrlTokens;
+    captureUrlTokens = null;
+    originalInlineParse(src, md, env, outTokens);
+    if (capture) {
+      capture(outTokens);
+    }
+  };
+
+  const originalReplace = urlRuleInfo.rule.replace;
+  urlRuleInfo.rule = {
+    ...urlRuleInfo.rule,
+    replace(state, tagInfo, content) {
+      if (tagInfo.attrs["_default"] || !state.env?.references) {
+        return originalReplace.call(this, state, tagInfo, content);
+      }
+
+      const startLength = state.tokens.length;
+      const previousCapture = captureUrlTokens;
+      let inheritedReference = false;
+
+      captureUrlTokens = (tokens) => {
+        inheritedReference = firstUrlSourceIsReference(tokens);
+      };
+
+      let result;
+      try {
+        result = originalReplace.call(this, state, tagInfo, content);
+      } finally {
+        captureUrlTokens = previousCapture;
+      }
+
+      if (result && inheritedReference) {
+        for (let i = startLength; i < state.tokens.length; i++) {
+          if (state.tokens[i].type === "link_open") {
+            state.tokens[i].meta = {
+              ...(state.tokens[i].meta || {}),
+              referenceDerived: true,
+            };
+            break;
+          }
+        }
+      }
+
+      return result;
+    },
+  };
 }
 
 function findMatchingLinkClose(tokens, openIndex) {
@@ -526,7 +555,7 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
 
     if (
       (token.type === "link_open" || token.type === "image") &&
-      isReferenceExpandedToken(token, state, budgetState)
+      isReferenceExpandedToken(token)
     ) {
       const cost = referenceAttributeLength(token);
       if (cost > budgetState.remaining) {
@@ -557,7 +586,6 @@ function limitReferenceExpansion(state) {
 
   const budgetState = {
     remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
-    bbcodeReferenceHrefs: null,
   };
 
   limitReferenceExpansionInTokens(state.tokens, state, budgetState);
