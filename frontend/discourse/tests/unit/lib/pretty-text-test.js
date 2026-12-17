@@ -2332,6 +2332,66 @@ var bar = 'bar';
     assert.false(goHeart.includes('title=":heart:"'));
 
     assert.strictEqual(htmlAnchorEngine.cook("a b b :heart:"), "<p>X Y</p>");
+
+    const linkCapOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new book)(?=\\W|$)": {
+            word: "new book",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(book)(?=\\W|$)": {
+            word: "book",
+            replacement: "https://example.com/books",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const splitBooks = `${Array(60).fill("book").join(" ")} new book ${Array(60)
+      .fill("book")
+      .join(" ")} :heart:`;
+    const cookedSplitBooks = linkCapOverlapEngine.cook(splitBooks);
+    assert.strictEqual(
+      cookedSplitBooks.match(/href="https:\/\/example\.com\/books"/g)?.length,
+      100
+    );
+    assert.true(cookedSplitBooks.includes(" NYC "));
+
+    const partialCutOverlapEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        watchedWordsReplace: {
+          "(very big)": {
+            word: "very big",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(big news :heart|news :heart: :smile:)": {
+            word: "big news :heart|news :heart: :smile:",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedPartialOverlap = partialCutOverlapEngine.cook(
+      "very big news :heart: :smile:"
+    );
+    assert.strictEqual(
+      cookedPartialOverlap.match(/title=":tada:"/g)?.length,
+      1
+    );
+    assert.strictEqual(
+      cookedPartialOverlap.match(/title=":rocket:"/g)?.length,
+      1
+    );
+    assert.false(cookedPartialOverlap.includes("news"));
   });
 
   test("watched words replace with bad regex", function (assert) {
