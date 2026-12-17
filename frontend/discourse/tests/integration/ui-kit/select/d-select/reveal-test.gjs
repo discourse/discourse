@@ -14,7 +14,6 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   EngineProbe,
   probedEngine,
@@ -1181,7 +1180,10 @@ module(
         );
         await click(".d-select__trigger");
 
-        dSelect().search("on", { settle: false });
+        // Dispatched raw: `fillIn` awaits `settled()`, which would wait out the debounce.
+        const input = find(".d-select__filter");
+        input.value = "on";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         await rerender();
         await new Promise((resolve) => setTimeout(resolve, 0));
         await rerender();
@@ -1200,7 +1202,8 @@ module(
           `${name}: it is sent once the debounce ends`
         );
 
-        dSelect().search("", { settle: false });
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
 
         assert.strictEqual(
           filters.at(-1),
@@ -1232,7 +1235,10 @@ module(
       );
       await click(".d-select__trigger");
 
-      dSelect().search("tw", { settle: false });
+      // Dispatched raw: `fillIn` awaits `settled()`, which would wait out any debounce.
+      const input = find(".d-select__filter");
+      input.value = "tw";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
       assert.true(filters.includes("tw"), "the query is asked at once");
 
       await rerender();

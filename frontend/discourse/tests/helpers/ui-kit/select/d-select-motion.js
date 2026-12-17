@@ -4,20 +4,17 @@ import { find, findAll, getRootElement, waitUntil } from "@ember/test-helpers";
  * Turns the select's motion on, slowed so far that an exit never ends on its own during a test.
  * The tests' stylesheet turns it off on the root; pair this with `normalMotion` in a `finally`.
  */
-export function slowMotion(): void {
-  (getRootElement() as HTMLElement).style.setProperty(
-    "--d-select-motion",
-    "1000"
-  );
+export function slowMotion() {
+  getRootElement().style.setProperty("--d-select-motion", "1000");
 }
 
 /** Gives the root back the tests' motion, which is off. */
-export function normalMotion(): void {
-  (getRootElement() as HTMLElement).style.removeProperty("--d-select-motion");
+export function normalMotion() {
+  getRootElement().style.removeProperty("--d-select-motion");
 }
 
 /** Ends every running exit at once, then waits for the select to drop what was exiting. */
-export async function finishExits(): Promise<void> {
+export async function finishExits() {
   findAll(".--exiting").forEach((element) =>
     element.getAnimations().forEach((animation) => animation.finish())
   );
@@ -28,17 +25,16 @@ export async function finishExits(): Promise<void> {
  * Lifts the test page's rule that turns every transition off, so the stylesheet's own
  * transitions run. Returns a function that puts the rule back; call it in a `finally`.
  */
-export function allowTransitions(): () => number {
-  for (const sheet of Array.from(document.styleSheets)) {
-    let rules: CSSRuleList;
+export function allowTransitions() {
+  for (const sheet of document.styleSheets) {
+    let rules;
     try {
       rules = sheet.cssRules;
     } catch {
       continue;
     }
     for (let index = 0; index < rules.length; index++) {
-      // Rules other than style rules have no selector, so the first check skips them.
-      const rule = rules[index] as CSSStyleRule;
+      const rule = rules[index];
       if (
         rule.selectorText === "#ember-testing *" &&
         rule.style.getPropertyValue("transition") === "none"
@@ -53,9 +49,9 @@ export function allowTransitions(): () => number {
 }
 
 /** Ends the element's running transitions at once. */
-export function finishTransitions(element: Element): void {
+export function finishTransitions(element) {
   element
     .getAnimations()
-    .filter((animation) => (animation as CSSTransition).transitionProperty)
+    .filter((animation) => animation.transitionProperty)
     .forEach((animation) => animation.finish());
 }

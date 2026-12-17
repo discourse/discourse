@@ -395,9 +395,7 @@ interface DVirtualListSignature<T> {
  * element that carries `@role`/`...attributes` and is the sizer (`height` = the
  * full total) — whose rows are direct children, each absolutely positioned to its
  * virtual offset. The component owns the tracked window (`_virtualItems`); the
- * modifier owns the engine and pushes state in through `onState`. The sizer's
- * `data-item-count` is the length of `@items`, so a test can compare it with the
- * mounted rows to tell whether windowing left any out.
+ * modifier owns the engine and pushes state in through `onState`.
  *
  * The consumer must give the outer viewport a nonzero height. Without one,
  * windowing has no visible area and renders no rows.
@@ -759,7 +757,6 @@ export default class DVirtualList<T> extends Component<
         <Container
           class="d-virtual-list__sizer"
           ...attributes
-          data-item-count={{@items.length}}
           role={{@role}}
           {{this.sizeContainer}}
         >

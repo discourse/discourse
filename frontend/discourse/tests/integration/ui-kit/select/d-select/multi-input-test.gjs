@@ -11,7 +11,8 @@ import {
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
+import A11yLiveRegions from "discourse/components/a11y/live-regions";
+import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DSelect from "discourse/ui-kit/select/d-select";
 
@@ -52,6 +53,15 @@ class MultiHost extends Component {
 const TRIGGER_INPUT = ".d-select__trigger [role='combobox']";
 
 /** Renders an empty MultiHost beside the live regions. */
+function renderWithLiveRegions() {
+  return render(
+    <template>
+      <MultiHost />
+      <A11yLiveRegions />
+    </template>
+  );
+}
+
 module(
   "Integration | ui-kit | select | DSelect | multi input",
   function (hooks) {
@@ -183,30 +193,26 @@ module(
     });
 
     test("adding announces 'Added <label>' politely with no trailing result count", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
-      await render(<template><MultiHost /></template>);
+      disableClearA11yAnnouncementsInTests();
+
+      await renderWithLiveRegions();
 
       assert.dom(TRIGGER_INPUT).exists("inline input is present");
       await fillIn(TRIGGER_INPUT, "ban");
-      announce.resetHistory();
       await click("[role='option']");
 
-      assert.deepEqual(
-        announce.args.map(([text]) => text),
-        ["Added Banana"],
-        "the add is announced without a trailing result count"
-      );
+      assert
+        .dom("#a11y-announcements-polite")
+        .hasText(
+          "Added Banana",
+          "the add is announced without a trailing result count"
+        );
     });
 
     test("a query made after an add still reports its outcome", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
-      await render(<template><MultiHost /></template>);
+      disableClearA11yAnnouncementsInTests();
+
+      await renderWithLiveRegions();
 
       assert.dom(TRIGGER_INPUT).exists("inline input is present");
       await triggerKeyEvent(TRIGGER_INPUT, "keydown", "ArrowDown");
@@ -215,18 +221,18 @@ module(
       // Only an empty result announces unconditionally; a match would speak through its row.
       await fillIn(TRIGGER_INPUT, "zzzz");
 
-      assert.true(
-        announce.calledWithMatch("No results"),
-        "a genuine post-add filter still reports its outcome"
-      );
+      assert
+        .dom("#a11y-announcements-polite")
+        .includesText(
+          "No results",
+          "a genuine post-add filter still reports its outcome"
+        );
     });
 
     test("a suppressed count still records last-known, so a later genuine search is announced", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
-      await render(<template><MultiHost /></template>);
+      disableClearA11yAnnouncementsInTests();
+
+      await renderWithLiveRegions();
 
       assert.dom(TRIGGER_INPUT).exists("inline input is present");
       await fillIn(TRIGGER_INPUT, "ban");
@@ -234,13 +240,14 @@ module(
       await click("[role='option']");
 
       // Unless the suppressed count was recorded, this would read as a repeat and be swallowed.
-      announce.resetHistory();
       await fillIn(TRIGGER_INPUT, "ban");
 
-      assert.true(
-        announce.calledWithMatch("result"),
-        "the repeated genuine search re-announces its count (suppress did not go stale)"
-      );
+      assert
+        .dom("#a11y-announcements-polite")
+        .includesText(
+          "result",
+          "the repeated genuine search re-announces its count (suppress did not go stale)"
+        );
     });
 
     const REMOVE = ".d-select__chip-remove";

@@ -8,6 +8,7 @@ import {
   find,
   findAll,
   render,
+  settled,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -16,7 +17,6 @@ import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
   ITEMS,
   MultiLimitsHost,
@@ -1332,6 +1332,19 @@ module(
   }
 );
 
+/** Dispatches a cancellable native paste without waiting for pending parser work. */
+function pasteBulk(text, selector = "input[role='combobox']") {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", text);
+  const event = new ClipboardEvent("paste", {
+    clipboardData,
+    bubbles: true,
+    cancelable: true,
+  });
+  find(selector).dispatchEvent(event);
+  return event;
+}
+
 module(
   "Integration | ui-kit | select | DSelect | bulk add and paste",
   function (hooks) {
@@ -1357,7 +1370,7 @@ module(
       );
       await click(".d-select");
       await fillIn("input.d-select__filter", "query");
-      const typed = dSelect().paste("one|two", { settle: false });
+      const typed = pasteBulk("one|two", "input.d-select__filter");
       assert.false(
         typed.defaultPrevented,
         "the browser pastes into the search"
@@ -1365,7 +1378,8 @@ module(
       assert.true(parsePaste.notCalled, "the parser isn't asked");
 
       await fillIn("input.d-select__filter", "");
-      const event = await dSelect().paste("one|two");
+      const event = pasteBulk("one|two", "input.d-select__filter");
+      await settled();
       assert.true(event.defaultPrevented, "mobile paste is consumed");
       assert.strictEqual(onChange.callCount, 1, "the batch emits once");
       const [text, context] = parsePaste.firstCall.args;
@@ -1400,7 +1414,8 @@ module(
       );
       await click("input[role='combobox']");
       announce.resetHistory();
-      await dSelect().paste("one|two|three");
+      pasteBulk("one|two|three");
+      await settled();
       assert.strictEqual(announce.callCount, 1, "only one announcement");
       const [message, priority] = announce.firstCall.args;
       assert.true(message.includes("1 added"), "the addition count is spoken");
@@ -1433,7 +1448,8 @@ module(
       );
       await click("input[role='combobox']");
       announce.resetHistory();
-      await dSelect().paste("one|two");
+      pasteBulk("one|two");
+      await settled();
 
       assert.true(onChange.notCalled, "nothing is added");
       assert.deepEqual(
@@ -1460,7 +1476,8 @@ module(
       );
       await click("input[role='combobox']");
       announce.resetHistory();
-      await dSelect().paste("one|two");
+      pasteBulk("one|two");
+      await settled();
 
       const [message] = announce.lastCall?.args ?? [];
       assert.true(

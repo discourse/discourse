@@ -17,7 +17,9 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import { forceMobile } from "discourse/lib/mobile";
+import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
@@ -828,6 +830,7 @@ module(
           />
         </template>
       );
+      await dSelect().open();
       await dSelect().select("1-a");
 
       assert.dom(".d-select__panel").exists("the panel stays open");
@@ -933,10 +936,7 @@ module(
     });
 
     test("a context reload while open announces the new list", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
+      disableClearA11yAnnouncementsInTests();
       const state = contextState();
       const load = (filter, opts) =>
         opts.context.categoryId === 1
@@ -945,6 +945,7 @@ module(
 
       await render(
         <template>
+          <A11yLiveRegions />
           <DSelect
             @load={{load}}
             @loadContext={{hash categoryId=state.categoryId}}
@@ -954,14 +955,12 @@ module(
       );
       await dSelect().open();
 
-      announce.resetHistory();
       state.categoryId = 2;
       await settled();
 
-      assert.true(
-        announce.calledWith("3 results"),
-        "the same query, reloaded, is counted again"
-      );
+      assert
+        .dom("#a11y-announcements-polite")
+        .hasText("3 results", "the same query, reloaded, is counted again");
     });
   }
 );
@@ -978,16 +977,23 @@ function pressEnter(selector) {
 }
 
 /** Waits for the polite region to say something, without settling. */
+async function politeIncludes(text) {
+  await waitUntil(
+    () =>
+      document
+        .querySelector("#a11y-announcements-polite")
+        ?.textContent.includes(text),
+    { timeout: 3000, timeoutMessage: `polite region never said "${text}"` }
+  );
+}
+
 module(
   "Integration | ui-kit | select | DSelect | Enter while loading",
   function (hooks) {
     setupRenderingTest(hooks);
 
     test("Enter during a pending query selects nothing and says so", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
+      disableClearA11yAnnouncementsInTests();
       const pending = deferred();
       const onChange = sinon.spy();
       const asked = [];
@@ -1002,7 +1008,10 @@ module(
       };
 
       await render(
-        <template><DSelect @load={{load}} @onChange={{onChange}} /></template>
+        <template>
+          <A11yLiveRegions />
+          <DSelect @load={{load}} @onChange={{onChange}} />
+        </template>
       );
       await click("[role='combobox']");
       const typing = fillIn("[role='combobox']", "ba");
@@ -1013,11 +1022,10 @@ module(
         pressEnter("[role='combobox']");
 
         assert.true(onChange.notCalled, "a retained row is never selected");
-        await waitUntil(() => announce.calledWithMatch("Still loading"));
-        assert.true(
-          announce.calledWithMatch("Still loading"),
-          "the held Enter is announced"
-        );
+        await politeIncludes("Still loading");
+        assert
+          .dom("#a11y-announcements-polite")
+          .includesText("Still loading", "the held Enter is announced");
       } finally {
         pending.resolve([{ id: 3, name: "Bacon" }]);
         await typing;
@@ -1034,10 +1042,7 @@ module(
     });
 
     test("the button variant's filter holds Enter while loading", async function (assert) {
-      const announce = sinon.stub(
-        this.owner.lookup("service:a11y"),
-        "announce"
-      );
+      disableClearA11yAnnouncementsInTests();
       const pending = deferred();
       const onChange = sinon.spy();
       const asked = [];
@@ -1048,6 +1053,7 @@ module(
 
       await render(
         <template>
+          <A11yLiveRegions />
           <DSelect @load={{load}} @onChange={{onChange}} @variant="button" />
         </template>
       );
@@ -1057,11 +1063,10 @@ module(
         await waitUntil(() => asked.includes("ba"));
         pressEnter(".d-select__filter");
         assert.true(onChange.notCalled, "nothing is picked");
-        await waitUntil(() => announce.calledWithMatch("Still loading"));
-        assert.true(
-          announce.calledWithMatch("Still loading"),
-          "the held Enter is announced"
-        );
+        await politeIncludes("Still loading");
+        assert
+          .dom("#a11y-announcements-polite")
+          .includesText("Still loading", "the held Enter is announced");
       } finally {
         pending.resolve([]);
         await typing;
@@ -1084,6 +1089,11 @@ module(
         const gate = deferred();
         pending.push(gate);
         return gate.promise;
+      };
+      const type = (text) => {
+        const field = find("[role='combobox']");
+        field.value = text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
       };
       // Reads before the loading feedback, which tests shorten to a few milliseconds, would
       // replace the rows anyway.
@@ -1113,7 +1123,7 @@ module(
           timeout: 3000,
           timeoutMessage: "the context change never re-queried",
         });
-        dSelect().search("1", { settle: false });
+        type("1");
         await beforeFeedback();
 
         assert.false(
@@ -1125,7 +1135,7 @@ module(
           ?.click();
         assert.true(onChange.notCalled, "nor can one be clicked");
 
-        dSelect().search("", { settle: false });
+        type("");
         await beforeFeedback();
         assert.false(
           optionLabels().some((label) => label.startsWith("Cat 1")),
@@ -1133,7 +1143,7 @@ module(
         );
 
         await answerPending();
-        dSelect().search("2", { settle: false });
+        type("2");
         await beforeFeedback();
         assert.deepEqual(
           optionLabels(),
@@ -1248,10 +1258,7 @@ module(
 
     for (const list of [false, true]) {
       test(`Enter before the first page lands says it is still loading${list ? ", also in DSelectList" : ""}`, async function (assert) {
-        const announce = sinon.stub(
-          this.owner.lookup("service:a11y"),
-          "announce"
-        );
+        disableClearA11yAnnouncementsInTests();
         const pending = deferred();
         const onChange = sinon.spy();
         const load = () => pending.promise;
@@ -1259,6 +1266,7 @@ module(
         // DSelectList loads as it renders, so neither waits for the held page here.
         const rendering = render(
           <template>
+            <A11yLiveRegions />
             {{#if list}}
               <DSelectList
                 @load={{load}}
@@ -1277,11 +1285,10 @@ module(
           await waitUntil(() => find(".d-select__listbox.--loading"));
           pressEnter(input);
           assert.true(onChange.notCalled);
-          await waitUntil(() => announce.calledWithMatch("Still loading"));
-          assert.true(
-            announce.calledWithMatch("Still loading"),
-            "even with no row to hold"
-          );
+          await politeIncludes("Still loading");
+          assert
+            .dom("#a11y-announcements-polite")
+            .includesText("Still loading", "even with no row to hold");
         } finally {
           pending.resolve([{ id: 1, name: "Apple" }]);
           await rendering;

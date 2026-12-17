@@ -233,7 +233,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
   <template>
     <div
       class="d-select --list"
-      data-identifier={{@identifier}}
       data-select-id={{this.listboxId}}
       data-selection-removal={{if this.multiple "panel-chips"}}
       ...attributes

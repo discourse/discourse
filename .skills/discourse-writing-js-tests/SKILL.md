@@ -137,11 +137,8 @@ module("Integration | Component | BookmarkIcon", function (hooks) {
   is a plain `let`. Keep a class when it also holds callbacks or untracked state. For
   `trackedObject` models and the traps (the decorator overload, equal-value writes), see
   `docs/developer-guides/docs/03-code-internals/33-component-tests.md`.
-- Use the widget helpers rather than poking the DOM directly: `dSelect()` and
-  `assert.dSelect()` for `DSelect` and `DSelectList` (see "Testing" in
-  `docs/developer-guides/docs/03-code-internals/34-select.md`),
-  `discourse/tests/helpers/select-kit-helper` for select-kit, and
-  `discourse/tests/helpers/form-kit-helper` for FormKit.
+- For select-kit and FormKit widgets, use `discourse/tests/helpers/select-kit-helper` and
+  `discourse/tests/helpers/form-kit-helper` rather than poking the DOM directly.
 
 ## Acceptance tests (`acceptance`)
 

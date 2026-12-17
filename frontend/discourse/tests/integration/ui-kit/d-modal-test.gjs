@@ -19,7 +19,6 @@ import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape
 import noop from "discourse/helpers/noop";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -60,12 +59,13 @@ module("Integration | ui-kit | DModal", function (hooks) {
       </template>
     );
 
-    const second = dSelect(".second-select");
-    await click(second.combobox());
+    await click(".second-select .d-select__input");
 
-    assert
-      .dom(second.combobox())
-      .isFocused("focus stays on the select that was opened");
+    assert.strictEqual(
+      document.activeElement,
+      find(".second-select .d-select__input"),
+      "focus stays on the select that was opened"
+    );
     assert
       .dom(".second-select")
       .hasAttribute("aria-expanded", "true", "the second select opened");
@@ -1013,9 +1013,8 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
 
-      const select = dSelect();
-      await select.search("app");
-      await select.press("Enter");
+      await fillIn("[role='combobox']", "app");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
       assert.deepEqual(
         this.selected,
@@ -1048,7 +1047,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      await dSelect().open();
+      await click(".d-select__trigger");
       await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
       assert.dom(document.activeElement).hasAttribute("role", "option");
 
@@ -1076,9 +1075,8 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
 
-      const select = dSelect();
-      await select.focus();
-      await select.press("Enter");
+      await focus("[role='combobox']");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
       // A closed typeahead is a text field with no use for Enter, so the modal keeps
       // the key, as it does for any text field.
@@ -1108,11 +1106,12 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
 
-      const select = dSelect();
-      await select.focus();
-      await select.press("Enter");
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
 
-      assert.dSelect(select).isOpen("Enter opens the list");
+      assert
+        .dom(".d-select__trigger")
+        .hasAttribute("aria-expanded", "true", "Enter opens the list");
       assert.false(this.actionCalled, "the modal does not submit");
     });
 
@@ -1138,10 +1137,9 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
 
-      const select = dSelect();
-      await select.focus();
-      await select.press("ArrowDown");
-      await select.press("Enter");
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
 
       assert.deepEqual(this.selected, [1], "Enter picks the active option");
       assert.false(this.actionCalled, "the modal does not submit as well");
@@ -1169,10 +1167,10 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
 
-      const select = dSelect();
-      await select.search("app");
-      await select.press("ArrowDown");
-      await select.press("Enter");
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "app");
+      await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__filter", "keydown", "Enter");
 
       assert.deepEqual(this.selected, [1], "Enter picks the option");
       assert.false(this.actionCalled, "the modal does not submit as well");
@@ -1360,10 +1358,10 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      const list = dSelect(".d-select.--list");
+      const search = ".d-select.--list input[type='search']";
 
-      await list.focus();
-      await list.press("Enter");
+      await focus(search);
+      await triggerKeyEvent(search, "keydown", "Enter");
 
       assert.false(submitted, "Enter does not submit the modal");
     });
@@ -1387,25 +1385,23 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      const list = dSelect(".d-select.--list");
+      const search = ".d-select.--list input[type='search']";
 
-      await list.search("zzz");
-      await list.press("Enter");
+      await fillIn(search, "zzz");
+      await triggerKeyEvent(search, "keydown", "Enter");
       assert.false(submitted, "Enter with no results does not submit");
 
-      await list.press("Escape");
-      assert
-        .dom(list.searchField())
-        .hasValue("", "Escape clears a query with no results");
+      await triggerKeyEvent(search, "keydown", "Escape");
+      assert.dom(search).hasValue("", "Escape clears a query with no results");
       assert.strictEqual(this.closed, 0, "and the modal stays open");
 
-      await list.search("app");
-      await list.press("Escape");
+      await fillIn(search, "app");
+      await triggerKeyEvent(search, "keydown", "Escape");
 
-      assert.dom(list.searchField()).hasValue("", "the query is cleared");
+      assert.dom(search).hasValue("", "the query is cleared");
       assert.strictEqual(this.closed, 0, "the modal stays open");
 
-      await list.press("Escape");
+      await triggerKeyEvent(search, "keydown", "Escape");
 
       assert.strictEqual(
         this.closed,
@@ -1484,10 +1480,9 @@ module("Integration | ui-kit | DModal", function (hooks) {
         </template>
       );
       await focus(".note");
-      const select = dSelect(".d-select");
-      await select.open();
+      await click(".d-select");
 
-      assert.strictEqual(select.options().length, 2);
+      assert.dom("[role='option']").exists({ count: 2 });
       assert.strictEqual(note.value, held, "leaving it writes nothing");
     });
   }

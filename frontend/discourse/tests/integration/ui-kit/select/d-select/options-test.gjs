@@ -19,6 +19,20 @@ import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 
+/** Dispatches a real paste so parsing and selection use the same public input path. */
+function paste(text) {
+  const data = new DataTransfer();
+  data.setData("text", text);
+  data.setData("text/plain", text);
+  const event = new ClipboardEvent("paste", {
+    clipboardData: data,
+    bubbles: true,
+    cancelable: true,
+  });
+  find("[role='combobox']").dispatchEvent(event);
+  return event;
+}
+
 module("Integration | ui-kit | select | DSelect | options", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -721,9 +735,10 @@ module("Integration | ui-kit | select | DSelect | options", function (hooks) {
       </template>
     );
     await dSelect().open();
-    const event = await dSelect().paste(
+    const event = paste(
       [apple, pear, plum, cherry].map((fruit) => fruit.name).join("|")
     );
+    await settled();
 
     const expected = [apple, cherry];
     assert.true(event.defaultPrevented, "the multi-name paste is consumed");

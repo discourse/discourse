@@ -1786,14 +1786,20 @@ module(
           .map((call) => call.args[0])
           .filter((message) => message.startsWith("Keep typing"));
 
+      function typeNow(value) {
+        const input = find("[role='combobox']");
+        input.value = value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
       test("is spoken once typing settles, with the count it settled on", async function (assert) {
         await render(
           <template><DSelect @minChars={{4}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
+        typeNow("a");
         await rerender();
-        dSelect().search("ab", { settle: false });
+        typeNow("ab");
         await settled();
 
         assert.deepEqual(hints(), ["Keep typing 2 more characters…"]);
@@ -1804,9 +1810,9 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
+        typeNow("a");
         await rerender();
-        dSelect().search("app", { settle: false });
+        typeNow("app");
         await settled();
 
         assert.deepEqual(hints(), [], "the query reached the minimum");
@@ -1815,7 +1821,7 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        dSelect().search("a", { settle: false });
+        typeNow("a");
         await rerender();
         assert.dom(".d-select__min-chars").exists("the hint is showing");
         await dSelect(".d-select").close();
