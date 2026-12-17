@@ -100,7 +100,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await render(<template><DDateInput @date={{date.value}} /></template>);
     assert.dom(".date-picker").hasValue("2019-01-29");
 
-    date.value = "monday";
+    date.value = moment.invalid();
     await rerender();
     assert.dom(".date-picker").hasNoValue().doesNotHaveClass("--has-value");
 
