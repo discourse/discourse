@@ -33,10 +33,17 @@ class DbHelper
 
     return if text_columns.empty?
 
+    qualifier = ->(column_name, column_qualifier) do
+      column_qualifier ? %|"#{column_qualifier}"."#{column_name}"| : %|"#{column_name}"|
+    end
+
     transforms = {
-      replacement: ->(column_name) { %|REPLACE("#{column_name}", :from, :to)| },
-      condition: ->(column_name) do
-        %|"#{column_name}" IS NOT NULL AND "#{column_name}" LIKE :pattern|
+      replacement: ->(column_name, column_qualifier = nil) do
+        %|REPLACE(#{qualifier.call(column_name, column_qualifier)}, :from, :to)|
+      end,
+      condition: ->(column_name, column_qualifier = nil) do
+        qual = qualifier.call(column_name, column_qualifier)
+        %|#{qual} IS NOT NULL AND #{qual} LIKE :pattern|
       end,
     }
 
@@ -47,6 +54,9 @@ class DbHelper
     }
 
     text_columns.each do |table, columns|
+      deduped = deduplicate_unique_index_collisions(table, columns, transforms, query_params)
+      puts "unique_duplicates_deduplicated #{table}=#{deduped}" if verbose && deduped > 0
+
       query_parts =
         build_transform_query_parts(table, columns, skip_max_length_violations, transforms)
 
@@ -145,6 +155,64 @@ class DbHelper
     Theme.expire_site_cache!
     SiteIconManager.ensure_optimized!
     ApplicationLayoutPreloader.banner_json_cache.clear
+  end
+
+  # REPLACE() transforms can produce a value that already exists in another
+  # row under a UNIQUE index. A rebranded site whose chat message links both
+  # the old and the new domain is the canonical case: remapping the old URL
+  # onto the new one collides with the row that already carries it, the
+  # raised PG::UniqueViolation aborts the whole remap, and the customer's
+  # domain change silently never completes. Colliding stale rows are deleted
+  # first; the pre-existing row is the surviving copy of the data.
+  #
+  # Scope is btree unique indexes built by add_index or a UNIQUE constraint
+  # (pg_constraint-backed or not). Skipped: primary keys (never text),
+  # expression keys (their predicate columns cannot be compared here), and
+  # partial indexes (their WHERE predicates cannot be reproduced, and rows
+  # they constrain cannot block the plain UPDATE either, so leaving them
+  # untouched stays the safe direction).
+  def self.deduplicate_unique_index_collisions(table, columns, transforms, params)
+    index_rows = DB.query(<<~SQL, table: table)
+        SELECT ic.relname AS index_name, a.attname::text AS column_name
+          FROM pg_index i
+          JOIN pg_class tc ON tc.oid = i.indrelid
+          JOIN pg_class ic ON ic.oid = i.indexrelid
+          JOIN pg_am am ON am.oid = ic.relam AND am.amname = 'btree'
+          JOIN pg_namespace n ON n.oid = tc.relnamespace AND n.nspname = 'public'
+          JOIN unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
+          JOIN pg_attribute a ON a.attrelid = tc.oid AND a.attnum = k.attnum
+         WHERE i.indisunique
+           AND NOT i.indisprimary
+           AND i.indpred IS NULL
+           AND NOT (0 = ANY (i.indkey))
+           AND tc.relname = :table
+         ORDER BY ic.relname, k.ord
+      SQL
+    return 0 if index_rows.empty?
+
+    column_names = columns.map { |c| c[:name] }
+    deleted = 0
+
+    index_rows
+      .group_by(&:index_name)
+      .each_value do |index_columns|
+        cols = index_columns.map(&:column_name)
+        (column_names & cols).each do |col|
+          other_preds = (cols - [col]).map { |other| %|b."#{other}" = a."#{other}"| }.join(" AND ")
+          other_preds = "TRUE" if other_preds.empty?
+
+          deleted += DB.exec(<<~SQL, params)
+            DELETE FROM "#{table}" a
+             USING "#{table}" b
+             WHERE #{transforms[:condition].call(col, "a")}
+               AND NOT (#{transforms[:condition].call(col, "b")})
+               AND #{other_preds}
+               AND b."#{col}" = #{transforms[:replacement].call(col, "a")}
+          SQL
+        end
+      end
+
+    deleted
   end
 
   def self.find_text_columns(excluded_tables)

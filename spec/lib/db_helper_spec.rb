@@ -27,6 +27,47 @@ RSpec.describe DbHelper do
       expect(badge_attributes.except("query")).to eq(badge.attributes.except("query"))
     end
 
+    context "with unique index collisions" do
+      it "deletes stale rows that would collide instead of aborting the remap" do
+        stale = Fabricate(:custom_emoji, name: "old-domain")
+        existing = Fabricate(:custom_emoji, name: "new-domain")
+        lonely = Fabricate(:custom_emoji, name: "old-domain-two")
+
+        expect { DbHelper.remap("old-domain", "new-domain") }.not_to raise_error
+
+        expect(CustomEmoji.exists?(existing.id)).to eq(true)
+        expect(CustomEmoji.exists?(stale.id)).to eq(false)
+        expect(lonely.reload.name).to eq("new-domain-two")
+      end
+
+      it "merges collisions on multi-column unique indexes" do
+        # Stands in for chat_message_links' UNIQUE (chat_message_id, url),
+        # which belongs to the chat plugin and cannot be used in a core spec.
+        # The name is unique per runner because remap scans every public
+        # table, and parallel spec runners share the database.
+        table = "tmp_remap_uq_#{Process.pid}_#{SecureRandom.hex(4)}"
+        DB.exec("CREATE TABLE #{table} (message_ref integer, url text)")
+        DB.exec("CREATE UNIQUE INDEX #{table}_uq ON #{table} (message_ref, url)")
+        DB.exec(<<~SQL)
+          INSERT INTO #{table}
+          VALUES (1, 'https://old.example.com/'),
+                 (1, 'https://new.example.com/'),
+                 (2, 'https://old.example.com/')
+        SQL
+
+        begin
+          DbHelper.remap("old.example", "new.example")
+
+          rows = DB.query_single("SELECT message_ref || '|' || url FROM #{table} ORDER BY 1")
+          # (1, old) collided with the existing (1, new) after transform and
+          # was deleted; (2, old) had no collision and was renamed.
+          expect(rows).to eq(%w[1|https://new.example.com/ 2|https://new.example.com/])
+        ensure
+          DB.exec("DROP TABLE IF EXISTS #{table}")
+        end
+      end
+    end
+
     it "allows tables to be excluded from scanning" do
       post = Fabricate(:post, cooked: "test")
 
