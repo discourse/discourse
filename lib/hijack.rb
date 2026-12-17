@@ -6,7 +6,7 @@ require "method_profiler"
 # For cases where we are making remote calls like onebox or proxying files and so on this helps
 # free up a unicorn worker while the remote IO is happening
 module Hijack
-  def hijack(info: nil, &blk)
+  def hijack(info: nil, user_id: current_user&.id, &blk)
     controller_class = self.class
 
     if hijack = request.env["rack.hijack"]
@@ -33,7 +33,7 @@ module Hijack
         Scheduler::Defer.later(
           "hijack #{params["controller"]} #{params["action"]} #{info}",
           force: false,
-          current_user: current_user&.id,
+          current_user: user_id,
           &scheduled.method(:resolve)
         )
       rescue WorkQueue::WorkQueueFull
