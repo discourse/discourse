@@ -69,6 +69,8 @@ en:
             sentiment_analysis:
               settings:
                 name: Settings
+              report:
+                name: Report
             llms_and_usage:
               models:
                 name: Models

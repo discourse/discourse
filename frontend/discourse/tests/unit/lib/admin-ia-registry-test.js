@@ -291,4 +291,38 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.false(opens("/admin/recent-changes"));
     assert.true(canOpenAdminPage("/admin/recent-changes", { admin: true }));
   });
+
+  test("plugin tabs marked `moderator` (admin_features.yml) reach Moderation", function (assert) {
+    PreloadStore.store("adminFeatures", {
+      features: [
+        {
+          section: "analytics",
+          item: { id: "sentiment-analysis", icon: "face-smile-beam" },
+          tabs: [
+            { id: "settings" },
+            {
+              id: "report",
+              route: "adminReports.show",
+              routeModels: ["sentiment_analysis"],
+              moderator: true,
+            },
+          ],
+        },
+      ],
+    });
+    const moderator = { admin: false, moderator: true };
+
+    assert.true(
+      findAdminIaSection("moderation", moderator).items.some(
+        (item) => item.shortcut && item.canonicalItem === "sentiment-analysis"
+      )
+    );
+    assert.deepEqual(
+      findAdminIaItem("analytics", "sentiment-analysis", moderator).tabs.map(
+        (tab) => tab.id
+      ),
+      ["report"]
+    );
+    PreloadStore.remove("adminFeatures");
+  });
 });

@@ -27,8 +27,17 @@ function eachTab(sections, callback) {
   }
 }
 
-function owns(tab, name) {
-  return tab.route === name || tab.covers?.includes(name);
+// A tab with route models (a report, a watched words action) owns only the
+// page for those models.
+function owns(tab, route) {
+  if (tab.covers?.includes(route.name)) {
+    return true;
+  }
+  return (
+    tab.route === route.name &&
+    (!tab.routeModels ||
+      tab.routeModels.join("/") === Object.values(route.params ?? {}).join("/"))
+  );
 }
 
 export function featureTabUrl({ section, item, tab }) {
@@ -40,7 +49,7 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
     const found = eachTab(
       sections,
-      (section, item, tab) => owns(tab, route.name) && { section, item, tab }
+      (section, item, tab) => owns(tab, route) && { section, item, tab }
     );
     if (found) {
       return found;

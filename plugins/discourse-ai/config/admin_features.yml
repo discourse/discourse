@@ -29,10 +29,15 @@ features:
   item:
     id: sentiment-analysis
     icon: face-smile-beam
-    current_href: /admin/dashboard/sentiment
+    current_href: /admin/reports/sentiment_analysis
     ai: true
   tabs:
   - id: settings
+  - id: report
+    route: adminReports.show
+    route_models:
+    - sentiment_analysis
+    moderator: true
 - section: ai
   item:
     id: llms-and-usage
@@ -186,7 +191,7 @@ features:
   item:
     id: sentiment-analysis
     icon: face-smile-beam
-    current_href: /admin/dashboard/sentiment
+    current_href: /admin/reports/sentiment_analysis
     shortcut: true
     canonical_item: sentiment-analysis
     canonical_section: analytics

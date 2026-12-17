@@ -2985,7 +2985,8 @@ class _PluginApi {
    * @param {Object} feature.item - `id`, `icon`, the `plugin` id whose admin
    * pages the feature covers, and optionally `name`, `description`,
    * `toggleSetting` (the setting that switches it on), `isNew`, `ai`.
-   * @param {Object[]} feature.tabs - `id`, optionally `name`, `moderator`,
+   * @param {Object[]} feature.tabs - `id`, optionally `name`, `moderator`
+   * (moderators can use the tab; the feature then shows in Moderation),
    * `toggleSetting`, and either `settings` (names, or `{ common, advanced,
    * legacy }`) or a `route` (with `routeModels`, `covers`) or `href`.
    */

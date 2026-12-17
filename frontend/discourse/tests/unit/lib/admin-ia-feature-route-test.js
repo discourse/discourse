@@ -129,4 +129,19 @@ module("Unit | Lib | admin IA feature route", function () {
       assert.true(tabs.includes(page.tab), page.tab);
     }
   });
+
+  test("a tab with route models owns only those pages", function (assert) {
+    const tabOf = (name, params) =>
+      featureTabForRoute(route(name, params, route("adminWatchedWords")))?.tab
+        .id;
+
+    assert.strictEqual(
+      tabOf("adminWatchedWords.action", { action_id: "censor" }),
+      "censor"
+    );
+    assert.strictEqual(
+      tabOf("adminWatchedWords.action", { action_id: "block" }),
+      "block"
+    );
+  });
 });
