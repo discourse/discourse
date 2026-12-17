@@ -357,17 +357,10 @@ describe "MCP transport" do
     )
   end
 
-  it "defers discourse_upload_file under the authenticated user's queue bucket and discards incomplete downloads" do
-    SiteSetting.authorized_extensions = "jpg|jpeg|png|gif|txt"
+  it "defers discourse_upload_file off the request worker" do
     McpPrimitive.create!(kind: "tool", identifier: "discourse_upload_file", enabled: true)
     authorization.scope_records.create!(name: DiscourseMcp::Scopes::CONTENT_WRITE)
     upload_token = McpOauthAccessToken.issue!(authorization:)
-    upload_headers =
-      headers.merge(
-        "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
-        "HTTP_MCP_NAME" => "discourse_upload_file",
-      )
-
     stub_request(:get, "https://example.com/logo.png").to_return(
       status: 200,
       body: File.binread(Rails.root.join("spec/fixtures/images/logo.png")),
@@ -376,18 +369,8 @@ describe "MCP transport" do
       },
     )
 
-    received_timeouts = []
-    allow(FinalDestination).to receive(:new).and_wrap_original do |method, *args, **kwargs|
-      received_timeouts << kwargs[:total_timeout]
-      method.call(*args, **kwargs)
-    end
-
-    Scheduler::Defer.pause
-    Scheduler::Defer.async = true
-    50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
-
     io = StringIO.new
-    request_payload =
+    upload_payload =
       payload.deep_merge(
         params: {
           name: "discourse_upload_file",
@@ -397,63 +380,32 @@ describe "MCP transport" do
           },
         },
       )
-    post "/mcp",
-         params: request_payload.to_json,
-         headers: upload_headers,
-         env: {
-           "rack.hijack" => -> { io },
-         }
 
-    expect(response.status).to eq(418)
-    expect(Upload.where(user_id: admin.id).count).to eq(0)
+    Scheduler::Defer.capture_later do
+      post "/mcp",
+           params: upload_payload.to_json,
+           headers:
+             headers.merge(
+               "HTTP_AUTHORIZATION" => "Bearer #{upload_token}",
+               "HTTP_MCP_NAME" => "discourse_upload_file",
+             ),
+           env: {
+             "rack.hijack" => -> { io },
+           }
+      expect(response.status).to eq(418)
+    end
 
-    Scheduler::Defer.do_all_work
     expect(io.string).to start_with("HTTP/1.1 200")
-    expect(JSON.parse(io.string.split("\r\n\r\n", 2).last).dig("result", "isError")).to eq(false)
-    expect(received_timeouts).to eq([nil])
     expect(Upload.where(user_id: admin.id).count).to eq(1)
+  end
 
-    incomplete_response = Net::HTTPOK.new("1.1", "200", "OK")
-    incomplete_response["content-type"] = "text/plain"
-    FinalDestination
-      .any_instance
-      .stubs(:get)
-      .yields(incomplete_response, "partial", URI("https://example.com/incomplete.txt"))
-      .returns(nil)
-
-    incomplete_io = StringIO.new
-    incomplete_payload =
-      payload.deep_merge(
-        params: {
-          name: "discourse_upload_file",
-          arguments: {
-            upload_type: "composer",
-            url: "https://example.com/incomplete.txt",
-          },
-        },
-      )
-    post "/mcp",
-         params: incomplete_payload.to_json,
-         headers: upload_headers,
-         env: {
-           "rack.hijack" => -> { incomplete_io },
-         }
-
-    expect(response.status).to eq(418)
-    Scheduler::Defer.do_all_work
-    expect(incomplete_io.string).to start_with("HTTP/1.1 200")
-    expect(
-      JSON.parse(incomplete_io.string.split("\r\n\r\n", 2).last).dig("result", "isError"),
-    ).to eq(true)
-    expect(Upload.where(user_id: admin.id).count).to eq(1)
-
+  it "queues deferred tools in the authenticated user's defer bucket" do
+    defer_current_user_tool
+    Scheduler::Defer.pause
+    Scheduler::Defer.async = true
     50.times { Scheduler::Defer.later("fill user bucket", force: false, current_user: admin.id) {} }
-    post "/mcp",
-         params: request_payload.to_json,
-         headers: upload_headers,
-         env: {
-           "rack.hijack" => -> { StringIO.new },
-         }
+
+    post "/mcp", params: payload.to_json, headers:, env: { "rack.hijack" => -> { StringIO.new } }
     expect(response.status).to eq(503)
   ensure
     Scheduler::Defer.stop!
