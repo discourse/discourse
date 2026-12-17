@@ -12,11 +12,27 @@ import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges"
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
+import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
 </template>;
+
+const watchedWords = (actionKey) => <template>
+  <AdminFeatureWatchedWords @actionKey={{actionKey}} />
+</template>;
+
+const WATCHED_WORD_ACTIONS = [
+  "block",
+  "censor",
+  "require_approval",
+  "flag",
+  "replace",
+  "link",
+  "tag",
+  "silence",
+];
 
 const ADMIN_IA_FORMS = {
   "about-your-site/general": {
@@ -48,6 +64,12 @@ const ADMIN_IA_FORMS = {
   },
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  ...Object.fromEntries(
+    WATCHED_WORD_ACTIONS.map((actionKey) => [
+      `watched-words/${actionKey.replace("_", "-")}`,
+      { component: watchedWords(actionKey), embedsPage: true },
+    ])
+  ),
 };
 
 export function adminIaForm(item, tab) {
