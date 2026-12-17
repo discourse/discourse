@@ -95,5 +95,33 @@ RSpec.describe Chat::Api::ChannelMessagesController do
       expect(response.status).to eq(200)
       expect(response.parsed_body["meta"]).not_to have_key("can_summarize_chat")
     end
+
+    it "includes eligibility when jumping to a date and omits it from pagination" do
+      first_message =
+        channel.chat_messages.create!(
+          user: current_user,
+          message: "First message",
+          created_at: 2.days.ago,
+        )
+      latest_message = channel.chat_messages.create!(user: current_user, message: "Latest message")
+
+      get "/chat/api/channels/#{channel.id}/messages.json",
+          params: {
+            target_date: first_message.created_at.iso8601,
+            direction: "future",
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("meta", "can_summarize_chat")).to eq(true)
+
+      { "past" => latest_message.id, "future" => first_message.id }.each do |direction, target_id|
+        get "/chat/api/channels/#{channel.id}/messages.json",
+            params: {
+              direction:,
+              target_message_id: target_id,
+            }
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["meta"]).not_to have_key("can_summarize_chat")
+      end
+    end
   end
 end

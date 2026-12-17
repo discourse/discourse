@@ -392,7 +392,6 @@ export default class ChatChannel extends Component {
       return;
     }
 
-    this.args.channel.messageListMeta = result.meta;
     // messages held while newer history was unloaded are part of this page
     if (direction === FUTURE && !this.messagesLoader.canLoadMoreFuture) {
       this.paneState.clearPendingMessages();
