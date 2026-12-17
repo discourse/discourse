@@ -12,6 +12,7 @@ import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowe
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
+import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
@@ -71,6 +72,10 @@ const ADMIN_IA_FORMS = {
   },
   "logs-and-screening/screened-ips": {
     component: allowedIf(["can_see_ip"], AdminScreenedIpAddresses),
+    embedsPage: true,
+  },
+  "logs-and-screening/staff-actions": {
+    component: AdminFeatureStaffActionLogs,
     embedsPage: true,
   },
   "logs-and-screening/screened-urls": {
