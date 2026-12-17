@@ -28,6 +28,18 @@ class DiscourseVipsWorker
     WARM_OPERATIONS = %w[text gravity flatten pngsave thumbnail sharpen].freeze
     private_constant :WARM_OPERATIONS
 
+    # 96 matches the CSS reference pixel, so SVGs sized in physical units render
+    # at the size browsers give them.
+    SVG_DPI = 96
+
+    # Before libvips 8.19, svgload sized SVGs with `scale * dpi / 72`, so 0.75
+    # only existed to cancel the 96/72 factor and keep renders at the SVG's
+    # nominal size. 8.19 made `dpi=` and `scale=`
+    # independent; the compensation now shrinks every SVG to 75% and must be
+    # dropped.
+    SVG_SCALE = Vips.at_least_libvips?(8, 19) ? 1.0 : 0.75
+    private_constant :SVG_DPI, :SVG_SCALE
+
     SVG_DIMENSIONS_RLIMITS = { cpu_seconds: 1, memory_bytes: 1024 * 1024 * 1024 }.freeze
     private_constant :SVG_DIMENSIONS_RLIMITS
 
@@ -266,7 +278,7 @@ class DiscourseVipsWorker
         block_loaders(allowed: %w[VipsForeignLoadSvg])
         begin
           Vips.concurrency_set(1)
-          image = Vips::Image.svgload(input_path, dpi: 96, scale: 0.75)
+          image = Vips::Image.svgload(input_path, dpi: SVG_DPI, scale: SVG_SCALE)
           [image.width, image.height]
         rescue Vips::Error => error
           raise InvalidImage, error.message
@@ -287,7 +299,7 @@ class DiscourseVipsWorker
 
         block_loaders(allowed: %w[VipsForeignLoadSvg])
         Vips.concurrency_set(1)
-        image = Vips::Image.svgload(input_path, dpi: 96, scale: 0.75)
+        image = Vips::Image.svgload(input_path, dpi: SVG_DPI, scale: SVG_SCALE)
         image.flatten(background: [255, 255, 255]).pngsave(output_path)
         nil
       end
