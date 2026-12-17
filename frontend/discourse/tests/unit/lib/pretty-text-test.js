@@ -2426,6 +2426,100 @@ var bar = 'bar';
       '<p><a href="https://example.org">NYC/yorkshire</a></p>'
     );
 
+    const anchorInactiveLinkEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(great :tada:)(?=\\W|$)": {
+            word: "great :tada:",
+            replacement: "<b>excellent</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(very new)(?=\\W|$)": {
+            word: "very new",
+            replacement: "https://example.com/very-new",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      anchorInactiveLinkEngine.cook(
+        '<a href="https://example.org">very new york</a>'
+      ),
+      '<p><a href="https://example.org">very NYC</a></p>'
+    );
+    assert.strictEqual(
+      anchorInactiveLinkEngine.cook("very great :tada: today"),
+      "<p>very <b>excellent</b> today</p>"
+    );
+
+    const censorAndBoundaryEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}])|(?<=[\\u4E00-\\u9FFF])|(?=[\\u4E00-\\u9FFF]))(red watermelon)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}])|(?=[\\u4E00-\\u9FFF])|(?<=[\\u4E00-\\u9FFF]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(watermelon)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "watermelon",
+              replacement: "X",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "cat",
+              replacement: "X",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(a\\S*)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "a*",
+              replacement: "done",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(xb\\S{0,20}cd :heart:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "xb*cd :heart:",
+              replacement: ":smile:",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("watermelon red watermelon :heart:")
+        .startsWith(`<p>X ${"\u25a0".repeat(14)} <img `)
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("cat catalog :heart:")
+        .startsWith("<p>X catalog <img ")
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook("astronomy :heart: :smile:")
+        .startsWith("<p>done <img ")
+    );
+    assert.true(
+      censorAndBoundaryEngine
+        .cook(`xb${"\u{10400}".repeat(11)}cd :heart:`)
+        .includes('title=":smile:"')
+    );
+
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);

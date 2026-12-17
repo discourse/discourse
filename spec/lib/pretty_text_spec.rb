@@ -2555,6 +2555,54 @@ HTML
       expect(PrettyText.cook("red cat")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
       expect(PrettyText.cook("red dog")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
       expect(PrettyText.cook("bad phrase")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 10}</p>")
+
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red watermelon")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "watermelon",
+        replacement: "X",
+      )
+      expect(PrettyText.cook("watermelon red watermelon")).to eq(
+        "<p>X #{WordWatcher::REPLACEMENT_LETTER * 14}</p>",
+      )
+      cooked_watermelon_emoji = PrettyText.cook("watermelon red watermelon :heart:")
+      expect(cooked_watermelon_emoji).to start_with(
+        "<p>X #{WordWatcher::REPLACEMENT_LETTER * 14} <img ",
+      )
+      expect(cooked_watermelon_emoji).to include('title=":heart:"')
+    end
+
+    it "preserves word boundaries and Unicode wildcard counts alongside emojis" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "cat", replacement: "X")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "a*",
+        replacement: "done",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "xb*cd :heart:",
+        replacement: ":smile:",
+      )
+
+      expect(PrettyText.cook("cat catalog :heart:")).to start_with("<p>X catalog <img ")
+      expect(PrettyText.cook("cat cats :heart:")).to start_with("<p>X cats <img ")
+
+      cooked_astronomy_two = PrettyText.cook("astronomy :heart: :smile:")
+      expect(cooked_astronomy_two).to start_with("<p>done <img ")
+      expect(cooked_astronomy_two).to include('title=":heart:"')
+      expect(cooked_astronomy_two).to include('title=":smile:"')
+
+      cooked_astronomy_one = PrettyText.cook("astronomy :heart:")
+      expect(cooked_astronomy_one).to start_with("<p>done <img ")
+      expect(cooked_astronomy_one).to include('title=":heart:"')
+
+      cooked_astral_wildcard = PrettyText.cook("xb#{"\u{10400}" * 11}cd :heart:")
+      expect(cooked_astral_wildcard).to include('title=":smile:"')
+      expect(cooked_astral_wildcard).not_to include('title=":heart:"')
     end
 
     it "links watched words adjacent to emojis without corrupting emoji tokens" do
@@ -2916,6 +2964,12 @@ HTML
         action: WatchedWord.actions[:replace],
         word: '\p{L}og',
         replacement: "puppy",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '(?:(?<!\S)\S*|(?<=\S))\p{L}og',
+        replacement: "hound",
       )
       Fabricate(
         :watched_word,
