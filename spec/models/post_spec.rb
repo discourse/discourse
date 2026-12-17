@@ -1060,6 +1060,31 @@ RSpec.describe Post do
       expect(p1.reply_ids.size).to eq(4)
     end
 
+    it "returns the lowest level when a post is reachable at multiple depths" do
+      PostReply.create!(post: p1, reply: p4)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include(
+        { id: p4.id, level: 1 },
+        { id: p5.id, level: 2 },
+      )
+    end
+
+    it "preserves minimum depth for cycles back to the starting post" do
+      PostReply.create!(post: p4, reply: p1)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p1.id, level: 3 })
+    end
+
+    it "does not return replies past MAX_REPLY_LEVEL" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..4).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_LEVEL, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
     it "does not skip any replies" do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to eq(
         [

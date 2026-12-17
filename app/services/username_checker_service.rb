@@ -7,6 +7,10 @@ class UsernameCheckerService
 
   def check_username(username, email)
     if username && username.length > 0
+      if UsernameValidator.oversized_raw_length?(username)
+        return { errors: [UsernameValidator.length_error] }
+      end
+
       validator = UsernameValidator.new(username)
       if !validator.valid_format?
         { errors: validator.errors }

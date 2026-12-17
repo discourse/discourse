@@ -15,8 +15,37 @@ class UsernameValidator
     end
   end
 
+<<<<<<< refs/backport/target
   def initialize(username, skip_length_validation: false, object: nil)
     @username = username&.unicode_normalize
+=======
+  def self.clashing_with_existing_route?(username)
+    normalized_username = User.normalize_username(username)
+    http_verbs = %w[GET POST PUT DELETE PATCH]
+    allowed_actions = %w[show update destroy]
+
+    http_verbs.any? do |verb|
+      path = Rails.application.routes.recognize_path("/u/#{normalized_username}", method: verb)
+      allowed_actions.exclude?(path[:action])
+    rescue ActionController::RoutingError
+      false
+    end
+  end
+
+  WATCHED_WORD_ACTIONS = %i[block censor require_approval flag silence].freeze
+
+  def self.oversized_raw_length?(username)
+    username.is_a?(String) && username.length > MAX_RAW_CHARS
+  end
+
+  def self.length_error
+    I18n.t(:"user.username.long", count: User.username_length.end)
+  end
+
+  def initialize(username, skip_length_validation: false, skip_watched_words: false, object: nil)
+    @oversized_raw = !skip_length_validation && self.class.oversized_raw_length?(username)
+    @username = @oversized_raw ? username : username&.unicode_normalize
+>>>>>>> refs/backport/source
     @skip_length_validation = skip_length_validation
     @object = object
     @errors = []
@@ -28,6 +57,11 @@ class UsernameValidator
   attr_reader :skip_length_validation
 
   def valid_format?
+    if @oversized_raw
+      errors << self.class.length_error if errors.empty?
+      return false
+    end
+
     username_present?
     username_length_min? if !skip_length_validation
     username_length_max? if !skip_length_validation
@@ -43,6 +77,7 @@ class UsernameValidator
 
   CONFUSING_EXTENSIONS = /\.(js|json|css|htm|html|xml|jpg|jpeg|png|gif|bmp|ico|tif|tiff|woff)\z/i
   MAX_CHARS = 60
+  MAX_RAW_CHARS = MAX_CHARS * 3
 
   ASCII_INVALID_CHAR_PATTERN = /[^\w.-]/
   # All Unicode characters except for alphabetic and numeric character, marks and underscores are invalid.
