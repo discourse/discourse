@@ -84,12 +84,6 @@ class PostCreator
     str.gsub("\u0000", "")
   end
 
-  def self.canonicalize_raw(raw)
-    raw = raw.to_s
-    raw = raw.delete("\u0000") if raw.include?("\u0000")
-    TextCleaner.normalize_whitespaces(raw).rstrip
-  end
-
   def spam?
     @spam
   end
@@ -571,7 +565,7 @@ class PostCreator
   end
 
   def setup_post
-    @opts[:raw] = self.class.canonicalize_raw(@opts[:raw])
+    @opts[:raw] = TextCleaner.normalize_whitespaces(@opts[:raw] || "").rstrip
 
     post =
       Post.new(

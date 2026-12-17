@@ -124,10 +124,7 @@ class NewPostManager
   def self.contains_embedded_media?(args)
     return true if args[:image_sizes].present?
 
-    Post
-      .new(raw: PostCreator.canonicalize_raw(args[:raw]), topic_id: args[:topic_id])
-      .embedded_media_count
-      .positive?
+    Post.new(raw: args[:raw], topic_id: args[:topic_id]).embedded_media_count.positive?
   end
 
   def self.post_needs_approval_in_its_category?(manager)
@@ -153,7 +150,7 @@ class NewPostManager
     return if reason == :skip
 
     validator = PostValidator.new
-    post = Post.new(raw: PostCreator.canonicalize_raw(manager.args[:raw]))
+    post = Post.new(raw: manager.args[:raw])
     post.user = manager.user
     validator.validate(post)
 
@@ -234,8 +231,6 @@ class NewPostManager
   end
 
   def perform
-    @args = @args.merge(raw: PostCreator.canonicalize_raw(@args[:raw])) if @args[:raw].is_a?(String)
-
     if (rejection = oversized_raw_result)
       return rejection
     end
@@ -275,8 +270,7 @@ class NewPostManager
   # Enqueue this post
   def enqueue(reason = nil, creator_opts: {})
     result = NewPostResult.new(:enqueued)
-    canonical_raw = @args[:raw].nil? ? nil : PostCreator.canonicalize_raw(@args[:raw])
-    payload = { raw: canonical_raw, tags: @args[:tags] }
+    payload = { raw: @args[:raw], tags: @args[:tags] }
     %w[typing_duration_msecs composer_open_duration_msecs reply_to_post_number].each do |a|
       payload[a] = @args[a].to_i if @args[a]
     end
@@ -352,7 +346,7 @@ class NewPostManager
 
   private
 
-  def build_validation_post(raw: PostCreator.canonicalize_raw(@args[:raw]))
+  def build_validation_post(raw:)
     effective_user = @args[:acting_user] || @user
     post =
       Post.new(
