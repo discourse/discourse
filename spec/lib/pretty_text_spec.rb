@@ -3834,6 +3834,147 @@ HTML
       expect(cooked_boundary_lower).to eq(cooked_boundary_upper)
     end
 
+    it "preserves shorter regexp alternatives starting at the same position as an overlapping match" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go sky green|go",
+        replacement: "blue",
+        case_sensitive: true,
+      )
+
+      cooked_lower = PrettyText.cook("go sky green :heart:")
+      cooked_upper = PrettyText.cook("go sky GREEN :heart:")
+      expect(cooked_lower).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+      expect(cooked_lower).to eq(cooked_upper)
+    end
+
+    it "preserves optional suffix and lookahead regexp alternatives starting at the same position" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'go .* green|go(?= sky \S)',
+        replacement: "blue",
+        case_sensitive: true,
+      )
+
+      cooked_lower = PrettyText.cook("go sky green :heart:")
+      cooked_upper = PrettyText.cook("go sky GREEN :heart:")
+      expect(cooked_lower).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+      expect(cooked_lower).to eq(cooked_upper)
+    end
+
+    it "preserves greedy self-delimited matches before a censored range and same-start optional suffixes" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go(?: sky green)?",
+        replacement: "blue",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "news :heart: green|news :heart:",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "a.*a",
+        replacement: ":sunny:",
+        case_sensitive: true,
+      )
+
+      expect(PrettyText.cook("go sky green :heart:")).to start_with(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 8} #{WordWatcher::REPLACEMENT_LETTER * 5} <img ",
+      )
+
+      cooked_emoji = PrettyText.cook("news :heart: green")
+      expect(cooked_emoji).to include('title=":star:"')
+      expect(cooked_emoji).to end_with(" #{WordWatcher::REPLACEMENT_LETTER * 5}</p>")
+      expect(cooked_emoji).not_to include('title=":heart:"')
+
+      cooked_greedy = PrettyText.cook("aba red a :heart:")
+      expect(cooked_greedy).to start_with("<p><img ")
+      expect(cooked_greedy.scan('title=":sunny:"').size).to eq(2)
+      expect(cooked_greedy).not_to start_with("<p>:sunny:")
+    end
+
+    it "keeps regexp replacement censorship independent of unrelated surrounding prose length" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "ticket|New York City")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ".{1,64} for NY City ticket|NY",
+        replacement: "New York",
+        case_sensitive: true,
+      )
+
+      base_input = "We have a few early morning trains leaving for NY City ticket :heart:"
+      expected_prefix =
+        "<p>We have a few early morning trains leaving for #{WordWatcher::REPLACEMENT_LETTER * 13} #{WordWatcher::REPLACEMENT_LETTER * 6} <img "
+
+      [0, 250, 1500].each do |pad_length|
+        padded = pad_length == 0 ? base_input : "#{base_input} #{"word " * (pad_length / 5)}"
+        cooked = PrettyText.cook(padded)
+        expect(cooked).to start_with(expected_prefix)
+        expect(cooked).not_to include("New York City")
+      end
+    end
+
+    it "preserves all eligible regexp replacements across many repeated censored overlaps without dropping matches" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|go",
+        replacement: "blue",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "a.*green|go",
+        replacement: "blue",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|news :heart:",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+
+      repeated_reds = "#{"red " * 25}go sky green :heart:"
+      expect(PrettyText.cook(repeated_reds)).not_to include("blue sky")
+
+      long_prefix = "#{"red #{"x " * 150}" * 4}red go sky green :heart:"
+      expect(PrettyText.cook(long_prefix)).not_to include("blue sky")
+
+      leading_a = "aaa #{"x " * 550}go sky green :heart:"
+      expect(PrettyText.cook(leading_a)).not_to include("blue sky")
+
+      many_emojis = "#{"red news :heart: " * 100}green"
+      cooked_many = PrettyText.cook(many_emojis)
+      expect(cooked_many.scan('title=":star:"').size).to eq(100)
+      expect(cooked_many.scan('title=":heart:"').size).to eq(0)
+    end
+
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")
