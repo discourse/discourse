@@ -1990,6 +1990,36 @@ var bar = 'bar';
       blankAndEmojiOpts,
       `<p><img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji only-emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
     );
+
+    const linkAndCensorOpts = {
+      censoredRegexp: [
+        {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            { case_sensitive: false },
+        },
+      ],
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "cat",
+            replacement: "https://example.com",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(smile)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "smile",
+            replacement: "https://example.com",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions("red cat", linkAndCensorOpts, "<p>■■■■■■■</p>");
+    assert.cookedOptions(
+      "smile :smile:",
+      linkAndCensorOpts,
+      `<p><a href="https://example.com">smile</a> <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
   });
 
   test("watched words replace every match in a token-dense paragraph", function (assert) {

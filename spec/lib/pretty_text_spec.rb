@@ -2373,6 +2373,75 @@ HTML
       expect(PrettyText.cook(":smile:")).to include('title=":heart:"')
       expect(PrettyText.cook("great :tada:")).to include("<p>excellent <img ")
       expect(PrettyText.cook("great :tada:")).to include('title=":star:"')
+      expect(PrettyText.cook("🎉")).not_to include('title=":star:"')
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":rocket:",
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":tada:",
+        replacement: ":star:",
+      )
+      expect(PrettyText.cook(":rocket: 🚀 :tada: 🎉").scan('title=":star:"').size).to eq(4)
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red cat")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "cat",
+        replacement: "https://example.com/",
+      )
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "dog",
+        replacement: "puppy",
+      )
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "bad phrase")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "bad",
+        replacement: "<b>bad</b>",
+        html: true,
+      )
+      expect(PrettyText.cook("red cat")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
+      expect(PrettyText.cook("red dog")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 7}</p>")
+      expect(PrettyText.cook("bad phrase")).to eq("<p>#{WordWatcher::REPLACEMENT_LETTER * 10}</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "smile",
+        replacement: "https://example.com/",
+      )
+      cooked_emoji_link = PrettyText.cook("smile :smile:")
+      expect(cooked_emoji_link).to include('<a href="https://example.com/"')
+      expect(cooked_emoji_link).to include('title=":smile:"')
+      expect(cooked_emoji_link).not_to include(":<a ")
+      expect(PrettyText.cook(":smile:")).to include('title=":smile:"')
+      expect(PrettyText.cook(":smile:")).not_to include("<a ")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*rocket*",
+        replacement: "https://example.com/",
+      )
+      cooked_wildcard_emoji_link = PrettyText.cook("rockets :rocket: 🚀")
+      expect(cooked_wildcard_emoji_link.scan("<a ").size).to eq(1)
+      expect(cooked_wildcard_emoji_link).to include(">rockets</a>")
+      expect(cooked_wildcard_emoji_link.scan('title=":rocket:"').size).to eq(2)
 
       WatchedWord.destroy_all
       Fabricate(
@@ -3541,6 +3610,14 @@ HTML
 
       present_raw = ("fun\n" * 8_000) + (":smile:\n" * 500)
       expect(cook_duration(present_raw)).to be < 2
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "smile",
+        replacement: "https://example.com/",
+      )
+      expect(cook_duration(":smile: " * 2_000)).to be < 2
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
