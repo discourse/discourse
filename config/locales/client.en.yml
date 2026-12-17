@@ -4016,7 +4016,6 @@ en:
           other: "%{count} columns removed"
       node:
         handle: "Drag to move, click for actions"
-        hint: "Drag to move. Click for actions (%{shortcut})."
         preview: "Moving block"
         move_up: "Move up"
         move_down: "Move down"
@@ -4027,6 +4026,9 @@ en:
         moved_down: "Block moved down"
         duplicated: "Block duplicated"
         deleted: "Block deleted"
+        select_list: "Select whole list"
+        select_outer_list: "Select outer list"
+        select_quote: "Select quote"
         compact_list: "Compact list"
         list_tightened: "List spacing tightened"
         list_loosened: "List spacing loosened"

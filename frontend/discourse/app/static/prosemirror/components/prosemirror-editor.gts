@@ -34,7 +34,6 @@ import { EditorView } from "prosemirror-view";
 import type DialogService from "discourse/dialog-holder/services/dialog";
 import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
-import type TooltipService from "discourse/float-kit/services/tooltip";
 import {
   extensionsCookedBy,
   getExtensions,
@@ -163,7 +162,6 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
   @service declare session: Session;
   @service declare dialog: DialogService;
   @service declare menu: MenuService;
-  @service declare tooltip: TooltipService;
   @service declare capabilities: CapabilitiesService;
   @service declare modal: ModalService;
   @service declare toasts: ToastsService;
@@ -221,7 +219,6 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
         composerImageDescriptions: this.args.composerImageDescriptions,
         session: this.session,
         menu: this.menu,
-        tooltip: this.tooltip,
         capabilities: this.capabilities,
         modal: this.modal,
         toasts: this.toasts,

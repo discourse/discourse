@@ -65,13 +65,16 @@ RSpec.describe "Composer - ProseMirror - Block drag handle" do
     expect(composer).to have_rich_editor_blocks("Beta", "Gamma", "Alpha")
   end
 
-  it "explains both gestures until the block menu opens" do
+  it "keeps the handle instructions accessible without covering the text" do
     open_composer
     composer.type_content("First paragraph")
     rich.find("p").hover
     handle = find(".composer-drag-handle.--visible")
     handle.hover
-    expect(page).to have_css(".fk-d-tooltip__content", text: /Drag to move.*Click for actions/)
+    expect(handle["aria-label"]).to eq(I18n.t("js.composer.node.handle"))
+    expect(handle["aria-keyshortcuts"]).to include("Alt+Enter")
+    expect(handle["title"]).to be_blank
+    expect(page).to have_no_css(".fk-d-tooltip__content")
     handle.click
     expect(page).to have_css(".composer-node-menu__duplicate")
     expect(page).to have_no_css(".fk-d-tooltip__content")

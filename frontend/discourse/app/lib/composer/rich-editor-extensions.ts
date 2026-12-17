@@ -20,7 +20,6 @@ import type { EditorView, NodeViewConstructor } from "prosemirror-view";
 import type DialogService from "discourse/dialog-holder/services/dialog";
 import type MenuService from "discourse/float-kit/services/menu";
 import type ToastsService from "discourse/float-kit/services/toasts";
-import type TooltipService from "discourse/float-kit/services/tooltip";
 import type Session from "discourse/models/session";
 import type Site from "discourse/models/site";
 import type A11yService from "discourse/services/a11y";
@@ -66,8 +65,6 @@ export interface PluginContext {
   session: Session;
   /** Service used to show contextual menus. */
   menu: MenuService;
-  /** Service for hints on controls outside the editable content. */
-  tooltip: TooltipService;
   /** Browser capability information. */
   capabilities: CapabilitiesService;
   /** Service used to show modal components. */

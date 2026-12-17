@@ -832,6 +832,58 @@ module(
       );
     });
 
+    test("a list in a quote offers both containers without changing the text", async function (assert) {
+      const [editor] = await setupRichEditor(
+        assert,
+        "> * First\n> * Second\n\nAfter",
+        { withMenus: true }
+      );
+      const { view } = editor;
+      const original = view.state.doc;
+      const item = view.dom.querySelector("blockquote li:last-child");
+      await hoverElement(view, item);
+      await click(handle());
+      await waitFor(".composer-node-menu__select-list");
+      assert.dom(".composer-node-menu__select-quote").exists();
+      await click(".composer-node-menu__select-list");
+      assert.strictEqual(view.state.selection.node.type.name, "bullet_list");
+      assert.strictEqual(view.state.selection.node.childCount, 2);
+
+      await hoverElement(view, item);
+      await click(handle());
+      await waitFor(".composer-node-menu__select-quote");
+      assert
+        .dom(".composer-node-menu__select-list")
+        .doesNotExist("the grip holds the selected list");
+      await click(".composer-node-menu__select-quote");
+      assert.strictEqual(view.state.selection.node, original.firstChild);
+      assert.strictEqual(view.state.doc, original);
+
+      await triggerKeyEvent(view.dom, "keydown", "Enter", { altKey: true });
+      await waitFor(".composer-node-menu__move-down");
+      await click(".composer-node-menu__move-down");
+      assert.strictEqual(
+        view.state.doc.child(1),
+        original.firstChild,
+        "the entire quote moves together"
+      );
+    });
+
+    test("an inner item can select its outer list directly", async function (assert) {
+      const [editor] = await setupRichEditor(assert, NESTED_DOC, {
+        withMenus: true,
+      });
+      const { view } = editor;
+      const list = view.state.doc.firstChild;
+      await hoverElement(view, view.dom.querySelector("li li"));
+      await click(handle());
+      await waitFor(".composer-node-menu__select-outer-list");
+      await click(".composer-node-menu__select-outer-list");
+      assert.strictEqual(view.state.selection.node, list);
+      assert.strictEqual(view.state.selection.from, 0);
+      assert.dom(".ProseMirror > ul").hasClass("ProseMirror-selectednode");
+    });
+
     test("Alt+Enter targets the current nested list item", async function (assert) {
       const [editor] = await setupRichEditor(assert, NESTED_DOC, {
         withMenus: true,

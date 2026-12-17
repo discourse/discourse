@@ -5,7 +5,6 @@ import NodeMenu from "discourse/components/composer/node-menu";
 import { nodeActionsFor } from "discourse/lib/composer/rich-editor-extensions";
 import { iconElement } from "discourse/lib/icon-library";
 import discourseLater from "discourse/lib/later";
-import { formatShortcut } from "discourse/lib/shortcut-format";
 import { registerPointerDrag } from "discourse/ui-kit/modifiers/d-pointer-drag";
 import { i18n } from "discourse-i18n";
 import dragAutoscroll from "../lib/drag-autoscroll.js";
@@ -68,7 +67,6 @@ class DragHandleView {
   #placedDom = null;
   #caretTarget = null;
   #target = null;
-  #tooltip;
   #preview;
   #previousSelection;
   #menu = null;
@@ -138,7 +136,16 @@ class DragHandleView {
       return;
     }
 
-    const candidate = this.#blockAt(event);
+    let candidate = this.#blockAt(event);
+    // Crossing a child on the way back to the grip should not narrow an
+    // explicit selection. Clicking into the text restores item targeting.
+    if (
+      candidate &&
+      this.#view.state.selection instanceof NodeSelection &&
+      this.#caretTarget?.dom.contains(candidate.dom)
+    ) {
+      candidate = this.#caretTarget;
+    }
     if (!candidate || candidate.dom === this.#pointerTarget?.dom) {
       this.#cancelRetarget();
       return;
@@ -227,7 +234,6 @@ class DragHandleView {
 
     this.#dragEndedAt = null;
     this.#cancelRetarget();
-    this.#dismissHint();
     const bounds = this.handle.getBoundingClientRect();
     this.#dragTarget = this.#target;
     this.#dragOffsetY = event.clientY - bounds.top;
@@ -309,7 +315,7 @@ class DragHandleView {
     this.#view = view;
     this.#pluginParams = pluginParams;
 
-    const { capabilities, tooltip } = this.#pluginParams.getContext();
+    const { capabilities } = this.#pluginParams.getContext();
     this.#touchFirst = capabilities.touchFirst;
     this.#shortcuts = capabilities.isIpadOS
       ? ["Shift+F10"]
@@ -344,16 +350,6 @@ class DragHandleView {
       }
       // A tap at the current caret fires neither focus nor a selection change.
       view.dom.addEventListener("click", this.#onFocus);
-    } else {
-      this.#tooltip = tooltip.register(this.handle, {
-        identifier: "composer-block-hint",
-        content: i18n("composer.node.hint", {
-          shortcut: formatShortcut(this.#shortcuts[0].toLowerCase()).label,
-        }),
-        triggers: ["delayed-hover"],
-        untriggers: ["hover"],
-        hoverGracePeriod: 80,
-      });
     }
 
     this.#dropIndicator = document.createElement("div");
@@ -395,7 +391,6 @@ class DragHandleView {
       return;
     }
 
-    this.#dismissHint();
     this.#openingMenu = true;
 
     try {
@@ -426,6 +421,11 @@ class DragHandleView {
       if (!items.length) {
         this.#view.focus();
         return;
+      }
+
+      const parents = this.#parentActions(target);
+      if (parents.length) {
+        items.unshift(...parents, { divider: true });
       }
 
       const context = this.#pluginParams.getContext();
@@ -563,7 +563,6 @@ class DragHandleView {
     }
     this.#finishDrag();
     this.#cleanupPointerDrag();
-    this.#tooltip?.destroy();
     this.#focusObserver?.disconnect();
     this.#view.dom.classList.remove("has-touch-drag-handle");
     this.#view.dom.removeEventListener("click", this.#onFocus);
@@ -586,13 +585,6 @@ class DragHandleView {
         "aria-keyshortcuts",
         this.#previousAriaKeyShortcuts
       );
-    }
-  }
-
-  #dismissHint() {
-    this.#tooltip?.onDelayedHoverLeave();
-    if (this.#tooltip?.expanded) {
-      this.#tooltip.close();
     }
   }
 
@@ -788,12 +780,73 @@ class DragHandleView {
     return $pos.depth > 0 ? this.#resolveAt($pos.before($pos.depth)) : null;
   }
 
+  #parentActions(target) {
+    const view = this.#view;
+    const { nodes } = view.state.schema;
+    const actions = [];
+    let hasList =
+      target.node.type === nodes.bullet_list ||
+      target.node.type === nodes.ordered_list;
+    let hasOuterList = false;
+    let hasQuote = false;
+
+    for (
+      let parent = this.#enclosing(target);
+      parent;
+      parent = this.#enclosing(parent)
+    ) {
+      const { node, pos } = parent;
+      let icon, label, name;
+      if (node.type === nodes.bullet_list || node.type === nodes.ordered_list) {
+        if (hasOuterList) {
+          continue;
+        }
+        name = hasList ? "outer-list" : "list";
+        label = i18n(
+          hasList
+            ? "composer.node.select_outer_list"
+            : "composer.node.select_list"
+        );
+        icon = node.type === nodes.bullet_list ? "list-ul" : "list-ol";
+        hasOuterList = hasList;
+        hasList = true;
+      } else if (
+        !hasQuote &&
+        (node.type === nodes.quote || node.type === nodes.blockquote)
+      ) {
+        name = "quote";
+        label = i18n("composer.node.select_quote");
+        icon = "quote-right";
+        hasQuote = true;
+      } else {
+        continue;
+      }
+
+      actions.push({
+        icon,
+        label,
+        className: `composer-node-menu__select-${name}`,
+        action: () => {
+          this.#cancelRetarget();
+          this.#pointerTarget = this.#touchFirst ? null : this.#resolveAt(pos);
+          const { state } = view;
+          view.dispatch(
+            state.tr
+              .setSelection(NodeSelection.create(state.doc, pos))
+              .scrollIntoView()
+          );
+          view.focus();
+        },
+      });
+    }
+    return actions;
+  }
+
   #hideDropIndicator() {
     this.#dropIndicator.classList.remove("--visible");
   }
 
   #hideHandle() {
-    this.#dismissHint();
     this.handle.classList.remove("--visible");
     this.handle.tabIndex = -1;
     this.handle.setAttribute("aria-hidden", "true");
@@ -1108,6 +1161,8 @@ class DragHandleView {
       if (
         target &&
         (target.node.type === this.#view.state.schema.nodes.list_item ||
+          target.node.type === this.#view.state.schema.nodes.blockquote ||
+          target.node.type === this.#view.state.schema.nodes.quote ||
           depth === 1)
       ) {
         return target;
@@ -1227,7 +1282,11 @@ function sharedNodeActions(params) {
   const actions = [];
   const isItem = node.type === view.state.schema.nodes.list_item;
 
-  if (index > 0) {
+  // A nested list or quote cannot displace a required opening paragraph.
+  if (
+    index > 0 &&
+    $pos.parent.canReplaceWith(index - 1, index - 1, node.type)
+  ) {
     actions.push({
       icon: "arrow-up",
       label: i18n(
